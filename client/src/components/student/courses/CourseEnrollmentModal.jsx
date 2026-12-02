@@ -502,7 +502,7 @@ export default function CourseEnrollmentModal({
 
   const modal = (
     <div
-      data-theme="dewskill"
+      data-theme={getDewSkillThemeAttr()}
       className="dew-backdrop-in fixed inset-0 z-[9700] bg-slate-900/45 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4"
       role="dialog"
       aria-modal="true"

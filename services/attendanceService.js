@@ -598,7 +598,7 @@ async function completeScheduleAttendance({
       if (teacherDoc && Number.isFinite(Number(teacherDoc.baseSalaryPerSession))) {
         resolvedRateSnapshot = Number(teacherDoc.baseSalaryPerSession);
       }
-    } catch {}
+    } catch { /* ignore */ }
   }
 
   const nowAt = new Date();

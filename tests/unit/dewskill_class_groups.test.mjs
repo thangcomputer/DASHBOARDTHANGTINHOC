@@ -59,7 +59,7 @@ test('Backend restricts DewSkill 1-1 contacts to Support + assigned teachers onl
   const contacts = read('services/messagingContactsService.js');
   assert.doesNotMatch(contacts, /loadDewskillClassGroupPeerIds/);
   assert.match(contacts, /function isDewskillStudentDoc/);
-  assert.match(contacts, /isDewskillStudent\s*\?\s*Promise\.resolve\(\[\]\)/);
+  assert.match(contacts, /isDewskillStudent\s*\|\|\s*!studentBranchId\s*\?\s*Promise\.resolve\(\[\]\)/);
 
   const identity = read('services/messagingIdentity.js');
   assert.match(identity, /async function enrichGroupDocuments/);

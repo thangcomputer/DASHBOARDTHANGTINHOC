@@ -23,7 +23,7 @@ test('skipVideoCheck endpoints, frontend clients, warning confirm dialogs, and 1
   const service = readUtf8('services/dailyPracticePathService.js');
   assert.ok(service.includes('async function skipVideoCheck('));
   assert.ok(service.includes('rules.videoCheckSkipCost(reviewMode)'));
-  assert.ok(service.includes('await adjustProfileXp(sid, -cost'));
+  assert.ok(service.includes('await adjustProfileXp(sid, -deduct'));
   assert.ok(service.includes('await rememberPassedCheck(sid, unit, key)'));
 
   const mobileCard = readUtf8('thang-tin-hoc-mobile/src/components/dailyPractice/VideoCheckpointQuizCard.tsx');

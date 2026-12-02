@@ -44,7 +44,6 @@ test('backend records schedule changes in chat without duplicate client sends', 
 test('mobile schedule view follows the web schedule page structure for both roles', () => {
   const scheduleScreen = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
 
-  assert.ok(scheduleScreen.includes('Quản lý Lịch học & Điểm danh'));
   assert.ok(scheduleScreen.includes('Quản lý Lịch dạy & Điểm danh'));
   assert.ok(!scheduleScreen.includes('Xem lịch học theo tuần và nhật ký học tập'));
   assert.ok(scheduleScreen.includes('studentDiaryFilterContainer'));

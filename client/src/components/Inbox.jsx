@@ -509,8 +509,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   const _isGreenTheme = currentUserRole === 'teacher' || isFreePortalStudent;
   const isDewInbox = currentUserRole === 'student'
     && (isFreePortalStudent || getDewSkillThemeAttr(currentUser) === 'dewskill');
-  const inboxThemeAttr = isDewInbox ? 'dewskill' : 'center';
-  const { enrolledCourses, activeCourseId, setActiveCourseId } = useActiveCourse();
+  const { activeCourseId } = useActiveCourse();
   const [inboxCourseFilter, setInboxCourseFilter] = useState('all');
   const userClosedDesktopConvRef = useRef(false);
   const [scheduleNow, setScheduleNow] = useState(() => new Date());
@@ -863,6 +862,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   const [peerStudentDetail, setPeerStudentDetail] = useState(null);
   const [blockedUserIds, setBlockedUserIds] = useState([]);
   const [blockBusy, setBlockBusy] = useState(false);
+  const [blockConfirmOpen, setBlockConfirmOpen] = useState(false);
   const [reportModalTarget, setReportModalTarget] = useState(null);
   const [reportReason, setReportReason] = useState('inappropriate');
   const [reportDetails, setReportDetails] = useState('');
@@ -1008,13 +1008,16 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       }
       return;
     }
-    if (typeof window !== 'undefined' && window.confirm && !window.confirm('Chặn liên lạc với người dùng này?')) {
-      return;
-    }
+    setBlockConfirmOpen(true);
+  };
+
+  const handleConfirmBlockPeer = async () => {
+    if (!canBlockPeer || !activePeerIdStr || blockBusy) return;
     setBlockBusy(true);
     try {
       await messagesAPI.blockUser(activePeerIdStr, peerRole);
       setBlockedUserIds((prev) => (prev.includes(activePeerIdStr) ? prev : [...prev, activePeerIdStr]));
+      setBlockConfirmOpen(false);
       toast.success?.('Đã chặn người dùng này.');
     } catch (err) {
       toast.error?.(err?.message || 'Không thể chặn người dùng lúc này.');
@@ -1174,22 +1177,6 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   const teacherRatingLabel = Number.isFinite(teacherAverageRating) && (teacherRatingCount > 0 || teacherAverageRating > 0)
     ? `${teacherAverageRating.toFixed(1)} / 5 sao`
     : 'Chưa có đánh giá';
-
-  const peerUpcomingSchedules = useMemo(() => {
-    if (!peerProfile || activeConv?.isGroup) return [];
-    const peerId = String(peerProfile.id || peerProfile._id || activeConv?.user?.id || '');
-    const now = Date.now();
-    return (Array.isArray(schedules) ? schedules : [])
-      .filter((schedule) => {
-        const schedulePeerId = String(schedule.studentId?._id || schedule.studentId || '');
-        const timestamp = new Date(`${String(schedule.date || '').slice(0, 10)}T${schedule.startTime || '00:00'}:00`).getTime();
-        const status = String(schedule.status || '').toLowerCase();
-        return schedulePeerId === peerId && Number.isFinite(timestamp) && timestamp >= now
-          && !['cancelled', 'canceled', 'completed', 'done'].includes(status);
-      })
-      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
-      .slice(0, 3);
-  }, [activeConv, peerProfile, schedules]);
 
   const peerRemainingSessions = useMemo(() => {
     if (!peerProfile) return null;
@@ -3151,7 +3138,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [activeConv, location.state?.selectUserId, sortedConvs.length, isFreePortalStudent, activeCourseId]);
 
   return (
-    <div data-theme="dewskill" className="cms-chat-shell">
+    <div data-theme={getDewSkillThemeAttr(isFreePortalStudent ? { ...(currentUser || {}), freePortal: true } : currentUser)} className="cms-chat-shell">
       {/* ═══════ MAIN AREA ═══════ */}
       <div className="flex-1 flex overflow-hidden min-h-0">
 
@@ -5830,6 +5817,39 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
               </button>
             </div>
           </form>
+        </div>,
+        document.body,
+      )}
+
+      {blockConfirmOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[10002] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onMouseDown={(e) => { if (e.target === e.currentTarget && !blockBusy) setBlockConfirmOpen(false); }}
+        >
+          <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl p-5">
+            <h4 className="text-base font-extrabold text-slate-900 dark:text-slate-100">Chặn liên lạc?</h4>
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
+              Chặn liên lạc với người dùng này? Hai bên sẽ không thể gửi tin nhắn mới cho đến khi bỏ chặn.
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={blockBusy}
+                onClick={() => setBlockConfirmOpen(false)}
+                className="h-10 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold"
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={blockBusy}
+                onClick={handleConfirmBlockPeer}
+                className="h-10 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold disabled:opacity-50"
+              >
+                {blockBusy ? 'Đang xử lý…' : 'Chặn người dùng'}
+              </button>
+            </div>
+          </div>
         </div>,
         document.body,
       )}

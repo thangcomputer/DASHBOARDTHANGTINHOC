@@ -52,7 +52,7 @@ export default function PlacementTestModal({
   onClose,
   studentId,
   completedSubjects = [],
-  topics = [],
+  topics: _topics = [],
   onApplied,
 }) {
   const safeCompleted = useMemo(

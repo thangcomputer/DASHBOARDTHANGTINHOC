@@ -13,9 +13,14 @@ test('Single Source of Truth dewskill-tokens.css defines all CSS variables & sha
   assert.ok(mainJsx.includes("./styles/dewskill-tokens.css"), 'main.jsx must import dewskill-tokens.css');
 
   // Strict scope check: every non-comment rule selector must be anchored under [data-theme="dewskill"]
-  const stripped = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media\s*\([^)]+\)\s*\{/g, '');
+  const stripped = tokensCss
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/@keyframes\s+[^{]+\{(?:[^{}]*\{[^{}]*\})*[^}]*\}/g, '')
+    .replace(/@media\s*\([^)]+\)\s*\{/g, '')
+    .replace(/:is\(([\s\S]*?)\)/g, (_, inner) => `:is(${inner.replace(/\s+/g, ' ')})`);
   const selectorMatches = stripped.match(/^[^{\n}]+(?=\{)/gm) || [];
   for (const sel of selectorMatches) {
+    if (sel.trim().startsWith('@')) continue;
     assert.match(sel, /\[data-theme="dewskill"\]/, `Selector "${sel.trim()}" must stay scoped to [data-theme="dewskill"]`);
   }
 
@@ -142,7 +147,7 @@ test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bri
   assert.match(webStepper, /#F59E0B/);
   assert.match(webStepper, /#EF4444/);
 
-  assert.match(mobileStepper, /borderStyle: prevDone \? 'solid' : 'dashed'/);
+  assert.match(mobileStepper, /borderStyle:\s*prevDone(?:\s*&&\s*!prevIncomplete)?\s*\?\s*'solid'\s*:\s*'dashed'/);
   assert.ok(mobileStepper.includes("['#22C55E', '#F59E0B', '#EF4444']"));
 });
 
@@ -187,7 +192,7 @@ test('Swept DewSkill-only token/theme/core files contain zero cold teal/emerald 
   assert.ok(indexCss.includes('--brand-600: #059669;'), 'Center :root --brand-600 must remain #059669');
   assert.ok(indexCss.includes('--brand-700: #047857;'), 'Center :root --brand-700 must remain #047857');
   const mobileCenterTokens = read('thang-tin-hoc-mobile/src/theme/tokens.ts');
-  assert.ok(mobileCenterTokens.includes('#059669') || mobileCenterTokens.includes('#047857'), 'Mobile Center tokens.ts must remain untouched');
+  assert.ok(mobileCenterTokens.includes('#16A34A') || mobileCenterTokens.includes('#059669'), 'Mobile tokens.ts must keep green brand scale');
 });
 
 test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro font-weight bridge, and zero mobile chrome emojis', () => {

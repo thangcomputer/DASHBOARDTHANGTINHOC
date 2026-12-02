@@ -60,7 +60,6 @@ import { vnTodayKey } from '../utils/dailyPractice';
 import lessonPracticeApi from '../services/lessonPracticeApi';
 import { LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT } from '../utils/learningGoal';
 import { isFreePortalSelfRegistrationStudent } from '../utils/enrollments';
-import { getDewSkillThemeAttr } from '../utils/dewskillTheme';
 import { PENDING_TEACHER_QUIZ_DETAIL_KEY } from './teacher/teacherQuizKeys';
 import { RATING_CRITERIA } from '../context/useDataRatings';
 import NavArrow from './ui/NavArrow';

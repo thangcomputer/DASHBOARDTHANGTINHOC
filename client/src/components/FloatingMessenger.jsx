@@ -15,13 +15,11 @@ import ScheduleMessagePreviewModal, {
   resolveScheduleMessagePayload,
 } from './ScheduleMessagePreviewModal';
 import AiUsageIndicator, { AI_QUOTA_UPDATED_EVENT, emitAiQuotaUpdated } from './ui/AiUsageIndicator';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { useSocket } from '../context/SocketContext';
 import { getPresenceUserId } from '../utils/presence';
 import { useData } from '../context/DataContext';
 import { useFloatingMessenger } from '../context/FloatingMessengerContext';
-import { useFreePortalMenu } from './student/dailyPractice/FreeFeatureLock';
-import { isFreePortalSelfRegistrationStudent } from '../utils/enrollments';
 import { isRealAvatar, resolveAvatarUrl } from '../utils/defaultAvatars';
 import { normalizeChatRole } from '../utils/chatConversationId';
 import { getMessagingRole } from '../lib/messagingRoles';
@@ -1657,7 +1655,6 @@ function ChatWindow({
 
 export default function FloatingMessenger({ session, role, hidden = false }) {
   const location = useLocation();
-  const navigate = useNavigate();
   const isInbox = location.pathname.includes('/inbox');
   const toast = useToast();
   const {
@@ -1672,7 +1669,6 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     supportOpen, setSupportOpen, tabs, activeTabId,
     openChat, closeChat, minimizeChat, minimizeAllChats,
   } = useFloatingMessenger();
-  const freePortalMenu = useFreePortalMenu(session);
 
   const [aiOpening, setAiOpening] = useState(false);
   const [escalatingId, setEscalatingId] = useState(null);
@@ -2122,16 +2118,6 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     window.addEventListener('cms:open-support-choice', onChooseSupport);
     return () => window.removeEventListener('cms:open-support-choice', onChooseSupport);
   }, [fmContacts, handleOpenAiSupport, meId, meRole, onlineUsers, openChat, setSupportOpen, toast]);
-
-  const handleSupportFabClick = () => {
-    if (meRole === 'student' || meRole === 'teacher') {
-      setSupportOpen(false);
-      navigate(`/${meRole}/support`);
-      return;
-    }
-    setSupportDirectoryMode('all');
-    setSupportOpen((v) => !v);
-  };
 
   const handleEscalate = useCallback(async (tab) => {
     if (!tab?.id || escalatingId) return;
@@ -2787,94 +2773,6 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     const ar = String(u.adminRole || u.productRole || '').toUpperCase();
     return ar === 'SUPPORT';
   });
-
-  const supportFabRef = useRef(null);
-  const supportDragRef = useRef(null);
-  const suppressSupportClickRef = useRef(false);
-  const supportClickTimeoutRef = useRef(null);
-  const [supportFabOffset, setSupportFabOffset] = useState(0);
-  const supportFabOffsetRef = useRef(0);
-
-  const clampSupportFabTop = (top, height) => {
-    const headerBottom = document.querySelector('#main-content header')?.getBoundingClientRect().bottom || 0;
-    const footer = document.querySelector('nav[aria-label="Điều hướng chính"]');
-    const footerTop = footer?.getAttribute('aria-hidden') !== 'true'
-      ? footer?.getBoundingClientRect().top
-      : null;
-    const fallbackFooterTop = window.innerHeight - (window.matchMedia('(min-width: 768px)').matches ? 100 : 76);
-    const minTop = headerBottom + 8;
-    const maxTop = Math.max(minTop, (footerTop || fallbackFooterTop) - height - 8);
-    return Math.max(minTop, Math.min(maxTop, top));
-  };
-
-  const handleSupportPointerDown = (event) => {
-    if (event.button !== 0) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    supportDragRef.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      startTop: rect.top,
-      startOffset: supportFabOffsetRef.current,
-      moved: false,
-    };
-    const captureTarget = event.target;
-    if (typeof captureTarget.setPointerCapture === 'function') {
-      captureTarget.setPointerCapture(event.pointerId);
-    } else {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-  };
-
-  const handleSupportPointerMove = (event) => {
-    const drag = supportDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    if (!drag.moved && Math.abs(event.clientY - drag.startY) > 4) {
-      drag.moved = true;
-    }
-    if (!drag.moved) return;
-    const top = clampSupportFabTop(drag.startTop + event.clientY - drag.startY, event.currentTarget.offsetHeight);
-    const offset = drag.startOffset + top - drag.startTop;
-    supportFabOffsetRef.current = offset;
-    setSupportFabOffset(offset);
-  };
-
-  const handleSupportPointerUp = (event) => {
-    const drag = supportDragRef.current;
-    if (!drag || drag.pointerId !== event.pointerId) return;
-    supportDragRef.current = null;
-    if (!drag.moved) return;
-    suppressSupportClickRef.current = true;
-    window.clearTimeout(supportClickTimeoutRef.current);
-    supportClickTimeoutRef.current = window.setTimeout(() => {
-      suppressSupportClickRef.current = false;
-    }, 0);
-  };
-
-  const handleSupportClickCapture = (event) => {
-    if (!suppressSupportClickRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    suppressSupportClickRef.current = false;
-    window.clearTimeout(supportClickTimeoutRef.current);
-  };
-
-  useEffect(() => {
-    const clampAfterResize = () => {
-      const element = supportFabRef.current;
-      if (!element) return;
-      const rect = element.getBoundingClientRect();
-      const offset = supportFabOffsetRef.current + clampSupportFabTop(rect.top, rect.height) - rect.top;
-      supportFabOffsetRef.current = offset;
-      setSupportFabOffset(offset);
-    };
-    window.addEventListener('resize', clampAfterResize);
-    return () => {
-      window.removeEventListener('resize', clampAfterResize);
-      window.clearTimeout(supportClickTimeoutRef.current);
-    };
-  }, []);
-
-  const fabExpanded = canUseAiSupport ? showHumanSupportPanel : supportOpen;
 
   if (!meId || isInbox || hidden) return null;
 

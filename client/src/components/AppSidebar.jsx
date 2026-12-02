@@ -15,7 +15,7 @@ import { PERMISSIONS, DEWSKILL_ADMIN_DEFAULT_PERMISSIONS } from '../constants/pe
 import { hasLearningAccessEnrollment, isFreePortalSelfRegistrationStudent, isUnpaidTuitionAlertStudent } from '../utils/enrollments';
 import { visibleInboxUnread } from '../lib/inboxUnread';
 import { useStudentSubscription } from './student/subscription/subscriptionContext';
-import FreeFeatureLock, { useFreePortalLock, useFreePortalMenu, FREE_HIDDEN_KEYS } from './student/dailyPractice/FreeFeatureLock';
+import { useFreePortalLock, useFreePortalMenu, FREE_HIDDEN_KEYS } from './student/dailyPractice/FreeFeatureLock';
 import { hasFeedPostAccess } from '../utils/subscription';
 import useAIQuota from '../hooks/useAIQuota';
 import SidebarAIPlanCard from './ai/SidebarAIPlanCard';
@@ -421,7 +421,6 @@ const AppSidebar = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-run when identity/gender key changes
   }, [session?.id, session?.gender, sessionStorageKey, role]);
 
-  const [freeLockOpen, setFreeLockOpen] = useState(false);
   const [muted, setMutedState] = useState(() => isSoundMuted());
   const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
 
@@ -1306,14 +1305,6 @@ const AppSidebar = ({
         >
           <ChevronUp size={20} strokeWidth={2.5} aria-hidden="true" />
         </button>
-      )}
-
-      {false && freeLockOpen && (
-        <div className="fixed inset-0 z-[9600] flex items-center justify-center bg-slate-950/50 p-4" role="presentation" onClick={() => setFreeLockOpen(false)}>
-          <div onClick={(event) => event.stopPropagation()}>
-            <FreeFeatureLock session={session} onClose={() => setFreeLockOpen(false)} />
-          </div>
-        </div>
       )}
 
     </>

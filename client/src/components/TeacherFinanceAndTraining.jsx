@@ -152,7 +152,6 @@ const TeacherFinanceAndTraining = () => {
         throw new Error(response?.message || 'Không tải được lịch dạy để xuất bảng kê.');
       }
 
-      const now = new Date();
       const monthKey = getVnMonthKey(new Date());
       const [vnYear, vnMonth] = monthKey.split('-');
       const monthTitle = `Tháng ${vnMonth}/${vnYear}`;

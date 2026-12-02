@@ -488,7 +488,7 @@ async function payPayrollStatement({
     }
   });
 
-  try { await cache.delByPrefix('bi:overview'); } catch {}
+  try { await cache.delByPrefix('bi:overview'); } catch { /* ignore */ }
 
   await writeAudit({
     action: 'payroll.paid',

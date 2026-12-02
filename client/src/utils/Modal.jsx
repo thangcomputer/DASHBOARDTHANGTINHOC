@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { X, AlertCircle, CheckCircle, Info, HelpCircle } from 'lucide-react';
 import StandardModal from '../components/ui/StandardModal.jsx';
-import { getDewSkillThemeAttr, isDewSkillAccount } from './dewskillTheme';
+import { getDewSkillThemeAttr } from './dewskillTheme';
 
 export { StandardModal };
 
@@ -246,7 +246,7 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
         role="dialog"
         aria-modal="true"
         data-app-modal
-        data-theme="dewskill"
+        data-theme={getDewSkillThemeAttr()}
         aria-label={modal.title || 'Thông báo'}
         tabIndex={-1}
         className={`cms-sheet w-full ${sizeClass} dew-modal dew-modal-in`.trim()}

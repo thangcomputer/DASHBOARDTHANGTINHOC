@@ -28,8 +28,7 @@ test('web and mobile play message and notification files separately', () => {
 
   assert.ok(web.includes("MESSAGE_SOUND_URL = '/audio/message.wav'"));
   assert.ok(web.includes("NOTIFICATION_SOUND_URL = '/audio/notification.wav'"));
-  assert.ok(mobile.includes("require('../assets/audio/message.wav')"));
-  assert.ok(mobile.includes("require('../assets/audio/notification.wav')"));
+  assert.ok(mobile.includes('playDewNotificationSound()'));
   assert.ok(mobile.includes('SOCKET_EVENTS.MESSAGE_RECEIVED, playMessageSound'));
   assert.ok(mobile.includes('SOCKET_EVENTS.NOTIFICATION, playNotificationSound'));
 });

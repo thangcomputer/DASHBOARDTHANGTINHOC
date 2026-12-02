@@ -104,13 +104,14 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   assert.match(webButtonCss, /border-box/);
   assert.match(webButton, />\s*AI\s*</);
   assert.doesNotMatch(webButton, /dewskill-ai-icon\.webp/);
-  assert.match(webHeader, /<AiSearchPillButton\b/);
+  assert.match(webHeader, /<(?:DewHeaderSearchAI|AiSearchPillButton)\b/);
   assert.doesNotMatch(webHeader, /conic-gradient\(/);
 
   const mobileButton = read('thang-tin-hoc-mobile/src/components/ai/AiSearchHeaderButton.tsx');
   const mobileHeader = read('thang-tin-hoc-mobile/src/components/ui.tsx');
-  assert.match(mobileButton, /accessibilityLabel="Tìm & hỏi đáp bằng AI"/);
-  assert.match(mobileButton, /<SearchAiIcon\b/);
+  assert.match(mobileButton, /accessibilityLabel="Mở Trợ lý AI DewSkill"/);
+  assert.match(mobileButton, /accessibilityLabel="Tìm kiếm"/);
+  assert.match(mobileButton, /<Search\b/);
   assert.match(mobileButton, />AI</);
   assert.match(mobileHeader, /<AiSearchHeaderButton\b/);
   assert.doesNotMatch(mobileHeader, /dewskill-ai-icon\.webp/);

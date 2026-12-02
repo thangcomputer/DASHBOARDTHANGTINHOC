@@ -56,7 +56,8 @@ describe('Mobile App vs Web App feature & API parity', () => {
     const nav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
     assert.match(nav, /DewSkillXpShopOverlayHost/);
     assert.match(nav, /isDewSkillAccount\(user\)/);
-    assert.match(nav, /freeMenu \? \[\{ label: 'Cửa hàng XP', destination: 'DewXpShop'/);
+    assert.match(nav, /destination === 'DewXpShop'/);
+    assert.match(nav, /openXpShopModal\(\)/);
 
     const dpScreen = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
     assert.match(dpScreen, /openXpShopModal\(\)/);

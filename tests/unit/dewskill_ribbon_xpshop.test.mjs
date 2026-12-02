@@ -205,12 +205,12 @@ test('DewSkillXPShop, DewSkillMascotAvatar & 4 vị trí đồng bộ Web + Mobi
   assert.ok(shopCmp.includes('dewSound.complete()'));
   assert.ok(!/[✨⚡🔥]/.test(shopCmp), 'DewSkillXPShop không được chứa emoji AI');
 
-  // 4 vị trí Web đều dùng DewSkillMascotAvatar & giữ nguyên Center
-  assert.ok(overviewCmp.includes('DewSkillMascotAvatar'));
-  assert.ok(stageHeaderCmp.includes('DewSkillMascotAvatar'));
+  // 4 vị trí Web đều dùng Mascot avatar (trực tiếp hoặc qua DewMascotCoachAvatar) & giữ nguyên Center
+  assert.ok(overviewCmp.includes('DewMascotCoachAvatar') || overviewCmp.includes('DewSkillMascotAvatar'));
+  assert.ok(stageHeaderCmp.includes('DewMascotCoachAvatar') || stageHeaderCmp.includes('DewSkillMascotAvatar'));
   assert.ok(profileCmp.includes('DewSkillMascotAvatar') && profileCmp.includes('Đổi phụ kiện'));
   assert.ok(editableAvatarCmp.includes('isFreePortal') && editableAvatarCmp.includes('<DewSkillMascotAvatar'));
-  assert.ok(completionModalCmp.includes('isDewSkillAccount()') && completionModalCmp.includes('<DewSkillMascotAvatar'));
+  assert.ok(completionModalCmp.includes('isDewSkillAccount()') && completionModalCmp.includes('<DewFinishMascotSvg'));
   assert.ok(streakModalCmp.includes('<DewSkillMascotAvatar'));
 
   // Mobile app sync
@@ -218,10 +218,10 @@ test('DewSkillXPShop, DewSkillMascotAvatar & 4 vị trí đồng bộ Web + Mobi
   const mobPath = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx'), 'utf8');
   const mobProfile = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx'), 'utf8');
   const mobPopup = fs.readFileSync(path.join(ROOT, 'thang-tin-hoc-mobile/src/components/dailyPractice/AchievementPopup.tsx'), 'utf8');
-  assert.ok(mobHome.includes('DewSkillMascotAvatar') && mobHome.includes('DewSkillXPShopModal'));
+  assert.ok((mobHome.includes('DewMascotCoachAvatar') || mobHome.includes('DewSkillMascotAvatar')) && mobHome.includes('DewSkillXPShopModal'));
   assert.ok(mobPath.includes('DewSkillMascotAvatar') && mobPath.includes('isDewSkill={isDewskillStudent}'));
   assert.ok(mobProfile.includes('DewSkillMascotAvatar') && mobProfile.includes('Đổi phụ kiện'));
-  assert.ok(mobPopup.includes('DewSkillMascotAvatar') && mobPopup.includes('isDewSkill'));
+  assert.ok((mobPopup.includes('DewFinishMascotSvg') || mobPopup.includes('DewSkillMascotAvatar')) && mobPopup.includes('isDewSkill'));
 
   assert.ok(sidebarCmp.includes("path: '/student/xp-shop'") && sidebarCmp.includes('FREE_PORTAL_STUDENT_ITEMS'));
   assert.ok(appCmp.includes("path=\"/student/xp-shop\"") && appCmp.includes('DewSkillXPShop'));

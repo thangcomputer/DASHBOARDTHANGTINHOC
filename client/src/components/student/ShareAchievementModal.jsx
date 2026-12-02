@@ -8,7 +8,7 @@ import {
 import { buildPlatformShareUrls } from '../../../../shared/dailyPractice/shareAchievement.mjs';
 import { translateText } from '../../../../shared/i18n/translate.mjs';
 import { useLanguage } from '../../context/LanguageContext';
-import { dewClass, getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
 import Mascot from './dailyPractice/Mascot';
 
 const STAT_ICONS = {

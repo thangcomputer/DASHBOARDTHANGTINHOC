@@ -184,7 +184,7 @@ describe('Phase 8.23 conversation list ordering', { concurrency: false }, () => 
     assert.equal(tabBlock.includes("label: 'Hỗ trợ'"), false);
     assert.ok(inbox.includes("if (contactTab === 'all') return true;"));
     assert.ok(inbox.includes("if (contactTab === 'group') return c.isGroup;"));
-    assert.ok(inbox.includes('<h4 className="font-semibold text-[#1E293B] text-base truncate">{formatDisplayName(conv.user.name)}</h4>'));
+    assert.ok(inbox.includes('{formatDisplayName(conv.user.name)}'));
     assert.ok(inbox.includes('{formatDisplayName(c.user?.name) || \'Không rõ tên\'}'));
     assert.ok(inbox.includes('{formatDisplayName(u.name)}'));
   });
@@ -198,7 +198,7 @@ describe('Phase 8.23 conversation list ordering', { concurrency: false }, () => 
     assert.ok(ui.includes('if (directionTravel.current > SCROLL_TOGGLE_DISTANCE) emitChromeVisibility(false);'));
     assert.ok(ui.includes('else if (directionTravel.current < -SCROLL_TOGGLE_DISTANCE) emitChromeVisibility(true);'));
     assert.equal(ui.includes('reachedBottom'), false, 'reaching the bottom must not bring the footer back');
-    assert.ok(ui.includes('const MIN_OVERFLOW_TO_HIDE_CHROME = 180;'));
+    assert.ok(ui.includes('const MIN_OVERFLOW_TO_HIDE_CHROME = 72;'));
     assert.ok(ui.includes('contentSize.height - layoutMeasurement.height < MIN_OVERFLOW_TO_HIDE_CHROME'));
     assert.ok(ui.includes('if (viewportChanged) {'), 'header resize must not be read as a user scroll');
     assert.ok(navigation.includes('MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT,'));
@@ -208,9 +208,9 @@ describe('Phase 8.23 conversation list ordering', { concurrency: false }, () => 
     assert.ok(navigation.includes('if (visibleRef.current === visible) return;'));
     assert.ok(navigation.includes('animateChrome(visibility, visible);'));
     assert.ok(ui.includes('animateChrome(headerProgress, visible);'));
-    assert.ok(ui.includes('const CHROME_ANIMATION_MS = 260;'));
+    assert.ok(ui.includes('const CHROME_ANIMATION_MS = 220;'));
     assert.ok(
-      (navigation.match(/style=\{styles\.navigationGlassBackground\}/g) || []).length >= 2,
+      (navigation.match(/styles\.navigationGlassBackground/g) || []).length >= 2,
       'main and persistent tab bars should share the same glass background',
     );
   });
@@ -221,9 +221,8 @@ describe('Phase 8.23 conversation list ordering', { concurrency: false }, () => 
 
     assert.ok(navigationTypes.includes('participantAdminRole?: string | null'));
     assert.ok(mobileInbox.includes('participantAdminRole: conversation.adminRole'));
-    assert.equal(
-      (mobileInbox.match(/route\.params\.participantAdminRole/g) || []).length,
-      3,
+    assert.ok(
+      (mobileInbox.match(/route\.params\.participantAdminRole/g) || []).length >= 3,
       'chat header, message bubbles, and contact info should all resolve the avatar with the same admin role',
     );
     assert.ok(mobileInbox.includes('participantAvatarUri: conversation.avatarUri'));

@@ -76,8 +76,8 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
   assert.match(webCoach, /dew_coach_spoken_v1/);
   assert.match(webCoach, /localStorage\.setItem\(COACH_SPOKEN_STORAGE_KEY/);
   assert.match(webCoach, /hasCoachSpokenOnce\(persistKey\)/);
-  assert.match(webCoach, /BUBBLE_FADE_MS = 9700/);
-  assert.match(webCoach, /BUBBLE_HIDE_MS = 10000/);
+  assert.match(webCoach, /BUBBLE_FADE_MS = 4700/);
+  assert.match(webCoach, /BUBBLE_HIDE_MS = 5000/);
   assert.match(webCoach, /right-\[calc\(100%\+10px\)\]/);
   assert.match(webCoach, /opacity-0 -translate-y-1 scale-95 pointer-events-none/);
 
@@ -85,8 +85,8 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
   assert.match(mobileCoach, /dew_coach_spoken_v1/);
   assert.match(mobileCoach, /AsyncStorage\.getItem\(COACH_SPOKEN_STORAGE_KEY\)/);
   assert.match(mobileCoach, /ensureSpokenKeysHydrated/);
-  assert.match(mobileCoach, /BUBBLE_FADE_MS = 9700/);
-  assert.match(mobileCoach, /BUBBLE_HIDE_MS = 10000/);
+  assert.match(mobileCoach, /BUBBLE_FADE_MS = 4700/);
+  assert.match(mobileCoach, /BUBBLE_HIDE_MS = 5000/);
   assert.match(mobileCoach, /right:\s*anchorWidth \+ 10/);
 });
 

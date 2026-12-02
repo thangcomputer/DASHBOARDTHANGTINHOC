@@ -415,8 +415,8 @@ test('StudentCoursesCatalogPage sắp xếp 3 tầng Banner -> Bộ lọc -> KH�
   assert.equal(catalogCode.includes('data-theme="dewskill"'), false);
   assert.equal(catalogCode.includes('KHÓA HỌC CỦA TÔI ('), false);
 
-  const idxBanner = catalogCode.indexOf('TẦNG 1 — CỤM BANNER QUẢNG CÁO TRÊN CÙNG');
-  const idxFilter = catalogCode.indexOf('TẦNG 2 — BỘ LỌC CHỌN TRÌNH ĐỘ, CẤP HỌC & TÌM KIẾM');
+  const idxBanner = catalogCode.indexOf('TẦNG 1 - CỤM BANNER QUẢNG CÁO TRÊN CÙNG');
+  const idxFilter = catalogCode.indexOf('TẦNG 2 - BỘ LỌC CHỌN TRÌNH ĐỘ, CẤP HỌC & TÌM KIẾM');
   const idxGrid = catalogCode.indexOf('KHÓA HỌC PHÙ HỢP');
   assert.ok(idxBanner > 0 && idxFilter > idxBanner && idxGrid > idxFilter, 'Đúng thứ tự 3 tầng Banner -> Bộ lọc -> Lưới');
 });

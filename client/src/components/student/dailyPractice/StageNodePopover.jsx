@@ -11,7 +11,7 @@ import {
   RotateCcw,
   X,
 } from 'lucide-react';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 import { dewSound } from '../../../utils/dewSound';
 
 function clamp(val, min, max) {

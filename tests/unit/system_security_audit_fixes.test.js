@@ -142,7 +142,8 @@ test('upload filters block XSS-capable SVG/HTML/JS extensions on public upload d
   assert.equal((await invokeFilter(blogFileFilter, { originalname: 'clip.mp4', mimetype: 'video/mp4' })).accepted, true);
 
   const settingsSrc = read('routes/settingsRoutes.js');
-  assert.ok(settingsSrc.includes("const uploadLogo = createSafeImageUpload(logoDir, 'logo', 5 * 1024 * 1024);"));
+  assert.ok(settingsSrc.includes('const uploadLogo = multer({'));
+  assert.ok(settingsSrc.includes('ALLOWED_IMAGE_MIMES.has(mime) && ALLOWED_IMAGE_EXT.has(ext)'));
   assert.ok(settingsSrc.includes("const uploadInvLogo = createSafeImageUpload(invLogoDir, 'inv_logo', 2 * 1024 * 1024);"));
   assert.ok(!settingsSrc.includes("file.mimetype === 'image/svg+xml'"));
 

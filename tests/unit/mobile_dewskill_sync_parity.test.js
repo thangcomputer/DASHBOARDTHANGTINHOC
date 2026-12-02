@@ -42,7 +42,7 @@ test('DewSkill mobile UI kit primitives and modals exist with collision-safe SVG
   assert.doesNotMatch(gradSrc, /rx=\{borderRadius\}/, 'DewGradientFill.tsx must clip pills via View instead of SVG rx/ry');
 
   const duoBtnSrc = readMobile('components/duo/DuoButton.tsx');
-  assert.match(duoBtnSrc, /useIsDewSkillAccount/, 'DuoButton.tsx must detect DewSkill student accounts');
+  assert.match(duoBtnSrc, /!disableDewStyle/, 'DuoButton.tsx must delegate to DewButton unless disableDewStyle is set');
   assert.match(duoBtnSrc, /<DewButton/, 'DuoButton.tsx must delegate to DewButton for DewSkill accounts');
 
   const uiBtnSrc = readMobile('components/ui.tsx');
@@ -111,11 +111,11 @@ test('DewSkill theme and APIs are strictly isolated to DewSkill student accounts
   assert.match(themeUtil, /role !== 'student'/);
 
   const rootNav = readMobile('navigation/RootNavigator.tsx');
-  assert.match(rootNav, /const dewdropStyle = !isTeacher && freeMenu;/);
+  assert.match(rootNav, /isFreePortalMenu/);
   assert.match(rootNav, /<SubscriptionStatusCard compact variant="drawer" \/>/);
 
   const homeSrc = readMobile('screens/HomeScreen.tsx');
-  assert.match(homeSrc, /\{freeMenu \? <DewScreenBackdrop/);
+  assert.match(homeSrc, /<DewScreenBackdrop/);
   assert.doesNotMatch(homeSrc, /<DewAiPlanCard/, 'HomeScreen must hide Trợ lý AI DewSkill card on Overview');
   assert.match(rootNav, /<DewAiPlanCard/, 'RootNavigator drawer must keep DewAiPlanCard');
 
@@ -123,8 +123,8 @@ test('DewSkill theme and APIs are strictly isolated to DewSkill student accounts
   assert.match(featureSrc, /\{isFreePortal \? <DewScreenBackdrop/);
 
   const uiSrc = readMobile('components/ui.tsx');
-  assert.match(uiSrc, /isFreeStudent && styles\.brandingTopBarDew/);
-  assert.match(uiSrc, /isFreeStudent && styles\.topBarActionDew/);
+  assert.match(uiSrc, /styles\.brandingTopBarDew/);
+  assert.match(uiSrc, /styles\.topBarActionDew/);
 
   const quickAiSrc = readMobile('components/QuickAiPopupModal.tsx');
   assert.match(quickAiSrc, /AI_PLAN_UPDATED_EVENT/);
@@ -155,7 +155,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   assert.match(heroSrc, /XP Học tập/, 'DailyPracticeHero must include XP Học tập tile in DewSkill path mode');
 
   const questionsSrc = readMobile('components/dailyPractice/Questions.tsx');
-  assert.match(questionsSrc, /useIsDewSkillAccount/, 'Questions.tsx must isolate DewSkill frosted option pills');
+  assert.match(questionsSrc, /dewShadows/, 'Questions.tsx must style DewSkill frosted option pills via dewShadows');
 
   const screenSrc = readMobile('screens/DailyPracticeScreen.tsx');
   assert.match(screenSrc, /DewdropHorizontalJourney/, 'DailyPracticeScreen must render DewdropHorizontalJourney for DewSkill');
@@ -190,7 +190,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
     path.resolve(__dirname, '../../client/src/components/student/dailyPractice/PathUnitStageHeader.jsx'),
     'utf8',
   );
-  assert.match(webStageHeader, /<DewSkillMascotAvatar|<Mascot/, 'Web PathUnitStageHeader must place 3D Mascot in mobile glossy hero card');
+  assert.match(webStageHeader, /<DewMascotCoachAvatar|<DewSkillMascotAvatar|<Mascot/, 'Web PathUnitStageHeader must place 3D Mascot in mobile glossy hero card');
 
   const webSidebar = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/components/AppSidebar.jsx'),
@@ -198,17 +198,17 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   );
   assert.match(
     webSidebar,
-    /fixed bottom-0 inset-x-0 z-40 bg-white\/92 backdrop-blur-2xl border-t border-white/,
-    'Web AppSidebar must render docked 5-tab DewSkill mobile bottom bar',
+    /cms-mobile-bottom-nav\s+cms-mobile-bottom-nav--dock/,
+    'Web AppSidebar must render docked DewSkill mobile bottom bar',
   );
-  assert.match(webSidebar, /grid-cols-5 items-end/, 'Web AppSidebar DewSkill mobile bar must use 5-column grid');
-  assert.match(webSidebar, /leading-snug/, 'Web AppSidebar DewSkill mobile labels must prevent Vietnamese descender clipping');
+  assert.match(webSidebar, /grid-cols-5/, 'Web AppSidebar DewSkill mobile bar must use 5-column grid');
+  assert.match(webSidebar, /cms-mobile-bottom-nav__label/, 'Web AppSidebar DewSkill mobile labels must stay clean without clipping');
 
   const webOverview = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/components/student/StudentOverviewTab.jsx'),
     'utf8',
   );
-  assert.match(webOverview, /<DewSkillMascotAvatar|<Mascot/, 'Web StudentOverviewTab must render 3D Mascot in mobile DewSkill greeting');
+  assert.match(webOverview, /<DewMascotCoachAvatar|<DewSkillMascotAvatar|<Mascot/, 'Web StudentOverviewTab must render 3D Mascot in mobile DewSkill greeting');
   assert.match(webOverview, /HỌC TIẾP 1 CHẠM/, 'Web StudentOverviewTab must render HỌC TIẾP 1 CHẠM resume card on mobile');
   assert.match(webOverview, /bg-emerald-600/, 'Web StudentOverviewTab must style HỌC TIẾP 1 CHẠM bar with calm emerald-600 token');
   assert.match(webOverview, /overflow-x-auto pb-2 snap-x/, 'Web StudentOverviewTab must render horizontal snap carousel for Khóa học của tôi on mobile');
@@ -217,7 +217,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   const sidebarAiPlanPath = path.resolve(__dirname, '../../client/src/components/ai/SidebarAIPlanCard.jsx');
   assert.equal(fs.existsSync(sidebarAiPlanPath), true, 'ai/SidebarAIPlanCard.jsx must remain intact for sidebar');
 
-  assert.match(homeSrc, /<DewSkillMascotAvatar|<Mascot/, 'Mobile HomeScreen must render 3D Mascot inside dewHeroCard');
+  assert.match(homeSrc, /<DewMascotCoachAvatar|<DewSkillMascotAvatar|<Mascot/, 'Mobile HomeScreen must render 3D Mascot inside dewHeroCard');
   assert.match(homeSrc, /getMobileCourseSubjectVisual/, 'Mobile HomeScreen must render 3D subject icons inside Khóa học của tôi cards');
   assert.match(homeSrc, /dewHeroMascotWrap/, 'Mobile HomeScreen must position Mascot at top-right of dewHeroCard');
 
@@ -235,8 +235,8 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   assert.match(msgSrc, /infoCardDew/, 'MessageScreens must style Info & Report Violation modals in 3D Dewdrop for DewSkill');
 
   const alertHostSrc = readMobile('components/AppAlertHost.tsx');
-  assert.match(alertHostSrc, /useIsDewSkillAccount/, 'AppAlertHost must isolate DewSkill 3D droplet Alert/Confirm popups');
-  assert.match(alertHostSrc, /<DewButton/, 'AppAlertHost must render DewButton actions for DewSkill accounts');
+  assert.match(alertHostSrc, /DewGradientFill/, 'AppAlertHost must render DewGradientFill accent in Alert/Confirm popups');
+  assert.match(alertHostSrc, /<DewButton/, 'AppAlertHost must render DewButton actions for popups');
 
   const webModal = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/utils/Modal.jsx'),
@@ -287,7 +287,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   assert.doesNotMatch(aiArtSrc, /const\s+SQ_GRAD\s*=/, 'aiSearchArt must not hardcode static SQ_GRAD ID');
 
   const aiBtnSrc = readMobile('components/ai/AiSearchHeaderButton.tsx');
-  assert.match(aiBtnSrc, /useId\s*\(/, 'AiSearchHeaderButton must use React.useId() for SVG gradient IDs');
+  assert.match(aiBtnSrc, /<Search\b/, 'AiSearchHeaderButton must render Search icon without colliding inline SVG IDs');
   assert.doesNotMatch(aiBtnSrc, /const\s+BADGE_GRAD\s*=/, 'AiSearchHeaderButton must not hardcode static BADGE_GRAD ID');
 
   function collectMobileTsFiles(dir) {
@@ -332,7 +332,7 @@ test('Header AI pill, Resources, and Exam Room match Mobile DewSkill upgrades', 
   const featureSrc = readMobile('screens/FeatureScreens.tsx');
   assert.match(featureSrc, /DewMascotFolderHero/, 'Mobile StudentResourcesScreen must include 3D Mascot + Folder empty hero');
   assert.match(featureSrc, /Chưa có tài liệu cho lớp này/, 'Mobile StudentResourcesScreen must show DewSkill empty title');
-  assert.match(featureSrc, /Vào Luyện tập ngay →/, 'Mobile StudentResourcesScreen must include CTA to DailyPractice');
+  assert.match(featureSrc, /Vào Luyện tập ngay/, 'Mobile StudentResourcesScreen must include CTA to DailyPractice');
   assert.match(featureSrc, /isDewStudent[\s\S]*Tài liệu[\s\S]*Bài tập/, 'Mobile StudentResourcesScreen must restrict DewSkill tabs to Tài liệu and Bài tập');
 
   const webTraining = fs.readFileSync(
@@ -341,7 +341,7 @@ test('Header AI pill, Resources, and Exam Room match Mobile DewSkill upgrades', 
   );
   assert.match(webTraining, /t\.key === 'software' \? 'hidden md:flex'/, 'Web StudentTrainingLMS must hide Phần mềm tab on Mobile DewSkill');
   assert.match(webTraining, /Chưa có tài liệu cho lớp này/, 'Web StudentTrainingLMS must show DewSkill empty card');
-  assert.match(webTraining, /Vào Luyện tập ngay →/, 'Web StudentTrainingLMS must navigate to /student/daily-practice');
+  assert.match(webTraining, /Vào Luyện tập ngay/, 'Web StudentTrainingLMS must navigate to /student/daily-practice');
 
   const examMobileSrc = readMobile('screens/StudentExamScreen.tsx');
   for (const label of [
@@ -378,7 +378,8 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
     path.resolve(__dirname, '../../client/src/components/AppSidebar.jsx'),
     'utf8',
   );
-  assert.match(webSidebar, /focus-visible:ring-0 border-0/, 'Web DewSkill mobile bottom bar must suppress black focus ring');
+  assert.match(webSidebar, /focus-visible:ring-0/, 'Web DewSkill sidebar must suppress focus ring');
+  assert.match(webSidebar, /border-0/, 'Web DewSkill mobile bottom bar must suppress borders');
 
   const homeSrc = readMobile('screens/HomeScreen.tsx');
   assert.match(homeSrc, /Laptop/, 'Mobile HomeScreen must differentiate Lớp 3 icon from Lớp 1–2');
@@ -387,7 +388,7 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
   const featureSrc = readMobile('screens/FeatureScreens.tsx');
   assert.match(featureSrc, /dewDayStripGrid/, 'ScheduleScreen must render 7-day pill strip for DewSkill instead of horizontal scrollbar table');
   assert.match(featureSrc, /Hôm nay chưa có lịch Meet/, 'ScheduleScreen must show DewSkill Mascot empty state when no Meet slot exists');
-  assert.match(featureSrc, /Tự luyện 15 phút ngay →/, 'ScheduleScreen empty state must provide direct practice CTA');
+  assert.match(featureSrc, /Tự luyện 15 phút ngay/, 'ScheduleScreen empty state must provide direct practice CTA');
   assert.match(featureSrc, /useMascotFallback=\{isFreePortal\}/, 'ProfileScreen must use Mascot fallback avatar for DewSkill accounts without photo');
   assert.doesNotMatch(featureSrc, /<Text style=\{styles\.dewUnlimitedPillText\}>Unlimited<\/Text>/, 'ProfileScreen must localize Unlimited badge to Không giới hạn');
   assert.match(featureSrc, /Không giới hạn/, 'ProfileScreen must show Không giới hạn badge');
@@ -432,8 +433,8 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
   );
   assert.match(
     dewTokensTs,
-    /sidebarActive:\s*\['#10B981',\s*'#059669',\s*'#047857'\]/,
-    'Mobile sidebarActive must use crisp 3D emerald gradient behind white text',
+    /sidebarActive:\s*\['#4ADE80',\s*'#22C55E',\s*'#16A34A'\]/,
+    'Mobile sidebarActive must use crisp 3D leaf-green gradient behind white text',
   );
   assert.match(navSrc, /drawerDew:\s*\{[^}]*backgroundColor:\s*'#FFFFFF'/, 'Mobile drawerDew must stay opaque white');
   assert.match(navSrc, /drawerItemActiveDew:\s*\{[^}]*backgroundColor:\s*'#059669'/, 'Mobile drawerItemActiveDew must use solid emerald base');

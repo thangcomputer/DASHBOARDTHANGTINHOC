@@ -29,9 +29,9 @@ test('Web DewSkill sidebar mirrors Mobile App colors, layout, profile card, and 
   assert.ok(sidebar.includes('bg-[#F0FDF4]/90'), 'DewSkill profile card should use mint surface');
   assert.ok(sidebar.includes('bg-[#D1FAE5] text-[#15803D]'), 'DewSkill inactive nav icons should sit inside circular mint pills');
   assert.ok(sidebar.includes("key: 'feed', icon: Radio"), 'DewSkill Bảng tin should use Radio icon matching Mobile');
-  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" theme="light" showIcon={false} />'), 'DewSkill sidebar footer should include VI | EN LanguageSwitcher pill');
-  assert.ok(sidebar.includes('text-[#059669]'), 'DewSkill Đăng xuất row should use emerald accent text matching Mobile');
-  assert.ok(sidebar.includes("isFreeStudent ? 'bg-white' : 'bg-[#34D399]'"), 'Active DewSkill item should show white right dot');
+  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" theme={isDark ? \'dark\' : \'light\'} showIcon={false} />'), 'DewSkill sidebar footer should include VI | EN LanguageSwitcher pill');
+  assert.ok(sidebar.includes('text-rose-600'), 'DewSkill Đăng xuất row should use clean rose danger accent');
+  assert.ok(sidebar.includes("isStudentNav && active && !isLocked && !showFreeLock"), 'Active DewSkill student item should show white right dot');
 
   // 3. LanguageSwitcher supports compact showIcon={false} mode
   assert.match(langSwitcher, /showIcon = true/);
@@ -42,7 +42,7 @@ test('Web DewSkill sidebar mirrors Mobile App colors, layout, profile card, and 
 
   // 5. Center student sidebar isolation preserved
   assert.ok(sidebar.includes("isCourseStudent ? { 'data-course-student': true } : {}"));
-  assert.ok(sidebar.includes('bg-[#151F30]'), 'Center student dark profile card remains intact');
+  assert.ok(sidebar.includes('from-[#0D1524]'), 'Center student dark brand profile header remains intact');
 });
 
 test('Web DewSkill sidebar APIs are wired: Exam Room unlocked for DewSkill & Meet classes merged in Schedule', () => {

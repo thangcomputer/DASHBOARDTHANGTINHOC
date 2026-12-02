@@ -29,7 +29,7 @@ export default function SidebarAIPlanCard({
 }) {
   const { currentUser } = useData() || {};
   const effectiveUser = user || currentUser || null;
-  const themeAttr = 'dewskill';
+  const themeAttr = getDewSkillThemeAttr(effectiveUser);
   const isDewSkill = isDewSkillAccount(effectiveUser);
 
   const plan = aiPlan || {};

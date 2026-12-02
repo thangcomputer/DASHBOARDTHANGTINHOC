@@ -61,7 +61,7 @@ function getContiguousTextRuns(el) {
   return runs;
 }
 
-const getDirectTextNodes = getContiguousTextRuns;
+export const getDirectTextNodes = getContiguousTextRuns;
 
 function syncTextRun(textNodes, lang, handledNodes) {
   const sources = textNodes.map((node) => {

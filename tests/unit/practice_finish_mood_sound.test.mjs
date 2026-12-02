@@ -164,8 +164,8 @@ test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and
   assert.match(webModal, /<DewFinishMascotSvg\s+passed=\{passed\}/);
   assert.match(webModal, /Cố lên nhé, chưa đạt rồi!/);
   assert.match(webModal, /Xuất sắc! Vượt qua rồi!/);
-  assert.match(webModal, /Làm lại ngay →/);
-  assert.match(webModal, /Tiếp tục học →/);
+  assert.match(webModal, /Làm lại ngay/);
+  assert.match(webModal, /Tiếp tục học/);
   // Center branch stays intact with <Mascot />
   assert.match(webModal, /<Mascot[\s\S]*mood=\{webMascotMood\}/);
 
@@ -177,8 +177,8 @@ test('DewSkill finish mascot uses pure SVG + 60fps keyframes (NO GIF) on Web and
   assert.match(mobilePopup, /<DewFinishMascotSvg\s+passed=\{passed\}/);
   assert.match(mobilePopup, /Cố lên nhé, chưa đạt rồi!/);
   assert.match(mobilePopup, /Xuất sắc! Vượt qua rồi!/);
-  assert.match(mobilePopup, /Làm lại ngay →/);
-  assert.match(mobilePopup, /Tiếp tục học →/);
+  assert.match(mobilePopup, /Làm lại ngay/);
+  assert.match(mobilePopup, /Tiếp tục học/);
   // Center branch stays intact with <Mascot />
   assert.match(mobilePopup, /<Mascot mood=\{mascotMood\}/);
 });

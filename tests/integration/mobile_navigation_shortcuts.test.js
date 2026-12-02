@@ -16,8 +16,8 @@ test('student and teacher tab bars expose the feed and working support entry', (
   assert.ok(navigator.includes("{ name: 'Feed' as const, label: 'Bảng tin', shortLabel: 'Bảng tin', icon: Newspaper }"));
   assert.ok(navigator.includes("{ name: 'Support' as const, label: 'Support hỗ trợ', shortLabel: 'Hỗ trợ', icon: Headphones }"));
   assert.ok(navigator.includes('styles.navLabel') && navigator.includes('styles.navLabelActive'));
-  assert.ok((navigator.match(/name="Feed" component=\{?FeedScreen\}?/g) || []).length >= 2);
-  assert.equal((navigator.match(/name="Support" component=\{?SupportEntryScreen\}?/g) || []).length, 2);
+  assert.ok((navigator.match(/name="Feed"[\s\S]*?component=\{?(?:Synced)?FeedScreen\}?/g) || []).length >= 2);
+  assert.equal((navigator.match(/name="Support"[\s\S]*?component=\{?(?:Synced)?SupportEntryScreen\}?/g) || []).length, 2);
   assert.ok(supportScreen.includes('openAiSupportConversation()'));
   assert.ok(supportScreen.includes("navigation.navigate('Conversation'"));
   assert.ok(types.includes('Support: undefined;'));

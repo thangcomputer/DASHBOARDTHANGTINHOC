@@ -279,12 +279,12 @@ router.post('/:id/pay', hrGuard('pay'), async (req, res) => {
       return createdLog;
     });
 
-    try { cache.delByPrefix('bi:overview'); } catch {}
+    try { cache.delByPrefix('bi:overview'); } catch { /* ignore */ }
     emitEmployeesChanged(req, 'pay');
     res.status(201).json({ success: true, data: log, message: `Đã trả lương ${employee.name}: ${numericAmount.toLocaleString('vi-VN')}đ` });
   } catch (err) {
     if (createdLogId) {
-      try { await PayrollLog.findByIdAndDelete(createdLogId); } catch {}
+      try { await PayrollLog.findByIdAndDelete(createdLogId); } catch { /* ignore */ }
     }
     res.status(400).json({ success: false, message: err.message });
   }

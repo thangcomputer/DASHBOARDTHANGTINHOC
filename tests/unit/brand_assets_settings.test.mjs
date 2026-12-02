@@ -123,5 +123,5 @@ test('Backend model, settings routes, Admin UI, Web App, and Mobile App wire sep
   assert.ok(mobileApp.includes('visibilitychange') && mobileApp.includes('appendCacheBuster'), 'Mobile App.tsx must bust favicon cache and refresh on focus/visibilitychange');
 
   const serverJs = read('server.js');
-  assert.ok(serverJs.includes("isPublicBrandAsset") && serverJs.includes("'Cross-Origin-Resource-Policy', 'cross-origin'"), 'server.js must allow cross-origin loading of public favicon/logo uploads');
+  assert.ok(serverJs.includes("isPublicMediaAsset") && serverJs.includes("'Cross-Origin-Resource-Policy', 'cross-origin'"), 'server.js must allow cross-origin loading of public favicon/logo uploads');
 });

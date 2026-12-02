@@ -37,7 +37,7 @@ export function resolveNodeExerciseProgress(node = {}, options = {}) {
     const isPassed = Boolean(ex?.passed || (key && passedSet.has(key)));
     if (isPassed) {
       passedCount += 1;
-    } else if (Boolean(ex?.skipped || (key && skippedSet.has(key)))) {
+    } else if (ex?.skipped || (key && skippedSet.has(key))) {
       skippedCount += 1;
     }
   }

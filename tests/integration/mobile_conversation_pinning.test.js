@@ -28,7 +28,7 @@ test('mobile inbox exposes a dedicated pin button and sorts pinned contacts firs
   const api = read('thang-tin-hoc-mobile/src/services/messageApi.ts');
   const service = read('thang-tin-hoc-mobile/src/services/mockService.ts');
 
-  assert.ok(screen.includes('accessibilityLabel={conversation.isPinned ? `Bỏ ghim ${conversation.name}` : `Ghim ${conversation.name}`}'));
+  assert.match(screen, /accessibilityLabel=\{optionsMenuTarget\.conversation\.isPinned[\s\S]*?`Bỏ ghim \$\{optionsMenuTarget\.conversation\.name\}`[\s\S]*?: `Ghim \$\{optionsMenuTarget\.conversation\.name\}`\}/);
   assert.ok(screen.includes('messageService.setConversationPinned(conversation.id, !conversation.isPinned, user)'));
   assert.ok(screen.includes('if (a.pinned !== b.pinned) return b.pinned - a.pinned;'));
   assert.ok(api.includes("'/messages/pinned-conversations'"));

@@ -53,7 +53,6 @@ function buildUnitStages(unit, unitLocked = false, practiceStats = null) {
     const isLocked = Boolean(unitLocked || node.state === 'locked');
     const levels = Array.isArray(node.levels) ? node.levels : [];
     const doneLevels = levels.filter((lv) => lv?.state === 'completed').length;
-    const exercises = Array.isArray(node.exercises) ? node.exercises : [];
     const passedExSet = new Set(Array.isArray(unit?.passedExercises) ? unit.passedExercises : []);
     const skippedExSet = new Set(Array.isArray(unit?.skippedExercises) ? unit.skippedExercises : []);
     const exProg = resolveNodeExerciseProgress(node, {

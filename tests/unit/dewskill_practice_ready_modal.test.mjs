@@ -36,9 +36,9 @@ test('Web DewSkill PracticeReadyModal matches countdown ring, balanced copy, and
   assert.match(src, /Tự động bắt đầu sau \$\{secondsLeft\} giây\.\.\./);
   assert.match(src, /bg-gradient-to-r from-\[#4ADE80\] to-\[#16A34A\] transition-all duration-1000 ease-linear/);
 
-  // Primary CTA button ("Vào ôn ngay →") + lightweight "Để sau" text button
+  // Primary CTA button ("Vào ôn ngay") + lightweight "Để sau" text button
   assert.match(src, /dew-btn-droplet-primary/);
-  assert.match(src, /Vào ôn ngay →/);
+  assert.match(src, /Vào ôn ngay/);
   assert.match(src, /onClick=\{handleStartNow\}/);
   assert.match(src, /text-slate-500 transition hover:text-slate-800/);
   assert.match(src, /Để sau/);
@@ -67,7 +67,7 @@ test('Mobile DewSkill StakeSessionConfirm syncs SVG countdown ring, primary CTA,
   assert.match(src, /Ôn lại bài đã qua hoàn toàn miễn phí,\\nkhông trừ XP\./);
   assert.match(src, /Tự động bắt đầu sau \$\{secLeft\} giây\.\.\./);
   assert.match(src, /colors=\{\['#4ADE80', '#16A34A'\]\}/);
-  assert.match(src, /Vào ôn ngay →/);
+  assert.match(src, /Vào ôn ngay/);
   assert.match(src, /onPress=\{handleStartNow\}/);
   assert.match(src, /color: '#64748B'.*Để sau/);
 });

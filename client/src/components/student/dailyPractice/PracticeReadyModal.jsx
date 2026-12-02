@@ -15,7 +15,7 @@ import Mascot from './Mascot';
 export default function PracticeReadyModal({
   variant = 'rematch',
   stakeXp = 50,
-  xpTotal,
+  xpTotal: _xpTotal,
   starting = false,
   testOut = false,
   testOutLocked = false,

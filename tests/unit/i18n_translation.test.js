@@ -105,7 +105,7 @@ test('Web app wires LanguageProvider, DOM auto-translator, logout persistence, a
 
 test('Mobile app wires LanguageProvider, Metro react-native wrapper, switchers, and native share translation', () => {
   const appTsx = read('thang-tin-hoc-mobile/App.tsx');
-  assert.match(appTsx, /<LanguageProvider>[\s\S]*<NavigationContainer[\s\S]*<\/LanguageProvider>/);
+  assert.match(appTsx, /<LanguageProvider>[\s\S]*<AppNavigationShell[\s\S]*<\/LanguageProvider>/);
 
   const metroConfig = read('thang-tin-hoc-mobile/metro.config.js');
   assert.match(metroConfig, /moduleName === 'react-native'/);

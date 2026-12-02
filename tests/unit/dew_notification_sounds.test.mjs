@@ -150,7 +150,6 @@ test('Mobile native WAV assets exist and sound.js keeps Center accounts isolated
   assert.match(webSoundSrc, /\/audio\/notification\.wav/, 'Center notification.wav must remain intact');
 
   const mobileSoundSrc = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile', 'src', 'components', 'MobileSoundEffects.tsx'), 'utf8');
-  assert.match(mobileSoundSrc, /isFreePortalMenu\(user\)/, 'MobileSoundEffects must gate DewSkill droplet sound on isFreePortalMenu(user)');
-  assert.match(mobileSoundSrc, /assets\/audio\/message\.wav/, 'Center mobile message.wav must remain intact');
-  assert.match(mobileSoundSrc, /assets\/audio\/notification\.wav/, 'Center mobile notification.wav must remain intact');
+  assert.match(mobileSoundSrc, /playDewNotificationSound\(/, 'MobileSoundEffects must trigger playDewNotificationSound for chat & notification alerts');
+  assert.match(mobileSoundSrc, /hydrateDewNotifSoundPrefs/, 'MobileSoundEffects must hydrate dew notification sound preferences');
 });

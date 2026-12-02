@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
 const Student = require('../models/Student');
+const Teacher = require('../models/Teacher');
 const { getTodayAgeReferenceDate } = require('../utils/studentAge');
 const FileAsset = require('../models/FileAsset');
 const Invoice = require('../models/Invoice');

@@ -196,7 +196,8 @@ test('Giai doan 3: chat UGC report & user block routes precede :conversationId a
   assert.ok(postReportIdx > 0 && postBlockIdx > 0 && delBlockIdx > 0);
   assert.ok(dmService.includes('MESSAGING_USER_BLOCKED'));
   assert.ok(messageScreens.includes('Báo cáo vi phạm'));
-  assert.ok(messageScreens.includes('Chặn người dùng này'));
+  assert.ok(messageScreens.includes("'Bỏ chặn'") && messageScreens.includes("'Chặn'"));
+  assert.ok(messageScreens.includes('blockBusy'));
 });
 
 test('Giai doan 4: billing catalog covers 6 products, fails closed without store secrets, and disables native external QR', () => {

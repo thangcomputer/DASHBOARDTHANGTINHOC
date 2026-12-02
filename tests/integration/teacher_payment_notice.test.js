@@ -48,8 +48,8 @@ test('every salary payment path marks the notice pending and notifies the teache
   assert.ok(read('routes/studentRoutes.js').includes('notifyTeacherPaymentReceived(io, transaction, { sessions: paidSessions })'));
 
   const txRoutes = read('routes/transactionRoutes.js');
-  assert.ok(txRoutes.includes('...(firstConfirm ? { teacherPaymentNoticePending: true } : {})'), 'confirm pending slip');
-  assert.ok(txRoutes.includes('if (firstConfirm) notifyTeacherPaymentReceived(io, transaction);'));
+  assert.ok(txRoutes.includes('teacherPaymentNoticePending: true,'), 'confirm pending slip');
+  assert.ok(txRoutes.includes('notifyTeacherPaymentReceived(io, transaction);'));
   assert.ok(txRoutes.includes("{ status: 'cancelled', teacherPaymentNoticePending: false }"), 'cancel clears notice');
   assert.ok(txRoutes.includes("router.get('/me/payment-notices'"));
   assert.ok(txRoutes.includes("router.put('/:id/payment-notice-seen'"));

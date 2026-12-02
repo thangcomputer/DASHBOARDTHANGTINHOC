@@ -126,8 +126,8 @@ test('Web Desktop Stepper & StageNodePopover: hàng ngang giọt nước có pil
 
   const tokensCss = fs.readFileSync(path.join(ROOT, 'client/src/styles/dewskill-tokens.css'), 'utf8');
   assert.ok(tokensCss.includes('.dew-water-orb::before') && tokensCss.includes('.dew-water-orb::after'), 'dew-water-orb must define 3D crystal specular highlights');
-  const completion = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/PracticeCompletionModal.jsx'), 'utf8');
-  assert.ok(completion.includes('dew-water-orb'), 'PracticeCompletionModal must render translucent 3D crystal droplets');
+  const finishOverlay = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/PracticeFinishOverlay.jsx'), 'utf8');
+  assert.ok(finishOverlay.includes('dew-water-orb'), 'PracticeFinishOverlay must render translucent 3D crystal droplets');
   const feedback = fs.readFileSync(path.join(ROOT, 'client/src/components/student/dailyPractice/AnswerFeedbackBanner.jsx'), 'utf8');
   assert.ok(feedback.includes('dew-water-orb'), 'AnswerFeedbackBanner must render crystal droplets along banner border');
 

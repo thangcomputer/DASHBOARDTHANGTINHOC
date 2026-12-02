@@ -105,7 +105,7 @@ test('Models, cron hết hạn & service reset tiến độ khi hết hạn 12 t
 test('UI modal kích hoạt, xem trước khóa học, danh mục và hồ sơ hiển thị 12 tháng, Meet GV, note thời gian & lịch sử mua', () => {
   const enrollModal = read('client/src/components/student/courses/CourseEnrollmentModal.jsx');
   assert.equal(enrollModal.includes('Truy cập không giới hạn'), false);
-  assert.ok(enrollModal.includes('Thời hạn ${courseDurationMonths} tháng'));
+  assert.ok(enrollModal.includes('${courseDurationMonths} tháng') && enrollModal.includes('Thời hạn học'));
   assert.ok(enrollModal.includes('Meet cùng giảng viên'));
   assert.ok(enrollModal.includes('getCourseTimeRemaining'));
 

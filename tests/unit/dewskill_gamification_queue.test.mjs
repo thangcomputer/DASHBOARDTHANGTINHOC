@@ -172,10 +172,10 @@ test('Gamification DewSkill: kiểm tra cô lập [data-theme="dewskill"] / isDe
   assert.ok(comboBadge.includes('isDewSkillAccount()'));
   assert.ok(comboBadge.includes('Combo ×{combo} · Chuỗi đúng liên tiếp!'));
   assert.ok(streakModal.includes('Giữ vững chuỗi ngày!'));
-  assert.ok(streakModal.includes('Tiếp tục chinh phục →'));
+  assert.ok(streakModal.includes('Tiếp tục chinh phục'));
   assert.ok(streakModal.includes('dewSound.complete()'));
   assert.ok(unlockModal.includes('ShareAchievementModal'));
-  assert.ok(unlockModal.includes('Vào Chặng mới →'));
+  assert.ok(unlockModal.includes('Vào Chặng mới'));
   assert.ok(unlockModal.includes('Chia sẻ thành tích'));
   assert.ok(unlockModal.includes('dewSound.complete()'));
   assert.ok(finishOverlay.includes('isDewSkillAccount()') && finishOverlay.includes('<Celebration'));

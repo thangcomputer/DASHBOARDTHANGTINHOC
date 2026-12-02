@@ -52,9 +52,9 @@ test('sound.js configures haptic patterns and delegates DewSkill feedback strict
   assert.match(soundSrc, /if \(saved === null\) return false;/);
   assert.match(soundSrc, /isDewSkillAccount\(\)/);
   assert.match(soundSrc, /dewSound\.(tap|correct|wrong|complete)/);
-  assert.match(soundSrc, /navigator\.vibrate/);
 
   const dewSoundSrc = readClient('utils/dewSound.js');
+  assert.match(dewSoundSrc, /navigator\.vibrate/);
   assert.match(dewSoundSrc, /dewskill_sound_muted/);
   assert.match(dewSoundSrc, /isDewSkillAccount\(\)/);
   assert.match(dewSoundSrc, /dewAudioCtx\.state === 'suspended'/);
@@ -107,7 +107,9 @@ test('Answer cards, feedback banner, top bar, and DailyPracticePage wire correct
   const topBar = readClient('components/student/dailyPractice/PracticeTopBar.jsx');
   assert.match(topBar, /dew-animate-pop/);
   assert.match(topBar, /transition-all duration-500 ease-out/);
-  assert.match(topBar, /SoundToggleButton/);
+
+  const heroBar = readClient('components/student/dailyPractice/DailyPracticeHero.jsx');
+  assert.match(heroBar, /SoundToggleButton/);
 
   const sidebar = readClient('components/AppSidebar.jsx');
   assert.match(sidebar, /setDewSoundMuted/);

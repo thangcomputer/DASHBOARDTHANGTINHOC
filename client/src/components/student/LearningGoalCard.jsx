@@ -12,7 +12,6 @@ import {
 } from '../../utils/learningGoal';
 import { useFreePortalMenu } from './dailyPractice/FreeFeatureLock';
 import { isFreePortalAccount } from './dailyPractice/FreeMeetPlanModal';
-import { dewClass } from '../../utils/dewskillTheme';
 
 /** Nhiệm vụ mỗi ngày: một lượt luyện tập (10 câu) và ít nhất một video. */
 const MISSION_QUESTIONS = 10;
