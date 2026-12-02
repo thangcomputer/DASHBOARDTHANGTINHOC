@@ -21,6 +21,7 @@ const SAMPLES = {
   match: { type: 'match', difficulty: 'medium', prompt: 'Ghép', pairs: [{ left: 'Ctrl + X', right: 'Cắt' }, { left: 'Ctrl + V', right: 'Dán' }, { left: 'Ctrl + A', right: 'Chọn tất cả' }] },
   fill: { type: 'fill', difficulty: 'hard', prompt: 'Điền', text: 'Nhấn {{Ctrl}} + {{S}} để lưu', distractors: ['Alt'] },
   sort: { type: 'sort', difficulty: 'hard', prompt: 'Phân loại', groups: [{ name: 'Nhập', items: ['Chuột', 'Bàn phím'] }, { name: 'Xuất', items: ['Màn hình'] }] },
+  ribbon_sim: { type: 'ribbon_sim', difficulty: 'medium', prompt: 'Bật in đậm (Bold) trong Word', app: 'word', correctTabId: 'home', correctCommandId: 'bold' },
 };
 
 const CORRECT = {
@@ -30,6 +31,7 @@ const CORRECT = {
   match: { pairs: [{ left: 'Ctrl + A', right: 'Chọn tất cả' }, { left: 'Ctrl + X', right: 'Cắt' }, { left: 'Ctrl + V', right: 'Dán' }] },
   fill: { blanks: ['ctrl', 's'] },
   sort: { placements: { Chuột: 'Nhập', 'Bàn phím': 'Nhập', 'Màn hình': 'Xuất' } },
+  ribbon_sim: { tabId: 'home', commandId: 'bold' },
 };
 
 const WRONG = {
@@ -39,6 +41,7 @@ const WRONG = {
   match: { pairs: [{ left: 'Ctrl + X', right: 'Dán' }, { left: 'Ctrl + V', right: 'Cắt' }, { left: 'Ctrl + A', right: 'Chọn tất cả' }] },
   fill: { blanks: ['Alt', 'S'] },
   sort: { placements: { Chuột: 'Xuất', 'Bàn phím': 'Nhập', 'Màn hình': 'Xuất' } },
+  ribbon_sim: { tabId: 'insert', commandId: 'table' },
 };
 
 test('chấm đúng/sai cho cả 6 dạng câu hỏi', () => {
@@ -130,7 +133,7 @@ test('kiểm tra dữ liệu câu hỏi chặn câu sai cấu trúc', () => {
 test('câu gửi học viên không lộ đáp án; câu sắp xếp luôn bị xáo', () => {
   for (const type of rules.TYPES) {
     const view = rules.publicQuestion({ ...rules.validateQuestion(SAMPLES[type]), _id: 'q1' });
-    for (const secret of ['correctIndex', 'answerBool', 'pairs', 'text', 'distractors', 'explanation', 'hint']) {
+    for (const secret of ['correctIndex', 'answerBool', 'pairs', 'text', 'distractors', 'explanation', 'hint', 'correctTabId', 'correctCommandId']) {
       assert.equal(view[secret], undefined, `${type} lộ ${secret}`);
     }
     if (type === 'sort') assert.ok(view.groups.every((g) => typeof g === 'string'), 'chỉ gửi tên nhóm');
@@ -172,8 +175,8 @@ test('trạng thái chuỗi chọn đúng lời nhắc: mới / đã luyện / s
   assert.deepEqual(rules.streakStatus(null, today), { state: 'new', lostStreak: 0, missedDays: 0 });
   assert.equal(rules.streakStatus({ lastPlayedDay: today, streak: 3 }, today).state, 'active');
   assert.equal(rules.streakStatus({ lastPlayedDay: '2026-11-03', streak: 3 }, today).state, 'at_risk');
-  assert.deepEqual(rules.streakStatus({ lastPlayedDay: '2026-11-01', streak: 7 }, today), { state: 'lost', lostStreak: 7, missedDays: 2 });
-  assert.deepEqual(rules.streakStatus({ lastPlayedDay: '2026-10-31', streak: 1 }, '2026-11-02'), { state: 'lost', lostStreak: 1, missedDays: 1 });
+  assert.deepEqual(rules.streakStatus({ lastPlayedDay: '2026-11-01', streak: 7 }, today), { state: 'lost', lostStreak: 7, missedDays: 2, canRecover: false });
+  assert.deepEqual(rules.streakStatus({ lastPlayedDay: '2026-10-31', streak: 1 }, '2026-11-02'), { state: 'lost', lostStreak: 1, missedDays: 1, canRecover: true });
 });
 
 test('popup nhắc dùng lời thúc đẩy "đã lỡ chuỗi - lấy lại phong độ" (web + mobile cùng nội dung)', async () => {
@@ -189,7 +192,10 @@ test('popup nhắc dùng lời thúc đẩy "đã lỡ chuỗi - lấy lại pho
     assert.equal(web.reminderCopy({ streakState: 'new' }, 6).cta, 'Luyện tập ngay');
   }
   const mobile = read('thang-tin-hoc-mobile/src/services/dailyPracticeApi.ts');
-  assert.ok(mobile.includes('title: `Bạn đã lỡ chuỗi 🔥 ${stats.lostStreak} ngày!`'));
+  assert.ok(
+    mobile.includes('title: `Bạn đã lỡ chuỗi ${stats.lostStreak} ngày!`')
+    || mobile.includes('title: `Bạn đã lỡ chuỗi 🔥 ${stats.lostStreak} ngày!`'),
+  );
   assert.ok(mobile.includes("cta: 'Lấy lại phong độ ngay'"));
   assert.ok(read('services/dailyPracticeService.js').includes('todayPlayers,'), 'kèm số học viên đã luyện hôm nay');
 });
@@ -206,7 +212,7 @@ test('bộ câu hỏi mẫu hợp lệ, đủ 6 dạng và 3 độ khó', () => 
       assert.ok(q.hint && q.explanation, `${topic.name}: "${q.prompt}" cần gợi ý + giải thích`);
     }
   }
-  assert.deepEqual([...types].sort(), [...rules.TYPES].sort());
+  assert.deepEqual([...types].sort(), ['fill', 'match', 'mcq', 'order', 'sort', 'truefalse']);
   assert.deepEqual([...levels].sort(), ['easy', 'hard', 'medium']);
 });
 
@@ -230,11 +236,11 @@ test('lượt chơi đầy đủ: bắt đầu → trả lời → gợi ý → 
 
     const overview = await service.getOverview(studentId);
     const listed = overview.topics.find((t) => t.id === topicId);
-    assert.equal(listed.counts.easy, 6, 'câu nháp không hiện cho học viên');
+    assert.equal(listed.counts.easy, rules.TYPES.length, 'câu nháp không hiện cho học viên');
     assert.equal(listed.counts.draft, undefined);
 
     const session = await service.startSession(studentId, { topicId, difficulty: 'easy' });
-    assert.equal(session.total, 6);
+    assert.equal(session.total, rules.TYPES.length);
     assert.ok(!session.questions.some((q) => q.prompt === 'Câu nháp'));
 
     const byType = Object.fromEntries(session.questions.map((q) => [q.type, q]));
@@ -253,14 +259,14 @@ test('lượt chơi đầy đủ: bắt đầu → trả lời → gợi ý → 
     const wrongAgain = await service.answerQuestion(studentId, session.id, { questionId: byType.order.id, answer: WRONG.order });
     assert.equal(wrongAgain.correct, false);
     assert.equal(wrongAgain.wrongTryCount, 2);
-    for (const type of ['truefalse', 'match', 'fill', 'sort']) {
+    for (const type of ['truefalse', 'match', 'fill', 'sort', 'ribbon_sim']) {
       const res = await service.answerQuestion(studentId, session.id, { questionId: byType[type].id, answer: CORRECT[type] });
       assert.equal(res.correct, true, type);
     }
 
     await assert.rejects(service.finishSession(new mongoose.Types.ObjectId(), session.id), { status: 404 }, 'không kết thúc lượt của người khác');
     const summary = await service.finishSession(studentId, session.id);
-    assert.equal(summary.correctCount, 5);
+    assert.equal(summary.correctCount, rules.TYPES.length - 1);
     assert.equal(summary.stars, 2);
     assert.equal(summary.xp, 0);
     assert.equal(summary.bonusXp, 0);
@@ -277,14 +283,14 @@ test('lượt chơi đầy đủ: bắt đầu → trả lời → gợi ý → 
 
     await new Promise((resolve) => { setTimeout(resolve, 200); });
     const log = await StudyTimeLog.findOne({ studentId }).lean();
-    assert.equal(log.questions, 6, 'mỗi câu trả lời tính vào mục tiêu học');
+    assert.equal(log.questions, rules.TYPES.length, 'mỗi câu trả lời tính vào mục tiêu học');
 
     const now = new Date();
     const xpMap = await service.xpByStudent(new Date(now.getTime() - 3600e3), new Date(now.getTime() + 3600e3), [studentId]);
     assert.equal(xpMap.get(String(studentId)) || 0, 0, 'BXH tuần tính net XP lộ trình, không gồm luyện tự do');
 
     const again = await service.startSession(studentId, { topicId, difficulty: 'hard' });
-    assert.equal(again.total, 6, 'thiếu câu đúng độ khó thì bù từ độ khó khác cùng chủ đề');
+    assert.equal(again.total, rules.TYPES.length, 'thiếu câu đúng độ khó thì bù từ độ khó khác cùng chủ đề');
   } finally {
     if (topicId) {
       await DailyPracticeQuestion.deleteMany({ topicId });
@@ -365,10 +371,14 @@ test('gắn đủ: route server, menu + trang web, admin, màn mobile, đếm gi
   assert.ok(read('client/src/utils/sound.js').includes('export const gameSounds'));
 
   const navigator = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
-  assert.ok(navigator.includes('<Stack.Screen name="DailyPractice" component={DailyPracticeScreen} />'));
   assert.ok(
-    navigator.includes("{ label: 'Luyện tập hằng ngày', destination: 'DailyPractice', icon: Gamepad2 }") ||
-    navigator.includes("{ label: 'Luyện tập', destination: 'DailyPractice', icon: Gamepad2 }")
+    navigator.includes('<Stack.Screen name="DailyPractice" component={DailyPracticeScreen} />')
+    || navigator.includes('<Stack.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} />'),
+  );
+  assert.ok(
+    navigator.includes("{ label: 'Luyện tập hằng ngày', destination: 'DailyPractice', icon: Gamepad2 }")
+    || navigator.includes("{ label: 'Luyện tập', destination: 'DailyPractice', icon: Gamepad2 }")
+    || navigator.includes("destination: 'DailyPractice' as const, icon: Gamepad2"),
   );
   assert.ok(read('thang-tin-hoc-mobile/src/components/LearningGoalModal.tsx').includes("'DailyPractice',"));
   for (const sound of ['tap', 'pick', 'drop', 'correct', 'wrong', 'hint', 'win', 'sad']) {

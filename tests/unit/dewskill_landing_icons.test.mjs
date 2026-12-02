@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const HAS_LANDING_REPO = fs.existsSync(path.join(ROOT, 'landingpage-dewskill/package.json'));
 
 function walkJsFiles(dirRel) {
   const results = [];
@@ -22,39 +23,42 @@ function walkJsFiles(dirRel) {
 }
 
 test('Both landingpage-dewskill and client depend on @phosphor-icons/react and @iconify/react and share DewIcon.jsx', () => {
-  const landingPkg = JSON.parse(read('landingpage-dewskill/package.json'));
   const clientPkg = JSON.parse(read('client/package.json'));
+  assert.ok(clientPkg.dependencies['@phosphor-icons/react'], 'Must depend on @phosphor-icons/react');
+  assert.ok(clientPkg.dependencies['@iconify/react'], 'Must depend on @iconify/react');
 
-  for (const pkg of [landingPkg, clientPkg]) {
-    assert.ok(pkg.dependencies['@phosphor-icons/react'], 'Must depend on @phosphor-icons/react');
-    assert.ok(pkg.dependencies['@iconify/react'], 'Must depend on @iconify/react');
-  }
-
-  const landingDewIcon = read('landingpage-dewskill/src/components/dewskill/DewIcon.jsx');
   const clientDewIcon = read('client/src/components/dewskill/DewIcon.jsx');
-
-  assert.ok(landingDewIcon.includes('@phosphor-icons/react'), 'Landing DewIcon must use @phosphor-icons/react');
-  assert.ok(landingDewIcon.includes('@iconify/react'), 'Landing DewIcon must use @iconify/react');
-  assert.ok(landingDewIcon.includes("weight = 'duotone'"), 'Landing DewIcon must default to duotone weight');
-
   assert.ok(clientDewIcon.includes('@phosphor-icons/react'), 'Client DewIcon must use @phosphor-icons/react');
   assert.ok(clientDewIcon.includes("weight = 'regular'"), 'Client DewIcon must default to regular stroke weight');
   assert.ok(!clientDewIcon.includes('fluent-emoji:'), 'Client DewIcon must not embed fluent-emoji after P0/P1 normalization');
+  assert.ok(clientDewIcon.includes('export function DewIcon'), 'DewIcon must export DewIcon');
+  assert.ok(clientDewIcon.includes('export function DewIconBox'), 'DewIcon must export DewIconBox');
+  assert.ok(clientDewIcon.includes('dew-icon-box'), 'DewIconBox must use .dew-icon-box');
 
-  for (const src of [landingDewIcon, clientDewIcon]) {
-    assert.ok(src.includes('export function DewIcon'), 'DewIcon must export DewIcon');
-    assert.ok(src.includes('export function DewIconBox'), 'DewIcon must export DewIconBox');
-    assert.ok(src.includes('dew-icon-box'), 'DewIconBox must use .dew-icon-box');
+  if (HAS_LANDING_REPO) {
+    const landingPkg = JSON.parse(read('landingpage-dewskill/package.json'));
+    assert.ok(landingPkg.dependencies['@phosphor-icons/react'], 'Must depend on @phosphor-icons/react');
+    assert.ok(landingPkg.dependencies['@iconify/react'], 'Must depend on @iconify/react');
+
+    const landingDewIcon = read('landingpage-dewskill/src/components/dewskill/DewIcon.jsx');
+    assert.ok(landingDewIcon.includes('@phosphor-icons/react'), 'Landing DewIcon must use @phosphor-icons/react');
+    assert.ok(landingDewIcon.includes('@iconify/react'), 'Landing DewIcon must use @iconify/react');
+    assert.ok(landingDewIcon.includes("weight = 'duotone'"), 'Landing DewIcon must default to duotone weight');
+    assert.ok(landingDewIcon.includes('export function DewIcon'), 'DewIcon must export DewIcon');
+    assert.ok(landingDewIcon.includes('export function DewIconBox'), 'DewIcon must export DewIconBox');
+    assert.ok(landingDewIcon.includes('dew-icon-box'), 'DewIconBox must use .dew-icon-box');
   }
 });
 
 test('CSS defines --dew-primary-600, .dew-icon-box, and whitespace-nowrap CTA buttons', () => {
-  const landingCss = read('landingpage-dewskill/src/app/globals.css');
-  assert.ok(landingCss.includes('--dew-primary-600: #059669;'), 'globals.css must define --dew-primary-600');
-  assert.ok(landingCss.includes('.dew-icon-box'), 'globals.css must define .dew-icon-box');
-  assert.ok(landingCss.includes('from-[#F0F9FF] to-[#ECFDF5]'), '.dew-icon-box must match unified gradient');
-  assert.ok(landingCss.includes('.dew-btn-blue'), 'globals.css must include .dew-btn-blue');
-  assert.ok(landingCss.includes('white-space: nowrap;'), 'CTA buttons must preserve white-space: nowrap');
+  if (HAS_LANDING_REPO) {
+    const landingCss = read('landingpage-dewskill/src/app/globals.css');
+    assert.ok(landingCss.includes('--dew-primary-600: #059669;'), 'globals.css must define --dew-primary-600');
+    assert.ok(landingCss.includes('.dew-icon-box'), 'globals.css must define .dew-icon-box');
+    assert.ok(landingCss.includes('from-[#F0F9FF] to-[#ECFDF5]'), '.dew-icon-box must match unified gradient');
+    assert.ok(landingCss.includes('.dew-btn-blue'), 'globals.css must include .dew-btn-blue');
+    assert.ok(landingCss.includes('white-space: nowrap;'), 'CTA buttons must preserve white-space: nowrap');
+  }
 
   const clientTokens = read('client/src/styles/dewskill-tokens.css');
   assert.ok(
@@ -63,7 +67,7 @@ test('CSS defines --dew-primary-600, .dew-icon-box, and whitespace-nowrap CTA bu
   );
 });
 
-test('Header and 5 Mega Menus use Phosphor duotone 20px icons, CaretDown/ArrowRight, and .dew-icon-box', () => {
+test('Header and 5 Mega Menus use Phosphor duotone 20px icons, CaretDown/ArrowRight, and .dew-icon-box', { skip: !HAS_LANDING_REPO && 'landingpage-dewskill standalone repo is gitignored and absent in CI' }, () => {
   const header = read('landingpage-dewskill/src/components/landing/Header.js');
   const megaVisuals = read('landingpage-dewskill/src/components/landing/MegaMenuVisuals.js');
   const megaMenu = read('landingpage-dewskill/src/components/landing/MegaMenu.js');
@@ -80,7 +84,7 @@ test('Header and 5 Mega Menus use Phosphor duotone 20px icons, CaretDown/ArrowRi
   assert.ok(megaMenu.includes('ArrowRight'), 'MegaMenu must use ArrowRight');
 });
 
-test('Roadmap, MOS, Audience and Cert sections use fluent-emoji 3D icons and CheckCircle bullets', () => {
+test('Roadmap, MOS, Audience and Cert sections use fluent-emoji 3D icons and CheckCircle bullets', { skip: !HAS_LANDING_REPO && 'landingpage-dewskill standalone repo is gitignored and absent in CI' }, () => {
   const roadmap = read('landingpage-dewskill/src/components/landing/RoadmapSection.js');
   const gradeCard = read('landingpage-dewskill/src/components/landing/GradeCard.js');
   const mosTabs = read('landingpage-dewskill/src/components/landing/MosSubjectTabs.js');
@@ -107,39 +111,41 @@ test('Roadmap, MOS, Audience and Cert sections use fluent-emoji 3D icons and Che
 });
 
 test('Motivation, Platform Experience, Reviews, Trust Bar, LeadForm and Footer use standardized icons & contact details', () => {
-  const motivationIcons = read('landingpage-dewskill/src/components/landing/MotivationIcons3D.js');
-  const expTabs = read('landingpage-dewskill/src/components/landing/ExperienceTabs.js');
-  const expSection = read('landingpage-dewskill/src/components/landing/PlatformExperienceSection.js');
-  const preview = read('landingpage-dewskill/src/components/landing/LmsMockupPreview.js');
-  const testimonials = read('landingpage-dewskill/src/components/landing/TestimonialsSection.js');
-  const trustReviews = read('landingpage-dewskill/src/components/landing/TrustAndReviewsSection.js');
-  const footerData = read('landingpage-dewskill/src/lib/footerAndConsultData.js');
-  const footer = read('landingpage-dewskill/src/components/landing/Footer.js');
-  const leadForm = read('landingpage-dewskill/src/components/landing/LeadForm.js');
+  if (HAS_LANDING_REPO) {
+    const motivationIcons = read('landingpage-dewskill/src/components/landing/MotivationIcons3D.js');
+    const expTabs = read('landingpage-dewskill/src/components/landing/ExperienceTabs.js');
+    const expSection = read('landingpage-dewskill/src/components/landing/PlatformExperienceSection.js');
+    const preview = read('landingpage-dewskill/src/components/landing/LmsMockupPreview.js');
+    const testimonials = read('landingpage-dewskill/src/components/landing/TestimonialsSection.js');
+    const trustReviews = read('landingpage-dewskill/src/components/landing/TrustAndReviewsSection.js');
+    const footerData = read('landingpage-dewskill/src/lib/footerAndConsultData.js');
+    const footer = read('landingpage-dewskill/src/components/landing/Footer.js');
+    const leadForm = read('landingpage-dewskill/src/components/landing/LeadForm.js');
 
-  for (const icon of ['fluent-emoji:direct-hit', 'fluent-emoji:fire', 'fluent-emoji:trophy', 'fluent-emoji:video-game', 'PlayCircle']) {
-    assert.ok(motivationIcons.includes(icon), `MotivationIcons3D must use ${icon}`);
-  }
-  for (const icon of ['fluent-emoji:direct-hit', 'fluent-emoji:video-game', 'PlayCircle']) {
-    assert.ok(expTabs.includes(icon), `ExperienceTabs must use ${icon}`);
-    assert.ok(expSection.includes(icon), `PlatformExperienceSection must use ${icon}`);
-  }
-  assert.ok(preview.includes('fluent-emoji:trophy'), 'LmsMockupPreview must use fluent-emoji:trophy');
-  assert.ok(preview.includes('fluent-emoji:fire'), 'LmsMockupPreview must use fluent-emoji:fire');
+    for (const icon of ['fluent-emoji:direct-hit', 'fluent-emoji:fire', 'fluent-emoji:trophy', 'fluent-emoji:video-game', 'PlayCircle']) {
+      assert.ok(motivationIcons.includes(icon), `MotivationIcons3D must use ${icon}`);
+    }
+    for (const icon of ['fluent-emoji:direct-hit', 'fluent-emoji:video-game', 'PlayCircle']) {
+      assert.ok(expTabs.includes(icon), `ExperienceTabs must use ${icon}`);
+      assert.ok(expSection.includes(icon), `PlatformExperienceSection must use ${icon}`);
+    }
+    assert.ok(preview.includes('fluent-emoji:trophy'), 'LmsMockupPreview must use fluent-emoji:trophy');
+    assert.ok(preview.includes('fluent-emoji:fire'), 'LmsMockupPreview must use fluent-emoji:fire');
 
-  assert.ok(testimonials.includes('weight="fill"') && testimonials.includes('name="Star"'));
-  assert.ok(trustReviews.includes('weight="fill"') && trustReviews.includes('name="Star"'));
+    assert.ok(testimonials.includes('weight="fill"') && testimonials.includes('name="Star"'));
+    assert.ok(trustReviews.includes('weight="fill"') && trustReviews.includes('name="Star"'));
 
-  for (const icon of ['ShieldCheck', 'UsersThree', 'SealCheck', 'Clock']) {
-    assert.ok(footerData.includes(icon), `TRUST_BAR_ITEMS must include ${icon}`);
+    for (const icon of ['ShieldCheck', 'UsersThree', 'SealCheck', 'Clock']) {
+      assert.ok(footerData.includes(icon), `TRUST_BAR_ITEMS must include ${icon}`);
+    }
+    for (const icon of ['PhoneCall', 'ChatCircleDots', 'EnvelopeSimple', 'Clock']) {
+      assert.ok(footer.includes(icon), `Footer must render ${icon}`);
+      assert.ok(leadForm.includes(icon), `LeadForm must render ${icon}`);
+    }
+    assert.ok(footerData.includes('0984 623 486'));
+    assert.ok(footerData.includes('support@thangtinhoc.edu.vn'));
+    assert.ok(footerData.includes('08:00 – 21:30'));
   }
-  for (const icon of ['PhoneCall', 'ChatCircleDots', 'EnvelopeSimple', 'Clock']) {
-    assert.ok(footer.includes(icon), `Footer must render ${icon}`);
-    assert.ok(leadForm.includes(icon), `LeadForm must render ${icon}`);
-  }
-  assert.ok(footerData.includes('0984 623 486'));
-  assert.ok(footerData.includes('support@thangtinhoc.edu.vn'));
-  assert.ok(footerData.includes('08:00 – 21:30'));
 
   const freePortal = read('client/src/components/FreePortalPage.jsx');
   assert.ok(!freePortal.includes('Streak 🔥'), 'FreePortalPage must not contain Streak 🔥 emoji');
@@ -147,7 +153,7 @@ test('Motivation, Platform Experience, Reviews, Trust Bar, LeadForm and Footer u
   assert.ok(freePortal.includes('<Flame'), 'FreePortalPage streak badge must use Lucide <Flame');
 });
 
-test('Public Landing Page source files contain zero raw text emojis', () => {
+test('Public Landing Page source files contain zero raw text emojis', { skip: !HAS_LANDING_REPO && 'landingpage-dewskill standalone repo is gitignored and absent in CI' }, () => {
   const publicFiles = [
     ...walkJsFiles('landingpage-dewskill/src/components/landing'),
     ...walkJsFiles('landingpage-dewskill/src/components/articles'),

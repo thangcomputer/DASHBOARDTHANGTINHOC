@@ -8,7 +8,10 @@ test('DashboardLayout header co giãn: tiêu đề tự thu gọn, ẩn trên mo
     path.resolve(__dirname, '../client/src/components/DashboardLayout.jsx'),
     'utf8'
   );
-  assert.ok(src.includes('cms-topbar flex flex-col'), 'Header xếp cột để hàng phụ xuống dòng');
+  assert.ok(
+    src.includes('cms-topbar flex flex-col') || src.includes('cms-topbar dew-topbar flex flex-col'),
+    'Header xếp cột để hàng phụ xuống dòng',
+  );
   assert.ok(
     src.includes('<div className="min-w-0 flex-1 flex items-center overflow-hidden">'),
     'Vùng tiêu đề phải co lại được, không đẩy các nút ra ngoài'
@@ -173,7 +176,9 @@ test('Removes duplicated page headings and aligns top spacing on student pages',
   assert.ok(exam.includes('pt-4 pb-1 sm:pt-4 sm:pb-2 text-left space-y-4'));
   assert.ok(scheduleTab.includes('enrollments={enrollments}'));
   assert.ok(news.includes('className="w-full space-y-4 pt-4 pb-8"'));
-  assert.ok(support.includes('max-w-5xl pt-4'));
+  assert.ok(
+    support.includes('max-w-5xl pt-4') || support.includes('max-w-5xl lg:max-w-none pt-4'),
+  );
   assert.ok(feed.includes('cms-feed-column pt-4 pb-8 space-y-4'));
   assert.ok(
     practice.includes('px-1 pb-8 pt-4 md:px-2 md:pt-4')

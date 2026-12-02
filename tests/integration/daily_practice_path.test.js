@@ -319,7 +319,8 @@ test('giao diện lộ trình: web + mobile có màn lộ trình, luyện tự d
     'web hiện combo khi đúng liên tiếp',
   );
   const webCelebration = read('client/src/components/student/dailyPractice/Celebration.jsx')
-    + read('client/src/components/student/dailyPractice/PracticeCompletionModal.jsx');
+    + read('client/src/components/student/dailyPractice/PracticeCompletionModal.jsx')
+    + read('shared/dailyPractice/finishResultState.mjs');
   for (const text of ['Đã luyện tập xong!', 'ngày liên tiếp', 'Hoàn thành nhiệm vụ hằng ngày!']) assert.ok(webCelebration.includes(text), text);
   assert.ok(read('client/src/components/student/dailyPractice/PathView.jsx').includes('<StepPopover'), 'web: bảng bắt đầu bật dưới nút');
   assert.ok(mobile.includes('PracticeFinishOverlay') || mobile.includes('<Celebration'), 'mobile có chuỗi màn ăn mừng');
