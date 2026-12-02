@@ -71,6 +71,19 @@ const ledgerEntrySchema = new mongoose.Schema(
     courseName: { type: String, default: '', trim: true, maxlength: 200 },
     source: { type: String, default: 'system', maxlength: 64 },
     sourceRef: { type: String, default: '', maxlength: 120 },
+    ecosystem: {
+      type: String,
+      enum: ['center', 'dewskill', 'shared'],
+      default: 'center',
+      index: true,
+    },
+    businessLine: {
+      type: String,
+      enum: ['tuition', 'video_course', 'xp_pack', 'iap', 'ai_package', 'dewskill_class', 'hr_salary', 'teacher_salary', 'other'],
+      default: 'tuition',
+      index: true,
+    },
+    isSimulated: { type: Boolean, default: false, index: true },
     note: { type: String, default: '', maxlength: 500 },
     metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
     postedAt: { type: Date, default: Date.now, index: true },
@@ -88,5 +101,6 @@ const ledgerEntrySchema = new mongoose.Schema(
 ledgerEntrySchema.index({ idempotencyKey: 1 }, { unique: true });
 ledgerEntrySchema.index({ studentId: 1, type: 1, postedAt: -1 });
 ledgerEntrySchema.index({ branchId: 1, postedAt: -1 });
+ledgerEntrySchema.index({ ecosystem: 1, isSimulated: 1, status: 1, postedAt: -1 });
 
 module.exports = mongoose.model('LedgerEntry', ledgerEntrySchema);

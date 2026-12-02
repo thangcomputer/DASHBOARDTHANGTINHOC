@@ -49,6 +49,32 @@ function formatCurrency(value: number) {
   return `${new Intl.NumberFormat('vi-VN').format(value)}đ`;
 }
 
+function financeMonthSortKeyMobile(value: string) {
+  const text = String(value || '').trim();
+  const yearMonth = text.match(/^(\d{4})-(\d{1,2})$/);
+  if (yearMonth) return Number(yearMonth[1]) * 100 + Number(yearMonth[2]);
+  const vietnameseMonth = text.match(/tháng\s*(\d{1,2})(?:\s*\/\s*(\d{4}))?/i);
+  if (vietnameseMonth) {
+    const year = vietnameseMonth[2] ? Number(vietnameseMonth[2]) : 0;
+    return year * 100 + Number(vietnameseMonth[1]);
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+function getVnMonthKeyMobile(value: string | Date = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+  });
+  const parts = fmt.formatToParts(date);
+  const year = parts.find((p) => p.type === 'year')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  return year && month ? `${year}-${month}` : '';
+}
+
 function formatPaymentDate(value: string, month: string) {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime())
@@ -192,7 +218,12 @@ export function TeacherFinanceScreen() {
         const month = transaction.month || 'Không rõ';
         totals.set(month, (totals.get(month) || 0) + transaction.amount);
       });
-    return [...totals.entries()].reverse();
+    return [...totals.entries()].sort(([a], [b]) => {
+      const ka = financeMonthSortKeyMobile(a);
+      const kb = financeMonthSortKeyMobile(b);
+      if (ka !== kb) return ka - kb;
+      return String(a).localeCompare(String(b), 'vi');
+    });
   }, [overview]);
   const maxChartAmount = Math.max(1, ...chartData.map((item) => item[1]));
 
@@ -201,22 +232,28 @@ export function TeacherFinanceScreen() {
     setExporting(true);
     try {
       const schedules = await scheduleService.list('teacher');
-      const now = new Date();
-      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const monthTitle = `Tháng ${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      const monthKey = getVnMonthKeyMobile(new Date());
+      const [vnYear, vnMonth] = monthKey.split('-');
+      const monthTitle = `Tháng ${vnMonth}/${vnYear}`;
       const completedSessions = schedules
-        .filter((session) => session.status === 'completed' && session.date?.startsWith(monthKey))
+        .filter((session) => {
+          if (session.status !== 'completed' || !session.date) return false;
+          const sKey = getVnMonthKeyMobile(session.date);
+          return sKey ? sKey === monthKey : session.date.startsWith(monthKey);
+        })
         .sort((left, right) => `${left.date || ''} ${left.startTime || ''}`.localeCompare(`${right.date || ''} ${right.startTime || ''}`));
       const allCompleted = schedules
         .filter((session) => session.status === 'completed')
         .sort((left, right) => `${left.date || ''} ${left.startTime || ''}`.localeCompare(`${right.date || ''} ${right.startTime || ''}`));
 
       const paidAmounts = new Map<string, number>();
-      overview.transactions.forEach((payment) => {
-        payment.paymentSessionDetails.forEach((detail) => {
-          if (detail.sessionId) paidAmounts.set(detail.sessionId, detail.allocatedAmount);
+      overview.transactions
+        .filter((payment) => payment.status === 'confirmed')
+        .forEach((payment) => {
+          payment.paymentSessionDetails.forEach((detail) => {
+            if (detail.sessionId) paidAmounts.set(detail.sessionId, detail.allocatedAmount);
+          });
         });
-      });
       const sessionNumberById = new Map<string, number>();
       const numberCounters = new Map<string, number>();
       allCompleted.forEach((session) => {
@@ -238,7 +275,11 @@ export function TeacherFinanceScreen() {
           sessions: [],
           total: 0,
         };
-        const amount = paidAmounts.get(session.id) ?? overview.salaryPerSession;
+        const snapRate = (session as { salaryRateSnapshot?: number }).salaryRateSnapshot;
+        const fallbackRate = snapRate != null && Number.isFinite(Number(snapRate))
+          ? Number(snapRate)
+          : overview.salaryPerSession;
+        const amount = paidAmounts.get(session.id) ?? fallbackRate;
         student.sessions.push({
           course: session.courseName || session.subject,
           date: session.date || '',
@@ -275,7 +316,7 @@ export function TeacherFinanceScreen() {
       rows.push([tx('TỔNG TOÀN BỘ HỌC VIÊN'), '', '', tx(`${completedSessions.length} buổi`), totalAmount]);
 
       const workbookBytes = createWorkbookBytes(rows);
-      const fileMonth = `${String(now.getMonth() + 1).padStart(2, '0')}_${now.getFullYear()}`;
+      const fileMonth = `${vnMonth}_${vnYear}`;
       const fileName = language === 'en'
         ? `Income_Statement_Month_${fileMonth}.xlsx`
         : `Bang_ke_thu_nhap_Thang_${fileMonth}.xlsx`;
@@ -334,7 +375,11 @@ export function TeacherFinanceScreen() {
                 <Text style={styles.financeStatLabel}>Chưa nhận</Text>
               </View>
               <Text numberOfLines={1} adjustsFontSizeToFit style={styles.financePendingAmount}>{formatCurrency(overview.unpaidAmount)}</Text>
-              <Text style={styles.financeHint}>Đang chờ Admin chuyển</Text>
+              <Text style={styles.financeHint}>
+                {(overview.starBonusUnpaidAmount || 0) > 0
+                  ? `+ ${formatCurrency(overview.starBonusUnpaidAmount || 0)} thưởng sao chờ chi`
+                  : 'Đang chờ Admin chuyển'}
+              </Text>
             </Card>
             <Card style={styles.financeStatCard}>
               <View style={styles.financeLabelRow}>

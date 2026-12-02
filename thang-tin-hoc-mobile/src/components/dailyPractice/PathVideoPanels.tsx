@@ -48,10 +48,10 @@ import { getCurrentLanguage } from '../../i18n/LanguageContext';
 import { translateText } from '../../../../shared/i18n/translate.mjs';
 
 const NOTE_QUICK_TAGS = [
-  '📌 Quan trọng',
-  '💡 Mẹo hay',
-  '❓ Cần ôn lại',
-  '⌨️ Phím tắt',
+  'Quan trọng',
+  'Mẹo hay',
+  'Cần ôn lại',
+  'Phím tắt',
 ] as const;
 
 type TimelineNote = {
@@ -206,7 +206,7 @@ function buildContextualFallbackReply(
   if (q.includes('vlookup') || q.includes('#n/a') || q.includes('tra cứu')) {
     return {
       title: 'Gợi ý xử lý VLOOKUP & lỗi #N/A',
-      body: '1) Kiểm tra giá trị tìm và cột đầu tiên của bảng dò có cùng kiểu chữ/số hay không (dễ dính khoảng trắng thừa — thử bọc `TRIM()`).\n2) Đảm bảo bảng tra cứu đã cố định `F4` (`$A$2:$E$100`).\n3) Luôn đặt tham số cuối là `0` (`FALSE`) để dò chính xác.',
+      body: '1) Kiểm tra giá trị tìm và cột đầu tiên của bảng dò có cùng kiểu chữ/số hay không (dễ dính khoảng trắng thừa - thử bọc `TRIM()`).\n2) Đảm bảo bảng tra cứu đã cố định `F4` (`$A$2:$E$100`).\n3) Luôn đặt tham số cuối là `0` (`FALSE`) để dò chính xác.',
       formula: '=IFERROR(VLOOKUP(A2, $E$2:$G$50, 2, 0), "Không tìm thấy")',
     };
   }
@@ -1323,7 +1323,7 @@ export function PathLessonAiAssistantPanel({
           returnKeyType="send"
           placeholder={
             questionQuotaBlocked
-              ? 'Đã dùng hết hạn mức AI hôm nay — chờ reset để tiếp tục hỏi'
+              ? 'Đã dùng hết hạn mức AI hôm nay - chờ reset để tiếp tục hỏi'
               : 'Hỏi AI (VD: lỗi #N/A vlookup, hàm IF, căn lề Word...)'
           }
           placeholderTextColor="#64748B"

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import CtaArrowBadge from './ui/CtaArrowBadge';
 import {
   Eye,
   EyeOff,
@@ -13,10 +14,10 @@ import {
   ArrowLeft,
   Phone,
   Zap,
-  Flame,
   BookOpen,
   Star,
   Trophy,
+  Flame,
   KeyRound,
   RefreshCw,
   UserPlus,
@@ -24,7 +25,7 @@ import {
   MonitorX,
   Clock,
 } from 'lucide-react';
-import { ensureCsrfToken, API_BASE, setTokens, clearOtherRoleSessions } from '../services/api';
+import { ensureCsrfToken, API_BASE, setTokens, clearOtherRoleSessions, resolveMediaUrl } from '../services/api';
 import { getDeviceFingerprint, getDeviceAuthFields, rememberDeviceSecret } from '../utils/deviceFingerprint';
 import { isValidVNPhone, isValidEmail, limitPhoneInput, normalizePhone } from '../utils/validators';
 import { unlockAudio } from '../utils/sound';
@@ -91,9 +92,9 @@ function HeroDecorations() {
         style={{ animation: 'float2 7s ease-in-out infinite', animationDelay: '1.2s' }}
         aria-hidden="true"
       >
-        <div className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md border border-white/25 shadow-lg">
-          <Flame size={13} className="text-orange-400 fill-orange-400" />
-          <span className="text-xs font-black tracking-wide">Streak 🔥</span>
+        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-white backdrop-blur-md border border-white/25 shadow-lg">
+          <Flame size={16} strokeWidth={2} className="text-amber-300" aria-hidden="true" />
+          <span className="text-xs font-semibold tracking-wide">Streak</span>
         </div>
       </div>
 
@@ -113,7 +114,7 @@ function HeroDecorations() {
 }
 
 /* Compact reusable input field */
-function CompactField({ label, icon: Icon, type = 'text', value, onChange, placeholder, inputMode, children }) {
+function CompactField({ label, icon: Icon, type = 'text', value, onChange, placeholder, inputMode, name, autoComplete, children }) {
   return (
     <div className="space-y-1">
       <label className="block text-[10.5px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">{label}</label>
@@ -121,6 +122,8 @@ function CompactField({ label, icon: Icon, type = 'text', value, onChange, place
         <Icon size={15} className="pointer-events-none absolute left-3.5 text-slate-500 transition group-focus-within:text-emerald-400" />
         <input
           type={type}
+          name={name}
+          autoComplete={autoComplete}
           value={value}
           onChange={onChange}
           placeholder={placeholder}
@@ -161,6 +164,7 @@ export default function FreePortalPage({ onLogin }) {
   const [devOtpNotice, setDevOtpNotice] = useState('');
   const [otpSuccessMsg, setOtpSuccessMsg] = useState('');
   const [otpDeliveryInfo, setOtpDeliveryInfo] = useState(null);
+  const [dewskillLogoUrl, setDewskillLogoUrl] = useState('');
   const formRef = useRef(null);
   const {
     lockSecondsLeft,
@@ -200,17 +204,25 @@ export default function FreePortalPage({ onLogin }) {
 
   useEffect(() => {
     document.title = 'Vào luyện tập | DewSkill';
-    const oldFavicon = document.getElementById('app-favicon')?.getAttribute('href') || '/favicon.svg';
-    const favLink = document.getElementById('app-favicon') || document.querySelector("link[rel*='icon']");
-    if (favLink) {
-      favLink.setAttribute('type', 'image/png');
-      favLink.setAttribute('href', `/brand/favicon.png?v=${Date.now()}`);
-    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadBrand = () => {
+      fetch(`${API_BASE}/settings/web`)
+        .then((r) => r.json())
+        .then((res) => {
+          if (cancelled || !res?.success || !res.data) return;
+          const raw = String(res.data.dewskillLogoUrl || '').trim();
+          setDewskillLogoUrl(raw ? (resolveMediaUrl(raw) || raw) : '');
+        })
+        .catch(() => { });
+    };
+    loadBrand();
+    window.addEventListener('web-settings-changed', loadBrand);
     return () => {
-      if (favLink) {
-        favLink.setAttribute('type', 'image/svg+xml');
-        favLink.setAttribute('href', oldFavicon);
-      }
+      cancelled = true;
+      window.removeEventListener('web-settings-changed', loadBrand);
     };
   }, []);
 
@@ -342,7 +354,12 @@ export default function FreePortalPage({ onLogin }) {
     const trimmedEmail = rawContact.toLowerCase();
     const isEmailOk = isValidEmail(trimmedEmail);
 
-    if (name.trim().length < 2) { setError('Hãy nhập họ và tên'); return; }
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) { setError('Hãy nhập họ và tên'); return; }
+    if (trimmedName.includes('@') || /^[\d\s+\-()._]+$/.test(trimmedName) || !/\p{L}/u.test(trimmedName)) {
+      setError('Họ và tên không được là số điện thoại hoặc email (VD: Nguyễn Văn Thắng)');
+      return;
+    }
     if (!isPhoneOk && !isEmailOk) {
       setError('Hãy nhập số điện thoại hoặc Gmail hợp lệ (VD: 0912345678 hoặc vidu@gmail.com)');
       return;
@@ -521,7 +538,7 @@ export default function FreePortalPage({ onLogin }) {
         {/* Global top-left Back to Home button */}
         <a
           href={landingUrl}
-          className="absolute left-4 top-4 sm:left-6 sm:top-6 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-emerald-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white active:scale-95 cursor-pointer outline-none"
+          className="absolute left-4 top-4 sm:left-6 sm:top-6 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-emerald-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer"
         >
           <ArrowLeft size={13} />
           <span>Trang chủ</span>
@@ -596,12 +613,12 @@ export default function FreePortalPage({ onLogin }) {
                 title="Về trang chủ DewSkill"
               >
                 <img
-                  src="/brand/logo.webp"
+                  src={dewskillLogoUrl || '/brand/logo.webp'}
                   alt="DewSkill"
                   className="h-8 sm:h-9 w-auto object-contain"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/brand/favicon.png';
+                    e.currentTarget.src = '/brand/logo.png';
                   }}
                 />
               </a>
@@ -646,7 +663,7 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       type="button"
                       onClick={() => startSocial('google')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:scale-[0.98] cursor-pointer outline-none"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer"
                     >
                       <GoogleIcon />
                       <span>Google</span>
@@ -654,7 +671,7 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       type="button"
                       onClick={() => startSocial('facebook')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:scale-[0.98] cursor-pointer outline-none"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer"
                     >
                       <FacebookIcon />
                       <span>Facebook</span>
@@ -712,8 +729,8 @@ export default function FreePortalPage({ onLogin }) {
                     {otpDeliveryInfo && otpDeliveryInfo.channelConfigured === false ? (
                       <p className="mt-1.5 text-[11px] font-semibold text-amber-300">
                         {otpDeliveryInfo.channel === 'sms'
-                          ? 'Máy chủ chưa cấu hình cổng SMS trong .env — dùng mã thử nghiệm (Dev) hoặc xem log server.'
-                          : 'Máy chủ chưa cấu hình SMTP/Gmail trong .env — dùng mã thử nghiệm (Dev) hoặc xem log server.'}
+                          ? 'Máy chủ chưa cấu hình cổng SMS trong .env - dùng mã thử nghiệm (Dev) hoặc xem log server.'
+                          : 'Máy chủ chưa cấu hình SMTP/Gmail trong .env - dùng mã thử nghiệm (Dev) hoặc xem log server.'}
                       </p>
                     ) : null}
                   </div>
@@ -746,7 +763,7 @@ export default function FreePortalPage({ onLogin }) {
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                         placeholder="••••••"
-                        className="w-full rounded-2xl border-2 border-emerald-500/40 bg-[#0B1322] py-2 pl-9 pr-3 text-center font-mono text-2xl font-black tracking-[0.4em] text-white outline-none ring-0 transition placeholder:text-slate-600 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20"
+                        className="w-full rounded-2xl border-2 border-emerald-500/40 bg-[#0B1322] py-2 pl-9 pr-3 text-center font-mono text-2xl font-bold tabular-nums tracking-[0.4em] text-white transition placeholder:text-slate-600 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20"
                       />
                     </div>
                   </div>
@@ -771,7 +788,7 @@ export default function FreePortalPage({ onLogin }) {
                   <button
                     type="submit"
                     disabled={loading || otpCode.length < 6}
-                    className="btn-shimmer relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-black text-white shadow-md transition-all duration-200 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                    className="btn-shimmer relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-50 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-300"
                     style={{
                       background: loading ? '#6ee7b7' : 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
                     }}
@@ -785,9 +802,10 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       type="button"
                       onClick={() => { setOtpStep(false); setError(''); }}
-                      className="font-bold text-slate-300 hover:text-white hover:underline transition cursor-pointer"
+                      className="inline-flex items-center gap-1.5 font-bold text-slate-300 hover:text-white hover:underline transition cursor-pointer"
                     >
-                      ← Sửa SĐT / Gmail
+                      <CtaArrowBadge size="xs" tone="slate-dark" direction="left" />
+                      <span>Sửa SĐT / Gmail</span>
                     </button>
 
                     <button
@@ -814,6 +832,8 @@ export default function FreePortalPage({ onLogin }) {
                     <CompactField
                       label="Họ và tên"
                       icon={User}
+                      name="fullName"
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="Nguyễn Văn A"
@@ -825,6 +845,8 @@ export default function FreePortalPage({ onLogin }) {
                       label="Gmail / Email"
                       icon={Mail}
                       type="email"
+                      name="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="vidu@gmail.com"
@@ -834,6 +856,8 @@ export default function FreePortalPage({ onLogin }) {
                   <CompactField
                     label={pending ? 'Số điện thoại' : 'Số điện thoại hoặc Gmail'}
                     icon={Phone}
+                    name={pending ? 'tel' : 'username'}
+                    autoComplete={pending ? 'tel' : 'username'}
                     inputMode={pending ? 'numeric' : 'email'}
                     value={phone}
                     onChange={(e) => {
@@ -926,7 +950,7 @@ export default function FreePortalPage({ onLogin }) {
                       onClick={() => login(true)}
                       className="w-full rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20 cursor-pointer"
                     >
-                      Tài khoản mở ở máy khác — đăng nhập tại đây
+                      Tài khoản mở ở máy khác - đăng nhập tại đây
                     </button>
                   )}
 
@@ -934,7 +958,7 @@ export default function FreePortalPage({ onLogin }) {
                   <button
                     type="submit"
                     disabled={loading || (mode === 'login' && !pending && lockSecondsLeft > 0)}
-                    className="btn-shimmer relative mt-1 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-black text-white shadow-md transition-all duration-200 disabled:opacity-60 cursor-pointer active:scale-[0.98]"
+                    className="btn-shimmer relative mt-1 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-60 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-300"
                     style={{
                       background: loading ? '#6ee7b7' : 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
                     }}
@@ -986,9 +1010,10 @@ export default function FreePortalPage({ onLogin }) {
               <span>Học viên học theo khóa? </span>
               <a
                 href="/login"
-                className="font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline transition inline-flex items-center gap-1"
+                className="font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline transition inline-flex items-center gap-1.5"
               >
-                Đăng nhập LMS tại đây →
+                <span>Đăng nhập LMS tại đây</span>
+                <CtaArrowBadge size="xs" tone="emerald" />
               </a>
             </div>
             <div className="relative z-10 mt-1 text-center text-[11px] text-slate-400/80 lg:hidden">

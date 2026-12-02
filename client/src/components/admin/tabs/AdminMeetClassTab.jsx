@@ -315,7 +315,7 @@ export default function AdminMeetClassTab() {
                         <td className="px-3 py-3 text-xs text-slate-600">
                           {st.phone && <p className="font-semibold text-slate-800">{st.phone}</p>}
                           {st.email && <p className="text-slate-500">{st.email}</p>}
-                          {!st.phone && !st.email && <span className="text-slate-400">—</span>}
+                          {!st.phone && !st.email && <span className="text-slate-400">-</span>}
                         </td>
                         <td className="px-3 py-3">
                           <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700">

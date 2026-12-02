@@ -2,7 +2,7 @@ import type React from 'react';
 import type { VideoCheckpointPin } from '../components/dailyPractice/MobileLmsPlayerChrome';
 
 /**
- * Shared types & TypeScript barrel — runtime resolution uses VideoPlayerFrame.native.tsx (iOS/Android) or VideoPlayerFrame.web.tsx (web).
+ * Shared types & TypeScript barrel - runtime resolution uses VideoPlayerFrame.native.tsx (iOS/Android) or VideoPlayerFrame.web.tsx (web).
  */
 export type VideoPlayerProgress = {
   currentTime: number;

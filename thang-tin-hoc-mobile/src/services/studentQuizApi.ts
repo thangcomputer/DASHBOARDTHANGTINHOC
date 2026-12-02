@@ -88,6 +88,14 @@ function numberOrNull(value: unknown) {
 
 function isFreePortalWithoutRealCourse(user?: DemoUser | null): boolean {
   if (!user || user.role !== 'student') return false;
+  if (
+    user.hasOwnedClass === true
+    || user.hasRealCourseEnrollment === true
+    || user.subscription?.hasOwnedClass === true
+    || user.subscription?.state === 'course'
+  ) {
+    return false;
+  }
   const hasRealEnrollment = Array.isArray(user.enrollments) && user.enrollments.some((enrollment) => {
     const label = String(enrollment?.courseName || '').trim().toLocaleLowerCase('vi');
     return Boolean(label) && label !== 'tài khoản miễn phí' && enrollment.status === 'Đang học';
@@ -258,7 +266,7 @@ export async function getStudentEvaluationActivity(user: DemoUser): Promise<Stud
     const label = text(enrollment.courseName).toLowerCase();
     return Boolean(label) && label !== 'tài khoản miễn phí';
   });
-  if (rawStudent.freePortal === true && !hasRealCourse) return [];
+  if (rawStudent.freePortal === true && rawStudent.freeUnlocked !== true && user.hasOwnedClass !== true && !hasRealCourse) return [];
   const teacherIds = [...new Set(enrollments.map((enrollment) => {
     const teacher = record(enrollment.teacherId);
     return text(teacher._id || teacher.id || enrollment.teacherId);

@@ -48,11 +48,11 @@ export function DailyPracticeOverviewCard({
 
   let headline = 'Sẵn sàng thử thách hôm nay chưa?';
   if (!isBrandStudent && topicDone) headline = 'Đã hoàn thành lộ trình chủ đề này';
-  else if (playedToday) headline = 'Hôm nay bạn đã luyện tập — giỏi lắm!';
+  else if (playedToday) headline = 'Hôm nay bạn đã luyện tập - giỏi lắm!';
   else if (streak > 0) headline = `Giữ chuỗi ${streak} ngày luyện tập liên tiếp`;
 
   const subtitle = isBrandStudent
-    ? 'Ôn tập trắc nghiệm các môn đã học — hoàn toàn không mất XP.'
+    ? 'Ôn tập trắc nghiệm các môn đã học - hoàn toàn không mất XP.'
     : topicDone
       ? 'Có thể ôn lại từng chặng bên dưới để củng cố kiến thức.'
       : pathTopic?.next?.unitTitle
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   donePillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#047857',
   },
   title: {
     fontSize: 16,

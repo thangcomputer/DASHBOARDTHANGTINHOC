@@ -11,8 +11,11 @@ import {
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react-native';
 import { setAppAlertHandler, type AppAlertPayload } from '../i18n/appAlertBus';
 import { useLanguage } from '../i18n/LanguageContext';
+import { DewButton } from './dewskill/DewButton';
+import { DewGradientFill } from './dewskill/DewGradientFill';
+import { dewGradients } from '../theme/dewskillTokens';
 
-const SUCCESS_RE = /thành công|đã tạo|đã xóa|đã lưu|đã cập nhật|kích hoạt|thanh toán thành công|khôi phục|success|saved|activated|restored|created/i;
+const SUCCESS_RE = /thành công|đã tạo|đã xóa|đã lưu|đã cập nhật|kích hoạt|thanh toán thành công|khôi phục|đã bỏ chặn|đã gửi|success|saved|activated|restored|created/i;
 const ERROR_RE = /lỗi|không thể|thất bại|hết hạn|không hợp lệ|không tìm thấy|sai|chưa|thiếu|error|failed|unable|invalid|expired|missing|cannot/i;
 
 function resolveAlertTone(title: string, message?: string, buttons?: AlertButton[]) {
@@ -78,12 +81,16 @@ export function AppAlertHost() {
   };
 
   const Icon = tone === 'success' ? CheckCircle2 : tone === 'danger' ? AlertCircle : Info;
-  const iconColor = tone === 'success' ? '#059669' : tone === 'danger' ? '#DC2626' : '#0284C7';
+  const iconColor = tone === 'success'
+    ? '#059669'
+    : tone === 'danger'
+      ? '#E11D48'
+      : '#059669';
   const badgeStyle = tone === 'success'
     ? styles.badgeSuccess
     : tone === 'danger'
       ? styles.badgeDanger
-      : styles.badgeInfo;
+      : styles.badgeDewInfo;
 
   return (
     <Modal
@@ -100,7 +107,14 @@ export function AppAlertHost() {
           accessibilityRole="button"
           accessibilityLabel={language === 'en' ? 'Close alert' : 'Đóng thông báo'}
         />
-        <View style={styles.card} accessibilityViewIsModal>
+        <View style={[styles.card, styles.cardDew]} accessibilityViewIsModal>
+          <View pointerEvents="none" style={styles.dewTopAccent}>
+            <DewGradientFill
+              colors={tone === 'danger' ? dewGradients.red : dewGradients.primary}
+              direction="horizontal"
+              borderRadius={0}
+            />
+          </View>
           <View style={styles.topRow}>
             <View style={[styles.badge, badgeStyle]}>
               <Icon size={22} color={iconColor} strokeWidth={2.4} />
@@ -108,7 +122,7 @@ export function AppAlertHost() {
             {current.options?.cancelable !== false ? (
               <Pressable
                 onPress={handleBackdropPress}
-                style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
+                style={({ pressed }) => [styles.closeBtn, styles.closeBtnDew, pressed && { opacity: 0.7 }]}
                 accessibilityRole="button"
                 accessibilityLabel={language === 'en' ? 'Close' : 'Đóng'}
               >
@@ -130,31 +144,15 @@ export function AppAlertHost() {
               const isDestructive = btn?.style === 'destructive';
               const label = btn?.text || (isCancel ? (language === 'en' ? 'Cancel' : 'Hủy') : (language === 'en' ? 'OK' : 'Đồng ý'));
               return (
-                <Pressable
-                  key={`${label}-${idx}`}
-                  onPress={() => handleButtonPress(btn)}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  style={({ pressed }) => [
-                    styles.btn,
-                    rawButtons.length <= 2 && styles.btnFlex,
-                    isCancel
-                      ? styles.btnCancel
-                      : isDestructive
-                        ? styles.btnDanger
-                        : styles.btnPrimary,
-                    pressed && styles.btnPressed,
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.btnText,
-                      isCancel ? styles.btnCancelText : styles.btnSolidText,
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
+                <View key={`${label}-${idx}`} style={rawButtons.length <= 2 ? styles.btnFlex : undefined}>
+                  <DewButton
+                    variant={isCancel ? 'white' : isDestructive ? 'red' : 'primary'}
+                    size="md"
+                    fullWidth
+                    label={label}
+                    onPress={() => handleButtonPress(btn)}
+                  />
+                </View>
               );
             })}
           </View>
@@ -186,6 +184,26 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 12 },
     elevation: 12,
   },
+  cardDew: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    shadowColor: '#047857',
+    shadowOpacity: 0.24,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 14 },
+  },
+  dewTopAccent: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 4,
+    zIndex: 2,
+  },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -212,6 +230,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#F0F9FF',
     borderColor: '#BAE6FD',
   },
+  badgeDewInfo: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
+  },
   closeBtn: {
     width: 32,
     height: 32,
@@ -219,6 +241,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F1F5F9',
+  },
+  closeBtnDew: {
+    borderRadius: 999,
+    outlineStyle: 'none' as never,
   },
   title: {
     fontSize: 18,
@@ -253,25 +279,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btnPrimary: {
-    backgroundColor: '#10B981',
-    borderWidth: 1.5,
-    borderColor: '#059669',
-    borderBottomWidth: 3.5,
-    borderBottomColor: '#047857',
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
+    borderRadius: 9999,
   },
   btnDanger: {
     backgroundColor: '#EF4444',
-    borderWidth: 1.5,
-    borderColor: '#DC2626',
-    borderBottomWidth: 3.5,
-    borderBottomColor: '#B91C1C',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
+    borderRadius: 9999,
   },
   btnCancel: {
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    borderBottomWidth: 3,
-    borderBottomColor: '#94A3B8',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.24)',
+    borderRadius: 9999,
   },
   btnPressed: {
     opacity: 0.9,

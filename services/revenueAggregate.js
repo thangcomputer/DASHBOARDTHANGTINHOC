@@ -220,7 +220,7 @@ function sumStudentPaidTuition(student) {
   const enrollments = Array.isArray(student.enrollments) ? student.enrollments : [];
   if (enrollments.length > 0) {
     return enrollments
-      .filter((e) => e && e.paid === true)
+      .filter((e) => e && e.paid === true && e.status !== 'cancelled' && e.status !== 'refunded')
       .reduce((s, e) => s + (Number(e.price) || 0), 0);
   }
   if (!student.paid) return 0;

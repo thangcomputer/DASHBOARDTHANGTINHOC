@@ -1,5 +1,6 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Check, Flame, Gift, Target, Video, Zap } from 'lucide-react';
+import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 
 function QuestIcon({ quest, isDone }) {
   if (isDone) return <Check size={16} color="#FFFFFF" strokeWidth={3} aria-hidden="true" />;
@@ -48,6 +49,18 @@ export function DuoDailyQuestsCard({
   ], [quests, todayAnswers, todayVideos, todayXp]);
 
   const completedCount = resolvedQuests.filter((q) => q.current >= q.target).length;
+  const prevCompletedRef = useRef(null);
+
+  useEffect(() => {
+    if (!isDewdrop) {
+      prevCompletedRef.current = completedCount;
+      return;
+    }
+    if (prevCompletedRef.current !== null && completedCount > prevCompletedRef.current) {
+      playDewNotificationSound();
+    }
+    prevCompletedRef.current = completedCount;
+  }, [completedCount, isDewdrop]);
 
   if (isDewdrop) {
     return (

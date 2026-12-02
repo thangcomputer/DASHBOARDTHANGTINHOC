@@ -25,6 +25,24 @@ export type DemoUser = {
   paid?: boolean;
   freePortal?: boolean;
   freeUnlocked?: boolean;
+  hasRealCourseEnrollment?: boolean;
+  hasOwnedClass?: boolean;
+  accountType?: 'dewskill' | 'center' | string;
+  subscription?: {
+    plan?: string;
+    state?: string;
+    hasOwnedClass?: boolean;
+    hasCourseMeetAccess?: boolean;
+    ownedClassCount?: number;
+  } | null;
+  aiPlan?: {
+    plan?: string;
+    code?: string;
+    label?: string;
+    isUnlimited?: boolean;
+    activatedAt?: string | null;
+    expiresAt?: string | null;
+  } | null;
   needsFreeSurvey?: boolean;
   isFirstLogin?: boolean;
   mustChangePassword?: boolean;
@@ -45,7 +63,7 @@ export type DemoEnrollment = {
   completedSessions?: number;
   totalSessions?: number;
   avgGrade?: number;
-  status: 'Đang học' | 'Hoàn thành' | 'Thôi học';
+  status: 'Đang học' | 'Hoàn thành' | 'Thôi học' | 'Tạm dừng';
   notes?: string;
   tuitionAmount?: number;
   paidAmount?: number;
@@ -85,6 +103,7 @@ export type ScheduleItem = {
   confirmedByStudent?: boolean;
   attendanceConfirmPending?: boolean;
   attendanceConfirmStatus?: string;
+  attendanceConfirmRequestedAt?: string | null;
   attendanceDisputed?: boolean;
   attendanceRejected?: boolean;
   confirmedByTeacher?: boolean;
@@ -92,6 +111,8 @@ export type ScheduleItem = {
   attendanceSessionNumber?: number | string | null;
   attendanceTotalSessions?: number | string | null;
   weekday?: string;
+  isMeetClass?: boolean;
+  slotLabel?: string;
   color: string;
 };
 
@@ -165,8 +186,13 @@ export type Conversation = {
   id: string;
   name: string;
   role: string;
+  groupType?: 'general' | 'dewskill_class';
+  dewskillClassId?: string | null;
+  dewskillClassName?: string;
+  accountType?: string | null;
+  dewClassIds?: string[];
   groupCreatorId?: string;
-  groupParticipants?: Array<{ userId: string; name: string; role: string; avatar?: string }>;
+  groupParticipants?: Array<{ userId: string; name: string; role: string; adminRole?: string | null; avatar?: string }>;
   participantId?: string;
   participantRole?: string;
   avatar?: string;
@@ -179,6 +205,9 @@ export type Conversation = {
   roleBadge?: string;
   online?: boolean;
   isPinned?: boolean;
+  isHidden?: boolean;
+  readOnly?: boolean;
+  readOnlyReason?: string;
   lastMessage: string;
   time: string;
   unread: number;
@@ -236,14 +265,14 @@ export type DemoStudent = {
   courses?: string[];
   progress: number;
   lastClass: string;
-  status: 'Đang học' | 'Cần hỗ trợ' | 'Hoàn thành' | 'Thôi học';
+  status: 'Đang học' | 'Cần hỗ trợ' | 'Hoàn thành' | 'Thôi học' | 'Tạm dừng';
   color: string;
   avatar?: string;
   phone?: string;
   zalo?: string;
   lastSeenAt?: string;
   enrollments?: DemoEnrollment[];
-  enrollmentStatus?: 'active' | 'completed' | 'cancelled';
+  enrollmentStatus?: 'active' | 'completed' | 'cancelled' | 'paused';
   notes?: string;
   linkHoc?: string;
   avgGrade?: number;

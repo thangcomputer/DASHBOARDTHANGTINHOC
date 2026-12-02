@@ -99,7 +99,8 @@ function isPairStructurallyAllowed(senderProduct, peerProduct) {
   if (senderProduct === PRODUCT_ROLES.SUPPORT) return true;
 
   if (senderProduct === PRODUCT_ROLES.STAFF) {
-    return true; // scope applied later for teacher/student
+    // Quản trị duyệt: STAFF không nhắn tin tới SUPER_ADMIN (chỉ 2 chiều đều chặn)
+    return peerProduct !== PRODUCT_ROLES.SUPER_ADMIN;
   }
 
   if (senderProduct === PRODUCT_ROLES.TEACHER) {
@@ -174,7 +175,7 @@ async function resolveCanonicalPeer(receiverId, clientReceiverRoleHint = '') {
 
   let peer = null;
   const teacherSelect = 'name role adminRole branchId branchCode gender avatar phone status tenantId';
-  const studentSelect = 'name role adminRole branchId branchCode teacherId enrollments gender avatar phone tenantId';
+  const studentSelect = 'name role adminRole branchId branchCode teacherId enrollments gender avatar phone tenantId accountType freePortal';
 
   if (hint === 'student') {
     peer = await Student.findById(rid)
@@ -230,6 +231,11 @@ async function resolveCanonicalPeer(receiverId, clientReceiverRoleHint = '') {
   return { ok: false, message: 'Không tìm thấy liên hệ' };
 }
 
+function isDewskillStudentDoc(doc) {
+  if (!doc) return false;
+  return String(doc.accountType || '').toLowerCase() === 'dewskill' || doc.freePortal === true;
+}
+
 async function assertPairScope(sender, senderProduct, peer, peerProduct) {
   if (isElevatedProduct(senderProduct) || senderProduct === PRODUCT_ROLES.SUPPORT) {
     return { ok: true };
@@ -237,6 +243,9 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
 
   if (senderProduct === PRODUCT_ROLES.STAFF) {
     if (peerProduct === PRODUCT_ROLES.STUDENT || peerProduct === PRODUCT_ROLES.TEACHER) {
+      if (peerProduct === PRODUCT_ROLES.STUDENT && isDewskillStudentDoc(peer)) {
+        return { ok: false, message: 'Hoc vien DewSkill khong thuoc giao vu chi nhanh' };
+      }
       const me = sender.id === 'admin'
         ? null
         : await Teacher.findById(sender.id).select('branchId branchCode adminRole').lean();
@@ -261,8 +270,9 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
       return { ok: true };
     }
     if (peerProduct === PRODUCT_ROLES.STUDENT) {
+      const peerStudentId = String(peer.id || peer._id || '');
       if (studentMatchesTeacher(peer, sender.id)) return { ok: true };
-      const st = await Student.findById(peer.id || peer._id)
+      const st = await Student.findById(peerStudentId)
         .select('teacherId enrollments')
         .lean();
       if (st && studentMatchesTeacher(st, sender.id)) return { ok: true };
@@ -285,11 +295,15 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
     if (peerProduct === PRODUCT_ROLES.TEACHER) {
       const st = await Student.findById(sender.id).select('teacherId enrollments').lean();
       if (!st) return { ok: false, message: 'Khong tim thay hoc vien' };
-      if (studentMatchesTeacher(st, peer.id || peer._id)) return { ok: true };
+      const peerTeacherId = String(peer.id || peer._id || '');
+      if (studentMatchesTeacher(st, peerTeacherId)) return { ok: true };
       return { ok: false, message: 'Chi nhan tin giao vien dang day ban' };
     }
     if (peerProduct === PRODUCT_ROLES.STAFF) {
-      const st = await Student.findById(sender.id).select('branchId branchCode').lean();
+      const st = await Student.findById(sender.id).select('branchId branchCode accountType freePortal').lean();
+      if (isDewskillStudentDoc(st)) {
+        return { ok: false, message: 'Tai khoan DewSkill khong co giao vu phu trach - vui long lien he Ho tro Tin hoc' };
+      }
       if (!branchKey(st) || !branchKey(peer) || sameBranch(st, peer)) return { ok: true };
       if (!branchKey(peer)) return { ok: true };
       return { ok: false, message: 'Chi nhan tin giao vu cung chi nhanh' };

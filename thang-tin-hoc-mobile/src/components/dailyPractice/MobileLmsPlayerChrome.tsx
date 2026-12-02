@@ -105,7 +105,7 @@ export function MobileLmsPlayerChrome({
   onToggleFullscreen?: () => void;
   /** Giống web LmsBrandedPlayerChrome overlayVariant="window". */
   overlayVariant?: 'default' | 'window';
-  /** Màn chờ trước lần phát đầu (popup lộ trình — giống web overlayVisible). */
+  /** Màn chờ trước lần phát đầu (popup lộ trình - giống web overlayVisible). */
   startOverlayVisible?: boolean;
   /** Khi đang mở câu hỏi tương tác tại mốc giây X bên dưới video. */
   pausedCheckpointSec?: number | null;
@@ -265,7 +265,7 @@ export function MobileLmsPlayerChrome({
 
   const hasCheckpoints = Array.isArray(checkpoints) && checkpoints.length > 0;
   const showBottomChrome = !startOverlayVisible && (
-    !isPlaying || hasCheckpoints || chromeHovered || chromeTapped || seekingDrag || volDragging || volPopoverOpen
+    chromeHovered || chromeTapped || seekingDrag || volDragging || volPopoverOpen
   );
   const webHoverProps = Platform.OS === 'web'
     ? ({
@@ -283,6 +283,10 @@ export function MobileLmsPlayerChrome({
         ? ({
           ...webHoverProps,
           onMouseLeave: () => {
+            if (hideChromeTimerRef.current) {
+              clearTimeout(hideChromeTimerRef.current);
+              hideChromeTimerRef.current = null;
+            }
             setChromeHovered(false);
             setChromeTapped(false);
           },
@@ -728,14 +732,12 @@ const styles = StyleSheet.create({
     borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: '#16A34A',
     borderWidth: 2,
-    borderColor: '#6EE7B7',
-    borderBottomWidth: 5,
-    borderBottomColor: '#047857',
-    shadowColor: '#059669',
+    borderColor: 'rgba(255,255,255,0.45)',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
+    shadowOpacity: 0.4,
     shadowRadius: 16,
     elevation: 8,
   },
@@ -832,9 +834,9 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#10B981',
-    borderBottomWidth: 3,
-    borderBottomColor: '#047857',
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
   },
   timeText: {
     color: '#FFFFFF',

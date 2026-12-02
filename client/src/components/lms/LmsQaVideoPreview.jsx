@@ -65,11 +65,12 @@ export default function LmsQaVideoPreview({
         width: '100%',
         height: '100%',
         playerVars: {
-          controls: 1,
-          disablekb: 0,
+          controls: 0,
+          disablekb: 1,
           rel: 0,
           modestbranding: 1,
           iv_load_policy: 3,
+          cc_load_policy: 0,
           fs: 0,
           playsinline: 1,
           enablejsapi: 1,
@@ -167,7 +168,31 @@ export default function LmsQaVideoPreview({
       </div>
 
       <div className="relative aspect-video bg-black overflow-hidden">
-        <div ref={containerRef} className="absolute inset-0 w-full h-full" />
+        <div ref={containerRef} className="lms-yt-crop absolute inset-0 w-full h-full overflow-hidden" style={{ pointerEvents: 'none' }} />
+        {ytId ? (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity duration-300 ${!isPlaying ? 'opacity-100' : 'opacity-0'
+              }`}
+          >
+            <img
+              src={`https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/maxresdefault.jpg`}
+              alt=""
+              onLoad={(e) => {
+                if (e.currentTarget.naturalWidth <= 120 && e.currentTarget.src.includes('maxresdefault.jpg')) {
+                  e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+                }
+              }}
+              onError={(e) => {
+                if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                  e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+                }
+              }}
+              className="h-full w-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/45" />
+          </div>
+        ) : null}
         {!ready && !error ? (
           <div className="absolute inset-0 flex items-center justify-center text-xs text-white/70 bg-black/40 pointer-events-none z-10">
             Đang tải video...

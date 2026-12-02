@@ -309,3 +309,26 @@ test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùn
     assert.ok(code.includes('dew-btn-white'));
   }
 });
+
+test('Luyện tập (Web, Mobile & Backend) không bị chặn nhầm sang modal Gói Hỏi AI khi đủ điều kiện làm bài', () => {
+  const dpSvc = read('services/dailyPracticeService.js');
+  const startPathBlock = dpSvc.slice(
+    dpSvc.indexOf('async function startPathSession'),
+    dpSvc.indexOf('async function startSession'),
+  );
+  assert.equal(startPathBlock.includes('assertCanSpendXp'), false, 'startPathSession không được chặn học viên bằng ví XP cũ');
+
+  const webDp = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
+  const webQueueBegin = webDp.slice(
+    webDp.indexOf('const queueBegin ='),
+    webDp.indexOf('const start = (topicId'),
+  );
+  assert.equal(webQueueBegin.includes('dispatchOpenAiPackagesModal'), false, 'Web queueBegin không được đẩy sang modal Gói AI');
+
+  const mobileDp = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
+  const mobileQueueBegin = mobileDp.slice(
+    mobileDp.indexOf('const queueBegin ='),
+    mobileDp.indexOf('const start = (topicId'),
+  );
+  assert.equal(mobileQueueBegin.includes('openAiPackagesModal'), false, 'Mobile queueBegin không được đẩy sang modal Gói AI');
+});

@@ -21,6 +21,7 @@ const {
   buildPracticeSequence,
   splitPracticeSequence,
 } = require('../shared/dailyPractice/practiceSequence.cjs');
+const { getCompletedRegisteredSubjects } = require('../shared/dailyPractice/completedSubjects.cjs');
 const { gradeExerciseSubmission } = require('./dailyPracticeExerciseGrader');
 
 const { httpError } = rules;
@@ -182,13 +183,16 @@ function hasConfiguredLevelContent(node) {
   return DIFFICULTY_KEYS.some((diff) => hasSingleLevelContent(node.levelConfigs[diff]));
 }
 
-function areExercisesComplete(node, passedExercises = null) {
+function areExercisesComplete(node, passedExercises = null, skippedExercises = null) {
   const list = Array.isArray(node?.exercises) ? node.exercises : [];
   if (!list.length) return true;
-  if (!passedExercises || passedExercises.size === 0) return false;
+  const hasPassed = Boolean(passedExercises && passedExercises.size > 0);
+  const hasSkipped = Boolean(skippedExercises && skippedExercises.size > 0);
+  if (!hasPassed && !hasSkipped) return false;
   return list.every((ex) => {
     const eid = String(ex?._id || ex?.id || '');
-    return eid && passedExercises.has(`${node.key}:${eid}`);
+    const key = `${node.key}:${eid}`;
+    return Boolean(eid && ((hasPassed && passedExercises.has(key)) || (hasSkipped && skippedExercises.has(key))));
   });
 }
 
@@ -202,11 +206,11 @@ function unitHasInteractiveContent(unit) {
 }
 
 /** Nút Học bài (icon book) hoặc Bài tập (clipboard): xong khi hoàn thành cả 3 mức / bài tập; nút khác: xong 3 nấc Dễ/Vừa/Khó. */
-function isNodeComplete(done, node, nodeIndex, unitCompleted, watched = null, completedSections = null, passedExercises = null) {
+function isNodeComplete(done, node, nodeIndex, unitCompleted, watched = null, completedSections = null, passedExercises = null, skippedExercises = null) {
   if (unitCompleted) return true;
   const exercises = Array.isArray(node?.exercises) ? node.exercises : [];
   const hasExercises = exercises.length > 0;
-  const exercisesDone = !hasExercises || areExercisesComplete(node, passedExercises);
+  const exercisesDone = !hasExercises || areExercisesComplete(node, passedExercises, skippedExercises);
   if (isStudyNode(node) || String(node?.icon || '') === 'clipboard') {
     const hasConfiguredLevels = hasConfiguredLevelContent(node);
     const lessons = studyLessonVideos(node);
@@ -524,10 +528,46 @@ function levelConfigsInput(raw, nodeLabel = 'Bài') {
   return out;
 }
 
-function mapExercises(list, { admin = false, passedSet = null, nodeKey = '' } = {}) {
+function buildExerciseHint(ex = {}) {
+  const explicit = String(ex?.hint || '').trim();
+  if (explicit) return explicit;
+
+  const expectedList = Array.isArray(ex?.expectedAnswers)
+    ? ex.expectedAnswers.map((a) => String(a || '').trim()).filter(Boolean)
+    : [];
+  const first = expectedList[0] || '';
+  if (first) {
+    if (first.startsWith('=')) {
+      const fnMatch = first.match(/^=([A-Za-z0-9_.]+)\(/);
+      if (fnMatch) {
+        return `Gợi ý: Công thức bắt đầu bằng dấu "=" và sử dụng hàm ${fnMatch[1].toUpperCase()}(...). Chú ý đủ dấu ngoặc và đối số.`;
+      }
+      return `Gợi ý: Bắt đầu bằng "${first.slice(0, Math.min(8, first.length))}..." (gồm ${first.length} ký tự).`;
+    }
+    if (/\+/.test(first)) {
+      const parts = first.split('+').map((p) => p.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const lastInitial = parts[parts.length - 1].slice(0, 1);
+        return `Gợi ý: Tổ hợp gồm ${parts.length} phím nối bằng dấu "+", bắt đầu bằng "${parts[0]} + ${lastInitial}..."`;
+      }
+    }
+    const prefixLen = Math.min(8, Math.max(2, Math.floor(first.length * 0.35)));
+    return `Gợi ý: Đáp án ngắn gồm khoảng ${first.length} ký tự, bắt đầu bằng "${first.slice(0, prefixLen)}..."`;
+  }
+
+  const criteria = String(ex?.aiCriteria || '').trim();
+  if (criteria) {
+    return `Gợi ý: ${criteria.slice(0, 160)}`;
+  }
+  return 'Gợi ý: Hãy đọc kỹ yêu cầu đề bài và nhập ngắn gọn đúng tổ hợp phím, công thức hoặc từ khóa chính.';
+}
+
+function mapExercises(list, { admin = false, passedSet = null, skippedSet = null, nodeKey = '' } = {}) {
   return (Array.isArray(list) ? list : []).map((ex, idx) => {
     const id = String(ex._id || ex.id || `ex-${idx + 1}`);
-    const passed = Boolean(passedSet && nodeKey && passedSet.has(`${nodeKey}:${id}`));
+    const key = `${nodeKey}:${id}`;
+    const passed = Boolean(passedSet && nodeKey && passedSet.has(key));
+    const skipped = !passed && Boolean(skippedSet && nodeKey && skippedSet.has(key));
     const base = {
       id,
       title: String(ex.title || '').trim() || `Bài tập ${idx + 1}`,
@@ -555,6 +595,8 @@ function mapExercises(list, { admin = false, passedSet = null, nodeKey = '' } = 
     return {
       ...base,
       passed,
+      skipped,
+      hint: buildExerciseHint(ex),
       ...(passed && ex.explanation ? { explanation: String(ex.explanation).trim() } : {}),
     };
   });
@@ -640,9 +682,10 @@ function unitIsCompleted(progress, done, unit) {
   const watched = new Set(progress?.watchedVideoIds || []);
   const completedSections = new Set(progress?.completedSections || []);
   const passedExercises = new Set(progress?.passedExercises || []);
+  const skippedExercises = new Set(progress?.skippedExercises || []);
   return nodes.every((node, nodeIndex) => {
     const mapped = { ...node, stepVideos: mapStepVideos({ stepVideos: node.stepVideos || emptyStepVideos() }) };
-    return isNodeComplete(done, mapped, nodeIndex, false, watched, completedSections, passedExercises);
+    return isNodeComplete(done, mapped, nodeIndex, false, watched, completedSections, passedExercises, skippedExercises);
   });
 }
 
@@ -1071,11 +1114,12 @@ function buildNodeLevels(
   watched,
   completedSections = null,
   passedExercises = null,
+  skippedExercises = null,
 ) {
   const nodeKey = node.key;
   const isMilestoneNode = node.icon === 'crown' || (nodes.length >= 2 && nodeIndex === nodes.length - 1);
   const allPrevNodesDone = nodeIndex === 0 || nodes.slice(0, nodeIndex).every((prevNode, prevIdx) => (
-    isNodeComplete(done, mapNodeForProgress(prevNode), prevIdx, unitCompleted, watched, completedSections, passedExercises)
+    isNodeComplete(done, mapNodeForProgress(prevNode), prevIdx, unitCompleted, watched, completedSections, passedExercises, skippedExercises)
   ));
   const lockMode = ['sequential', 'unlocked', 'locked'].includes(node.lockMode) ? node.lockMode : 'sequential';
   const nodeUnlocked = lockMode === 'locked'
@@ -1087,9 +1131,13 @@ function buildNodeLevels(
         : unitUnlocked && (unitCompleted || allPrevNodesDone);
   const icon = node.icon || 'dumbbell';
   const levelConfigs = buildNodeLevelConfigsForStudent(node);
-  const exercises = mapExercises(node.exercises, { admin: false, passedSet: passedExercises, nodeKey });
+  const exercises = mapExercises(node.exercises, { admin: false, passedSet: passedExercises, skippedSet: skippedExercises, nodeKey });
   const hasExercises = exercises.length > 0;
-  const exercisesDone = !hasExercises || areExercisesComplete(node, passedExercises);
+  const exercisesTotalCount = exercises.length;
+  const exercisesPassedCount = exercises.filter((ex) => Boolean(ex.passed)).length;
+  const exercisesSkippedCount = exercises.filter((ex) => !ex.passed && Boolean(ex.skipped)).length;
+  const hasIncompleteExercises = exercisesTotalCount > 0 && exercisesPassedCount < exercisesTotalCount && exercisesSkippedCount > 0;
+  const exercisesDone = !hasExercises || areExercisesComplete(node, passedExercises, skippedExercises);
   const hasStudyContent = hasConfiguredLevelContent(node);
 
   if (isStudyNode(node) || icon === 'clipboard') {
@@ -1144,6 +1192,10 @@ function buildNodeLevels(
       exercises,
       hasStudyContent,
       hasExercises,
+      exercisesTotalCount,
+      exercisesPassedCount,
+      exercisesSkippedCount,
+      hasIncompleteExercises,
     };
   }
 
@@ -1186,6 +1238,10 @@ function buildNodeLevels(
     exercises,
     hasStudyContent,
     hasExercises,
+    exercisesTotalCount,
+    exercisesPassedCount,
+    exercisesSkippedCount,
+    hasIncompleteExercises,
   };
 }
 
@@ -1209,6 +1265,7 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
     const watched = new Set(progress?.watchedVideoIds || []);
     const completedSections = new Set(progress?.completedSections || []);
     const passedExercises = new Set(progress?.passedExercises || []);
+    const skippedExercises = new Set(progress?.skippedExercises || []);
     const rawNodes = normalizePathNodes(unit);
     const pathNodes = rawNodes.map((node, nodeIndex) => buildNodeLevels(
       { ...node, stepVideos: mapStepVideos({ stepVideos: node.stepVideos || emptyStepVideos() }) },
@@ -1220,6 +1277,7 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
       watched,
       completedSections,
       passedExercises,
+      skippedExercises,
     ));
     const steps = pathNodes.flatMap((node) => node.levels.map((level) => ({
       ...level,
@@ -1242,6 +1300,7 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
       watchedVideoIds: progress?.watchedVideoIds || [],
       completedSections: progress?.completedSections || [],
       passedExercises: progress?.passedExercises || [],
+      skippedExercises: progress?.skippedExercises || [],
       pathNodes,
       steps,
       stepVideos: mapStepVideos({ stepVideos: unit.stepVideos || emptyStepVideos() }),
@@ -2135,21 +2194,14 @@ async function answerVideoCheck(studentId, { unitId, videoId, checkId, checkInde
   }
   const { wrongCost: cost } = rules.videoCheckXpConfig({ isReview: reviewMode });
   const profile = await getProfile(sid);
-  if (cost > 0 && (profile?.xpTotal || 0) < cost) {
-    const err = httpError(402, `Sai mất ${cost} XP. Bạn chưa đủ XP trong Ví XP quy định.`);
-    err.currentXp = rules.clampXp(profile?.xpTotal);
-    err.needXp = cost;
-    const { enrichXpInsufficientError } = require('./dailyPracticeService');
-    await enrichXpInsufficientError(sid, err);
-    throw err;
-  }
-  const next = cost > 0 ? await adjustProfileXp(sid, -cost, { source: 'spend' }) : profile;
+  const deduct = Math.min(cost, rules.clampXp(profile?.xpTotal));
+  const next = deduct > 0 ? await adjustProfileXp(sid, -deduct, { source: 'spend' }) : profile;
   return {
     correct: false,
     needsReview: false,
     review: reviewMode,
-    cost,
-    xpDelta: cost > 0 ? -cost : 0,
+    cost: deduct,
+    xpDelta: deduct > 0 ? -deduct : 0,
     profileXp: rules.clampXp(next?.xpTotal),
     studyXpTotal: rules.clampXp(next?.studyXpTotal),
     purchasedXp: rules.clampXp(next?.purchasedXp),
@@ -2173,23 +2225,17 @@ async function buyVideoHint(studentId, { unitId, videoId, checkId, checkIndex } 
     isReview: reviewMode,
     hintCostXp: check.hintCostXp,
   });
-  const { adjustProfileXp, getProfile, enrichXpInsufficientError } = require('./dailyPracticeService');
+  const { adjustProfileXp, getProfile } = require('./dailyPracticeService');
   if (cost > 0) {
     const profile = await getProfile(sid);
-    if ((profile?.xpTotal || 0) < cost) {
-      const err = httpError(402, `Cần ${cost} XP để xem gợi ý. Bạn chưa đủ XP trong Ví XP quy định.`);
-      err.currentXp = rules.clampXp(profile?.xpTotal);
-      err.needXp = cost;
-      await enrichXpInsufficientError(sid, err);
-      throw err;
-    }
-    const next = await adjustProfileXp(sid, -cost, { source: 'spend' });
+    const deduct = Math.min(cost, rules.clampXp(profile?.xpTotal));
+    const next = deduct > 0 ? await adjustProfileXp(sid, -deduct, { source: 'spend' }) : profile;
     return {
       hint: hintText,
       review: reviewMode,
-      cost,
-      charged: cost,
-      xpDelta: -cost,
+      cost: deduct,
+      charged: deduct,
+      xpDelta: deduct > 0 ? -deduct : 0,
       profileXp: rules.clampXp(next?.xpTotal),
       studyXpTotal: rules.clampXp(next?.studyXpTotal),
       purchasedXp: rules.clampXp(next?.purchasedXp),
@@ -2225,18 +2271,12 @@ async function skipVideoCheck(studentId, { unitId, videoId, checkId, checkIndex 
 
   const reviewMode = await isVideoReviewCompleted(sid, unit, located);
   const cost = rules.videoCheckSkipCost(reviewMode);
-  const { adjustProfileXp, getProfile, enrichXpInsufficientError } = require('./dailyPracticeService');
+  const { adjustProfileXp, getProfile } = require('./dailyPracticeService');
   let nextProfile = null;
   if (cost > 0) {
     const profile = await getProfile(sid);
-    if ((profile?.xpTotal || 0) < cost) {
-      const err = httpError(402, `Cần ${cost} XP để bỏ qua câu hỏi này. Bạn hiện có ${rules.clampXp(profile?.xpTotal)} XP.`);
-      err.currentXp = rules.clampXp(profile?.xpTotal);
-      err.needXp = cost;
-      await enrichXpInsufficientError(sid, err);
-      throw err;
-    }
-    nextProfile = await adjustProfileXp(sid, -cost, { source: 'spend' });
+    const deduct = Math.min(cost, rules.clampXp(profile?.xpTotal));
+    nextProfile = deduct > 0 ? await adjustProfileXp(sid, -deduct, { source: 'spend' }) : profile;
   } else {
     nextProfile = await getProfile(sid);
   }
@@ -2693,23 +2733,30 @@ async function submitNodeExercise(studentId, { unitId, nodeKey, exerciseId, answ
   const resolvedExId = String(rawEx._id || rawEx.id);
   const progressKey = `${cleanNodeKey}:${resolvedExId}`;
   const existingProg = await DailyPracticePathProgress.findOne({ studentId: sid, unitId: unit._id })
-    .select('passedExercises testedOut')
+    .select('passedExercises skippedExercises testedOut')
     .lean();
   const prevPassed = Array.isArray(existingProg?.passedExercises) ? existingProg.passedExercises : [];
+  const prevSkipped = Array.isArray(existingProg?.skippedExercises) ? existingProg.skippedExercises : [];
   const alreadyPassed = prevPassed.includes(progressKey);
 
   const graded = await gradeExerciseSubmission(rawEx, answer);
   let gainedXp = 0;
   let passedExercises = prevPassed;
+  let skippedExercises = prevSkipped;
   const { adjustProfileXp, getProfile } = require('./dailyPracticeService');
 
   if (graded.correct) {
     const upd = await DailyPracticePathProgress.findOneAndUpdate(
       { studentId: sid, unitId: unit._id },
-      { $addToSet: { passedExercises: progressKey }, $setOnInsert: { topicId: unit.topicId } },
+      {
+        $addToSet: { passedExercises: progressKey },
+        $pull: { skippedExercises: progressKey },
+        $setOnInsert: { topicId: unit.topicId },
+      },
       { upsert: true, returnDocument: 'after' },
     ).lean();
     passedExercises = Array.isArray(upd?.passedExercises) ? upd.passedExercises : prevPassed;
+    skippedExercises = Array.isArray(upd?.skippedExercises) ? upd.skippedExercises : prevSkipped;
     const isReview = alreadyPassed || Boolean(existingProg?.testedOut) || view.state === 'completed';
     const reward = isReview ? 0 : Math.max(0, Math.min(50, Math.round(Number(rawEx.xpReward) || 10)));
     if (reward > 0) {
@@ -2740,6 +2787,7 @@ async function submitNodeExercise(studentId, { unitId, nodeKey, exerciseId, answ
     hint: graded.correct ? '' : String(rawEx.hint || '').trim(),
     explanation: graded.correct ? String(rawEx.explanation || '').trim() : '',
     passedExercises,
+    skippedExercises,
     profileXp: rules.clampXp(profile?.xpTotal),
     studyXpTotal: rules.clampXp(profile?.studyXpTotal),
     purchasedXp: rules.clampXp(profile?.purchasedXp),
@@ -2747,9 +2795,302 @@ async function submitNodeExercise(studentId, { unitId, nodeKey, exerciseId, answ
   };
 }
 
+async function getNodeExerciseHint(studentId, { unitId, nodeKey, exerciseId } = {}) {
+  const sid = requireId(studentId, 'Học viên');
+  const unit = await DailyPracticeUnit.findOne({ _id: requireId(unitId, 'Chặng'), active: true }).lean();
+  if (!unit) throw httpError(404, 'Không tìm thấy chặng');
+  const { path } = await topicPathForUnit(sid, unit);
+  const view = path.units.find((item) => item.id === String(unit._id));
+  if (!view || view.state === 'locked') {
+    throw httpError(403, 'Chặng này chưa mở');
+  }
+  const cleanNodeKey = String(nodeKey || '').trim();
+  const nodeView = (view.pathNodes || []).find((n) => n.key === cleanNodeKey);
+  if (!nodeView || nodeView.state === 'locked') {
+    throw httpError(403, 'Bài học này chưa mở');
+  }
+  const rawNode = normalizePathNodes(unit).find((n) => String(n.key) === cleanNodeKey);
+  const rawEx = (rawNode?.exercises || []).find((ex) => String(ex._id || ex.id) === String(exerciseId || ''));
+  if (!rawEx) throw httpError(404, 'Không tìm thấy đề bài tập');
+
+  return {
+    exerciseId: String(rawEx._id || rawEx.id),
+    hint: buildExerciseHint(rawEx),
+  };
+}
+
+async function skipNodeExercisesForStage(studentId, { unitId, nodeKey } = {}) {
+  const sid = requireId(studentId, 'Học viên');
+  const unit = await DailyPracticeUnit.findOne({ _id: requireId(unitId, 'Chặng'), active: true }).lean();
+  if (!unit) throw httpError(404, 'Không tìm thấy chặng');
+  const { path } = await topicPathForUnit(sid, unit);
+  const view = path.units.find((item) => item.id === String(unit._id));
+  if (!view || view.state === 'locked') {
+    throw httpError(403, 'Chặng này chưa mở');
+  }
+  const cleanNodeKey = String(nodeKey || '').trim();
+  const nodeView = (view.pathNodes || []).find((n) => n.key === cleanNodeKey);
+  if (!nodeView || nodeView.state === 'locked') {
+    throw httpError(403, 'Bài học này chưa mở');
+  }
+  const rawNode = normalizePathNodes(unit).find((n) => String(n.key) === cleanNodeKey);
+  if (!rawNode) throw httpError(404, 'Không tìm thấy bài học');
+
+  const existingProg = await DailyPracticePathProgress.findOne({ studentId: sid, unitId: unit._id })
+    .select('passedExercises skippedExercises completedSections')
+    .lean();
+  const passedSet = new Set(existingProg?.passedExercises || []);
+  const toSkip = (rawNode.exercises || [])
+    .map((ex) => String(ex._id || ex.id || ''))
+    .filter(Boolean)
+    .map((eid) => `${cleanNodeKey}:${eid}`)
+    .filter((key) => !passedSet.has(key));
+
+  const sectionsToMark = [];
+  if (hasConfiguredLevelContent(rawNode)) {
+    for (const diff of DIFFICULTY_KEYS) {
+      const cfg = rawNode.levelConfigs?.[diff];
+      if (!hasSingleLevelContent(cfg)) continue;
+      for (const secKey of DEFAULT_SECTION_ORDER) {
+        if (secKey === 'video' && cfg?.video?.url) continue;
+        sectionsToMark.push(`${cleanNodeKey}:${diff}:${secKey}`);
+      }
+    }
+  }
+
+  const updateOps = { $setOnInsert: { topicId: unit.topicId } };
+  const addToSet = {};
+  if (toSkip.length) addToSet.skippedExercises = { $each: toSkip };
+  if (sectionsToMark.length) addToSet.completedSections = { $each: sectionsToMark };
+  if (Object.keys(addToSet).length) updateOps.$addToSet = addToSet;
+
+  const upd = await DailyPracticePathProgress.findOneAndUpdate(
+    { studentId: sid, unitId: unit._id },
+    updateOps,
+    { upsert: true, returnDocument: 'after' },
+  ).lean();
+
+  return {
+    unitId: String(unit._id),
+    nodeKey: cleanNodeKey,
+    passedExercises: Array.isArray(upd?.passedExercises) ? upd.passedExercises : [],
+    skippedExercises: Array.isArray(upd?.skippedExercises) ? upd.skippedExercises : [],
+    completedSections: Array.isArray(upd?.completedSections) ? upd.completedSections : [],
+    skippedCount: toSkip.length,
+  };
+}
+
 async function testGradeExercise({ exercise = {}, answer = '' } = {}) {
   const [validated] = exercisesInput([exercise], 'Thử chấm');
   return gradeExerciseSubmission(validated, answer);
+}
+
+function shuffleArray(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function toAssessmentItem(q, { topicName, unitTitle, multiSubject }) {
+  const id = String(q._id);
+  const topicId = String(q.topicId || '');
+  const skill = multiSubject
+    ? (topicName || 'Kiến thức đã học')
+    : (unitTitle || topicName || 'Kiến thức tổng hợp');
+  const tip = String(q.explanation || q.hint || '').trim();
+
+  if (q.type === 'mcq') {
+    const options = Array.isArray(q.options) ? q.options.map((o) => String(o || '').trim()).filter(Boolean) : [];
+    const ans = Number(q.correctIndex);
+    if (options.length < 2 || !Number.isInteger(ans) || ans < 0 || ans >= options.length) return null;
+    return {
+      id,
+      topicId,
+      topicName,
+      unitTitle,
+      skill,
+      difficulty: q.difficulty || 'medium',
+      question: String(q.prompt || '').trim(),
+      options,
+      answer: ans,
+      tip,
+      priority: 1,
+    };
+  }
+
+  if (q.type === 'truefalse') {
+    return {
+      id,
+      topicId,
+      topicName,
+      unitTitle,
+      skill,
+      difficulty: q.difficulty || 'medium',
+      question: String(q.prompt || '').trim(),
+      options: ['Đúng', 'Sai'],
+      answer: q.answerBool === true ? 0 : 1,
+      tip,
+      priority: 1,
+    };
+  }
+
+  if (q.type === 'fill') {
+    const rawText = String(q.text || '').trim();
+    const matches = [...rawText.matchAll(/\{\{([^}]+)\}\}/g)];
+    if (matches.length !== 1) return null;
+    const correctVal = String(matches[0][1] || '').trim();
+    if (!correctVal) return null;
+    const distractors = (Array.isArray(q.distractors) ? q.distractors : [])
+      .map((d) => String(d || '').trim())
+      .filter((d) => d && d.toLowerCase() !== correctVal.toLowerCase());
+    const uniqueDistractors = [...new Set(distractors)].slice(0, 3);
+    if (uniqueDistractors.length < 1) return null;
+    const options = shuffleArray([correctVal, ...uniqueDistractors]);
+    const promptPrefix = String(q.prompt || '').trim();
+    const blankSentence = rawText.replace(/\{\{[^}]+\}\}/g, '_____');
+    const questionText = promptPrefix && !blankSentence.toLowerCase().includes(promptPrefix.toLowerCase())
+      ? `${promptPrefix}: ${blankSentence}`
+      : blankSentence;
+    return {
+      id,
+      topicId,
+      topicName,
+      unitTitle,
+      skill,
+      difficulty: q.difficulty || 'medium',
+      question: questionText,
+      options,
+      answer: options.indexOf(correctVal),
+      tip,
+      priority: 2,
+    };
+  }
+
+  return null;
+}
+
+function pickBalancedQuestions(pool, targetCount) {
+  const bySkill = new Map();
+  for (const item of shuffleArray(pool)) {
+    const key = item.skill || 'general';
+    if (!bySkill.has(key)) bySkill.set(key, []);
+    bySkill.get(key).push(item);
+  }
+  const buckets = shuffleArray([...bySkill.values()]);
+  const picked = [];
+  const usedIds = new Set();
+
+  let progressed = true;
+  while (picked.length < targetCount && progressed) {
+    progressed = false;
+    for (const bucket of buckets) {
+      while (bucket.length && usedIds.has(bucket[0].id)) bucket.shift();
+      if (bucket.length && picked.length < targetCount) {
+        const next = bucket.shift();
+        usedIds.add(next.id);
+        picked.push(next);
+        progressed = true;
+      }
+    }
+  }
+  return picked;
+}
+
+/**
+ * Tạo bộ câu hỏi Đánh giá kiến thức từ đúng các môn học mà học viên đã đăng ký và đã hoàn thành.
+ */
+async function buildKnowledgeAssessmentQuiz(studentId, { topicIds = [], count = 10 } = {}) {
+  const pathData = await getPath(studentId);
+  const completedSubjects = getCompletedRegisteredSubjects(pathData?.topics || []);
+  if (!completedSubjects.length) {
+    throw httpError(403, 'Bạn cần đăng ký và hoàn thành ít nhất 1 môn học để mở bài đánh giá kiến thức.');
+  }
+
+  const completedById = new Map(completedSubjects.map((s) => [s.id, s]));
+  const requestedIds = [...new Set(
+    (Array.isArray(topicIds) ? topicIds : [topicIds])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean),
+  )];
+
+  const selectedSubjects = requestedIds.length
+    ? requestedIds.map((id) => completedById.get(id)).filter(Boolean)
+    : [completedSubjects[0]];
+
+  if (!selectedSubjects.length) {
+    throw httpError(403, 'Chỉ có thể đánh giá kiến thức ở những môn học bạn đã đăng ký và hoàn thành.');
+  }
+
+  const targetCount = Math.min(15, Math.max(5, Math.floor(Number(count) || 10)));
+  const selectedObjectIds = selectedSubjects
+    .map((s) => s.id)
+    .filter((id) => mongoose.Types.ObjectId.isValid(id))
+    .map((id) => new mongoose.Types.ObjectId(id));
+
+  const topicNameById = new Map(selectedSubjects.map((s) => [s.id, s.name]));
+  const unitTitleById = new Map();
+  for (const subj of selectedSubjects) {
+    for (const u of subj.units || []) {
+      if (u.id && u.title) unitTitleById.set(u.id, u.title);
+    }
+  }
+
+  const rawQuestions = await DailyPracticeQuestion.find({
+    topicId: { $in: selectedObjectIds },
+    status: 'published',
+    type: { $in: ['mcq', 'truefalse', 'fill'] },
+  })
+    .select('_id topicId unitId difficulty type prompt explanation hint options correctIndex answerBool text distractors')
+    .lean();
+
+  const multiSubject = selectedSubjects.length > 1;
+  const primaryPool = [];
+  const secondaryPool = [];
+
+  for (const q of rawQuestions) {
+    const item = toAssessmentItem(q, {
+      topicName: topicNameById.get(String(q.topicId || '')) || 'Môn đã học',
+      unitTitle: unitTitleById.get(String(q.unitId || '')) || '',
+      multiSubject,
+    });
+    if (!item || !item.question) continue;
+    if (item.priority === 1) primaryPool.push(item);
+    else secondaryPool.push(item);
+  }
+
+  let selectedQuestions = pickBalancedQuestions(primaryPool, targetCount);
+  if (selectedQuestions.length < targetCount && secondaryPool.length > 0) {
+    const need = targetCount - selectedQuestions.length;
+    const extra = pickBalancedQuestions(secondaryPool, need);
+    selectedQuestions = [...selectedQuestions, ...extra];
+  }
+
+  if (!selectedQuestions.length) {
+    throw httpError(400, 'Môn học đã chọn hiện chưa có đủ câu hỏi trắc nghiệm để tạo bài đánh giá.');
+  }
+
+  return {
+    completedSubjects: completedSubjects.map(({ id, name, icon, color, completedUnits, totalUnits }) => ({
+      id,
+      name,
+      icon,
+      color,
+      completedUnits,
+      totalUnits,
+    })),
+    selectedSubjects: selectedSubjects.map(({ id, name, icon, color, completedUnits, totalUnits }) => ({
+      id,
+      name,
+      icon,
+      color,
+      completedUnits,
+      totalUnits,
+    })),
+    questions: selectedQuestions.map(({ priority: _p, ...rest }) => rest),
+  };
 }
 
 module.exports = {
@@ -2771,11 +3112,14 @@ module.exports = {
   hasTestOutAccess,
   getPath,
   setActivePathTopic,
+  buildKnowledgeAssessmentQuiz,
   preparePathSession,
   recordPathResult,
   markVideoWatched,
   toggleSectionProgress,
   submitNodeExercise,
+  getNodeExerciseHint,
+  skipNodeExercisesForStage,
   testGradeExercise,
   answerVideoCheck,
   buyVideoHint,

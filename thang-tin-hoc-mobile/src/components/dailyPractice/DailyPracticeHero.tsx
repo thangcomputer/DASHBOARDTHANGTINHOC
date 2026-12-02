@@ -1,5 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import {
   Award,
   CalendarCheck,
@@ -14,15 +23,23 @@ import {
 } from 'lucide-react-native';
 import { pathTopicPrimaryCtaLabel } from '../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { buildHeroStreakTagline } from '../../../../shared/dailyPractice/heroTagline.mjs';
-import { Mascot, type MascotMood } from './Mascot';
-import type { GameSound } from './useGameSounds';
-import { DuoButton } from '../duo/DuoButton';
-import type { DpStats, DpTopicPath } from '../../services/dailyPracticeApi';
+import { deriveSidebarAiPlan } from '../../data/aiPackagesData';
+import { useAiQuota } from '../../hooks/useAiQuota';
+import { openAiPackagesModal } from '../../services/aiSupportApi';
+import { openXpShopModal, type DpStats, type DpTopicPath } from '../../services/dailyPracticeApi';
 import {
   getMobileSoundEnabled,
   setMobileSoundEnabled,
   subscribeToMobileSoundPreference,
 } from '../../services/soundPreferences';
+import { dewGradients, dewShadows } from '../../theme/dewskillTokens';
+import { DewButton } from '../dewskill/DewButton';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import { DuoButton } from '../duo/DuoButton';
+import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
+import { Mascot, type MascotMood } from './Mascot';
+import type { GameSound } from './useGameSounds';
 
 const STREAK_MILESTONES = [
   { days: 3, title: 'Mốc 3 ngày liên tiếp!', badge: 'Khởi đầu bứt phá' },
@@ -55,7 +72,9 @@ export type DailyPracticeHeroProps = {
   play?: (s: GameSound) => void;
 };
 
-/** Banner chào mừng DewSkill — đồng bộ giao diện & số liệu từ Web DailyPracticeHero. */
+/**
+ * Banner chào mừng DewSkill - đồng bộ giao diện Giọt Nước 3D & đủ 4 ô thống kê từ Web DailyPracticeHero.jsx.
+ */
 export function DailyPracticeHero({
   stats,
   mode,
@@ -71,7 +90,38 @@ export function DailyPracticeHero({
 }: DailyPracticeHeroProps) {
   const { width } = useWindowDimensions();
   const isWide = width >= 960;
+  const isFourCol = width >= 540;
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const isPathMode = mode === 'path';
+
+  const { aiQuotaPercent, aiPlan, isPaidUnlimited } = useAiQuota({ autoFetch: isPathMode });
+  const aiPlanInfo = useMemo(
+    () => deriveSidebarAiPlan({ aiQuotaPercent, aiPlan, isPaidUnlimited }),
+    [aiQuotaPercent, aiPlan, isPaidUnlimited],
+  );
+
+  const floatAnim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!isPathMode) return undefined;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, {
+          toValue: -5,
+          duration: 1900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(floatAnim, {
+          toValue: 0,
+          duration: 1900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [floatAnim, isPathMode]);
 
   useEffect(() => {
     let active = true;
@@ -125,20 +175,187 @@ export function DailyPracticeHero({
   const courseBar = Math.max(coursePct, chapterCompleted > 0 ? 5 : 0);
 
   const tagline = buildHeroStreakTagline(stats, { mode: pathMode ? 'path' : mode });
-
   const ctaLabel = pathMode && !chapterDone
     ? pathTopicPrimaryCtaLabel(pathTopic)
     : primaryLabel;
 
   const streakMilestone = useMemo(() => getStreakMilestone(streak), [streak]);
+  const studyXp = Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0);
+  const todayStudyXp = Math.max(0, Number(stats?.todayXp) || 0);
+
+  const aiTone = aiPlanInfo.isSubscribed
+    ? { grad: ['#FFFBEB', '#FEF3C7'] as const, iconColor: '#D97706', labelColor: '#92400E', valueColor: '#B45309' }
+    : aiPlanInfo.quotaPercent <= 0
+      ? { grad: ['#FFF1F2', '#FFE4E6'] as const, iconColor: '#E11D48', labelColor: '#9F1239', valueColor: '#E11D48' }
+      : aiPlanInfo.quotaPercent <= 20
+        ? { grad: ['#FFF7ED', '#FFEDD5'] as const, iconColor: '#EA580C', labelColor: '#9A3412', valueColor: '#EA580C' }
+        : { grad: ['#F0FDF4', '#DCFCE7'] as const, iconColor: '#16A34A', labelColor: '#166534', valueColor: '#15803D' };
+
+  const handleOpenAiPackages = () => {
+    play?.('tap');
+    if (typeof onBuyXp === 'function') onBuyXp();
+    else openAiPackagesModal(null);
+  };
+
+  if (isPathMode && !isWide) {
+    return (
+      <View style={[styles.compactCard, dewShadows.card]}>
+        <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#DCFCE7']} direction="diagonal" borderRadius={22} />
+        <DewWaterOrb size={48} opacity={0.45} style={styles.orbTopLeft} />
+        <DewWaterOrb size={64} opacity={0.35} style={styles.orbBottomRight} />
+
+        {/* Row 1: Mascot + Subject/Tagline + Utility Icons */}
+        <View style={styles.compactTopRow}>
+          <View style={styles.compactMascotBox}>
+            <DewSkillMascotAvatar size={46} framed />
+          </View>
+          <View style={styles.compactCopyCol}>
+            <Text style={styles.compactTitle} numberOfLines={1}>
+              {pathMode ? pathTopic?.topic?.name : tagline}
+            </Text>
+            {pathMode ? (
+              <Text style={styles.compactSub} numberOfLines={1}>{tagline}</Text>
+            ) : null}
+            {streakMilestone ? (
+              <View style={styles.compactMilestonePill}>
+                <Flame size={11} color="#EA580C" fill="#FB923C" />
+                <Text style={styles.compactMilestoneText} numberOfLines={1}>{streakMilestone.title}</Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={styles.compactUtilBtns}>
+            {onOpenCertificate ? (
+              <Pressable
+                onPress={() => { play?.('tap'); onOpenCertificate(); }}
+                style={styles.compactIconBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Xem chứng nhận QR"
+              >
+                <Award size={15} color="#16A34A" />
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={toggleSound}
+              style={styles.compactIconBtn}
+              accessibilityRole="button"
+              accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+            >
+              {soundEnabled ? <Volume2 size={15} color="#15803D" /> : <VolumeX size={15} color="#64748B" />}
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Row 2: Single-line 4-Stat Mini Strip */}
+        <View style={styles.compactStatRow}>
+          <Pressable
+            onPress={handleOpenAiPackages}
+            style={styles.compactStatPill}
+            accessibilityRole="button"
+            accessibilityLabel="Xem hoặc nâng cấp gói Hỗ trợ AI"
+          >
+            <DewGradientFill colors={aiTone.grad} direction="vertical" borderRadius={14} />
+            <View style={styles.statLabelRow}>
+              <Sparkles size={10} color={aiTone.iconColor} />
+              <Text style={[styles.compactStatLabel, { color: aiTone.labelColor }]} numberOfLines={1}>Hỗ trợ AI</Text>
+            </View>
+            <Text style={[styles.compactStatVal, { color: aiTone.valueColor }]} numberOfLines={1}>
+              {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => {
+              play?.('tap');
+              openXpShopModal();
+            }}
+            style={styles.compactStatPill}
+            accessibilityRole="button"
+            accessibilityLabel="Mở Cửa hàng Đổi XP"
+          >
+            <DewGradientFill colors={['#F0F9FF', '#E0F2FE']} direction="vertical" borderRadius={14} />
+            <View style={styles.statLabelRow}>
+              <Star size={10} color="#F59E0B" fill="#FBBF24" />
+              <Text style={styles.compactStatLabel} numberOfLines={1}>XP · Đổi quà</Text>
+            </View>
+            <Text style={[styles.compactStatVal, { color: '#0369A1' }]} numberOfLines={1}>
+              {studyXp.toLocaleString('vi-VN')}
+            </Text>
+          </Pressable>
+
+          <View style={styles.compactStatPill}>
+            <DewGradientFill colors={['#FFFBEB', '#FFEDD5']} direction="vertical" borderRadius={14} />
+            <View style={styles.statLabelRow}>
+              <Flame size={10} color="#F97316" fill="#FB923C" />
+              <Text style={styles.compactStatLabel} numberOfLines={1}>Chuỗi học</Text>
+            </View>
+            <Text style={[styles.compactStatVal, { color: '#EA580C' }]} numberOfLines={1}>
+              {`${streak} ngày`}
+            </Text>
+          </View>
+
+          <View style={styles.compactStatPill}>
+            <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={14} />
+            <View style={styles.statLabelRow}>
+              <Layers size={10} color="#16A34A" />
+              <Text style={styles.compactStatLabel} numberOfLines={1}>Chương</Text>
+            </View>
+            <Text style={[styles.compactStatVal, { color: '#15803D' }]} numberOfLines={1}>
+              {(pathMode || chapterTotal > 0) ? `${chapterCompleted}/${chapterTotal || '-'}` : '-'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Row 3: Slim Progress + Inline CTA */}
+        <View style={styles.compactBottomRow}>
+          <View style={styles.compactProgressCol}>
+            <View style={styles.compactProgressMeta}>
+              <Text style={styles.progressLabel}>{`Tiến độ ${coursePct}%`}</Text>
+              {typeof stats?.todayXp === 'number' && todayStudyXp > 0 ? (
+                <Text style={styles.compactTodayXp}>{`+${todayStudyXp} XP hôm nay`}</Text>
+              ) : null}
+            </View>
+            <View style={styles.compactProgressRail}>
+              <View style={[styles.progressFill, { width: `${courseBar}%` }]}>
+                <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
+              </View>
+            </View>
+          </View>
+
+          <DewButton
+            variant="primary"
+            size="sm"
+            disabled={primaryDisabled}
+            loading={starting}
+            label={ctaLabel}
+            icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+            onPress={onPrimaryAction}
+          />
+        </View>
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.heroCard}>
+    <View style={[styles.heroCard, isPathMode && dewShadows.card]}>
+      {isPathMode ? (
+        <>
+          <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#DCFCE7']} direction="diagonal" borderRadius={24} />
+          <DewWaterOrb size={62} opacity={0.55} style={styles.orbTopLeft} />
+          <DewWaterOrb size={80} opacity={0.42} style={styles.orbBottomRight} />
+        </>
+      ) : null}
+
       <View style={[styles.topSection, isWide && styles.topSectionWide]}>
         <View style={styles.greetingRow}>
-          <View style={styles.mascotBox}>
-            <Mascot mood={mood} size={isWide ? 80 : 72} />
-          </View>
+          {isPathMode ? (
+            <View style={styles.mascotBox}>
+              <DewSkillMascotAvatar size={isWide ? 80 : 72} framed />
+            </View>
+          ) : (
+            <Animated.View style={[styles.mascotBox]}>
+              <Mascot mood={mood} size={isWide ? 80 : 72} />
+            </Animated.View>
+          )}
           <View style={styles.greetingCopy}>
             <Text style={styles.taglineText}>{tagline}</Text>
             {streakMilestone ? (
@@ -153,53 +370,110 @@ export function DailyPracticeHero({
           </View>
         </View>
 
-        <View style={[styles.statGrid, isWide && styles.statGridWide]}>
-          <Pressable
-            onPress={() => {
-              if (mode === 'free') return;
-              play?.('tap');
-              onBuyXp?.();
-            }}
-            disabled={mode === 'free'}
-            style={styles.statCapsule}
-            accessibilityRole="button"
-            accessibilityLabel={mode === 'free'
-              ? `Tích lũy ${(stats?.xpTotal || 0).toLocaleString('vi-VN')} XP`
-              : `Tích lũy ${(stats?.xpTotal || 0).toLocaleString('vi-VN')} XP, bấm để mua thêm XP`}
-          >
-            <View style={styles.statLabelRow}>
-              <Star size={12} color="#F59E0B" fill="#FBBF24" />
-              <Text style={styles.statLabel}>Tích lũy</Text>
-            </View>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {(stats?.xpTotal || 0).toLocaleString('vi-VN')}
-              <Text style={styles.statUnit}> XP</Text>
-            </Text>
-          </Pressable>
+        {isPathMode ? (
+          <View style={[styles.dewStatGrid, isWide && styles.dewStatGridWide]}>
+            {/* 1. Hỗ trợ AI */}
+            <Pressable
+              onPress={handleOpenAiPackages}
+              style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}
+              accessibilityRole="button"
+              accessibilityLabel="Xem hoặc nâng cấp gói Hỗ trợ AI"
+            >
+              <DewGradientFill colors={aiTone.grad} direction="vertical" borderRadius={16} />
+              <View style={styles.statLabelRow}>
+                <Sparkles size={12} color={aiTone.iconColor} />
+                <Text style={[styles.statLabel, { color: aiTone.labelColor }]}>Hỗ trợ AI</Text>
+              </View>
+              <Text style={[styles.statValue, { color: aiTone.valueColor }]} numberOfLines={1}>
+                {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+              </Text>
+            </Pressable>
 
-          <View style={styles.statCapsule}>
-            <View style={styles.statLabelRow}>
-              <Flame size={12} color="#F97316" fill="#FB923C" />
-              <Text style={styles.statLabel}>Chuỗi học</Text>
+            {/* 2. XP Học tập */}
+            <Pressable
+              onPress={() => {
+                play?.('tap');
+                openXpShopModal();
+              }}
+              style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}
+              accessibilityRole="button"
+              accessibilityLabel="Mở Cửa hàng Đổi XP"
+            >
+              <DewGradientFill colors={['#F0F9FF', '#E0F2FE']} direction="vertical" borderRadius={16} />
+              <View style={styles.statLabelRow}>
+                <Star size={12} color="#F59E0B" fill="#FBBF24" />
+                <Text style={styles.statLabel}>XP Học tập · Đổi</Text>
+              </View>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {studyXp.toLocaleString('vi-VN')}
+                <Text style={[styles.statUnit, { color: '#0284C7' }]}> XP</Text>
+              </Text>
+            </Pressable>
+
+            {/* 3. Chuỗi học */}
+            <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
+              <DewGradientFill colors={['#FFFBEB', '#FFEDD5']} direction="vertical" borderRadius={16} />
+              <View style={styles.statLabelRow}>
+                <Flame size={12} color="#F97316" fill="#FB923C" />
+                <Text style={styles.statLabel}>Chuỗi học</Text>
+              </View>
+              <View style={styles.statInlineVal}>
+                <Flame size={14} color={streak > 0 ? '#F97316' : '#CBD5E1'} fill={streak > 0 ? '#FB923C' : 'transparent'} />
+                <Text style={[styles.statValue, { color: '#EA580C' }]} numberOfLines={1}>
+                  {`${streak} ngày`}
+                </Text>
+              </View>
             </View>
-            <View style={styles.statInlineVal}>
-              <Flame size={14} color={streak > 0 ? '#F97316' : '#CBD5E1'} fill={streak > 0 ? '#FB923C' : 'transparent'} />
-              <Text style={[styles.statValue, { color: '#EA580C' }]} numberOfLines={1}>
-                {`${streak} ngày`}
+
+            {/* 4. Chương */}
+            <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
+              <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={16} />
+              <View style={styles.statLabelRow}>
+                <Layers size={12} color="#16A34A" />
+                <Text style={styles.statLabel}>Chương</Text>
+              </View>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {(pathMode || chapterTotal > 0) ? `${chapterCompleted}/${chapterTotal || '-'}` : '-'}
               </Text>
             </View>
           </View>
-
-          <View style={styles.statCapsule}>
-            <View style={styles.statLabelRow}>
-              <Layers size={12} color="#8B5CF6" />
-              <Text style={styles.statLabel}>Chương</Text>
+        ) : (
+          <View style={[styles.statGrid, isWide && styles.statGridWide]}>
+            <View style={styles.statCapsule}>
+              <View style={styles.statLabelRow}>
+                <Star size={12} color="#F59E0B" fill="#FBBF24" />
+                <Text style={styles.statLabel}>Tích lũy</Text>
+              </View>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {(stats?.xpTotal || 0).toLocaleString('vi-VN')}
+                <Text style={styles.statUnit}> XP</Text>
+              </Text>
             </View>
-            <Text style={styles.statValue} numberOfLines={1}>
-              {(pathMode || (freeSummary && chapterTotal > 0)) ? `${chapterCompleted}/${chapterTotal || '—'}` : '—'}
-            </Text>
+
+            <View style={styles.statCapsule}>
+              <View style={styles.statLabelRow}>
+                <Flame size={12} color="#F97316" fill="#FB923C" />
+                <Text style={styles.statLabel}>Chuỗi học</Text>
+              </View>
+              <View style={styles.statInlineVal}>
+                <Flame size={14} color={streak > 0 ? '#F97316' : '#CBD5E1'} fill={streak > 0 ? '#FB923C' : 'transparent'} />
+                <Text style={[styles.statValue, { color: '#EA580C' }]} numberOfLines={1}>
+                  {`${streak} ngày`}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.statCapsule}>
+              <View style={styles.statLabelRow}>
+                <Layers size={12} color="#16A34A" />
+                <Text style={styles.statLabel}>Chương</Text>
+              </View>
+              <Text style={styles.statValue} numberOfLines={1}>
+                {freeSummary && chapterTotal > 0 ? `${chapterCompleted}/${chapterTotal || '-'}` : '-'}
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       <View style={styles.bottomSection}>
@@ -207,13 +481,17 @@ export function DailyPracticeHero({
           <View style={styles.progressCol}>
             <View style={styles.progressHeaderRow}>
               <View style={styles.progressLabelRow}>
-                <CalendarCheck size={13} color="#065F46" />
+                <CalendarCheck size={13} color="#166534" />
                 <Text style={styles.progressLabel}>Tiến độ khóa học</Text>
               </View>
               <Text style={styles.progressPct}>{`${coursePct}%`}</Text>
             </View>
             <View style={styles.progressRail}>
-              <View style={[styles.progressFill, { width: `${courseBar}%` }]} />
+              <View style={[styles.progressFill, { width: `${courseBar}%` }]}>
+                {isPathMode ? (
+                  <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
+                ) : null}
+              </View>
             </View>
             {pathMode && chapterTotal > 0 ? (
               <Text style={styles.progressSub} numberOfLines={2}>
@@ -235,16 +513,29 @@ export function DailyPracticeHero({
           </View>
 
           <View style={[styles.ctaCol, isWide && styles.ctaColWide]}>
-            <DuoButton
-              variant="primary"
-              size="md"
-              fullWidth
-              disabled={primaryDisabled}
-              loading={starting}
-              text={ctaLabel}
-              icon={mode === 'free' ? <Sparkles size={16} color="#FFFFFF" /> : <Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
-              onPress={onPrimaryAction}
-            />
+            {isPathMode ? (
+              <DewButton
+                variant="primary"
+                size="md"
+                fullWidth
+                disabled={primaryDisabled}
+                loading={starting}
+                label={ctaLabel}
+                icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
+                onPress={onPrimaryAction}
+              />
+            ) : (
+              <DuoButton
+                variant="primary"
+                size="md"
+                fullWidth
+                disabled={primaryDisabled}
+                loading={starting}
+                text={ctaLabel}
+                icon={<Sparkles size={16} color="#FFFFFF" />}
+                onPress={onPrimaryAction}
+              />
+            )}
             <View style={styles.utilRow}>
               <View style={styles.utilLeft}>
                 <Pressable
@@ -253,7 +544,7 @@ export function DailyPracticeHero({
                   accessibilityRole="button"
                   accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
                 >
-                  {soundEnabled ? <Volume2 size={15} color="#047857" /> : <VolumeX size={15} color="#64748B" />}
+                  {soundEnabled ? <Volume2 size={15} color="#15803D" /> : <VolumeX size={15} color="#64748B" />}
                 </Pressable>
                 {onOpenCertificate ? (
                   <Pressable
@@ -261,7 +552,7 @@ export function DailyPracticeHero({
                     style={styles.certBtn}
                     accessibilityRole="button"
                   >
-                    <Award size={12} color="#059669" />
+                    <Award size={12} color="#16A34A" />
                     <Text style={styles.certBtnText}>Chứng nhận QR</Text>
                   </Pressable>
                 ) : null}
@@ -269,7 +560,7 @@ export function DailyPracticeHero({
               {typeof stats?.todayXp === 'number' ? (
                 <View style={styles.todayXpRow}>
                   <Zap size={12} color="#F59E0B" fill="#FBBF24" />
-                  <Text style={styles.todayXpText}>{`Hôm nay: ${stats.todayXp} XP`}</Text>
+                  <Text style={styles.todayXpText}>{`Học hôm nay: +${todayStudyXp} XP`}</Text>
                 </View>
               ) : null}
             </View>
@@ -282,20 +573,28 @@ export function DailyPracticeHero({
 
 const styles = StyleSheet.create({
   heroCard: {
+    position: 'relative',
     borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
     backgroundColor: '#E8FBF1',
-    ...(Platform.OS === 'web'
-      ? { backgroundImage: 'linear-gradient(135deg, #ECFDF5 0%, #D9F9E6 55%, #EFFDF6 100%)' }
-      : {}),
     overflow: 'hidden',
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
     elevation: 3,
-  } as never,
+  },
+  orbTopLeft: {
+    position: 'absolute',
+    top: 14,
+    left: -18,
+  },
+  orbBottomRight: {
+    position: 'absolute',
+    bottom: -14,
+    right: -12,
+  },
   topSection: {
     padding: 14,
     gap: 12,
@@ -317,10 +616,10 @@ const styles = StyleSheet.create({
   mascotBox: {
     width: 78,
     height: 78,
-    borderRadius: 20,
+    borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.72)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.9)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.94)',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -367,6 +666,39 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     textTransform: 'uppercase',
   },
+  dewStatGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  dewStatGridWide: {
+    width: 440,
+    flexWrap: 'nowrap',
+    flexShrink: 0,
+  },
+  dewStatCapsule: {
+    flex: 1,
+    minWidth: 96,
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  dewStatHalf: {
+    flexBasis: '47%',
+    flexGrow: 1,
+  },
   statGrid: {
     flexDirection: 'row',
     gap: 8,
@@ -397,6 +729,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    zIndex: 2,
   },
   statLabel: {
     fontSize: 10.5,
@@ -407,16 +740,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
+    zIndex: 2,
   },
   statValue: {
     fontSize: 14,
     fontWeight: '900',
     color: '#0F172A',
+    zIndex: 2,
   },
   statUnit: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#059669',
+    color: '#16A34A',
   },
   bottomSection: {
     borderTopWidth: 1,
@@ -452,29 +787,31 @@ const styles = StyleSheet.create({
   progressLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#065F46',
+    color: '#166534',
   },
   progressPct: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#064E3B',
+    color: '#14532D',
   },
   progressRail: {
-    height: 8,
+    height: 9,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     overflow: 'hidden',
   },
   progressFill: {
+    position: 'relative',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
+    overflow: 'hidden',
   },
   progressSub: {
     marginTop: 6,
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
     lineHeight: 16,
   },
   ctaCol: {
@@ -500,9 +837,9 @@ const styles = StyleSheet.create({
   soundBtn: {
     width: 34,
     height: 30,
-    borderRadius: 10,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -515,13 +852,13 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#6EE7B7',
+    borderColor: '#86EFAC',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
   },
   certBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   todayXpRow: {
     flexDirection: 'row',
@@ -531,6 +868,148 @@ const styles = StyleSheet.create({
   todayXpText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#065F46',
+    color: '#166534',
+  },
+  compactCard: {
+    position: 'relative',
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    backgroundColor: '#E8FBF1',
+    overflow: 'hidden',
+    padding: 12,
+    gap: 10,
+  },
+  compactTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  compactMascotBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.78)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  compactCopyCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  compactTitle: {
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: '#022C22',
+    lineHeight: 20,
+  },
+  compactSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#15803D',
+    lineHeight: 16,
+  },
+  compactMilestonePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    backgroundColor: '#FFF7ED',
+  },
+  compactMilestoneText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#9A3412',
+  },
+  compactUtilBtns: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  compactIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactStatRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  compactStatPill: {
+    flex: 1,
+    minWidth: 0,
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    paddingHorizontal: 4,
+    paddingVertical: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  compactStatLabel: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#64748B',
+    zIndex: 2,
+  },
+  compactStatVal: {
+    fontSize: 12.5,
+    fontWeight: '900',
+    color: '#0F172A',
+    zIndex: 2,
+  },
+  compactBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(167, 243, 208, 0.65)',
+    paddingTop: 10,
+  },
+  compactProgressCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  compactProgressMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  compactTodayXp: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  compactProgressRail: {
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    overflow: 'hidden',
   },
 });

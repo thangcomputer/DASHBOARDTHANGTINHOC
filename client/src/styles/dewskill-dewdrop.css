@@ -1,369 +1,288 @@
 /* ============================================================================
- * Hệ thống Theme Giọt Nước 3D (Dewdrop Glossy) cho nền tảng DewSkill.
+ * Motion & Feedback Giọt Nước (Dewdrop Motion) cho nền tảng DewSkill.
+ * Các rule màu sắc/card/btn/input/CMS đã hợp nhất về dewskill-tokens.css.
  * NGUYÊN TẮC CÔ LẬP TUYỆT ĐỐI: 100% selector được scope trong [data-theme="dewskill"].
  * Tài khoản Trung tâm ([data-theme="center"]) hoàn toàn không bị ảnh hưởng.
  * ============================================================================ */
 
-/* ── 1. Nền không gian DewSkill ── */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .lms-canvas,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"].lms-canvas {
-  background: linear-gradient(135deg, #e0f2fe 0%, #ecfeff 45%, #ecfdf5 100%);
-}
-
-/* ── 2. Hệ thống Button Giọt Nước 3D (.dew-btn-*) ── */
-[data-theme="dewskill"] .dew-btn-primary,
-[data-theme="dewskill"] .dew-btn-blue,
-[data-theme="dewskill"] .dew-btn-orange,
-[data-theme="dewskill"] .dew-btn-red,
-[data-theme="dewskill"] .dew-btn-gold {
+/* Giữ nút AI trên Mobile Header luôn nổi xanh ngọc & chữ trắng trên mọi trang */
+[data-theme="dewskill"] .ai-search-pill-btn .ai-search-pill-btn__badge.dew-btn-primary {
   position: relative;
-  overflow: hidden;
-  border-radius: 9999px;
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out, filter 180ms ease-out;
-}
-
-[data-theme="dewskill"] .dew-btn-primary::before,
-[data-theme="dewskill"] .dew-btn-blue::before,
-[data-theme="dewskill"] .dew-btn-orange::before,
-[data-theme="dewskill"] .dew-btn-red::before,
-[data-theme="dewskill"] .dew-btn-gold::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 10px;
-  right: 10px;
-  height: 44%;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
-}
-
-/* Nút chính xanh ngọc */
-[data-theme="dewskill"] .dew-btn-primary {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 52%, #059669 100%);
+  z-index: 1;
+  min-width: 38px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: var(--dew-primary-grad);
   color: #ffffff;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow:
-    0 12px 24px -6px rgba(5, 150, 105, 0.42),
-    inset 0 2px 1px rgba(255, 255, 255, 0.58),
-    inset 0 -3px 6px rgba(4, 120, 87, 0.35);
 }
 
-[data-theme="dewskill"] .dew-btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.04);
-  box-shadow:
-    0 15px 28px -6px rgba(5, 150, 105, 0.5),
-    inset 0 2px 1px rgba(255, 255, 255, 0.64),
-    inset 0 -3px 6px rgba(4, 120, 87, 0.4);
+/* ── 5. Bộ Hiệu ứng chuyển động Giọt Nước (Dewdrop Motion & Feedback) ── */
+@keyframes dew-pop {
+  0% { transform: scale(0.92); opacity: 0.85; }
+  55% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
-/* Nút phụ trắng kính nổi */
-[data-theme="dewskill"] .dew-btn-white {
-  position: relative;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
-  color: #0f172a;
-  font-weight: 700;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 8px 20px -6px rgba(15, 23, 42, 0.12),
-    inset 0 2px 0 #ffffff,
-    inset 0 -2px 5px rgba(16, 185, 129, 0.12);
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out, color 180ms ease-out, background 180ms ease-out;
+@keyframes dew-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
 }
 
-[data-theme="dewskill"] .dew-btn-white:hover:not(:disabled) {
-  background: linear-gradient(180deg, #ffffff 0%, #ecfdf5 100%);
-  color: #047857;
-  transform: translateY(-1px);
-  box-shadow:
-    0 12px 24px -6px rgba(16, 185, 129, 0.2),
-    inset 0 2px 0 #ffffff,
-    inset 0 -2px 5px rgba(16, 185, 129, 0.16);
+@keyframes dew-haptic-pop-kf {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.025); }
+  100% { transform: scale(1); }
 }
 
-/* Nút xanh dương (Thi thử / Luyện tập) */
-[data-theme="dewskill"] .dew-btn-blue {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
-  color: #ffffff;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow:
-    0 12px 24px -6px rgba(14, 165, 233, 0.4),
-    inset 0 2px 1px rgba(255, 255, 255, 0.56),
-    inset 0 -3px 6px rgba(3, 105, 161, 0.34);
+@keyframes dew-haptic-nudge-kf {
+  0% { transform: translateX(0); }
+  30% { transform: translateX(-3px); }
+  65% { transform: translateX(3px); }
+  100% { transform: translateX(0); }
 }
 
-[data-theme="dewskill"] .dew-btn-blue:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.04);
+@keyframes dewSheetSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-/* Nút cam (Bậc Vừa / XP) */
-[data-theme="dewskill"] .dew-btn-orange {
-  background: linear-gradient(180deg, #fdba74 0%, #f97316 55%, #ea580c 100%);
-  color: #ffffff;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow:
-    0 12px 24px -6px rgba(249, 115, 22, 0.4),
-    inset 0 2px 1px rgba(255, 255, 255, 0.56),
-    inset 0 -3px 6px rgba(194, 65, 12, 0.34);
+@keyframes dew-ripple {
+  0% { transform: scale(0.85); opacity: 0.7; }
+  100% { transform: scale(1.35); opacity: 0; }
 }
 
-[data-theme="dewskill"] .dew-btn-orange:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.04);
+@keyframes dew-float-xp {
+  0% { transform: translateY(0) scale(0.85); opacity: 0; }
+  38% { transform: translateY(-28px) scale(1.08); opacity: 1; }
+  100% { transform: translateY(-48px) scale(1); opacity: 0; }
 }
 
-/* Nút đỏ (Bậc Khó) */
-[data-theme="dewskill"] .dew-btn-red {
-  background: linear-gradient(180deg, #fca5a5 0%, #ef4444 55%, #dc2626 100%);
-  color: #ffffff;
-  font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow:
-    0 12px 24px -6px rgba(239, 68, 68, 0.38),
-    inset 0 2px 1px rgba(255, 255, 255, 0.56),
-    inset 0 -3px 6px rgba(185, 28, 28, 0.34);
+@keyframes dew-drop-xp {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(14px); opacity: 0; }
 }
 
-[data-theme="dewskill"] .dew-btn-red:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.04);
+@keyframes dew-splash-particle {
+  0% {
+    transform: translate(-50%, -50%) scale(0.45);
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dew-dx, 0px)), calc(-50% + var(--dew-dy, -26px))) scale(1.05);
+    opacity: 0;
+  }
 }
 
-/* Nút vàng kim (Cúp / Vượt chặng / XP) */
-[data-theme="dewskill"] .dew-btn-gold {
-  background: linear-gradient(180deg, #fde68a 0%, #f59e0b 52%, #d97706 100%);
-  color: #451a03;
-  font-weight: 800;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow:
-    0 10px 20px -6px rgba(217, 119, 6, 0.38),
-    inset 0 2px 2px rgba(255, 255, 255, 0.68),
-    inset 0 -3px 6px rgba(180, 83, 9, 0.32);
+@keyframes dew-backdrop-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
-[data-theme="dewskill"] .dew-btn-gold:hover:not(:disabled) {
-  transform: translateY(-1px);
-  filter: brightness(1.04);
+@keyframes dew-modal-in {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 
-[data-theme="dewskill"] .dew-btn-primary:active:not(:disabled),
-[data-theme="dewskill"] .dew-btn-white:active:not(:disabled),
-[data-theme="dewskill"] .dew-btn-blue:active:not(:disabled),
-[data-theme="dewskill"] .dew-btn-orange:active:not(:disabled),
-[data-theme="dewskill"] .dew-btn-red:active:not(:disabled),
-[data-theme="dewskill"] .dew-btn-gold:active:not(:disabled) {
-  transform: scale(0.98);
+@keyframes dew-sheet-up {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
 }
 
-/* Nút thoát cảnh báo dịu */
-[data-theme="dewskill"] .dew-btn-ghost-danger {
-  border-radius: 9999px;
-  background: transparent;
-  color: rgba(225, 29, 72, 0.85);
-  font-weight: 700;
-  transition: background-color 160ms ease, color 160ms ease;
+@keyframes dew-toast-in {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-[data-theme="dewskill"] .dew-btn-ghost-danger:hover:not(:disabled) {
-  background: rgba(255, 241, 242, 0.8);
-  color: #be123c;
+@keyframes dew-toast-out {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px) scale(0.96); }
 }
 
-/* Hạt giọt nước trang trí */
-[data-theme="dewskill"] .dew-water-orb {
-  border-radius: 9999px;
-  background: radial-gradient(
-    circle at 32% 28%,
-    rgba(255, 255, 255, 0.92) 0%,
-    rgba(255, 255, 255, 0.36) 24%,
-    rgba(255, 255, 255, 0.14) 64%,
-    rgba(255, 255, 255, 0.38) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  box-shadow:
-    0 8px 18px rgba(15, 23, 42, 0.12),
-    inset 0 -3px 6px rgba(255, 255, 255, 0.35);
+@keyframes dew-star-pop {
+  0% { opacity: 0; transform: scale(0.4) rotate(-18deg); }
+  65% { opacity: 1; transform: scale(1.18) rotate(6deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
 }
 
-/* ── 3. Hệ thống Card, Modal, Popover & Input (Chế độ Sáng DewSkill) ── */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"].dew-card,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"].dew-app-card {
-  position: relative;
-  overflow: hidden;
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  backdrop-filter: blur(20px) saturate(1.25);
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 18px 40px -12px rgba(16, 185, 129, 0.15),
-    0 4px 12px -4px rgba(14, 165, 233, 0.08),
-    inset 0 2px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -4px 10px rgba(16, 185, 129, 0.05);
+@keyframes dew-mascot-happy {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-6px) scale(1.05); }
+  75% { transform: translateY(-2px) scale(0.99); }
 }
 
-/* Thanh nhấn 4px ở cạnh trên card */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-emerald::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-blue::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-amber::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-rose::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card--emerald::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card--amber::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  pointer-events: none;
-  z-index: 2;
+@keyframes dew-water-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-emerald::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card--emerald::before {
-  background: linear-gradient(90deg, #34d399 0%, #10b981 55%, #059669 100%);
+@keyframes dewEyeBlink {
+  0%, 18%, 26%, 56%, 64%, 100% {
+    transform: scaleY(0);
+    opacity: 0;
+  }
+  21%, 60% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-blue::before {
-  background: linear-gradient(90deg, #38bdf8 0%, #0ea5e9 55%, #0284c7 100%);
+@keyframes dewSplashFloat {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-6px) scale(1.02); }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-amber::before,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card--amber::before {
-  background: linear-gradient(90deg, #fcd34d 0%, #f59e0b 55%, #d97706 100%);
+@keyframes dewWaterRipple {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-rose::before {
-  background: linear-gradient(90deg, #fb7185 0%, #f43f5e 55%, #e11d48 100%);
+@keyframes dewSplashBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-8px) scale(1.03, 0.98); }
+  65% { transform: translateY(0) scale(0.98, 1.02); }
 }
 
-/* Modal & Popover kính giọt nước */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-modal,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"].dew-modal,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-popover,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"].dew-popover {
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3);
-  backdrop-filter: blur(24px) saturate(1.3);
-  border: 1.5px solid #ffffff;
-  box-shadow:
-    0 28px 70px -12px rgba(4, 120, 87, 0.26),
-    inset 0 2px 0 #ffffff;
+@keyframes dewRealBlink {
+  0%, 16%, 24%, 58%, 66%, 100% { transform: scaleY(1); }
+  20%, 62% { transform: scaleY(0.08); }
 }
 
-/* Input bo tròn kính mờ */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-input {
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.8);
-  border: 1px solid #d1fae5;
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+@keyframes dewRippleOut {
+  0% { transform: scale(0.8); opacity: 0.5; }
+  100% { transform: scale(1.65); opacity: 0; }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-input:focus {
-  background: #ffffff;
-  border-color: #34d399;
-  box-shadow: 0 0 0 4px #d1fae5;
-  outline: none;
+@keyframes dewCoachIdle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.02, 0.99); }
 }
 
-/* Pill / thẻ đáp án kính nổi */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-option-card {
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1.5px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 10px 24px -8px rgba(15, 23, 42, 0.1),
-    inset 0 2px 0 #ffffff;
-  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+@keyframes dewCoachTalk {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  30% { transform: translateY(-5px) scale(1.03, 0.97); }
+  65% { transform: translateY(-1px) scale(0.98, 1.02); }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-option-card.is-selected,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-option-card[data-selected="true"],
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-option-card[aria-pressed="true"] {
-  border-color: #34d399;
-  background: rgba(236, 253, 245, 0.8);
-  box-shadow: 0 0 0 4px #d1fae5;
+@keyframes dewCoachMouth {
+  0%, 100% { transform: scaleY(0.38) scaleX(0.9); }
+  38% { transform: scaleY(1.04) scaleX(1.02); }
+  70% { transform: scaleY(0.66) scaleX(0.96); }
 }
 
-/* ── 4. Đồng bộ các thành phần CMS dùng chung bên trong [data-theme="dewskill"] ── */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-card,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sd-card,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-m-card,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .duo-card {
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.88);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  backdrop-filter: blur(20px) saturate(1.25);
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 18px 40px -12px rgba(16, 185, 129, 0.15),
-    0 4px 12px -4px rgba(14, 165, 233, 0.08),
-    inset 0 2px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -4px 10px rgba(16, 185, 129, 0.05);
+@keyframes dewCoachCursor {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-primary {
-  position: relative;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #34d399 0%, #10b981 52%, #059669 100%);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.36);
-  box-shadow:
-    0 12px 24px -6px rgba(5, 150, 105, 0.42),
-    inset 0 2px 1px rgba(255, 255, 255, 0.58),
-    inset 0 -3px 6px rgba(4, 120, 87, 0.35);
+[data-theme="dewskill"] .dew-animate-pop {
+  animation: dew-pop 260ms ease-out;
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-outline,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-secondary {
-  border-radius: 9999px;
-  background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  color: #0f172a;
-  box-shadow:
-    0 8px 20px -6px rgba(15, 23, 42, 0.12),
-    inset 0 2px 0 #ffffff,
-    inset 0 -2px 5px rgba(16, 185, 129, 0.12);
+[data-theme="dewskill"] .dew-animate-shake {
+  animation: dew-shake 340ms ease-in-out;
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-modal-panel,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sheet,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-notif-sheet {
-  border-radius: 30px;
-  background: rgba(255, 255, 255, 0.94);
-  -webkit-backdrop-filter: blur(24px) saturate(1.3);
-  backdrop-filter: blur(24px) saturate(1.3);
-  border: 1.5px solid #ffffff;
-  box-shadow:
-    0 28px 70px -12px rgba(4, 120, 87, 0.26),
-    inset 0 2px 0 #ffffff;
+[data-theme="dewskill"] .dew-ripple-ring {
+  animation: dew-ripple 550ms ease-out forwards;
 }
 
-/* Hộp thư (Inbox) bên trong shell DewSkill */
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-shell {
-  border-radius: 26px;
-  background: rgba(255, 255, 255, 0.86);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  backdrop-filter: blur(20px) saturate(1.25);
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    0 18px 40px -12px rgba(16, 185, 129, 0.14),
-    inset 0 2px 0 #ffffff;
+[data-theme="dewskill"] .dew-splash-dot {
+  animation: dew-splash-particle 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-search-input,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input-bar textarea,
-html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input-bar input[type="text"] {
-  border-radius: 9999px;
+[data-theme="dewskill"] .dew-float-xp {
+  animation: dew-float-xp 850ms ease-out forwards;
+}
+
+[data-theme="dewskill"] .dew-drop-xp {
+  animation: dew-drop-xp 700ms ease-out forwards;
+}
+
+[data-theme="dewskill"] .dew-backdrop-in,
+[data-theme="dewskill"].dew-backdrop-in {
+  animation: dew-backdrop-in 200ms ease-out forwards;
+}
+
+[data-theme="dewskill"] .dew-modal,
+[data-theme="dewskill"] .dew-modal-in {
+  animation: dew-modal-in 200ms ease-out both;
+}
+
+[data-theme="dewskill"] .dew-sheet-up {
+  animation: dew-sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[data-theme="dewskill"] .dew-toast,
+[data-theme="dewskill"] .dew-toast-in {
+  animation: dew-toast-in 240ms ease-out forwards;
+}
+
+[data-theme="dewskill"] .dew-toast--leaving {
+  animation: dew-toast-out 220ms ease-in forwards;
+}
+
+[data-theme="dewskill"] .dew-star-bounce {
+  animation: dew-star-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+[data-theme="dewskill"] .dew-mascot-happy {
+  animation: dew-mascot-happy 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+[data-theme="dewskill"] .dew-water-rise {
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1), height 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="dewskill"] .dew-water-bob {
+  animation: dew-water-bob 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="dewskill"] .dew-animate-pop,
+  [data-theme="dewskill"] .dew-animate-shake,
+  [data-theme="dewskill"] .dew-ripple-ring,
+  [data-theme="dewskill"] .dew-splash-dot,
+  [data-theme="dewskill"] .dew-float-xp,
+  [data-theme="dewskill"] .dew-drop-xp,
+  [data-theme="dewskill"] .dew-backdrop-in,
+  [data-theme="dewskill"].dew-backdrop-in,
+  [data-theme="dewskill"] .dew-modal,
+  [data-theme="dewskill"] .dew-modal-in,
+  [data-theme="dewskill"] .dew-sheet-up,
+  [data-theme="dewskill"] .dew-toast,
+  [data-theme="dewskill"] .dew-toast-in,
+  [data-theme="dewskill"] .dew-toast--leaving,
+  [data-theme="dewskill"] .dew-star-bounce,
+  [data-theme="dewskill"] .dew-mascot-happy,
+  [data-theme="dewskill"] .dew-water-bob,
+  [data-theme="dewskill"] .dew-splash-float,
+  [data-theme="dewskill"] .dew-splash-ripple,
+  [data-theme="dewskill"] .dew-eye-lid,
+  [data-theme="dewskill"] .dew-splash-bounce,
+  [data-theme="dewskill"] .dew-real-blink,
+  [data-theme="dewskill"] .dew-ripple-out,
+  [data-theme="dewskill"] [class*="animate-[dew-pop"] {
+    animation: none !important;
+  }
+
+  [data-theme="dewskill"] .dew-water-rise {
+    transition-duration: 0.01ms !important;
+  }
 }

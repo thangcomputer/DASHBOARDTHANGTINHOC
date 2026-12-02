@@ -10,10 +10,13 @@ import {
 } from 'react-native';
 import { Copy, Gift } from 'lucide-react-native';
 import { dailyPracticeApi, type DpReferralInfo } from '../services/dailyPracticeApi';
+import { DewButton } from './dewskill/DewButton';
+import { DewCard } from './dewskill/DewCard';
 
 type ReferralRewardCardProps = {
   referral: DpReferralInfo;
   onRedeemed?: () => void;
+  dewdropStyle?: boolean;
 };
 
 function formatShortVnd(amount: number) {
@@ -23,8 +26,8 @@ function formatShortVnd(amount: number) {
   return `${val.toLocaleString('vi-VN')}đ`;
 }
 
-/** Thẻ giới thiệu bạn bè giảm học phí trên Tổng quan học viên — đồng bộ Web StudentOverviewTab. */
-export function ReferralRewardCard({ referral, onRedeemed }: ReferralRewardCardProps) {
+/** Thẻ giới thiệu bạn bè giảm học phí trên Tổng quan học viên - đồng bộ Web StudentOverviewTab. */
+export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false }: ReferralRewardCardProps) {
   const [referralInput, setReferralInput] = useState('');
   const [referralBusy, setReferralBusy] = useState(false);
   const [referralCopied, setReferralCopied] = useState(false);
@@ -105,8 +108,8 @@ export function ReferralRewardCard({ referral, onRedeemed }: ReferralRewardCardP
     }
   };
 
-  return (
-    <View style={styles.card}>
+  const body = (
+    <>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <View style={styles.titleRow}>
@@ -142,22 +145,21 @@ export function ReferralRewardCard({ referral, onRedeemed }: ReferralRewardCardP
         ) : null}
       </View>
 
-      <View style={styles.codeBox}>
+      <View style={[styles.codeBox, styles.dewCodeBox]}>
         <View style={styles.codeCol}>
           <Text style={styles.codeLabel}>MÃ CỦA BẠN</Text>
           <Text selectable style={styles.codeValue} numberOfLines={1}>
             {referral.code}
           </Text>
         </View>
-        <Pressable
+        <DewButton
+          variant="primary"
+          size="xs"
+          icon={<Copy size={13} color="#FFFFFF" />}
+          label={referralCopied ? 'Đã sao chép' : 'Sao chép'}
           onPress={() => { void handleCopy(); }}
-          style={({ pressed }) => [styles.copyBtn, pressed && styles.copyBtnPressed]}
-          accessibilityRole="button"
           accessibilityLabel="Sao chép mã giới thiệu"
-        >
-          <Copy size={13} color="#FFFFFF" />
-          <Text style={styles.copyBtnText}>{referralCopied ? 'Đã sao chép' : 'Sao chép'}</Text>
-        </Pressable>
+        />
       </View>
 
       {referral.redeemed ? (
@@ -180,24 +182,17 @@ export function ReferralRewardCard({ referral, onRedeemed }: ReferralRewardCardP
             maxLength={32}
             returnKeyType="done"
             onSubmitEditing={() => { void handleRedeem(); }}
-            style={styles.input}
+            style={[styles.input, styles.dewInput]}
             accessibilityLabel="Nhập mã giới thiệu bạn bè"
           />
-          <Pressable
-            onPress={() => { void handleRedeem(); }}
+          <DewButton
+            variant="gold"
+            size="sm"
             disabled={referralBusy || !referralInput.trim()}
-            style={({ pressed }) => [
-              styles.submitBtn,
-              (referralBusy || !referralInput.trim()) && styles.submitBtnDisabled,
-              pressed && !(referralBusy || !referralInput.trim()) && styles.submitBtnPressed,
-            ]}
-            accessibilityRole="button"
+            label={referralBusy ? 'Đang gửi...' : discountVnd > 0 ? `Nhận giảm ${shortDiscount}` : 'Áp dụng'}
+            onPress={() => { void handleRedeem(); }}
             accessibilityLabel={discountVnd > 0 ? `Nhận giảm ${shortDiscount} từ mã giới thiệu` : 'Áp dụng mã giới thiệu'}
-          >
-            <Text style={styles.submitBtnText}>
-              {referralBusy ? 'Đang gửi...' : discountVnd > 0 ? `Nhận giảm ${shortDiscount}` : 'Áp dụng'}
-            </Text>
-          </Pressable>
+          />
         </View>
       )}
 
@@ -218,8 +213,10 @@ export function ReferralRewardCard({ referral, onRedeemed }: ReferralRewardCardP
           </Text>
         </View>
       ) : null}
-    </View>
+    </>
   );
+
+  return <DewCard accent="amber">{body}</DewCard>;
 }
 
 const styles = StyleSheet.create({
@@ -404,6 +401,17 @@ const styles = StyleSheet.create({
   },
   feedbackErrorText: {
     color: '#BE123C',
+  },
+  dewCodeBox: {
+    borderRadius: 18,
+    borderColor: '#E2E8F0',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+  },
+  dewInput: {
+    borderRadius: 999,
+    borderColor: '#D1FAE5',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    paddingHorizontal: 14,
   },
 });
 

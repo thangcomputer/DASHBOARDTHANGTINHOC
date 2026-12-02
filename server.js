@@ -115,10 +115,15 @@ function applyUploadSecurityHeaders(req, res) {
     "default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
   );
   const reqPath = String(req.path || '');
+  const isPublicMediaAsset = /^\/(?:favicon|logo|avatars|images|feed|blog|center-info|popup|invoice_logo)\//i.test(reqPath);
+  if (isPublicMediaAsset) {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Cache-Control', /^\/(?:favicon|logo)\//i.test(reqPath) ? 'public, max-age=300' : 'public, max-age=3600');
+  }
   const forceDownload = req.query?.download === '1' || req.query?.download === 'true' || !!req.query?.downloadAs;
   const isScriptable = /\.(html?|xhtml|svg|xml|js|mjs)$/i.test(reqPath);
   const isArchive = /\.(zip|rar|7z|tar)$/i.test(reqPath);
-  const isViewable = /\.(pdf|png|jpe?g|gif|webp|mp4|webm)$/i.test(reqPath);
+  const isViewable = /\.(pdf|png|jpe?g|gif|webp|ico|mp4|webm)$/i.test(reqPath);
   const isOffice = /\.(docx?|xlsx?|pptx?)$/i.test(reqPath);
 
   if (forceDownload || isArchive || isScriptable) {
@@ -374,7 +379,10 @@ function broadcastOnlinePresence() {
       || x.adminRole === 'SUPPORT'
       || x.userId === 'admin'
     ));
-    const localRows = users.map(mapOnlineUser);
+    // Không lộ danh sách học viên online sang học viên khác (nhất là DewSkill presence_none); chỉ phát nhân sự hỗ trợ/GV cùng phạm vi
+    const localRows = bid === '_none'
+      ? users.filter((u) => u.role === 'teacher').map(mapOnlineUser)
+      : users.filter((u) => u.role !== 'student').map(mapOnlineUser);
     const seen = new Set();
     const payload = [];
     for (const row of [...localRows, ...admins]) {
@@ -534,13 +542,16 @@ io.on('connection', (socket) => {
       const uRole = messagingRole.toUpperCase();
       socket.join(`ALL_${uRole}`);
 
-      if (socket.user.adminRole === 'STAFF' || messagingRole === 'staff') {
+      if (socket.user.adminRole === 'STAFF') {
         socket.join('ALL_STAFF');
       }
       if (socket.user.adminRole === 'SUPPORT' || messagingRole === 'support') {
         socket.join('ALL_SUPPORT');
       }
-      if (userId === 'admin' || socket.user?.adminRole === 'SUPER_ADMIN' || socket.user?.adminRole === 'HIGH_ADMIN') {
+      if (userId === 'admin' || socket.user?.adminRole === 'SUPER_ADMIN') {
+        socket.join('ALL_ADMIN');
+        socket.join('ALL_SUPER_ADMIN');
+      } else if (socket.user?.adminRole === 'HIGH_ADMIN') {
         socket.join('ALL_ADMIN');
       }
 
@@ -560,8 +571,10 @@ io.on('connection', (socket) => {
       if (resolvedBranchId) {
         const bid = resolvedBranchId;
         socket.join(`ALL_${uRole}_${bid}`);
-        socket.join(`branch_${bid}`);
-        if (!getsFullPresence) {
+        // Chỉ STAFF/Admin quản lý chi nhánh mới vào room vận hành branch_<id> (tránh lộ aiPackage:paid & data:refresh cho HV/GV)
+        if (getsFullPresence) {
+          socket.join(`branch_${bid}`);
+        } else {
           socket.join(`presence_${bid}`);
         }
       } else if (!getsFullPresence) {
@@ -584,10 +597,7 @@ io.on('connection', (socket) => {
         ...(socket.user?.adminRole === 'SUPER_ADMIN' || userId === 'admin' ? ['admin'] : []),
       ].filter(Boolean))];
       GroupModel.find({
-        $or: [
-          { 'participants.userId': { $in: targetUserIds } },
-          { 'createdBy.userId': { $in: targetUserIds } },
-        ],
+        'participants.userId': { $in: targetUserIds },
       }).select('_id').lean().then((userGroups) => {
         (userGroups || []).forEach((g) => {
           if (g?._id) socket.join(`group_${g._id}`);
@@ -702,7 +712,7 @@ io.on('connection', (socket) => {
     });
   }
 
-  socket.on('call:invite', (data = {}) => {
+  socket.on('call:invite', async (data = {}) => {
     if (!socket.user || !data || typeof data !== 'object') return;
     const callId = String(data.callId || '');
     const conversationId = String(data.conversationId || '');
@@ -721,6 +731,28 @@ io.on('connection', (socket) => {
 
     const peerToken = getCallPeer(conversationId);
     if (!peerToken || activeCallSessions.has(callId)) {
+      sendCallError('CALL_NOT_ALLOWED', callId);
+      return;
+    }
+
+    try {
+      const { canSendMessage } = require('./services/messagingPolicy');
+      const UserBlock = require('./models/UserBlock');
+      const callerIdStr = socketUserId(socket.user);
+      const [sendDecision, blocked] = await Promise.all([
+        canSendMessage(socket.user, peerToken.id, peerToken.role),
+        UserBlock.exists({
+          $or: [
+            { blockerId: callerIdStr, blockedId: String(peerToken.id) },
+            { blockerId: String(peerToken.id), blockedId: callerIdStr },
+          ],
+        }),
+      ]);
+      if (!sendDecision.allowed || blocked) {
+        sendCallError('CALL_NOT_ALLOWED', callId);
+        return;
+      }
+    } catch {
       sendCallError('CALL_NOT_ALLOWED', callId);
       return;
     }
@@ -952,6 +984,12 @@ io.on('connection', (socket) => {
       // Broadcast stays on role/global rooms (admin/staff only) - not private DM path
       if (isBroadcast) {
         if (!isAdminSocketUser(u)) return;
+        const isSuper = u.id === 'admin' || u.adminRole === 'SUPER_ADMIN';
+        const isHigh = u.adminRole === 'HIGH_ADMIN';
+        const isStaffOrSupport = u.role === 'staff' || u.adminRole === 'STAFF' || u.adminRole === 'SUPPORT';
+        if (isHigh && (data.receiverId === 'ALL_STUDENTS' || data.receiverId === 'ALL_USERS')) return;
+        if (!isSuper && !isHigh && data.receiverId === 'ALL_USERS') return;
+        if (isStaffOrSupport && u.adminRole === 'STAFF' && !u.branchId && !u.branchCode) return;
         const senderMessagingRole = getMessagingRole(u);
         const convId = buildConversationId(
           senderMessagingRole,
@@ -968,14 +1006,18 @@ io.on('connection', (socket) => {
           receiverId: data.receiverId,
           receiverRole: 'system',
           conversationId: convId,
-          messageType: data.messageType || 'text',
+          messageType: ['text', 'image', 'file', 'sticker', 'gif'].includes(data.messageType) ? data.messageType : 'text',
           createdAt: new Date().toISOString(),
           isRead: false,
         };
         if (data.receiverId === 'ALL_USERS') io.emit('message:receive', msgPayload);
-        else if (data.receiverId === 'ALL_STUDENTS') io.to('ALL_STUDENT').emit('message:receive', msgPayload);
-        else if (data.receiverId === 'ALL_TEACHERS') io.to('ALL_TEACHER').emit('message:receive', msgPayload);
-        else if (String(data.receiverId).startsWith('ALL_BRANCH_')) {
+        else if (data.receiverId === 'ALL_STUDENTS') {
+          if (isStaffOrSupport && u.branchCode) io.to(`ALL_STUDENT_${u.branchCode}`).emit('message:receive', msgPayload);
+          else io.to('ALL_STUDENT').emit('message:receive', msgPayload);
+        } else if (data.receiverId === 'ALL_TEACHERS') {
+          if (isStaffOrSupport && u.branchCode) io.to(`ALL_TEACHER_${u.branchCode}`).emit('message:receive', msgPayload);
+          else io.to('ALL_TEACHER').emit('message:receive', msgPayload);
+        } else if (String(data.receiverId).startsWith('ALL_BRANCH_')) {
           const bCode = String(data.receiverId).replace('ALL_BRANCH_', '');
           io.to(`ALL_STUDENT_${bCode}`).to(`ALL_TEACHER_${bCode}`).to(`ALL_STAFF_${bCode}`).to(`ALL_SUPPORT_${bCode}`).emit('message:receive', msgPayload);
         }
@@ -1017,7 +1059,7 @@ io.on('connection', (socket) => {
           });
           return;
         }
-        socket.emit('message:sent', result.clientMessage);
+        // notifyUser trong directMessageService đã emit 'message:sent' tới đúng người gửi rồi
       } catch (err) {
         logMessagingEvent('error', 'messaging.socket.send_error', {
           senderId,
@@ -1059,21 +1101,41 @@ io.on('connection', (socket) => {
   });
 
   // ── Đánh dấu đang gõ ──
-  socket.on('typing:start', ({ conversationId, userName }) => {
+  socket.on('typing:start', async ({ conversationId }) => {
     if (!socket.user) return;
     const userId = socketUserId(socket.user);
     const {
       listTypingReadPeerTokens,
       resolveTypingReadPeerRooms,
+      parseDirectConversationTokens,
       getMessagingRole: gmr,
     } = require('./utils/messagingRoles');
-    const { canViewConversation } = require('./services/messagingPolicy');
+    const { canViewConversation, canSendMessage } = require('./services/messagingPolicy');
     const cid = String(conversationId || '');
+    if (cid.startsWith('group_')) {
+      const gid = cid.slice('group_'.length);
+      if (!socket.rooms.has(`group_${gid}`)) return;
+      socket.to(`group_${gid}`).emit('typing:show', {
+        conversationId: cid,
+        userId,
+        userName: socket.user.name || 'User',
+        userRole: gmr(socket.user),
+      });
+      return;
+    }
     if (!canViewConversation(socket.user, cid).allowed) return;
+    if (!cid.includes('system_ai_support')) {
+      const tokens = parseDirectConversationTokens(cid) || [];
+      const peer = tokens.find((t) => t.id !== userId);
+      if (peer && peer.id !== 'ai_support') {
+        const sendCheck = await canSendMessage(socket.user, peer.id, peer.role).catch(() => ({ allowed: false }));
+        if (!sendCheck.allowed) return;
+      }
+    }
     const payload = {
       conversationId: cid,
       userId,
-      userName: userName || socket.user.name || 'User',
+      userName: socket.user.name || 'User',
       userRole: gmr(socket.user),
     };
     for (const t of listTypingReadPeerTokens(cid, userId)) {
@@ -1218,11 +1280,10 @@ io.on('connection', (socket) => {
     if (!socket.user || !groupId || !mongoose.Types.ObjectId.isValid(groupId)) return;
     try {
       const uid = socketUserId(socket.user);
-      const group = await Group.findById(groupId).select('participants createdBy').lean();
+      const group = await Group.findById(groupId).select('participants').lean();
       if (!group) return;
-      const isMember = (group.participants || []).some((p) => String(p.userId) === uid)
-        || String(group.createdBy?.userId) === uid;
-      if (!isMember && socket.user.id !== 'admin' && socket.user.adminRole !== 'SUPER_ADMIN' && socket.user.adminRole !== 'HIGH_ADMIN') return;
+      const isMember = (group.participants || []).some((p) => String(p.userId) === uid);
+      if (!isMember && socket.user.id !== 'admin' && socket.user.adminRole !== 'SUPER_ADMIN') return;
       socket.join(`group_${groupId}`);
     } catch (err) {
       logger.warn({ err: err.message, groupId }, 'group:join failed');
@@ -1356,6 +1417,7 @@ const lmsProgressRoutes = require('./routes/lmsProgressRoutes');
 const quizRoutes = require('./routes/quizRoutes');
 
 app.use('/api/auth', authRoutes);
+app.use('/api/tts', require('./routes/ttsRoutes'));
 app.use('/api/calls', require('./routes/callRoutes'));
 app.use('/api/class-room', require('./routes/classRoomRoutes'));
 app.use('/api/communication-preferences', require('./routes/communicationPreferencesRoutes'));
@@ -1390,6 +1452,8 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/ai-support', aiSupportRoutes);
 app.use('/api/bi', biRoutes);
 app.use('/api/finance', financeRoutes);
+app.use('/api/payroll', require('./routes/payrollRoutes'));
+app.use('/api/attendance-makeup-requests', require('./routes/attendanceMakeupRoutes'));
 app.use('/api/workflows', workflowRoutes);
 app.use('/api/builder', builderRoutes);
 app.use('/api/tenants', tenantRoutes);
@@ -1676,6 +1740,19 @@ if (!isTest) cron.schedule('* * * * *', async () => {
     logger.error({ err: err.message }, '[CRON] schedule check');
   }
 });
+
+// Quét mỗi 5 phút: nhắc Admin quá hạn điểm danh & hết hạn HV xác nhận 1h (tách biệt với reminderSent)
+if (!isTest && process.env.DISABLE_CRONS !== 'true') {
+  cron.schedule('*/5 * * * *', async () => {
+    try {
+      const { scanOverdueAndExpiredAttendance } = require('./services/attendanceService');
+      const ioInstance = app.get('io');
+      await scanOverdueAndExpiredAttendance(ioInstance, { limit: 200 });
+    } catch (err) {
+      logger.error({ err: err.message }, '[CRON] attendance overdue/expired sweep');
+    }
+  }, { timezone: 'Asia/Ho_Chi_Minh' });
+}
 
 // ==========================================
 // HÀM GỬI EMAIL NHẮC LỊCH

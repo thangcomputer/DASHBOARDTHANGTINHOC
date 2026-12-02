@@ -28,11 +28,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../app/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useAppTheme } from '../theme/ThemeContext';
 import { translateText } from '../../../shared/i18n/translate.mjs';
+import { selectTeacherTodaySchedules } from '../../../shared/schedule/dedupeTodaySchedules.mjs';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
 import { QuickAiPopupModal } from '../components/QuickAiPopupModal';
 import { emit, SOCKET_EVENTS } from '../services/socketService';
-import { colors, droplet, radius, spacing, typography } from '../theme/tokens';
+import { colors, darkColors, droplet, radius, spacing, typography } from '../theme/tokens';
+import { dewColors, dewShadows } from '../theme/dewskillTokens';
 import { getMobileSoundEnabled, setMobileSoundEnabled, subscribeToMobileSoundPreference } from '../services/soundPreferences';
 import { useMobileFocusMode, setMobileFocusMode } from '../utils/focusMode';
 import { useMobilePracticeSessionActive, setMobilePracticeSessionActive } from '../utils/practiceSessionMode';
@@ -42,7 +46,7 @@ import { messageService, notificationService, scheduleService, teacherFinanceSer
 import { LoginScreen } from '../screens/LoginScreen';
 import { EditableMobileAvatar } from '../components/EditableMobileAvatar';
 import { SubscriptionExpiredScreen, SubscriptionStatusCard } from '../components/subscription/SubscriptionRenew';
-import { hasFeedPostAccess, hasMeetAccessClient } from '../services/subscriptionApi';
+import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CallScreen } from '../screens/CallScreen';
 import { CallHistoryScreen } from '../screens/CallHistoryScreen';
@@ -72,6 +76,16 @@ import { PinLockGate } from '../components/pinLock/PinLockGate';
 import { TeacherPaymentNoticeModal } from '../components/TeacherPaymentNoticeModal';
 import { LearningGoalHost } from '../components/LearningGoalModal';
 import { FreeFeatureLockModal, FreeSurveyModal, isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
+import { DewAiPackagesModal } from '../components/dewskill/DewAiPackagesModal';
+import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
+import { DewAiPlanCard } from '../components/dewskill/DewAiPlanCard';
+import { DewGradientFill } from '../components/dewskill/DewGradientFill';
+import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/dewskill/DewMobileSplashLoader';
+import { OPEN_AI_PACKAGES_EVENT, openAiPackagesModal } from '../services/aiSupportApi';
+import { OPEN_XP_SHOP_EVENT, openXpShopModal } from '../services/dailyPracticeApi';
+import { isDewSkillAccount } from '../utils/dewskillTheme';
+import { playDewNotificationSound } from '../utils/dewNotificationSounds';
+import { dewGradients } from '../theme/dewskillTokens';
 import { KineticDotsLoader } from '../components/KineticDotsLoader';
 import { MobilePopupBanner } from '../components/MobilePopupBanner';
 import { StreakHonorPopup } from '../components/StreakHonorPopup';
@@ -86,7 +100,7 @@ import type { DemoUser } from '../types';
 const Stack = createNativeStackNavigator<AppStackParamList>();
 const Tab = createBottomTabNavigator<MainTabsParamList>();
 const MOBILE_OPEN_FREE_LOCK_MODAL_EVENT = 'mobile:open-free-lock-modal';
-const FREE_LOCKED_DESTINATIONS = new Set<string>(['Messages', 'Feed', 'Assignments', 'Materials', 'StudentExam', 'Support']);
+const FREE_LOCKED_DESTINATIONS = new Set<string>(['Schedule', 'Messages', 'Feed', 'Assignments', 'Materials', 'StudentExam', 'Support']);
 
 function noteUserActivity() {
   notePinActivity();
@@ -169,18 +183,15 @@ const FreeLockOverlayHost = React.memo(function FreeLockOverlayHost({
   }, [freeLocked]);
 
   useEffect(() => {
-    const lockSub = DeviceEventEmitter.addListener(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT, () => setVisible(true));
+    const lockSub = DeviceEventEmitter.addListener(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT, () => {
+      if (navigationRef.isReady()) {
+        navigationRef.navigate('StudentCourses');
+      }
+    });
     return () => lockSub.remove();
   }, []);
 
-  if (!visible) return null;
-  return (
-    <FreeFeatureLockModal
-      visible
-      onClose={() => setVisible(false)}
-      onUnlocked={onUnlocked}
-    />
-  );
+  return null;
 });
 
 const NotificationOverlayHost = React.memo(function NotificationOverlayHost() {
@@ -225,7 +236,7 @@ const QuickAiOverlayHost = React.memo(function QuickAiOverlayHost({
   }, []);
 
   if (!visible) return null;
-    return (
+  return (
     <QuickAiPopupModal
       role={user.role}
       freeMenu={isFreePortalMenu(user)}
@@ -234,63 +245,163 @@ const QuickAiOverlayHost = React.memo(function QuickAiOverlayHost({
   );
 });
 
-const MainStackScreens = React.memo(function MainStackScreens({ isStudent }: { isStudent: boolean }) {
+const DewAiPackagesOverlayHost = React.memo(function DewAiPackagesOverlayHost() {
+  const [state, setState] = useState<{ open: boolean; group: 'day' | 'standard' | 'longterm' | null }>({
+    open: false,
+    group: null,
+  });
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(
+      OPEN_AI_PACKAGES_EVENT,
+      (detail?: { group?: 'day' | 'standard' | 'longterm' | null }) => {
+        setState({ open: true, group: detail?.group || null });
+      },
+    );
+    return () => sub.remove();
+  }, []);
+
+  if (!state.open) return null;
   return (
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas }, animation: 'slide_from_right' }}>
-        <>
-          <Stack.Screen name="MainTabs" component={MainTabs} />
-        <Stack.Screen name="Assignments" component={isStudent ? StudentResourcesScreen : AssignmentsScreen} />
-          <Stack.Screen name="NotificationCenter" component={NotificationsScreen} />
-          <Stack.Screen name="Conversation" component={ConversationScreen} />
-        <Stack.Screen name="CallHistory" component={CallHistoryScreen} />
-        <Stack.Screen name="Call" component={CallScreen} options={{ gestureEnabled: false }} />
-          <Stack.Screen name="MobileMenu" component={MobileMenuScreen} />
-          <Stack.Screen name="Feed" component={FeedScreen} />
-          <Stack.Screen name="News" component={NewsScreen} />
-          <Stack.Screen name="NewsDetail" component={NewsDetailScreen} />
-          <Stack.Screen name="CenterInfo" component={CenterInfoScreen} />
-          <Stack.Screen name="SoftwareLinks" component={SoftwareLinksScreen} />
-          <Stack.Screen name="LegalDocument" component={LegalDocumentScreen} />
+    <DewAiPackagesModal
+      open
+      initialGroup={state.group}
+      onClose={() => setState({ open: false, group: null })}
+    />
+  );
+});
+
+const DewSkillXpShopOverlayHost = React.memo(function DewSkillXpShopOverlayHost({
+  user,
+}: {
+  user: DemoUser | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const canUseXpShop = Boolean(user && user.role === 'student' && isDewSkillAccount(user));
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(OPEN_XP_SHOP_EVENT, () => {
+      if (canUseXpShop) setOpen(true);
+    });
+    return () => sub.remove();
+  }, [canUseXpShop]);
+
+  if (!open || !canUseXpShop) return null;
+  return (
+    <DewSkillXPShopModal
+      visible
+      userId={user?.id}
+      onClose={() => setOpen(false)}
+    />
+  );
+});
+
+function withThemeSync<P extends object>(Component: React.ComponentType<P>): React.ComponentType<P> {
+  function ThemeSyncedScreen(props: P) {
+    useAppTheme();
+    return <Component {...props} />;
+  }
+  ThemeSyncedScreen.displayName = `ThemeSynced(${Component.displayName || Component.name || 'Screen'})`;
+  return React.memo(ThemeSyncedScreen) as unknown as React.ComponentType<P>;
+}
+
+const SyncedHomeScreen = withThemeSync(HomeScreen);
+const SyncedScheduleScreen = withThemeSync(ScheduleScreen);
+const SyncedMessagesScreen = withThemeSync(MessagesScreen);
+const SyncedFeedScreen = withThemeSync(FeedScreen);
+const SyncedProfileScreen = withThemeSync(ProfileScreen);
+const SyncedDailyPracticeScreen = withThemeSync(DailyPracticeScreen);
+const SyncedTeacherFinanceScreen = withThemeSync(TeacherFinanceScreen);
+const SyncedSupportEntryScreen = withThemeSync(SupportEntryScreen);
+const SyncedStudentResourcesScreen = withThemeSync(StudentResourcesScreen);
+const SyncedAssignmentsScreen = withThemeSync(AssignmentsScreen);
+const SyncedNotificationsScreen = withThemeSync(NotificationsScreen);
+const SyncedConversationScreen = withThemeSync(ConversationScreen);
+const SyncedCallHistoryScreen = withThemeSync(CallHistoryScreen);
+const SyncedCallScreen = withThemeSync(CallScreen);
+const SyncedMobileMenuScreen = withThemeSync(MobileMenuScreen);
+const SyncedNewsScreen = withThemeSync(NewsScreen);
+const SyncedNewsDetailScreen = withThemeSync(NewsDetailScreen);
+const SyncedCenterInfoScreen = withThemeSync(CenterInfoScreen);
+const SyncedSoftwareLinksScreen = withThemeSync(SoftwareLinksScreen);
+const SyncedLegalDocumentScreen = withThemeSync(LegalDocumentScreen);
+const SyncedMaterialsScreen = withThemeSync(MaterialsScreen);
+const SyncedGradesScreen = withThemeSync(GradesScreen);
+const SyncedStudentLearningScreen = withThemeSync(StudentLearningScreen);
+const SyncedStudentExamScreen = withThemeSync(StudentExamScreen);
+const SyncedLearningLessonScreen = withThemeSync(LearningLessonScreen);
+const SyncedEvaluationsScreen = withThemeSync(EvaluationsScreen);
+const SyncedTuitionScreen = withThemeSync(TuitionScreen);
+const SyncedCertPrepCatalogScreen = withThemeSync(CertPrepCatalogScreen);
+const SyncedStudentCoursesScreen = withThemeSync(StudentCoursesScreen);
+const SyncedCertPrepLevelScreen = withThemeSync(CertPrepLevelScreen);
+const SyncedCertPrepPlayerScreen = withThemeSync(CertPrepPlayerScreen);
+const SyncedCertPrepResultScreen = withThemeSync(CertPrepResultScreen);
+const SyncedStudentsScreen = withThemeSync(StudentsScreen);
+const SyncedAttendanceScreen = withThemeSync(AttendanceScreen);
+const SyncedTeacherQuizzesScreen = withThemeSync(TeacherQuizzesScreen);
+const SyncedTeacherTrainingScreen = withThemeSync(TeacherTrainingScreen);
+
+const MainStackScreens = React.memo(function MainStackScreens({ isStudent }: { isStudent: boolean }) {
+  const { isDark } = useAppTheme();
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? darkColors.canvas : colors.canvas }, animation: 'slide_from_right' }}>
+      <>
+        <Stack.Screen name="MainTabs" component={MainTabs} />
+        <Stack.Screen name="Assignments" component={isStudent ? SyncedStudentResourcesScreen : SyncedAssignmentsScreen} />
+        <Stack.Screen name="NotificationCenter" component={SyncedNotificationsScreen} />
+        <Stack.Screen name="Conversation" component={SyncedConversationScreen} />
+        <Stack.Screen name="CallHistory" component={SyncedCallHistoryScreen} />
+        <Stack.Screen name="Call" component={SyncedCallScreen} options={{ gestureEnabled: false }} />
+        <Stack.Screen name="MobileMenu" component={SyncedMobileMenuScreen} />
+        <Stack.Screen name="Feed" component={SyncedFeedScreen} />
+        <Stack.Screen name="News" component={SyncedNewsScreen} />
+        <Stack.Screen name="NewsDetail" component={SyncedNewsDetailScreen} />
+        <Stack.Screen name="CenterInfo" component={SyncedCenterInfoScreen} />
+        <Stack.Screen name="SoftwareLinks" component={SyncedSoftwareLinksScreen} />
+        <Stack.Screen name="LegalDocument" component={SyncedLegalDocumentScreen} />
         {isStudent ? (
-            <>
-            <Stack.Screen name="CourseVideos" component={DailyPracticeScreen} />
-              <Stack.Screen name="Materials" component={MaterialsScreen} />
-              <Stack.Screen name="Grades" component={GradesScreen} />
-              <Stack.Screen name="StudentLearning" component={StudentLearningScreen} />
-              <Stack.Screen name="StudentExam" component={StudentExamScreen} />
-              <Stack.Screen name="LearningLesson" component={LearningLessonScreen} />
-              <Stack.Screen name="Evaluations" component={EvaluationsScreen} />
-              <Stack.Screen name="Tuition" component={TuitionScreen} />
-            <Stack.Screen name="CertPrepCatalog" component={CertPrepCatalogScreen} />
-            <Stack.Screen name="StudentCourses" component={StudentCoursesScreen} />
-            <Stack.Screen name="CertPrepLevel" component={CertPrepLevelScreen} />
-            <Stack.Screen name="CertPrepPlayer" component={CertPrepPlayerScreen} />
-            <Stack.Screen name="CertPrepResult" component={CertPrepResultScreen} />
-            <Stack.Screen name="DailyPractice" component={DailyPracticeScreen} />
-            <Stack.Screen name="Support" component={SupportEntryScreen} />
-            </>
-          ) : null}
+          <>
+            <Stack.Screen name="CourseVideos" component={SyncedDailyPracticeScreen} />
+            <Stack.Screen name="Materials" component={SyncedMaterialsScreen} />
+            <Stack.Screen name="Grades" component={SyncedGradesScreen} />
+            <Stack.Screen name="StudentLearning" component={SyncedStudentLearningScreen} />
+            <Stack.Screen name="StudentExam" component={SyncedStudentExamScreen} />
+            <Stack.Screen name="LearningLesson" component={SyncedLearningLessonScreen} />
+            <Stack.Screen name="Evaluations" component={SyncedEvaluationsScreen} />
+            <Stack.Screen name="Tuition" component={SyncedTuitionScreen} />
+            <Stack.Screen name="CertPrepCatalog" component={SyncedCertPrepCatalogScreen} />
+            <Stack.Screen name="StudentCourses" component={SyncedStudentCoursesScreen} />
+            <Stack.Screen name="CertPrepLevel" component={SyncedCertPrepLevelScreen} />
+            <Stack.Screen name="CertPrepPlayer" component={SyncedCertPrepPlayerScreen} />
+            <Stack.Screen name="CertPrepResult" component={SyncedCertPrepResultScreen} />
+            <Stack.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} />
+            <Stack.Screen name="Support" component={SyncedSupportEntryScreen} />
+          </>
+        ) : null}
         {!isStudent ? (
-            <>
-              <Stack.Screen name="Students" component={StudentsScreen} />
-              <Stack.Screen name="Attendance" component={AttendanceScreen} />
-              <Stack.Screen name="TeacherQuizzes" component={TeacherQuizzesScreen} />
-              <Stack.Screen name="TeacherTraining" component={TeacherTrainingScreen} />
-              <Stack.Screen name="TeacherFinance" component={TeacherFinanceScreen} />
-            </>
-          ) : null}
-        </>
-      </Stack.Navigator>
+          <>
+            <Stack.Screen name="Students" component={SyncedStudentsScreen} />
+            <Stack.Screen name="Attendance" component={SyncedAttendanceScreen} />
+            <Stack.Screen name="TeacherQuizzes" component={SyncedTeacherQuizzesScreen} />
+            <Stack.Screen name="TeacherTraining" component={SyncedTeacherTrainingScreen} />
+            <Stack.Screen name="TeacherFinance" component={SyncedTeacherFinanceScreen} />
+          </>
+        ) : null}
+      </>
+    </Stack.Navigator>
   );
 });
 
 export function RootNavigator() {
   const { user, isRestoringSession, signOut, subscription, refreshUser, refreshSubscription, markPasswordChanged } = useAuth();
+  const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { focusMode } = useMobileFocusMode();
   const practiceSessionActive = useMobilePracticeSessionActive();
   const [surveyDismissed, setSurveyDismissed] = useState(false);
   const unreadNotificationCountRef = useRef(0);
+  const prevDewNotifCountRef = useRef<number | null>(null);
   const unreadConversationCountRef = useRef(0);
   const handledReadNotificationIds = useRef(new Set<string>());
   const [incomingCall, setIncomingCall] = useState<IncomingCallPrompt | null>(null);
@@ -316,7 +427,9 @@ export function RootNavigator() {
   }, [unreadConversationCount, syncMobileAppBadge]);
   useEffect(() => {
     if (!user) {
+      resetDewMobileSplashSession();
       unreadNotificationCountRef.current = 0;
+      prevDewNotifCountRef.current = null;
       unreadConversationCountRef.current = 0;
       void setMobileBadgeCount(0);
     }
@@ -345,6 +458,9 @@ export function RootNavigator() {
       (payload: { unread?: number } | undefined) => {
         if (typeof payload?.unread === 'number') {
           unreadNotificationCountRef.current = payload.unread;
+          if (prevDewNotifCountRef.current !== null) {
+            prevDewNotifCountRef.current = payload.unread;
+          }
           syncMobileAppBadge();
         }
       },
@@ -481,9 +597,16 @@ export function RootNavigator() {
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     let refreshInFlight = false;
     let refreshQueued = false;
+    prevDewNotifCountRef.current = null;
     handledReadNotificationIds.current.clear();
-    const publishCount = (count: number) => {
+    const publishCount = (count: number, fromServer = false) => {
       unreadNotificationCountRef.current = count;
+      if (fromServer) {
+        if (prevDewNotifCountRef.current !== null && count > prevDewNotifCountRef.current) {
+          void playDewNotificationSound();
+        }
+        prevDewNotifCountRef.current = count;
+      }
       DeviceEventEmitter.emit('mobile:notification-count-changed', count);
       syncMobileAppBadge();
     };
@@ -495,7 +618,7 @@ export function RootNavigator() {
       refreshInFlight = true;
       try {
         const count = await notificationService.unreadCount(user);
-        if (active) publishCount(count);
+        if (active) publishCount(count, true);
       } catch (error) {
         if (active) console.error('Không thể cập nhật số thông báo chưa đọc.', error);
       } finally {
@@ -520,12 +643,18 @@ export function RootNavigator() {
       if (!event?.id || handledReadNotificationIds.current.has(event.id)) return;
       handledReadNotificationIds.current.add(event.id);
       unreadNotificationCountRef.current = Math.max(0, unreadNotificationCountRef.current - 1);
+      if (prevDewNotifCountRef.current !== null) {
+        prevDewNotifCountRef.current = unreadNotificationCountRef.current;
+      }
       DeviceEventEmitter.emit('mobile:notification-count-changed', unreadNotificationCountRef.current);
       syncMobileAppBadge();
       scheduleRefresh(true);
     };
     const clearUnreadCount = () => {
       unreadNotificationCountRef.current = 0;
+      if (prevDewNotifCountRef.current !== null) {
+        prevDewNotifCountRef.current = 0;
+      }
       DeviceEventEmitter.emit('mobile:notification-count-changed', 0);
       syncMobileAppBadge();
       scheduleRefresh(true);
@@ -681,9 +810,9 @@ export function RootNavigator() {
     return () => subscriptions.forEach((subscription) => subscription.remove());
   }, []);
   const handleSignOut = useCallback(() => {
-          void signOut().catch((error: unknown) => {
-            Alert.alert('Đăng xuất thất bại', error instanceof Error ? error.message : 'Không thể đăng xuất.');
-          });
+    void signOut().catch((error: unknown) => {
+      Alert.alert('Đăng xuất thất bại', error instanceof Error ? error.message : 'Không thể đăng xuất.');
+    });
   }, [signOut]);
   const handleUnlocked = useCallback(() => {
     void refreshUser();
@@ -691,7 +820,7 @@ export function RootNavigator() {
   }, [refreshSubscription, refreshUser]);
   if (isRestoringSession) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? darkColors.canvas : colors.canvas }}>
         <KineticDotsLoader message="Đang nạp dữ liệu…" />
       </View>
     );
@@ -700,7 +829,7 @@ export function RootNavigator() {
     return <SubscriptionExpiredScreen />;
   }
   return user ? (
-    <View style={styles.root} onTouchStart={noteUserActivity}>
+    <View style={[styles.root, isDark && styles.rootDark]} onTouchStart={noteUserActivity}>
       <OfflineBanner />
       <MobileSoundEffects incomingCall={Boolean(incomingCall)} />
       {(user.role === 'student' || user.role === 'teacher') ? <MeetStartAlert user={user} /> : null}
@@ -725,7 +854,7 @@ export function RootNavigator() {
           />
           <LearningGoalHost user={user} />
           <FreeLockOverlayHost
-            freeLocked={isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription)}
+            freeLocked={isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription)}
             onUnlocked={handleUnlocked}
           />
           <FreeSurveyModal
@@ -757,7 +886,7 @@ export function RootNavigator() {
           unreadConversationCount={unreadConversationCount}
           todayScheduleCount={todayScheduleCount}
           freeMenu={isFreePortalMenu(user)}
-          freeLocked={isFreePortalLocked(user)}
+          freeLocked={isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription)}
         />
       ) : null}
       {focusMode && !practiceSessionActive && stackRouteName !== 'DailyPractice' && activeTab !== 'DailyPractice' ? (
@@ -768,18 +897,21 @@ export function RootNavigator() {
           }}
           style={({ pressed }) => [
             styles.focusExitPill,
+            isDark && styles.focusExitPillDark,
             { top: insets.top + 8 },
             pressed && { opacity: 0.85 },
           ]}
           accessibilityRole="button"
           accessibilityLabel="Thoát chế độ tập trung"
         >
-          <Minimize2 size={15} color="#047857" />
-          <Text style={styles.focusExitText}>Thoát tập trung</Text>
+          <Minimize2 size={15} color={isDark ? '#34D399' : '#047857'} />
+          <Text style={[styles.focusExitText, isDark && styles.focusExitTextDark]}>Thoát tập trung</Text>
         </Pressable>
       ) : null}
       <NotificationOverlayHost />
       <QuickAiOverlayHost user={user} />
+      <DewAiPackagesOverlayHost />
+      <DewSkillXpShopOverlayHost user={user} />
       <MobilePopupBanner role={user?.role || 'student'} />
       <StreakHonorPopup user={user} />
       <Modal
@@ -789,13 +921,13 @@ export function RootNavigator() {
         onRequestClose={() => dismissIncomingCall(false)}
       >
         <View style={styles.incomingCallBackdrop}>
-          <View style={styles.incomingCallCard}>
+          <View style={[styles.incomingCallCard, isDark && styles.incomingCallCardDark]}>
             <View style={styles.incomingCallIcon}>
               <Phone size={24} color="#FFFFFF" />
             </View>
-            <Text style={styles.incomingCallTitle}>Cuộc gọi đến</Text>
-            <Text style={styles.incomingCallName}>{incomingCall?.callerName}</Text>
-            <Text style={styles.incomingCallSubtitle}>đang gọi thoại cho bạn</Text>
+            <Text style={[styles.incomingCallTitle, isDark && styles.incomingCallTextDark]}>Cuộc gọi đến</Text>
+            <Text style={[styles.incomingCallName, isDark && styles.incomingCallTextDark]}>{incomingCall?.callerName}</Text>
+            <Text style={[styles.incomingCallSubtitle, isDark && styles.incomingCallSubDark]}>đang gọi thoại cho bạn</Text>
             <View style={styles.incomingCallActions}>
               <Pressable
                 onPress={() => dismissIncomingCall(false)}
@@ -819,11 +951,12 @@ export function RootNavigator() {
           </View>
         </View>
       </Modal>
+      <DewMobileSplashLoader user={user} />
     </View>
   ) : (
-    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.canvas }, animation: 'slide_from_right' }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: isDark ? darkColors.canvas : colors.canvas }, animation: 'slide_from_right' }}>
       <Stack.Screen name="Login" component={LoginScreen} options={{ animation: 'fade' }} />
-      <Stack.Screen name="LegalDocument" component={LegalDocumentScreen} />
+      <Stack.Screen name="LegalDocument" component={SyncedLegalDocumentScreen} />
     </Stack.Navigator>
   );
 }
@@ -838,6 +971,7 @@ function NavTabContent({
   locked = false,
   isBrandStudent = false,
   roomyLabel = false,
+  dewdropStyle = false,
 }: {
   name: string;
   label: string;
@@ -848,14 +982,19 @@ function NavTabContent({
   locked?: boolean;
   isBrandStudent?: boolean;
   roomyLabel?: boolean;
+  dewdropStyle?: boolean;
 }) {
+  const { isDark } = useAppTheme();
   const tone = TAB_ICON_TONES[name] || colors.muted;
   return (
     <View
       style={[
         styles.navItem,
         isHome ? styles.navItemHome : styles.navItemCard,
-        !isHome && selected && (isBrandStudent ? styles.navItemActiveBrand : styles.navItemActive),
+        dewdropStyle && !isHome && styles.navItemDewClean,
+        dewdropStyle && isHome && styles.navItemHomeDew,
+        !isHome && dewdropStyle && selected && (isDark ? styles.navItemDewActiveDark : styles.navItemDewActive),
+        !isHome && !dewdropStyle && selected && (isBrandStudent ? styles.navItemActiveBrand : styles.navItemActive),
       ]}
       accessibilityLabel={isHome ? label : undefined}
     >
@@ -863,19 +1002,21 @@ function NavTabContent({
         style={[
           styles.navTile,
           isHome
-            ? (isBrandStudent ? styles.navTileHomeBrand : styles.navTileHome)
-            : selected
-              ? (isBrandStudent ? styles.navTileActiveBrand : styles.navTileActive)
-              : {
-                borderColor: `${tone}26`,
-                backgroundImage: `linear-gradient(135deg, ${tone}14 0%, #FFFFFF 100%)`,
-              },
+            ? (dewdropStyle ? styles.navTileHomeDew : (isBrandStudent ? styles.navTileHomeBrand : styles.navTileHome))
+            : dewdropStyle
+              ? [styles.navTileDewClean, selected && (isDark ? styles.navTileDewActiveDark : styles.navTileDewActive)]
+              : selected
+                ? (isBrandStudent ? styles.navTileActiveBrand : styles.navTileActive)
+                : {
+                  borderColor: `${tone}26`,
+                  backgroundImage: `linear-gradient(135deg, ${tone}14 0%, #FFFFFF 100%)`,
+                },
         ]}
       >
         <Icon
-          size={isHome ? 28 : 20}
-          color={isHome || selected ? '#FFFFFF' : tone}
-          strokeWidth={isHome || selected ? 2.5 : 2}
+          size={isHome ? 26 : dewdropStyle ? 21 : 20}
+          color={isHome ? '#FFFFFF' : dewdropStyle ? (selected ? (isDark ? '#34D399' : dewColors.primary600) : (isDark ? '#94A3B8' : dewColors.text2)) : selected ? '#FFFFFF' : tone}
+          strokeWidth={isHome || selected ? 2.4 : dewdropStyle ? 1.9 : 2}
         />
         {locked ? (
           <View style={styles.navLockBadge}>
@@ -885,23 +1026,26 @@ function NavTabContent({
           <Text style={[styles.persistentTabBadge, isBrandStudent && styles.persistentTabBadgeBrand]}>
             {badgeCount > 99 ? '99+' : badgeCount}
           </Text>
-            ) : null}
-          </View>
+        ) : null}
+      </View>
       {isHome ? null : (
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
-          minimumFontScale={0.8}
+          minimumFontScale={0.85}
           style={[
             styles.navLabel,
             roomyLabel && styles.navLabelRoomy,
-            selected && (isBrandStudent ? styles.navLabelActiveBrand : styles.navLabelActive),
+            dewdropStyle && styles.navLabelDew,
+            dewdropStyle && isDark && styles.navLabelDewDark,
+            !dewdropStyle && selected && (isBrandStudent ? styles.navLabelActiveBrand : styles.navLabelActive),
+            dewdropStyle && selected && (isDark ? styles.navLabelDewActiveDark : styles.navLabelDewActive),
           ]}
         >
           {label}
         </Text>
       )}
-        </View>
+    </View>
   );
 }
 
@@ -916,6 +1060,13 @@ type StudentBarTabItem = {
 function getStudentFiveTabItems(freeMenu: boolean): StudentBarTabItem[] {
   return [
     {
+      name: 'Home',
+      label: 'Trang chủ',
+      shortLabel: 'Trang chủ',
+      icon: House,
+      matchTabs: ['Home'],
+    },
+    {
       name: 'Schedule',
       label: 'Lịch học',
       shortLabel: 'Lịch học',
@@ -928,13 +1079,6 @@ function getStudentFiveTabItems(freeMenu: boolean): StudentBarTabItem[] {
       shortLabel: 'Học tập',
       icon: Gamepad2,
       matchTabs: ['CourseVideos', 'DailyPractice', 'StudentLearning', 'CertPrepCatalog', 'CertPrepLevel'],
-    },
-    {
-      name: 'Home',
-      label: 'Trang chủ',
-      shortLabel: 'Trang chủ',
-      icon: House,
-      matchTabs: ['Home'],
     },
     {
       name: 'Messages',
@@ -953,17 +1097,29 @@ function getStudentFiveTabItems(freeMenu: boolean): StudentBarTabItem[] {
   ];
 }
 
-const TabBarGlassBackdrop = React.memo(function TabBarGlassBackdrop() {
+const TabBarGlassBackdrop = React.memo(function TabBarGlassBackdrop({
+  dewdropStyle = false,
+}: {
+  dewdropStyle?: boolean;
+}) {
+  const { isDark } = useAppTheme();
   if (Platform.OS === 'android') {
     return (
-      <View style={styles.navigationGlassBackground}>
-        <View style={[styles.navigationGlassTint, styles.navigationGlassTintAndroid]} />
+      <View style={[styles.navigationGlassBackground, dewdropStyle && styles.navigationGlassBackgroundDew]}>
+        <View
+          style={[
+            styles.navigationGlassTint,
+            styles.navigationGlassTintAndroid,
+            dewdropStyle && styles.navigationGlassTintDew,
+            isDark && styles.navigationGlassTintDark,
+          ]}
+        />
       </View>
     );
   }
   return (
-    <BlurView intensity={60} tint="light" style={styles.navigationGlassBackground}>
-      <View style={styles.navigationGlassTint} />
+    <BlurView intensity={60} tint={isDark ? 'dark' : 'light'} style={[styles.navigationGlassBackground, dewdropStyle && styles.navigationGlassBackgroundDew]}>
+      <View style={[styles.navigationGlassTint, dewdropStyle && styles.navigationGlassTintDew, isDark && styles.navigationGlassTintDark]} />
     </BlurView>
   );
 });
@@ -985,72 +1141,137 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
   isBrandStudent?: boolean;
   onSelect: (screen: keyof MainTabsParamList) => void;
 }) {
+  const { user } = useAuth();
+  const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const [visibility, setVisible] = useNavigationBarVisibility();
-  const centeredWebBar = Platform.OS === 'web' && windowWidth >= 1024;
-  const barWidth = 760;
-  const barSideInset = centeredWebBar ? (windowWidth - barWidth) / 2 : 0;
+  const [barShown, setBarShown] = useState(true);
+  const centeredWebBar = Platform.OS === 'web' && windowWidth >= 520;
+  const barWidth = Math.min(440, Math.max(300, windowWidth - 28));
+  const barSideInset = centeredWebBar ? (windowWidth - barWidth) / 2 : 14;
   useEffect(() => {
-    const unsubscribe = navigationRef.addListener('state', () => setVisible(true));
+    const unsubscribe = navigationRef.addListener('state', () => {
+      setBarShown(true);
+      setVisible(true);
+    });
     return unsubscribe;
   }, [setVisible]);
 
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT, (next: boolean) => {
+      setBarShown(Boolean(next));
+    });
+    return () => sub.remove();
+  }, []);
+
   const items = useMemo(() => getStudentFiveTabItems(freeMenu), [freeMenu]);
-  const barHeight = 96 + insets.bottom;
+  const barHeight = 62;
+  const bottomOffset = Math.max(insets.bottom, 10);
+  const avatarSource = user?.avatar ? getMobileImageSource(user.avatar) : undefined;
 
   return (
     <Animated.View
-      pointerEvents="box-none"
+      pointerEvents={barShown ? 'box-none' : 'none'}
       style={[
-        styles.persistentTabBar,
-        centeredWebBar && {
+        styles.studentCapsuleBar,
+        isDark ? styles.studentCapsuleBarDark : styles.studentCapsuleBarDew,
+        Platform.OS === 'web' && ({
+          backdropFilter: 'blur(20px) saturate(175%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(175%)',
+          boxShadow: isDark
+            ? '0 12px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(148, 163, 184, 0.16)'
+            : '0 12px 30px rgba(6, 95, 70, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.98)',
+        } as never),
+        {
           left: barSideInset,
           right: barSideInset,
-          width: barWidth,
-        },
-        {
-          height: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, barHeight] }),
-          paddingTop: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.lg] }),
-          paddingBottom: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(insets.bottom, spacing.sm)] }),
+          bottom: bottomOffset,
+          height: barHeight,
           opacity: visibility,
-          transform: [{ translateY: visibility.interpolate({ inputRange: [0, 1], outputRange: [barHeight, 0] }) }],
+          transform: [{ translateY: visibility.interpolate({ inputRange: [0, 1], outputRange: [barHeight + bottomOffset + 28, 0] }) }],
         },
       ]}
     >
-      <TabBarGlassBackdrop />
-      {items.map(({ name, label, shortLabel, icon: Icon, matchTabs }) => {
+      {items.map(({ name, label, icon: Icon, matchTabs }) => {
         const selected = matchTabs.includes(activeTab);
-        const locked = freeLocked && FREE_LOCKED_DESTINATIONS.has(name);
         const badgeCount = name === 'Messages'
           ? unreadConversationCount
           : name === 'Schedule' ? todayScheduleCount : 0;
+        const isProfile = name === 'Profile';
         return (
           <Pressable
             key={name}
             onPress={() => {
-              if (locked) {
-                DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-                return;
-              }
               onSelect(name);
             }}
-            style={styles.persistentTabItem}
+            style={({ pressed }) => [
+              styles.studentCapsuleItem,
+              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0, cursor: 'pointer' } as never),
+              pressed && { transform: [{ scale: 0.94 }] },
+            ]}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
           >
-            <NavTabContent
-              name={name}
-              label={shortLabel}
-              Icon={Icon}
-              selected={selected}
-              isHome={name === 'Home'}
-              badgeCount={badgeCount}
-              locked={locked}
-              isBrandStudent={isBrandStudent}
-              roomyLabel
-            />
+            {selected ? (
+              <View
+                style={[
+                  styles.studentDewDroplet,
+                  isDark && styles.studentDewDropletDark,
+                  Platform.OS === 'web' && ({
+                    backgroundImage: isDark
+                      ? 'radial-gradient(circle at 30% 24%, rgba(52, 211, 153, 0.28) 0%, rgba(16, 185, 129, 0.18) 60%, rgba(6, 95, 70, 0.28) 100%)'
+                      : 'radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.98) 0%, rgba(209, 250, 229, 0.85) 52%, rgba(110, 231, 183, 0.52) 100%)',
+                    boxShadow: isDark
+                      ? '0 6px 16px rgba(16, 185, 129, 0.25), inset 0 1px 2px rgba(167, 243, 208, 0.25)'
+                      : '0 6px 16px rgba(16, 185, 129, 0.24), inset 0 2px 4px rgba(255, 255, 255, 0.98), inset 0 -3px 6px rgba(16, 185, 129, 0.22)',
+                  } as never),
+                ]}
+              >
+                {!isDark ? <View style={styles.studentDewDropletGleam} pointerEvents="none" /> : null}
+                <Icon size={22} color={isDark ? '#34D399' : dewColors.primary600} strokeWidth={2.3} />
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.studentDewDropletDot,
+                    Platform.OS === 'web' && ({
+                      backgroundImage: 'radial-gradient(circle at 32% 30%, #BBF7D0 0%, #22C55E 55%, #15803D 100%)',
+                      boxShadow: '0 2px 5px rgba(5, 150, 105, 0.35)',
+                    } as never),
+                  ]}
+                />
+                {badgeCount > 0 ? (
+                  <View style={styles.studentCapsuleBadge}>
+                    <Text style={styles.studentCapsuleBadgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : (
+              <View style={styles.studentCapsuleIconWrap}>
+                {!freeMenu && isProfile && avatarSource ? (
+                  <Image
+                    source={avatarSource}
+                    style={[
+                      styles.studentCapsuleAvatar,
+                      { borderColor: 'rgba(34, 197, 94, 0.35)' },
+                    ]}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Icon
+                    size={22}
+                    color={isDark ? '#94A3B8' : '#64748B'}
+                    strokeWidth={1.95}
+                  />
+                )}
+                {badgeCount > 0 ? (
+                  <View style={styles.studentCapsuleBadge}>
+                    <Text style={styles.studentCapsuleBadgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -1073,6 +1294,7 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
   freeMenu?: boolean;
   freeLocked?: boolean;
 }) {
+  const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isTeacher = role === 'teacher';
@@ -1120,6 +1342,7 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
       pointerEvents="box-none"
       style={[
         styles.persistentTabBar,
+        isDark ? styles.persistentTabBarDark : styles.persistentTabBarDew,
         centeredWebBar && {
           left: barSideInset,
           right: barSideInset,
@@ -1130,14 +1353,13 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
           paddingTop: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.lg] }),
           paddingBottom: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(insets.bottom, spacing.sm)] }),
           opacity: visibility,
-          transform: [{ translateY: visibility.interpolate({ inputRange: [0, 1], outputRange: [barHeight, 0] }) }],
+          transform: [{ translateY: visibility.interpolate({ inputRange: [0, 1], outputRange: [barHeight + 36, 0] }) }],
         },
       ]}
     >
-      <TabBarGlassBackdrop />
+      <TabBarGlassBackdrop dewdropStyle />
       {orderedItems.map(({ name, label, shortLabel, icon: Icon }) => {
         const selected = name === activeTab;
-        const locked = (!isTeacher && freeLocked && FREE_LOCKED_DESTINATIONS.has(name));
         const badgeCount = name === 'Messages'
           ? unreadConversationCount
           : name === 'Schedule' ? todayScheduleCount : 0;
@@ -1145,13 +1367,9 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
           <Pressable
             key={name}
             onPress={() => {
-              if (locked) {
-                DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-                return;
-              }
               navigationRef.navigate('MainTabs', { screen: name });
             }}
-            style={styles.persistentTabItem}
+            style={[styles.persistentTabItem, styles.persistentTabItemDew]}
             accessibilityRole="button"
             accessibilityLabel={label}
             accessibilityState={{ selected }}
@@ -1163,8 +1381,9 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
               selected={selected}
               isHome={name === 'Home'}
               badgeCount={badgeCount}
-              locked={locked}
+              locked={false}
               isBrandStudent={isBrandStudent}
+              dewdropStyle
             />
           </Pressable>
         );
@@ -1176,7 +1395,7 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
 type MenuDestination = 'Home' | 'Schedule' | 'Students' | 'Messages' | 'CourseVideos' | 'Feed'
   | 'Profile' | 'Assignments' | 'Materials' | 'StudentExam'
   | 'StudentLearning' | 'Evaluations' | 'News' | 'CenterInfo' | 'SoftwareLinks'
-  | 'Tuition' | 'TeacherQuizzes' | 'TeacherTraining' | 'TeacherFinance' | 'Support' | 'DailyPractice' | 'StudentCourses';
+  | 'Tuition' | 'TeacherQuizzes' | 'TeacherTraining' | 'TeacherFinance' | 'Support' | 'DailyPractice' | 'StudentCourses' | 'DewXpShop';
 
 type MenuEntry = { label: string; destination: MenuDestination; icon: LucideIcon };
 type MenuSection = { label: string; items: MenuEntry[] };
@@ -1188,6 +1407,7 @@ const DrawerMenuRow = React.memo(function DrawerMenuRow({
   selected,
   itemLocked,
   isBrandStudent,
+  dewdropStyle = false,
   onSelect,
 }: {
   label: string;
@@ -1196,6 +1416,7 @@ const DrawerMenuRow = React.memo(function DrawerMenuRow({
   selected: boolean;
   itemLocked: boolean;
   isBrandStudent: boolean;
+  dewdropStyle?: boolean;
   onSelect: (destination: MenuDestination) => void;
 }) {
   return (
@@ -1203,19 +1424,51 @@ const DrawerMenuRow = React.memo(function DrawerMenuRow({
       onPress={() => onSelect(destination)}
       style={({ pressed }) => [
         styles.drawerItem,
-        selected && (isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive),
-        pressed && styles.drawerItemPressed,
+        dewdropStyle && styles.drawerItemDew,
+        selected && (dewdropStyle
+          ? styles.drawerItemActiveDew
+          : isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive),
+        pressed && (dewdropStyle ? styles.drawerItemPressedDew : styles.drawerItemPressed),
       ]}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
     >
-      <View style={[styles.drawerItemIcon, selected && (isBrandStudent ? styles.drawerItemIconActiveBrand : styles.drawerItemIconActive)]}>
-        <Icon size={18} color={selected ? '#FFFFFF' : '#A8B6CC'} strokeWidth={2} />
+      {selected && dewdropStyle ? (
+        <DewGradientFill colors={dewGradients.sidebarActive} borderRadius={9999} />
+      ) : null}
+      <View
+        style={[
+          styles.drawerItemIcon,
+          dewdropStyle && !selected && styles.drawerItemIconDew,
+          selected && (dewdropStyle
+            ? styles.drawerItemIconActiveDew
+            : isBrandStudent ? styles.drawerItemIconActiveBrand : styles.drawerItemIconActive),
+        ]}
+      >
+        <Icon
+          size={18}
+          color={selected ? '#FFFFFF' : (dewdropStyle ? '#15803D' : '#A8B6CC')}
+          strokeWidth={2}
+        />
       </View>
-      <Text style={[styles.drawerItemText, selected && styles.drawerItemTextActive]}>{label}</Text>
-      {itemLocked ? <Lock size={14} color="#FBBF24" /> : selected ? (
-        <View style={[styles.drawerItemSelectedMark, isBrandStudent && styles.drawerItemSelectedMarkBrand]} />
+      <Text
+        style={[
+          styles.drawerItemText,
+          dewdropStyle && styles.drawerItemTextDew,
+          selected && styles.drawerItemTextActive,
+        ]}
+      >
+        {label}
+      </Text>
+      {itemLocked ? <Lock size={14} color={dewdropStyle ? '#D97706' : '#FBBF24'} /> : selected ? (
+        <View
+          style={[
+            styles.drawerItemSelectedMark,
+            isBrandStudent && styles.drawerItemSelectedMarkBrand,
+            dewdropStyle && styles.drawerItemSelectedMarkDew,
+          ]}
+        />
       ) : null}
     </Pressable>
   );
@@ -1223,6 +1476,7 @@ const DrawerMenuRow = React.memo(function DrawerMenuRow({
 
 const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSignOut }: { onSignOut: () => void }) {
   const { user, subscription } = useAuth();
+  const { isDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [hasRenderedDrawer, setHasRenderedDrawer] = useState(false);
@@ -1234,8 +1488,9 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const isTeacher = user?.role === 'teacher';
   const freeMenu = isFreePortalMenu(user);
+  const dewdropStyle = !isDark;
   const isBrandStudent = !isTeacher && !freeMenu;
-  const freeLocked = isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription);
+  const freeLocked = isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription);
   const feedPostLocked = !isTeacher && !hasFeedPostAccess({
     role: user?.role,
     user,
@@ -1251,40 +1506,40 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
           label: 'KHÔNG GIAN LÀM VIỆC',
           items: [
             { label: 'Tổng quan', destination: 'Home', icon: LayoutDashboard },
-      { label: 'Hộp thư', destination: 'Messages', icon: MessageCircle },
+            { label: 'Hộp thư', destination: 'Messages', icon: MessageCircle },
             { label: 'Quản lý học viên', destination: 'Students', icon: Users },
-      { label: 'Lịch dạy & điểm danh', destination: 'Schedule', icon: CalendarDays },
+            { label: 'Lịch dạy & điểm danh', destination: 'Schedule', icon: CalendarDays },
           ],
         },
         {
           label: 'QUẢN LÝ ĐÀO TẠO',
           items: [
             { label: 'Bài tập & kiểm tra', destination: 'TeacherQuizzes', icon: CheckSquare },
-      { label: 'Khóa đào tạo', destination: 'TeacherTraining', icon: BookOpen },
+            { label: 'Khóa đào tạo', destination: 'TeacherTraining', icon: BookOpen },
             { label: 'Tài chính', destination: 'TeacherFinance', icon: DollarSign },
           ],
         },
         {
           label: 'THÔNG TIN',
           items: [
-      { label: 'Bảng tin', destination: 'Feed', icon: Radio },
-      { label: 'Tin tức', destination: 'News', icon: Newspaper },
+            { label: 'Bảng tin', destination: 'Feed', icon: Radio },
+            { label: 'Tin tức', destination: 'News', icon: Newspaper },
             { label: 'Hỗ trợ', destination: 'Support', icon: Headphones },
-      { label: 'Thông tin Trung tâm', destination: 'CenterInfo', icon: FileText },
+            { label: 'Thông tin Trung tâm', destination: 'CenterInfo', icon: FileText },
           ],
         },
-    ]
-    : [
+      ]
+      : [
         {
           label: 'KHÔNG GIAN HỌC TẬP',
           items: [
             { label: 'Tổng quan', destination: 'Home', icon: House },
             ...(freeMenu ? [{ label: 'Danh mục khóa học', destination: 'StudentCourses' as const, icon: Layers }] : []),
-            { label: 'Luyện tập', destination: 'DailyPractice', icon: Gamepad2 },
-      { label: 'Hộp thư', destination: 'Messages', icon: MessageCircle },
-            ...(!freeMenu ? [{ label: 'Lịch học', destination: 'Schedule' as const, icon: CalendarDays }] : []),
+            ...(!freeMenu ? [{ label: 'Luyện tập', destination: 'DailyPractice' as const, icon: Gamepad2 }] : []),
+            { label: 'Hộp thư', destination: 'Messages', icon: MessageCircle },
+            { label: 'Lịch học', destination: 'Schedule', icon: CalendarDays },
             { label: 'Bài tập và tài nguyên', destination: 'Assignments', icon: FileBox },
-      { label: 'Phòng thi', destination: 'StudentExam', icon: GraduationCap },
+            { label: 'Phòng thi', destination: 'StudentExam', icon: GraduationCap },
           ],
         },
         {
@@ -1419,8 +1674,8 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
 
   const openDestination = useCallback((destination: MenuDestination) => {
     closeMenuImmediate();
-    if (!isTeacher && freeLocked && FREE_LOCKED_DESTINATIONS.has(destination)) {
-      DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
+    if (destination === 'DewXpShop') {
+      openXpShopModal();
       return;
     }
     if (destination === 'Students') {
@@ -1475,7 +1730,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
       importantForAccessibility={menuMounted ? 'yes' : 'no-hide-descendants'}
       style={[styles.drawerOverlayRoot, !menuMounted && styles.drawerOverlayHidden]}
     >
-        <View style={styles.drawerOverlay}>
+      <View style={styles.drawerOverlay}>
         <Animated.View style={[styles.drawerBackdrop, { opacity: backdropOpacity }]}>
           <Pressable style={styles.drawerDismiss} onPress={closeMenu} accessibilityLabel="Đóng danh mục" />
         </Animated.View>
@@ -1483,6 +1738,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
           style={[
             styles.drawer,
             styles.drawerFastSurface,
+            dewdropStyle && styles.drawerDew,
             {
               width: drawerWidth,
               paddingTop: insets.top + spacing.sm,
@@ -1491,89 +1747,123 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
             },
           ]}
         >
-            <View style={styles.drawerHeader}>
-            <View style={styles.drawerProfileCard}>
+          <View style={styles.drawerHeader}>
+            <View style={[styles.drawerProfileCard, dewdropStyle && styles.drawerProfileCardDew]}>
               <View style={styles.drawerProfileTop}>
                 <EditableMobileAvatar size={46} name={user?.name} showBadge />
-              <View style={styles.drawerIdentity}>
-                <Text numberOfLines={1} style={styles.drawerName}>{user?.name || 'Tài khoản'}</Text>
-                  <View style={[styles.drawerRoleBadge, isTeacher && styles.drawerRoleBadgeTeacher]}>
-                    <Text style={[styles.drawerRole, isTeacher && styles.drawerRoleTeacher]}>
-                      {isTeacher ? 'GIẢNG VIÊN' : 'HỌC VIÊN'}
+                <View style={styles.drawerIdentity}>
+                  <Text numberOfLines={1} style={[styles.drawerName, dewdropStyle && styles.drawerNameDew]}>{user?.name || 'Tài khoản'}</Text>
+                  <View style={[styles.drawerRoleBadge, isTeacher && styles.drawerRoleBadgeTeacher, dewdropStyle && styles.drawerRoleBadgeDew]}>
+                    <Text style={[styles.drawerRole, isTeacher && styles.drawerRoleTeacher, dewdropStyle && styles.drawerRoleDew]}>
+                      {isTeacher ? 'GIẢNG VIÊN' : (freeMenu ? 'HỌC VIÊN DEWSKILL' : 'HỌC VIÊN')}
                     </Text>
+                  </View>
+                </View>
               </View>
-            </View>
-              </View>
-              {!isTeacher ? <SubscriptionStatusCard compact variant="drawer" /> : null}
+              {freeMenu ? (
+                <DewAiPlanCard
+                  variant="drawer"
+                  onOpenPackages={() => {
+                    closeMenuImmediate();
+                    openAiPackagesModal(null);
+                  }}
+                />
+              ) : (!isTeacher ? <SubscriptionStatusCard compact variant="drawer" /> : null)}
             </View>
           </View>
           <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerItems} showsVerticalScrollIndicator={false}>
             {menuSections.map((section) => (
               <View key={section.label} style={styles.drawerSection}>
-                <Text style={styles.drawerSectionLabel}>{section.label}</Text>
+                <Text style={[styles.drawerSectionLabel, dewdropStyle && styles.drawerSectionLabelDew]}>{section.label}</Text>
                 <View style={styles.drawerSectionItems}>
                   {section.items.map(({ label, destination, icon }) => {
                     const selected = activeDestination === destination;
                     const itemLocked = (!isTeacher && freeLocked && FREE_LOCKED_DESTINATIONS.has(destination)) || (destination === 'Feed' && feedPostLocked);
                     return (
                       <DrawerMenuRow
-                  key={destination}
+                        key={destination}
                         label={label}
                         destination={destination}
                         icon={icon}
                         selected={selected}
                         itemLocked={itemLocked}
                         isBrandStudent={isBrandStudent}
+                        dewdropStyle={dewdropStyle}
                         onSelect={openDestination}
                       />
                     );
                   })}
                 </View>
               </View>
-              ))}
-            </ScrollView>
-            <View style={styles.drawerFooter}>
-            <View style={[styles.drawerItem, { justifyContent: 'space-between' }]}>
-              <Text style={styles.drawerItemText}>Ngôn ngữ</Text>
-              <LanguageSwitcher variant="pill" theme="dark" />
+            ))}
+          </ScrollView>
+          <View style={[styles.drawerFooter, dewdropStyle && styles.drawerFooterDew]}>
+            <View style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew, { justifyContent: 'space-between' }]}>
+              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>Ngôn ngữ</Text>
+              <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} />
+            </View>
+            <View style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew, { justifyContent: 'space-between' }]}>
+              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>Giao diện</Text>
+              <ThemeSwitcherCard variant="pill" />
             </View>
             <Pressable
               onPress={() => openDestination('Profile')}
-              style={[styles.drawerItem, activeDestination === 'Profile' && (isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive)]}
+              style={[
+                styles.drawerItem,
+                dewdropStyle && styles.drawerItemDew,
+                activeDestination === 'Profile' && (dewdropStyle
+                  ? styles.drawerItemActiveDew
+                  : isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive),
+              ]}
               accessibilityRole="button"
               accessibilityState={{ selected: activeDestination === 'Profile' }}
             >
-              <View style={[styles.drawerItemIcon, activeDestination === 'Profile' && (isBrandStudent ? styles.drawerItemIconActiveBrand : styles.drawerItemIconActive)]}>
-                <UserRound size={18} color={activeDestination === 'Profile' ? '#FFFFFF' : '#A8B6CC'} />
-              </View>
-              <Text style={[styles.drawerItemText, activeDestination === 'Profile' && styles.drawerItemTextActive]}>Hồ sơ</Text>
-              {activeDestination === 'Profile' ? (
-                <View style={[styles.drawerItemSelectedMark, isBrandStudent && styles.drawerItemSelectedMarkBrand]} />
+              {activeDestination === 'Profile' && dewdropStyle ? (
+                <DewGradientFill colors={dewGradients.sidebarActive} borderRadius={9999} />
               ) : null}
-              </Pressable>
-            <Pressable onPress={() => { closeMenuImmediate(); onSignOut(); }} style={styles.drawerItem} accessibilityRole="button" accessibilityLabel="Đăng xuất">
-              <View style={styles.drawerItemIcon}><LogOut size={18} color="#34D399" /></View>
-              <Text style={[styles.drawerItemText, styles.drawerLogoutText]}>Đăng xuất</Text>
-              </Pressable>
-            <Pressable onPress={toggleSound} style={styles.drawerItem} accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} accessibilityState={{ checked: soundEnabled }}>
-              <View style={styles.drawerItemIcon}>
-                {soundEnabled ? <Volume2 size={18} color="#A8B6CC" /> : <VolumeX size={18} color="#A8B6CC" />}
-            </View>
-              <Text style={styles.drawerItemText}>{soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}</Text>
+              <View
+                style={[
+                  styles.drawerItemIcon,
+                  dewdropStyle && activeDestination !== 'Profile' && styles.drawerItemIconDew,
+                  activeDestination === 'Profile' && (dewdropStyle
+                    ? styles.drawerItemIconActiveDew
+                    : isBrandStudent ? styles.drawerItemIconActiveBrand : styles.drawerItemIconActive),
+                ]}
+              >
+                <UserRound size={18} color={activeDestination === 'Profile' ? '#FFFFFF' : (dewdropStyle ? '#15803D' : '#A8B6CC')} />
+              </View>
+              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew, activeDestination === 'Profile' && styles.drawerItemTextActive]}>Hồ sơ</Text>
+              {activeDestination === 'Profile' ? (
+                <View style={[styles.drawerItemSelectedMark, isBrandStudent && styles.drawerItemSelectedMarkBrand, dewdropStyle && styles.drawerItemSelectedMarkDew]} />
+              ) : null}
+            </Pressable>
+            <Pressable onPress={() => { closeMenuImmediate(); onSignOut(); }} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel="Đăng xuất">
+              <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}><LogOut size={18} color={dewdropStyle ? '#16A34A' : '#34D399'} /></View>
+              <Text style={[styles.drawerItemText, styles.drawerLogoutText, dewdropStyle && styles.drawerLogoutTextDew]}>Đăng xuất</Text>
+            </Pressable>
+            <Pressable onPress={toggleSound} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} accessibilityState={{ checked: soundEnabled }}>
+              <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}>
+                {soundEnabled ? <Volume2 size={18} color={dewdropStyle ? '#475569' : '#A8B6CC'} /> : <VolumeX size={18} color={dewdropStyle ? '#475569' : '#A8B6CC'} />}
+              </View>
+              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>{soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}</Text>
             </Pressable>
           </View>
         </Animated.View>
-        </View>
+      </View>
     </View>
   );
 });
 
 const FloatingSupportButton = React.memo(function FloatingSupportButton() {
+  return null;
+});
+
+const _FloatingSupportButtonLegacy = React.memo(function _FloatingSupportButtonLegacy() {
   const { user, subscription } = useAuth();
   const isTeacher = user?.role === 'teacher';
   const freeMenu = isFreePortalMenu(user);
   const isGreenTone = isTeacher || freeMenu;
-  const freeLocked = isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription);
+  const freeLocked = isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const [hovered, setHovered] = useState(false);
@@ -1604,10 +1894,6 @@ const FloatingSupportButton = React.memo(function FloatingSupportButton() {
     <Animated.View {...panResponder.panHandlers} style={[styles.floatingSupportHandle, { top: topAnim }]}>
       <Pressable
         onPress={() => {
-          if (freeLocked) {
-            DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-            return;
-          }
           if (user?.role === 'teacher') {
             navigationRef.navigate('MainTabs', { screen: 'Support' });
           } else {
@@ -1639,6 +1925,7 @@ const FloatingSupportButton = React.memo(function FloatingSupportButton() {
 const MainTabs = React.memo(function MainTabs() {
   const { user, subscription } = useAuth();
   const { language } = useLanguage();
+  const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const { focusMode } = useMobileFocusMode();
@@ -1647,7 +1934,7 @@ const MainTabs = React.memo(function MainTabs() {
   const isTeacher = user?.role === 'teacher';
   const freeMenu = isFreePortalMenu(user);
   const isBrandStudent = !isTeacher && !freeMenu;
-  const freeLocked = isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription);
+  const freeLocked = isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription);
   const feedPostLocked = !isTeacher && !hasFeedPostAccess({
     role: user?.role,
     user,
@@ -1678,8 +1965,10 @@ const MainTabs = React.memo(function MainTabs() {
     Support: 5,
     Profile: 6,
   };
+  const prevDewUnreadMsgsRef = useRef<number | null>(null);
   const refreshTabBadges = useCallback(async () => {
     if (!user) {
+      prevDewUnreadMsgsRef.current = null;
       setUnreadConversationCount(0);
       setTodayScheduleCount(0);
       return;
@@ -1692,7 +1981,16 @@ const MainTabs = React.memo(function MainTabs() {
     ]);
 
     if (conversationsResult.status === 'fulfilled') {
-      setUnreadConversationCount(conversationsResult.value.filter((conversation) => conversation.unread > 0).length);
+      const nextUnreadConversations = conversationsResult.value.filter((conversation) => conversation.unread > 0).length;
+      setUnreadConversationCount(nextUnreadConversations);
+      const totalUnreadMsgs = conversationsResult.value.reduce(
+        (sum, conversation) => sum + Math.max(0, Number(conversation.unread) || 0),
+        0,
+      );
+      if (prevDewUnreadMsgsRef.current !== null && totalUnreadMsgs > prevDewUnreadMsgsRef.current) {
+        void playDewNotificationSound();
+      }
+      prevDewUnreadMsgsRef.current = totalUnreadMsgs;
     } else {
       console.error('Không thể cập nhật huy hiệu tin nhắn:', conversationsResult.reason);
     }
@@ -1706,9 +2004,12 @@ const MainTabs = React.memo(function MainTabs() {
       }).formatToParts(new Date());
       const dateValues = Object.fromEntries(dateParts.map((part) => [part.type, part.value]));
       const todayKey = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
-      setTodayScheduleCount(schedulesResult.value.filter((item) => (
-        item.date === todayKey && item.status !== 'cancelled'
-      )).length);
+      const count = isTeacher
+        ? selectTeacherTodaySchedules(schedulesResult.value).length
+        : schedulesResult.value.filter((item) => (
+          item.date === todayKey && item.status !== 'cancelled'
+        )).length;
+      setTodayScheduleCount(count);
     } else {
       console.error('Không thể cập nhật huy hiệu lịch:', schedulesResult.reason);
     }
@@ -1834,20 +2135,11 @@ const MainTabs = React.memo(function MainTabs() {
     <Tab.Navigator
       initialRouteName="Home"
       tabBar={!isTeacher ? renderStudentTabBar : undefined}
-      screenListeners={({ route }) => ({
-        tabPress: (e) => {
-          const locked = !isTeacher && freeLocked && FREE_LOCKED_DESTINATIONS.has(route.name);
-          if (locked) {
-            e.preventDefault();
-            DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-          }
-        },
-      })}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: false,
-        tabBarActiveTintColor: colors.brand,
-        tabBarInactiveTintColor: colors.muted,
+        tabBarActiveTintColor: isDark ? darkColors.brand : colors.brand,
+        tabBarInactiveTintColor: isDark ? darkColors.muted : colors.muted,
         tabBarStyle: hideTabBar
           ? { display: 'none' as const }
           : {
@@ -1861,11 +2153,11 @@ const MainTabs = React.memo(function MainTabs() {
             right: centeredWebBar ? (windowWidth - tabBarWidth) / 2 : 10,
             bottom: centeredWebBar ? 12 : Math.max(insets.bottom, 8),
             backgroundColor: 'transparent',
-            borderTopColor: 'rgba(255,255,255,0.96)',
+            borderTopColor: isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(255,255,255,0.96)',
             borderTopWidth: 1,
             borderLeftWidth: 1,
             borderRightWidth: 1,
-            borderColor: 'rgba(255,255,255,0.8)',
+            borderColor: isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(255,255,255,0.8)',
             borderRadius: 24,
             height: navigationBarVisibility.interpolate({ inputRange: [0, 1], outputRange: [0, 96 + insets.bottom] }),
             paddingTop: navigationBarVisibility.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.md] }),
@@ -1873,34 +2165,28 @@ const MainTabs = React.memo(function MainTabs() {
               inputRange: [0, 1],
               outputRange: [0, spacing.sm],
             }),
-            boxShadow: droplet.navBar,
+            boxShadow: isDark
+              ? '0px -6px 24px rgba(0, 0, 0, 0.45), inset 0px 1px 0px rgba(148, 163, 184, 0.14)'
+              : '0px -6px 24px rgba(21, 128, 61, 0.10), inset 0px 1px 0px rgba(255, 255, 255, 0.96)',
             opacity: navigationBarVisibility,
             transform: [{
               translateY: navigationBarVisibility.interpolate({
                 inputRange: [0, 1],
-                outputRange: [96 + insets.bottom, 0],
+                outputRange: [96 + insets.bottom + 36, 0],
               }),
             }],
           },
         tabBarIconStyle: { width: '100%', height: 64 },
         tabBarAccessibilityLabel: navTabLabel(route.name, isTeacher, language),
-        tabBarButton: (props) => {
-          const locked = !isTeacher && freeLocked && FREE_LOCKED_DESTINATIONS.has(route.name);
-            return (
-            <PlatformPressable
-              {...props}
-              onPress={(e) => {
-                if (locked) {
-                  e.preventDefault?.();
-                  DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-                  return;
-                }
-                props.onPress?.(e);
-              }}
-            />
-          );
-        },
-        tabBarBackground: () => <TabBarGlassBackdrop />,
+        tabBarButton: (props) => (
+          <PlatformPressable
+            {...props}
+            onPress={(e) => {
+              props.onPress?.(e);
+            }}
+          />
+        ),
+        tabBarBackground: () => <TabBarGlassBackdrop dewdropStyle />,
         tabBarItemStyle: isTeacher
           ? {
             position: 'absolute',
@@ -1915,7 +2201,6 @@ const MainTabs = React.memo(function MainTabs() {
             : route.name === 'Messages'
               ? unreadConversationCount
               : route.name === 'Finance' ? newFinanceTransactionCount : 0;
-          const locked = !isTeacher && freeLocked && FREE_LOCKED_DESTINATIONS.has(route.name);
           return (
             <NavTabContent
               name={route.name}
@@ -1924,8 +2209,9 @@ const MainTabs = React.memo(function MainTabs() {
               selected={focused}
               isHome={route.name === 'Home'}
               badgeCount={badgeCount}
-              locked={locked}
+              locked={false}
               isBrandStudent={isBrandStudent}
+              dewdropStyle
             />
           );
         },
@@ -1936,45 +2222,45 @@ const MainTabs = React.memo(function MainTabs() {
           <>
             <Tab.Screen
               name="Schedule"
-              component={ScheduleScreen}
+              component={SyncedScheduleScreen}
               options={{
                 title: translateText('Lịch dạy', language),
               }}
             />
             <Tab.Screen
               name="Feed"
-              component={FeedScreen}
+              component={SyncedFeedScreen}
               options={{ title: translateText('Bảng tin', language) }}
             />
-            <Tab.Screen name="Home" component={HomeScreen} options={{ title: translateText('Tổng quan', language) }} />
+            <Tab.Screen name="Home" component={SyncedHomeScreen} options={{ title: translateText('Tổng quan', language) }} />
             <Tab.Screen
               name="Finance"
-              component={TeacherFinanceScreen}
+              component={SyncedTeacherFinanceScreen}
               options={{
                 title: translateText('Tài chính', language),
               }}
             />
             <Tab.Screen
               name="Messages"
-              component={MessagesScreen}
+              component={SyncedMessagesScreen}
               options={{
                 title: translateText('Tin nhắn', language),
               }}
             />
-            <Tab.Screen name="Support" component={SupportEntryScreen} options={{ title: translateText('Hỗ trợ', language) }} />
-            <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: translateText('Hồ sơ', language) }} />
-        </>
-      ) : (
-        <>
-            <Tab.Screen name="Schedule" component={ScheduleScreen} options={{ title: translateText('Lịch học', language) }} />
-            <Tab.Screen name="Messages" component={MessagesScreen} options={{ title: translateText('Trao đổi', language) }} />
-            <Tab.Screen name="Feed" component={FeedScreen} options={{ title: translateText('Bảng tin', language) }} />
-            <Tab.Screen name="Home" component={HomeScreen} options={{ title: translateText('Trang chủ', language) }} />
-            <Tab.Screen name="DailyPractice" component={DailyPracticeScreen} options={{ title: translateText('Luyện tập', language) }} />
-            <Tab.Screen name="CourseVideos" component={DailyPracticeScreen} options={{ title: translateText('Học tập', language) }} />
-            <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: translateText('Hồ sơ', language) }} />
-        </>
-      )}
+            <Tab.Screen name="Support" component={SyncedSupportEntryScreen} options={{ title: translateText('Hỗ trợ', language) }} />
+            <Tab.Screen name="Profile" component={SyncedProfileScreen} options={{ title: translateText('Hồ sơ', language) }} />
+          </>
+        ) : (
+          <>
+            <Tab.Screen name="Schedule" component={SyncedScheduleScreen} options={{ title: translateText('Lịch học', language) }} />
+            <Tab.Screen name="Messages" component={SyncedMessagesScreen} options={{ title: translateText('Trao đổi', language) }} />
+            <Tab.Screen name="Feed" component={SyncedFeedScreen} options={{ title: translateText('Bảng tin', language) }} />
+            <Tab.Screen name="Home" component={SyncedHomeScreen} options={{ title: translateText('Trang chủ', language) }} />
+            <Tab.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} options={{ title: translateText('Luyện tập', language) }} />
+            <Tab.Screen name="CourseVideos" component={SyncedDailyPracticeScreen} options={{ title: translateText('Học tập', language) }} />
+            <Tab.Screen name="Profile" component={SyncedProfileScreen} options={{ title: translateText('Hồ sơ', language) }} />
+          </>
+        )}
     </Tab.Navigator >
   );
 });
@@ -2002,36 +2288,211 @@ function useNavigationBarVisibility() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
+  rootDark: { backgroundColor: darkColors.canvas },
   focusExitPill: { position: 'absolute', right: 14, zIndex: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: '#A7F3D0', backgroundColor: 'rgba(255,255,255,0.96)', shadowColor: '#047857', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  focusExitPillDark: { borderColor: 'rgba(52, 211, 153, 0.35)', backgroundColor: 'rgba(17, 24, 39, 0.94)', shadowColor: '#000000' },
   focusExitText: { color: '#047857', fontSize: 12, fontWeight: '800' },
+  focusExitTextDark: { color: '#34D399' },
   incomingCallBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(15, 23, 42, 0.62)' },
   incomingCallCard: { width: '100%', maxWidth: 360, alignItems: 'center', padding: spacing.xl, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
-  incomingCallIcon: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 29, backgroundColor: '#16A34A', marginBottom: spacing.md },
+  incomingCallCardDark: { backgroundColor: darkColors.surface, borderColor: darkColors.line },
+  incomingCallIcon: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 29, backgroundColor: '#059669', marginBottom: spacing.md },
   incomingCallTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '800' },
   incomingCallName: { color: colors.ink, fontSize: typography.title, fontWeight: '700', marginTop: spacing.sm },
   incomingCallSubtitle: { color: colors.muted, fontSize: typography.body, marginTop: spacing.xs },
+  incomingCallTextDark: { color: darkColors.ink },
+  incomingCallSubDark: { color: darkColors.muted },
   incomingCallActions: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: spacing.md, marginTop: spacing.xl },
   incomingCallButton: { minWidth: 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.sm },
   rejectCallButton: { backgroundColor: '#059669' },
-  acceptCallButton: { backgroundColor: '#16A34A' },
+  acceptCallButton: { backgroundColor: '#059669' },
   incomingCallButtonText: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '700' },
   persistentTabBar: { position: 'absolute', zIndex: 15, left: 6, right: 6, bottom: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-around', paddingHorizontal: 2, paddingTop: spacing.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.65)', boxShadow: droplet.navBar },
+  studentCapsuleBar: {
+    position: 'absolute',
+    zIndex: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 6,
+    borderRadius: 9999,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.98)',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  studentCapsuleItem: {
+    flex: 1,
+    height: '100%',
+    borderRadius: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+  },
+  studentCapsuleItemActive: {
+    backgroundColor: dewColors.primarySoft,
+  },
+  studentCapsuleBarDew: {
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    shadowColor: '#15803D',
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+  },
+  studentCapsuleBarDark: {
+    backgroundColor: 'rgba(17, 24, 39, 0.94)',
+    borderWidth: 1,
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+  },
+  studentDewDroplet: {
+    position: 'relative',
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(236, 252, 203, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#22C55E',
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
+  },
+  studentDewDropletDark: {
+    backgroundColor: 'rgba(16, 185, 129, 0.22)',
+    borderColor: 'rgba(52, 211, 153, 0.45)',
+    shadowColor: '#10B981',
+    shadowOpacity: 0.3,
+  },
+  studentDewDropletGleam: {
+    position: 'absolute',
+    top: 5,
+    left: 9,
+    width: 14,
+    height: 6,
+    borderRadius: 9999,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    transform: [{ rotate: '-18deg' }],
+  },
+  studentDewDropletDot: {
+    position: 'absolute',
+    bottom: -1,
+    right: -1,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#22C55E',
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  studentCapsuleIconWrap: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  studentCapsuleAvatar: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: '#0F172A',
+  },
+  studentCapsuleAvatarActive: {
+    borderColor: dewColors.primary600,
+  },
+  studentCapsuleBadge: {
+    position: 'absolute',
+    top: -6,
+    right: -11,
+    minWidth: 20,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9999,
+    backgroundColor: '#EF4444',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  studentCapsuleBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    lineHeight: 13,
+    fontWeight: '800',
+  },
+  studentCapsuleLock: {
+    position: 'absolute',
+    bottom: -4,
+    right: -6,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: '#0F172A',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  persistentTabBarDew: { left: 0, right: 0, bottom: 0, borderRadius: 0, borderWidth: 0, borderTopWidth: 1, borderTopColor: '#FFFFFF', backgroundColor: 'rgba(255, 255, 255, 0.92)', alignItems: 'flex-end', paddingHorizontal: 8, overflow: 'visible' },
+  persistentTabBarDark: { left: 0, right: 0, bottom: 0, borderRadius: 0, borderWidth: 0, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.18)', backgroundColor: 'rgba(17, 24, 39, 0.94)', alignItems: 'flex-end', paddingHorizontal: 8, overflow: 'visible' },
   navigationGlassBackground: { ...StyleSheet.absoluteFill, borderRadius: 24, overflow: 'hidden' },
+  navigationGlassBackgroundDew: { borderRadius: 0 },
   navigationGlassTint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.65)', backgroundImage: 'linear-gradient(145deg, rgba(255,255,255,0.84) 0%, rgba(241,245,249,0.66) 100%)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 24 },
+  navigationGlassTintDew: { backgroundColor: 'rgba(255, 255, 255, 0.92)', backgroundImage: 'none', borderWidth: 0, borderTopWidth: 1, borderTopColor: '#FFFFFF', borderRadius: 0 },
+  navigationGlassTintDark: { backgroundColor: 'rgba(17, 24, 39, 0.94)', backgroundImage: 'none', borderWidth: 0, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.18)', borderRadius: 0 },
   navigationGlassTintAndroid: { backgroundColor: 'rgba(255,255,255,0.95)' },
   persistentTabItem: { flex: 1, minWidth: 0, height: 64, alignItems: 'stretch', justifyContent: 'flex-start' },
+  persistentTabItemDew: { height: 'auto', minHeight: 56, justifyContent: 'flex-end', overflow: 'visible', borderWidth: 0, borderColor: 'transparent' },
   navItem: { alignSelf: 'stretch', marginHorizontal: 1, height: 64, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 0, paddingVertical: 3, borderWidth: 1, borderColor: 'transparent', borderRadius: 16 },
   navItemCard: { borderColor: 'rgba(255,255,255,0.7)', backgroundColor: 'rgba(255,255,255,0.45)', boxShadow: droplet.button },
+  navItemDewClean: { height: 'auto', minHeight: 54, justifyContent: 'flex-end', paddingTop: 4, paddingBottom: 4, gap: 3, borderWidth: 0, borderColor: 'transparent', borderRadius: 16, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' },
+  navItemDewActive: { backgroundColor: dewColors.primarySoft, borderRadius: 16, borderWidth: 0 },
+  navItemDewActiveDark: { backgroundColor: 'rgba(16, 185, 129, 0.16)', borderRadius: 16, borderWidth: 0 },
+  navItemHomeDew: { height: 'auto', marginTop: -18, paddingBottom: 4, justifyContent: 'flex-end', borderWidth: 0, borderColor: 'transparent' },
   navItemActive: { borderColor: 'rgba(167,243,208,0.8)', backgroundColor: 'rgba(236,253,245,0.8)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%)', boxShadow: droplet.navItemActive },
   navItemActiveBrand: { borderColor: 'rgba(167,243,208,0.8)', backgroundColor: 'rgba(236,253,245,0.8)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%)', boxShadow: droplet.navItemActive },
-  navTile: { position: 'relative', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#E2E8F0', borderBottomWidth: 3, borderBottomColor: '#CBD5E1', borderRadius: 14, backgroundColor: '#FFFFFF' },
-  navTileActive: { borderColor: '#059669', borderBottomColor: '#047857', borderBottomWidth: 3, backgroundColor: '#10B981' },
-  navTileActiveBrand: { borderColor: '#059669', borderBottomColor: '#065F46', borderBottomWidth: 3, backgroundColor: '#10B981' },
+  navTile: { position: 'relative', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(34, 197, 94, 0.18)', borderRadius: 9999, backgroundColor: '#FFFFFF' },
+  navTileDewClean: { width: 38, height: 30, borderWidth: 0, borderBottomWidth: 0, borderColor: 'transparent', borderRadius: 9999, backgroundColor: 'transparent', backgroundImage: 'none' },
+  navTileDewActive: { backgroundColor: dewColors.primarySoft },
+  navTileDewActiveDark: { backgroundColor: 'rgba(16, 185, 129, 0.22)' },
+  navTileActive: { borderColor: 'rgba(255, 255, 255, 0.4)', borderWidth: 1, backgroundColor: '#22C55E' },
+  navTileActiveBrand: { borderColor: 'rgba(255, 255, 255, 0.4)', borderWidth: 1, backgroundColor: '#22C55E' },
   navItemHome: { gap: 0, paddingVertical: 0 },
-  navTileHome: { width: 56, height: 56, borderWidth: 3, borderBottomWidth: 5, borderColor: '#FFFFFF', borderBottomColor: '#047857', borderRadius: 28, backgroundColor: '#10B981', backgroundImage: 'linear-gradient(160deg, #34D399 0%, #059669 55%, #047857 100%)', boxShadow: droplet.navHome },
-  navTileHomeBrand: { width: 56, height: 56, borderWidth: 3, borderBottomWidth: 5, borderColor: '#FFFFFF', borderBottomColor: '#065F46', borderRadius: 28, backgroundColor: '#10B981', backgroundImage: 'linear-gradient(160deg, #34D399 0%, #10B981 55%, #059669 100%)', boxShadow: droplet.navHomeBrand },
+  navTileHome: { width: 54, height: 54, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 27, backgroundColor: '#22C55E', backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)', ...dewShadows.btnPrimary },
+  navTileHomeDew: {
+    width: 54,
+    height: 54,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    borderRadius: 27,
+    backgroundColor: dewColors.primary500,
+    backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)',
+    ...dewShadows.btnPrimary,
+  },
+  navTileHomeBrand: { width: 54, height: 54, borderWidth: 2, borderColor: '#FFFFFF', borderRadius: 27, backgroundColor: '#22C55E', backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)', ...dewShadows.btnPrimary },
   navLabel: { maxWidth: '100%', color: colors.muted, fontSize: 8.5, lineHeight: 11.5, letterSpacing: -0.3, fontWeight: '700', textAlign: 'center' },
-  navLabelRoomy: { fontSize: 10.5, lineHeight: 13, letterSpacing: -0.1 },
+  navLabelRoomy: { fontSize: 10.5, lineHeight: 15.5, letterSpacing: -0.1 },
+  navLabelDew: { fontSize: 11, lineHeight: 16, letterSpacing: 0, fontWeight: '600', color: dewColors.text2, paddingBottom: 2 },
+  navLabelDewDark: { color: '#94A3B8' },
+  navLabelDewActive: { color: dewColors.primary600, fontWeight: '800' },
+  navLabelDewActiveDark: { color: '#34D399', fontWeight: '800' },
   navLabelActive: { color: '#047857', fontWeight: '900' },
   navLabelActiveBrand: { color: '#059669', fontWeight: '900' },
   persistentTabBadge: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, overflow: 'hidden', borderRadius: 9, backgroundColor: colors.brand, color: '#FFFFFF', fontSize: 10, lineHeight: 18, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
@@ -2052,6 +2513,7 @@ const styles = StyleSheet.create({
   drawerDismiss: { ...StyleSheet.absoluteFill },
   drawer: { width: '82%', maxWidth: 280, height: '100%', backgroundColor: 'rgba(13, 21, 36, 0.9)', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRightColor: 'rgba(103,232,249,0.45)', borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden', shadowColor: '#22D3EE', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 3, height: 0 }, elevation: 18 },
   drawerFastSurface: { backgroundColor: 'rgba(11, 18, 32, 0.96)' },
+  drawerDew: { backgroundColor: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.98)', borderRightColor: '#A7F3D0', shadowColor: '#059669', shadowOpacity: 0.16 },
   drawerGlassBackground: { ...StyleSheet.absoluteFill, borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
   drawerGlassTint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8, 15, 28, 0.52)', borderTopRightRadius: 26, borderBottomRightRadius: 26 },
   drawerHeader: { paddingBottom: spacing.md },
@@ -2070,6 +2532,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
+  drawerProfileCardDew: {
+    borderColor: 'rgba(167, 243, 208, 0.75)',
+    backgroundColor: 'rgba(240, 253, 244, 0.9)',
+    shadowColor: '#10B981',
+    shadowOpacity: 0.1,
+  },
   drawerProfileTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2079,28 +2547,41 @@ const styles = StyleSheet.create({
   drawerAvatarImage: { width: 46, height: 46, borderRadius: 23 },
   drawerIdentity: { flex: 1, minWidth: 0, gap: 6 },
   drawerName: { color: '#F8FAFC', fontSize: typography.small, fontWeight: '800' },
+  drawerNameDew: { color: '#0F172A' },
   drawerRoleBadge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: 'rgba(96, 165, 250, 0.12)' },
   drawerRoleBadgeTeacher: { backgroundColor: 'rgba(251, 191, 36, 0.12)' },
+  drawerRoleBadgeDew: { backgroundColor: '#D1FAE5' },
   drawerRole: { color: '#93C5FD', fontSize: typography.micro, fontWeight: '700' },
   drawerRoleTeacher: { color: '#FCD34D' },
+  drawerRoleDew: { color: '#047857' },
   drawerScroll: { flex: 1 },
   drawerItems: { paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.md },
   drawerSection: { gap: spacing.xs },
   drawerSectionLabel: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.xs, color: '#94A3B8', fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
+  drawerSectionLabelDew: { color: '#475569' },
   drawerSectionItems: { gap: 4 },
   drawerItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: 12, borderWidth: 1, borderColor: 'transparent', borderRadius: 14 },
-  drawerItemActive: { borderColor: 'rgba(52, 211, 153, 0.4)', borderBottomWidth: 3, borderBottomColor: '#059669', backgroundColor: 'rgba(16, 185, 129, 0.16)' },
-  drawerItemActiveBrand: { borderColor: 'rgba(52, 211, 153, 0.4)', borderBottomWidth: 3, borderBottomColor: '#059669', backgroundColor: 'rgba(16, 185, 129, 0.16)' },
+  drawerItemDew: { borderRadius: 9999, overflow: 'hidden' },
+  drawerItemActive: { borderColor: 'rgba(34, 197, 94, 0.34)', borderWidth: 1, backgroundColor: '#16A34A' },
+  drawerItemActiveBrand: { borderColor: 'rgba(34, 197, 94, 0.34)', borderWidth: 1, backgroundColor: '#16A34A' },
+  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)', borderBottomColor: 'rgba(4, 120, 87, 0.45)', backgroundColor: '#059669', ...dewShadows.btnPrimary },
   drawerItemPressed: { backgroundColor: 'rgba(255,255,255,0.12)' },
+  drawerItemPressedDew: { backgroundColor: 'rgba(16, 185, 129, 0.12)' },
   drawerItemIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)' },
+  drawerItemIconDew: { borderRadius: 9999, backgroundColor: '#D1FAE5' },
   drawerItemIconActive: { backgroundColor: '#10B981' },
   drawerItemIconActiveBrand: { backgroundColor: '#10B981' },
+  drawerItemIconActiveDew: { borderRadius: 9999, backgroundColor: 'rgba(255,255,255,0.24)' },
   drawerItemText: { flex: 1, color: '#D5DCE7', fontSize: typography.body, fontWeight: '700' },
+  drawerItemTextDew: { color: '#0F172A' },
   drawerLogoutText: { color: '#34D399' },
+  drawerLogoutTextDew: { color: '#059669' },
   drawerItemTextActive: { color: '#FFFFFF', fontWeight: '900' },
   drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
   drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
+  drawerItemSelectedMarkDew: { backgroundColor: '#FFFFFF' },
   drawerFooter: { paddingTop: 10, marginTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.24)', gap: 4 },
+  drawerFooterDew: { borderTopColor: 'rgba(167, 243, 208, 0.7)' },
   homeArcButton: {
     width: 58,
     height: 58,

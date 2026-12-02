@@ -15,8 +15,8 @@ export function LoginLockStatusBanner({
 
   if (lockSecondsLeft > 0) {
     const lockedMsg = isEn
-      ? `Locked ${lockDurationSeconds}s — retry in ${lockSecondsLeft}s.`
-      : `Tạm khóa ${lockDurationSeconds} giây — thử lại sau ${lockSecondsLeft}s.`;
+      ? `Locked ${lockDurationSeconds}s - retry in ${lockSecondsLeft}s.`
+      : `Tạm khóa ${lockDurationSeconds} giây - thử lại sau ${lockSecondsLeft}s.`;
     return (
       <div className={`rounded-lg bg-amber-500/15 border border-amber-400/30 ${padClass} font-bold text-amber-200 flex items-center gap-1.5`}>
         <Clock size={compact ? 13 : 14} aria-hidden="true" className="shrink-0 text-amber-300" />

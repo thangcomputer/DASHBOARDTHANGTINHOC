@@ -675,10 +675,23 @@ function profileView(profile, today, recoveryXpEarnedToday = 0) {
   const xpTotal = rules.clampXp(profile?.xpTotal);
   const studyXpTotal = rules.clampXp(profile?.studyXpTotal);
   const allowance = Number(profile?.xpAllowanceAmount) > 0 ? Number(profile.xpAllowanceAmount) : rules.DAILY_ALLOWANCE_XP;
+  const doubleXpMs = profile?.doubleXpUntil ? new Date(profile.doubleXpUntil).getTime() : 0;
+  const doubleXpRemainingSec = Number.isFinite(doubleXpMs) && doubleXpMs > Date.now()
+    ? Math.ceil((doubleXpMs - Date.now()) / 1000)
+    : 0;
+  const doubleXpActive = doubleXpRemainingSec > 0;
+  const canRecoverStreak = rules.canRecoverBrokenStreak(profile, today);
+  const recoverableStreakDays = canRecoverStreak ? (Number(profile?.streak) || 0) : 0;
+  const ownedMascotIds = rules.normalizeOwnedMascotIds(profile?.ownedMascotAccessories);
+  const normalizedEquipped = rules.normalizeMascotId(profile?.equippedMascotAccessory);
+  const equippedMascotId = ownedMascotIds.includes(normalizedEquipped)
+    ? normalizedEquipped
+    : rules.DEFAULT_MASCOT_ID;
+
   return {
     xpTotal,
     studyXpTotal,
-    xpEmpty: xpTotal < rules.SESSION_STAKE_XP,
+    xpEmpty: false,
     recoveryXpEarnedToday,
     recoveryXpRemainingToday: Math.max(0, rules.RECOVERY_DAILY_CAP_XP - recoveryXpEarnedToday),
     recoveryDailyCapXp: rules.RECOVERY_DAILY_CAP_XP,
@@ -687,7 +700,7 @@ function profileView(profile, today, recoveryXpEarnedToday = 0) {
     todayXpCap: allowance,
     dailyXp: rules.clampXp(profile?.dailyXp),
     purchasedXp: rules.clampXp(profile?.purchasedXp),
-    xpRefillsTomorrow: xpTotal < rules.SESSION_STAKE_XP && profile?.xpBrokeDay === today,
+    xpRefillsTomorrow: false,
     streak: rules.liveStreak(profile, today),
     bestStreak: profile?.bestStreak || 0,
     playedToday: profile?.lastPlayedDay === today,
@@ -695,6 +708,17 @@ function profileView(profile, today, recoveryXpEarnedToday = 0) {
     streakState: status.state,
     lostStreak: status.lostStreak,
     missedDays: status.missedDays,
+    freezeProtected: Boolean(status.freezeProtected),
+    streakFreezeCount: Math.max(0, Number(profile?.streakFreezeCount) || 0),
+    doubleXpUntil: doubleXpActive ? new Date(doubleXpMs).toISOString() : null,
+    doubleXpActive,
+    doubleXpRemainingSec,
+    ownedMascotIds,
+    equippedMascotId,
+    ownedMascotAccessories: ownedMascotIds,
+    equippedMascotAccessory: equippedMascotId,
+    canRecoverStreak,
+    recoverableStreakDays,
     checkpointFailPenalty: rules.CHECKPOINT_FAIL_PENALTY,
     sessionStakeXp: rules.SESSION_STAKE_XP,
     perQuestionStakeXp: rules.QUESTION_STAKE_XP,
@@ -909,14 +933,7 @@ async function startPathSession(studentId, { unitId, step, nodeKey, testOut }) {
   const stakeNeed = testOut ? rules.TEST_OUT_XP : rules.sessionStakeTotal(qCount);
   const review = stepCompleted; // Bước đã xong thì chỉ là ôn lại (không mất stake, không nhận XP ví)
   const recovery = false;
-  let stakeDeductAtStart = 0;
-  if (testOut) {
-    const { stakeXp: stakeDeduct } = await assertCanSpendXp(sid, { recovery: false, stake: stakeNeed });
-    stakeDeductAtStart = stakeDeduct;
-  } else if (!review) {
-    // Bước mới: Bắt buộc kiểm tra ví phải có ≥ stakeNeed XP (ví dụ 50 XP). Không đủ -> Chặn luôn!
-    await assertCanSpendXp(sid, { recovery: false, stake: stakeNeed });
-  }
+  const stakeDeductAtStart = 0;
   const sessionQuestions = prepared.questions;
   const pv = prepared.practiceVideo || null;
   const { session, profileXp } = await createStakedSession({
@@ -1332,13 +1349,6 @@ async function answerQuestion(studentId, sessionId, { questionId, answer } = {})
     const before = await getProfile(session.studentId);
     const cost = rules.QUESTION_STAKE_XP;
     const available = rules.clampXp(before?.xpTotal);
-    if (existing && available < cost) {
-      const err = httpError(402, `Cần ${cost} XP để tiếp tục sau câu sai. Bạn chưa đủ XP.`);
-      err.currentXp = available;
-      err.needXp = cost;
-      await enrichXpInsufficientError(session.studentId, err);
-      throw err;
-    }
     const deduct = Math.min(cost, available);
     xpDelta = deduct > 0 ? -deduct : 0;
     if (xpDelta < 0) await adjustProfileXp(session.studentId, xpDelta, { source: 'spend' });
@@ -1390,10 +1400,18 @@ async function answerQuestion(studentId, sessionId, { questionId, answer } = {})
   if (!existing) learningGoalService.trackStudyActivity(session.studentId, { questions: 1 });
   const answerRow = (updated.answers || []).find((row) => String(row.questionId) === String(question._id));
   const wrongTryCount = correct ? 0 : Math.max(1, Number(answerRow?.wrongAttempts) || 1);
+  const doubleXpActive = Boolean(profile?.doubleXpUntil && new Date(profile.doubleXpUntil).getTime() > Date.now());
+  const baseQuestionReward = question.type === 'ribbon_sim'
+    ? (Number(question.xpReward) > 0 ? Number(question.xpReward) : 10)
+    : rules.QUESTION_STAKE_XP;
   return {
     correct,
     xp: xpDelta,
     xpDelta,
+    rewardXp: correct && !rules.isPracticeXpDisabled(session)
+      ? (doubleXpActive ? baseQuestionReward * 2 : baseQuestionReward)
+      : 0,
+    doubleXpActive,
     wrongPenaltyXp: perQuestion && !correct ? rules.QUESTION_STAKE_XP : 0,
     wrongTryCount,
     stakeXp: session.stakeXp || 0,
@@ -1422,17 +1440,6 @@ async function useHint(studentId, sessionId, { questionId } = {}) {
   const perQuestionHint = !xpOff && rules.usesPerQuestionStake(session);
   const alreadyHinted = (session.hintsUsed || []).some((id) => String(id) === String(qid));
   let chargedXp = 0;
-  if (perQuestionHint && !alreadyHinted) {
-    const before = await getProfile(session.studentId);
-    const cost = rules.hintCostXp();
-    if (rules.clampXp(before?.xpTotal) < cost) {
-      const err = httpError(402, `Cần ${cost} XP để mở gợi ý. Bạn chưa đủ XP.`);
-      err.currentXp = rules.clampXp(before?.xpTotal);
-      err.needXp = cost;
-      await enrichXpInsufficientError(session.studentId, err);
-      throw err;
-    }
-  }
   if (!alreadyHinted) {
     const marked = await DailyPracticeSession.findOneAndUpdate(
       { _id: session._id, status: 'in_progress', hintsUsed: { $ne: qid } },
@@ -1440,8 +1447,10 @@ async function useHint(studentId, sessionId, { questionId } = {}) {
       { new: true },
     );
     if (perQuestionHint && marked) {
-      chargedXp = rules.hintCostXp();
-      await adjustProfileXp(session.studentId, -chargedXp, { source: 'spend' });
+      const before = await getProfile(session.studentId);
+      const available = rules.clampXp(before?.xpTotal);
+      chargedXp = Math.min(rules.hintCostXp(), available);
+      if (chargedXp > 0) await adjustProfileXp(session.studentId, -chargedXp, { source: 'spend' });
     }
   }
   const profileAfter = await getProfile(session.studentId);
@@ -1551,7 +1560,17 @@ async function finishSession(studentId, sessionId) {
     if (perQuestionStake) {
       // Gợi ý đã trừ ngay khi mở; câu đúng thưởng vào XP Học tập & Chuỗi.
       hintPenaltyXp = Math.round(hinted.size * rules.hintCostXp());
-      rewardXp = Math.max(0, correct * perQ);
+      const correctIds = (finished.answers || []).filter((a) => a.correct).map((a) => a.questionId);
+      const qDocs = correctIds.length
+        ? await DailyPracticeQuestion.find({ _id: { $in: correctIds } }).select('type xpReward').lean()
+        : [];
+      const qMap = new Map(qDocs.map((q) => [String(q._id), q]));
+      const summed = correctIds.reduce((sum, qid) => {
+        const q = qMap.get(String(qid));
+        const pts = q?.type === 'ribbon_sim' ? (Number(q.xpReward) > 0 ? Number(q.xpReward) : 10) : perQ;
+        return sum + pts;
+      }, 0);
+      rewardXp = Math.max(0, summed || (correct * perQ));
     } else if (isRecovery) {
       const earnedBefore = await sumRecoveryXpEarnedToday(session.studentId, day);
       const room = Math.max(0, rules.RECOVERY_DAILY_CAP_XP - earnedBefore);
@@ -1566,6 +1585,11 @@ async function finishSession(studentId, sessionId) {
       stakeRefundXp = Math.max(0, Math.round(lump - hintPenaltyXp));
       rewardXp = finished.testOut ? (stakeRefundXp + rules.TEST_OUT_XP) : stakeRefundXp;
     }
+  }
+  const doubleXpActive = Boolean(before?.doubleXpUntil && new Date(before.doubleXpUntil).getTime() > Date.now());
+  const doubleXpApplied = Boolean(doubleXpActive && !xpOff && passed && rewardXp > 0);
+  if (doubleXpApplied) {
+    rewardXp *= 2;
   }
   const lostXp = (!xpOff && !passed && !isRecovery)
     ? (perQuestionStake ? answerLossXp : stakeXp)
@@ -1612,11 +1636,24 @@ async function finishSession(studentId, sessionId) {
     { _id: finished._id },
     { $set: { xp: rewardXp, bonusXp: 0, stakeXp } },
   );
+  const yesterdayKey = rules.previousDayKey(day);
+  const consumedFreeze = Boolean(
+    before
+    && (Number(before.streakFreezeCount) || 0) > 0
+    && String(before.lastPlayedDay || '') === rules.previousDayKey(yesterdayKey)
+    && String(before.lastFreezeUsedDay || '') !== yesterdayKey,
+  );
   const profile = await DailyPracticeProfile.findOneAndUpdate(
     { studentId: session.studentId },
     {
-      $inc: { sessionsCount: 1 },
-      $set: { streak, lastPlayedDay: day, spacedQueue: nextSpacedQueue, spacedBackfilled: true },
+      $inc: { sessionsCount: 1, ...(consumedFreeze ? { streakFreezeCount: -1 } : {}) },
+      $set: {
+        streak,
+        lastPlayedDay: day,
+        spacedQueue: nextSpacedQueue,
+        spacedBackfilled: true,
+        ...(consumedFreeze ? { lastFreezeUsedDay: yesterdayKey } : {}),
+      },
       $max: { bestStreak: streak },
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
@@ -1652,6 +1689,8 @@ async function finishSession(studentId, sessionId) {
     studyXpGained,
     walletXpSpent,
     xpDisabled: spacedRewardXp > 0 ? false : xpOff,
+    doubleXpApplied,
+    freezeConsumed: consumedFreeze,
     streakIncreased: streak > rules.liveStreak(before, day),
     stats: {
       ...(await (async () => {
@@ -1926,7 +1965,7 @@ async function simulateXpPurchase(studentId, sessionId) {
   ).lean();
   if (!claimed) throw httpError(409, 'Đơn mua XP không còn hiệu lực');
   try {
-    await fulfillDailyPracticeXpPurchase({ session: claimed });
+    await fulfillDailyPracticeXpPurchase({ session: claimed, isSimulated: true });
   } catch (err) {
     await PaymentSession.updateOne(
       { _id: session._id, status: 'paid', purchaseId: null },
@@ -1938,7 +1977,7 @@ async function simulateXpPurchase(studentId, sessionId) {
 }
 
 /** SePay đã khớp phiên → cộng XP một lần. */
-async function fulfillDailyPracticeXpPurchase({ session }) {
+async function fulfillDailyPracticeXpPurchase({ session, isSimulated = false }) {
   const pack = await resolveXpPack(session.plan);
   const xp = pack?.xp || 0;
   if (!session.studentId || xp <= 0) {
@@ -1956,6 +1995,34 @@ async function fulfillDailyPracticeXpPurchase({ session }) {
     return { xp: 0, already: true, profileXp: rules.clampXp(profile?.xpTotal) };
   }
   const profile = await adjustProfileXp(session.studentId, xp, { source: 'purchase' });
+  const paidAmt = Number(session.paidAmount || session.amount || 0);
+  if (paidAmt > 0) {
+    try {
+      const { settlePayment } = require('./ledgerService');
+      await settlePayment({
+        student: { _id: session.studentId, branchId: session.branchId || null },
+        amount: paidAmt,
+        courseName: `Gói XP ${session.plan || ''}`.trim(),
+        source: 'daily_practice_xp',
+        sourceRef: session.sessionId,
+        ecosystem: 'dewskill',
+        businessLine: 'xp_pack',
+        isSimulated: Boolean(isSimulated || session.metadata?.simulated || session.source === 'dev_simulate'),
+        idempotencyKey: `payment:xp_pack:${session.sessionId}`,
+        actor: { id: isSimulated ? 'dev_simulate' : 'sepay', role: 'system' },
+        note: `Mua gói XP (${xp} XP)`,
+        metadata: {
+          sessionId: session.sessionId,
+          packId: String(session.plan || ''),
+          xp,
+          simulated: Boolean(isSimulated),
+        },
+        reqMeta: { branchId: session.branchId || null },
+      });
+    } catch (ledgerErr) {
+      logger.error('[DAILY_PRACTICE] settlePayment XP FAILED session=%s: %s', session.sessionId, ledgerErr.message);
+    }
+  }
   await DailyPracticeProfile.updateOne(
     { studentId: session.studentId, 'xpPurchases.sessionId': { $ne: String(session.sessionId || '') } },
     {
@@ -1976,6 +2043,117 @@ async function fulfillDailyPracticeXpPurchase({ session }) {
   );
   logger.info(`[DAILY_PRACTICE] Credited ${xp} XP to student ${session.studentId} via ${session.sessionId}`);
   return { xp, profileXp: rules.clampXp(profile?.xpTotal), studentId: String(session.studentId) };
+}
+
+async function getXpShopState(studentId) {
+  const sid = requireId(studentId, 'Học viên');
+  const profile = await getProfile(sid);
+  const day = learningGoalService.vnDayKey();
+  const view = profileView(profile, day);
+  return {
+    userXP: view.studyXpTotal,
+    items: rules.xpShopCatalog,
+    ...view,
+    stats: view,
+  };
+}
+
+async function redeemXpShopItem(studentId, itemId) {
+  const sid = requireId(studentId, 'Học viên');
+  const rawId = String(itemId || '').trim();
+  const mappedAccessoryId = rules.LEGACY_MASCOT_ID_MAP?.[rawId] || rawId;
+  const item = (rules.xpShopCatalog || []).find((row) => row.id === rawId || row.id === mappedAccessoryId);
+  if (!item) throw httpError(404, 'Không tìm thấy vật phẩm trong Cửa hàng Đổi XP');
+
+  const profile = await getProfile(sid);
+  const day = learningGoalService.vnDayKey();
+  const ownedIds = rules.normalizeOwnedMascotIds(profile?.ownedMascotAccessories);
+
+  if (item.category === 'accessory' && (item.isDefault || ownedIds.includes(item.id))) {
+    throw httpError(409, 'Bạn đã sở hữu phụ kiện này rồi');
+  }
+  if (item.id === 'streak_recovery' && !rules.canRecoverBrokenStreak(profile, day)) {
+    throw httpError(400, 'Chỉ dùng được khi chuỗi vừa đứt trong vòng 24 giờ gần nhất');
+  }
+  rules.applyStudyXpSpend(profile, item.price);
+
+  const query = {
+    studentId: sid,
+    studyXpTotal: { $gte: item.price },
+  };
+  const updateDoc = {
+    $inc: { studyXpTotal: -item.price },
+  };
+  const setPatch = {};
+
+  if (item.id === 'ice_shield') {
+    updateDoc.$inc.streakFreezeCount = 1;
+  } else if (item.id === 'double_xp_15m') {
+    const durationMs = Math.max(1, Number(item.durationMinutes) || 15) * 60 * 1000;
+    const currentEnd = profile?.doubleXpUntil ? new Date(profile.doubleXpUntil).getTime() : 0;
+    const baseMs = Number.isFinite(currentEnd) && currentEnd > Date.now() ? currentEnd : Date.now();
+    setPatch.doubleXpUntil = new Date(baseMs + durationMs);
+  } else if (item.id === 'streak_recovery') {
+    const twoDaysAgo = rules.previousDayKey(rules.previousDayKey(day));
+    const yesterday = rules.previousDayKey(day);
+    query.lastPlayedDay = twoDaysAgo;
+    query.lastStreakRecoveredDay = { $ne: day };
+    setPatch.lastPlayedDay = yesterday;
+    setPatch.lastStreakRecoveredDay = day;
+  } else if (item.category === 'accessory') {
+    const aliases = rules.legacyAliasesForMascot(item.id);
+    query.ownedMascotAccessories = { $nin: aliases };
+    updateDoc.$addToSet = { ownedMascotAccessories: item.id };
+    setPatch.equippedMascotAccessory = item.id;
+  }
+
+  if (Object.keys(setPatch).length > 0) {
+    updateDoc.$set = setPatch;
+  }
+
+  const updated = await DailyPracticeProfile.findOneAndUpdate(query, updateDoc, { new: true }).lean();
+  if (!updated) {
+    throw httpError(409, 'Không thể đổi vật phẩm lúc này, vui lòng tải lại và thử lại');
+  }
+
+  const view = profileView(updated, day);
+  return {
+    item,
+    unlocked: true,
+    userXP: view.studyXpTotal,
+    items: rules.xpShopCatalog,
+    ...view,
+    stats: view,
+  };
+}
+
+async function equipMascotAccessory(studentId, accessoryId) {
+  const sid = requireId(studentId, 'Học viên');
+  const profile = await getProfile(sid);
+  const targetId = rules.normalizeMascotId(accessoryId);
+  const ownedIds = rules.normalizeOwnedMascotIds(profile?.ownedMascotAccessories);
+  if (!ownedIds.includes(targetId)) {
+    throw httpError(403, 'Bạn chưa mở khóa phụ kiện này');
+  }
+
+  const updated = await DailyPracticeProfile.findOneAndUpdate(
+    { studentId: sid },
+    { $set: { equippedMascotAccessory: targetId } },
+    { new: true },
+  ).lean();
+
+  const day = learningGoalService.vnDayKey();
+  const view = profileView(updated || profile, day);
+  return {
+    equippedMascotId: view.equippedMascotId,
+    equippedMascotAccessory: view.equippedMascotAccessory,
+    ownedMascotIds: view.ownedMascotIds,
+    ownedMascotAccessories: view.ownedMascotAccessories,
+    userXP: view.studyXpTotal,
+    items: rules.xpShopCatalog,
+    ...view,
+    stats: view,
+  };
 }
 
 module.exports = {
@@ -2009,4 +2187,7 @@ module.exports = {
   adjustProfileXp,
   enrichXpInsufficientError,
   getProfile,
+  getXpShopState,
+  redeemXpShopItem,
+  equipMascotAccessory,
 };

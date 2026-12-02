@@ -51,10 +51,10 @@ export default function WelcomeBackModal({
   ].filter(Boolean).join(' · ');
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()} className="fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]" role="presentation">
+    <div data-theme={getDewSkillThemeAttr()} className="dew-backdrop-in fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-[2px]" role="presentation">
       <style>{`@keyframes dp-welcome-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}`}</style>
       <div
-        className="dew-modal cms-goal-in relative flex aspect-square w-[min(92vw,420px)] flex-col items-center justify-center overflow-hidden rounded-[32px] bg-gradient-to-br from-amber-50 via-white to-orange-50 px-6 text-center shadow-2xl"
+        className="dew-modal dew-modal-in cms-goal-in relative flex aspect-square w-[min(92vw,420px)] flex-col items-center justify-center overflow-hidden rounded-[32px] bg-gradient-to-br from-amber-50 via-white to-orange-50 px-6 text-center shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="dp-welcome-title"

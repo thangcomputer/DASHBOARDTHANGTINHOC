@@ -27,6 +27,7 @@ import StudentQuizList from './student/StudentQuizList';
 import DigitalCertificateModal from './student/DigitalCertificateModal';
 import api from '../services/api';
 import { getExamProgressDisplayStatus } from '../utils/examProgressStats';
+import { isDewSkillAccount } from '../utils/dewskillTheme';
 
 const CertPrepCatalogPage = lazy(() => import('./student/certPrep/CertPrepCatalogPage'));
 
@@ -516,6 +517,7 @@ const StudentExamRoom = ({
     (s) => String(s.id) === String(session.id) || String(s._id) === String(session.id)
   );
   const myStudentId = session.id || session._id || student?._id || student?.id;
+  const isDewSkill = isDewSkillAccount(student || session);
 
   React.useEffect(() => {
     if (!myStudentId || typeof updateStudent !== 'function') return undefined;
@@ -696,26 +698,31 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('quiz')}
-            className={`group order-2 min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'quiz'
+            className={`${isDewSkill ? 'dew-card order-1 md:order-2' : 'order-2'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'quiz'
               ? 'bg-white border-emerald-500 ring-2 ring-emerald-100 shadow-emerald-100/70'
               : 'bg-white border-slate-100 hover:border-emerald-300'
               }`}
           >
-            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4">
+            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4">
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 via-emerald-600 to-teal-700 text-white shadow-lg shadow-emerald-300/50 ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
                 <span className="absolute -right-5 -top-5 h-10 w-10 rounded-full bg-white/35 blur-md transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1" />
                 <Trophy size={32} strokeWidth={2.1} className="relative drop-shadow-md" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="font-black text-slate-800 text-base">Trắc nghiệm buổi học</p>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Bài do giảng viên giao theo buổi học</p>
+                <p className="font-black text-slate-800 text-base">
+                  {isDewSkill ? <><span className="md:hidden">Bài kiểm tra chặng</span><span className="hidden md:inline">Trắc nghiệm buổi học</span></> : 'Trắc nghiệm buổi học'}
+                </p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">
+                  {isDewSkill ? <><span className="md:hidden">Ôn tập tổng hợp theo từng chặng</span><span className="hidden md:inline">Bài do giảng viên giao theo buổi học</span></> : 'Bài do giảng viên giao theo buổi học'}
+                </p>
               </div>
+              {isDewSkill && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
             </div>
           </button>
           <button
             type="button"
             onClick={() => setRoomTab('cert')}
-            className={`group order-3 min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'cert'
+            className={`${isDewSkill ? 'hidden md:block dew-card order-4 md:order-3' : 'order-3'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'cert'
               ? 'bg-white border-emerald-500 ring-2 ring-emerald-100 shadow-emerald-100/70'
               : 'bg-white border-slate-100 hover:border-emerald-300'
               }`}
@@ -734,42 +741,58 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('scores')}
-            className={`group order-4 min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'scores'
+            className={`${isDewSkill ? 'dew-card order-3 md:order-4' : 'order-4'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'scores'
               ? 'bg-white border-emerald-500 ring-2 ring-emerald-100 shadow-emerald-100/70'
               : 'bg-white border-slate-100 hover:border-emerald-300'
               }`}
           >
-            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4">
+            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4">
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-emerald-700 text-white shadow-lg shadow-orange-300/50 ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
                 <span className="absolute -right-5 -top-5 h-10 w-10 rounded-full bg-white/35 blur-md transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1" />
                 <Award size={32} strokeWidth={2.1} className="relative drop-shadow-md" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="font-black text-slate-800 text-base">Xem điểm của tôi</p>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Nhật ký điểm trắc nghiệm &amp; chứng nhận</p>
+                <p className="font-black text-slate-800 text-base">
+                  {isDewSkill ? <><span className="md:hidden">Bảng điểm &amp; Chứng nhận</span><span className="hidden md:inline">Xem điểm của tôi</span></> : 'Xem điểm của tôi'}
+                </p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">
+                  {isDewSkill ? <><span className="md:hidden">Xem lịch sử điểm và thành tích</span><span className="hidden md:inline">Nhật ký điểm trắc nghiệm &amp; chứng nhận</span></> : 'Nhật ký điểm trắc nghiệm & chứng nhận'}
+                </p>
               </div>
+              {isDewSkill && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
             </div>
           </button>
           <button
             type="button"
             onClick={() => setRoomTab('mos-ic3')}
-            className={`group order-1 min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'mos-ic3'
+            className={`${isDewSkill ? 'dew-card order-2 md:order-1' : 'order-1'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 active:translate-y-0 ${roomTab === 'mos-ic3'
               ? 'bg-white border-emerald-500 ring-2 ring-emerald-100 shadow-emerald-100/70'
               : 'bg-white border-slate-100 hover:border-emerald-300'
               }`}
           >
-            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-4">
+            <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4">
               <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-800 text-white shadow-lg shadow-violet-300/50 ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-2">
                 <span className="absolute -right-5 -top-5 h-10 w-10 rounded-full bg-white/35 blur-md transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1" />
                 <GraduationCap size={32} strokeWidth={2.1} className="relative drop-shadow-md" aria-hidden="true" />
               </span>
               <div className="min-w-0">
-                <p className="font-black text-slate-800 text-base">MOS / IC3</p>
-                <p className="text-xs text-slate-500 mt-1 font-medium">Ôn tập và luyện thi chứng nhận</p>
+                <p className="font-black text-slate-800 text-base">
+                  {isDewSkill ? <><span className="md:hidden">Luyện thi MOS / IC3</span><span className="hidden md:inline">MOS / IC3</span></> : 'MOS / IC3'}
+                </p>
+                <p className="text-xs text-slate-500 mt-1 font-medium">
+                  {isDewSkill ? <><span className="md:hidden">Bộ đề chuẩn quốc tế chấm điểm ngay</span><span className="hidden md:inline">Ôn tập và luyện thi chứng nhận</span></> : 'Ôn tập và luyện thi chứng nhận'}
+                </p>
               </div>
+              {isDewSkill && <ChevronRight size={18} className="text-slate-400 md:hidden" aria-hidden="true" />}
             </div>
           </button>
         </div>
+
+        {isDewSkill && (
+          <p className="md:hidden text-center text-xs italic font-medium text-slate-500 pt-1">
+            Thi thực hành chứng nhận hỗ trợ đầy đủ trên máy tính
+          </p>
+        )}
 
         {roomTab === 'mos-ic3' ? (
           <Suspense fallback={<TabFallback message="Đang tải nội dung MOS / IC3…" />}>

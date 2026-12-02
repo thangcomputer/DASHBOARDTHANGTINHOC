@@ -16,16 +16,26 @@ function messagesGuard(action) {
 
 const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
+const DewskillClass = require('../models/DewskillClass');
+const StudentDewskillClassAccess = require('../models/StudentDewskillClassAccess');
 const ConversationVisibility = require('../models/ConversationVisibility');
 const logger = require('../config/logger');
 const { buildConversationId } = require('../utils/chatConversationId');
 const {
   getMessagingRole,
   canAccessDirectConversation,
+  parseDirectConversationTokens,
 } = require('../utils/messagingRoles');
-const { expandConversationIdAliases } = require('../services/messagingPairing');
+const {
+  expandConversationIdAliases,
+  PRODUCT_ROLES,
+  resolveProductRole,
+} = require('../services/messagingPairing');
+const { canSendMessage, canDiscoverContacts } = require('../services/messagingPolicy');
+const { listDiscoverableContacts } = require('../services/messagingContactsService');
+const UserBlock = require('../models/UserBlock');
 const { sanitizeMessages, sanitizeMessageDoc } = require('../utils/messageFileRetention');
-const { enrichMessageIdentities } = require('../services/messagingIdentity');
+const { enrichMessageIdentities, enrichGroupDocuments } = require('../services/messagingIdentity');
 const { normalizeMulterFile } = require('../utils/escapeRegex');
 const { purgeOrphanMessages } = require('../services/userCascadeCleanup');
 const isStaffAccount = (u = {}) => u.role === 'staff' || u.adminRole === 'STAFF' || u.adminRole === 'SUPPORT';
@@ -39,29 +49,246 @@ function isSpecialPeerId(id) {
   return !s || s === 'admin' || s.startsWith('ALL_') || s.startsWith('group_');
 }
 
+function hasDewskillGroupManagePermission(user = {}) {
+  if (isSuperAdminAccount(user) || isHighAdminAccount(user)) return true;
+  const perms = Array.isArray(user.permissions) ? user.permissions : [];
+  return perms.includes('manage_dewskill_classes') || perms.includes('manage_dewskill_students');
+}
+
+async function isBlockedBetween(userA, userB) {
+  const a = String(userA || '').trim();
+  const b = String(userB || '').trim();
+  if (!a || !b || a === b) return false;
+  try {
+    const blocked = await UserBlock.exists({
+      $or: [
+        { blockerId: a, blockedId: b },
+        { blockerId: b, blockedId: a },
+      ],
+    });
+    return Boolean(blocked);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Management rule: SUPER_ADMIN and STAFF must never contact or expose history to each other.
+ */
+function isSuperStaffForbiddenPair(reqUser = {}, peer = {}) {
+  const actorIsSuper = isSuperAdminAccount(reqUser) || resolveProductRole(reqUser) === PRODUCT_ROLES.SUPER_ADMIN;
+  const actorProductRole = resolveProductRole(reqUser);
+  const actorIsStaff = actorProductRole === PRODUCT_ROLES.STAFF;
+  if (!actorIsSuper && !actorIsStaff) return false;
+  if (!peer) return false;
+  const peerId = String(peer.id || peer._id || '');
+  const peerProductRole = peer.productRole || resolveProductRole({
+    id: peerId,
+    role: peer.role,
+    adminRole: peer.adminRole,
+  });
+  if (actorIsSuper) return peerProductRole === PRODUCT_ROLES.STAFF;
+  return peerId === 'admin' || peerProductRole === PRODUCT_ROLES.SUPER_ADMIN;
+}
+
+async function resolveDirectSendPermission(reqUser, conversationId, explicitPeer = null) {
+  const cid = String(conversationId || '');
+  if (!cid || cid.startsWith('group_') || cid.includes('system_ai_support') || cid.includes('ALL_')) {
+    return { canSend: true, readOnly: false, readOnlyReason: '', forbiddenSuperStaff: false };
+  }
+  const actorId = String(reqUser?.id || reqUser?._id || '');
+  let peerId = explicitPeer?.id ? String(explicitPeer.id) : '';
+  let peerRole = explicitPeer?.role ? String(explicitPeer.role) : '';
+  let peerAdminRole = explicitPeer?.adminRole || null;
+  if (!peerId) {
+    const tokens = parseDirectConversationTokens(cid) || [];
+    const peerToken = tokens.find((t) => t.id !== actorId && !(isAdminLevelAccount(reqUser) && t.id === 'admin'));
+    if (peerToken) {
+      peerId = peerToken.id;
+      peerRole = peerToken.role;
+    }
+  }
+  if (!peerId || peerId === 'ai_support') {
+    return { canSend: true, readOnly: false, readOnlyReason: '', forbiddenSuperStaff: false };
+  }
+  const mongoose = require('mongoose');
+  if (!peerAdminRole && peerId !== 'admin' && peerRole !== 'student' && mongoose.Types.ObjectId.isValid(peerId)) {
+    const tDoc = await Teacher.findById(peerId).select('role adminRole').lean().catch(() => null);
+    if (tDoc) {
+      peerAdminRole = tDoc.adminRole || null;
+      peerRole = tDoc.role || peerRole;
+    }
+  }
+  if (isSuperStaffForbiddenPair(reqUser, { id: peerId, role: peerRole, adminRole: peerAdminRole })) {
+    return {
+      canSend: false,
+      readOnly: true,
+      readOnlyReason: 'Admin Super và Nhân viên không được phép nhắn tin trực tiếp với nhau.',
+      forbiddenSuperStaff: true,
+    };
+  }
+  const actorRole = getMessagingRole(reqUser);
+  const isTeacherStudentPair = (
+    (actorRole === 'teacher' && peerRole === 'student')
+    || (actorRole === 'student' && peerRole === 'teacher')
+  );
+  const blocked = await isBlockedBetween(actorId, peerId);
+  if (blocked) {
+    return {
+      canSend: false,
+      readOnly: true,
+      readOnlyReason: 'Cuộc trò chuyện đang bị chặn liên hệ — chỉ có thể xem lại lịch sử.',
+      forbiddenSuperStaff: false,
+    };
+  }
+  const decision = await canSendMessage(reqUser, peerId, peerRole);
+  if (!decision.allowed) {
+    const reason = isTeacherStudentPair
+      ? 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.'
+      : (decision.reason || 'Bạn không có quyền gửi tin mới trong hội thoại này.');
+    return { canSend: false, readOnly: true, readOnlyReason: reason, forbiddenSuperStaff: false };
+  }
+  return { canSend: true, readOnly: false, readOnlyReason: '', forbiddenSuperStaff: false };
+}
+
+async function resolveAndValidateGroupParticipants(rawParticipants, actorUser, { resolvedGroupType, resolvedClassId } = {}) {
+  const mongoose = require('mongoose');
+  const actorId = String(actorUser?.id || actorUser?._id || '');
+  const isDewAdmin = hasDewskillGroupManagePermission(actorUser);
+  const rawIds = [...new Set(
+    (Array.isArray(rawParticipants) ? rawParticipants : [])
+      .map((p) => String(p?.userId || '').trim())
+      .filter((id) => id && id !== actorId),
+  )];
+  if (!rawIds.length) return { ok: false, status: 400, message: 'Vui lòng chọn ít nhất một thành viên khác bạn' };
+
+  const validObjIds = rawIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+  const [studentDocs, teacherDocs] = await Promise.all([
+    validObjIds.length
+      ? Student.find({ _id: { $in: validObjIds }, status: { $nin: ['deleted', 'cancelled', 'archived'] } })
+        .select('_id name role accountType freePortal branchId teacherId enrollments status accountLocked')
+        .lean()
+      : Promise.resolve([]),
+    validObjIds.length
+      ? Teacher.find({ _id: { $in: validObjIds }, status: { $nin: ['suspended', 'inactive'] } })
+        .select('_id name role adminRole branchId')
+        .lean()
+      : Promise.resolve([]),
+  ]);
+
+  const studentMap = new Map(studentDocs.map((s) => [String(s._id), s]));
+  const teacherMap = new Map(teacherDocs.map((t) => [String(t._id), t]));
+  const discoverableSet = !isDewAdmin
+    ? new Set((await listDiscoverableContacts(actorUser)).map((c) => String(c.id)))
+    : null;
+  let classAccessSet = null;
+  if (resolvedGroupType === 'dewskill_class' && resolvedClassId) {
+    const accessRows = await StudentDewskillClassAccess.find({
+      classId: resolvedClassId,
+      isVisible: { $ne: false },
+      $or: [{ expiresAt: null }, { expiresAt: { $gt: new Date() } }],
+    }).select('studentId').lean();
+    classAccessSet = new Set(accessRows.map((a) => String(a.studentId)));
+  }
+
+  const resolved = [];
+  for (const uid of rawIds) {
+    if (uid === 'admin') {
+      if (!isDewAdmin) {
+        return { ok: false, status: 403, message: 'Không thể thêm quản trị cấp cao ngoài phạm vi vào nhóm' };
+      }
+      resolved.push({ userId: 'admin', name: 'Super Admin', role: 'admin', joinedAt: new Date() });
+      continue;
+    }
+    const st = studentMap.get(uid);
+    const tc = teacherMap.get(uid);
+    if (!st && !tc) {
+      return { ok: false, status: 400, message: 'Thành viên được chọn không tồn tại hoặc đã bị khóa' };
+    }
+    if (await isBlockedBetween(actorId, uid)) {
+      return { ok: false, status: 403, message: 'Không thể thêm người dùng đang có chặn liên hệ' };
+    }
+    const realName = String((st || tc).name || '').trim() || 'Thành viên';
+    const realRole = st ? 'student' : (normalizeGroupRole(tc.adminRole) || normalizeGroupRole(tc.role) || 'teacher');
+
+    if (resolvedGroupType === 'dewskill_class') {
+      if (st && String(st.accountType || '').toLowerCase() !== 'dewskill' && st.freePortal !== true) {
+        return { ok: false, status: 403, message: 'Nhóm lớp DewSkill chỉ nhận học viên DewSkill' };
+      }
+      if (st && classAccessSet && !isDewAdmin && !classAccessSet.has(uid)) {
+        return { ok: false, status: 403, message: 'Học viên chưa thuộc lớp DewSkill này' };
+      }
+      if (!isDewAdmin && !discoverableSet.has(uid)) {
+        return { ok: false, status: 403, message: 'Bạn không có quyền thêm thành viên ngoài phạm vi phụ trách' };
+      }
+    } else if (!isDewAdmin) {
+      if (!discoverableSet.has(uid)) {
+        return { ok: false, status: 403, message: 'Chỉ được thêm người trong danh bạ được phân công/phạm vi của bạn' };
+      }
+    } else if (isHighAdminAccount(actorUser) && st) {
+      // HIGH_ADMIN được quản trị tạo nhóm lớp nếu cần, nhưng vẫn log/giữ kiểm soát chặt
+    }
+
+    resolved.push({ userId: uid, name: realName.slice(0, 100), role: realRole, joinedAt: new Date() });
+  }
+  return { ok: true, participants: resolved };
+}
+
 async function filterAliveConversationPeers(conversations) {
   const peerIds = [...new Set(
     (conversations || [])
       .map((c) => String(c?.otherUser?.id || ''))
       .filter((id) => id && !isSpecialPeerId(id)),
   )];
-  if (peerIds.length === 0) return conversations || [];
+  const hasRootAdmin = (conversations || []).some((c) => String(c?.otherUser?.id || '') === 'admin');
+  if (peerIds.length === 0 && !hasRootAdmin) return conversations || [];
 
-  const objectIds = peerIds.filter((id) => require('mongoose').Types.ObjectId.isValid(id));
-  const [teachers, students] = await Promise.all([
-    Teacher.find({ _id: { $in: objectIds } }).select('_id').lean(),
-    Student.find({ _id: { $in: objectIds } }).select('_id').lean(),
+  const mongoose = require('mongoose');
+  const objectIds = peerIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+  const SystemSettings = require('../models/SystemSettings');
+  const [teachers, students, rootAdminSettings] = await Promise.all([
+    objectIds.length ? Teacher.find({ _id: { $in: objectIds } }).select('_id name avatar adminRole').lean() : Promise.resolve([]),
+    objectIds.length ? Student.find({ _id: { $in: objectIds } }).select('_id name avatar').lean() : Promise.resolve([]),
+    hasRootAdmin ? SystemSettings.findOne({ _key: 'main' }).select('adminName adminAvatar').lean().catch(() => null) : Promise.resolve(null),
   ]);
-  const alive = new Set([
-    ...teachers.map((t) => String(t._id)),
-    ...students.map((s) => String(s._id)),
-  ]);
+  const liveById = new Map();
+  for (const t of teachers) {
+    liveById.set(String(t._id), { name: t.name || '', avatar: t.avatar || '', adminRole: t.adminRole || null });
+  }
+  for (const s of students) {
+    liveById.set(String(s._id), { name: s.name || '', avatar: s.avatar || '', adminRole: null });
+  }
 
-  return (conversations || []).filter((c) => {
-    const id = String(c?.otherUser?.id || '');
-    if (isSpecialPeerId(id)) return true;
-    return alive.has(id);
-  });
+  return (conversations || [])
+    .filter((c) => {
+      const id = String(c?.otherUser?.id || '');
+      if (isSpecialPeerId(id)) return true;
+      return liveById.has(id);
+    })
+    .map((c) => {
+      const id = String(c?.otherUser?.id || '');
+      if (id === 'admin' && rootAdminSettings) {
+        return {
+          ...c,
+          otherUser: {
+            ...c.otherUser,
+            name: (rootAdminSettings.adminName && String(rootAdminSettings.adminName).trim()) || c.otherUser.name,
+            avatar: rootAdminSettings.adminAvatar || c.otherUser.avatar || '',
+          },
+        };
+      }
+      const live = liveById.get(id);
+      if (!live) return c;
+      return {
+        ...c,
+        otherUser: {
+          ...c.otherUser,
+          name: (live.name && String(live.name).trim()) || c.otherUser.name,
+          avatar: live.avatar || c.otherUser.avatar || '',
+          ...(live.adminRole ? { adminRole: live.adminRole } : {}),
+        },
+      };
+    });
 }
 
 function toClientMessage(doc) {
@@ -99,14 +326,145 @@ router.get('/contacts', messagesGuard('contacts'), dataScopeObserve('message'), 
   }
 });
 
+// ── Danh sách lớp DewSkill, tài khoản DewSkill, giảng viên và các nhóm theo lớp ──
+router.get('/dewskill-class-group-options', async (req, res) => {
+  try {
+    if (!req.user || req.user.role === 'student') {
+      return res.status(403).json({ success: false, message: 'Chỉ Admin hoặc Giảng viên được sử dụng tính năng này' });
+    }
+    const actorId = String(req.user.id || req.user._id || '');
+    const hasDewPerm = hasDewskillGroupManagePermission(req.user);
+    const isTeacherUser = req.user.role === 'teacher';
+    if (!hasDewPerm && !isTeacherUser) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền quản lý nhóm lớp DewSkill' });
+    }
+    const nowMs = Date.now();
+
+    const groupFilter = hasDewPerm
+      ? { $or: [{ groupType: 'dewskill_class' }, { dewskillClassId: { $ne: null } }] }
+      : {
+        $and: [
+          { $or: [{ groupType: 'dewskill_class' }, { dewskillClassId: { $ne: null } }] },
+          { 'participants.userId': actorId },
+        ],
+      };
+
+    if (!hasDewPerm) {
+      const groupDocs = await Group.find(groupFilter).sort({ updatedAt: -1 }).lean();
+      const enrichedGroupDocs = await enrichGroupDocuments(groupDocs);
+      const groups = enrichedGroupDocs.map((g) => ({
+        ...g,
+        id: String(g._id),
+        dewskillClassId: g.dewskillClassId ? String(g.dewskillClassId) : null,
+      }));
+      return res.json({
+        success: true,
+        data: { classes: [], students: [], teachers: [], groups },
+      });
+    }
+
+    const [classDocs, accessDocs, studentDocs, teacherDocs, groupDocs] = await Promise.all([
+      DewskillClass.find({ isActive: { $ne: false } })
+        .select('_id name code tier grade sortOrder')
+        .sort({ sortOrder: 1, name: 1 })
+        .lean(),
+      StudentDewskillClassAccess.find({ isVisible: { $ne: false } })
+        .select('studentId classId accessLevel expiresAt')
+        .lean(),
+      Student.find({
+        $or: [{ accountType: 'dewskill' }, { freePortal: true }],
+        status: { $nin: ['deleted', 'cancelled', 'archived'] },
+      })
+        .select('_id name phone avatar email status accountType freePortal')
+        .sort({ name: 1 })
+        .lean(),
+      Teacher.find({
+        role: 'teacher',
+        status: { $in: ['Active', 'active'] },
+      })
+        .select('_id name phone avatar role adminRole')
+        .sort({ name: 1 })
+        .lean(),
+      Group.find(groupFilter).sort({ updatedAt: -1 }).lean(),
+    ]);
+
+    const classStudentMap = new Map();
+    const studentClassMap = new Map();
+    for (const acc of accessDocs) {
+      if (acc.expiresAt && new Date(acc.expiresAt).getTime() <= nowMs) continue;
+      const cid = String(acc.classId || '');
+      const sid = String(acc.studentId || '');
+      if (!cid || !sid) continue;
+      if (!classStudentMap.has(cid)) classStudentMap.set(cid, new Set());
+      classStudentMap.get(cid).add(sid);
+      if (!studentClassMap.has(sid)) studentClassMap.set(sid, new Set());
+      studentClassMap.get(sid).add(cid);
+    }
+
+    const classes = classDocs.map((cls) => {
+      const id = String(cls._id);
+      const studentIds = [...(classStudentMap.get(id) || [])];
+      return {
+        id,
+        name: cls.name || '',
+        code: cls.code || '',
+        tier: cls.tier || '',
+        grade: cls.grade ?? null,
+        studentIds,
+        studentCount: studentIds.length,
+      };
+    });
+
+    const students = studentDocs.map((st) => {
+      const id = String(st._id);
+      return {
+        id,
+        name: st.name || 'Học viên DewSkill',
+        phone: st.phone || '',
+        email: st.email || '',
+        avatar: st.avatar || '',
+        role: 'student',
+        accountType: 'dewskill',
+        classIds: [...(studentClassMap.get(id) || [])],
+      };
+    });
+
+    const teachers = teacherDocs.map((t) => ({
+      id: String(t._id),
+      name: t.name || 'Giảng viên',
+      phone: t.phone || '',
+      avatar: t.avatar || '',
+      role: 'teacher',
+      adminRole: t.adminRole || null,
+    }));
+
+    const enrichedGroupDocs = await enrichGroupDocuments(groupDocs);
+    const groups = enrichedGroupDocs.map((g) => ({
+      ...g,
+      id: String(g._id),
+      dewskillClassId: g.dewskillClassId ? String(g.dewskillClassId) : null,
+    }));
+
+    return res.json({
+      success: true,
+      data: { classes, students, teachers, groups },
+    });
+  } catch (err) {
+    logger.error('[DEWSKILL-CLASS-GROUP-OPTIONS]', err);
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 
 // ── Lấy danh sách cuộc trò chuyện ──
 router.get('/conversations/:userId', messagesGuard('conversations'), async (req, res) => {
   try {
-    const userId = req.params.userId;
+    const userId = String(req.params.userId || '');
+    const isSelf = String(req.user.id) === userId || String(req.user._id) === userId;
+    const isRootMailbox = isSuperAdminAccount(req.user) && userId === 'admin';
 
-    // Bảo vệ: Chỉ Admin hoặc chính User đó mới được xem
-    if (req.user.role !== 'admin' && req.user.id !== userId) {
+    // Bảo vệ: chỉ chính user đó (hoặc SUPER_ADMIN đọc hộp thư gốc 'admin')
+    if (!isSelf && !isRootMailbox) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xem thông tin này' });
     }
 
@@ -130,7 +488,7 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
       ],
     };
 
-    // If STAFF or TEACHER, filter by their branch
+    // If STAFF or TEACHER, filter by their branch (keep own empty-branch messages like AI/HIGH_ADMIN)
     if (!isSuperAdmin && userBranch) {
       matchQuery.$and.push(
         {
@@ -138,6 +496,12 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
             { senderBranchCode: userBranch },
             { receiverBranchCode: userBranch },
             { 'aiMetadata.recipientId': String(userId) },
+            {
+              $and: [
+                { $or: [{ senderBranchCode: { $in: ['', null] } }, { senderBranchCode: { $exists: false } }] },
+                { $or: [{ receiverBranchCode: { $in: ['', null] } }, { receiverBranchCode: { $exists: false } }] },
+              ],
+            },
             // Không leak hộp chung admin cho STAFF/TEACHER
             ...(isAdminLevelAccount(req.user) ? [{ senderId: 'admin' }, { receiverId: 'admin' }] : [])
           ]
@@ -213,7 +577,21 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
     });
 
     const aliveConversations = await filterAliveConversationPeers(conversations);
-    res.json({ success: true, data: aliveConversations });
+    const visibleConversations = aliveConversations.filter(
+      (conv) => !isSuperStaffForbiddenPair(req.user, conv?.otherUser),
+    );
+    const evaluatedConversations = await Promise.all(visibleConversations.map(async (conv) => {
+      const perm = await resolveDirectSendPermission(req.user, conv.conversationId, conv.otherUser);
+      if (perm.forbiddenSuperStaff) return null;
+      return {
+        ...conv,
+        canSend: perm.canSend,
+        readOnly: perm.readOnly,
+        ...(perm.readOnlyReason ? { readOnlyReason: perm.readOnlyReason } : {}),
+      };
+    }));
+    const withReadOnlyState = evaluatedConversations.filter(Boolean);
+    res.json({ success: true, data: withReadOnlyState });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -240,10 +618,12 @@ router.post('/purge-orphans', messagesGuard('purge_orphans'), async (req, res) =
 // ── Tìm kiếm tin nhắn toàn cục (bỏ qua is_hidden) ──
 router.get('/search/:userId', messagesGuard('search'), async (req, res) => {
   try {
-    const userId = req.params.userId;
+    const userId = String(req.params.userId || '');
     const { q } = req.query;
+    const isSelf = String(req.user.id) === userId || String(req.user._id) === userId;
+    const isRootMailbox = isSuperAdminAccount(req.user) && userId === 'admin';
 
-    if (req.user.role !== 'admin' && req.user.id !== userId) {
+    if (!isSelf && !isRootMailbox) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền tìm kiếm' });
     }
 
@@ -286,7 +666,7 @@ router.get('/search/:userId', messagesGuard('search'), async (req, res) => {
             _id: groupId,
             'participants.userId': String(req.user.id),
           }).select('_id').lean();
-          isParticipant = Boolean(group) || isAdminLevelAccount(req.user);
+          isParticipant = Boolean(group) || isSuperAdminAccount(req.user);
         }
       } else {
         const expanded = expandConversationIdAliases(conversationId);
@@ -300,7 +680,7 @@ router.get('/search/:userId', messagesGuard('search'), async (req, res) => {
 
       searchQuery.conversationId = { $in: conversationIds };
       searchQuery.hiddenFor = { $ne: String(req.user.id) };
-      if (conversationId.startsWith('group_')) searchQuery.$and.shift();
+      if (conversationId.startsWith('group_')) searchQuery.$and.splice(1, 1);
     }
 
     if (!conversationId && !isSuperAdmin && userBranch) {
@@ -309,6 +689,12 @@ router.get('/search/:userId', messagesGuard('search'), async (req, res) => {
           $or: [
             { senderBranchCode: userBranch },
             { receiverBranchCode: userBranch },
+            {
+              $and: [
+                { $or: [{ senderBranchCode: { $in: ['', null] } }, { senderBranchCode: { $exists: false } }] },
+                { $or: [{ receiverBranchCode: { $in: ['', null] } }, { receiverBranchCode: { $exists: false } }] },
+              ],
+            },
           ],
         },
       );
@@ -418,13 +804,28 @@ router.post('/report', async (req, res) => {
     let resolvedConversationId = String(conversationId || '');
 
     if (messageId) {
-      const msg = await Message.findById(messageId).select('senderId senderRole content conversationId').lean();
-      if (msg) {
-        messageExcerpt = String(msg.content || '').slice(0, 500);
-        if (!resolvedReportedUserId) resolvedReportedUserId = String(msg.senderId || '');
-        if (!resolvedReportedRole) resolvedReportedRole = String(msg.senderRole || '');
-        if (!resolvedConversationId) resolvedConversationId = String(msg.conversationId || '');
+      const mongoose = require('mongoose');
+      if (!mongoose.Types.ObjectId.isValid(String(messageId))) {
+        return res.status(400).json({ success: false, message: 'Mã tin nhắn không hợp lệ.' });
       }
+      const msg = await Message.findById(messageId).select('senderId receiverId senderRole content conversationId isGroup groupId').lean();
+      if (!msg) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy tin nhắn cần báo cáo.' });
+      }
+      let hasAccess = String(msg.senderId) === reporterId || String(msg.receiverId) === reporterId;
+      if (!hasAccess && msg.isGroup && msg.groupId) {
+        const grp = await Group.findById(msg.groupId).select('participants').lean();
+        hasAccess = Boolean(grp?.participants?.some((p) => String(p.userId) === reporterId));
+      } else if (!hasAccess && msg.conversationId && !String(msg.conversationId).startsWith('group_')) {
+        hasAccess = canAccessDirectConversation(msg.conversationId, req.user);
+      }
+      if (!hasAccess && !isSuperAdminAccount(req.user)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền báo cáo tin nhắn này.' });
+      }
+      messageExcerpt = String(msg.content || '').slice(0, 500);
+      if (!resolvedReportedUserId) resolvedReportedUserId = String(msg.senderId || '');
+      if (!resolvedReportedRole) resolvedReportedRole = String(msg.senderRole || '');
+      if (!resolvedConversationId) resolvedConversationId = String(msg.conversationId || '');
     }
 
     if (!resolvedConversationId) {
@@ -670,7 +1071,7 @@ router.get('/:conversationId', messagesGuard('get_conversation'), async (req, re
           _id: groupId,
           'participants.userId': String(req.user.id),
         }).select('_id').lean();
-        isParticipant = !!g || isAdminLevelAccount(req.user);
+        isParticipant = !!g || isSuperAdminAccount(req.user);
       }
     } else {
       const { canonical, ids } = expandConversationIdAliases(conversationId);
@@ -684,6 +1085,12 @@ router.get('/:conversationId', messagesGuard('get_conversation'), async (req, re
 
     if (!isParticipant) {
       return res.status(403).json({ success: false, message: 'Bạn không thuộc cuộc hội thoại này' });
+    }
+    const readOnlyMeta = isGroupConv
+      ? { canSend: true, readOnly: false, readOnlyReason: '', forbiddenSuperStaff: false }
+      : await resolveDirectSendPermission(req.user, conversationId);
+    if (readOnlyMeta.forbiddenSuperStaff) {
+      return res.status(403).json({ success: false, message: 'Không được phép truy cập hội thoại này' });
     }
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 200));
     const filter = {
@@ -719,6 +1126,9 @@ router.get('/:conversationId', messagesGuard('get_conversation'), async (req, re
       success: true,
       data: enriched,
       hasMore,
+      canSend: readOnlyMeta.canSend,
+      readOnly: readOnlyMeta.readOnly,
+      ...(readOnlyMeta.readOnlyReason ? { readOnlyReason: readOnlyMeta.readOnlyReason } : {}),
       conversationId: expandConversationIdAliases(conversationId).canonical,
     });
   } catch (err) {
@@ -729,26 +1139,23 @@ router.get('/:conversationId', messagesGuard('get_conversation'), async (req, re
 // ── Lấy toàn bộ tin nhắn của một user (để đồng bộ) ──
 router.get('/sync/:userId', messagesGuard('sync'), async (req, res) => {
   try {
-    const { userId } = req.params;
-    const isSelf = String(req.user.id) === String(userId) || String(req.user._id) === String(userId);
-    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff' || isAdminLevelAccount(req.user);
-    if (!isSelf && !isAdminOrStaff) {
+    const userId = String(req.params.userId || '');
+    const isSelf = String(req.user.id) === userId || String(req.user._id) === userId;
+    const isRootMailbox = isSuperAdminAccount(req.user) && userId === 'admin';
+    if (!isSelf && !isRootMailbox) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền đồng bộ dữ liệu này' });
     }
 
     const targetIds = [...new Set([
-      String(userId || ''),
+      userId,
       String(req.user.id || ''),
       String(req.user._id || ''),
       ...(isAdminLevelAccount(req.user) ? ['admin'] : []),
     ].filter(Boolean))];
 
-    // Lấy các nhóm mà user là thành viên hoặc người tạo
+    // Chỉ đồng bộ các nhóm mà user hiện là thành viên
     const userGroups = await Group.find({
-      $or: [
-        { 'participants.userId': { $in: targetIds } },
-        { 'createdBy.userId': { $in: targetIds } },
-      ],
+      'participants.userId': { $in: targetIds },
     });
     const groupIds = userGroups.map(g => String(g._id));
 
@@ -783,7 +1190,27 @@ router.get('/sync/:userId', messagesGuard('sync'), async (req, res) => {
 
     const sanitized = sanitizeMessages(messages.reverse());
     const enriched = await enrichMessageIdentities(sanitized);
-    res.json({ success: true, data: enriched });
+    const selfIdSet = new Set(targetIds.map(String));
+    const filteredSync = enriched.filter((m) => {
+      if (m?.isGroup || m?.groupId || String(m?.conversationId || '').startsWith('group_')) return true;
+      const sId = String(m?.senderId || '');
+      const senderIsSelf = selfIdSet.has(sId) || (isAdminLevelAccount(req.user) && sId === 'admin');
+      const peerObj = senderIsSelf
+        ? {
+          id: m?.receiver?.id || m?.receiverId,
+          role: m?.receiver?.role || m?.receiverRole,
+          adminRole: m?.receiver?.adminRole || null,
+          productRole: m?.receiver?.productRole || null,
+        }
+        : {
+          id: m?.sender?.id || m?.senderId,
+          role: m?.sender?.role || m?.senderRole,
+          adminRole: m?.sender?.adminRole || null,
+          productRole: m?.sender?.productRole || null,
+        };
+      return !isSuperStaffForbiddenPair(req.user, peerObj);
+    });
+    res.json({ success: true, data: filteredSync });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -871,26 +1298,39 @@ router.post('/', messagesGuard('send'), async (req, res) => {
     if (isBroadcast && !(req.user.role === 'admin' || req.user.role === 'staff')) {
       return res.status(403).json({ success: false, message: 'Chỉ admin/staff được gửi thông báo broadcast' });
     }
-    if (isBroadcast && receiverId === 'ALL_STUDENTS' && req.user.adminRole === 'HIGH_ADMIN') {
+    if (isBroadcast && (receiverId === 'ALL_STUDENTS' || receiverId === 'ALL_USERS') && isHighAdminAccount(req.user)) {
       return res.status(403).json({ success: false, message: 'Admin cấp cao không gửi thông báo tới học viên' });
+    }
+    if (isBroadcast && isStaffAccount(req.user) && !req.user.branchId) {
+      return res.status(403).json({ success: false, message: 'Nhân viên không thuộc chi nhánh không thể phát thông báo hàng loạt' });
+    }
+    if (isBroadcast && !isSuperAdminAccount(req.user) && !isHighAdminAccount(req.user) && receiverId === 'ALL_USERS') {
+      return res.status(403).json({ success: false, message: 'Chỉ quản trị nền tảng được phát thông báo toàn hệ thống' });
     }
 
     // Broadcast keeps dedicated path (role/global rooms). DM/group use canonical service.
     if (isBroadcast) {
-      const conversationId = req.body.conversationId || [`${senderRole}_${senderId}`, `system_${String(receiverId).replace(/[^a-zA-Z0-9_]/g, '_')}`].sort().join('__');
+      const conversationId = [`${senderRole}_${senderId}`, `system_${String(receiverId).replace(/[^a-zA-Z0-9_]/g, '_')}`].sort().join('__');
+      const ALLOWED_CLIENT_TYPES = new Set(['text', 'image', 'file', 'sticker', 'gif']);
+      const safeType = ALLOWED_CLIENT_TYPES.has(messageType) ? messageType : 'text';
+      const { resolveDiskPath } = require('../utils/messageFileRetention');
+      const rawUrl = typeof fileUrl === 'string' ? fileUrl.trim() : '';
+      if (rawUrl && (rawUrl.includes('..') || ((rawUrl.startsWith('/uploads/') || /^https?:\/\/[^/]+\/uploads\//i.test(rawUrl)) && !resolveDiskPath(rawUrl)))) {
+        return res.status(400).json({ success: false, message: 'Đường dẫn tệp không hợp lệ' });
+      }
       const message = await Message.create({
         conversationId,
         senderId,
         senderName: senderName || 'Admin',
         senderRole,
-        senderBranchCode: '',
+        senderBranchCode: req.user.branchCode || '',
         receiverId,
         receiverName: 'Thông báo hệ thống',
         receiverRole: 'system',
         receiverBranchCode: '',
         content,
-        messageType: messageType || 'text',
-        fileUrl: fileUrl || '',
+        messageType: safeType,
+        fileUrl: rawUrl,
         fileName: fileName || '',
         isGroup: false,
         groupId: null,
@@ -898,9 +1338,15 @@ router.post('/', messagesGuard('send'), async (req, res) => {
       const clientMessage = toClientMessage(message);
       const io = req.app.get('io');
       if (io) {
+        const bCode = req.user.branchCode ? String(req.user.branchCode) : '';
         if (receiverId === 'ALL_USERS') io.emit('message:receive', clientMessage);
-        else if (receiverId === 'ALL_STUDENTS') io.to('ALL_STUDENT').emit('message:receive', clientMessage);
-        else if (receiverId === 'ALL_TEACHERS') io.to('ALL_TEACHER').emit('message:receive', clientMessage);
+        else if (receiverId === 'ALL_STUDENTS') {
+          if (isStaffAccount(req.user) && bCode) io.to(`ALL_STUDENT_${bCode}`).emit('message:receive', clientMessage);
+          else io.to('ALL_STUDENT').emit('message:receive', clientMessage);
+        } else if (receiverId === 'ALL_TEACHERS') {
+          if (isStaffAccount(req.user) && bCode) io.to(`ALL_TEACHER_${bCode}`).emit('message:receive', clientMessage);
+          else io.to('ALL_TEACHER').emit('message:receive', clientMessage);
+        }
         req.app.notifyUser(senderRole, senderId, 'message:sent', clientMessage);
       }
       return res.status(201).json({ success: true, data: clientMessage });
@@ -975,11 +1421,17 @@ router.put('/read/:conversationId', messagesGuard('read'), async (req, res) => {
     if (isGroupConv) {
       const groupId = String(conversationId).slice('group_'.length);
       if (mongoose.Types.ObjectId.isValid(groupId)) {
+        const readerIds = isAdminLevelAccount(req.user)
+          ? ['admin', String(readerId)]
+          : [String(readerId)];
         const g = await Group.findOne({
           _id: groupId,
-          'participants.userId': String(readerId),
+          $or: [
+            { 'participants.userId': { $in: readerIds } },
+            { 'createdBy.userId': { $in: readerIds } },
+          ],
         }).select('_id').lean();
-        allowed = !!g;
+        allowed = !!g || isAdminLevelAccount(req.user);
       }
     } else {
       const { ids } = expandConversationIdAliases(conversationId);
@@ -1031,10 +1483,16 @@ router.put('/:conversationId/pin', messagesGuard('reaction'), async (req, res) =
       const group = await Group.findById(groupId).select('participants').lean();
       canPin = Boolean(
         group?.participants?.some((p) => String(p.userId) === String(req.user.id))
-        || isAdminLevelAccount(req.user),
+        || isSuperAdminAccount(req.user),
       );
     } else {
       canPin = canAccessDirectConversation(conversationId, req.user);
+      if (canPin) {
+        const perm = await resolveDirectSendPermission(req.user, conversationId);
+        if (!perm.canSend) {
+          return res.status(403).json({ success: false, message: perm.readOnlyReason || 'Cuộc trò chuyện chỉ đọc — không thể ghim tin nhắn' });
+        }
+      }
     }
     if (!canPin) {
       return res.status(403).json({ success: false, message: 'Bạn không thuộc cuộc hội thoại này' });
@@ -1103,7 +1561,7 @@ router.patch('/:messageId/reaction', messagesGuard('reaction'), async (req, res)
     if (message.isGroup && message.groupId) {
       const group = await Group.findById(message.groupId).select('participants').lean();
       const isMember = group && (group.participants || []).some(p => String(p.userId) === String(userId));
-      if (!isMember && !isAdminLevelAccount(req.user)) {
+      if (!isMember && !isSuperAdminAccount(req.user)) {
         return res.status(403).json({ success: false, message: 'Bạn không thuộc nhóm chat này' });
       }
     } else {
@@ -1113,6 +1571,10 @@ router.patch('/:messageId/reaction', messagesGuard('reaction'), async (req, res)
         (isAdminLevelAccount(req.user) && (message.senderId === 'admin' || message.receiverId === 'admin' || message.aiMetadata?.recipientId === 'admin'));
       if (!isParticipant) {
         return res.status(403).json({ success: false, message: 'Bạn không thuộc cuộc hội thoại này' });
+      }
+      const perm = await resolveDirectSendPermission(req.user, message.conversationId);
+      if (!perm.canSend) {
+        return res.status(403).json({ success: false, message: perm.readOnlyReason || 'Cuộc trò chuyện chỉ đọc — không thể thả cảm xúc' });
       }
     }
 
@@ -1178,9 +1640,8 @@ router.patch('/:messageId/recall', messagesGuard('recall'), async (req, res) => 
     const message = await Message.findById(messageId);
     if (!message) return res.status(404).json({ success: false, message: 'Không tìm thấy tin nhắn' });
 
-    const isStaffOrAdmin = req.user.role === 'admin' || isStaffAccount(req.user);
-    const senderMatch = String(message.senderId) === String(userId) ||
-      (isStaffOrAdmin && (message.senderId === 'admin' || String(message.senderId) === String(userId)));
+    const senderMatch = String(message.senderId) === String(userId)
+      || (isSuperAdminAccount(req.user) && message.senderId === 'admin');
     if (!senderMatch) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền thu hồi tin nhắn này' });
     }
@@ -1255,7 +1716,7 @@ router.patch('/:messageId/soft-delete', messagesGuard('soft_delete'), async (req
     if (message.isGroup && message.groupId) {
       const group = await Group.findById(message.groupId).select('participants').lean();
       const isMember = group && (group.participants || []).some(p => String(p.userId) === String(userId));
-      if (!isMember && !isAdminLevelAccount(req.user)) {
+      if (!isMember && !isSuperAdminAccount(req.user)) {
         return res.status(403).json({ success: false, message: 'Bạn không thuộc nhóm chat này' });
       }
     } else {
@@ -1265,6 +1726,10 @@ router.patch('/:messageId/soft-delete', messagesGuard('soft_delete'), async (req
         (isAdminLevelAccount(req.user) && (message.senderId === 'admin' || message.receiverId === 'admin' || message.aiMetadata?.recipientId === 'admin'));
       if (!isParticipant) {
         return res.status(403).json({ success: false, message: 'Bạn không thuộc cuộc hội thoại này' });
+      }
+      const perm = await resolveDirectSendPermission(req.user, message.conversationId);
+      if (!perm.canSend) {
+        return res.status(403).json({ success: false, message: perm.readOnlyReason || 'Cuộc trò chuyện chỉ đọc — không thể thả cảm xúc' });
       }
     }
 
@@ -1305,55 +1770,74 @@ router.post('/groups', messagesGuard('group_create'), async (req, res) => {
     if (req.user.role === 'student') {
       return res.status(403).json({ success: false, message: 'Học viên không có quyền tạo nhóm' });
     }
-    const { name, participants } = req.body;
+    const { name, participants, groupType: rawGroupType, dewskillClassId, dewskillClassName } = req.body;
 
     // BUG-03: Validate tên nhóm
     if (!name || typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ success: false, message: 'Tên nhóm không được để trống' });
     }
 
-    // BUG-03: Validate & sanitize participants
+    // Validate & sanitize participants
     if (!Array.isArray(participants) || participants.length === 0) {
       return res.status(400).json({ success: false, message: 'Danh sách thành viên không hợp lệ' });
-    }
-    const sanitizedParticipants = participants
-      .map(p => ({ ...p, normRole: normalizeGroupRole(p?.role) }))
-      .filter(p => p && typeof p === 'object' && p.userId && p.name && p.normRole)
-      .map(p => ({
-        userId: String(p.userId).slice(0, 50),
-        name: String(p.name).slice(0, 100),
-        role: p.normRole,
-        joinedAt: new Date(),
-      }));
-
-    if (sanitizedParticipants.length === 0) {
-      return res.status(400).json({ success: false, message: 'Không có thành viên hợp lệ' });
-    }
-
-    const uniqueParticipants = [...new Map(
-      sanitizedParticipants.map((participant) => [participant.userId, participant]),
-    ).values()].filter((participant) => participant.userId !== String(req.user.id));
-
-    if (uniqueParticipants.length === 0) {
-      return res.status(400).json({ success: false, message: 'Vui lòng chọn ít nhất một thành viên khác bạn' });
     }
 
     const creatorRole = normalizeGroupRole(req.user.adminRole) || normalizeGroupRole(req.user.role) || 'admin';
 
+    let resolvedGroupType = rawGroupType === 'dewskill_class' ? 'dewskill_class' : 'general';
+    let resolvedClassId = null;
+    let resolvedClassName = typeof dewskillClassName === 'string' ? dewskillClassName.trim().slice(0, 160) : '';
+    if (resolvedGroupType === 'dewskill_class' && !hasDewskillGroupManagePermission(req.user)) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp DewSkill' });
+    }
+    if (dewskillClassId) {
+      const mongoose = require('mongoose');
+      if (!mongoose.Types.ObjectId.isValid(String(dewskillClassId))) {
+        return res.status(400).json({ success: false, message: 'Mã lớp DewSkill không hợp lệ' });
+      }
+      if (!hasDewskillGroupManagePermission(req.user)) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp DewSkill' });
+      }
+      const cls = await DewskillClass.findById(String(dewskillClassId)).select('_id name').lean();
+      if (!cls) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy lớp DewSkill đã chọn' });
+      }
+      resolvedGroupType = 'dewskill_class';
+      resolvedClassId = cls._id;
+      resolvedClassName = cls.name || resolvedClassName;
+    }
+
+    const validated = await resolveAndValidateGroupParticipants(participants, req.user, {
+      resolvedGroupType,
+      resolvedClassId,
+    });
+    if (!validated.ok) {
+      return res.status(validated.status || 403).json({ success: false, message: validated.message });
+    }
+    const uniqueParticipants = validated.participants;
+
     const group = await Group.create({
       name: String(name).trim().slice(0, 100),
+      groupType: resolvedGroupType,
+      dewskillClassId: resolvedClassId,
+      dewskillClassName: resolvedClassName,
       participants: [...uniqueParticipants, { userId: req.user.id, name: req.user.name, role: creatorRole }],
       createdBy: { userId: req.user.id, name: req.user.name }
     });
 
+    const [enrichedGroup] = await enrichGroupDocuments([group]);
+
     const io = req.app.get('io');
     if (io) {
-      group.participants.forEach(p => {
-        req.app.notifyUser(p.role, p.userId.toString(), 'group:new', group);
+      enrichedGroup.participants.forEach(p => {
+        req.app.notifyUser(p.role, p.userId.toString(), 'group:new', enrichedGroup);
+        if (resolvedGroupType === 'dewskill_class') {
+          req.app.notifyUser(p.role, p.userId.toString(), 'CONTACT_LIST_UPDATED', { groupId: String(group._id) });
+        }
       });
     }
 
-    res.status(201).json({ success: true, data: group });
+    res.status(201).json({ success: true, data: enrichedGroup });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1364,8 +1848,8 @@ router.get('/groups/user/:userId', messagesGuard('group_list'), async (req, res)
   try {
     const targetId = String(req.params.userId || '');
     const isSelf = String(req.user.id) === targetId || String(req.user._id) === targetId;
-    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff' || isAdminLevelAccount(req.user);
-    if (!isSelf && !isAdminOrStaff) {
+    const isRootMailbox = isSuperAdminAccount(req.user) && targetId === 'admin';
+    if (!isSelf && !isRootMailbox) {
       return res.status(403).json({ success: false, message: 'Không có quyền xem nhóm của người khác' });
     }
 
@@ -1373,14 +1857,11 @@ router.get('/groups/user/:userId', messagesGuard('group_list'), async (req, res)
       targetId,
       String(req.user.id || ''),
       String(req.user._id || ''),
-      ...(isAdminLevelAccount(req.user) ? ['admin'] : []),
+      ...(isSuperAdminAccount(req.user) ? ['admin'] : []),
     ].filter(Boolean))];
 
     const groups = await Group.find({
-      $or: [
-        { 'participants.userId': { $in: targetIds } },
-        { 'createdBy.userId': { $in: targetIds } },
-      ],
+      'participants.userId': { $in: targetIds },
     }).sort({ updatedAt: -1 });
     const groupConversationIds = groups.map((group) => `group_${group._id}`);
     const unreadRows = groupConversationIds.length
@@ -1401,8 +1882,9 @@ router.get('/groups/user/:userId', messagesGuard('group_list'), async (req, res)
     const unreadByConversation = new Map(
       unreadRows.map((row) => [String(row._id), Number(row.unreadCount) || 0]),
     );
-    const data = groups.map((group) => ({
-      ...group.toObject(),
+    const enrichedGroups = await enrichGroupDocuments(groups);
+    const data = enrichedGroups.map((group) => ({
+      ...group,
       unreadCount: unreadByConversation.get(`group_${group._id}`) || 0,
     }));
     res.json({ success: true, data });
@@ -1423,6 +1905,12 @@ router.post('/groups/:groupId/leave', async (req, res) => {
     if (!isMember) return res.status(400).json({ success: false, message: 'Bạn không phải là thành viên nhóm này' });
 
     group.participants = group.participants.filter(p => String(p.userId) !== userId);
+    if (String(group.createdBy?.userId || '') === userId) {
+      const nextOwner = group.participants.find((p) => p.role !== 'student') || null;
+      group.createdBy = nextOwner
+        ? { userId: String(nextOwner.userId), name: String(nextOwner.name || '') }
+        : { userId: '', name: '' };
+    }
     await group.save();
 
     const systemMsg = await Message.create({
@@ -1439,6 +1927,7 @@ router.post('/groups/:groupId/leave', async (req, res) => {
 
     const io = req.app.get('io');
     if (io) {
+      io.in(userId).socketsLeave(`group_${groupId}`);
       io.to(`group_${groupId}`).emit('message:receive', systemMsg);
     }
     res.json({ success: true });
@@ -1456,40 +1945,45 @@ router.post('/groups/:groupId/members', async (req, res) => {
 
     if (!group) return res.status(404).json({ success: false, message: 'Không tìm thấy nhóm' });
 
-    const isCreator = String(group.createdBy?.userId) === String(req.user.id);
-    if (!isCreator && !isAdminLevelAccount(req.user)) {
-      return res.status(403).json({ success: false, message: 'Chỉ người tạo nhóm mới có quyền thêm thành viên' });
+    const isCreator = String(group.createdBy?.userId) === String(req.user.id)
+      && group.participants.some((p) => String(p.userId) === String(req.user.id));
+    const hasDewPerm = hasDewskillGroupManagePermission(req.user);
+    const isTeacherInClassGroup = group.groupType === 'dewskill_class'
+      && req.user.role === 'teacher'
+      && group.participants.some((p) => String(p.userId) === String(req.user.id));
+    if (!isCreator && !hasDewPerm && !isTeacherInClassGroup) {
+      return res.status(403).json({ success: false, message: 'Chỉ người tạo nhóm hoặc quản trị/giảng viên lớp mới có quyền thêm thành viên' });
     }
 
     if (!Array.isArray(participants) || participants.length === 0) {
       return res.status(400).json({ success: false, message: 'Danh sách thành viên không hợp lệ' });
     }
 
-    const sanitizedParticipants = participants
-      .map(p => ({ ...p, normRole: normalizeGroupRole(p?.role) }))
-      .filter(p => p && typeof p === 'object' && p.userId && p.name && p.normRole)
-      .map(p => ({
-        userId: String(p.userId).slice(0, 50),
-        name: String(p.name).slice(0, 100),
-        role: p.normRole,
-        joinedAt: new Date(),
-      }));
-
-    if (sanitizedParticipants.length === 0) {
-      return res.status(400).json({ success: false, message: 'Không có thành viên hợp lệ' });
+    const validated = await resolveAndValidateGroupParticipants(participants, req.user, {
+      resolvedGroupType: group.groupType,
+      resolvedClassId: group.dewskillClassId,
+    });
+    if (!validated.ok) {
+      return res.status(validated.status || 403).json({ success: false, message: validated.message });
     }
 
     // Filter out already existing participants
-    const newMembers = sanitizedParticipants.filter(np =>
+    const newMembers = validated.participants.filter(np =>
       !group.participants.some(op => String(op.userId) === String(np.userId))
     );
 
     if (newMembers.length > 0) {
       group.participants.push(...newMembers);
       await group.save();
+    }
 
+    const [enrichedGroup] = await enrichGroupDocuments([group]);
+
+    if (newMembers.length > 0) {
       const io = req.app.get('io');
       for (const member of newMembers) {
+        const liveMember = (enrichedGroup.participants || []).find((p) => String(p.userId) === String(member.userId));
+        const displayName = liveMember?.name || member.name;
         const systemMsg = await Message.create({
           conversationId: `group_${groupId}`,
           senderId: req.user.id,
@@ -1498,7 +1992,7 @@ router.post('/groups/:groupId/members', async (req, res) => {
           receiverId: groupId,
           receiverName: group.name,
           receiverRole: 'group',
-          content: `${member.name} đã được thêm vào nhóm.`,
+          content: `${displayName} đã được thêm vào nhóm.`,
           messageType: 'system'
         });
 
@@ -1507,13 +2001,78 @@ router.post('/groups/:groupId/members', async (req, res) => {
         }
 
         // Notify the new member to join the group locally
-        req.app.notifyUser(member.role, member.userId, 'group:new', group);
+        req.app.notifyUser(member.role, member.userId, 'group:new', enrichedGroup);
+      }
+      if (io && (group.groupType === 'dewskill_class' || group.dewskillClassId)) {
+        (enrichedGroup.participants || []).forEach((p) => {
+          if (p?.userId) req.app.notifyUser(p.role || 'student', String(p.userId), 'CONTACT_LIST_UPDATED', { groupId: String(group._id) });
+        });
       }
     }
 
-    res.json({ success: true, data: group });
+    res.json({ success: true, data: enrichedGroup });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+// ── Xóa thành viên khỏi nhóm ──
+router.delete('/groups/:groupId/members/:memberId', async (req, res) => {
+  try {
+    if (req.user.role === 'student') {
+      return res.status(403).json({ success: false, message: 'Học viên không có quyền xóa thành viên nhóm' });
+    }
+    const { groupId, memberId } = req.params;
+    const group = await Group.findById(groupId);
+    if (!group) return res.status(404).json({ success: false, message: 'Không tìm thấy nhóm' });
+
+    const isCreator = String(group.createdBy?.userId) === String(req.user.id)
+      && group.participants.some((p) => String(p.userId) === String(req.user.id));
+    const hasDewPerm = hasDewskillGroupManagePermission(req.user);
+    const isTeacherInClassGroup = group.groupType === 'dewskill_class'
+      && req.user.role === 'teacher'
+      && group.participants.some((p) => String(p.userId) === String(req.user.id));
+    if (!isCreator && !hasDewPerm && !isTeacherInClassGroup) {
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền xóa thành viên khỏi nhóm này' });
+    }
+
+    const removed = group.participants.find((p) => String(p.userId) === String(memberId));
+    if (!removed) {
+      return res.status(404).json({ success: false, message: 'Thành viên không nằm trong nhóm' });
+    }
+    if (String(removed.userId) === String(group.createdBy?.userId)) {
+      return res.status(400).json({ success: false, message: 'Không thể xóa người tạo nhóm' });
+    }
+    if (isTeacherInClassGroup && !isCreator && !hasDewPerm && removed.role !== 'student') {
+      return res.status(403).json({ success: false, message: 'Giảng viên chỉ được xóa học viên khỏi nhóm lớp' });
+    }
+
+    group.participants = group.participants.filter((p) => String(p.userId) !== String(memberId));
+    await group.save();
+
+    const systemMsg = await Message.create({
+      conversationId: `group_${groupId}`,
+      senderId: req.user.id,
+      senderName: 'Thông báo hệ thống',
+      senderRole: 'system',
+      receiverId: groupId,
+      receiverName: group.name,
+      receiverRole: 'group',
+      content: `${removed.name} đã được xóa khỏi nhóm.`,
+      messageType: 'system',
+    });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.in(String(removed.userId)).socketsLeave(`group_${groupId}`);
+      io.to(`group_${groupId}`).emit('message:receive', systemMsg);
+      req.app.notifyUser(removed.role, String(removed.userId), 'group:deleted', { groupId: String(group._id) });
+    }
+
+    const [enrichedGroup] = await enrichGroupDocuments([group]);
+    return res.json({ success: true, data: enrichedGroup });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
   }
 });
 
@@ -1531,8 +2090,9 @@ router.delete('/groups/:groupId', messagesGuard('group_delete'), async (req, res
     if (!group) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy nhóm' });
     }
-    const isCreator = String(group.createdBy?.userId) === String(req.user.id);
-    if (!isCreator && !isAdminLevelAccount(req.user)) {
+    const isCreator = String(group.createdBy?.userId) === String(req.user.id)
+      && group.participants.some((p) => String(p.userId) === String(req.user.id));
+    if (!isCreator && !isSuperAdminAccount(req.user)) {
       return res.status(403).json({ success: false, message: 'Chỉ người tạo nhóm hoặc Super Admin mới có quyền xóa nhóm' });
     }
 
@@ -1542,7 +2102,7 @@ router.delete('/groups/:groupId', messagesGuard('group_delete'), async (req, res
     // Xóa Group
     await Group.findByIdAndDelete(groupId);
 
-    // Phát sự kiện Real-time group:deleted đến toàn bộ thành viên và các phòng liên quan
+    // Phát sự kiện Real-time group:deleted đến các thành viên nhóm & đá khỏi room
     const io = req.app.get('io');
     if (io) {
       const deletePayload = {
@@ -1555,8 +2115,9 @@ router.delete('/groups/:groupId', messagesGuard('group_delete'), async (req, res
         },
       };
 
-      // 1. Gửi vào socket room của nhóm
+      // 1. Gửi vào socket room của nhóm và giải phóng room
       io.to(`group_${groupId}`).emit('group:deleted', deletePayload);
+      io.in(`group_${groupId}`).socketsLeave(`group_${groupId}`);
 
       // 2. Gửi vào socket cá nhân của từng thành viên trong nhóm
       if (Array.isArray(group.participants)) {
@@ -1567,11 +2128,6 @@ router.delete('/groups/:groupId', messagesGuard('group_delete'), async (req, res
           }
         });
       }
-
-      // 3. Gửi thông báo đến các phòng tổng để đồng bộ danh sách nhóm tức thì
-      io.to('ALL_ADMIN').emit('group:deleted', deletePayload);
-      io.to('ALL_STAFF').emit('group:deleted', deletePayload);
-      io.to('ALL_TEACHER').emit('group:deleted', deletePayload);
     }
 
     res.json({ success: true, message: 'Đã xóa nhóm vĩnh viễn' });

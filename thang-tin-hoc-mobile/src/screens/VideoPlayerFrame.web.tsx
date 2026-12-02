@@ -160,6 +160,8 @@ export function VideoPlayerFrame({
   const [qualityOptions, setQualityOptions] = useState<string[]>(['default']);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [awaitingStart, setAwaitingStart] = useState(appearance === 'window');
+  const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
+  const ytCurtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const volumeRef = useRef(50);
   const mutedRef = useRef(false);
   const [uiProgress, setUiProgress] = useState<VideoPlayerProgress>({
@@ -508,7 +510,7 @@ export function VideoPlayerFrame({
         '.mobile-youtube-player { overflow: hidden !important; background: #080D19 !important; }',
         '.mobile-youtube-player iframe {',
         brandedChrome
-          ? `  position: absolute !important; top: 50% !important; left: 50% !important; width: ${YT_IFRAME_CROP.webSizePercent}% !important; height: ${YT_IFRAME_CROP.webSizePercent}% !important; transform: translate(-50%, ${YT_IFRAME_CROP.webTranslateYPercent}%) !important; border: 0 !important; pointer-events: none !important;`
+          ? '  position: absolute !important; left: 0 !important; top: -180px !important; width: 100% !important; height: calc(100% + 360px) !important; transform: none !important; border: 0 !important; pointer-events: none !important;'
           : '  width: 100% !important; height: 100% !important; border: 0 !important;',
         '}',
       ].filter(Boolean).join('\n');
@@ -545,11 +547,11 @@ export function VideoPlayerFrame({
               iframe.style.border = '0';
               if (brandedChrome) {
                 iframe.style.position = 'absolute';
-                iframe.style.top = '50%';
-                iframe.style.left = '50%';
-                iframe.style.width = `${YT_IFRAME_CROP.webSizePercent}%`;
-                iframe.style.height = `${YT_IFRAME_CROP.webSizePercent}%`;
-                iframe.style.transform = `translate(-50%, ${YT_IFRAME_CROP.webTranslateYPercent}%)`;
+                iframe.style.left = '0';
+                iframe.style.top = '-180px';
+                iframe.style.width = '100%';
+                iframe.style.height = 'calc(100% + 360px)';
+                iframe.style.transform = 'none';
                 iframe.style.pointerEvents = 'none';
               } else {
                 iframe.style.width = '100%';
@@ -685,6 +687,7 @@ export function VideoPlayerFrame({
   const togglePlay = () => {
     setAwaitingStart(false);
     if (uiProgress.playing) {
+      setYtCurtainVisible(true);
       playerApiRef?.current?.pause?.();
       return;
     }
@@ -738,6 +741,28 @@ export function VideoPlayerFrame({
     ? `${embeddedUrl}${embeddedUrl.includes('?') ? '&' : '?'}api=1&player_id=mobile-course-video`
     : '';
 
+  useEffect(() => {
+    if (!youtubeId) return undefined;
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+    if (uiProgress.playing) {
+      ytCurtainTimerRef.current = setTimeout(() => {
+        ytCurtainTimerRef.current = null;
+        setYtCurtainVisible(false);
+      }, 450);
+    } else {
+      setYtCurtainVisible(true);
+    }
+    return () => {
+      if (ytCurtainTimerRef.current) {
+        clearTimeout(ytCurtainTimerRef.current);
+        ytCurtainTimerRef.current = null;
+      }
+    };
+  }, [youtubeId, uiProgress.playing]);
+
   return (
     <div
       ref={containerRef}
@@ -772,7 +797,52 @@ export function VideoPlayerFrame({
           style: { position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 },
         })
       ) : (
-        <div ref={mountRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'hidden' }} />
+        <>
+          <div ref={mountRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'hidden' }} />
+          {youtubeId && brandedChrome ? (
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                inset: 0,
+                zIndex: 2,
+                pointerEvents: 'none',
+                overflow: 'hidden',
+                backgroundColor: '#020617',
+                opacity: ytCurtainVisible ? 1 : 0,
+                transition: 'opacity 300ms ease',
+              }}
+            >
+              <img
+                src={`https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/maxresdefault.jpg`}
+                alt=""
+                onLoad={(e) => {
+                  if (e.currentTarget.naturalWidth <= 120 && e.currentTarget.src.includes('maxresdefault.jpg')) {
+                    e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`;
+                  }
+                }}
+                onError={(e) => {
+                  if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                    e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/hqdefault.jpg`;
+                  }
+                }}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  opacity: 0.9,
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background: 'linear-gradient(to top, rgba(2,6,23,0.75) 0%, rgba(2,6,23,0.2) 50%, rgba(2,6,23,0.45) 100%)',
+                }}
+              />
+            </div>
+          ) : null}
+        </>
       )}
       {brandedChrome && !playerError ? (
         <MobileLmsPlayerChrome

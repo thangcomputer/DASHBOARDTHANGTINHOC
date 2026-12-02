@@ -10,7 +10,7 @@ function DuoPill({ onClick, className, borderClass, children, ariaLabel }) {
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1.5 rounded-full border border-b-2 px-2.5 py-1 text-xs font-black transition active:translate-y-px active:border-b ${className} ${borderClass}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-black transition active:translate-y-px ${className} ${borderClass}`}
     >
       {children}
     </button>

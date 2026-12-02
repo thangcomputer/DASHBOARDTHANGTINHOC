@@ -14,7 +14,7 @@ export function LevelUnlockBanner({
   return (
     <View style={styles.banner}>
       <View style={styles.iconWrap}>
-        <LockOpen size={22} color="#FFFFFF" strokeWidth={2.5} />
+        <LockOpen size={22} color="#FFFFFF" strokeWidth={2} />
         <Sparkles size={12} color="#FCD34D" style={styles.sparkle} />
       </View>
       <View style={styles.body}>
@@ -26,7 +26,7 @@ export function LevelUnlockBanner({
           {unit.index ? `Chặng ${unit.index}: ` : ''}
           {unit.title || 'Chặng tiếp theo đã sẵn sàng!'}
         </Text>
-        <Text style={styles.sub}>Đường dẫn tới chặng mới đã bừng sáng — tiếp tục chinh phục nhé!</Text>
+        <Text style={styles.sub}>Đường dẫn tới chặng mới đã bừng sáng - tiếp tục chinh phục nhé!</Text>
       </View>
       <Mascot mood="celebrate" size={52} />
     </View>

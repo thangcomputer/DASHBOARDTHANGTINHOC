@@ -11,6 +11,7 @@ import {
 } from 'lucide-react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '../app/AuthContext';
+import { useIsDewSkillAccount } from '../utils/dewskillTheme';
 import { mobileApiRequest, resolveMobilePublicUrl } from '../services/apiClient';
 import { getStudyResumePoint } from '../services/courseVideoApi';
 import {
@@ -90,6 +91,7 @@ function openGoal() { DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT); }
 export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: boolean } = {}) {
   const nav = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const { subscription, refreshSubscription } = useAuth();
+  const isDewStudent = useIsDewSkillAccount();
 
   /* LMS */
   const [lms, setLms] = useState<LmsData | null>(null);
@@ -189,7 +191,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
       {/* Level up banner */}
       {celebLevel && lms && (
         <View style={s.celebBanner}>
-          <Text style={s.celebText}>🎉 Chúc mừng! Bạn lên Cấp {celebLevel}: {lms.title}</Text>
+          <Text style={s.celebText}>{isDewStudent ? `Chúc mừng! Bạn lên Cấp ${celebLevel}: ${lms.title}` : `🎉 Chúc mừng! Bạn lên Cấp ${celebLevel}: ${lms.title}`}</Text>
         </View>
       )}
 
@@ -304,7 +306,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                       <Pressable onPress={() => nav.navigate('DailyPractice')}
                         style={({ pressed }) => [s.mini, qDone && s.miniDone, pressed && s.pressed]}>
                         <View style={[s.miniIcon, qDone ? s.miniIconDone : s.miniIconQ]}>
-                          {qDone ? <Check size={13} strokeWidth={3} color="#fff" /> : <Gamepad2 size={14} color="#0284C7" />}
+                          {qDone ? <Check size={13} strokeWidth={2} color="#fff" /> : <Gamepad2 size={14} strokeWidth={2} color="#0284C7" />}
                         </View>
                         <View style={s.f1}>
                           <Text numberOfLines={1} style={s.miniTitle}>Luyện tập</Text>
@@ -315,7 +317,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                       <Pressable onPress={openVideo}
                         style={({ pressed }) => [s.mini, vDone && s.miniDone, pressed && s.pressed]}>
                         <View style={[s.miniIcon, vDone ? s.miniIconDone : s.miniIconV]}>
-                          {vDone ? <Check size={13} strokeWidth={3} color="#fff" /> : <PlayCircle size={14} color="#7C3AED" />}
+                          {vDone ? <Check size={13} strokeWidth={2} color="#fff" /> : <PlayCircle size={14} strokeWidth={2} color="#7C3AED" />}
                         </View>
                         <View style={s.f1}>
                           <Text numberOfLines={1} style={s.miniTitle}>Xem video</Text>
@@ -505,9 +507,9 @@ const s = StyleSheet.create({
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#F8FAFC', paddingVertical: 5 },
   histIcon: { marginRight: 2 },
   histLabel: { flex: 1, fontSize: 12, fontWeight: '600', color: '#334155' },
-  histXp: { fontSize: 12, fontWeight: '900', color: '#047857' },
-  histSub: { fontSize: 12, fontWeight: '800', color: '#D97706' },
-  histTime: { fontSize: 11, color: '#94A3B8' },
+  histXp: { fontSize: 12, fontWeight: '900', color: '#047857', fontVariant: ['tabular-nums'] },
+  histSub: { fontSize: 12, fontWeight: '800', color: '#D97706', fontVariant: ['tabular-nums'] },
+  histTime: { fontSize: 11, color: '#94A3B8', fontVariant: ['tabular-nums'] },
 
   calWrap: { gap: 8 },
   calNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -547,8 +549,8 @@ const s = StyleSheet.create({
   rankAvTxt: { fontSize: 11, fontWeight: '900', color: '#059669' },
   rankName: { flex: 1, fontSize: 12, fontWeight: '700', color: '#1E293B' },
   rankLvl: { fontSize: 10, fontWeight: '600', color: '#94A3B8' },
-  rankXp: { fontSize: 12, fontWeight: '900', color: '#1E293B' },
-  myRank: { fontSize: 11, fontWeight: '600', color: '#94A3B8', textAlign: 'center' },
+  rankXp: { fontSize: 12, fontWeight: '900', color: '#1E293B', fontVariant: ['tabular-nums'] },
+  myRank: { fontSize: 11, fontWeight: '600', color: '#94A3B8', textAlign: 'center', fontVariant: ['tabular-nums'] },
 
   emptyGoalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#ECFDF5', borderRadius: 14, padding: 12 },
   icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
@@ -559,9 +561,9 @@ const s = StyleSheet.create({
   metricRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   metricLabel: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metricLabelTxt: { color: '#334155', fontSize: 13, fontWeight: '800' },
-  metricVal: { color: colors.ink, fontSize: 13, fontWeight: '900' },
-  pct: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  pctDone: { color: '#059669', fontSize: 11, fontWeight: '800' },
+  metricVal: { color: colors.ink, fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  pct: { color: colors.muted, fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  pctDone: { color: '#059669', fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
   subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   subTxt: { color: colors.muted, fontSize: 11, fontWeight: '600' },
   doneTxt: { color: '#059669', fontSize: 11, fontWeight: '800' },
@@ -578,7 +580,7 @@ const s = StyleSheet.create({
   miniIconV: { backgroundColor: '#F3E8FF' },
   miniIconDone: { backgroundColor: '#10B981' },
   miniTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
-  miniMeta: { color: colors.muted, fontSize: 11, fontWeight: '700' },
+  miniMeta: { color: colors.muted, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   miniMetaDone: { color: '#047857' },
 
   hint: { color: '#94A3B8', fontSize: 11, fontWeight: '500', lineHeight: 15 },

@@ -1,4 +1,4 @@
-/** Combo milestones — celebration overlay, không lặp mỗi 3 câu. */
+/** Combo milestones - celebration overlay, không lặp mỗi 3 câu. */
 export const COMBO_CELEBRATION_TIERS = [3, 5, 10];
 
 export function shouldShowComboCelebration(nextCombo) {

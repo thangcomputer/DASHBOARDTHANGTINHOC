@@ -59,6 +59,7 @@ const LessonPracticeCatalogPage = lazy(() => import('./components/student/lesson
 const LessonPracticeUnitsPage = lazy(() => import('./components/student/lessonPractice/LessonPracticeUnitsPage'));
 const LessonPracticePlayerPage = lazy(() => import('./components/student/lessonPractice/LessonPracticePlayerPage'));
 const DailyPracticePage = lazy(() => import('./components/student/dailyPractice/DailyPracticePage'));
+const DewSkillXPShop = lazy(() => import('./components/student/dailyPractice/DewSkillXPShop'));
 const StudentCoursesCatalogPage = lazy(() => import('./components/student/courses/StudentCoursesCatalogPage'));
 const StudentCourseCheckoutPage = lazy(() => import('./components/student/courses/StudentCourseCheckoutPage'));
 const AIPackagesView = lazy(() => import('./components/ai/AIPackagesView'));
@@ -72,6 +73,8 @@ import { getDeviceFingerprint } from './utils/deviceFingerprint';
 import { useIsDesktopExamDevice } from './utils/examDevice';
 import { BranchProvider } from './context/BranchContext';
 import LoadingScreen from './components/LoadingScreen';
+import DewMobileSplashLoader, { resetDewMobileSplashSession } from './components/dewskill/DewMobileSplashLoader';
+import { isDewSkillAccount } from './utils/dewskillTheme';
 import TopLoadingBar from './components/ui/TopLoadingBar';
 import PopupBanner from './components/PopupBanner';
 import StreakHonorToast from './components/student/StreakHonorToast';
@@ -84,7 +87,7 @@ import { unlockAudio } from './utils/sound';
 import { getMessagingRole } from './lib/messagingRoles';
 import { hasPermission, PERMISSIONS } from './constants/permissions';
 import { isFreePortalSelfRegistrationStudent } from './utils/enrollments';
-import { clearStorageKeepingPreferences } from './utils/logoutStorage';
+import { clearStorageKeepingPreferences, clearMessagingClientState } from './utils/logoutStorage';
 import './App.css';
 
 // ── Session helpers ──────────────────────────────────────────────────────────
@@ -168,6 +171,7 @@ const Guard = ({ allowedRoles, session, children }) => {
     (async () => {
       try { await api.auth.logout(); } catch { /* ignore */ }
       clearTokens(role);
+      clearMessagingClientState();
       localStorage.removeItem(`${role}_user`);
       if (deviceId) localStorage.setItem('cms_device_id_v1', deviceId);
     })();
@@ -275,7 +279,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
       student: '/student',
       finance: '/teacher/finance',
       inbox: session?.role === 'student' ? '/student/inbox'
-        : session?.role === 'admin' ? '/admin/inbox'
+        : (session?.role === 'admin' || session?.role === 'staff') ? '/admin/inbox'
           : '/teacher/inbox',
       test: '/teacher/test',
     };
@@ -477,11 +481,9 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/exam" element={
           <ErrorBoundary inline>
-            <FreeHiddenRoute session={session}>
-              <FreeFeatureLock session={session}>
-                <SelfStudyLock><StudentExamWrapper session={session} /></SelfStudyLock>
-              </FreeFeatureLock>
-            </FreeHiddenRoute>
+            <FreeFeatureLock session={session}>
+              <SelfStudyLock><StudentExamWrapper session={session} /></SelfStudyLock>
+            </FreeFeatureLock>
           </ErrorBoundary>
         } />
         <Route path="/student/notifications" element={
@@ -552,6 +554,11 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
             <SelfStudyLock allowWhenExpired={session?.freePortal === true}><DailyPracticePage /></SelfStudyLock>
           </ErrorBoundary>
         } />
+        <Route path="/student/xp-shop" element={
+          <ErrorBoundary inline>
+            <SelfStudyLock allowWhenExpired={session?.freePortal === true}><DewSkillXPShop /></SelfStudyLock>
+          </ErrorBoundary>
+        } />
       </Route>
 
       {/* ═══ Fullscreen Exam (chỉ khi vào làm bài) ═══ */}
@@ -559,13 +566,11 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
       <Route path="/student/exam/cert" element={<Navigate to="/student/exam" replace />} />
       <Route path="/student/exam/:subjectId" element={
         <Guard allowedRoles={['student', 'admin']} session={session}>
-          <FreeHiddenRoute session={session}>
-            <StudentLearningAccessGate session={session} allowHashes={[]}>
-              <FreeFeatureLock session={session}>
-                <SelfStudyLock><StudentTestWrapper session={session} /></SelfStudyLock>
-              </FreeFeatureLock>
-            </StudentLearningAccessGate>
-          </FreeHiddenRoute>
+          <StudentLearningAccessGate session={session} allowHashes={[]}>
+            <FreeFeatureLock session={session}>
+              <SelfStudyLock><StudentTestWrapper session={session} /></SelfStudyLock>
+            </FreeFeatureLock>
+          </StudentLearningAccessGate>
         </Guard>
       } />
 
@@ -607,6 +612,11 @@ function GlobalApiErrorHandler() {
 function App() {
   const [session, setSession] = useState(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [dewSplashKey, setDewSplashKey] = useState(1);
+  const [initialSavedUser] = useState(() => loadSession());
+  const initialDewMobile = typeof window !== 'undefined'
+    && window.innerWidth < 1024
+    && isDewSkillAccount(initialSavedUser);
   const navigate = useNavigate();
 
   // Mở khóa AudioContext sau tương tác đầu tiên (Chrome/Safari yêu cầu)
@@ -652,6 +662,7 @@ function App() {
           saveSession(freshUser);
         } else {
           clearTokens(savedUser.role);
+          clearMessagingClientState();
           setSession(null);
         }
       } catch (err) {
@@ -660,6 +671,7 @@ function App() {
           setSession(savedUser);
         } else if (err.status === 401) {
           clearTokens(savedUser.role);
+          clearMessagingClientState();
           setSession(null);
         } else {
           setSession(savedUser);
@@ -737,6 +749,7 @@ function App() {
 
       clearTokens(storageRole);
       if (session.role && session.role !== storageRole) clearTokens(session.role);
+      clearMessagingClientState();
       setSession(null);
       navigate(loginPath, { replace: true });
     };
@@ -788,6 +801,7 @@ function App() {
     try { await api.auth.logout(); } catch { /* ignore */ }
     clearTokens(role);
     clearStorageKeepingPreferences();
+    resetDewMobileSplashSession();
     if (deviceId) localStorage.setItem('cms_device_id_v1', deviceId);
     setSession(null);
     navigate('/login');
@@ -805,9 +819,14 @@ function App() {
       }
     });
     localStorage.removeItem('thvp_user');
+    clearMessagingClientState();
 
     saveSession(account);
     setSession(account);
+    if (isDewSkillAccount(account)) {
+      resetDewMobileSplashSession();
+      setDewSplashKey((prev) => prev + 1);
+    }
     const teacherHome = String(account.status || '').toLowerCase() === 'active' ? '/teacher' : '/teacher/test';
     const redirects = { admin: '/admin', staff: '/admin', teacher: teacherHome, student: '/student' };
     navigate(redirects[account.role] || '/');
@@ -885,7 +904,11 @@ function App() {
     <LanguageProvider>
       <ErrorBoundary>
         <TopLoadingBar />
-      <LoadingScreen splash onReady={() => {}} />
+      {!initialDewMobile ? <LoadingScreen splash onReady={() => {}} /> : null}
+      <DewMobileSplashLoader
+        user={session || (isAuthLoading && initialDewMobile ? initialSavedUser : null)}
+        triggerKey={dewSplashKey}
+      />
       <OfflineBanner />
       <SocketProvider
         userId={session ? (session.id || session._id) : ''}

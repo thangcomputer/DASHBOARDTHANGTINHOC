@@ -1,5 +1,7 @@
 import React, { useState, useCallback, useRef, useMemo } from 'react';
+import { AlertCircle, CheckCircle2, Info, Sparkles, X } from 'lucide-react';
 import { ToastContext } from './toastContext';
+import { isDewSkillAccount } from './dewskillTheme';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // TOAST CONTEXT - Thông báo nổi toàn cục (không icon, card + typography + shadow)
@@ -58,7 +60,7 @@ export const ToastProvider = ({ children }) => {
 
   const recentMsgRef = useRef({ text: '', at: 0 });
 
-  const show = useCallback((message, type = 'info', duration = 4000) => {
+  const show = useCallback((message, type = 'info', duration) => {
     const text = String(message || '');
     const now = Date.now();
     // Chặn spam cùng một lỗi (vd. tenant invalid lặp nhiều lần)
@@ -72,11 +74,16 @@ export const ToastProvider = ({ children }) => {
     }
     recentMsgRef.current = { text, at: now };
 
+    const isDew = isDewSkillAccount();
+    const resolvedDuration = duration !== undefined
+      ? duration
+      : (isDew && type !== 'error' && type !== 'loading' ? 2500 : 4000);
+
     const id = ++toastId;
     setToasts(prev => [...prev, { id, message, type, leaving: false }]);
 
-    if (duration > 0) {
-      timers.current[id] = setTimeout(() => dismiss(id), duration);
+    if (resolvedDuration > 0) {
+      timers.current[id] = setTimeout(() => dismiss(id), resolvedDuration);
     }
     return id;
   }, [dismiss]);
@@ -98,8 +105,55 @@ export const ToastProvider = ({ children }) => {
   );
 };
 
+const DEW_TOAST_META = {
+  success: { Icon: CheckCircle2, iconCls: 'text-emerald-600', pillCls: 'bg-emerald-50 border-emerald-200' },
+  error: { Icon: AlertCircle, iconCls: 'text-rose-600', pillCls: 'bg-rose-50 border-rose-200' },
+  warning: { Icon: AlertCircle, iconCls: 'text-amber-600', pillCls: 'bg-amber-50 border-amber-200' },
+  info: { Icon: Info, iconCls: 'text-sky-600', pillCls: 'bg-sky-50 border-sky-200' },
+  loading: { Icon: Sparkles, iconCls: 'text-violet-600', pillCls: 'bg-violet-50 border-violet-200' },
+};
+
 function ToastContainer({ toasts, onDismiss }) {
   if (!toasts.length) return null;
+
+  if (isDewSkillAccount()) {
+    return (
+      <div
+        data-theme="dewskill"
+        className="toast-portal pointer-events-none fixed top-3 left-1/2 z-[100100] flex w-[min(calc(100vw-1.5rem),380px)] -translate-x-1/2 flex-col items-center gap-2 md:left-auto md:right-5 md:top-5 md:translate-x-0 md:items-end"
+      >
+        {toasts.map((t) => {
+          const meta = DEW_TOAST_META[t.type] || DEW_TOAST_META.info;
+          const StatusIcon = meta.Icon;
+          return (
+            <div
+              key={t.id}
+              role="status"
+              className={`dew-toast ${t.leaving ? 'dew-toast--leaving' : 'dew-toast-in'} pointer-events-auto rounded-full bg-white/95 backdrop-blur-xl border border-white shadow-xl px-4 py-2.5 flex items-center gap-2 max-w-full`}
+            >
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${meta.pillCls}`}>
+                <StatusIcon size={14} className={meta.iconCls} aria-hidden="true" />
+              </span>
+              <p className="min-w-0 flex-1 text-xs sm:text-sm font-bold text-slate-800 leading-snug">
+                {t.message}
+              </p>
+              <button
+                type="button"
+                aria-label="Đóng thông báo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDismiss(t.id);
+                }}
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div

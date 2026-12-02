@@ -2996,6 +2996,17 @@ router.post('/avatar', authMiddleware, policyShadowAuth('avatar'), async (req, r
       logger.warn('[AUTH] sync feed post avatar error:', feedSyncErr.message);
     }
 
+    try {
+      const io = req.app?.get?.('io');
+      if (io) {
+        io.emit('CONTACT_LIST_UPDATED', {
+          userId: String(userId),
+          role: String(role || ''),
+          avatar: trimmedAvatar,
+        });
+      }
+    } catch { /* ignore */ }
+
     res.json({ success: true, message: 'Cập nhật avatar thành công', avatar });
   } catch (error) {
     logger.error('[AUTH] update avatar error:', error);

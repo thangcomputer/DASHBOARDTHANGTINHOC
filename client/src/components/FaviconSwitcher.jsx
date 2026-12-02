@@ -4,6 +4,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import api, { resolveMediaUrl } from '../services/api';
+import { useSocket } from '../context/SocketContext';
+import { isDewSkillAccount } from '../utils/dewskillTheme';
+import {
+  DEFAULT_WEB_BRAND_ASSETS,
+  pickBrandBranding,
+} from '../../../shared/branding/brandAssets.mjs';
 import {
   TAB_ATTENTION_EVENT,
   buildAttentionTitle,
@@ -12,10 +18,37 @@ import {
   syncNavigatorAppBadge,
 } from '../utils/tabAttention';
 
-const PUBLIC_ICON = '/favicon.svg';
-const ADMIN_ICON = '/favicon-admin.svg';
 const PUBLIC_THEME = '#0f172a';
 const ADMIN_THEME = '#10B981';
+const DEWSKILL_THEME = '#22C55E';
+
+const DEWSKILL_PORTAL_HOSTS = new Set(
+  String(import.meta.env.VITE_DEWSKILL_HOSTS || 'giasutinhoc.com,www.giasutinhoc.com,giasutinhoc24h.com,www.giasutinhoc24h.com')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean),
+);
+
+function isDewSkillPortalHost() {
+  if (typeof window === 'undefined') return false;
+  return DEWSKILL_PORTAL_HOSTS.has(String(window.location.hostname || '').toLowerCase());
+}
+
+function isDewSkillFaviconContext(pathname) {
+  const path = String(pathname || '');
+  if (path.startsWith('/admin') || path.startsWith('/teacher')) return false;
+  if (path === '/DANGNHAPMIENPHI' || path.startsWith('/DANGNHAPMIENPHI/')) return true;
+  if (path === '/' && isDewSkillPortalHost()) return true;
+  if (path.startsWith('/student')) {
+    try {
+      const u = JSON.parse(localStorage.getItem('student_user') || 'null');
+      return isDewSkillAccount(u);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
 
 function detectIconType(href) {
   const h = String(href || '').split('?')[0].toLowerCase();
@@ -70,31 +103,47 @@ function stripLeadingCountPrefix(title) {
 
 export default function FaviconSwitcher() {
   const { pathname } = useLocation();
-  const [icons, setIcons] = useState({ publicUrl: '', adminUrl: '', rev: 0 });
+  const { socket } = useSocket() || {};
+  const [icons, setIcons] = useState({
+    faviconUrl: '',
+    faviconAdminUrl: '',
+    dewskillFaviconUrl: '',
+    rev: 0,
+  });
   const [attention, setAttention] = useState(() => getCurrentTabAttention());
   const baseTitleRef = useRef('');
 
   useEffect(() => {
     let cancelled = false;
+    const applyData = (data) => {
+      if (cancelled || !data || typeof data !== 'object') return;
+      setIcons((prev) => ({
+        faviconUrl: data.faviconUrl !== undefined ? (data.faviconUrl || '') : prev.faviconUrl,
+        faviconAdminUrl: data.faviconAdminUrl !== undefined ? (data.faviconAdminUrl || '') : prev.faviconAdminUrl,
+        dewskillFaviconUrl: data.dewskillFaviconUrl !== undefined ? (data.dewskillFaviconUrl || '') : prev.dewskillFaviconUrl,
+        rev: prev.rev + 1,
+      }));
+    };
     const load = () => {
       api.settings.getWeb()
         .then((res) => {
-          if (cancelled || !res?.success || !res.data) return;
-          setIcons((prev) => ({
-            publicUrl: res.data.faviconUrl || '',
-            adminUrl: res.data.faviconAdminUrl || '',
-            rev: prev.rev + 1,
-          }));
+          if (res?.success && res.data) applyData(res.data);
         })
         .catch(() => {});
     };
     load();
     window.addEventListener('web-settings-changed', load);
+    if (socket?.on) {
+      socket.on('web-settings:updated', applyData);
+    }
     return () => {
       cancelled = true;
       window.removeEventListener('web-settings-changed', load);
+      if (socket?.off) {
+        socket.off('web-settings:updated', applyData);
+      }
     };
-  }, []);
+  }, [socket]);
 
   useEffect(() => {
     const onAttention = (event) => {
@@ -111,23 +160,21 @@ export default function FaviconSwitcher() {
 
   const { baseHref, themeColor } = useMemo(() => {
     const isAdminZone = pathname.startsWith('/admin');
-    const isFreePortal = pathname === '/DANGNHAPMIENPHI' || pathname.startsWith('/DANGNHAPMIENPHI/') || (() => {
-      try {
-        const u = JSON.parse(localStorage.getItem('student_user') || '{}');
-        return u?.freePortal === true;
-      } catch {
-        return false;
-      }
-    })();
-    const custom = isAdminZone ? icons.adminUrl : isFreePortal ? '/brand/favicon.png' : icons.publicUrl;
-    const fallback = isAdminZone ? ADMIN_ICON : isFreePortal ? '/brand/favicon.png' : PUBLIC_ICON;
+    const isDewSkill = !isAdminZone && isDewSkillFaviconContext(pathname);
+    const resolved = pickBrandBranding(icons, {
+      brand: isDewSkill ? 'dewskill' : 'center',
+      platform: 'web',
+      zone: isAdminZone ? 'admin' : 'public',
+    });
+    const custom = resolved.customFavicon;
+    const fallback = resolved.defaultFavicon || DEFAULT_WEB_BRAND_ASSETS.centerFavicon;
     let href = resolveHref(custom, fallback);
     if (icons.rev > 0 && custom) {
       href += (href.includes('?') ? '&' : '?') + 'v=' + icons.rev;
     }
     return {
       baseHref: href,
-      themeColor: isAdminZone ? ADMIN_THEME : isFreePortal ? '#059669' : PUBLIC_THEME,
+      themeColor: isAdminZone ? ADMIN_THEME : isDewSkill ? DEWSKILL_THEME : PUBLIC_THEME,
     };
   }, [pathname, icons]);
 

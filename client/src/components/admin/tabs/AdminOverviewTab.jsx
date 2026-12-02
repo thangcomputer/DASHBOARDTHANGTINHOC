@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
   Activity, AlertTriangle, Award, Bell, Check, Copy, ChevronRight,
   DollarSign, GraduationCap, Laptop, ShieldCheck, TrendingUp, Users,
@@ -526,9 +527,10 @@ export default function AdminOverviewTab({ session }) {
               <button
                 type="button"
                 onClick={() => navigate('/admin#device-security')}
-                className="w-full rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white hover:bg-emerald-700"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white hover:bg-emerald-700"
               >
-                Thiết bị & 2FA OTP →
+                <span>Thiết bị &amp; 2FA OTP</span>
+                <CtaArrowBadge size="xs" tone="solid" />
               </button>
             </div>
           </div>

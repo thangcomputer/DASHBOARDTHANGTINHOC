@@ -1,3 +1,8 @@
+import { isDewSkillAccount } from './dewskillTheme';
+import { dewSound, isDewSoundMuted, setDewSoundMuted } from './dewSound';
+import { isHapticsEnabled, triggerDewHaptic } from './dewHaptics';
+import { playDewNotificationSound } from './dewNotificationSounds';
+
 export const SOUND_MUTE_STORAGE_KEY = 'thvp_muted';
 export const SOUND_MUTE_CHANGED_EVENT = 'thvp-sound-muted-changed';
 
@@ -18,11 +23,14 @@ let muted = readInitialMuted();
 /** Chỉ tạo AudioContext sau gesture người dùng (tránh cảnh báo autoplay Chrome) */
 let audioCtx = null;
 
-export const isSoundMuted = () => muted;
+export const isSoundMuted = () => (isDewSkillAccount() ? isDewSoundMuted() : muted);
 
 export const setSoundMuted = (val) => {
   muted = Boolean(val);
   try {
+    if (isDewSkillAccount()) {
+      setDewSoundMuted(muted);
+    }
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(SOUND_MUTE_STORAGE_KEY, muted ? 'true' : 'false');
     }
@@ -53,7 +61,7 @@ export const unlockAudio = () => {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
     if (audioCtx.state === 'suspended') {
-      void audioCtx.resume().catch(() => {});
+      void audioCtx.resume().catch(() => { });
     }
   } catch {
     /* noop */
@@ -67,38 +75,20 @@ let lastNotifySoundAt = 0;
 export const MESSAGE_SOUND_URL = '/audio/message.wav';
 export const NOTIFICATION_SOUND_URL = '/audio/notification.wav';
 
-const alertPlayers = new Map();
-
-const playAlertFile = (url, volume) => {
-  if (muted || typeof window === 'undefined' || typeof window.Audio !== 'function') return;
-  let player = alertPlayers.get(url);
-  if (!player) {
-    player = new window.Audio(url);
-    player.preload = 'auto';
-    alertPlayers.set(url, player);
-  }
-  player.volume = volume;
-  try {
-    player.currentTime = 0;
-  } catch { /* not loaded yet */ }
-  const playback = player.play();
-  if (playback && typeof playback.catch === 'function') {
-    playback.catch(() => { /* chưa có thao tác người dùng hoặc trình duyệt chặn */ });
-  }
-};
-
 export const playMessageSound = () => {
+  if (isSoundMuted()) return;
   const now = Date.now();
   if (now - lastMessageSoundAt < 900) return;
   lastMessageSoundAt = now;
-  playAlertFile(MESSAGE_SOUND_URL, 0.8);
+  playDewNotificationSound();
 };
 
 export const playNotifySound = () => {
+  if (isSoundMuted()) return;
   const now = Date.now();
   if (now - lastNotifySoundAt < 1200) return;
   lastNotifySoundAt = now;
-  playAlertFile(NOTIFICATION_SOUND_URL, 0.75);
+  playDewNotificationSound();
 };
 
 /**
@@ -209,7 +199,7 @@ function lessonAudio() {
     if (!audioCtx) {
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
-    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => {});
+    if (audioCtx.state === 'suspended') void audioCtx.resume().catch(() => { });
     return audioCtx;
   } catch {
     return null;
@@ -279,22 +269,22 @@ export const playLessonWrongSound = () => {
   });
 };
 
-const HAPTIC_PATTERNS = {
-  light: 8,
-  medium: 15,
-  success: [10, 35, 16],
-  error: [24, 40, 24],
+const HAPTIC_KIND_MAP = {
+  light: 'tap',
+  medium: 'tap',
+  success: 'correct',
+  error: 'wrong',
 };
 
-/** Phản hồi rung nhẹ trên thiết bị hỗ trợ; bỏ qua nếu tắt âm thanh hoặc giảm chuyển động. */
+/** Phản hồi rung nhẹ trên thiết bị hỗ trợ; tôn trọng cài đặt Rung phản hồi và giảm chuyển động. */
 export const triggerHaptic = (kind = 'light') => {
-  if (muted || typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') return;
+  if (!isHapticsEnabled()) return;
   try {
     if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
       return;
     }
-    const pattern = HAPTIC_PATTERNS[kind] ?? HAPTIC_PATTERNS.light;
-    navigator.vibrate(pattern);
+    const dewType = HAPTIC_KIND_MAP[kind] || 'tap';
+    triggerDewHaptic(dewType);
   } catch { /* ignore unsupported vibrate error */ }
 };
 
@@ -323,22 +313,27 @@ function playNotes(notes, { type = 'sine', volume = 0.18 } = {}) {
 
 export const gameSounds = {
   tap: () => {
+    if (isDewSkillAccount()) { dewSound.tap(); return; }
     triggerHaptic('light');
     playNotes([{ freq: 660, dur: 0.05 }], { type: 'triangle', volume: 0.08 });
   },
   click: () => {
+    if (isDewSkillAccount()) { dewSound.tap(); return; }
     triggerHaptic('light');
     playNotes([{ freq: 660, dur: 0.05 }], { type: 'triangle', volume: 0.08 });
   },
   pick: () => {
+    if (isDewSkillAccount()) { dewSound.tap(); return; }
     triggerHaptic('light');
     playNotes([{ freq: 520, dur: 0.06, slideTo: 760 }], { type: 'triangle', volume: 0.1 });
   },
   drop: () => {
+    if (isDewSkillAccount()) { dewSound.tap(); return; }
     triggerHaptic('light');
     playNotes([{ freq: 760, dur: 0.07, slideTo: 440 }], { type: 'triangle', volume: 0.1 });
   },
   correct: () => {
+    if (isDewSkillAccount()) { dewSound.correct(); return; }
     triggerHaptic('success');
     playNotes([
       { freq: 659, at: 0, dur: 0.12 },
@@ -347,6 +342,7 @@ export const gameSounds = {
     ], { type: 'triangle', volume: 0.16 });
   },
   wrong: () => {
+    if (isDewSkillAccount()) { dewSound.wrong(); return; }
     triggerHaptic('error');
     playNotes([
       { freq: 330, at: 0, dur: 0.2, slideTo: 247 },
@@ -375,6 +371,7 @@ export const gameSounds = {
     ], { type: 'triangle', volume: 0.16 });
   },
   unlock: () => {
+    if (isDewSkillAccount()) { dewSound.complete(); return; }
     triggerHaptic('success');
     playNotes([
       { freq: 587, at: 0, dur: 0.11 },
@@ -384,6 +381,7 @@ export const gameSounds = {
     ], { type: 'triangle', volume: 0.16 });
   },
   complete: () => {
+    if (isDewSkillAccount()) { dewSound.complete(); return; }
     triggerHaptic('success');
     playNotes([
       { freq: 523, at: 0, dur: 0.14 },
@@ -394,6 +392,7 @@ export const gameSounds = {
     ], { type: 'triangle', volume: 0.16 });
   },
   win: () => {
+    if (isDewSkillAccount()) { dewSound.complete(); return; }
     triggerHaptic('success');
     playNotes([
       { freq: 523, at: 0, dur: 0.14 },
@@ -403,11 +402,15 @@ export const gameSounds = {
       { freq: 1319, at: 0.5, dur: 0.4 },
     ], { type: 'triangle', volume: 0.16 });
   },
-  sad: () => playNotes([
-    { freq: 392, at: 0, dur: 0.28 },
-    { freq: 349, at: 0.26, dur: 0.28 },
-    { freq: 311, at: 0.52, dur: 0.5, slideTo: 262 },
-  ], { type: 'sine', volume: 0.14 }),
+  sad: () => {
+    if (isDewSkillAccount()) { dewSound.sad(); return; }
+    triggerHaptic('error');
+    playNotes([
+      { freq: 392, at: 0, dur: 0.28 },
+      { freq: 349, at: 0.26, dur: 0.28 },
+      { freq: 311, at: 0.52, dur: 0.5, slideTo: 262 },
+    ], { type: 'sine', volume: 0.14 });
+  },
   lightningCombo: () => {
     triggerHaptic('success');
     unlockAudio();
@@ -441,6 +444,7 @@ export const gameSounds = {
     }
   },
   mascotVictory: () => {
+    if (isDewSkillAccount()) { dewSound.victory(); return; }
     triggerHaptic('success');
     unlockAudio();
     const ctx = lessonAudio();
@@ -475,9 +479,11 @@ export const GameSoundManager = {
   click: () => gameSounds.click(),
   correct: () => gameSounds.correct(),
   wrong: () => gameSounds.wrong(),
+  sad: () => gameSounds.sad(),
   xp: () => gameSounds.xp(),
   streak: () => gameSounds.streak(),
   complete: () => gameSounds.complete(),
+  mascotVictory: () => gameSounds.mascotVictory(),
   unlock: () => gameSounds.unlock(),
   play(soundKey) {
     const fn = gameSounds[soundKey];

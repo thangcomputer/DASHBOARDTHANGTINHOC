@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { Check, GripVertical, Lock, X } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Check, GripVertical, Lock, X } from 'lucide-react-native';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
 import type { DpAnswer, DpAnswerResult, DpQuestion, DpReveal } from '../../services/dailyPracticeApi';
-import { Draggable, DropZone } from './DragKit';
+import { dewShadows } from '../../theme/dewskillTokens';
+import { Draggable, DropZone, useDragState } from './DragKit';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
 import type { GameSound } from './useGameSounds';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
@@ -42,7 +45,7 @@ function Mark({ ok }: { ok: boolean }) {
         transform: [{ scale: pop }],
       }}
     >
-      {ok ? <Check size={15} color="#FFFFFF" strokeWidth={3.2} /> : <X size={15} color="#FFFFFF" strokeWidth={3} />}
+      {ok ? <Check size={15} color="#FFFFFF" strokeWidth={2} /> : <X size={15} color="#FFFFFF" strokeWidth={2} />}
     </Animated.View>
   );
 }
@@ -62,18 +65,48 @@ function OptionBurstRays() {
   );
 }
 
-function Chip({ label, selected, locked, state }: { label: string; selected?: boolean; locked?: boolean; state?: 'ok' | 'bad' }) {
+function Chip({
+  label,
+  selected,
+  locked,
+  state,
+  removable,
+  compact,
+  tone,
+}: {
+  label: string;
+  selected?: boolean;
+  locked?: boolean;
+  state?: 'ok' | 'bad';
+  removable?: boolean;
+  compact?: boolean;
+  tone?: string;
+}) {
   return (
     <View style={[
       styles.chip,
+      styles.chipPill,
+      compact && styles.chipPillCompact,
+      tone && !selected && !locked && !state ? { borderColor: `${tone}66`, backgroundColor: `${tone}10` } : null,
       selected && styles.chipSelected,
       locked && styles.chipLocked,
       state === 'ok' && styles.chipOk,
       state === 'bad' && styles.chipBad,
     ]}
     >
-      {locked ? <Lock size={13} color="#F59E0B" /> : null}
-      <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+      {locked ? <Lock size={13} color="#F59E0B" /> : <GripVertical size={13} color={selected ? '#059669' : (tone || '#34D399')} />}
+      <Text
+        style={[
+          styles.chipText,
+          styles.chipPillText,
+          compact && styles.chipPillCompactText,
+          tone && !selected && !locked && !state ? { color: '#0F172A' } : null,
+          selected && styles.chipTextSelected,
+        ]}
+      >
+        {label}
+      </Text>
+      {removable && !locked ? <X size={13} color={tone || '#047857'} strokeWidth={2.2} /> : null}
     </View>
   );
 }
@@ -125,6 +158,7 @@ export function McqQuestion({ question, reveal, result, chosen, onSubmit, play }
               }}
               style={({ pressed }) => [
                 styles.option,
+                styles.optionDew,
                 isChosen && styles.optionSelected,
                 isCorrect && styles.optionCorrect,
                 isWrong && styles.optionWrong,
@@ -196,6 +230,7 @@ export function TrueFalseQuestion({ result, chosen, onSubmit, play }: {
             }}
             style={({ pressed }) => [
               styles.tf,
+              styles.tfDew,
               isCorrect && styles.chipOk,
               isWrong && styles.chipBad,
               pressed && !locked && styles.optionPressed,
@@ -203,7 +238,7 @@ export function TrueFalseQuestion({ result, chosen, onSubmit, play }: {
             accessibilityRole="button"
           >
             <View style={[styles.tfIcon, { backgroundColor: value ? '#10B981' : '#EF4444' }]}>
-              {value ? <Check size={26} color="#FFFFFF" strokeWidth={3} /> : <X size={26} color="#FFFFFF" strokeWidth={3} />}
+              {value ? <Check size={26} color="#FFFFFF" strokeWidth={2} /> : <X size={26} color="#FFFFFF" strokeWidth={2} />}
             </View>
             <Text style={styles.tfText}>{value ? 'Đúng' : 'Sai'}</Text>
           </Pressable>
@@ -248,7 +283,9 @@ export function OrderQuestion({ question, reveal, result, play, onChange }: Ques
             onPress={selected && selected !== item ? () => { swap(list.indexOf(selected), index); play('drop'); setSelected(null); } : undefined}
             style={styles.orderRow}
           >
-            <View style={styles.orderNum}><Text style={styles.orderNumText}>{index + 1}</Text></View>
+            <View style={styles.orderNum}>
+              <Text style={styles.orderNumText}>{index + 1}</Text>
+            </View>
             <Draggable
               id={item}
               disabled={locked || isLocked}
@@ -263,11 +300,49 @@ export function OrderQuestion({ question, reveal, result, play, onChange }: Ques
               style={styles.flex}
             >
               <View style={[styles.chip, styles.orderChip, selected === item && styles.chipSelected, isLocked && styles.chipLocked, locked && (ok ? styles.chipOk : styles.chipBad)]}>
-                {isLocked ? <Lock size={14} color="#F59E0B" /> : <GripVertical size={16} color="#CBD5E1" />}
-                <Text style={[styles.chipText, styles.flex]}>{item}</Text>
-                {locked ? <Mark ok={ok} /> : null}
+                {isLocked ? <Lock size={14} color="#F59E0B" /> : <GripVertical size={16} color={locked ? (ok ? '#10B981' : '#F87171') : '#34D399'} />}
+                <Text style={[styles.chipText, styles.flex, locked && !ok && styles.chipTextBad]}>{item}</Text>
+                {locked ? (
+                  ok ? <Check size={16} color="#059669" strokeWidth={2.5} /> : <X size={16} color="#E11D48" strokeWidth={2.4} />
+                ) : null}
               </View>
             </Draggable>
+            {!locked ? (
+              <View style={styles.orderArrowsCol}>
+                <Pressable
+                  disabled={index === 0 || isLocked || (lockedItem !== null && list[index - 1] === lockedItem)}
+                  onPress={() => {
+                    swap(index, index - 1);
+                    play('drop');
+                    setSelected(null);
+                  }}
+                  style={[
+                    styles.orderArrowBtn,
+                    (index === 0 || isLocked || (lockedItem !== null && list[index - 1] === lockedItem)) && styles.orderArrowBtnDisabled,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Di chuyển lên"
+                >
+                  <ArrowUp size={13} color="#059669" strokeWidth={2.2} />
+                </Pressable>
+                <Pressable
+                  disabled={index === list.length - 1 || isLocked}
+                  onPress={() => {
+                    swap(index, index + 1);
+                    play('drop');
+                    setSelected(null);
+                  }}
+                  style={[
+                    styles.orderArrowBtn,
+                    (index === list.length - 1 || isLocked) && styles.orderArrowBtnDisabled,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Di chuyển xuống"
+                >
+                  <ArrowDown size={13} color="#059669" strokeWidth={2.2} />
+                </Pressable>
+              </View>
+            ) : null}
           </DropZone>
         );
       })}
@@ -321,7 +396,50 @@ export function MatchQuestion({ question, reveal, result, play, onChange }: Ques
                   style={[styles.slot, value ? styles.slotFilled : null, index === lockedIndex && styles.chipLocked, locked && (ok ? styles.chipOk : styles.chipBad)]}
                 >
                   {index === lockedIndex ? <Lock size={13} color="#F59E0B" /> : null}
-                  <Text style={[styles.slotText, value ? styles.slotTextFilled : null]}>{value || 'Thả thẻ vào đây'}</Text>
+                  {value && !locked && index !== lockedIndex ? (
+                    <Draggable
+                      id={value}
+                      onPick={() => play('pick')}
+                      onDrop={(id, zone) => {
+                        if (zone === 'match-bank') {
+                          setAssign((prev) => prev.map((v, i) => (i === index ? null : v)));
+                        } else if (zone.startsWith('match-')) {
+                          const targetIdx = Number(zone.replace('match-', ''));
+                          if (Number.isFinite(targetIdx) && targetIdx !== index && targetIdx !== lockedIndex) {
+                            setAssign((prev) => {
+                              const next = [...prev];
+                              const displaced = next[targetIdx];
+                              next[targetIdx] = id;
+                              next[index] = displaced || null;
+                              return next;
+                            });
+                          }
+                        }
+                        play('drop');
+                        setSelected(null);
+                      }}
+                      onDropOutside={() => {
+                        setAssign((prev) => prev.map((v, i) => (i === index ? null : v)));
+                        play('tap');
+                      }}
+                      onTap={() => {
+                        if (selected) {
+                          place(selected, index);
+                          play('drop');
+                          setSelected(null);
+                        } else {
+                          play('tap');
+                          setAssign((prev) => prev.map((v, i) => (i === index ? null : v)));
+                        }
+                      }}
+                      style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+                    >
+                      <GripVertical size={14} color="#0EA5E9" />
+                      <Text style={[styles.slotText, styles.slotTextFilled]}>{value}</Text>
+                    </Draggable>
+                  ) : (
+                    <Text style={[styles.slotText, value ? styles.slotTextFilled : null]}>{value || 'Thả thẻ vào đây'}</Text>
+                  )}
                   {locked ? <Mark ok={ok} /> : null}
                 </DropZone>
               </View>
@@ -330,19 +448,25 @@ export function MatchQuestion({ question, reveal, result, play, onChange }: Ques
         })}
       </View>
       {!locked ? (
-        <View style={styles.bank}>
+        <DropZone id="match-bank" disabled={locked} style={styles.bank}>
           {bank.length ? bank.map((right) => (
             <Draggable
               key={right}
               id={right}
               onPick={() => play('pick')}
-              onDrop={(id, zone) => { place(id, Number(zone.replace('match-', ''))); play('drop'); setSelected(null); }}
-              onTap={(id) => { play('tap'); setSelected(selected === id ? null : id); }}
+              onDrop={(id, zone) => {
+                if (zone.startsWith('match-') && zone !== 'match-bank') {
+                  place(id, Number(zone.replace('match-', '')));
+                  play('drop');
+                  setSelected(null);
+                }
+              }}
+              onTap={(id) => { play('tap'); triggerDewHaptic('tap'); setSelected(selected === id ? null : id); }}
             >
               <Chip label={right} selected={selected === right} />
             </Draggable>
-          )) : <Text style={styles.bankDone}>Đã ghép hết - bấm Kiểm tra nhé!</Text>}
-        </View>
+          )) : <Text style={styles.bankDone}>Đã ghép hết - kéo thẻ ra ngoài hoặc bấm Kiểm tra nhé!</Text>}
+        </DropZone>
       ) : null}
     </View>
   );
@@ -399,41 +523,109 @@ export function FillQuestion({ question, reveal, result, play, onChange }: Quest
                   setBlanks((prev) => prev.map((v, i) => (i === slot ? null : v)));
                 }
               }}
-              style={[styles.blank, chip !== null && styles.slotFilled, isLocked && styles.chipLocked, locked && (ok ? styles.chipOk : styles.chipBad)]}
+              style={[
+                styles.blank,
+                chip !== null && styles.blankFilled,
+                isLocked && styles.chipLocked,
+                locked && (ok ? styles.blankOk : styles.blankBad),
+              ]}
             >
-              <Text style={styles.blankText}>{word || ' '}</Text>
+              {chip !== null && !locked && !isLocked ? (
+                <Draggable
+                  id={String(chip)}
+                  onPick={() => play('pick')}
+                  onDrop={(id, zone) => {
+                    if (zone === 'fill-bank') {
+                      setBlanks((prev) => prev.map((v, i) => (i === slot ? null : v)));
+                    } else if (zone.startsWith('fill-')) {
+                      const targetSlot = Number(zone.replace('fill-', ''));
+                      if (Number.isFinite(targetSlot) && targetSlot !== slot && !(lockedBlank && targetSlot === lockedBlank.index)) {
+                        setBlanks((prev) => {
+                          const next = [...prev];
+                          const displaced = next[targetSlot];
+                          next[targetSlot] = Number(id);
+                          next[slot] = displaced ?? null;
+                          return next;
+                        });
+                      }
+                    }
+                    play('drop');
+                    setSelected(null);
+                  }}
+                  onDropOutside={() => {
+                    setBlanks((prev) => prev.map((v, i) => (i === slot ? null : v)));
+                    play('tap');
+                  }}
+                  onTap={() => {
+                    if (selected !== null) {
+                      place(selected, slot);
+                      play('drop');
+                      setSelected(null);
+                    } else {
+                      play('tap');
+                      setBlanks((prev) => prev.map((v, i) => (i === slot ? null : v)));
+                    }
+                  }}
+                >
+                  <Text style={styles.blankText}>{word}</Text>
+                </Draggable>
+              ) : (
+                <Text
+                  style={[
+                    styles.blankText,
+                    !word && styles.blankPlaceholder,
+                    locked && !ok && styles.blankTextBad,
+                  ]}
+                >
+                  {word || '···'}
+                </Text>
+              )}
+              {locked && ok ? <Check size={13} color="#059669" strokeWidth={2.6} /> : null}
               {locked && !ok ? <Text style={styles.blankFix}>{`(${answers[slot]})`}</Text> : null}
             </DropZone>
           );
         })}
       </View>
       {!locked ? (
-        <View style={styles.bank}>
+        <DropZone id="fill-bank" disabled={locked} style={styles.bank}>
           {bankWords.map((word, index) => (blanks.includes(index) ? null : (
             <Draggable
               key={`${word}-${index}`}
               id={String(index)}
               onPick={() => play('pick')}
-              onDrop={(id, zone) => { place(Number(id), Number(zone.replace('fill-', ''))); play('drop'); setSelected(null); }}
-              onTap={(id) => { play('tap'); setSelected(selected === Number(id) ? null : Number(id)); }}
+              onDrop={(id, zone) => {
+                if (zone.startsWith('fill-') && zone !== 'fill-bank') {
+                  place(Number(id), Number(zone.replace('fill-', '')));
+                  play('drop');
+                  setSelected(null);
+                }
+              }}
+              onTap={(id) => { play('tap'); triggerDewHaptic('tap'); setSelected(selected === Number(id) ? null : Number(id)); }}
             >
               <Chip label={word} selected={selected === index} />
             </Draggable>
           )))}
-        </View>
+        </DropZone>
       ) : null}
     </View>
   );
 }
 
 // ── Phân loại ────────────────────────────────────────────────────────────────
-const BIN_TONES = ['#0EA5E9', '#A855F7', '#F97316', '#10B981'];
+const BIN_TONES = ['#0EA5E9', '#9333EA', '#F97316', '#10B981'];
+const BIN_GRADIENTS: Array<readonly [string, string]> = [
+  ['#38BDF8', '#0284C7'],
+  ['#C084FC', '#7E22CE'],
+  ['#FB923C', '#EA580C'],
+  ['#34D399', '#059669'],
+];
 
 export function SortQuestion({ question, reveal, result, play, onChange }: QuestionProps) {
   const groups = question.groups || [];
   const items = question.items || [];
   const [placed, setPlaced] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState<string | null>(null);
+  const { activeZoneId, draggingId } = useDragState();
   const locked = Boolean(result);
   const lockedItem = reveal?.item || null;
 
@@ -467,56 +659,124 @@ export function SortQuestion({ question, reveal, result, play, onChange }: Quest
       <View style={styles.bins}>
         {groups.map((group, groupIndex) => {
           const tone = BIN_TONES[groupIndex % BIN_TONES.length];
+          const grad = BIN_GRADIENTS[groupIndex % BIN_GRADIENTS.length];
+          const zoneId = `sort-${groupIndex}`;
+          const isHoveringThisBin = !locked && activeZoneId === zoneId;
+          const activePreviewLabel = draggingId || selected;
           return (
             <View key={group} style={styles.binWrap}>
               <DropZone
-                id={`sort-${groupIndex}`}
+                id={zoneId}
                 disabled={locked}
                 onPress={selected ? () => { place(selected, group); play('drop'); setSelected(null); } : undefined}
-                style={[styles.bin, { borderColor: `${tone}88` }]}
+                style={[styles.bin, { borderColor: `${tone}66` }]}
+                activeStyle={{
+                  borderColor: tone,
+                  borderStyle: 'solid',
+                  borderWidth: 2,
+                  backgroundColor: `${tone}14`,
+                  borderRadius: 20,
+                  shadowColor: tone,
+                  shadowOffset: { width: 0, height: 6 },
+                  shadowOpacity: 0.22,
+                  shadowRadius: 14,
+                  elevation: 4,
+                }}
               >
-                <Text style={[styles.binTitle, { backgroundColor: tone }]}>{group}</Text>
+                <View style={styles.binHeaderPill}>
+                  <DewGradientFill colors={grad} direction="vertical" borderRadius={999} />
+                  <View pointerEvents="none" style={styles.binHeaderGloss} />
+                  <Text style={styles.binTitle}>{group}</Text>
+                </View>
                 <View style={styles.binItems}>
                   {items.filter((item) => placed[item] === group).map((item) => {
                     const isLocked = lockedItem?.name === item;
                     const ok = locked && expected.get(item) === group;
                     return (
-                      <Pressable
+                      <Draggable
                         key={item}
+                        id={item}
                         disabled={locked || isLocked}
-                        onPress={() => {
+                        onPick={() => play('pick')}
+                        onDrop={(id, zone) => {
+                          if (zone === 'sort-bank') {
+                            setPlaced((prev) => {
+                              const next = { ...prev };
+                              delete next[id];
+                              return next;
+                            });
+                          } else if (zone.startsWith('sort-')) {
+                            const targetGroup = groups[Number(zone.replace('sort-', ''))];
+                            if (targetGroup) place(id, targetGroup);
+                          }
+                          play('drop');
+                          setSelected(null);
+                        }}
+                        onDropOutside={(id) => {
+                          setPlaced((prev) => {
+                            const next = { ...prev };
+                            delete next[id];
+                            return next;
+                          });
+                          play('tap');
+                        }}
+                        onTap={(id) => {
                           play('tap');
                           setPlaced((prev) => {
                             const next = { ...prev };
-                            delete next[item];
+                            delete next[id];
                             return next;
                           });
                         }}
+                        style={{ maxWidth: '100%' }}
                       >
-                        <Chip label={item} locked={isLocked} state={locked ? (ok ? 'ok' : 'bad') : undefined} />
-                      </Pressable>
+                        <Chip
+                          label={item}
+                          locked={isLocked}
+                          removable={!locked}
+                          compact
+                          tone={tone}
+                          state={locked ? (ok ? 'ok' : 'bad') : undefined}
+                        />
+                      </Draggable>
                     );
                   })}
                 </View>
+                {isHoveringThisBin && activePreviewLabel ? (
+                  <View style={[styles.binDropHint, { borderColor: `${tone}99`, backgroundColor: `${tone}10` }]}>
+                    <Text numberOfLines={1} style={[styles.binDropHintText, { color: tone }]}>
+                      {`Thả "${activePreviewLabel}" vào ${group}`}
+                    </Text>
+                  </View>
+                ) : null}
               </DropZone>
             </View>
           );
         })}
       </View>
       {!locked ? (
-        <View style={styles.bank}>
+        <DropZone id="sort-bank" disabled={locked} style={styles.bank}>
           {bank.length ? bank.map((item) => (
             <Draggable
               key={item}
               id={item}
               onPick={() => play('pick')}
-              onDrop={(id, zone) => { place(id, groups[Number(zone.replace('sort-', ''))]); play('drop'); setSelected(null); }}
-              onTap={(id) => { play('tap'); setSelected(selected === id ? null : id); }}
+              onDrop={(id, zone) => {
+                if (zone.startsWith('sort-') && zone !== 'sort-bank') {
+                  const targetGroup = groups[Number(zone.replace('sort-', ''))];
+                  if (targetGroup) {
+                    place(id, targetGroup);
+                    play('drop');
+                    setSelected(null);
+                  }
+                }
+              }}
+              onTap={(id) => { play('tap'); triggerDewHaptic('tap'); setSelected(selected === id ? null : id); }}
             >
               <Chip label={item} selected={selected === item} />
             </Draggable>
-          )) : <Text style={styles.bankDone}>Đã phân loại hết - bấm Kiểm tra nhé!</Text>}
-        </View>
+          )) : <Text style={styles.bankDone}>Đã phân loại hết - kéo thẻ ra ngoài hoặc bấm Kiểm tra nhé!</Text>}
+        </DropZone>
       ) : null}
     </View>
   );
@@ -562,6 +822,15 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   optionPressed: { opacity: 0.92, transform: [{ translateY: 1 }] },
+  optionDew: {
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderBottomWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    ...dewShadows.card,
+  },
   optionSelected: { borderColor: '#34D399', backgroundColor: '#ECFDF5', borderBottomColor: '#10B981' },
   optionCorrect: { borderColor: '#10B981', backgroundColor: '#ECFDF5', borderBottomColor: '#34D399' },
   optionWrong: { borderColor: '#F87171', backgroundColor: '#FEF2F2', borderBottomColor: '#FCA5A5' },
@@ -585,24 +854,78 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F1F5F9',
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
+    borderColor: '#E2E8F0',
   },
   letterText: { color: '#475569', fontSize: 14, fontWeight: '900' },
   tf: {
     flex: 1, alignItems: 'center', gap: 8, paddingVertical: 20, borderRadius: 18, borderWidth: 1.5,
     borderColor: '#E2E8F0', backgroundColor: '#FFFFFF',
   },
+  tfDew: {
+    borderRadius: 22,
+    borderColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    ...dewShadows.card,
+  },
   tfIcon: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF', shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 3 },
   tfText: { color: '#0F172A', fontSize: 18, fontWeight: '900' },
-  orderRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  orderNum: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#10B981', borderWidth: 1.5, borderColor: '#059669' },
-  orderNumText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
-  orderChip: { flex: 1 },
+  orderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 2, borderRadius: 18 },
+  orderNum: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0EA5E9',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.45)',
+    shadowColor: '#0284C7',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.24,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  orderNumText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '900' },
+  orderChip: { flex: 1, borderRadius: 18 },
+  orderArrowsCol: { flexDirection: 'column', gap: 4, flexShrink: 0 },
+  orderArrowBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  orderArrowBtnDisabled: { opacity: 0.32 },
+  chipPill: {
+    borderRadius: 999,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    maxWidth: '100%',
+  },
+  chipPillCompact: {
+    borderRadius: 18,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    maxWidth: '100%',
+  },
+  chipPillText: { color: '#047857', fontWeight: '800', flexShrink: 1 },
+  chipPillCompactText: { fontSize: 12.5, lineHeight: 16, flexShrink: 1 },
+  chipTextBad: { color: '#9F1239' },
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   matchLeft: { width: '40%', paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: '#0284C7', borderWidth: 1.5, borderColor: '#0369A1' },
   matchLeftText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
@@ -613,19 +936,28 @@ const styles = StyleSheet.create({
   slotFilled: { borderStyle: 'solid', borderColor: '#38BDF8', backgroundColor: '#F0F9FF' },
   slotText: { flex: 1, color: '#94A3B8', fontSize: 14, fontWeight: '700' },
   slotTextFilled: { color: '#075985', fontWeight: '900' },
-  bank: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, minHeight: 54, padding: 12, borderRadius: 18, backgroundColor: '#F1F5F9', borderWidth: 1.5, borderColor: '#E2E8F0' },
+  bank: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, minHeight: 54, padding: 12, borderRadius: 18, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   bankDone: { color: '#94A3B8', fontSize: 13, fontWeight: '700', padding: 6 },
-  fillText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 10, padding: 14, borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E2E8F0' },
-  fillWord: { color: '#1E293B', fontSize: 16, fontWeight: '600' },
+  fillText: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 10, padding: 14, borderRadius: 18, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
+  fillWord: { color: '#0F172A', fontSize: 15.5, fontWeight: '700' },
   blank: {
-    minWidth: 76, minHeight: 34, marginHorizontal: 4, paddingHorizontal: 10, borderRadius: 10, borderWidth: 2,
-    borderStyle: 'dashed', borderColor: '#CBD5E1', backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4,
+    minWidth: 92, minHeight: 36, marginHorizontal: 4, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5,
+    borderStyle: 'dashed', borderColor: '#6EE7B7', backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5,
   },
-  blankText: { color: '#075985', fontSize: 15, fontWeight: '900' },
+  blankFilled: { borderStyle: 'solid', borderColor: '#34D399', backgroundColor: '#ECFDF5' },
+  blankOk: { borderStyle: 'solid', borderColor: '#10B981', backgroundColor: '#ECFDF5' },
+  blankBad: { borderStyle: 'solid', borderColor: '#FDA4AF', backgroundColor: '#FFF1F2' },
+  blankText: { color: '#047857', fontSize: 14.5, fontWeight: '800' },
+  blankPlaceholder: { color: '#6EE7B7', letterSpacing: 2 },
+  blankTextBad: { color: '#BE123C' },
   blankFix: { color: '#059669', fontSize: 12, fontWeight: '800' },
   bins: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  binWrap: { flexGrow: 1, flexBasis: '45%' },
-  bin: { minHeight: 120, padding: 10, borderRadius: 16, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  binTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', textAlign: 'center', paddingVertical: 4, borderRadius: 8, overflow: 'hidden', marginBottom: 8 },
-  binItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  binWrap: { flexGrow: 1, flexBasis: '45%', minWidth: 0, maxWidth: '48.5%' },
+  bin: { minHeight: 132, padding: 10, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CBD5E1', backgroundColor: '#FFFFFF', gap: 8, width: '100%' },
+  binHeaderPill: { position: 'relative', borderRadius: 999, paddingVertical: 8, paddingHorizontal: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  binHeaderGloss: { position: 'absolute', top: 2, left: 10, right: 10, height: '42%', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.28)' },
+  binTitle: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '900', textAlign: 'center', lineHeight: 16, zIndex: 1 },
+  binItems: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, width: '100%' },
+  binDropHint: { borderRadius: 999, borderWidth: 1.5, borderStyle: 'dashed', paddingHorizontal: 12, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  binDropHintText: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
 });

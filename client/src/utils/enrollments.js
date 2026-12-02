@@ -210,7 +210,7 @@ export function hasRealCourseEnrollment(student) {
   });
 }
 
-/** HV đăng ký cổng miễn phí — giao diện DewSkill xanh như mobile. */
+/** HV đăng ký cổng miễn phí - giao diện DewSkill xanh như mobile. */
 export function isFreePortalSelfRegistrationStudent(student) {
   if (!student) return false;
   if (student.role && student.role !== 'student') return false;
@@ -252,8 +252,17 @@ export function isUnpaidTuitionAlertStudent(student) {
 }
 
 export function expandStudentsForTeacher(students, teacherId) {
-  const tid = String(teacherId);
+  const tid = String(teacherId || '').trim();
   const result = [];
+  if (!tid) return result;
+  const seenKeys = new Set();
+  const effectiveStatus = (enr) => {
+    const raw = String(enr?.status || 'active').toLowerCase();
+    if (raw === 'cancelled' || raw === 'refunded' || raw === 'paused' || raw === 'pending_payment') {
+      return raw;
+    }
+    return isEnrollmentCompleted(enr) ? 'completed' : raw;
+  };
   const statusRank = (s) => {
     const st = String(s || 'active').toLowerCase();
     if (st === 'active') return 0;
@@ -265,39 +274,73 @@ export function expandStudentsForTeacher(students, teacherId) {
     const enrollments = getClientEnrollments(student);
     // Giữ cancelled/refunded → GV vẫn thấy HV thôi học, nhưng xếp khóa active lên đầu.
     const mine = enrollments
-      .filter((e) => String(e.teacherId) === tid)
-      .sort((a, b) => statusRank(a.status) - statusRank(b.status));
+      .filter((e) => {
+        if (String(e.teacherId) !== tid) return false;
+        const st = String(e?.status || 'active').toLowerCase();
+        const isCancelled = st === 'cancelled' || st === 'refunded';
+        return isCancelled || !isPlaceholderCourseName(e.courseName);
+      })
+      .sort((a, b) => {
+        const rankDiff = statusRank(effectiveStatus(a)) - statusRank(effectiveStatus(b));
+        if (rankDiff !== 0) return rankDiff;
+        return Number(Boolean(b.isPrimary)) - Number(Boolean(a.isPrimary));
+      });
     if (mine.length > 0) {
-      const rawRootSt = String(student.status || '').trim();
-      const rootIsDropped = ['thôi học', 'hủy', '(đã hủy)', 'đã hoàn phí', 'cancelled', 'refunded'].includes(rawRootSt.toLowerCase());
       mine.forEach((enr, idx) => {
-        const st = String(enr?.status || 'active').toLowerCase();
-        const locked = st === 'cancelled' || st === 'refunded';
+        const enrollmentKey = `${student._id || student.id}-${enr.enrollmentId || idx}`;
+        if (seenKeys.has(enrollmentKey)) return;
+        seenKeys.add(enrollmentKey);
+
+        const rawSt = String(enr?.status || 'active').toLowerCase();
+        const locked = rawSt === 'cancelled' || rawSt === 'refunded';
+        const total = Number(enr.totalSessions) > 0 ? Number(enr.totalSessions) : 12;
+        const completed = enr.completedSessions != null
+          ? Math.max(0, Number(enr.completedSessions) || 0)
+          : Math.max(0, total - (Number(enr.remainingSessions) || 0));
+        const remaining = enr.remainingSessions != null
+          ? Math.max(0, Number(enr.remainingSessions) || 0)
+          : Math.max(0, total - completed);
+        const isDone = !locked
+          && rawSt !== 'paused'
+          && rawSt !== 'pending_payment'
+          && isEnrollmentCompleted({
+            status: rawSt,
+            completedSessions: completed,
+            totalSessions: total,
+          });
+        const normalizedSt = locked ? rawSt : (isDone ? 'completed' : rawSt);
         const resolvedStatus = locked
           ? 'Thôi học'
-          : (st === 'completed' ? 'Hoàn thành' : (rootIsDropped || !rawRootSt ? 'Đang học' : rawRootSt));
+          : normalizedSt === 'completed'
+            ? 'Hoàn thành'
+            : normalizedSt === 'paused'
+              ? 'Tạm dừng'
+              : normalizedSt === 'pending_payment'
+                ? 'Chờ đóng phí'
+                : 'Đang học';
+        const allowRootFallback = Boolean(enr.isPrimary) || enrollments.length === 1;
         result.push({
           ...student,
           id: student.id || student._id,
-          _enrollmentKey: `${student._id || student.id}-${enr.enrollmentId || idx}`,
+          _enrollmentKey: enrollmentKey,
           _enrollmentId: enr.enrollmentId || `enr-${idx}`,
           registeredAt: enr.registeredAt || null,
           course: enr.courseName,
           teacherId: enr.teacherId,
           teacherName: enr.teacherName,
-          totalSessions: enr.totalSessions || 12,
-          remainingSessions: enr.remainingSessions ?? Math.max(0, (enr.totalSessions || 12) - (Number(enr.completedSessions) || 0)),
-          completedSessions: enr.completedSessions ?? Math.max(0, (enr.totalSessions || 12) - (enr.remainingSessions ?? 0)),
+          totalSessions: total,
+          remainingSessions: remaining,
+          completedSessions: completed,
           examSubjects: enr.examSubjects || [],
-          grades: enr.grades?.length ? enr.grades : (enr.isPrimary ? student.grades : []),
-          linkHoc: enr.linkHoc || student.linkHoc,
-          nextClass: enr.nextClass || student.nextClass,
-          nextClassTime: enr.nextClassTime || student.nextClassTime,
+          grades: enr.grades?.length ? enr.grades : (allowRootFallback ? (student.grades || []) : []),
+          linkHoc: enr.linkHoc || (allowRootFallback ? student.linkHoc : ''),
+          nextClass: enr.nextClass || (allowRootFallback ? student.nextClass : ''),
+          nextClassTime: enr.nextClassTime || (allowRootFallback ? student.nextClassTime : ''),
           teacherAlert: enr.teacherAlert || '',
-          avgGrade: enr.avgGrade ?? student.avgGrade,
-          paid: enr.paid ?? student.paid,
-          price: enr.price ?? student.price,
-          enrollmentStatus: st,
+          avgGrade: enr.avgGrade ?? (allowRootFallback ? student.avgGrade : undefined),
+          paid: enr.paid ?? (allowRootFallback ? student.paid : undefined),
+          price: enr.price ?? (allowRootFallback ? student.price : undefined),
+          enrollmentStatus: normalizedSt,
           interactionLocked: locked,
           status: resolvedStatus,
         });
@@ -305,15 +348,20 @@ export function expandStudentsForTeacher(students, teacherId) {
       return;
     }
     if (enrollments.length === 0 && teacherIdStr(student.teacherId) === tid) {
+      const legacyKey = String(student._id || student.id || '');
+      if (!legacyKey || seenKeys.has(legacyKey)) return;
+      seenKeys.add(legacyKey);
       const rootSt = String(student.status || '').toLowerCase();
       const locked = rootSt === 'hủy' || rootSt === 'cancelled' || rootSt === 'refunded'
         || String(student.course || '').includes('Đã hủy');
+      const isPlaceholder = isPlaceholderCourseName(student.course);
+      const isDone = !locked && !isPlaceholder && isEnrollmentCompleted(student);
       result.push({
         ...student,
-        _enrollmentKey: String(student._id || student.id),
-        enrollmentStatus: locked ? 'cancelled' : 'active',
-        interactionLocked: locked,
-        status: locked ? 'Thôi học' : student.status,
+        _enrollmentKey: legacyKey,
+        enrollmentStatus: (locked || isPlaceholder) ? 'cancelled' : (isDone ? 'completed' : 'active'),
+        interactionLocked: locked || isPlaceholder,
+        status: (locked || isPlaceholder) ? 'Thôi học' : (isDone ? 'Hoàn thành' : (student.status || 'Đang học')),
       });
     }
   });

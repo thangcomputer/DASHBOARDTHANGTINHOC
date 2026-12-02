@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CalendarClock, CalendarX2, Check, ChevronDown, Crown, History, KeyRound, LogOut, Ticket, Zap } from 'lucide-react-native';
+import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import { useAuth } from '../../app/AuthContext';
 import { CoursePaymentModal, type CoursePaymentCheckout } from '../CoursePaymentModal';
 import {
@@ -170,7 +171,8 @@ export function SubscriptionRenewPanel({ overview, onRenewed }: { overview: Subs
             variant="primary"
             size="lg"
             fullWidth
-            text={selectedPlan ? `Gia hạn ${selectedPlan.label} (${formatVnd(selectedPlan.price)}) →` : 'Chọn gói để gia hạn'}
+            text={selectedPlan ? `Gia hạn ${selectedPlan.label} (${formatVnd(selectedPlan.price)})` : 'Chọn gói để gia hạn'}
+            rightIcon={selectedPlan ? <CtaArrowBadge size="md" /> : undefined}
             loading={Boolean(busyPlan)}
             disabled={!selectedPlan || Boolean(busyPlan)}
             onPress={() => { if (selectedPlan) void buy(selectedPlan); }}
@@ -495,7 +497,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                     accessibilityLabel="Mua XP"
                     style={({ pressed }) => [
                       styles.drawerBuyXpCta,
-                      pressed && { transform: [{ translateY: 1 }], borderBottomWidth: 1 },
+                      pressed && { transform: [{ translateY: 1 }], opacity: 0.9 },
                     ]}
                   >
                     <Zap size={10} color="#451A03" fill="#451A03" />
@@ -512,7 +514,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                     accessibilityLabel={actionLabel}
                     style={({ pressed }) => [
                       styles.drawerSubCta,
-                      pressed && { transform: [{ translateY: 1 }], borderBottomWidth: 1 },
+                      pressed && { transform: [{ translateY: 1 }], opacity: 0.9 },
                     ]}
                   >
                     <Text style={styles.drawerSubCtaText}>{actionLabel}</Text>
@@ -765,14 +767,12 @@ const styles = StyleSheet.create({
   planPriceMuted: { color: '#94A3B8', fontSize: 12 },
   primary: {
     minHeight: 42,
-    borderRadius: 14,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#10B981',
+    backgroundColor: '#16A34A',
     borderWidth: 1,
-    borderColor: '#34D399',
-    borderBottomWidth: 3,
-    borderBottomColor: '#059669',
+    borderColor: 'rgba(255,255,255,0.34)',
     paddingHorizontal: spacing.md,
   },
   primaryText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
@@ -901,16 +901,14 @@ const styles = StyleSheet.create({
   renewChip: {
     paddingHorizontal: 13,
     paddingVertical: 6,
-    borderRadius: 12,
-    backgroundColor: '#10B981',
+    borderRadius: 9999,
+    backgroundColor: '#16A34A',
     borderWidth: 1,
-    borderColor: '#34D399',
-    borderBottomWidth: 3,
-    borderBottomColor: '#059669',
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
+    borderColor: 'rgba(255,255,255,0.34)',
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.24,
+    shadowRadius: 8,
     elevation: 3,
   },
   renewChipText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
@@ -1040,14 +1038,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   drawerRenewBtn: {
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 9999,
     backgroundColor: '#F59E0B',
     borderWidth: 1,
     borderColor: '#FDE68A',
-    borderBottomWidth: 3,
-    borderBottomColor: '#D97706',
   },
   drawerRenewBtnText: {
     color: '#78350F',
@@ -1057,14 +1053,12 @@ const styles = StyleSheet.create({
   },
   drawerBuyXpCta: {
     minHeight: 24,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: 9999,
     backgroundColor: '#FBBF24',
     borderWidth: 1,
     borderColor: '#FDE68A',
-    borderBottomWidth: 2,
-    borderBottomColor: '#D97706',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,

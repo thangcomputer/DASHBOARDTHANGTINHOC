@@ -42,7 +42,7 @@ export default function AdminModalManager() {
     deleteConfirm, setDeleteConfirm, removeTrainingItem,
     showModal, setShowModal, addStudent, teachers, globalTeachers,
     enrollmentModalStudent, setEnrollmentModalStudent, addEnrollment,
-    payoutModal, setPayoutModal, handleGoToQR, handlePayout, handleSaveHoaHongRate, printStudent,
+    payoutModal, setPayoutModal, handleGoToQR, handlePayout, isSubmittingPayout, handleSaveHoaHongRate, printStudent,
     showTeacherModal, setShowTeacherModal, teacherForm, setTeacherForm,
     isSuperAdmin, isHighAdmin, safeBranches, ctxAddTeacher, toast, examSubjectsCatalog,
     grantModal, setGrantModal, ctxUpdateTeacher, grantPending,
@@ -134,6 +134,7 @@ export default function AdminModalManager() {
           setPayoutModal={setPayoutModal}
           onGoToQR={handleGoToQR}
           onConfirm={handlePayout}
+          isSubmitting={isSubmittingPayout}
           onSaveRate={handleSaveHoaHongRate}
         />
       )}

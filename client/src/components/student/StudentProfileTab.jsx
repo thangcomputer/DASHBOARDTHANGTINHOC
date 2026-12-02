@@ -24,6 +24,8 @@ import useAIQuota from '../../hooks/useAIQuota';
 import { deriveSidebarAiPlan } from '../../utils/sidebarAiPlan';
 import { formatAiPlanExpiry } from '../../data/aiPackagesData';
 import { getDewSkillThemeAttr } from '../../utils/dewskillTheme';
+import { useDewSkillMascotState } from '../../utils/dewMascotAccessory';
+import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
 import { formatCourseExpiryDate, getCourseTimeRemaining } from '../../utils/courseAccessTime';
 import { useActiveCourse } from '../../context/ActiveCourseContext';
 import { formatVnd } from '../../utils/subscription';
@@ -31,6 +33,13 @@ import { useData } from '../../context/DataContext';
 import { useToast } from '../../utils/useToast';
 import { clearStorageKeepingPreferences } from '../../utils/logoutStorage';
 import LanguageSwitcher from '../LanguageSwitcher';
+import ThemeModeCard from '../ThemeModeCard';
+import AudioVoiceFeedbackCard from '../AudioVoiceFeedbackCard';
+import { useLanguage } from '../../context/LanguageContext';
+import {
+  getLearnerCallName,
+  hasRealLearnerName,
+} from '../../utils/dewMascotVoice';
 
 function openChangePassword() {
   window.dispatchEvent(new CustomEvent('open-change-password-modal'));
@@ -60,6 +69,7 @@ export default function StudentProfileTab({
 }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const { language } = useLanguage();
   const { onLogout, examSubjectsCatalog } = useData();
   const subCtx = useStudentSubscription();
   const aiQuota = useAIQuota({ autoFetch: true });
@@ -68,6 +78,7 @@ export default function StudentProfileTab({
   const isDewSkill = themeAttr === 'dewskill';
   const isFreePortal = isFreePortalSelfRegistrationStudent(studentData ? { ...studentData, role: 'student' } : null)
     || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'));
+  const mascotState = useDewSkillMascotState();
   const history = subCtx?.overview?.history || [];
 
   const [openSections, setOpenSections] = useState({
@@ -138,6 +149,12 @@ export default function StudentProfileTab({
       window.removeEventListener('lesson-practice-progress-updated', refresh);
     };
   }, [studentId]);
+
+  useEffect(() => {
+    if (!isDewSkill) return undefined;
+    dailyPracticeApi.student.overview().catch(() => {});
+    return undefined;
+  }, [isDewSkill]);
 
   useEffect(() => {
     if (!isFreePortal) return undefined;
@@ -333,7 +350,7 @@ export default function StudentProfileTab({
         };
 
   return (
-    <div data-theme={themeAttr} className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-5 py-2 sm:py-4 px-1 sm:px-2 animate-in fade-in duration-300">
+    <div data-theme={themeAttr} className="w-full max-w-6xl lg:max-w-none mx-auto space-y-4 sm:space-y-5 lg:space-y-6 py-2 sm:py-4 lg:py-0 px-1 sm:px-2 lg:px-0 animate-in fade-in duration-300">
       {/* ── 1. Thẻ Hero hồ sơ cá nhân (Đồng bộ 100% Mobile App + Responsive Desktop) ── */}
       <div className="rounded-[22px] sm:rounded-[24px] border-[1.5px] p-4 sm:p-6 lg:px-7 flex items-center justify-between gap-4 shadow-[0_2px_8px_rgba(15,23,42,0.06)] border-[#CCFBF1] bg-[#F0FDFA] dark:border-emerald-800/60 dark:bg-emerald-950/35">
         <div className="flex items-center gap-4 sm:gap-5 min-w-0 flex-1">
@@ -365,7 +382,7 @@ export default function StudentProfileTab({
           type="button"
           onClick={() => setShowUpdateProfileModal(true)}
           className={isDewSkill
-            ? 'hidden sm:inline-flex dew-btn-white !text-emerald-700 items-center gap-1.5 min-h-[38px] px-4 text-[13px] font-bold cursor-pointer shrink-0'
+            ? 'hidden sm:inline-flex dew-btn-white !text-emerald-700 items-center gap-1.5 min-h-[38px] px-4 text-[13px] font-bold cursor-pointer shrink-0 whitespace-nowrap'
             : 'hidden sm:inline-flex items-center gap-1.5 min-h-[38px] px-4 rounded-xl text-[13px] font-bold transition cursor-pointer !shadow-none shrink-0 bg-[#ECFDF5] text-[#059669] hover:bg-[#D1FAE5] dark:bg-emerald-900/50 dark:text-emerald-300 dark:hover:bg-emerald-900/80 border border-emerald-200/80 dark:border-emerald-700/60'}
         >
           <Settings size={15} />
@@ -373,9 +390,38 @@ export default function StudentProfileTab({
         </button>
       </div>
 
+      {isDewSkill ? (
+        <div
+          data-dewskill-profile-mascot="true"
+          className="dew-card rounded-[22px] p-4 sm:px-6 flex items-center justify-between gap-3.5"
+        >
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <DewSkillMascotAvatar size={64} mascotId={mascotState.equippedMascotId} framed />
+            <div className="min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">
+                Mascot đồng hành
+              </p>
+              <h3 className="truncate text-sm sm:text-base font-extrabold text-slate-900">
+                {mascotState.mascot.name}
+              </h3>
+              <p className="truncate text-xs font-medium text-slate-500">
+                Hiển thị đồng bộ toàn tài khoản DewSkill
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/student/xp-shop')}
+            className="dew-btn-primary inline-flex shrink-0 items-center justify-center whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-extrabold cursor-pointer"
+          >
+            Đổi phụ kiện
+          </button>
+        </div>
+      ) : null}
+
       {/* ── Lưới 2 cột Responsive cho Màn hình Vừa & Rộng ── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 space-y-4 lg:space-y-6">
           {/* ── 2. Gói hỗ trợ AI & Lịch sử gia hạn ── */}
           <div className="rounded-[20px] bg-white border-[1.5px] border-[#E2E8F0] shadow-[0_2px_8px_rgba(15,23,42,0.06)] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F1F5F9]">
@@ -388,7 +434,7 @@ export default function StudentProfileTab({
                   title="Không giới hạn"
                   className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-[#B45309]"
                 >
-                  Unlimited
+                  Không giới hạn
                 </span>
               )}
             </div>
@@ -414,9 +460,7 @@ export default function StudentProfileTab({
               <button
                 type="button"
                 onClick={() => aiQuota.openPackagesModal()}
-                className={isDewSkill
-                  ? 'dew-btn-primary shrink-0 min-h-[38px] px-4 py-1.5 text-[12.5px] font-extrabold text-white cursor-pointer'
-                  : 'shrink-0 min-h-[36px] rounded-[12px] px-3.5 py-1.5 text-[12px] font-extrabold text-white transition hover:brightness-105 active:translate-y-[1px] !shadow-none cursor-pointer bg-[#10B981] border border-[#34D399] border-b-[3px] border-b-[#059669]'}
+                className="dew-btn-primary shrink-0 min-h-[38px] px-4 py-1.5 text-[12.5px] font-extrabold text-white cursor-pointer"
               >
                 {aiPlanCard.isSubscribed ? 'Gia hạn' : 'Nâng cấp'}
               </button>
@@ -516,7 +560,7 @@ export default function StudentProfileTab({
                                 ? 'bg-[#EFF6FF] text-[#2563EB]'
                                 : awaitingExams
                                   ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                                  : 'bg-[#ECFDF5] text-[#16A34A]'
+                                  : 'bg-[#ECFDF5] text-[#059669]'
                                 }`}>
                                 {isCompleted ? 'Hoàn thành' : (awaitingExams ? `Chờ thi (${examEval.passedExams}/${examEval.totalExams} môn)` : 'Đang học')}
                               </span>
@@ -590,7 +634,7 @@ export default function StudentProfileTab({
                               <div className="pt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2 text-[11px] font-semibold text-amber-800">
                                 <span className="inline-flex items-center gap-1.5 min-w-0">
                                   <Lock size={12} className="shrink-0 text-amber-600" />
-                                  <span>Hoàn thành số buổi chưa đủ — cần thi đạt tất cả {examEval.totalExams} môn để nhận chứng nhận.</span>
+                                  <span>Hoàn thành số buổi chưa đủ - cần thi đạt tất cả {examEval.totalExams} môn để nhận chứng nhận.</span>
                                 </span>
                                 <button
                                   type="button"
@@ -914,7 +958,7 @@ export default function StudentProfileTab({
                               {sourceLabel}
                               {item.amount > 0 ? ` · ${formatVnd(item.amount)}` : ''}
                               {` · Gói ${durationText}`}
-                              {isAi ? ' · Hỏi AI Unlimited' : (item.includesMeet !== false ? ' · Có học Meet GV' : '')}
+                              {isAi ? ' · Hỏi AI Không giới hạn' : (item.includesMeet !== false ? ' · Có học Meet GV' : '')}
                             </p>
                           </div>
                           <div className="text-right shrink-0 text-[11px] font-semibold text-[#64748B]">
@@ -945,7 +989,7 @@ export default function StudentProfileTab({
           ) : null}
         </div>
 
-        <div className="lg:col-span-6 space-y-4">
+        <div className="lg:col-span-6 space-y-4 lg:space-y-6">
           {/* ── 5. Menu Bảo mật & Tiện ích (Đồng bộ vị trí & giao diện Mobile App) ── */}
           <div className="rounded-[20px] bg-white border-[1.5px] border-[#E2E8F0] shadow-[0_2px_8px_rgba(15,23,42,0.06)] px-4 py-1 divide-y divide-[#F1F5F9]">
             <button
@@ -1135,6 +1179,13 @@ export default function StudentProfileTab({
               {openSections.support && (
                 <div className="pb-3.5 pt-1 pl-1 sm:pl-[52px] pr-1 space-y-2.5">
                   <LanguageSwitcher variant="card" />
+                  <ThemeModeCard variant="card" />
+                  <AudioVoiceFeedbackCard
+                    user={studentData}
+                    callName={getLearnerCallName(studentData, language)}
+                    hasRealName={hasRealLearnerName(studentData)}
+                    onEditName={() => setShowUpdateProfileModal(true)}
+                  />
                   <button
                     type="button"
                     onClick={handleEnableNotification}
@@ -1162,9 +1213,7 @@ export default function StudentProfileTab({
             <button
               type="button"
               onClick={handleLogout}
-              className={isDewSkill
-                ? 'dew-btn-white min-h-[46px] px-7 text-[14px] font-extrabold !text-rose-600 hover:!text-rose-700 inline-flex items-center justify-center gap-2 cursor-pointer'
-                : 'cms-profile-logout min-h-[48px] px-7 rounded-[14px] border-[1.5px] border-[#FECACA] border-b-4 border-b-[#F87171] bg-white text-[#DC2626] dark:bg-rose-950/30 dark:border-rose-800/70 dark:border-b-rose-700 dark:text-rose-300 font-extrabold text-[14px] flex items-center justify-center gap-2 hover:bg-[#FEF2F2] dark:hover:bg-rose-950/50 active:translate-y-[3px] active:border-b transition-all cursor-pointer !shadow-none'}
+              className="dew-btn-white min-h-[46px] px-7 text-[14px] font-extrabold !text-rose-600 hover:!text-rose-700 dark:bg-rose-950/30 dark:border-rose-800/70 dark:text-rose-300 inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogOut size={18} />
               <span>Đăng xuất</span>

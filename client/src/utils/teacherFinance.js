@@ -23,7 +23,24 @@ export function sortFinanceMonths(a, b) {
   return String(a || '').localeCompare(String(b || ''), 'vi');
 }
 
+export function getVnMonthKey(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+  });
+  const parts = fmt.formatToParts(date);
+  const year = parts.find((p) => p.type === 'year')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  return year && month ? `${year}-${month}` : '';
+}
+
 export function isDateInCalendarMonth(value, referenceDate = new Date()) {
+  const key = getVnMonthKey(value);
+  const refKey = getVnMonthKey(referenceDate);
+  if (key && refKey) return key === refKey;
   const date = new Date(value);
   return !Number.isNaN(date.getTime())
     && date.getMonth() === referenceDate.getMonth()
@@ -33,7 +50,7 @@ export function isDateInCalendarMonth(value, referenceDate = new Date()) {
 export function getSyntheticPendingCommissionAmount(unpaidAmount, payments) {
   const unpaid = Math.max(0, Number(unpaidAmount) || 0);
   const pendingPaid = (payments || [])
-    .filter((payment) => !['completed', 'paid', 'confirmed'].includes(String(payment?.status || '')))
+    .filter((payment) => String(payment?.status || '').toLowerCase() === 'pending')
     .reduce((sum, payment) => sum + Math.max(0, Number(payment?.amount) || 0), 0);
   return Math.max(0, unpaid - pendingPaid);
 }

@@ -48,6 +48,8 @@ export function useAdminTeachers({
   const [approveModal, setApproveModal] = useState(null);
   const [reviewModal, setReviewModal] = useState(null);
   const [payoutModal, setPayoutModal] = useState(null);
+  const [isSubmittingPayout, setIsSubmittingPayout] = useState(false);
+  const payoutLockRef = useRef(false);
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -133,6 +135,9 @@ export function useAdminTeachers({
 
   const handlePayTeacher = async (teacher) => {
     const teacherId = String(teacher.id || teacher._id);
+    const idempotencyKey = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+      ? crypto.randomUUID()
+      : `payout_${teacherId}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const rating = typeof getTeacherRating === 'function' ? getTeacherRating(teacherId, teacher) : null;
     const ratingLabel = rating?.count > 0
       ? `Đánh giá HV: ${rating.avg}/5 · ${rating.count} lượt`
@@ -140,6 +145,7 @@ export function useAdminTeachers({
     setPayoutModal({
       step: 1,
       isLoading: true,
+      idempotencyKey,
       teacher,
       teacherId,
       teacherName: teacher.name,
@@ -232,7 +238,9 @@ export function useAdminTeachers({
   };
 
   const handlePayout = async () => {
-    if (!payoutModal?.teacherId) return;
+    if (!payoutModal?.teacherId || payoutLockRef.current) return false;
+    payoutLockRef.current = true;
+    setIsSubmittingPayout(true);
     const loadingId = toast.loading('Đang lưu giao dịch...');
     try {
       const includeStarBonus = !!payoutModal.includeStarBonus
@@ -247,6 +255,7 @@ export function useAdminTeachers({
           starBonusMonths: includeStarBonus
             ? (payoutModal.starBonus?.unpaidMonths || []).map((m) => m.month)
             : [],
+          idempotencyKey: payoutModal.idempotencyKey,
         },
       );
       toast.dismiss(loadingId);
@@ -260,7 +269,33 @@ export function useAdminTeachers({
           + ` cho ${payoutModal.teacherName}${bonusPart}`
         );
         setPayoutModal(null);
-        mutate(['admin_finance', selectedBranchId]);
+        fetchTeachers?.();
+        mutate((key) => {
+          if (Array.isArray(key)) {
+            return [
+              'admin_finance',
+              'admin_finance_v2',
+              'finance_summary',
+              'finance_ledger',
+              'payroll_statements',
+              'reconciliation_4way',
+              'admin_teachers',
+              'admin_students',
+              'transactions',
+              'bi_overview',
+            ].includes(key[0]);
+          }
+          if (typeof key === 'string') {
+            return (
+              key.startsWith('/transactions') ||
+              key.startsWith('/finance') ||
+              key.startsWith('/payroll') ||
+              key.startsWith('/bi') ||
+              key.startsWith('/teachers')
+            );
+          }
+          return false;
+        });
         triggerBackgroundSync?.();
         return true;
       } else {
@@ -271,6 +306,9 @@ export function useAdminTeachers({
       toast.dismiss(loadingId);
       toast.error('Lỗi kết nối: ' + (err.message || 'Không rõ nguyên nhân'));
       return false;
+    } finally {
+      payoutLockRef.current = false;
+      setIsSubmittingPayout(false);
     }
   };
 
@@ -359,6 +397,7 @@ export function useAdminTeachers({
     setReviewModal,
     payoutModal,
     setPayoutModal,
+    isSubmittingPayout,
     handlePayTeacher,
     handleGoToQR,
     handlePayout,

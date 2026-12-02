@@ -430,19 +430,30 @@ const TeacherDashboard = () => {
   const myTransactions = useMemo(() => getTransactionsByTeacher(TEACHER_ID), [getTransactionsByTeacher, TEACHER_ID]);
 
   const monthlyTransactions = useMemo(() => {
-    const today = new Date();
-    const currMonth = today.getMonth();
-    const currYear = today.getFullYear();
+    const vnFmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+    });
+    const toVnMonthKey = (dateObj) => {
+      if (!(dateObj instanceof Date) || Number.isNaN(dateObj.getTime())) return '';
+      const parts = vnFmt.formatToParts(dateObj);
+      const y = parts.find((p) => p.type === 'year')?.value;
+      const m = parts.find((p) => p.type === 'month')?.value;
+      return y && m ? `${y}-${m}` : '';
+    };
+    const currMonthKey = toVnMonthKey(new Date());
     return myTransactions.filter(t => {
-      // Parse flexible date formats (ISO or local dd/mm/yyyy)
+      if (String(t?.status || '').toLowerCase() !== 'confirmed') return false;
+      const rawDate = t.confirmedAt || t.paidAt || t.createdAt || t.date;
       let d;
-      if (typeof t.date === 'string' && t.date.includes('/')) {
-        const [day, month, year] = t.date.split('/');
-        d = new Date(year, month - 1, day);
+      if (typeof rawDate === 'string' && rawDate.includes('/') && !rawDate.includes('T')) {
+        const [day, month, year] = rawDate.split('/');
+        d = new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T12:00:00+07:00`);
       } else {
-        d = new Date(t.createdAt || t.date);
+        d = new Date(rawDate);
       }
-      return d.getMonth() === currMonth && d.getFullYear() === currYear;
+      return toVnMonthKey(d) === currMonthKey;
     });
   }, [myTransactions]);
 

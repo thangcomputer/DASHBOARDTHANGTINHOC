@@ -4,7 +4,7 @@ import { AI_SUPPORT_PEER, isAiSupportConversationId } from '../utils/aiSupport';
  * Tổng tin chưa đọc của những hội thoại Hộp thư thực sự hiển thị cho người xem - để badge
  * không báo tin mà người dùng không mở được (cùng quy tắc lọc trong Inbox.jsx):
  * - bỏ Trợ lý AI;
- * - SUPER_ADMIN: chỉ thấy hội thoại với HIGH_ADMIN, không thấy nhóm;
+ * - SUPER_ADMIN: chỉ thấy hội thoại 1-1 với HIGH_ADMIN và các nhóm chat tham gia/tạo;
  * - HIGH_ADMIN: không thấy hội thoại với học viên (trừ STAFF/SUPPORT).
  */
 export function visibleInboxUnread(conversations, { userId = '', adminRole = '' } = {}) {
@@ -14,8 +14,7 @@ export function visibleInboxUnread(conversations, { userId = '', adminRole = '' 
     if (!conversation) return sum;
     const peer = conversation.user || {};
     if (isAiSupportConversationId(conversation.id) || String(peer.id || '') === AI_SUPPORT_PEER.id) return sum;
-    if (isSuperAdmin) {
-      if (conversation.isGroup) return sum;
+    if (isSuperAdmin && !conversation.isGroup) {
       if (String(peer.adminRole || '') !== 'HIGH_ADMIN') return sum;
     }
     if (isHighAdmin && !conversation.isGroup) {

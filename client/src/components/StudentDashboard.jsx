@@ -428,10 +428,10 @@ const StudentDashboard = () => {
   // Hash-based section
   const currentHash = (location.hash?.replace('#', '') || '').split(/[?#]/)[0];
   const freeMenu = useFreePortalMenu();
-  const sectionHash = freeMenu && (currentHash === 'schedule' || currentHash === 'evaluation') ? '' : currentHash;
+  const sectionHash = freeMenu && currentHash === 'evaluation' ? '' : currentHash;
   const freeLocked = useFreePortalLock();
   const freeHashLocked = freeLocked && freeMenu && [
-    'materials', 'materials-videos', 'materials-files', 'materials-software', 'materials-assignments', 'exam-scores',
+    'schedule', 'materials', 'materials-videos', 'materials-files', 'materials-software', 'materials-assignments', 'exam-scores',
   ].includes(sectionHash);
 
   const fetchFreePortalTraining = useCallback(() => {
@@ -817,11 +817,18 @@ const StudentDashboard = () => {
 
 
         {/* Topbar removed - using DashboardLayout header */}
-        <div className="pt-4"></div> {/* Temporary empty div to keep spacing if needed, or better: remove and use margin */}
+        <div className="pt-4 lg:hidden"></div>
 
         {/* ═══ CONTENT - Switch based on hash ═══ */}
         {freeHashLocked ? (
-          <FreeFeatureLock />
+          <FreeFeatureLock
+            title={sectionHash === 'schedule' ? 'Lịch học đang khóa' : 'Mục này đang khóa'}
+            description={
+              sectionHash === 'schedule'
+                ? 'Lịch học trực tiếp 1 kèm 1 cùng Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.'
+                : 'Bài tập và tài nguyên học tập chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.'
+            }
+          />
         ) : sectionHash === 'schedule' ? (
           <StudentLazyScheduleTab
             viewStudent={viewStudent}

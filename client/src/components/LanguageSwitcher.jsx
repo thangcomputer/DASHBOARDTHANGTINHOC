@@ -9,13 +9,14 @@ import { useLanguage } from '../context/LanguageContext';
 export default function LanguageSwitcher({
   variant = 'pill',
   theme = 'light',
+  showIcon = true,
   className = '',
 }) {
   const { language, setLanguage } = useLanguage();
 
   if (variant === 'card') {
     const options = [
-      { code: 'vi', flag: '🇻🇳', label: 'Tiếng Việt', sub: 'Mặc định' },
+      { code: 'vi', flag: '🇻🇳', label: 'Tiếng Việt', sub: language === 'en' ? 'Default' : 'Mặc định' },
       { code: 'en', flag: '🇺🇸', label: 'English', sub: 'International' },
     ];
 
@@ -68,21 +69,25 @@ export default function LanguageSwitcher({
   const isDark = theme === 'dark';
   const containerClass = isDark
     ? 'border-white/20 bg-slate-900/60 text-white'
-    : 'border-slate-200/90 bg-white/95 text-slate-700 shadow-sm';
+    : showIcon
+      ? 'border-slate-200/90 bg-white/95 text-slate-700 shadow-sm'
+      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]';
 
   return (
     <div
       data-no-translate="true"
       role="group"
       aria-label={language === 'en' ? 'Language selector' : 'Chọn ngôn ngữ'}
-      className={`inline-flex items-center gap-1 rounded-full border p-0.5 backdrop-blur-sm ${containerClass} ${className}`}
+      className={`inline-flex items-center gap-0.5 rounded-full border p-0.5 backdrop-blur-sm ${containerClass} ${className}`}
     >
-      <Globe
-        className={`ml-1.5 h-3.5 w-3.5 shrink-0 ${
-          isDark ? 'text-emerald-300' : 'text-emerald-600'
-        }`}
-        aria-hidden="true"
-      />
+      {showIcon && (
+        <Globe
+          className={`ml-1.5 mr-0.5 h-3.5 w-3.5 shrink-0 ${
+            isDark ? 'text-emerald-300' : 'text-emerald-600'
+          }`}
+          aria-hidden="true"
+        />
+      )}
       {[
         { code: 'vi', label: 'VI', title: 'Tiếng Việt' },
         { code: 'en', label: 'EN', title: 'English' },
@@ -95,12 +100,12 @@ export default function LanguageSwitcher({
             onClick={() => setLanguage(opt.code)}
             aria-pressed={active}
             title={opt.title}
-            className={`rounded-full px-2 py-1 text-[11px] font-extrabold tracking-wide transition-all ${
+            className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-[0.4px] transition-all cursor-pointer ${
               active
-                ? 'bg-emerald-600 text-white shadow-sm'
+                ? 'bg-[#059669] text-white shadow-xs'
                 : isDark
                   ? 'text-slate-200 hover:bg-white/10'
-                  : 'text-slate-600 hover:bg-slate-100'
+                  : 'text-[#475569] hover:bg-slate-200/60'
             }`}
           >
             {opt.label}

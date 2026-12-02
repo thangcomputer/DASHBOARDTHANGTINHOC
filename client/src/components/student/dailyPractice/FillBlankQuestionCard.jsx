@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, GripVertical, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { triggerDewHaptic } from '../../../utils/dewHaptics';
 import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 
 function detectBlankDropTarget(clientX, clientY) {
@@ -94,6 +96,7 @@ export default function FillBlankQuestionCard({ question, reveal, result, onChan
     removeBlankToTray,
     handleTap: (chipIndex, fromSlot) => {
       if (locked) return;
+      if (isDewSkillAccount()) triggerDewHaptic('tap');
       if (selectedChip !== null) {
         if (selectedChip === chipIndex) {
           gameSounds.tap();
@@ -226,8 +229,8 @@ export default function FillBlankQuestionCard({ question, reveal, result, onChan
 
           if (locked) {
             pillClass = ok
-              ? 'border-2 border-emerald-400 bg-gradient-to-b from-white to-[#ECFDF5] text-emerald-900 font-extrabold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.28)]'
-              : 'border-2 border-rose-300 bg-rose-50/95 text-rose-800 font-extrabold';
+              ? 'dew-animate-pop border-2 border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900 font-extrabold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.28)]'
+              : 'dew-animate-shake border-2 border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-800 font-extrabold';
           } else if (isRevealLocked) {
             pillClass =
               'border-2 border-amber-300 bg-gradient-to-b from-white to-[#FEF3C7]/75 text-amber-900 font-extrabold shadow-[0_6px_14px_-6px_rgba(245,158,11,0.25)]';
@@ -401,7 +404,7 @@ export default function FillBlankQuestionCard({ question, reveal, result, onChan
             <span className="px-2 py-1.5 text-xs font-semibold text-emerald-700/80">
               {draggingChip?.fromSlot !== null
                 ? 'Thả vào đây để trả từ về khay'
-                : 'Đã điền hết chỗ trống — bấm Kiểm tra nhé!'}
+                : 'Đã điền hết chỗ trống - bấm Kiểm tra nhé!'}
             </span>
           )}
         </div>

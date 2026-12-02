@@ -31,7 +31,7 @@ export function serializePracticeAnswer(answer) {
   }
 }
 
-/** Baseline sau reset — ghép / phân loại / điền khuyết chờ làm đủ mới bật Thử lại. */
+/** Baseline sau reset - ghép / phân loại / điền khuyết chờ làm đủ mới bật Thử lại. */
 export const RETRY_BASELINE_EMPTY = '__DP_RETRY_EMPTY__';
 
 /** Đáp án hiện tại khác baseline (trạng thái ngay sau khi hiện Thử lại). */

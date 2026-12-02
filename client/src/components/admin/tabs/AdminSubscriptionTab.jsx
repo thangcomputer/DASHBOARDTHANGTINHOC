@@ -3,7 +3,6 @@ import {
   Ban, Copy, Cpu, CreditCard, Download, Gift, Loader2, Plus, RefreshCw, RotateCcw, Save, Search, Sparkles, Ticket, UserCog,
 } from 'lucide-react';
 import subscriptionApi from '../../../services/subscriptionApi';
-import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { useToast } from '../../../utils/useToast';
 import { PLAN_LABELS, formatExpiryDate } from '../../../utils/subscription';
 import AdminStudentSubscriptionPanel from '../subscription/AdminStudentSubscriptionPanel';
@@ -76,71 +75,6 @@ function PricesCard() {
         </div>
       )}
       <p className="mt-2 text-[11px] text-slate-500">Giá 0 = gói không bán qua thanh toán, học viên chỉ kích hoạt được bằng mã.</p>
-    </Card>
-  );
-}
-
-function XpPackPricesCard() {
-  const toast = useToast();
-  const [packs, setPacks] = useState(null);
-  const [prices, setPrices] = useState({});
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    dailyPracticeApi.admin.xpPacks()
-      .then((rows) => {
-        const list = Array.isArray(rows) ? rows : [];
-        setPacks(list);
-        setPrices(Object.fromEntries(list.map((pack) => [pack.id, String(pack.priceVnd)])));
-      })
-      .catch((err) => {
-        setPacks([]);
-        toast.error(err.message || 'Không tải được giá gói XP');
-      });
-  }, [toast]);
-
-  const save = async () => {
-    if (!packs?.length) return;
-    setSaving(true);
-    try {
-      const next = await dailyPracticeApi.admin.saveXpPacks(
-        Object.fromEntries(packs.map((pack) => [pack.id, Number(String(prices[pack.id] || '').replace(/\D/g, ''))])),
-      );
-      const list = Array.isArray(next) ? next : [];
-      setPacks(list);
-      setPrices(Object.fromEntries(list.map((pack) => [pack.id, String(pack.priceVnd)])));
-      toast.success('Đã lưu giá gói XP');
-    } catch (err) {
-      toast.error(err.message || 'Chưa lưu được giá');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (packs && !packs.length) return null;
-
-  return (
-    <Card
-      icon={Save}
-      title="Giá gói XP luyện"
-      right={<button type="button" onClick={save} disabled={!packs || saving} className="cms-btn cms-btn-primary !py-1.5 text-xs">{saving && <Loader2 size={14} className="animate-spin" />} Lưu giá</button>}
-    >
-      {!packs ? <Loader2 size={18} className="animate-spin text-slate-400" /> : (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {packs.map((pack) => (
-            <label key={pack.id} className="block text-xs font-bold text-slate-600">
-              {pack.label}
-              <input
-                inputMode="numeric"
-                className={`${INPUT} mt-1`}
-                value={prices[pack.id] || ''}
-                onChange={(event) => setPrices((prev) => ({ ...prev, [pack.id]: event.target.value.replace(/[^\d]/g, '') }))}
-              />
-            </label>
-          ))}
-        </div>
-      )}
-      <p className="mt-2 text-[11px] text-slate-500">Chỉ đổi số tiền. Mã gói và số XP giữ nguyên để đơn chuyển khoản cũ vẫn khớp.</p>
     </Card>
   );
 }
@@ -326,46 +260,6 @@ function XpConfigCard() {
                   <p className="text-[10px] text-slate-400 mt-1 font-normal">{item.defaultHint}</p>
                 </label>
               ))}
-            </div>
-          </div>
-
-          {/* 4. Chi phí XP khi học viên dùng Trợ lý AI */}
-          <div className="pt-2 border-t border-slate-100">
-            <h4 className="text-xs font-extrabold text-slate-800 uppercase tracking-wide mb-2">
-              3. Chi phí XP khi học viên dùng Trợ lý AI
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block text-xs font-bold text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                Hỏi AI văn bản (XP / lượt)
-                <div className="mt-1 flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    step="5"
-                    className={INPUT}
-                    value={config.aiQuestionCostXp ?? 10}
-                    onChange={(e) => setConfig((prev) => ({ ...prev, aiQuestionCostXp: Math.max(0, Math.round(Number(e.target.value) || 0)) }))}
-                  />
-                  <span className="text-xs font-semibold text-slate-500 shrink-0">XP</span>
-                </div>
-                <p className="text-[10px] text-slate-400 mt-1 font-normal">Áp dụng khi học viên hỏi AI trong Thanh tìm kiếm hoặc Bài học (0 = miễn phí).</p>
-              </label>
-
-              <label className="block text-xs font-bold text-slate-700 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                Hỏi AI kèm ảnh / tệp (XP / lượt)
-                <div className="mt-1 flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    step="5"
-                    className={INPUT}
-                    value={config.aiImageCostXp ?? 20}
-                    onChange={(e) => setConfig((prev) => ({ ...prev, aiImageCostXp: Math.max(0, Math.round(Number(e.target.value) || 0)) }))}
-                  />
-                  <span className="text-xs font-semibold text-slate-500 shrink-0">XP</span>
-                </div>
-                <p className="text-[10px] text-slate-400 mt-1 font-normal">Hết Ví XP quy định (Hỏi AI &amp; Trắc nghiệm): tài khoản miễn phí gợi ý gói tháng/năm; học viên đã có khóa/gói bắt mua thêm XP. Tách riêng hoàn toàn XP Học tập &amp; Chuỗi.</p>
-              </label>
             </div>
           </div>
         </div>
@@ -683,7 +577,7 @@ export default function AdminSubscriptionTab() {
         <div>
           <h2 className="text-base font-black text-slate-900">Mã kích hoạt &amp; gói tài khoản</h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Quản lý giá gói Meet (SePay), giá gói XP luyện, mức XP theo tài khoản, mã kích hoạt và gia hạn thủ công.
+            Quản lý giá gói Meet (SePay), mức XP luyện tập theo tài khoản, mã kích hoạt và gia hạn thủ công.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-white p-1 ring-1 ring-emerald-100 shadow-xs">
@@ -707,10 +601,7 @@ export default function AdminSubscriptionTab() {
 
       {activeTab === 'pricing' && (
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2">
-            <PricesCard />
-            <XpPackPricesCard />
-          </div>
+          <PricesCard />
           <XpConfigCard />
         </div>
       )}

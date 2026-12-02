@@ -17,9 +17,9 @@ const STATUS_BADGE_MAP = {
 };
 
 function formatDateTime(value) {
-  if (!value) return '—';
+  if (!value) return '-';
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return '-';
   return d.toLocaleString('vi-VN', {
     day: '2-digit',
     month: '2-digit',
@@ -437,7 +437,7 @@ export default function AiAutoReplyAdminPanel() {
                         {item.delayMinutes}p
                       </td>
                       <td className="max-w-sm px-3 py-2.5 text-slate-600">
-                        <p className="line-clamp-2 leading-relaxed">{item.replyPreview || item.cancelReason || item.errorMessage || '—'}</p>
+                        <p className="line-clamp-2 leading-relaxed">{item.replyPreview || item.cancelReason || item.errorMessage || '-'}</p>
                       </td>
                     </tr>
                   );

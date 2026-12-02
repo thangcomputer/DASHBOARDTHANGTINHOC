@@ -8,6 +8,13 @@ import type {
   DemoUser,
 } from '../types';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import {
+  extractTeacherId,
+  filterTeacherRawEnrollments,
+  isPlaceholderCourseName,
+  normalizeEnrollmentStatus,
+  resolveStudentChatInfo,
+} from '../../../shared/students/teacherAssignedStudents.mjs';
 
 export type RawStudent = Record<string, unknown> & {
   _id?: string;
@@ -39,6 +46,7 @@ export type TeacherAssignedStudentDetail = {
 };
 
 export type StudentProfileUpdate = {
+  name?: string;
   email: string;
   zalo: string;
   address: string;
@@ -77,71 +85,153 @@ function toDateLabel(value: unknown) {
     : date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-function mapAssignedStudent(raw: RawStudent, index: number): DemoStudent {
-  const enrollments = Array.isArray(raw.enrollments)
-    ? raw.enrollments
-    : Array.isArray(raw.courses)
-      ? raw.courses as Record<string, unknown>[]
-      : [];
-  const mappedEnrollments = enrollments.map(mapEnrollment);
-  const activeEnrollment = enrollments.find((enrollment) => {
-    const status = text(enrollment.status).toLowerCase();
-    return !['completed', 'hoàn thành', 'cancelled', 'canceled', 'refunded', 'thôi học', 'đã hủy'].includes(status);
-  });
-  const rootStatus = text(raw.enrollmentStatus || raw.status).toLowerCase();
-  let enrollmentStatus: DemoStudent['enrollmentStatus'];
-  if (activeEnrollment) {
-    enrollmentStatus = 'active';
-  } else if (enrollments.length > 0) {
-    const allEnrollmentsCancelled = enrollments.every((enrollment) => (
-      ['cancelled', 'canceled', 'refunded', 'thôi học', 'đã hủy'].includes(text(enrollment.status).toLowerCase())
-    ));
-    enrollmentStatus = allEnrollmentsCancelled ? 'cancelled' : 'completed';
-  } else if (['cancelled', 'canceled', 'refunded', 'thôi học', 'đã hủy'].includes(rootStatus)) {
-    enrollmentStatus = 'cancelled';
-  } else if (['completed', 'hoàn thành'].includes(rootStatus)) {
-    enrollmentStatus = 'completed';
-  } else {
-    enrollmentStatus = 'active';
-  }
-  const enrollment = activeEnrollment || enrollments[0] || {};
-  const totalSessions = number(raw.totalSessions ?? enrollment.totalSessions);
-  const completedSessions = number(
-    raw.completedSessions
-    ?? enrollment.completedSessions
-    ?? (totalSessions > 0 && enrollment.remainingSessions != null
-      ? totalSessions - number(enrollment.remainingSessions)
-      : undefined),
-  );
-  const explicitProgress = raw.progress == null ? null : Number(raw.progress);
-  const progress = explicitProgress != null && Number.isFinite(explicitProgress)
-    ? Math.max(0, Math.min(100, explicitProgress))
-    : totalSessions > 0
-      ? Math.max(0, Math.min(100, Math.round((completedSessions / totalSessions) * 100)))
-      : 0;
+function mapAssignedStudent(
+  raw: RawStudent,
+  index: number,
+  teacherId: string,
+  preferredCourseName?: string,
+): DemoStudent | null {
   const id = text(raw._id || raw.id);
   const name = text(raw.name);
   if (!id || !name) throw new Error('Danh sách học viên từ máy chủ thiếu mã hoặc tên.');
-  const remainingSessions = raw.remainingSessions == null && enrollment.remainingSessions == null
-    ? Math.max(0, totalSessions - completedSessions)
-    : number(raw.remainingSessions ?? enrollment.remainingSessions);
+
+  const { hasStructuredEnrollments, enrollments } = filterTeacherRawEnrollments(raw, teacherId);
+  const rawTotalEnrollmentCount = Array.isArray(raw.enrollments) && raw.enrollments.length > 0
+    ? raw.enrollments.length
+    : (Array.isArray(raw.courses) ? raw.courses.length : 0);
+
+  let enrollmentStatus: DemoStudent['enrollmentStatus'];
+  let mappedEnrollments: DemoEnrollment[];
+  let courses: string[];
+  let course: string;
+  let totalSessions: number;
+  let completedSessions: number;
+  let remainingSessions: number;
+  let progress: number;
+  let notes: string;
+  let linkHoc: string;
+  let avgGrade: number | undefined;
+
+  if (hasStructuredEnrollments) {
+    if (enrollments.length === 0) return null;
+    mappedEnrollments = enrollments.map(mapEnrollment);
+
+    const normalizedPreferred = text(preferredCourseName).toLowerCase();
+    const preferredEnrollment = normalizedPreferred
+      ? enrollments.find((entry) => text(entry.courseName || entry.course || entry.name).toLowerCase() === normalizedPreferred)
+      : undefined;
+    const activeEnrollment = enrollments.find(
+      (entry) => normalizeEnrollmentStatus(
+        text(entry.status),
+        entry.completedSessions,
+        entry.totalSessions,
+      ) === 'active',
+    );
+    const enrollment = preferredEnrollment || activeEnrollment || enrollments[0];
+
+    totalSessions = number(enrollment.totalSessions) || 12;
+    completedSessions = enrollment.completedSessions != null
+      ? Math.max(0, number(enrollment.completedSessions))
+      : enrollment.remainingSessions != null
+        ? Math.max(0, totalSessions - number(enrollment.remainingSessions))
+        : 0;
+    remainingSessions = enrollment.remainingSessions != null
+      ? Math.max(0, number(enrollment.remainingSessions))
+      : Math.max(0, totalSessions - completedSessions);
+    progress = totalSessions > 0
+      ? Math.max(0, Math.min(100, Math.round((completedSessions / totalSessions) * 100)))
+      : 0;
+
+    const enrollmentStatuses = enrollments.map((entry) => normalizeEnrollmentStatus(
+      text(entry.status),
+      entry.completedSessions,
+      entry.totalSessions,
+    ));
+    if (enrollmentStatuses.includes('active')) {
+      enrollmentStatus = 'active';
+    } else if (enrollmentStatuses.every((st) => st === 'cancelled')) {
+      enrollmentStatus = 'cancelled';
+    } else if (enrollmentStatuses.includes('completed')) {
+      enrollmentStatus = 'completed';
+    } else {
+      enrollmentStatus = 'paused';
+    }
+
+    const allowRootFallback = enrollment.isPrimary === true || rawTotalEnrollmentCount <= 1;
+    const nonCancelledCourses = enrollments
+      .filter((entry) => normalizeEnrollmentStatus(
+        text(entry.status),
+        entry.completedSessions,
+        entry.totalSessions,
+      ) !== 'cancelled')
+      .map((entry) => text(entry.courseName || entry.course || entry.name))
+      .filter((entry) => entry && !isPlaceholderCourseName(entry));
+    const fallbackCourses = enrollments
+      .map((entry) => text(entry.courseName || entry.course || entry.name))
+      .filter(Boolean);
+    courses = [...new Set(nonCancelledCourses.length ? nonCancelledCourses : fallbackCourses)];
+    course = text(enrollment.courseName || enrollment.course || enrollment.name, 'Chưa phân khóa');
+    notes = text(
+      enrollment.notes
+      || (allowRootFallback ? (raw.teacherNote || raw.note) : ''),
+    );
+    linkHoc = text(
+      enrollment.linkHoc
+      || (allowRootFallback ? (raw.linkHoc || raw.online_meeting_url) : ''),
+    );
+    avgGrade = enrollment.avgGrade != null
+      ? number(enrollment.avgGrade)
+      : (allowRootFallback && raw.avgGrade != null ? number(raw.avgGrade) : undefined);
+  } else {
+    if (extractTeacherId(raw.teacherId) !== String(teacherId || '').trim()) {
+      return null;
+    }
+    const rawCourse = text(raw.course);
+    totalSessions = number(raw.totalSessions) || 12;
+    completedSessions = raw.completedSessions != null
+      ? Math.max(0, number(raw.completedSessions))
+      : raw.remainingSessions != null
+        ? Math.max(0, totalSessions - number(raw.remainingSessions))
+        : 0;
+    remainingSessions = raw.remainingSessions != null
+      ? Math.max(0, number(raw.remainingSessions))
+      : Math.max(0, totalSessions - completedSessions);
+    const explicitProgress = raw.progress == null ? null : Number(raw.progress);
+    progress = explicitProgress != null && Number.isFinite(explicitProgress)
+      ? Math.max(0, Math.min(100, explicitProgress))
+      : totalSessions > 0
+        ? Math.max(0, Math.min(100, Math.round((completedSessions / totalSessions) * 100)))
+        : 0;
+    enrollmentStatus = isPlaceholderCourseName(rawCourse)
+      ? 'cancelled'
+      : normalizeEnrollmentStatus(
+        text(raw.enrollmentStatus || raw.status),
+        completedSessions,
+        totalSessions,
+      );
+    mappedEnrollments = [];
+    courses = rawCourse && !isPlaceholderCourseName(rawCourse) ? [rawCourse] : [];
+    course = rawCourse || 'Chưa phân khóa';
+    notes = text(raw.teacherNote || raw.note);
+    linkHoc = text(raw.linkHoc || raw.online_meeting_url);
+    avgGrade = raw.avgGrade == null ? undefined : number(raw.avgGrade);
+  }
+
   const needsAttention = raw.needsAttention === true || raw.attendanceWarning === true;
-  const courses = [...new Set([
-    ...enrollments.map((entry) => text(entry.courseName || entry.course || entry.name)),
-    text(raw.course),
-  ].filter(Boolean))];
-  const status: DemoStudent['status'] = needsAttention
+  const status: DemoStudent['status'] = needsAttention && enrollmentStatus === 'active'
     ? 'Cần hỗ trợ'
     : enrollmentStatus === 'completed'
       ? 'Hoàn thành'
       : enrollmentStatus === 'cancelled'
         ? 'Thôi học'
-        : 'Đang học';
+        : enrollmentStatus === 'paused'
+          ? 'Tạm dừng'
+          : 'Đang học';
 
   return {
     id,
     name,
-    course: text(enrollment.courseName || enrollment.course || enrollment.name || raw.course, 'Chưa phân khóa'),
+    course,
     courses,
     progress,
     lastClass: raw.last_attendance_at ? `Học ngày ${toDateLabel(raw.last_attendance_at)}` : 'Chưa có buổi học',
@@ -153,17 +243,13 @@ function mapAssignedStudent(raw: RawStudent, index: number): DemoStudent {
     lastSeenAt: text(raw.lastSeenAt || raw.lastSeen || raw.last_access),
     enrollments: mappedEnrollments,
     enrollmentStatus,
-    notes: text(raw.teacherNote || activeEnrollment?.notes || enrollment.notes || raw.note),
-    linkHoc: text(activeEnrollment?.linkHoc || raw.linkHoc || raw.online_meeting_url),
-    avgGrade: raw.avgGrade == null && enrollment.avgGrade == null
-      ? undefined
-      : number(raw.avgGrade ?? enrollment.avgGrade),
+    notes,
+    linkHoc,
+    avgGrade,
     studentExamUnlocked: raw.studentExamUnlocked === true,
-    totalSessions: totalSessions || undefined,
-    completedSessions: raw.completedSessions == null && enrollment.completedSessions == null
-      ? (totalSessions ? completedSessions : undefined)
-      : completedSessions,
-    remainingSessions: totalSessions ? remainingSessions : undefined,
+    totalSessions,
+    completedSessions,
+    remainingSessions,
   };
 }
 
@@ -199,8 +285,10 @@ export async function getTeacherAssignedStudents(user: DemoUser): Promise<DemoSt
 
   const unique = new Map<string, DemoStudent>();
   pages.flat().forEach((raw, index) => {
-    const student = mapAssignedStudent(raw, index);
-    unique.set(student.id, student);
+    const student = mapAssignedStudent(raw, index, user.id);
+    if (student) {
+      unique.set(student.id, student);
+    }
   });
   return [...unique.values()];
 }
@@ -274,7 +362,11 @@ export async function updateTeacherAssignedStudent(
   if (!rawStudent || text(rawStudent._id || rawStudent.id) !== studentId) {
     throw new Error('Máy chủ chưa xác nhận thông tin học viên đã được cập nhật.');
   }
-  return mapAssignedStudent(rawStudent, 0);
+  const mapped = mapAssignedStudent(rawStudent, 0, user.id, courseName);
+  if (!mapped) {
+    throw new Error('Học viên không còn thuộc khóa học do bạn phụ trách.');
+  }
+  return mapped;
 }
 
 export async function failTeacherAssignedStudentExam(
@@ -299,30 +391,34 @@ export async function failTeacherAssignedStudentExam(
 }
 
 function mapEnrollment(raw: Record<string, unknown>, index: number): DemoEnrollment {
-  const courseName = text(raw.courseName || raw.course, `Khóa học ${index + 1}`);
+  const courseName = text(raw.courseName || raw.course || raw.name, `Khóa học ${index + 1}`);
   const totalSessions = number(raw.totalSessions);
   const course = raw.courseId && typeof raw.courseId === 'object'
     ? raw.courseId as Record<string, unknown>
     : {};
   const completedSessions = raw.completedSessions != null
-    ? number(raw.completedSessions)
+    ? Math.max(0, number(raw.completedSessions))
     : totalSessions > 0 && raw.remainingSessions != null
       ? Math.max(0, totalSessions - number(raw.remainingSessions))
       : 0;
-  const status = text(raw.status).toLowerCase();
-  const mappedStatus: DemoEnrollment['status'] = ['completed', 'hoàn thành'].includes(status)
+  const normalizedStatus = normalizeEnrollmentStatus(
+    text(raw.status),
+    completedSessions,
+    totalSessions,
+  );
+  const mappedStatus: DemoEnrollment['status'] = normalizedStatus === 'completed'
     ? 'Hoàn thành'
-    : ['cancelled', 'refunded', 'thôi học', 'đã hủy'].includes(status)
+    : normalizedStatus === 'cancelled'
       ? 'Thôi học'
-      : 'Đang học';
+      : normalizedStatus === 'paused'
+        ? 'Tạm dừng'
+        : 'Đang học';
   const teacher = raw.teacherId && typeof raw.teacherId === 'object'
     ? text((raw.teacherId as Record<string, unknown>).name)
     : '';
-  const teacherId = raw.teacherId && typeof raw.teacherId === 'object'
-    ? text((raw.teacherId as Record<string, unknown>)._id || (raw.teacherId as Record<string, unknown>).id)
-    : text(raw.teacherId);
+  const teacherId = extractTeacherId(raw.teacherId);
   return {
-    id: text(raw._id || raw.id, `${courseName}-${index}`),
+    id: text(raw._id || raw.id || raw.enrollmentId, `${courseName}-${index}`),
     courseId: text(course._id || course.id || raw.courseId),
     courseName,
     subjectIds: Array.isArray(raw.subjectIds) ? raw.subjectIds.map(String) : [],
@@ -330,10 +426,12 @@ function mapEnrollment(raw: Record<string, unknown>, index: number): DemoEnrollm
     teacherName: text(raw.teacherName, teacher || 'Chưa phân công'),
     linkHoc: text(raw.linkHoc),
     registeredAt: toDateLabel(raw.registeredAt),
-    progress: totalSessions > 0 ? Math.min(100, Math.round(completedSessions / totalSessions * 100)) : 0,
+    progress: totalSessions > 0
+      ? Math.max(0, Math.min(100, Math.round((completedSessions / totalSessions) * 100)))
+      : 0,
     completedSessions,
     totalSessions,
-    avgGrade: number(raw.avgGrade),
+    avgGrade: raw.avgGrade == null ? undefined : number(raw.avgGrade),
     status: mappedStatus,
     notes: text(raw.notes),
     tuitionAmount: number(raw.price),
@@ -490,7 +588,7 @@ export type StudentChatCard = {
   meetingUrl: string;
 };
 
-export async function getStudentChatCard(studentId: string): Promise<StudentChatCard> {
+export async function getStudentChatCard(studentId: string, teacherId?: string): Promise<StudentChatCard> {
   if (!studentId.trim()) throw new Error('Không thể tải thông tin: thiếu mã học viên.');
   const response = await mobileApiRequest<{ data?: Record<string, unknown> }>(
     `/students/${encodeURIComponent(studentId)}`,
@@ -499,27 +597,24 @@ export async function getStudentChatCard(studentId: string): Promise<StudentChat
   if (!student || String(student._id || student.id || '') !== studentId) {
     throw new Error('Máy chủ trả về thông tin học viên không hợp lệ.');
   }
-  const remaining = Number(student.remainingSessions);
+  const resolvedTeacherId = String(teacherId || '').trim();
+  const chatInfo = resolveStudentChatInfo(student, {
+    viewerRole: resolvedTeacherId ? 'teacher' : 'admin',
+    viewerId: resolvedTeacherId,
+  });
   const age = Number(student.age);
-  const enrollments = Array.isArray(student.enrollments)
-    ? student.enrollments
-      .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
-      .map(mapEnrollment)
-    : [];
+  const enrollments = chatInfo.scopedEnrollments
+    .filter((entry: Record<string, unknown>): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+    .map(mapEnrollment);
   return {
     id: studentId,
     name: text(student.name, 'Học viên'),
-    course: text(student.course || student.courseName, 'Chưa cập nhật'),
+    course: chatInfo.course,
     enrollments,
     age: Number.isFinite(age) && age > 0 ? age : null,
-    remainingSessions: Number.isFinite(remaining) ? remaining : null,
-    notes: text(student.notes || student.adminNotes),
-    meetingUrl: text(
-      student.joinClassUrl
-      || student.linkHoc
-      || student.online_meeting_url
-      || enrollments.find((e) => e.linkHoc)?.linkHoc,
-    ),
+    remainingSessions: chatInfo.remainingSessions,
+    notes: chatInfo.notes,
+    meetingUrl: text(chatInfo.meetingUrl || enrollments.find((e: DemoEnrollment) => e.linkHoc)?.linkHoc),
   };
 }
 

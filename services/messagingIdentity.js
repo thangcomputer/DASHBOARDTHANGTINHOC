@@ -6,8 +6,22 @@
 const mongoose = require('mongoose');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
+const SystemSettings = require('../models/SystemSettings');
 const { getMessagingRole } = require('../utils/messagingRoles');
 const { sanitizeMessageDoc } = require('../utils/messageFileRetention');
+
+async function loadRootAdminProfileSafe() {
+  if (mongoose.connection.readyState !== 1) return { name: '', avatar: '' };
+  try {
+    const s = await SystemSettings.findOne({ _key: 'main' }).select('adminName adminAvatar').lean();
+    return {
+      name: s?.adminName && String(s.adminName).trim() ? String(s.adminName).trim() : '',
+      avatar: s?.adminAvatar && String(s.adminAvatar).trim() ? String(s.adminAvatar).trim() : '',
+    };
+  } catch {
+    return { name: '', avatar: '' };
+  }
+}
 
 const DISPLAY_ROLE = Object.freeze({
   SUPER_ADMIN: 'SUPER_ADMIN',
@@ -177,21 +191,24 @@ async function enrichMessageIdentities(messages = []) {
 
   const plains = list.map((m) => toPlainMessage(m));
   const idSet = new Set();
+  let needsRootAdmin = false;
   for (const m of plains) {
     const sid = String(m.senderId || '');
     const rid = String(m.receiverId || '');
+    if (sid === 'admin' || rid === 'admin') needsRootAdmin = true;
     if (sid && sid !== 'admin' && mongoose.Types.ObjectId.isValid(sid)) idSet.add(sid);
     if (rid && rid !== 'admin' && mongoose.Types.ObjectId.isValid(rid)) idSet.add(rid);
   }
   const ids = [...idSet];
 
-  const [teachers, students] = await Promise.all([
+  const [teachers, students, rootAdminProfile] = await Promise.all([
     ids.length
       ? Teacher.find({ _id: { $in: ids } }).select('name avatar role adminRole').lean()
       : Promise.resolve([]),
     ids.length
       ? Student.find({ _id: { $in: ids } }).select('name avatar role').lean()
       : Promise.resolve([]),
+    needsRootAdmin ? loadRootAdminProfileSafe() : Promise.resolve({ name: '', avatar: '' }),
   ]);
 
   const byId = new Map();
@@ -218,7 +235,8 @@ async function enrichMessageIdentities(messages = []) {
       return identityFromHint({
         id: 'admin',
         role: 'admin',
-        name: name || 'Admin hệ thống',
+        name: rootAdminProfile.name || name || 'Admin hệ thống',
+        avatar: rootAdminProfile.avatar || '',
         adminRole: 'SUPER_ADMIN',
       });
     }
@@ -248,6 +266,91 @@ async function enrichMessageIdentities(messages = []) {
   });
 }
 
+/**
+ * Batch enrich Group documents with live participant display names, avatars, and adminRoles
+ * from Student, Teacher, and SystemSettings (root admin). Never mutates DB.
+ */
+async function enrichGroupDocuments(groups = []) {
+  const list = Array.isArray(groups) ? groups : [];
+  if (!list.length) return [];
+
+  const plains = list.map((g) => (g?.toObject ? g.toObject() : { ...(g || {}) }));
+  const idSet = new Set();
+  let needsRootAdmin = false;
+
+  for (const g of plains) {
+    if (String(g?.createdBy?.userId || '') === 'admin') needsRootAdmin = true;
+    else if (mongoose.Types.ObjectId.isValid(String(g?.createdBy?.userId || ''))) {
+      idSet.add(String(g.createdBy.userId));
+    }
+    for (const p of g?.participants || []) {
+      const uid = String(p?.userId || '');
+      if (!uid) continue;
+      if (uid === 'admin') needsRootAdmin = true;
+      else if (mongoose.Types.ObjectId.isValid(uid)) idSet.add(uid);
+    }
+  }
+
+  const ids = [...idSet];
+  const isConnected = mongoose.connection.readyState === 1;
+  const [teachers, students, rootAdminProfile] = await Promise.all([
+    isConnected && ids.length
+      ? Teacher.find({ _id: { $in: ids } }).select('name avatar role adminRole').lean()
+      : Promise.resolve([]),
+    isConnected && ids.length
+      ? Student.find({ _id: { $in: ids } }).select('name avatar role').lean()
+      : Promise.resolve([]),
+    needsRootAdmin ? loadRootAdminProfileSafe() : Promise.resolve({ name: '', avatar: '' }),
+  ]);
+
+  const byId = new Map();
+  for (const t of teachers) byId.set(String(t._id), t);
+  for (const s of students) byId.set(String(s._id), s);
+
+  const resolveMember = (uid, fallbackName = '', fallbackRole = 'student') => {
+    const id = String(uid || '');
+    if (id === 'admin') {
+      return {
+        name: rootAdminProfile.name || fallbackName || 'Admin',
+        avatar: rootAdminProfile.avatar || '',
+        adminRole: 'SUPER_ADMIN',
+      };
+    }
+    const hit = byId.get(id);
+    if (!hit) return { name: fallbackName || 'Thành viên', avatar: '', adminRole: null };
+    return {
+      name: (hit.name && String(hit.name).trim()) ? String(hit.name).trim() : (fallbackName || 'Thành viên'),
+      avatar: hit.avatar || '',
+      adminRole: hit.adminRole || null,
+    };
+  };
+
+  return plains.map((g) => {
+    const participants = Array.isArray(g.participants)
+      ? g.participants.map((p) => {
+        const live = resolveMember(p?.userId, p?.name, p?.role);
+        return {
+          ...p,
+          name: live.name,
+          avatar: live.avatar || p?.avatar || '',
+          ...(live.adminRole ? { adminRole: live.adminRole } : {}),
+        };
+      })
+      : [];
+    const createdBy = g.createdBy?.userId
+      ? {
+        ...g.createdBy,
+        name: resolveMember(g.createdBy.userId, g.createdBy.name).name,
+      }
+      : g.createdBy;
+    return {
+      ...g,
+      participants,
+      createdBy,
+    };
+  });
+}
+
 module.exports = {
   DISPLAY_ROLE,
   resolveDisplayRole,
@@ -256,6 +359,7 @@ module.exports = {
   getMessagingRole,
   assertDisplayIdentitySafe,
   enrichMessageIdentities,
+  enrichGroupDocuments,
   attachIdentitiesToPlain,
   toPlainMessage,
 };

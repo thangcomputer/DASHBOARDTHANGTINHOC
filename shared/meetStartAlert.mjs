@@ -16,7 +16,7 @@ export function meetAlertSlotKey(item) {
   return `slot:${day}|${start}|${course}`;
 }
 
-/** Mọi khóa dùng để nhớ “đã tắt / đã vào” — socket và API không được coi là 2 ca. */
+/** Mọi khóa dùng để nhớ “đã tắt / đã vào” - socket và API không được coi là 2 ca. */
 export function meetAlertIds(item) {
   const ids = [];
   const raw = String(item?.id || '').trim();

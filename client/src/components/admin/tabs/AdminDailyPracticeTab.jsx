@@ -10,6 +10,7 @@ import { useToast } from '../../../utils/useToast';
 import {
   DIFFICULTIES, QUESTION_TYPES, TOPIC_COLORS, TOPIC_ICONS, difficultyMeta, topicColor, topicIcon,
 } from '../../../utils/dailyPractice';
+import { RIBBON_APPS, findRibbonCommand, getRibbonPreset, getRibbonPresetTabs } from '../../../../../shared/dailyPractice/ribbonPresets.mjs';
 import AdminMilestoneEditor, { VideoChecksEditor, normalizeLevelConfigs } from './AdminMilestoneEditor';
 import { normalizeExercises } from './AdminDropletExerciseEditor';
 import AdminFreePortalMaterialsPanel from './AdminFreePortalMaterialsPanel';
@@ -308,6 +309,10 @@ function blankQuestion(type, difficulty) {
     text: '',
     distractors: [],
     groups: [{ name: '', items: [] }, { name: '', items: [] }],
+    app: 'word',
+    correctTabId: 'references',
+    correctCommandId: 'table_of_contents',
+    xpReward: 10,
   };
 }
 
@@ -401,6 +406,16 @@ function QuestionModal({
     if (form.type === 'match') body.pairs = form.pairs.filter((p) => p.left.trim() && p.right.trim());
     if (form.type === 'fill') Object.assign(body, { text: form.text, distractors: form.distractors });
     if (form.type === 'sort') body.groups = form.groups.filter((g) => g.name.trim() && g.items.length);
+    if (form.type === 'ribbon_sim') {
+      const tabs = getRibbonPresetTabs(form.app || 'word');
+      Object.assign(body, {
+        app: form.app || 'word',
+        tabs,
+        correctTabId: form.correctTabId,
+        correctCommandId: form.correctCommandId,
+        xpReward: Math.max(1, Number(form.xpReward) || 10),
+      });
+    }
     return body;
   };
 
@@ -629,12 +644,87 @@ function QuestionModal({
               )}
             </div>
           )}
+          {form.type === 'ribbon_sim' && (() => {
+            const presetTabs = getRibbonPresetTabs(form.app || 'word');
+            const selectedTab = presetTabs.find((t) => t.id === form.correctTabId) || presetTabs[0];
+            const cmds = selectedTab?.commands || [];
+            return (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className={LABEL} htmlFor="dp-q-ribbon-app">Phần mềm Office</label>
+                  <select
+                    id="dp-q-ribbon-app"
+                    className={INPUT}
+                    value={form.app || 'word'}
+                    onChange={(e) => {
+                      const nextApp = e.target.value;
+                      const nextTabs = getRibbonPresetTabs(nextApp);
+                      const defaultTab = nextTabs.find((t) => t.id !== 'file') || nextTabs[0];
+                      set({
+                        app: nextApp,
+                        correctTabId: defaultTab?.id || '',
+                        correctCommandId: defaultTab?.commands?.[0]?.id || '',
+                      });
+                    }}
+                  >
+                    {RIBBON_APPS.map((appKey) => (
+                      <option key={appKey} value={appKey}>{getRibbonPreset(appKey).name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL} htmlFor="dp-q-ribbon-xp">Thưởng XP</label>
+                  <input
+                    id="dp-q-ribbon-xp"
+                    type="number"
+                    min={1}
+                    max={50}
+                    className={INPUT}
+                    value={form.xpReward ?? 10}
+                    onChange={(e) => set({ xpReward: Number(e.target.value) })}
+                  />
+                </div>
+                <div>
+                  <label className={LABEL} htmlFor="dp-q-ribbon-tab">Thẻ (Tab) đúng</label>
+                  <select
+                    id="dp-q-ribbon-tab"
+                    className={INPUT}
+                    value={selectedTab?.id || ''}
+                    onChange={(e) => {
+                      const nextTab = presetTabs.find((t) => t.id === e.target.value);
+                      set({
+                        correctTabId: e.target.value,
+                        correctCommandId: nextTab?.commands?.[0]?.id || '',
+                      });
+                    }}
+                  >
+                    {presetTabs.map((t) => (
+                      <option key={t.id} value={t.id}>{t.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={LABEL} htmlFor="dp-q-ribbon-cmd">Nút lệnh đúng</label>
+                  <select
+                    id="dp-q-ribbon-cmd"
+                    className={INPUT}
+                    value={form.correctCommandId || cmds[0]?.id || ''}
+                    onChange={(e) => set({ correctCommandId: e.target.value })}
+                  >
+                    {cmds.map((c) => (
+                      <option key={c.id} value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            );
+          })()}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-amber-200/80 bg-amber-50/60 p-3">
             <label className={LABEL} htmlFor="dp-q-hint">Gợi ý (khi học viên bấm Gợi ý · trừ XP)</label>
-            <p className="mb-1.5 text-[11px] font-semibold text-amber-900/80">Chỉ manh mối ngắn — không lộ hết đáp án, không dùng làm giải thích.</p>
+            <p className="mb-1.5 text-[11px] font-semibold text-amber-900/80">Chỉ manh mối ngắn - không lộ hết đáp án, không dùng làm giải thích.</p>
             <input id="dp-q-hint" className={INPUT} value={form.hint} maxLength={300} onChange={(e) => set({ hint: e.target.value })} placeholder="Ví dụ: Nghĩ phím tắt chung của PowerPoint…" />
           </div>
           <div>
@@ -648,7 +738,7 @@ function QuestionModal({
             {form.status === 'published' ? <span className="text-red-600"> *</span> : null}
           </label>
           <p className="mb-1.5 text-[11px] font-semibold text-sky-900/85">
-            Học viên xem khi bấm <b>Giải thích</b> sau khi trả lời. Viết riêng (vì sao đúng, mẹo nhớ) — không copy Gợi ý.
+            Học viên xem khi bấm <b>Giải thích</b> sau khi trả lời. Viết riêng (vì sao đúng, mẹo nhớ) - không copy Gợi ý.
           </p>
           <textarea
             id="dp-q-explain"
@@ -2257,6 +2347,10 @@ function answerSummary(q) {
   if (q.type === 'match') return (q.pairs || []).map((p) => `${p.left} ↔ ${p.right}`).join(' · ');
   if (q.type === 'fill') return String(q.text || '').replace(/\{\{([^{}]+)\}\}/g, '[$1]');
   if (q.type === 'sort') return (q.groups || []).map((g) => `${g.name}: ${g.items.join(', ')}`).join(' · ');
+  if (q.type === 'ribbon_sim') {
+    const info = findRibbonCommand(q.tabs || getRibbonPresetTabs(q.app || 'word'), q.correctTabId, q.correctCommandId);
+    return info.pathText ? `✓ ${info.pathText}` : '';
+  }
   return '';
 }
 
@@ -2494,7 +2588,7 @@ export default function AdminDailyPracticeTab() {
                         requireSubscription: nextLock,
                       });
                       setTopics((prev) => prev.map((item) => (item.id === topic.id ? saved : item)));
-                      toast.success(nextLock ? 'Đã khóa môn — bắt buộc mua gói mới mở' : 'Đã mở thử Chặng 1 cho môn này');
+                      toast.success(nextLock ? 'Đã khóa môn - bắt buộc mua gói mới mở' : 'Đã mở thử Chặng 1 cho môn này');
                     } catch (err) {
                       toast.error(err.message);
                     }
@@ -2555,7 +2649,7 @@ export default function AdminDailyPracticeTab() {
                 onDeleteQuestion={removeQuestion}
               />
 
-              {/* Kho câu hỏi toàn chủ đề — thu gọn mặc định để không làm rối phần Chặng & Hạt nước */}
+              {/* Kho câu hỏi toàn chủ đề - thu gọn mặc định để không làm rối phần Chặng & Hạt nước */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50/70">
                 <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5">
                   <button
@@ -2565,7 +2659,7 @@ export default function AdminDailyPracticeTab() {
                     className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-black text-slate-700 hover:text-slate-900 !shadow-none"
                   >
                     {showQuestionBank ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-                    <span>Kho câu hỏi toàn chủ đề ({questions.length} câu) — Bấm để lọc, duyệt nháp hoặc sửa hàng loạt</span>
+                    <span>Kho câu hỏi toàn chủ đề ({questions.length} câu) - Bấm để lọc, duyệt nháp hoặc sửa hàng loạt</span>
                   </button>
                   {hasActiveQuestionFilter && showQuestionBank && (
                     <button

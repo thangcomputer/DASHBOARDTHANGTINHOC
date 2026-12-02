@@ -1,4 +1,4 @@
-/** Natural Earth — khối DewSkill_VietnamJourney (public domain). */
+/** Natural Earth - khối DewSkill_VietnamJourney (public domain). */
 export const DEW_VN_VIEWBOX = { w: 420, h: 760 };
 
 /** Cắt phần trống dưới/trên để rương sát mốc cuối (không méo bản đồ). */

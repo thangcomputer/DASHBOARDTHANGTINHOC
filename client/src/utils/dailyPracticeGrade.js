@@ -1,6 +1,6 @@
 const norm = (value) => String(value ?? '').trim().toLowerCase();
 
-/** Chấm ôn lại trên client — dùng đáp án đã nhận từ lần nộp chính thức. */
+/** Chấm ôn lại trên client - dùng đáp án đã nhận từ lần nộp chính thức. */
 export function gradePracticeAnswer(question, answer, correctAnswer) {
   if (!question?.type || !correctAnswer) return false;
   switch (question.type) {

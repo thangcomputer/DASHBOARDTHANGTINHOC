@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
   Award,
   Clock,
@@ -44,7 +45,7 @@ function CourseHeaderBadge({ cls, tierInfo }) {
     badgeGradient = 'linear-gradient(145deg, #60A5FA 0%, #2563EB 60%, #1D4ED8 100%)';
   } else if (isExcel && !isWord) {
     letter = 'X';
-    badgeGradient = 'linear-gradient(145deg, #34D399 0%, #10B981 55%, #047857 100%)';
+    badgeGradient = 'linear-gradient(145deg, #4ADE80 0%, #22C55E 55%, #16A34A 100%)';
   } else if (isPpt && !isWord) {
     letter = 'P';
     badgeGradient = 'linear-gradient(145deg, #FDBA74 0%, #F97316 55%, #EA580C 100%)';
@@ -65,7 +66,7 @@ function CourseHeaderBadge({ cls, tierInfo }) {
           <Monitor size={26} strokeWidth={2.2} className="drop-shadow" />
         )}
       </div>
-      <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-b from-[#ECFDF5] to-[#A7F3D0] shadow-[0_6px_14px_rgba(4,120,87,0.35)]">
+      <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-b from-[#F0FDF4] to-[#BBF7D0] shadow-[0_6px_14px_rgba(22,163,74,0.32)]">
         <img
           src="/mascot/cam-xuc-vui.gif"
           alt="Mascot DewSkill"
@@ -145,8 +146,8 @@ export default function CoursePreviewModal({
       }}
     >
       <div className="dew-modal relative flex max-h-[88dvh] w-full max-w-[94vw] sm:max-w-xl md:max-w-[600px] flex-col overflow-hidden rounded-2xl sm:rounded-[24px] border border-white/80 bg-white shadow-2xl">
-        {/* Header xanh ngọc - xanh trời */}
-        <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#047857] via-[#0D9488] to-[#0284C7] p-4 sm:p-5 text-white">
+        {/* Header xanh linh vật */}
+        <div className="relative shrink-0 overflow-hidden bg-gradient-to-r from-[#22C55E] via-[#16A34A] to-[#15803D] p-4 sm:p-5 text-white">
           <span
             aria-hidden="true"
             className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-2xl"
@@ -195,11 +196,10 @@ export default function CoursePreviewModal({
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
           {isFull ? (
             <div
-              className={`flex flex-col justify-between gap-2 rounded-[20px] border p-4 sm:flex-row sm:items-center ${
-                timeInfo.isExpiringSoon
-                  ? 'border-amber-200 bg-amber-50/90 text-amber-950'
-                  : 'border-emerald-200 bg-emerald-50/85 text-emerald-950'
-              }`}
+              className={`flex flex-col justify-between gap-2 rounded-[20px] border p-4 sm:flex-row sm:items-center ${timeInfo.isExpiringSoon
+                ? 'border-amber-200 bg-amber-50/90 text-amber-950'
+                : 'border-emerald-200 bg-emerald-50/85 text-emerald-950'
+                }`}
             >
               <div className="space-y-0.5">
                 <p className="inline-flex items-center gap-1.5 text-sm font-extrabold">
@@ -220,7 +220,7 @@ export default function CoursePreviewModal({
           ) : null}
 
           {!isFull && allowReg ? (
-            <div className="flex flex-col justify-between gap-4 rounded-[22px] border border-amber-200/80 bg-gradient-to-r from-[#FEF3C7]/70 via-[#ECFDF5]/85 to-[#D1FAE5]/70 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:flex-row sm:items-center">
+            <div className="flex flex-col justify-between gap-4 rounded-[22px] border border-amber-200/80 bg-gradient-to-r from-[#FEF9C3]/75 via-[#F7FEE7]/85 to-[#DCFCE7]/75 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] sm:flex-row sm:items-center">
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-extrabold text-amber-950">
                   Bạn đang học thử ({freePreviewCount} chủ đề đầu miễn phí)
@@ -235,10 +235,11 @@ export default function CoursePreviewModal({
                 type="button"
                 disabled={isRegistering}
                 onClick={() => onRegister?.(cls)}
-                className="dew-btn-orange inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-5 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-60"
+                className="dew-btn-orange inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap px-5 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-60"
               >
                 {isRegistering ? <Loader2 size={15} className="animate-spin" /> : null}
-                <span>Đăng ký mở toàn bộ →</span>
+                <span>Đăng ký mở toàn bộ</span>
+                {!isRegistering ? <CtaArrowBadge size="md" tone="amber" /> : null}
               </button>
             </div>
           ) : null}
@@ -286,17 +287,15 @@ export default function CoursePreviewModal({
                           handleTopicAction();
                         }
                       }}
-                      className={`dew-card group flex cursor-pointer items-center justify-between gap-4 rounded-[22px] p-4 transition hover:-translate-y-0.5 ${
-                        lockedTopic ? 'border-amber-200/80' : 'border-emerald-200'
-                      }`}
+                      className={`dew-card group flex cursor-pointer items-center justify-between gap-4 rounded-[22px] p-4 transition hover:-translate-y-0.5 ${lockedTopic ? 'border-amber-200/80' : 'border-emerald-200'
+                        }`}
                     >
                       <div className="flex min-w-0 items-center gap-3.5">
                         <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black shadow-[0_6px_14px_-4px_rgba(5,150,105,0.45),inset_0_2px_2px_rgba(255,255,255,0.55)] ${
-                            lockedTopic
-                              ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_6px_14px_-4px_rgba(245,158,11,0.4)]'
-                              : 'bg-gradient-to-b from-[#34D399] to-[#059669] text-white'
-                          }`}
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-black shadow-[0_6px_14px_-4px_rgba(5,150,105,0.45),inset_0_2px_2px_rgba(255,255,255,0.55)] ${lockedTopic
+                            ? 'bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow-[0_6px_14px_-4px_rgba(245,158,11,0.4)]'
+                            : 'bg-gradient-to-b from-[#4ADE80] to-[#16A34A] text-white'
+                            }`}
                         >
                           {lockedTopic ? <Lock size={15} aria-hidden="true" /> : idx + 1}
                         </span>

@@ -8,7 +8,7 @@ const WAVE = '/brand/ai-search/mint-wave.svg';
 const PLACEHOLDER = 'Hỏi Word, Excel, LMS…';
 
 /**
- * Nút mở tìm kiếm AI — kích thước 280×44px desktop, bám mock pixel-perfect.
+ * Nút mở tìm kiếm AI - kích thước 280×44px desktop, bám mock pixel-perfect.
  */
 export default function AiSearchPillButton({
   onClick,
@@ -16,6 +16,7 @@ export default function AiSearchPillButton({
   ariaLabel = 'Tìm kiếm bằng AI',
   showSearchLabel = true,
   className = '',
+  isDewSkill = false,
 }) {
   return (
     <button
@@ -34,7 +35,7 @@ export default function AiSearchPillButton({
         </>
       ) : null}
       <span className="ai-search-pill-btn__badge-wrap ai-search-pill-btn__fg">
-        <span className="ai-search-pill-btn__badge">AI</span>
+        <span className={`ai-search-pill-btn__badge${isDewSkill ? ' dew-btn-primary' : ''}`}>AI</span>
         <img src={SPARKLES} alt="" aria-hidden className="ai-search-pill-btn__sparkles" />
       </span>
     </button>

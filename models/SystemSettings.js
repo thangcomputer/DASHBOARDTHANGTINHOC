@@ -53,10 +53,14 @@ const systemSettingsSchema = new mongoose.Schema({
     default: 'all',
   },
 
-  // ── Cài đặt Web (Logo, Favicon, Loading) ──────────────────────────────────
-  logoUrl: { type: String, default: '' },                 // URL logo thương hiệu
-  faviconUrl: { type: String, default: '' },                 // Favicon trang public / HV / GV
-  faviconAdminUrl: { type: String, default: '' },              // Favicon khu vực Admin
+  // ── Cài đặt Web & Mobile Branding (Logo, Favicon, Loading) ─────────────────
+  logoUrl: { type: String, default: '' },                 // Logo Web App - Trung tâm
+  mobileLogoUrl: { type: String, default: '' },           // Logo Mobile App - Trung tâm
+  dewskillLogoUrl: { type: String, default: '' },         // Logo Web App - DewSkill
+  dewskillMobileLogoUrl: { type: String, default: '' },   // Logo Mobile App - DewSkill
+  faviconUrl: { type: String, default: '' },              // Favicon Trung tâm (Public / HV / GV)
+  faviconAdminUrl: { type: String, default: '' },         // Favicon khu vực Admin
+  dewskillFaviconUrl: { type: String, default: '' },      // Favicon DewSkill (Cổng & HV DewSkill)
   loadingStyle: { type: Number, default: 1, min: 1, max: 4 }, // 1-4 kiểu loading screen
 
   // Legacy staffPopup - giữ schema để không lỗi dữ liệu cũ; UI dùng popupTargetRole=staff

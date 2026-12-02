@@ -23,7 +23,7 @@ export const AI_PACKAGES = {
       '15 lượt câu khó & đọc ảnh (tối đa 5 ảnh) · Gemini Flash',
       '5 lượt giải file bài tập nhanh (Word, Excel, PDF)',
     ],
-    ctaLabel: 'Chọn gói 1 ngày →',
+    ctaLabel: 'Chọn gói 1 ngày',
   },
   '1m': {
     id: '1m',
@@ -44,7 +44,7 @@ export const AI_PACKAGES = {
       '15 lượt câu khó & đọc ảnh/ngày (tối đa 8 ảnh) · Gemini Flash',
       '3 lượt giải file bài tập/ngày · Tự hạ model nhanh khi hết lượt',
     ],
-    ctaLabel: 'Đăng ký gói 1 tháng →',
+    ctaLabel: 'Đăng ký gói 1 tháng',
   },
   '3m': {
     id: '3m',
@@ -65,7 +65,7 @@ export const AI_PACKAGES = {
       '20 lượt câu khó & đọc ảnh/ngày (tối đa 10 ảnh) · Gemini Flash',
       '2 lượt giải file chuyên sâu Gemini Pro + 5 lượt giải file Flash/ngày',
     ],
-    ctaLabel: 'Đăng ký gói 3 tháng →',
+    ctaLabel: 'Đăng ký gói 3 tháng',
   },
   '6m': {
     id: '6m',
@@ -86,7 +86,7 @@ export const AI_PACKAGES = {
       '30 lượt câu khó & đọc ảnh/ngày (tối đa 15 ảnh) · Gemini Flash',
       '4 lượt giải file chuyên sâu Gemini Pro + 8 lượt giải file Flash/ngày',
     ],
-    ctaLabel: 'Đăng ký gói 6 tháng →',
+    ctaLabel: 'Đăng ký gói 6 tháng',
   },
   '12m': {
     id: '12m',
@@ -107,7 +107,7 @@ export const AI_PACKAGES = {
       '40 lượt câu khó & đọc ảnh/ngày (tối đa 20 ảnh) · Gemini Flash',
       '6 lượt giải file chuyên sâu Gemini Pro (tư duy sâu) + 12 lượt Flash/ngày',
     ],
-    ctaLabel: 'Đăng ký gói 12 tháng →',
+    ctaLabel: 'Đăng ký gói 12 tháng',
   },
 };
 

@@ -13,7 +13,10 @@ import { useAuth } from '../app/AuthContext';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../../../shared/i18n/translate.mjs';
 import LanguageSwitcher from '../components/LanguageSwitcher';
+import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
 import { isFreePortalLocked, isFreePortalMenu } from '../utils/freePortalHelper';
+import { useIsDewSkillAccount } from '../utils/dewskillTheme';
+import { DewButton } from '../components/dewskill/DewButton';
 import { StudentExamScreen as MobileStudentExamScreen } from './StudentExamScreen';
 import { DailyPracticeScreen } from './DailyPracticeScreen';
 import { AssignmentsScreen } from './FeatureScreens';
@@ -24,7 +27,7 @@ import {
   MessageSquare, Newspaper, Paperclip, Pencil, Play, Radio, Reply, Search, Send, Sparkles, Star, ThumbsUp, Trash2, TrendingUp, WalletCards, X,
   Users, Video, Link2, Plus, Lock,
 } from 'lucide-react-native';
-import { hasFeedPostAccess, restoreMobileBillingPurchases } from '../services/subscriptionApi';
+import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess, restoreMobileBillingPurchases } from '../services/subscriptionApi';
 import {
   AppHeader, AppScreen, Avatar, Card, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton,
   ProgressBar, SearchField, SectionHeading, StatusBadge,
@@ -128,6 +131,7 @@ export function MobileMenuScreen() {
         containerStyle={styles.menuHeader}
       />
       <LanguageSwitcher variant="card" />
+      <ThemeSwitcherCard variant="card" />
       <View style={styles.menuList}>
         {items.map((item) => (
           <Pressable
@@ -403,10 +407,74 @@ function getFeedRootComments(post: DemoFeedPost): Array<DemoFeedPost['comments']
   return [...post.comments, ...orphans];
 }
 
+function renderInlineFeedMarkdown(text: string) {
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <Text key={idx} style={styles.feedPostBold}>
+          {part.slice(2, -2)}
+        </Text>
+      );
+    }
+    return <Text key={idx}>{part}</Text>;
+  });
+}
+
+function FeedMarkdownText({ content }: { content: string }) {
+  const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+  return (
+    <View style={styles.feedMarkdownStack}>
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <View key={idx} style={{ height: 4 }} />;
+        const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          return (
+            <Text
+              key={idx}
+              style={[
+                styles.feedPostHeading,
+                level === 1 && { fontSize: 16.5 },
+                level >= 3 && { fontSize: 14 },
+              ]}
+            >
+              {renderInlineFeedMarkdown(headingMatch[2])}
+            </Text>
+          );
+        }
+        const bulletMatch = line.match(/^[-*]\s+(.+)$/);
+        if (bulletMatch) {
+          return (
+            <View key={idx} style={styles.feedBulletRow}>
+              <Text style={styles.feedBulletDot}>•</Text>
+              <Text style={[styles.feedPostBody, { flex: 1 }]}>
+                {renderInlineFeedMarkdown(bulletMatch[1])}
+              </Text>
+            </View>
+          );
+        }
+        return (
+          <Text key={idx} style={styles.feedPostBody}>
+            {renderInlineFeedMarkdown(rawLine)}
+          </Text>
+        );
+      })}
+    </View>
+  );
+}
+
 export function FeedScreen() {
   const { user, subscription } = useAuth();
+  const isDewStudent = useIsDewSkillAccount();
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
-  const isFreeLockedFeed = Boolean(user?.role === 'student' && isFreePortalLocked(user));
+  const isFreeLockedFeed = Boolean(
+    user?.role === 'student'
+    && isFreePortalLocked(user)
+    && !hasOwnedCourseAccess(user, subscription?.subscription)
+    && !hasMeetAccessClient(subscription?.subscription),
+  );
 
   const postLocked = user?.role === 'student' && !hasFeedPostAccess({
     role: user?.role,
@@ -437,6 +505,7 @@ export function FeedScreen() {
   const [pendingReports, setPendingReports] = useState<FeedPostReport[]>([]);
   const [reportQueueError, setReportQueueError] = useState('');
   const [resolvingReportId, setResolvingReportId] = useState('');
+  const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const live = !!user && !user.previewMode;
   const loader = useCallback(
     () => (isFreeLockedFeed ? Promise.resolve([]) : (live ? fetchFeedPosts() : feedService.posts())),
@@ -938,21 +1007,30 @@ export function FeedScreen() {
       Alert.alert('Không thể ẩn bài viết', error instanceof Error ? error.message : 'Không lưu được thay đổi trên thiết bị.');
     });
   };
-  const renderCommentImages = (images: string[] | undefined, label: string) => images?.length ? (
-    <View style={styles.feedCommentImages}>
-      {images.map((image, index) => (
-        <Pressable
-          key={`${image}-${index}`}
-          onPress={() => { void openExternalUrl(resolveMobilePublicUrl(image), label); }}
-          style={styles.feedCommentImageFrame}
-          accessibilityRole="button"
-          accessibilityLabel={`Mở ảnh ${index + 1} ${label.toLowerCase()}`}
-        >
-          <Image source={getMobileImageSource(image)} style={styles.feedCommentImage} resizeMode="cover" />
-        </Pressable>
-      ))}
-    </View>
-  ) : null;
+  const renderCommentImages = (images: string[] | undefined, label: string) => {
+    const valid = (images || []).filter((img) => Boolean(img) && !brokenImages[img]);
+    if (!valid.length) return null;
+    return (
+      <View style={styles.feedCommentImages}>
+        {valid.map((image, index) => (
+          <Pressable
+            key={`${image}-${index}`}
+            onPress={() => { void openExternalUrl(resolveMobilePublicUrl(image), label); }}
+            style={styles.feedCommentImageFrame}
+            accessibilityRole="button"
+            accessibilityLabel={`Mở ảnh ${index + 1} ${label.toLowerCase()}`}
+          >
+            <Image
+              source={getMobileImageSource(image)}
+              style={styles.feedCommentImage}
+              resizeMode="cover"
+              onError={() => setBrokenImages((prev) => ({ ...prev, [image]: true }))}
+            />
+          </Pressable>
+        ))}
+      </View>
+    );
+  };
   const renderCommentComposer = (post: DemoFeedPost) => {
     if (postLocked) return null;
     const images = commentImages[post.id] || [];
@@ -1181,9 +1259,9 @@ export function FeedScreen() {
             <View style={styles.feedLockedIconCircle}>
               <Lock size={34} color="#D97706" strokeWidth={2.4} />
             </View>
-            <Text style={styles.feedLockedTitle}>Mục này đang khóa</Text>
+            <Text style={styles.feedLockedTitle}>Bảng tin đang khóa</Text>
             <Text style={styles.feedLockedDesc}>
-              Đăng ký gói Meet để mở các mục đang khóa
+              Tính năng bảng tin cộng đồng chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
             </Text>
             <Pressable
               onPress={() => {
@@ -1191,10 +1269,10 @@ export function FeedScreen() {
               }}
               style={styles.feedLockedCtaBtn}
               accessibilityRole="button"
-              accessibilityLabel="Đăng ký gói Meet để mở khóa"
+              accessibilityLabel="Đăng ký gói khóa học để mở khóa"
             >
               <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.feedLockedCtaText}>Đăng ký gói Meet</Text>
+              <Text style={styles.feedLockedCtaText}>Đăng ký gói khóa học để mở khóa</Text>
             </Pressable>
           </View>
         </View>
@@ -1354,17 +1432,14 @@ export function FeedScreen() {
             ) : null}
             <View style={styles.feedComposerActions}>
               <Pressable onPress={() => { void selectFeedImages(); }} style={styles.feedImageAction} accessibilityRole="button" accessibilityLabel="Thêm ảnh">
-                <ImagePlus size={18} color={isBrandStudent ? '#059669' : colors.green} /><Text style={styles.feedImageActionText}>{`Thêm ảnh (${selectedImages.length}/6)`}</Text>
+                <ImagePlus size={18} color="#16A34A" /><Text style={styles.feedImageActionText}>{`Thêm ảnh (${selectedImages.length}/6)`}</Text>
               </Pressable>
-              <Pressable
+              <DewButton
+                variant="primary"
+                size="sm"
                 disabled={busy}
-                style={({ pressed }) => [
-                  styles.feedSubmitButton,
-                  isBrandStudent && styles.feedSubmitButtonBrand,
-                  pressed && !busy && styles.feedSubmitButtonPressed,
-                  busy && styles.feedSubmitButtonDisabled,
-                ]}
-                accessibilityRole="button"
+                icon={<Send size={15} color="#FFFFFF" />}
+                label="Đăng bài"
                 accessibilityLabel="Đăng bài"
                 onPress={() => {
                   const content = draft.trim();
@@ -1399,10 +1474,7 @@ export function FeedScreen() {
                   setDraft('');
                   setSelectedImages([]);
                 }}
-              >
-                <Send size={15} color="#FFFFFF" />
-                <Text style={styles.feedSubmitButtonText}>Đăng bài</Text>
-              </Pressable>
+              />
             </View>
             {!live ? <Text style={styles.note}>Bài đăng và ảnh chỉ được giữ cục bộ trong bản xem trước.</Text> : null}
           </Card>
@@ -1463,16 +1535,25 @@ export function FeedScreen() {
                     }} style={styles.feedInlineAction}><Text style={styles.feedInlineActionText}>Lưu thay đổi</Text></Pressable>
                   </View>
                 </View>
-              ) : <Text style={styles.feedPostBody}>{post.content}</Text>}
-              {post.images?.length ? (
-                <View style={styles.feedPostImages}>
-                  {post.images.map((image, index) => (
-                    <Pressable key={`${image}-${index}`} onPress={() => { void openExternalUrl(resolveMobilePublicUrl(image), 'Ảnh bài đăng'); }} style={[styles.feedPostImageFrame, post.images?.length === 1 && styles.feedPostImageSingle]} accessibilityRole="button" accessibilityLabel={`Mở ảnh ${index + 1} trong bài đăng`}>
-                      <Image source={getMobileImageSource(image)} style={styles.feedPostImage} resizeMode="cover" />
-                    </Pressable>
-                  ))}
-                </View>
-              ) : null}
+              ) : <FeedMarkdownText content={post.content} />}
+              {(() => {
+                const visiblePostImages = (post.images || []).filter((image) => Boolean(image) && !brokenImages[`${post.id}:${image}`]);
+                if (!visiblePostImages.length) return null;
+                return (
+                  <View style={styles.feedPostImages}>
+                    {visiblePostImages.map((image, index) => (
+                      <Pressable key={`${image}-${index}`} onPress={() => { void openExternalUrl(resolveMobilePublicUrl(image), 'Ảnh bài đăng'); }} style={[styles.feedPostImageFrame, visiblePostImages.length === 1 && styles.feedPostImageSingle]} accessibilityRole="button" accessibilityLabel={`Mở ảnh ${index + 1} trong bài đăng`}>
+                        <Image
+                          source={getMobileImageSource(image)}
+                          style={styles.feedPostImage}
+                          resizeMode="cover"
+                          onError={() => setBrokenImages((prev) => ({ ...prev, [`${post.id}:${image}`]: true }))}
+                        />
+                      </Pressable>
+                    ))}
+                  </View>
+                );
+              })()}
               <View style={styles.feedEngagement}>
                 <View style={styles.feedEngagementSummary}>
                   <View style={styles.feedReactionSummary}>
@@ -3384,14 +3465,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedComposerActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E8EEF2' },
   feedImageAction: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F1F5F9' },
   feedImageActionText: { color: '#334155', fontSize: typography.caption, fontWeight: '700' },
-  feedSubmitButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 12, backgroundColor: '#059669', borderWidth: 1, borderColor: '#047857', borderBottomWidth: 4, borderBottomColor: '#065F46', shadowColor: '#064E3B', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  feedSubmitButtonBrand: { backgroundColor: '#059669', borderColor: '#047857', borderBottomColor: '#065F46', shadowColor: '#065F46' },
-  feedSubmitButtonPressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
+  feedSubmitButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#16A34A', shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  feedSubmitButtonBrand: { backgroundColor: '#15803D', borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#15803D' },
+  feedSubmitButtonPressed: { transform: [{ translateY: 1 }], opacity: 0.92 },
   feedSubmitButtonDisabled: { opacity: 0.6 },
   feedSubmitButtonText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800', letterSpacing: 0.2 },
   feedAuthorRow: { position: 'relative', zIndex: 10, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   feedPostCard: { gap: spacing.md, padding: spacing.md, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.035, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   feedPostBody: { color: colors.ink, fontSize: typography.caption, lineHeight: 21 },
+  feedMarkdownStack: { gap: 4 },
+  feedPostHeading: { color: '#0F172A', fontSize: 15.5, fontWeight: '900', lineHeight: 22, marginTop: 2 },
+  feedPostBold: { fontWeight: '800', color: '#0F172A' },
+  feedBulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4 },
+  feedBulletDot: { color: '#059669', fontSize: typography.caption, fontWeight: '900', lineHeight: 21 },
   feedActionNotice: { padding: spacing.sm, borderRadius: radius.md, backgroundColor: '#ECFDF5', color: '#047857', fontSize: typography.caption, fontWeight: '700' },
   feedModerationCard: { gap: spacing.sm, borderColor: '#FDE68A', backgroundColor: '#FFFEF7' },
   feedModerationHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
@@ -3840,6 +3926,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedLockedIconCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   feedLockedTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
   feedLockedDesc: { fontSize: 13, lineHeight: 20, color: '#64748B', textAlign: 'center', marginBottom: 20 },
-  feedLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, backgroundColor: '#10B981', borderBottomWidth: 3, borderBottomColor: '#059669' },
+  feedLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   feedLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 }));

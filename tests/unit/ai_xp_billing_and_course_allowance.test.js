@@ -144,8 +144,13 @@ test('UI Admin & Học viên cấu hình XP khóa học, chi phí AI XP và phâ
   const feedRoutesCode = read('routes/feedRoutes.js');
 
   assert.ok(classFormCode.includes('dailyXpAllowance'));
-  assert.ok(subTabCode.includes('aiQuestionCostXp'));
-  assert.ok(subTabCode.includes('aiImageCostXp'));
+  assert.equal(subTabCode.includes('XpPackPricesCard'), false);
+  assert.equal(subTabCode.includes('aiQuestionCostXp'), false);
+  assert.equal(subTabCode.includes('aiImageCostXp'), false);
+  assert.ok(subTabCode.includes('freeAccountXp'));
+  assert.ok(subTabCode.includes('courseAccountXp'));
+  assert.ok(subTabCode.includes('planXp'));
+  assert.ok(subTabCode.includes('resetCycle'));
   assert.ok(sidebarCode.includes('SidebarAIPlanCard'));
   assert.ok(sidebarCode.includes('useAIQuota'));
   assert.ok(lockCode.includes('sub.hasOwnedClass'));

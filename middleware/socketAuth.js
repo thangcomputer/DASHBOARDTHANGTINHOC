@@ -25,23 +25,32 @@ async function verifyTokenVersion(decoded) {
     dbUser = await Teacher.findById(decoded.id).select('tokenVersion').lean();
   }
 
-  if (dbUser && dbUser.tokenVersion !== undefined && dbUser.tokenVersion !== decoded.tokenVersion) {
+  if (!dbUser) return false;
+  if (dbUser.tokenVersion !== undefined && dbUser.tokenVersion !== decoded.tokenVersion) {
     return false;
   }
   return true;
 }
 
-async function verifySessionAccount(decoded) {
+async function fetchLiveSocketUser(decoded) {
+  if (!decoded?.id || decoded.id === 'admin') return { ok: true, dbUser: null };
   const user = decoded.role === 'student'
-    ? await Student.findById(decoded.id).select('status accountLocked').lean()
-    : await Teacher.findById(decoded.id).select('status isLocked').lean();
-  if (!user) return false;
+    ? await Student.findById(decoded.id).select('status accountLocked freePortal freeUnlocked accountType branchId branchCode').lean()
+    : await Teacher.findById(decoded.id).select('status isLocked role adminRole branchId branchCode').lean();
+  if (!user) return { ok: false, reason: 'Account not found' };
 
   const status = String(user.status || '').toLowerCase();
-  if (['inactive', 'suspended'].includes(status)) return false;
-  if (decoded.role === 'student' && user.accountLocked) return false;
-  if (decoded.role === 'teacher' && user.isLocked) return false;
-  return true;
+  if (['inactive', 'suspended'].includes(status)) return { ok: false, reason: 'Account unavailable' };
+  if (decoded.role === 'student' && (user.accountLocked || (user.freePortal === true && user.freeUnlocked !== true))) {
+    return { ok: false, reason: 'Account unavailable' };
+  }
+  if (decoded.role !== 'student' && user.isLocked) return { ok: false, reason: 'Account unavailable' };
+  return { ok: true, dbUser: user };
+}
+
+async function verifySessionAccount(decoded) {
+  const res = await fetchLiveSocketUser(decoded);
+  return res.ok;
 }
 
 const HANDSHAKE_WINDOW_MS = 10_000;
@@ -176,6 +185,25 @@ async function socketAuthMiddleware(socket, next) {
       return next(new Error('Authentication error: Token version mismatch'));
     }
 
+    const liveRes = await fetchLiveSocketUser(decoded);
+    if (!liveRes.ok) {
+      releaseIpSlot();
+      return next(new Error(`Authentication error: ${liveRes.reason || 'Account unavailable'}`));
+    }
+    const enrichedUser = { ...decoded };
+    if (liveRes.dbUser) {
+      enrichedUser.branchId = liveRes.dbUser.branchId ?? null;
+      enrichedUser.branchCode = liveRes.dbUser.branchCode ?? '';
+      if (decoded.role === 'student') {
+        enrichedUser.accountType = liveRes.dbUser.accountType || (liveRes.dbUser.freePortal ? 'dewskill' : 'center');
+        enrichedUser.freePortal = liveRes.dbUser.freePortal === true;
+        enrichedUser.freeUnlocked = liveRes.dbUser.freeUnlocked === true;
+      } else {
+        if (liveRes.dbUser.role) enrichedUser.role = liveRes.dbUser.role;
+        enrichedUser.adminRole = liveRes.dbUser.adminRole ?? null;
+      }
+    }
+
     const userKey = `${decoded.role || 'unknown'}:${decoded.id || ''}`;
     let userSlotAcquired = false;
     if (enforceFloodGuards && decoded.id) {
@@ -197,7 +225,7 @@ async function socketAuthMiddleware(socket, next) {
       }
     });
 
-    socket.user = decoded;
+    socket.user = enrichedUser;
     socket.accessToken = token;
     next();
   } catch (err) {

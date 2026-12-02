@@ -779,7 +779,7 @@ export default function MilestoneHubModal({
                   <button
                     type="button"
                     onClick={() => openSection(selectedReviewSection)}
-                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[#047857] bg-[#10B981] py-3.5 text-sm font-black text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] transition hover:bg-[#059669] active:translate-y-[2px] active:border-b-2"
+                    className="dew-btn-primary mt-3 flex w-full items-center justify-center gap-2 py-3.5 text-sm font-black text-white cursor-pointer"
                   >
                     Ôn lại · {SECTION_META[selectedReviewSection]?.title} <ChevronRight size={17} />
                   </button>
@@ -792,7 +792,7 @@ export default function MilestoneHubModal({
                 <button
                   type="button"
                   onClick={handleQuickStart}
-                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[#047857] bg-[#10B981] py-3.5 text-sm font-black text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] transition hover:bg-[#059669] active:translate-y-[2px] active:border-b-2"
+                  className="dew-btn-primary mt-3 flex w-full items-center justify-center gap-2 py-3.5 text-sm font-black text-white cursor-pointer"
                 >
                   {doneCount > 0 ? 'Tiếp tục học' : 'Bắt đầu học'} <ChevronRight size={17} />
                 </button>

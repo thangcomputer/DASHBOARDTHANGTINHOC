@@ -62,6 +62,47 @@ const PRIVACY_OPTIONS = [
   { value: 'admin_only', label: 'Chỉ Ban Quản trị', icon: Lock, desc: 'Chỉ Super Admin, High Admin & Staff xem được', badgeClass: 'bg-purple-50 text-purple-700 border-purple-200' },
 ];
 
+/** Render dòng có Markdown **đậm** */
+function renderInlineFeedMarkdown(text) {
+  return String(text || '').split(/(\*\*[^*]+\*\*)/g).map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx} className="font-extrabold text-slate-900">{part.slice(2, -2)}</strong>;
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
+function renderFeedMarkdownBody(content) {
+  const lines = String(content || '').replace(/\r\n/g, '\n').split('\n');
+  return (
+    <div className="cms-feed-card__body mt-3 space-y-1.5 text-sm text-slate-800 leading-relaxed">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+        const headingMatch = line.match(/^(#{1,3})\s+(.+)$/);
+        if (headingMatch) {
+          const level = headingMatch[1].length;
+          return (
+            <h4 key={idx} className={`font-black text-slate-900 ${level === 1 ? 'text-base' : level === 2 ? 'text-[15px]' : 'text-sm'}`}>
+              {renderInlineFeedMarkdown(headingMatch[2])}
+            </h4>
+          );
+        }
+        const bulletMatch = line.match(/^[-*]\s+(.+)$/);
+        if (bulletMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2 pl-1">
+              <span className="text-emerald-600 font-black">•</span>
+              <span className="flex-1">{renderInlineFeedMarkdown(bulletMatch[1])}</span>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInlineFeedMarkdown(rawLine)}</p>;
+      })}
+    </div>
+  );
+}
+
 /** URL YouTube trong text bài viết / bình luận */
 const YOUTUBE_URL_RE = /https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)[\w\-?=&%.]+/gi;
 
@@ -956,7 +997,7 @@ export default function FeedBoard({ session, role }) {
   const CurrentPrivacyIcon = currentPrivacyOpt.icon;
 
   return (
-    <div className="cms-feed-column pt-4 pb-8 space-y-4">
+    <div className="cms-feed-column pt-4 pb-8 space-y-4 lg:pt-0 lg:pb-0 lg:space-y-6">
       {/* Header */}
 
       {canModerateFeed && reportQueueError && (
@@ -1004,9 +1045,12 @@ export default function FeedBoard({ session, role }) {
         </section>
       )}
 
-      <div className="space-y-3 md:space-y-4 min-w-0">
+      <div className="space-y-3 md:space-y-4 lg:space-y-6 min-w-0">
         {/* Post Composer */}
-        <div className="cms-feed-composer bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+        <div className={isFreePortalStudent
+          ? 'cms-feed-composer dew-app-card p-4 space-y-3'
+          : 'cms-feed-composer bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3'}
+        >
           {postLocked ? (
             <div className="flex items-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3.5 shadow-2xs">
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-600">
@@ -1122,7 +1166,7 @@ export default function FeedBoard({ session, role }) {
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={pendingFiles.length >= 6}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors disabled:opacity-50"
+                    className="dew-btn-white inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 text-slate-700 cursor-pointer disabled:opacity-50"
                   >
                     <ImagePlus size={15} className="text-emerald-600" />
                     Thêm ảnh ({pendingFiles.length}/6)
@@ -1132,7 +1176,7 @@ export default function FeedBoard({ session, role }) {
                   type="button"
                   onClick={handlePost}
                   disabled={posting}
-                  className="duo-btn cms-feed-post-btn cms-feed-post-btn--emerald inline-flex items-center gap-1.5 text-xs font-extrabold px-5 py-2.5 rounded-2xl shadow-xs transition-all disabled:opacity-50 cursor-pointer bg-[#10B981] border-[1.5px] border-[#34D399] border-b-4 border-b-[#059669] text-white hover:brightness-105 active:translate-y-[2px] active:border-b-2"
+                  className="dew-btn-primary inline-flex items-center gap-1.5 text-xs font-extrabold px-5 py-2.5 cursor-pointer disabled:opacity-50"
                 >
                   {posting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
                   Đăng bài
@@ -1212,7 +1256,7 @@ export default function FeedBoard({ session, role }) {
             ) : null}
           </div>
         ) : (
-          <div className="cms-feed-list space-y-4">
+          <div className="cms-feed-list space-y-4 lg:space-y-6">
             {orderedVisiblePosts.map((post) => {
               const postPrivacy = PRIVACY_OPTIONS.find((p) => p.value === post.visibility) || PRIVACY_OPTIONS[0];
               const PostPrivacyIcon = postPrivacy.icon;
@@ -1324,11 +1368,7 @@ export default function FeedBoard({ session, role }) {
                   </div>
 
                   {/* Card Content */}
-                  {post.content && (
-                    <p className="cms-feed-card__body mt-3 text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-                      {post.content}
-                    </p>
-                  )}
+                  {post.content && renderFeedMarkdownBody(post.content)}
                   <FeedYouTubePreviews
                     text={post.content}
                     onOpen={setYoutubeModal}
@@ -1352,8 +1392,13 @@ export default function FeedBoard({ session, role }) {
                               className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-200"
                               onError={(e) => {
                                 const btn = e.currentTarget.closest('button');
+                                const grid = e.currentTarget.closest('.cms-feed-card__media');
                                 if (btn) btn.style.display = 'none';
                                 else e.currentTarget.style.display = 'none';
+                                if (grid) {
+                                  const visibleBtns = Array.from(grid.querySelectorAll('button')).filter((b) => b.style.display !== 'none');
+                                  if (visibleBtns.length === 0) grid.style.display = 'none';
+                                }
                               }}
                             />
                           </button>
@@ -2050,7 +2095,7 @@ export default function FeedBoard({ session, role }) {
             <div className="relative w-full aspect-video bg-black">
               <iframe
                 title="YouTube video"
-                src={`https://www.youtube.com/embed/${youtubeModal.id}?autoplay=1&rel=0`}
+                src={`https://www.youtube.com/embed/${youtubeModal.id}?autoplay=1&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`}
                 className="absolute inset-0 w-full h-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen

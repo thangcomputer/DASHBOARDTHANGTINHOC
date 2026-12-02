@@ -17,14 +17,13 @@ import { FloatingMessengerProvider } from '../context/FloatingMessengerContext';
 import { useData } from '../context/DataContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../utils/useToast';
-import api, { setTokens, csrfFetch } from '../services/api';
+import api, { setTokens, csrfFetch, resolveMediaUrl } from '../services/api';
 import {
   Bell, MessageCircle, CheckCircle2, Clock, X, Lock, Eye, EyeOff, ShieldCheck, LogOut,
   Calendar, DollarSign, UserPlus, Zap, BookOpen, Award, Menu, Star,
-  Sun, Moon, Minimize2,
+  Minimize2,
 } from 'lucide-react';
-import AiSearchPillButton from './ui/AiSearchPillButton';
-import { useTheme } from '../utils/theme';
+import DewHeaderSearchAI from './ui/DewHeaderSearchAI';
 import { useFocusMode } from '../utils/focusMode';
 import { usePracticeSessionActive, setPracticeSessionActive } from '../utils/practiceSessionMode';
 import { isStudyLocation } from '../utils/learningGoal';
@@ -33,6 +32,8 @@ const OPEN_COMMAND_PALETTE_EVENT = 'cms:open-command-palette';
 const CommandPalette = lazy(() => import('./ui/CommandPalette'));
 
 import { formatNotificationStudentMask } from '../utils/studentMask';
+import { playDewNotificationSound } from '../utils/dewNotificationSounds';
+import { isSoundMuted } from '../utils/sound';
 import { LMS_PLAYER_OPEN_EVENT, isLmsPlayerOpen } from '../utils/lmsPlayerOverlay';
 import { getMessagingRole } from '../lib/messagingRoles';
 import StudentAssignedTeacherModal from './student/StudentAssignedTeacherModal';
@@ -250,7 +251,7 @@ function resolvePageTitle(role, pathname, hash) {
   return 'Tổng quan';
 }
 
-const getNotifStyle = (type) => {
+const getNotifStyle = (type, role = '') => {
   switch (String(type || '').toUpperCase()) {
     case 'FINANCE':
       return { icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', label: 'Tài chính' };
@@ -258,7 +259,7 @@ const getNotifStyle = (type) => {
     case 'COURSE':
       return { icon: UserPlus, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', label: 'Khóa học' };
     case 'SCHEDULE':
-      return { icon: Calendar, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-100', label: 'Lịch dạy' };
+      return { icon: Calendar, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-100', label: role === 'student' ? 'Lịch học' : 'Lịch dạy' };
     case 'EXAM':
       return { icon: Award, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-100', label: 'Thi' };
     case 'EVALUATION':
@@ -294,7 +295,6 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
-  const { isDark, toggle: toggleTheme } = useTheme();
   const { focusMode, setFocusMode } = useFocusMode();
   const practiceSessionActive = usePracticeSessionActive();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -303,6 +303,17 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const mobileFooterRouteKey = `${location.pathname}${location.hash}`;
   const mobileFooterVisible = mobileFooterHiddenRouteKey !== mobileFooterRouteKey;
   const [brandLogo, setBrandLogo] = useState('');
+  const [dewskillBrandLogo, setDewskillBrandLogo] = useState('');
+  const handleBrandLogoChange = useCallback((payload) => {
+    if (typeof payload === 'string') {
+      setBrandLogo(payload);
+      return;
+    }
+    if (payload && typeof payload === 'object') {
+      if (payload.centerWeb !== undefined) setBrandLogo(payload.centerWeb || '');
+      if (payload.dewskillWeb !== undefined) setDewskillBrandLogo(payload.dewskillWeb || '');
+    }
+  }, []);
   const studentForPortalUi = session || (() => {
     try {
       return JSON.parse(localStorage.getItem('student_user') || 'null');
@@ -316,13 +327,21 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const isFreePortalStudent = role === 'student' && Boolean(
     freeMenuFromData
     || studentForPortalUi?.freePortal === true
+    || studentForPortalUi?.accountType === 'dewskill'
     || isFreePortalSelfRegistrationStudent(studentForPortalUi)
   );
   useEffect(() => {
     const root = document.documentElement;
-    if (isFreePortalStudent) root.setAttribute('data-free-portal-student', 'true');
-    else root.removeAttribute('data-free-portal-student');
-    return () => root.removeAttribute('data-free-portal-student');
+    if (isFreePortalStudent) {
+      root.setAttribute('data-free-portal-student', 'true');
+    } else {
+      root.removeAttribute('data-free-portal-student');
+    }
+    document.body.setAttribute('data-theme', 'dewskill');
+    return () => {
+      root.removeAttribute('data-free-portal-student');
+      document.body.removeAttribute('data-theme');
+    };
   }, [isFreePortalStudent]);
   useEffect(() => {
     if (focusMode && role === 'student' && !isStudyLocation(location.pathname, location.hash)) {
@@ -350,6 +369,22 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const [lmsPlayerOpen, setLmsPlayerOpen] = useState(() => isLmsPlayerOpen());
   const [lmsPlayerOpenedAt, setLmsPlayerOpenedAt] = useState(null);
   const { socket } = useSocket() || {};
+  useEffect(() => {
+    if (!socket?.on) return undefined;
+    const onWebSettingsUpdated = (data) => {
+      if (!data || typeof data !== 'object') return;
+      if (data.logoUrl !== undefined) {
+        const raw = String(data.logoUrl || '').trim();
+        setBrandLogo(raw ? (resolveMediaUrl(raw) || raw) : '');
+      }
+      if (data.dewskillLogoUrl !== undefined) {
+        const raw = String(data.dewskillLogoUrl || '').trim();
+        setDewskillBrandLogo(raw ? (resolveMediaUrl(raw) || raw) : '');
+      }
+    };
+    socket.on('web-settings:updated', onWebSettingsUpdated);
+    return () => socket.off('web-settings:updated', onWebSettingsUpdated);
+  }, [socket]);
   const { students, teachers, schedules, isRefetching, triggerBackgroundSync, notifications: allNotifications, markNotificationRead, getConversations } = useData();
   const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
   const myId = String(session?.id || session?._id || '');
@@ -1681,12 +1716,29 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     ), 0);
   }, [getConversations, myId]);
 
+  const prevDewUnreadNotifRef = React.useRef(null);
+  const prevDewUnreadMsgRef = React.useRef(null);
+
   React.useEffect(() => {
     emitTabAttention({
       unreadMessages: unreadMessageCount,
       unreadNotifications: unreadCount,
     });
   }, [unreadMessageCount, unreadCount]);
+
+  React.useEffect(() => {
+    if (prevDewUnreadNotifRef.current !== null && unreadCount > prevDewUnreadNotifRef.current && !isSoundMuted()) {
+      playDewNotificationSound();
+    }
+    prevDewUnreadNotifRef.current = unreadCount;
+  }, [unreadCount]);
+
+  React.useEffect(() => {
+    if (prevDewUnreadMsgRef.current !== null && unreadMessageCount > prevDewUnreadMsgRef.current && !isSoundMuted()) {
+      playDewNotificationSound();
+    }
+    prevDewUnreadMsgRef.current = unreadMessageCount;
+  }, [unreadMessageCount]);
 
   React.useEffect(() => () => {
     emitTabAttention({ unreadMessages: 0, unreadNotifications: 0 });
@@ -1944,17 +1996,15 @@ const DashboardLayout = ({ role, session, onLogout }) => {
       getConversations={getConversations}
     >
       <div
-        data-theme={isFreePortalStudent ? 'dewskill' : 'center'}
-        className={`flex h-[100dvh] max-h-[100dvh] ${isFreePortalStudent ? 'lms-canvas bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]' : 'bg-[#f8fafc]'} dark:bg-[#0b1018] relative font-sans overflow-hidden`}
+        data-theme="dewskill"
+        className="flex h-[100dvh] max-h-[100dvh] lms-canvas dew-page-bg dark:bg-[#0b1018] relative font-sans overflow-hidden"
       >
-        {isFreePortalStudent ? (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 dark:hidden" aria-hidden="true">
-            <span className="dew-water-orb absolute -top-10 left-[220px] h-28 w-28 opacity-55" />
-            <span className="dew-water-orb absolute top-14 right-10 h-20 w-20 opacity-45" />
-            <span className="dew-water-orb absolute bottom-20 left-8 h-32 w-32 opacity-40" />
-            <span className="dew-water-orb absolute -bottom-10 right-[18%] h-28 w-28 opacity-50" />
-          </div>
-        ) : null}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 dark:hidden" aria-hidden="true">
+          <span className="dew-water-orb absolute -top-10 left-[220px] h-28 w-28 opacity-55" />
+          <span className="dew-water-orb absolute top-14 right-10 h-20 w-20 opacity-45" />
+          <span className="dew-water-orb absolute bottom-20 left-8 h-32 w-32 opacity-40" />
+          <span className="dew-water-orb absolute -bottom-10 right-[18%] h-28 w-28 opacity-50" />
+        </div>
         {isRefetching ? (
           <div className="sr-only" role="status" aria-live="polite">
             Đang đồng bộ dữ liệu
@@ -1975,11 +2025,11 @@ const DashboardLayout = ({ role, session, onLogout }) => {
           mobileNavVisible={!isImmersivePage || isInboxPage}
           mobileFooterVisible={showMobileFooter}
           hidden={practiceSessionActive}
-          onBrandLogoChange={setBrandLogo}
+          onBrandLogoChange={handleBrandLogoChange}
         />
 
         <main id="main-content" className="relative z-10 flex-1 min-w-0 flex flex-col h-[100dvh] max-h-[100dvh] max-w-full overflow-hidden" tabIndex={-1}>
-          <header className={`cms-topbar flex flex-col ${isFreePortalStudent ? 'dew-topbar ' : ''}${!isImmersivePage ? 'cms-shell-gutter' : ''
+          <header className={`cms-topbar dew-topbar flex flex-col ${!isImmersivePage ? 'cms-shell-gutter' : ''
             } ${(role === 'teacher' && location.pathname === '/teacher/test') || practiceSessionActive ? 'hidden' : ''
             } ${mobileScrollChromeHidden ? 'cms-topbar--scroll-away' : ''
             }`}>
@@ -2005,7 +2055,9 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 title={isFreePortalStudent ? "Về trang chủ DewSkill" : "Về trang tổng quan"}
               >
                 <img
-                  src={isFreePortalStudent ? '/brand/logo.webp' : (brandLogo || '/logo-thang-tin-hoc.svg')}
+                  src={isFreePortalStudent
+                    ? (dewskillBrandLogo || '/brand/logo.webp')
+                    : (brandLogo || '/logo-thang-tin-hoc.svg')}
                   alt={isFreePortalStudent ? "DewSkill" : "Logo Thắng Tin Học"}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
@@ -2034,21 +2086,11 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                   </button>
                 )}
 
-                <AiSearchPillButton
-                  onClick={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
+                <DewHeaderSearchAI
+                  compact={showAdminBranch}
+                  onOpenSearch={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
+                  onOpenAI={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
                 />
-
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  className={isFreePortalStudent
-                    ? 'inline-flex items-center justify-center w-9 h-9 rounded-full border border-white bg-white/85 dark:border-slate-700/80 dark:bg-slate-800/80 text-slate-600 dark:text-amber-300 shadow-[0_6px_16px_-6px_rgba(15,23,42,0.12),inset_0_1.5px_0_#fff] hover:bg-white dark:hover:bg-slate-800 transition shrink-0'
-                    : 'inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-amber-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shrink-0'}
-                  title={isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-                  aria-label={isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-                >
-                  {isDark ? <Sun size={16} /> : <Moon size={16} />}
-                </button>
 
                 <div className="relative">
                   <button
@@ -2058,7 +2100,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                     aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}
                     aria-expanded={showNotif}
                     aria-haspopup="dialog"
-                    className={`cms-topbar__action relative ${isFreePortalStudent ? 'w-10 h-10 rounded-full' : 'w-10 h-10 sm:w-11 sm:h-11 rounded-xl'} flex items-center justify-center transition-colors duration-200 ${showNotif ? 'is-open' : ''}`}
+                    className={`cms-topbar__action relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-200 ${showNotif ? 'is-open' : ''}`}
                   >
                     <Bell size={18} aria-hidden="true" />
                     {unreadCount > 0 && (
@@ -2093,19 +2135,28 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 }`
                 : isImmersivePage
                   ? 'flex-1 min-h-0 w-full overflow-hidden flex flex-col p-0'
-                  : `flex-1 min-h-0 cms-page-gutter cms-shell-gutter py-3 sm:py-4 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]${isFreePortalStudent ? ' student-canvas-bg' : ''}`
+                  : `flex-1 min-h-0 cms-page-gutter cms-shell-gutter py-3 sm:py-4 lg:px-0 lg:py-0 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0${isFreePortalStudent ? ' student-canvas-bg' : ''}`
             }
             style={isInboxPage
               ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }
               : undefined}
           >
             <div
+              data-desktop-container={
+                (isInboxPage || isBiPage || isImmersivePage)
+                  ? 'full'
+                  : (practiceSessionActive || isLessonPracticeCoursePage)
+                    ? 'practice'
+                    : 'standard'
+              }
               className={
                 isInboxPage || isBiPage
-                  ? `cms-page min-w-0 w-full max-w-full flex-1 min-h-0 h-full flex flex-col overflow-hidden ${isInboxPage ? 'pt-4' : ''}${role === 'student' ? ' student-canvas' : ''}`
+                  ? `cms-page min-w-0 w-full max-w-none flex-1 min-h-0 h-full flex flex-col overflow-hidden ${isInboxPage ? 'pt-4' : ''}${role === 'student' ? ' student-canvas' : ''}`
                   : isImmersivePage
-                    ? `cms-page min-w-0 flex-1 min-h-0 h-full flex flex-col overflow-hidden${role === 'student' ? ' student-canvas' : ''}`
-                    : `cms-page min-w-0 w-full max-w-full${role === 'student' ? ' student-canvas' : ''}`
+                    ? `cms-page min-w-0 w-full max-w-none flex-1 min-h-0 h-full flex flex-col overflow-hidden${role === 'student' ? ' student-canvas' : ''}`
+                    : (practiceSessionActive || isLessonPracticeCoursePage)
+                      ? `cms-page min-w-0 w-full lg:max-w-5xl lg:mx-auto lg:px-8 lg:py-6${role === 'student' ? ' student-canvas' : ''}`
+                      : `cms-page min-w-0 w-full lg:max-w-[1180px] lg:mx-auto lg:px-8 lg:py-6${role === 'student' ? ' student-canvas' : ''}`
               }
               {...(role === 'student' ? { 'data-student-shell': true, ...(isFreePortalStudent ? { 'data-free-portal-student': true } : {}) } : (role === 'teacher' ? { 'data-teacher-shell': true } : {}))}
             >
@@ -2258,7 +2309,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
         />
 
         {showNotif && typeof document !== 'undefined' && createPortal(
-          <div data-theme={isFreePortalStudent ? 'dewskill' : 'center'}>
+          <div data-theme="dewskill">
             <div
               className="cms-notif-backdrop md:hidden"
               aria-hidden="true"
@@ -2269,7 +2320,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
               role="dialog"
               aria-modal="true"
               aria-label="Danh sách thông báo"
-              className={`cms-notif-sheet${isFreePortalStudent ? ' dew-popover' : ''}`}
+              className="cms-notif-sheet dew-popover"
               style={{
                 '--notif-top': `${notifPos.top}px`,
                 '--notif-right': `${notifPos.right}px`,
@@ -2300,7 +2351,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 ) : (
                   <div className="divide-y divide-slate-50">
                     {myNotifications.slice(0, notifLimit).map((n, idx) => {
-                      const style = getNotifStyle(n.type);
+                      const style = getNotifStyle(n.type, role);
                       const Icon = style.icon;
                       const nid = String(n.id || n._id || idx);
                       const rawNotifText = formatNotificationStudentMask(n.text || n.message || n.content, students, role === 'admin' || role === 'staff' || role === 'teacher');
@@ -2726,7 +2777,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
 
         {notifDetailModal && createPortal(
           <div
-            data-theme={isFreePortalStudent ? 'dewskill' : 'center'}
+            data-theme="dewskill"
             className="fixed inset-0 z-[9998] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
@@ -2773,18 +2824,14 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                     setNotifDetailModal(null);
                     navigate('/student#profile');
                   }}
-                  className={isFreePortalStudent
-                    ? 'dew-btn-primary px-4 py-2 text-xs font-extrabold text-white cursor-pointer'
-                    : 'px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition cursor-pointer'}
+                  className="dew-btn-primary px-4 py-2 text-xs font-extrabold text-white cursor-pointer"
                 >
                   Xem lịch sử trong Hồ sơ
                 </button>
                 <button
                   type="button"
                   onClick={() => setNotifDetailModal(null)}
-                  className={isFreePortalStudent
-                    ? 'dew-btn-white px-4 py-2 text-xs font-bold cursor-pointer'
-                    : 'px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200 transition cursor-pointer'}
+                  className="dew-btn-white px-4 py-2 text-xs font-bold cursor-pointer"
                 >
                   Đóng
                 </button>
@@ -3071,8 +3118,8 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
     }
   };
 
-  const pwThemeAttr = role === 'student' ? getDewSkillThemeAttr(session) : 'center';
-  const isDewPw = pwThemeAttr === 'dewskill';
+  const pwThemeAttr = 'dewskill';
+  const isDewPw = true;
 
   return createPortal(
     <div

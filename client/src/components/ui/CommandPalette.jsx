@@ -137,7 +137,7 @@ const STARTER_PROMPTS = {
   admin: [
     'Excel: tạo PivotTable từ bảng dữ liệu',
     'Word: chỉnh lề theo Nghị định 30',
-    'Excel: VLOOKUP báo #N/A — sửa sao?',
+    'Excel: VLOOKUP báo #N/A - sửa sao?',
   ],
 };
 
@@ -1098,7 +1098,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
       setAttachError(
         imageUploadDisallowed
           ? freeStudentImageBlockMsg
-          : t('Bạn đã dùng hết 100% hạn mức AI hôm nay (còn 0%) — tự động reset lúc 00:00.'),
+          : t('Bạn đã dùng hết 100% hạn mức AI hôm nay (còn 0%) - tự động reset lúc 00:00.'),
       );
       if (!imageUploadDisallowed) setOutOfQuotaModalOpen(true);
       return;
@@ -1504,7 +1504,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
         ) : null}
         {attachment?.isImage && !attachError ? (
           <p className="mb-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-            {t('Mẹo: chụp rõ màn hình + một câu mô tả — mỗi lần gửi có ảnh tính 1 lượt AI và 1 lần gửi ảnh.')}
+            {t('Mẹo: chụp rõ màn hình + một câu mô tả - mỗi lần gửi có ảnh tính 1 lượt AI và 1 lần gửi ảnh.')}
           </p>
         ) : null}
         <div className="flex items-center gap-2.5">

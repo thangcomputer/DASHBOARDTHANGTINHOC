@@ -591,30 +591,12 @@ export default function PathVideoModal({
     if (!gate || !current || checkBusy || paidHint) return;
     setCheckBusy(true);
     setCheckError('');
-    const cost = effectiveReview ? 0 : (Number(gate.hintCostXp) || 0);
-    if (cost > 0) {
-      try {
-        const data = await dailyPracticeApi.student.overview();
-        const xp = Number(data?.stats?.xpTotal) || 0;
-        if (xp < cost) {
-          if (data?.stats?.suggestedAction === 'upgrade_plan' || data?.stats?.isFreeTier) {
-            window.dispatchEvent(new CustomEvent('cms:open-upgrade-plan'));
-          } else {
-            setXpPacks(data?.stats?.xpPacks || []);
-            setBuyXpOpen(true);
-          }
-          setCheckBusy(false);
-          return;
-        }
-      } catch { /* server vẫn chặn nếu không đủ */ }
-    }
     try {
       const res = await dailyPracticeApi.student.buyVideoHint(unit.id, current.id, gate.id);
       syncXpStats(res, Number(res?.charged ?? res?.cost ?? 0));
       setPaidHint(res.hint || '');
     } catch (err) {
-      if (err.status === 402) openBuyXp(err);
-      else setCheckError(err.message || 'Chưa đổi được gợi ý');
+      setCheckError(err.message || 'Chưa đổi được gợi ý');
     } finally {
       setCheckBusy(false);
     }
@@ -640,8 +622,7 @@ export default function PathVideoModal({
       setConfirmingSkip(false);
       finishCheck(gate.id);
     } catch (err) {
-      if (err.status === 402) openBuyXp(err);
-      else setCheckError(err.message || 'Chưa bỏ qua được câu hỏi');
+      setCheckError(err.message || 'Chưa bỏ qua được câu hỏi');
     } finally {
       setCheckBusy(false);
     }
@@ -1169,7 +1150,7 @@ export default function PathVideoModal({
   return createPortal(
     <div data-theme={getDewSkillThemeAttr()} className="dp-video-backdrop fixed inset-0 z-[9600] flex items-center justify-center p-2 sm:p-4 md:p-6" role="presentation">
       <div
-        className="dp-pop flex max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl sm:rounded-[22px] bg-[#1C1F26] shadow-[0_30px_80px_rgba(69,10,10,0.55)] ring-1 ring-white/10"
+        className="dp-pop flex max-h-[calc(100dvh-1rem)] sm:max-h-[calc(100dvh-2.5rem)] w-full max-w-5xl mx-auto flex-col overflow-hidden rounded-2xl sm:rounded-[22px] bg-[#1C1F26] shadow-[0_30px_80px_rgba(69,10,10,0.55)] ring-1 ring-white/10"
         role="dialog"
         aria-modal="true"
         aria-label={`Video chặng ${unit.index}`}

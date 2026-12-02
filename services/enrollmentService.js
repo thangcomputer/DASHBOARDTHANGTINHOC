@@ -533,9 +533,11 @@ async function applyEnrollmentStats(doc, studentId, Schedule) {
 
 function studentMatchesTeacher(student, teacherId) {
   const tid = String(teacherId);
-  if (teacherIdStr(student.teacherId) === tid) return true;
   const enrollments = getEnrollmentsFromStudent(student);
-  return enrollments.some((e) => teacherIdStr(e.teacherId) === tid && e.status !== 'cancelled' && e.status !== 'refunded');
+  if (enrollments.length > 0) {
+    return enrollments.some((e) => teacherIdStr(e.teacherId) === tid && e.status !== 'cancelled' && e.status !== 'refunded');
+  }
+  return teacherIdStr(student.teacherId) === tid;
 }
 
 function expandStudentsForTeacher(students, teacherId) {

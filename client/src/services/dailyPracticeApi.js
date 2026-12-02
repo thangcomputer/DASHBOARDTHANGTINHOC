@@ -1,5 +1,7 @@
 import { apiFetch, keepalivePost } from './api';
 import { LEARNING_GOAL_CHANGED_EVENT } from '../utils/learningGoal';
+import { setDewSkillMascotState } from '../utils/dewMascotAccessory';
+import { isDewSkillAccount } from '../utils/dewskillTheme';
 import { emitAiQuotaUpdated } from '../components/ui/AiUsageIndicator';
 
 export const DAILY_PRACTICE_STATS_EVENT = 'cms:daily-practice-stats';
@@ -51,6 +53,28 @@ async function parse(res, emitStats = false) {
     if (typeof payload.profileXp === 'number') statsPatch.xpTotal = payload.profileXp;
     if (typeof payload.purchasedXp === 'number') statsPatch.purchasedXp = payload.purchasedXp;
     if (typeof payload.dailyXp === 'number') statsPatch.dailyXp = payload.dailyXp;
+    if (isDewSkillAccount()) {
+      const ownedList = Array.isArray(payload.ownedMascotIds)
+        ? payload.ownedMascotIds
+        : (Array.isArray(payload.ownedMascotAccessories)
+          ? payload.ownedMascotAccessories
+          : (Array.isArray(statsPatch.ownedMascotIds)
+            ? statsPatch.ownedMascotIds
+            : (Array.isArray(statsPatch.ownedMascotAccessories) ? statsPatch.ownedMascotAccessories : null)));
+      const equipped = typeof payload.equippedMascotId === 'string'
+        ? payload.equippedMascotId
+        : (typeof payload.equippedMascotAccessory === 'string'
+          ? payload.equippedMascotAccessory
+          : (typeof statsPatch.equippedMascotId === 'string'
+            ? statsPatch.equippedMascotId
+            : (typeof statsPatch.equippedMascotAccessory === 'string' ? statsPatch.equippedMascotAccessory : null)));
+      if (ownedList !== null || equipped !== null) {
+        setDewSkillMascotState({
+          ...(ownedList !== null ? { ownedMascotIds: ownedList } : {}),
+          ...(equipped !== null ? { equippedMascotId: equipped } : {}),
+        });
+      }
+    }
     if (Object.keys(statsPatch).length > 0) {
       emitDailyPracticeStats(statsPatch);
     }
@@ -86,6 +110,13 @@ const dailyPracticeApi = {
       `/daily-practice/my/path/units/${encodeURIComponent(unitId)}/nodes/${encodeURIComponent(nodeKey)}/exercises/${encodeURIComponent(exerciseId)}/submit`,
       json('POST', { answer }),
     ), true),
+    getExerciseHint: async (unitId, nodeKey, exerciseId) => parse(await apiFetch(
+      `/daily-practice/my/path/units/${encodeURIComponent(unitId)}/nodes/${encodeURIComponent(nodeKey)}/exercises/${encodeURIComponent(exerciseId)}/hint`,
+    ), true),
+    skipNodeExercises: async (unitId, nodeKey) => parse(await apiFetch(
+      `/daily-practice/my/path/units/${encodeURIComponent(unitId)}/nodes/${encodeURIComponent(nodeKey)}/exercises/skip-stage`,
+      json('POST', {}),
+    ), true),
     claimUnitChest: async (unitId) => parse(await apiFetch(`/daily-practice/my/path/units/${encodeURIComponent(unitId)}/chest/claim`, json('POST', {})), true),
     answerVideoCheck: async (unitId, videoId, checkId, body) => parse(await apiFetch(
       `/daily-practice/my/path/units/${unitId}/videos/${encodeURIComponent(videoId)}/checks/${checkId}/answer`,
@@ -112,10 +143,14 @@ const dailyPracticeApi = {
       return parse(await apiFetch(`/daily-practice/my/related-topics?${query}`));
     },
     askLessonAssistant: async (body) => parse(await apiFetch('/daily-practice/my/ai-assistant', json('POST', body))),
+    knowledgeAssessmentQuestions: async (body) => parse(await apiFetch('/daily-practice/my/knowledge-assessment/questions', json('POST', body))),
     placementAdvice: async (body) => parse(await apiFetch('/daily-practice/my/placement-advice', json('POST', body))),
     buyXp: async (packId) => parse(await apiFetch('/daily-practice/my/xp/purchase', json('POST', { packId }))),
     startSpacedReview: async () => parse(await apiFetch('/daily-practice/my/spaced-review/start', json('POST'))),
     redeemReferral: async (code) => parse(await apiFetch('/daily-practice/my/referral/redeem', json('POST', { code }))),
+    shop: async () => parse(await apiFetch('/daily-practice/my/shop', { cache: 'no-store' }), true),
+    redeemShopItem: async (itemId) => parse(await apiFetch('/daily-practice/my/shop/redeem', json('POST', { itemId })), true),
+    equipMascotAccessory: async (accessoryId) => parse(await apiFetch('/daily-practice/my/shop/equip', json('POST', { accessoryId })), true),
     xpPurchaseStatus: async (sessionId) => parse(await apiFetch(`/daily-practice/my/xp/purchase/${encodeURIComponent(sessionId)}`, { cache: 'no-store' }), true),
     simulateXpPaid: async (sessionId) => parse(await apiFetch(`/daily-practice/my/xp/purchase/${encodeURIComponent(sessionId)}/simulate-paid`, json('POST')), true),
   },

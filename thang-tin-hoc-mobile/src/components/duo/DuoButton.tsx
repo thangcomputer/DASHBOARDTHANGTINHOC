@@ -10,6 +10,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { triggerMobileHaptic } from '../dailyPractice/useGameSounds';
+import { DewButton, type DewButtonVariant } from '../dewskill/DewButton';
 
 export type DuoButtonVariant =
   | 'primary'   // Emerald / Lime green (Học tiếp, Bắt đầu)
@@ -38,7 +39,19 @@ interface DuoButtonProps {
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   accessibilityLabel?: string;
+  disableDewStyle?: boolean;
 }
+
+const DEW_VARIANT_MAP: Record<DuoButtonVariant, DewButtonVariant> = {
+  primary: 'primary',
+  secondary: 'white',
+  accent: 'orange',
+  gold: 'gold',
+  blue: 'blue',
+  danger: 'red',
+  purple: 'blue',
+  dark: 'white',
+};
 
 const VARIANTS: Record<
   DuoButtonVariant,
@@ -92,9 +105,9 @@ const SIZES: Record<
   DuoButtonSize,
   { minHeight: number; paddingHorizontal: number; fontSize: number; bevel: number; radius: number }
 > = {
-  sm: { minHeight: 38, paddingHorizontal: 12, fontSize: 13, bevel: 3, radius: 14 },
-  md: { minHeight: 46, paddingHorizontal: 18, fontSize: 15, bevel: 4, radius: 16 },
-  lg: { minHeight: 52, paddingHorizontal: 22, fontSize: 16, bevel: 4, radius: 18 },
+  sm: { minHeight: 38, paddingHorizontal: 14, fontSize: 13, bevel: 1, radius: 9999 },
+  md: { minHeight: 46, paddingHorizontal: 18, fontSize: 15, bevel: 1, radius: 9999 },
+  lg: { minHeight: 52, paddingHorizontal: 22, fontSize: 16, bevel: 1, radius: 9999 },
 };
 
 export function DuoButton({
@@ -112,8 +125,32 @@ export function DuoButton({
   style,
   textStyle,
   accessibilityLabel,
+  disableDewStyle = false,
 }: DuoButtonProps) {
   const [pressed, setPressed] = useState(false);
+
+  if (!disableDewStyle) {
+    return (
+      <DewButton
+        variant={DEW_VARIANT_MAP[variant]}
+        size={size}
+        fullWidth={fullWidth}
+        disabled={disabled}
+        loading={loading}
+        icon={icon}
+        rightIcon={rightIcon}
+        label={label}
+        text={text}
+        onPress={onPress}
+        style={style}
+        textStyle={textStyle}
+        accessibilityLabel={accessibilityLabel}
+      >
+        {children}
+      </DewButton>
+    );
+  }
+
   const contentText = label || text;
 
   const sizeSpec = SIZES[size];
@@ -121,13 +158,9 @@ export function DuoButton({
 
   const isDisabled = disabled || loading;
   const isPressed = pressed && !isDisabled;
-
-  const bevelHeight = sizeSpec.bevel;
-  const bevelPressed = 1;
-  const translateY = isPressed ? bevelHeight - bevelPressed : 0;
+  const translateY = isPressed ? 1 : 0;
 
   const currentFace = isDisabled ? '#E2E8F0' : variantSpec.face;
-  const currentBevel = isDisabled ? '#CBD5E1' : variantSpec.bevel;
   const currentText = isDisabled ? '#94A3B8' : variantSpec.text;
 
   return (
@@ -148,11 +181,9 @@ export function DuoButton({
           paddingHorizontal: sizeSpec.paddingHorizontal,
           borderRadius: sizeSpec.radius,
           backgroundColor: currentFace,
-          borderBottomColor: currentBevel,
-          borderBottomWidth: isPressed ? bevelPressed : bevelHeight,
           transform: [{ translateY }],
-          borderWidth: variantSpec.border && !isDisabled ? 1.5 : 0,
-          borderColor: variantSpec.border && !isDisabled ? variantSpec.border : 'transparent',
+          borderWidth: 1,
+          borderColor: !isDisabled ? (variantSpec.border || 'rgba(255,255,255,0.34)') : '#CBD5E1',
         },
         fullWidth && styles.fullWidth,
         style,

@@ -183,7 +183,7 @@ export function ShareAchievementModal({
       }
     }
 
-    await copyCaption('Đã chép nội dung thành tích — dán để đăng lên Zalo / Facebook nhé!');
+    await copyCaption('Đã chép nội dung thành tích - dán để đăng lên Zalo / Facebook nhé!');
   };
 
   const handleOpenPlatform = async (platform: 'facebook' | 'zalo' | 'telegram') => {
@@ -202,7 +202,7 @@ export function ShareAchievementModal({
     } else {
       await copyCaption(
         platform === 'zalo'
-          ? 'Đã chép nội dung thành tích — dán vào Zalo để chia sẻ nhé!'
+          ? 'Đã chép nội dung thành tích - dán vào Zalo để chia sẻ nhé!'
           : 'Đã chép nội dung & mở trang chia sẻ!',
       );
     }
@@ -531,18 +531,18 @@ const styles = StyleSheet.create({
   shareBtn: {
     width: '100%',
     minHeight: 50,
-    borderRadius: 16,
+    borderRadius: 9999,
     backgroundColor: '#FFFFFF',
-    borderBottomWidth: 4,
-    borderBottomColor: '#BAE6FD',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.24)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   shareBtnPressed: {
-    transform: [{ translateY: 2 }],
-    borderBottomWidth: 2,
+    transform: [{ translateY: 1 }],
+    opacity: 0.92,
   },
   shareBtnText: {
     color: '#0EA5E9',
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderBottomWidth: 3,
+    borderRadius: 9999,
   },
   triggerSm: {
     paddingHorizontal: 11,
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
   },
   triggerPressed: {
     transform: [{ translateY: 1 }],
-    borderBottomWidth: 1,
+    opacity: 0.9,
   },
   triggerText: {
     color: '#0369A1',

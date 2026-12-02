@@ -1,26 +1,126 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import {
   ActivityIndicator,
   Animated,
   Easing,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { BookOpen, Check, ChevronRight, X, Zap } from 'lucide-react-native';
+import { BookOpen, Check, ChevronRight, Flame, Sparkles, Star, Volume2, X, Zap } from 'lucide-react-native';
 import type { DpAnswerResult, DpQuestion } from '../../services/dailyPracticeApi';
 import { Mascot } from './Mascot';
+import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
 import { XPRewardBurst } from './XPRewardBurst';
+import { DewButton } from '../dewskill/DewButton';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewWaterOrb } from '../dewskill/DewWaterOrb';
 import type { GameSound } from './useGameSounds';
+import {
+  cancelMascotSpeech,
+  getMascotFeedbackLine,
+  speakMascot,
+  type DewVoiceLang,
+} from '../../utils/dewMascotVoice';
 import { PLAY_QUESTION_CHROME } from '../../../../shared/dailyPractice/playQuestionChrome.mjs';
 
 const FEEDBACK_STATUS = PLAY_QUESTION_CHROME.feedbackStatus;
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-const DEW_GREEN = '#059669';
-const DEW_GREEN_DARK = '#047857';
+const DEW_GREEN = '#16A34A';
+const DEW_GREEN_DARK = '#15803D';
+
+const CONFETTI_SPECS = [
+  { dx: -74, dy: -56, rot: '-38deg', color: '#10B981', w: 8, h: 5 },
+  { dx: -48, dy: -74, rot: '26deg', color: '#38BDF8', w: 7, h: 7 },
+  { dx: -20, dy: -82, rot: '-18deg', color: '#F59E0B', w: 9, h: 5 },
+  { dx: 16, dy: -86, rot: '34deg', color: '#FB7185', w: 7, h: 5 },
+  { dx: 46, dy: -72, rot: '-28deg', color: '#A855F7', w: 8, h: 6 },
+  { dx: 76, dy: -52, rot: '42deg', color: '#34D399', w: 7, h: 5 },
+  { dx: -62, dy: -26, rot: '50deg', color: '#FBBF24', w: 6, h: 6 },
+  { dx: -32, dy: -46, rot: '-46deg', color: '#F472B6', w: 8, h: 4 },
+  { dx: 30, dy: -48, rot: '22deg', color: '#60A5FA', w: 8, h: 5 },
+  { dx: 64, dy: -24, rot: '-35deg', color: '#F97316', w: 6, h: 6 },
+  { dx: -12, dy: -58, rot: '15deg', color: '#14B8A6', w: 6, h: 6 },
+  { dx: 12, dy: -62, rot: '-22deg', color: '#FACC15', w: 7, h: 4 },
+];
+
+function CorrectConfettiBurst({ xpAmount, burstKey }: { xpAmount: number; burstKey: string }) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    progress.setValue(0);
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: 950,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+  }, [burstKey, progress]);
+
+  const opacity = progress.interpolate({
+    inputRange: [0, 0.12, 0.72, 1],
+    outputRange: [0, 1, 0.9, 0],
+  });
+  const xpTranslateY = progress.interpolate({
+    inputRange: [0, 0.25, 1],
+    outputRange: [12, -16, -42],
+  });
+  const xpScale = progress.interpolate({
+    inputRange: [0, 0.22, 0.8, 1],
+    outputRange: [0.65, 1.08, 1, 0.9],
+  });
+
+  return (
+    <View pointerEvents="none" style={styles.burstAnchor}>
+      {CONFETTI_SPECS.map((piece, idx) => (
+        <Animated.View
+          key={idx}
+          style={{
+            position: 'absolute',
+            width: piece.w,
+            height: piece.h,
+            borderRadius: 2,
+            backgroundColor: piece.color,
+            opacity,
+            transform: [
+              {
+                translateX: progress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, piece.dx],
+                }),
+              },
+              {
+                translateY: progress.interpolate({
+                  inputRange: [0, 0.65, 1],
+                  outputRange: [0, piece.dy, piece.dy + 26],
+                }),
+              },
+              { rotate: piece.rot },
+            ],
+          }}
+        />
+      ))}
+      {xpAmount > 0 ? (
+        <Animated.View
+          style={[
+            styles.floatingXpPill,
+            {
+              opacity,
+              transform: [{ translateY: xpTranslateY }, { scale: xpScale }],
+            },
+          ]}
+        >
+          <Text style={styles.floatingXpText}>{`+${xpAmount} XP`}</Text>
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
 
 export function buildMobileConciseSummary(question: DpQuestion | null | undefined, result: DpAnswerResult): string {
   const answerText = String(result?.correctAnswer?.text || '').trim();
@@ -85,6 +185,12 @@ export function MobileAnswerFeedback({
   rewardKey = '',
   explainOpen: explainOpenProp,
   onExplainOpenChange,
+  isDewSkill = false,
+  combo = 0,
+  spokenLine = '',
+  isSpeaking = false,
+  user = null,
+  language = 'vi',
 }: {
   question?: DpQuestion | null;
   result: DpAnswerResult;
@@ -97,6 +203,12 @@ export function MobileAnswerFeedback({
   rewardKey?: string;
   explainOpen?: boolean;
   onExplainOpenChange?: (open: boolean) => void;
+  isDewSkill?: boolean;
+  combo?: number;
+  spokenLine?: string;
+  isSpeaking?: boolean;
+  user?: { fullName?: string; displayName?: string; name?: string; id?: string } | null;
+  language?: DewVoiceLang;
 }) {
   const isCorrect = Boolean(result.correct);
   const [explainLocal, setExplainLocal] = useState(false);
@@ -111,6 +223,14 @@ export function MobileAnswerFeedback({
   const slideAnim = useRef(new Animated.Value(0)).current;
   const checkPop = useRef(new Animated.Value(0.5)).current;
   const xpPop = useRef(new Animated.Value(0.65)).current;
+
+  const feedbackType = !isCorrect ? 'wrong' : (combo >= 3 ? 'combo' : 'correct');
+  const fallbackLine = useMemo(() => {
+    if (!isDewSkill || spokenLine) return '';
+    return getMascotFeedbackLine(feedbackType, user, language, 0);
+  }, [isDewSkill, spokenLine, feedbackType, user, language]);
+
+  const feedbackLine = spokenLine || fallbackLine;
 
   useEffect(() => {
     setExplainOpen(false);
@@ -148,165 +268,510 @@ export function MobileAnswerFeedback({
   const explainTitle = String(question?.prompt || '').replace(/\?+$/, '').trim();
   const mascotMood = isCorrect ? 'happy' : 'thinking';
 
-  return (
-    <Animated.View
-      style={[
-        styles.card,
-        isCorrect ? styles.cardOk : styles.cardBad,
-        {
-          opacity: slideAnim,
-          transform: [
+  if (isDewSkill) {
+    const isEn = String(language || 'vi').toLowerCase().startsWith('en');
+    const isComboState = isCorrect && combo >= 3;
+    const correctIndex = (result.correctAnswer as { correctIndex?: number } | undefined)?.correctIndex;
+    const correctKey = typeof correctIndex === 'number' && Number.isInteger(correctIndex) && correctIndex >= 0
+      ? String.fromCharCode(65 + correctIndex)
+      : '';
+
+    return (
+      <View style={styles.dewFeedbackOuter}>
+        {isCorrect ? (
+          <CorrectConfettiBurst
+            xpAmount={practiceOnly ? 0 : (confirmedXp > 0 ? confirmedXp : 5)}
+            burstKey={`${rewardKey || question?.id || 'ok'}`}
+          />
+        ) : null}
+
+        <Animated.View
+          style={[
+            styles.dewFeedbackCard,
+            isComboState
+              ? styles.dewFeedbackCardCombo
+              : isCorrect
+                ? styles.dewFeedbackCardOk
+                : styles.dewFeedbackCardBad,
             {
-              translateY: slideAnim.interpolate({
-                inputRange: [0, 1],
-                outputRange: [14, 0],
-              }),
-            },
-          ],
-        },
-      ]}
-    >
-      <View style={styles.bannerRow}>
-        <View style={styles.mascotCol}>
-          <Mascot mood={mascotMood} size={64} />
-        </View>
-        <View style={styles.bodyCol}>
-          <View style={styles.titleRow}>
-            <Animated.View
-              style={[
-                styles.statusCircle,
+              opacity: slideAnim,
+              transform: [
                 {
-                  backgroundColor: isCorrect ? FEEDBACK_STATUS.correct.backgroundColor : FEEDBACK_STATUS.wrong.backgroundColor,
-                  borderColor: isCorrect ? FEEDBACK_STATUS.correct.borderColor : FEEDBACK_STATUS.wrong.borderColor,
-                  transform: [{ scale: checkPop }],
+                  translateY: slideAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [90, 0],
+                  }),
                 },
-              ]}
-            >
-              {isCorrect ? (
-                <Check
-                  size={FEEDBACK_STATUS.correct.size}
-                  color={FEEDBACK_STATUS.correct.color}
-                  strokeWidth={FEEDBACK_STATUS.strokeWidth}
-                />
-              ) : (
-                <X
-                  size={FEEDBACK_STATUS.wrong.size}
-                  color={FEEDBACK_STATUS.wrong.color}
-                  strokeWidth={FEEDBACK_STATUS.strokeWidth}
-                />
-              )}
-            </Animated.View>
-            <Text
-              style={[styles.titleText, { color: isCorrect ? DEW_GREEN_DARK : '#B91C1C' }]}
-              maxFontSizeMultiplier={1.3}
-            >
-              {bannerLabel}
-            </Text>
-          </View>
-          <Text style={styles.conciseText} maxFontSizeMultiplier={1.35}>
-            {conciseLine}
-          </Text>
-          <Animated.View style={[styles.xpRow, { transform: [{ scale: xpPop }] }]}>
-            {practiceOnly ? (
-              <View style={{ backgroundColor: '#F0F9FF', borderColor: '#BAE6FD', borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
-                <Text style={{ color: '#075985', fontSize: 12, fontWeight: '800' }}>Ôn lại · không đổi XP</Text>
-              </View>
+              ],
+            },
+          ]}
+        >
+          <DewGradientFill
+            colors={
+              isComboState
+                ? ['#F7FEE7', '#ECFCCB', '#DCFCE7']
+                : isCorrect
+                  ? ['#F7FEE7', '#DCFCE7']
+                  : ['#FEF2F2', '#FEE2E2']
+            }
+            direction="vertical"
+            borderRadius={26}
+          />
+
+          {/* Hàng tiêu đề 3 trạng thái: Đúng / Combo x3 / Chưa đúng */}
+          <View style={styles.dewSheetHeaderRow}>
+            {isComboState ? (
+              <>
+                <View style={styles.dewComboBadge}>
+                  <Flame size={13} color="#FFFFFF" fill="#FDE68A" />
+                  <Text style={styles.dewComboBadgeText}>{`COMBO x${combo}`}</Text>
+                </View>
+                {confirmedXp > 0 && !practiceOnly ? (
+                  <View style={styles.dewComboXpBadge}>
+                    <Zap size={12} color="#451A03" fill="#451A03" />
+                    <Text style={styles.dewComboXpText}>{`+${confirmedXp} XP`}</Text>
+                  </View>
+                ) : null}
+              </>
             ) : isCorrect ? (
-              confirmedXp > 0 ? (
-                <XPRewardBurst xpAmount={confirmedXp} burstKey={rewardKey} />
+              <>
+                <View style={styles.dewStatusLeft}>
+                  <View style={styles.dewCheckCircle}>
+                    <Check size={14} color="#FFFFFF" strokeWidth={3} />
+                  </View>
+                  <Text style={styles.dewStatusTitle}>{isEn ? 'Correct!' : 'Chính xác!'}</Text>
+                </View>
+                {confirmedXp > 0 && !practiceOnly ? (
+                  <View style={styles.dewOkXpBadge}>
+                    <Text style={styles.dewOkXpText}>{`+${confirmedXp} XP`}</Text>
+                  </View>
+                ) : null}
+              </>
+            ) : (
+              <View style={styles.dewStatusLeft}>
+                <View style={styles.dewWrongCircle}>
+                  <X size={14} color="#FFFFFF" strokeWidth={3} />
+                </View>
+                <View>
+                  <Text style={styles.dewStatusTitle}>{isEn ? 'Not quite right' : 'Chưa chính xác'}</Text>
+                  {correctKey ? (
+                    <Text style={styles.dewWrongSub}>
+                      {isEn ? `Correct answer: ${correctKey}` : `Đáp án đúng: ${correctKey}`}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            )}
+          </View>
+
+          {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ + nút loa nghe lại */}
+          <View style={styles.dewBubbleRow}>
+            <DewSkillMascotAvatar size={56} userId={user?.id} />
+
+            <View style={styles.dewBubbleWrap}>
+              <View pointerEvents="none" style={styles.dewBubblePointer} />
+              <Text style={styles.dewBubbleText}>{feedbackLine}</Text>
+              <Pressable
+                onPress={() => speakMascot(feedbackLine, { lang: language, force: true })}
+                style={[
+                  styles.dewBubbleSpeakerBtn,
+                  { backgroundColor: isCorrect ? '#16A34A' : '#EF4444' },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={isEn ? 'Replay mascot voice' : 'Nghe lại giọng đọc'}
+              >
+                <Volume2 size={14} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Hàng dưới: 2 nút Giải thích & Tiếp tục (xanh khi đúng, đỏ san hô khi sai) */}
+          <View style={styles.dewActionsRow}>
+            <Pressable
+              onPress={() => {
+                play('tap');
+                setExplainOpen(true);
+              }}
+              style={styles.dewExplainBtn}
+              accessibilityRole="button"
+            >
+              <BookOpen size={15} color="#1E293B" />
+              <Text style={styles.dewExplainBtnText}>{isEn ? 'Explain' : 'Giải thích'}</Text>
+            </Pressable>
+
+            <View style={{ flex: 1 }}>
+              {isCorrect ? (
+                <DewButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  loading={busy}
+                  disabled={busy || isSpeaking}
+                  label={isEn ? 'Continue' : 'Tiếp tục'}
+                  rightIcon={<CtaArrowBadge size="md" />}
+                  onPress={() => {
+                    if (isSpeaking) return;
+                    play('tap');
+                    cancelMascotSpeech();
+                    onNext();
+                  }}
+                />
               ) : (
-                <View style={styles.xpPillGold}>
-                  <Zap size={13} color="#F59E0B" fill="#FBBF24" />
-                  <Text style={styles.xpPillGoldText} maxFontSizeMultiplier={1.25}>
-                    {feedbackTitle || 'Ôn tập · 0 XP'}
+                <Pressable
+                  disabled={busy || isSpeaking}
+                  onPress={() => {
+                    if (isSpeaking) return;
+                    play('tap');
+                    cancelMascotSpeech();
+                    onNext();
+                  }}
+                  style={[
+                    styles.dewDangerContinueBtn,
+                    (busy || isSpeaking) && { opacity: 0.55 },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <DewGradientFill colors={['#F87171', '#EF4444', '#DC2626']} direction="vertical" borderRadius={999} />
+                  {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
+                  <Text style={styles.dewDangerContinueText}>
+                    {isEn ? 'Continue' : 'Tiếp tục'}
+                  </Text>
+                  {!busy ? <CtaArrowBadge size="md" style={{ zIndex: 2 }} /> : null}
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </Animated.View>
+
+        {/* Bottom Sheet "Giải thích nhanh" */}
+        <Modal
+          visible={explainOpen}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setExplainOpen(false)}
+        >
+          <View style={styles.sheetRoot}>
+            <Pressable
+              style={styles.sheetBackdrop}
+              onPress={() => setExplainOpen(false)}
+              accessibilityLabel="Đóng giải thích nhanh"
+            />
+            <View style={styles.sheetCard}>
+              <View style={styles.sheetHeader}>
+                <View style={styles.sheetTitleRow}>
+                  <View style={styles.sheetIconCircle}>
+                    <BookOpen size={16} color="#16A34A" />
+                  </View>
+                  <Text style={styles.sheetTitle}>
+                    {isEn ? 'Quick explanation' : 'Giải thích nhanh'}
                   </Text>
                 </View>
-              )
-            ) : !xpDisabled && result.wrongPenaltyXp && result.wrongPenaltyXp > 0 ? (
-              <View style={styles.xpPillMuted}>
-                <Zap size={12} color="#EF4444" fill="#FCA5A5" />
-                <Text style={styles.xpPillMutedText} maxFontSizeMultiplier={1.25}>{`-${result.wrongPenaltyXp} XP`}</Text>
+                <Pressable
+                  onPress={() => setExplainOpen(false)}
+                  style={styles.sheetCloseBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng"
+                >
+                  <X size={16} color="#64748B" />
+                </Pressable>
               </View>
-            ) : null}
-          </Animated.View>
-        </View>
-      </View>
 
-      <View style={styles.actionsRow}>
-        <Pressable
-          onPress={() => {
-            play('tap');
-            setExplainOpen((prev) => !prev);
-          }}
-          style={({ pressed }) => [styles.explainBtn, !isCorrect && styles.explainBtnBad, pressed && styles.btnPressed]}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: explainOpen }}
-        >
-          <BookOpen size={15} color={isCorrect ? DEW_GREEN_DARK : '#B91C1C'} />
-          <Text style={[styles.explainBtnText, !isCorrect && styles.explainBtnTextBad]} maxFontSizeMultiplier={1.25}>
-            {explainOpen ? 'Ẩn giải thích' : 'Giải thích'}
-          </Text>
-        </Pressable>
-        <Pressable
-          disabled={busy}
-          onPress={() => {
-            play('tap');
-            onNext();
-          }}
-          style={({ pressed }) => [
-            styles.continueBtn,
-            pressed && styles.btnPressed,
-            busy && { opacity: 0.65 },
-          ]}
-          accessibilityRole="button"
-        >
-          {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : null}
-          <Text style={styles.continueBtnText} maxFontSizeMultiplier={1.25}>Tiếp tục</Text>
-          <ChevronRight size={17} color="#FFFFFF" strokeWidth={3} />
-        </Pressable>
-      </View>
+              {answerText ? (
+                <View style={styles.sheetAnswerBox}>
+                  <Text style={styles.sheetBoxLabel}>
+                    {isEn ? 'CORRECT ANSWER' : 'ĐÁP ÁN ĐÚNG'}
+                  </Text>
+                  <Text style={styles.sheetAnswerText}>
+                    {correctKey ? `${correctKey} · ${answerText}` : answerText}
+                  </Text>
+                </View>
+              ) : null}
 
-      {explainOpen ? (
-        <View style={[styles.explainPanel, isCorrect ? styles.explainPanelOk : styles.explainPanelBad]}>
-          {explainTitle ? (
-            <Text style={{ color: '#0F172A', fontSize: 14, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>
-              {explainTitle.endsWith('?') || explainTitle.endsWith('？') ? explainTitle : `${explainTitle}?`}
-            </Text>
-          ) : null}
-          {answerText ? (
-            <Text style={styles.explainCorrectAns} maxFontSizeMultiplier={1.3}>{`✓ Đáp án đúng: ${answerText}`}</Text>
-          ) : null}
-          {detailExplanation ? (
-            <Text style={styles.explainBody} maxFontSizeMultiplier={1.35}>{detailExplanation}</Text>
-          ) : (
-            <Text style={styles.explainMissing} maxFontSizeMultiplier={1.3}>
-              Giáo viên chưa bổ sung giải thích chi tiết. Bạn có thể xem đáp án đúng phía trên.
-            </Text>
-          )}
-        </View>
+              <View style={styles.sheetTipBox}>
+                <Text style={styles.sheetTipLabel}>
+                  {isEn ? 'MEMORY TIP & EXPLANATION' : 'MẸO NHỚ & GIẢI THÍCH'}
+                </Text>
+                <Text style={styles.sheetTipText}>
+                  {detailExplanation || (isEn
+                    ? 'Review the highlighted correct answer above to remember it for next time.'
+                    : 'Ghi nhớ đáp án đúng ở trên để áp dụng nhanh cho các câu tương tự nhé!')}
+                </Text>
+              </View>
+
+              <DewButton
+                variant="primary"
+                size="md"
+                fullWidth
+                loading={busy}
+                disabled={busy || isSpeaking}
+                label={isEn ? 'Got it, continue' : 'Đã hiểu, tiếp tục'}
+                rightIcon={<CtaArrowBadge size="md" />}
+                onPress={() => {
+                  if (isSpeaking) return;
+                  play('tap');
+                  setExplainOpen(false);
+                  cancelMascotSpeech();
+                  onNext();
+                }}
+              />
+            </View>
+          </View>
+        </Modal>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.outerWrap}>
+      {isCorrect ? (
+        <CorrectConfettiBurst
+          xpAmount={practiceOnly ? 0 : (confirmedXp > 0 ? confirmedXp : 5)}
+          burstKey={`${rewardKey || question?.id || 'ok'}`}
+        />
       ) : null}
-    </Animated.View>
+      <Animated.View
+        style={[
+          styles.card,
+          isCorrect ? styles.cardOk : styles.cardBad,
+          {
+            opacity: slideAnim,
+            transform: [
+              {
+                translateY: slideAnim.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [14, 0],
+                }),
+              },
+            ],
+          },
+        ]}
+      >
+        <DewGradientFill
+          colors={isCorrect ? ['#D1FAE5', '#ECFDF5'] : ['#FFF1F2', '#FFF5F5']}
+          direction="horizontal"
+          borderRadius={20}
+        />
+        <DewWaterOrb size={24} opacity={0.75} style={styles.orbTopRight} />
+        <DewWaterOrb size={16} opacity={0.65} style={styles.orbBottomLeft} />
+        <View style={styles.bannerRow}>
+          <View style={styles.mascotCol}>
+            {isCorrect ? (
+              <>
+                <View pointerEvents="none" style={styles.starTopLeft}>
+                  <Star size={12} color="#F59E0B" fill="#FBBF24" />
+                </View>
+                <View pointerEvents="none" style={styles.starTopRight}>
+                  <Sparkles size={11} color="#F59E0B" />
+                </View>
+              </>
+            ) : null}
+            <Mascot mood={mascotMood} size={64} />
+          </View>
+          <View style={styles.bodyCol}>
+            <View style={styles.titleRow}>
+              <Animated.View
+                style={[
+                  styles.statusCircle,
+                  {
+                    backgroundColor: isCorrect ? '#10B981' : '#F43F5E',
+                    borderColor: isCorrect ? '#059669' : '#E11D48',
+                    transform: [{ scale: checkPop }],
+                  },
+                ]}
+              >
+                {isCorrect ? (
+                  <Check
+                    size={14}
+                    color="#FFFFFF"
+                    strokeWidth={FEEDBACK_STATUS.strokeWidth}
+                  />
+                ) : (
+                  <X
+                    size={14}
+                    color="#FFFFFF"
+                    strokeWidth={FEEDBACK_STATUS.strokeWidth}
+                  />
+                )}
+              </Animated.View>
+              <Text
+                style={[styles.titleText, { color: isCorrect ? DEW_GREEN_DARK : '#B91C1C' }]}
+                maxFontSizeMultiplier={1.3}
+              >
+                {bannerLabel}
+              </Text>
+            </View>
+            <Text style={styles.conciseText} maxFontSizeMultiplier={1.35}>
+              {conciseLine}
+            </Text>
+            <Animated.View style={[styles.xpRow, { transform: [{ scale: xpPop }] }]}>
+              {practiceOnly ? (
+                <View style={{ backgroundColor: '#F0F9FF', borderColor: '#BAE6FD', borderWidth: 1, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 }}>
+                  <Text style={{ color: '#075985', fontSize: 12, fontWeight: '800' }}>Ôn lại · không đổi XP</Text>
+                </View>
+              ) : isCorrect ? (
+                confirmedXp > 0 ? (
+                  <XPRewardBurst xpAmount={confirmedXp} burstKey={rewardKey} />
+                ) : (
+                  <View style={styles.xpPillGold}>
+                    <Zap size={13} color="#F59E0B" fill="#FBBF24" />
+                    <Text style={styles.xpPillGoldText} maxFontSizeMultiplier={1.25}>
+                      {feedbackTitle || 'Ôn tập · 0 XP'}
+                    </Text>
+                  </View>
+                )
+              ) : !xpDisabled && result.wrongPenaltyXp && result.wrongPenaltyXp > 0 ? (
+                <View style={styles.xpPillMuted}>
+                  <Zap size={12} color="#EF4444" fill="#FCA5A5" />
+                  <Text style={styles.xpPillMutedText} maxFontSizeMultiplier={1.25}>{`-${result.wrongPenaltyXp} XP`}</Text>
+                </View>
+              ) : null}
+            </Animated.View>
+          </View>
+        </View>
+
+        <View style={styles.actionsRow}>
+          <Pressable
+            onPress={() => {
+              play('tap');
+              setExplainOpen((prev) => !prev);
+            }}
+            style={({ pressed }) => [styles.explainBtn, !isCorrect && styles.explainBtnBad, pressed && styles.btnPressed]}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: explainOpen }}
+          >
+            <BookOpen size={15} color={isCorrect ? DEW_GREEN_DARK : '#B91C1C'} />
+            <Text style={[styles.explainBtnText, !isCorrect && styles.explainBtnTextBad]} maxFontSizeMultiplier={1.25}>
+              {explainOpen ? 'Ẩn giải thích' : 'Giải thích'}
+            </Text>
+          </Pressable>
+          <View style={styles.continueBtnWrap}>
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              disabled={busy}
+              label="Tiếp tục"
+              icon={busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : undefined}
+              rightIcon={<ChevronRight size={17} color="#FFFFFF" strokeWidth={2.4} />}
+              onPress={() => {
+                play('tap');
+                onNext();
+              }}
+            />
+          </View>
+        </View>
+
+        {explainOpen ? (
+          <View style={[styles.explainPanel, isCorrect ? styles.explainPanelOk : styles.explainPanelBad]}>
+            {explainTitle ? (
+              <Text style={{ color: '#0F172A', fontSize: 14, fontWeight: '900' }} maxFontSizeMultiplier={1.3}>
+                {explainTitle.endsWith('?') || explainTitle.endsWith('？') ? explainTitle : `${explainTitle}?`}
+              </Text>
+            ) : null}
+            {answerText ? (
+              <Text style={styles.explainCorrectAns} maxFontSizeMultiplier={1.3}>{`✓ Đáp án đúng: ${answerText}`}</Text>
+            ) : null}
+            {detailExplanation ? (
+              <Text style={styles.explainBody} maxFontSizeMultiplier={1.35}>{detailExplanation}</Text>
+            ) : (
+              <Text style={styles.explainMissing} maxFontSizeMultiplier={1.3}>
+                Giáo viên chưa bổ sung giải thích chi tiết. Bạn có thể xem đáp án đúng phía trên.
+              </Text>
+            )}
+          </View>
+        ) : null}
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  outerWrap: {
+    position: 'relative',
+    width: '100%',
+  },
+  burstAnchor: {
+    position: 'absolute',
+    top: -6,
+    left: '50%',
+    zIndex: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floatingXpPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1.5,
+    borderColor: '#FDE68A',
+    shadowColor: '#F59E0B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  floatingXpText: {
+    color: '#B45309',
+    fontSize: 12.5,
+    fontWeight: '900',
+  },
   card: {
     marginTop: 10,
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 12,
-    borderRadius: 18,
-    borderWidth: 1.5,
+    borderRadius: 20,
+    borderWidth: 2,
     gap: 10,
     width: '100%',
+    position: 'relative',
+    overflow: 'hidden',
   },
   cardOk: {
     backgroundColor: '#ECFDF5',
-    borderColor: '#6EE7B7',
+    borderColor: '#34D399',
+    shadowColor: '#10B981',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    elevation: 4,
   },
   cardBad: {
     backgroundColor: '#FFF1F2',
-    borderColor: '#FECACA',
+    borderColor: '#FDA4AF',
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  orbTopRight: {
+    position: 'absolute',
+    top: -6,
+    right: 26,
+    zIndex: 1,
+  },
+  orbBottomLeft: {
+    position: 'absolute',
+    bottom: 8,
+    left: 10,
+    zIndex: 1,
+  },
+  starTopLeft: {
+    position: 'absolute',
+    top: 2,
+    left: 2,
+    zIndex: 2,
+  },
+  starTopRight: {
+    position: 'absolute',
+    top: 0,
+    right: 2,
+    zIndex: 2,
+  },
+  continueBtnWrap: {
+    flex: 1.2,
   },
   cardBadCompact: {
     marginTop: 8,
@@ -472,13 +937,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    borderRadius: 14,
+    paddingHorizontal: 14,
+    borderRadius: 9999,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    borderBottomWidth: 3,
-    borderBottomColor: '#6EE7B7',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.28)',
   },
   explainBtnText: {
     color: '#334155',
@@ -487,7 +950,6 @@ const styles = StyleSheet.create({
   },
   explainBtnBad: {
     borderColor: '#FECACA',
-    borderBottomColor: '#FDA4AF',
   },
   explainBtnTextBad: {
     color: '#B91C1C',
@@ -497,14 +959,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     paddingVertical: 7,
-    borderRadius: 12,
+    borderRadius: 9999,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: '#FECACA',
-    borderBottomWidth: 2,
-    borderBottomColor: '#FDA4AF',
   },
   explainBtnCompactText: {
     color: '#B91C1C',
@@ -518,12 +978,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     minHeight: 38,
-    paddingHorizontal: 11,
+    paddingHorizontal: 13,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: 9999,
     backgroundColor: DEW_GREEN,
-    borderBottomWidth: 3,
-    borderBottomColor: DEW_GREEN_DARK,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
     alignSelf: 'center',
   },
   retryBannerBtnText: {
@@ -538,11 +998,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    paddingHorizontal: 12,
-    borderRadius: 14,
+    paddingHorizontal: 14,
+    borderRadius: 9999,
     backgroundColor: DEW_GREEN,
-    borderBottomWidth: 4,
-    borderBottomColor: DEW_GREEN_DARK,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
   },
   continueBtnText: {
     color: '#FFFFFF',
@@ -585,5 +1045,304 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     fontWeight: '500',
     fontStyle: 'italic',
+  },
+  dewFeedbackOuter: {
+    position: 'relative',
+    marginTop: 12,
+  },
+  dewFeedbackCard: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 24,
+    borderWidth: 1.5,
+    padding: 14,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+  },
+  dewFeedbackCardOk: {
+    borderColor: 'rgba(110, 231, 183, 0.85)',
+  },
+  dewFeedbackCardCombo: {
+    borderColor: 'rgba(245, 158, 11, 0.85)',
+  },
+  dewFeedbackCardBad: {
+    borderColor: 'rgba(252, 165, 165, 0.85)',
+  },
+  dewSheetHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 10,
+    zIndex: 2,
+  },
+  dewStatusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dewCheckCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#22C55E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewWrongCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#EF4444',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewStatusTitle: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  dewWrongSub: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#334155',
+    marginTop: 1,
+  },
+  dewOkXpBadge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  dewOkXpText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#166534',
+  },
+  dewComboBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  dewComboBadgeText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    letterSpacing: 0.4,
+  },
+  dewComboXpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+    backgroundColor: '#FCD34D',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  dewComboXpText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#451A03',
+  },
+  dewDangerContinueBtn: {
+    position: 'relative',
+    overflow: 'hidden',
+    height: 44,
+    borderRadius: 999,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+  },
+  dewDangerContinueText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    zIndex: 1,
+  },
+  dewBubbleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    zIndex: 2,
+  },
+  dewBubbleWrap: {
+    position: 'relative',
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    paddingVertical: 10,
+    paddingLeft: 14,
+    paddingRight: 42,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  dewBubblePointer: {
+    position: 'absolute',
+    left: -6,
+    top: '50%',
+    marginTop: -6,
+    width: 12,
+    height: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    transform: [{ rotate: '45deg' }],
+  },
+  dewBubbleText: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    lineHeight: 19,
+    color: '#1E293B',
+  },
+  dewBubbleSpeakerBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewActionsRow: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    zIndex: 2,
+  },
+  dewExplainBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+  },
+  dewExplainBtnText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  sheetRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.38)',
+  },
+  sheetCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderTopWidth: 1,
+    borderColor: '#FFFFFF',
+    padding: 20,
+    paddingBottom: 28,
+    gap: 12,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: -8 },
+    elevation: 12,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sheetTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  sheetIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F0FDF4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  sheetCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetAnswerBox: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 3,
+  },
+  sheetBoxLabel: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+    color: '#15803D',
+  },
+  sheetAnswerText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#14532D',
+  },
+  sheetTipBox: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 4,
+  },
+  sheetTipLabel: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.4,
+    color: '#64748B',
+  },
+  sheetTipText: {
+    fontSize: 13.5,
+    fontWeight: '500',
+    lineHeight: 20,
+    color: '#334155',
   },
 });

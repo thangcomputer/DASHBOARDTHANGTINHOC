@@ -1,19 +1,21 @@
-import React from 'react';
+import React, { useId } from 'react';
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-const SQ_GRAD = 'aiSearchSqGrad';
-
 export function SearchAiIcon({ size = 28 }: { size?: number }) {
+  const rawId = useId();
+  const sqGradId = `aiSearchSqGrad_${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64" fill="none">
       <Defs>
-        <LinearGradient id={SQ_GRAD} x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+        <LinearGradient id={sqGradId} x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
           <Stop offset="0" stopColor="#00E5AF" />
           <Stop offset="0.48" stopColor="#00BDA3" />
           <Stop offset="1" stopColor="#078A84" />
         </LinearGradient>
       </Defs>
-      <Rect x="4" y="4" width="56" height="56" rx="14" fill={`url(#${SQ_GRAD})`} />
+      <Rect x="4" y="4" width="56" height="56" rx="14" fill="#00BDA3" />
+      <Rect x="4" y="4" width="56" height="56" rx="14" fill={`url(#${sqGradId})`} />
       <Circle cx="27.5" cy="27.5" r="10.5" stroke="#FFFFFF" strokeWidth={3.25} fill="none" />
       <Path d="M35.2 35.2 45.5 45.5" stroke="#FFFFFF" strokeWidth={3.6} strokeLinecap="round" />
       <Path

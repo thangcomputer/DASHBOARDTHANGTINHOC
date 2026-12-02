@@ -1,14 +1,17 @@
-import { Award, CalendarCheck, Flame, Layers, Play, Sparkles, Star, Zap } from 'lucide-react';
+import { Award, CalendarCheck, Flame, Layers, Play, ShoppingBag, Sparkles, Star, Zap } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { pathTopicPrimaryCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { buildHeroStreakTagline } from '../../../../../shared/dailyPractice/heroTagline.mjs';
 import useAIQuota from '../../../hooks/useAIQuota';
 import { deriveSidebarAiPlan } from '../../../utils/sidebarAiPlan';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import DewSkillMascotAvatar from './DewSkillMascotAvatar';
 import Mascot from './Mascot';
 import { SoundToggleButton } from './GameButton';
 import { AnimatedXpCounter } from './XPRewardAnimation';
 import StreakCelebration, { ReactiveStreakFlame } from './StreakCelebration';
 
-/** Banner chào mừng DewSkill — mint gradient, thống kê thật, CTA giữ nguyên. */
+/** Banner chào mừng DewSkill - mint gradient, thống kê thật, CTA giữ nguyên. */
 export default function DailyPracticeHero({
   stats,
   mode,
@@ -22,6 +25,7 @@ export default function DailyPracticeHero({
   onBuyXp = null,
   onOpenCertificate = null,
 }) {
+  const navigate = useNavigate();
   const streak = stats?.streak || 0;
   const playedToday = Boolean(stats?.playedToday);
   let mood = 'determinedSoft';
@@ -85,7 +89,7 @@ export default function DailyPracticeHero({
         label: 'text-rose-800',
         icon: 'text-rose-500',
         value: 'text-rose-600',
-        title: 'Đã hết dung lượng Hỗ trợ AI hôm nay — Bấm để nâng cấp gói Hỗ trợ AI',
+        title: 'Đã hết dung lượng Hỗ trợ AI hôm nay - Bấm để nâng cấp gói Hỗ trợ AI',
       }
       : aiPlanInfo.quotaPercent <= 20
         ? {
@@ -93,19 +97,23 @@ export default function DailyPracticeHero({
           label: 'text-orange-800',
           icon: 'text-orange-500',
           value: 'text-orange-600',
-          title: 'Dung lượng Hỗ trợ AI sắp hết — Bấm để nâng cấp gói Hỗ trợ AI',
+          title: 'Dung lượng Hỗ trợ AI sắp hết - Bấm để nâng cấp gói Hỗ trợ AI',
         }
         : {
           card: 'bg-gradient-to-b from-emerald-50/95 to-teal-100/80 shadow-[0_6px_16px_-6px_rgba(16,185,129,0.2),inset_0_1.5px_0_#fff]',
           label: 'text-emerald-800',
           icon: 'text-emerald-600',
           value: 'text-emerald-700',
-          title: 'Dung lượng Hỗ trợ AI hôm nay — Bấm để nâng cấp gói Hỗ trợ AI',
+          title: 'Dung lượng Hỗ trợ AI hôm nay - Bấm để nâng cấp gói Hỗ trợ AI',
         };
-  const capsuleClass = (gradientCls, fallbackCls = 'dp-dew-stat-capsule flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-2 text-center sm:gap-1 sm:px-3 sm:py-2.5') => (
-    pathMode
-      ? `flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-white ${gradientCls} px-2 py-2 text-center sm:gap-1 sm:px-3 sm:py-2.5`
-      : fallbackCls
+  const dewHero = isDewSkillAccount();
+  const capsuleNeutral = 'dp-dew-stat-capsule flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-2 text-center sm:gap-1 sm:px-3 sm:py-2.5';
+  const capsuleClass = (gradientCls, fallbackCls = capsuleNeutral) => (
+    dewHero
+      ? capsuleNeutral
+      : pathMode
+        ? `flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-white ${gradientCls} px-2 py-2 text-center sm:gap-1 sm:px-3 sm:py-2.5`
+        : fallbackCls
   );
 
   return (
@@ -117,11 +125,15 @@ export default function DailyPracticeHero({
         <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
           <div className="dp-dew-welcome__mascot relative shrink-0">
             <div className="flex h-[76px] w-[76px] items-center justify-center sm:h-[88px] sm:w-[88px]">
-              <Mascot mood={mood} size={80} />
+              {dewHero ? (
+                <DewSkillMascotAvatar size="md" framed />
+              ) : (
+                <Mascot mood={mood} size={80} />
+              )}
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="text-base font-black leading-snug text-emerald-950 sm:text-lg">
+            <h1 className="text-base font-bold leading-snug text-slate-900 sm:text-lg">
               {tagline}
             </h1>
             {showStreakBadge ? (
@@ -143,57 +155,57 @@ export default function DailyPracticeHero({
               <Sparkles size={12} className={aiStatTone.icon} aria-hidden="true" />
               Hỗ trợ AI
             </dt>
-            <dd className={`flex items-baseline justify-center text-sm font-black tabular-nums sm:text-base ${aiStatTone.value}`}>
+            <dd className={`flex items-baseline justify-center text-sm font-bold tabular-nums sm:text-base ${aiStatTone.value}`}>
               {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
             </dd>
           </button>
 
           <div
-            title="XP học tập & chuỗi tích lũy — chỉ tăng khi học, không bị trừ khi hỏi AI hay làm sai"
+            title="XP học tập & chuỗi tích lũy - chỉ tăng khi học, không bị trừ khi hỏi AI hay làm sai"
             className={capsuleClass('bg-gradient-to-b from-sky-50/95 to-blue-100/80 shadow-[0_6px_16px_-6px_rgba(14,165,233,0.18),inset_0_1.5px_0_#fff]')}
           >
-            <dt className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
               <Star size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
               XP Học tập
             </dt>
-            <dd className="flex items-baseline justify-center text-sm font-black tabular-nums text-slate-900 sm:text-base">
+            <dd className="flex items-baseline justify-center text-sm font-bold tabular-nums text-slate-900 sm:text-base">
               <AnimatedXpCounter value={studyXp} formatLocale />
-              <span className="ml-0.5 text-[11px] font-extrabold text-sky-600">XP</span>
+              <span className="ml-0.5 text-[11px] font-bold text-sky-600">XP</span>
             </dd>
           </div>
 
           <div className={capsuleClass('bg-gradient-to-b from-amber-50/95 to-orange-100/80 shadow-[0_6px_16px_-6px_rgba(245,158,11,0.18),inset_0_1.5px_0_#fff]')}>
-            <dt className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
               <Flame size={12} className="text-orange-500" aria-hidden="true" />
               Chuỗi học
             </dt>
-            <dd className="flex items-center justify-center gap-1 text-sm font-black text-orange-600 sm:text-base">
+            <dd className="flex items-center justify-center gap-1 text-sm font-bold tabular-nums text-orange-600 sm:text-base">
               <ReactiveStreakFlame streak={streak} streakIncreased={playedToday} size={16} />
               {streak} ngày
             </dd>
           </div>
 
           <div className={capsuleClass('bg-gradient-to-b from-violet-50/95 to-purple-100/80 shadow-[0_6px_16px_-6px_rgba(139,92,246,0.18),inset_0_1.5px_0_#fff]')}>
-            <dt className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
               <Layers size={12} className="text-violet-500" aria-hidden="true" />
               Chương
             </dt>
-            <dd className="flex items-center justify-center text-sm font-black tabular-nums text-slate-900 sm:text-base">
-              {(pathMode || courseTotal > 0) ? `${courseCompleted}/${courseTotal || '—'}` : '—'}
+            <dd className="flex items-center justify-center text-sm font-bold tabular-nums text-slate-900 sm:text-base">
+              {(pathMode || courseTotal > 0) ? `${courseCompleted}/${courseTotal || '-'}` : '-'}
             </dd>
           </div>
         </dl>
       </div>
 
-      <div className="relative border-t border-emerald-200/50 px-3 pb-3.5 pt-3 sm:px-5 sm:pb-5">
+      <div className="relative border-t border-emerald-200/50 px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
           <div className="min-w-0 flex-1">
-            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-900/70">
+            <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900/70">
               <span className="inline-flex items-center gap-1">
                 <CalendarCheck size={13} aria-hidden="true" />
                 Tiến độ khóa học
               </span>
-              <span className="font-black tabular-nums text-emerald-900">{coursePct}%</span>
+              <span className="font-bold tabular-nums text-emerald-900">{coursePct}%</span>
             </div>
             <div className="dp-dew-progress-rail">
               <div className="dp-dew-progress-fill h-full" style={{ width: `${courseBar}%` }} />
@@ -221,30 +233,40 @@ export default function DailyPracticeHero({
               type="button"
               disabled={primaryDisabled}
               onClick={onPrimaryAction}
-              className={mode === 'path'
-                ? 'dew-btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-2.5 text-sm font-extrabold cursor-pointer'
+              className={dewHero || mode === 'path'
+                ? 'dew-btn-primary inline-flex w-full items-center justify-center gap-2 whitespace-normal sm:whitespace-nowrap px-5 py-2.5 text-sm font-semibold active:translate-y-px cursor-pointer'
                 : 'cms-btn cms-btn-primary inline-flex w-full items-center justify-center gap-2 !rounded-2xl !px-5 !py-2.5 text-sm font-black'}
             >
               {mode === 'free' ? <Sparkles size={16} aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
               {ctaLabel}
             </button>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <SoundToggleButton compact className="shrink-0 sm:hidden" />
                 <SoundToggleButton className="hidden shrink-0 sm:inline-flex" />
                 {onOpenCertificate ? (
                   <button
                     type="button"
                     onClick={onOpenCertificate}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/80 bg-white/90 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 shadow-2xs transition hover:border-emerald-400 hover:bg-white cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300/80 bg-white/90 px-3 py-1 text-[11px] font-semibold text-emerald-800 shadow-2xs transition hover:border-emerald-400 hover:bg-white active:translate-y-px cursor-pointer"
                   >
                     <Award size={12} className="text-emerald-600" aria-hidden="true" />
                     <span>Chứng nhận QR</span>
                   </button>
                 ) : null}
+                {pathMode ? (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/student/xp-shop')}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50/95 px-3 py-1 text-[11px] font-semibold text-amber-800 shadow-2xs transition hover:bg-amber-100 active:translate-y-px cursor-pointer"
+                  >
+                    <ShoppingBag size={12} className="text-amber-600" aria-hidden="true" />
+                    <span>Đổi XP</span>
+                  </button>
+                ) : null}
               </div>
               {typeof stats?.todayXp === 'number' ? (
-                <p className="min-w-0 flex-1 text-right text-[10px] font-bold text-emerald-800/70 sm:flex-none">
+                <p className="min-w-0 flex-1 text-right text-[10px] font-semibold tabular-nums text-emerald-800/70 sm:flex-none">
                   <Zap size={11} className="mr-0.5 inline text-amber-500" aria-hidden="true" />
                   Học hôm nay: +{todayStudyXp} XP
                 </p>

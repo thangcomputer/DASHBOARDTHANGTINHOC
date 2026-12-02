@@ -415,26 +415,12 @@ export default function PathLessonModal({
     if (!gate || !video || !unitId || checkBusy) return;
     setCheckBusy(true);
     setCheckError('');
-    const cost = done ? 0 : (Number(gate.hintCostXp) || 0);
-    if (cost > 0) {
-      try {
-        const data = await dailyPracticeApi.student.overview();
-        const xp = Number(data?.stats?.xpTotal) || 0;
-        if (xp < cost) {
-          setXpPacks(data?.stats?.xpPacks || []);
-          setBuyXpOpen(true);
-          setCheckBusy(false);
-          return;
-        }
-      } catch { /* server vẫn chặn nếu không đủ */ }
-    }
     try {
       const res = await dailyPracticeApi.student.buyVideoHint(unitId, video.id, gate.id);
       setPaidHint(res.hint || '');
       setHintStep(true);
     } catch (err) {
-      if (err.status === 402) openBuyXp();
-      else setCheckError(err.message || 'Chưa đổi được gợi ý');
+      setCheckError(err.message || 'Chưa đổi được gợi ý');
     } finally {
       setCheckBusy(false);
     }
@@ -458,8 +444,7 @@ export default function PathLessonModal({
       gameSounds.tap();
       finishCheck(gate.id);
     } catch (err) {
-      if (err.status === 402) openBuyXp();
-      else setCheckError(err.message || 'Chưa bỏ qua được câu hỏi');
+      setCheckError(err.message || 'Chưa bỏ qua được câu hỏi');
     } finally {
       setCheckBusy(false);
     }

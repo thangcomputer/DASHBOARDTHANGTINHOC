@@ -317,6 +317,41 @@ function describeAction(method, path, body, responseBody) {
     return { action: 'XÓA NHÂN SỰ', category: 'hr', desc: responseBody?.message || 'Xóa nhân sự khỏi hệ thống', amount: 0 };
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // 4. SCHEDULES & ATTENDANCE
+  // ═══════════════════════════════════════════════════════════════════════════
+  if (p.includes('/schedules')) {
+    const schData = responseBody?.data || {};
+    const studentName = schData.studentName || schData.studentId?.name || body?.studentName || '';
+    const course = schData.course || body?.course || '';
+    const whoCourse = [studentName && `HV ${studentName}`, course].filter(Boolean).join(' · ');
+
+    if (p.includes('/cancel') || (m === 'PUT' && body?.status === 'cancelled')) {
+      return {
+        action: 'HỦY LỊCH HỌC',
+        category: 'schedule',
+        desc: `Hủy lịch học${whoCourse ? `: ${whoCourse}` : ''}`,
+        amount: 0,
+      };
+    }
+    if ((m === 'PUT' && body?.status === 'completed') || p.includes('/student-confirm') || p.includes('/resolve-dispute')) {
+      return {
+        action: 'ĐIỂM DANH BUỔI HỌC',
+        category: 'schedule',
+        desc: `Điểm danh / xác nhận buổi học${whoCourse ? `: ${whoCourse}` : ''}`,
+        amount: 0,
+      };
+    }
+    if (m === 'POST' || m === 'PUT' || m === 'PATCH' || m === 'DELETE') {
+      return {
+        action: 'CẬP NHẬT LỊCH HỌC',
+        category: 'schedule',
+        desc: `${m === 'POST' ? 'Tạo' : m === 'DELETE' ? 'Xóa' : 'Cập nhật'} lịch học${whoCourse ? `: ${whoCourse}` : ''}`,
+        amount: 0,
+      };
+    }
+  }
+
   return { skip: true };
 }
 

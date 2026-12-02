@@ -15,9 +15,12 @@ type RawContact = {
 
 type RawConversation = {
   conversationId?: string;
-  otherUser?: { id?: string; name?: string; role?: string };
+  otherUser?: { id?: string; name?: string; role?: string; adminRole?: string | null; avatar?: string };
   lastMessage?: { content?: string; createdAt?: string };
   unreadCount?: number;
+  canSend?: boolean;
+  readOnly?: boolean;
+  readOnlyReason?: string;
 };
 
 type RawMessage = {
@@ -75,11 +78,49 @@ type RawMessage = {
 type RawGroup = {
   _id?: string;
   name?: string;
-  participants?: Array<{ userId?: string; name?: string; role?: string }>;
+  avatar?: string;
+  groupType?: 'general' | 'dewskill_class';
+  dewskillClassId?: string | null;
+  dewskillClassName?: string;
+  participants?: Array<{ userId?: string; name?: string; role?: string; adminRole?: string | null; avatar?: string }>;
   createdBy?: { userId?: string };
   updatedAt?: string;
   lastMessage?: { content?: string; senderName?: string; sentAt?: string };
   unreadCount?: number;
+};
+
+export type DewskillClassGroupOptions = {
+  classes: Array<{
+    id: string;
+    name: string;
+    code?: string;
+    tier?: string;
+    grade?: number | null;
+    studentIds: string[];
+    studentCount: number;
+  }>;
+  students: Array<{
+    id: string;
+    name: string;
+    phone?: string;
+    avatar?: string;
+    role: 'student';
+    accountType: 'dewskill';
+    classIds: string[];
+  }>;
+  teachers: Array<{
+    id: string;
+    name: string;
+    phone?: string;
+    avatar?: string;
+    role: 'teacher';
+  }>;
+};
+
+export type CreateMessageGroupOptions = {
+  groupType?: 'general' | 'dewskill_class';
+  dewskillClassId?: string;
+  dewskillClassName?: string;
 };
 
 type RawPinnedConversations = {
@@ -180,10 +221,14 @@ function roleColor(role: string, adminRole?: string | null) {
 
 function avatarUri(value?: string) {
   const avatar = text(value);
+  if (!avatar) return undefined;
   if (/^(https?:\/\/|data:image\/)/i.test(avatar)) return avatar;
   if (!avatar.startsWith('/')) return undefined;
-  const apiBaseUrl = String(process.env.EXPO_PUBLIC_MOBILE_API_BASE_URL || '').trim();
-  return apiBaseUrl ? new URL(avatar, `${apiBaseUrl.replace(/\/+$/, '')}/`).toString() : undefined;
+  try {
+    return resolveMobilePublicUrl(avatar) || undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export function buildDirectConversationId(user: Pick<DemoUser, 'id' | 'role'>, contactId: string, contactRole: string) {
@@ -269,11 +314,11 @@ function mapMessage(raw: RawMessage, user: DemoUser, index: number): ChatMessage
     ...(timestampMs !== undefined ? { timestampMs } : {}),
     mine: String(raw.senderId || raw.sender?.id || '') === user.id,
     senderId: text(raw.senderId || raw.sender?.id),
-    senderName: text(raw.senderName || raw.sender?.displayName),
-    senderRole: text(raw.senderRole || raw.sender?.role),
-    senderAdminRole: raw.senderAdminRole || raw.sender?.adminRole || null,
-    ...(text(raw.senderAvatar || raw.sender?.avatar)
-      ? { senderAvatarUri: resolveMobilePublicUrl(text(raw.senderAvatar || raw.sender?.avatar)) }
+    senderName: text(raw.sender?.displayName || raw.senderName),
+    senderRole: text(raw.sender?.role || raw.senderRole),
+    senderAdminRole: raw.sender?.adminRole || raw.senderAdminRole || null,
+    ...(text(raw.sender?.avatar || raw.senderAvatar)
+      ? { senderAvatarUri: resolveMobilePublicUrl(text(raw.sender?.avatar || raw.senderAvatar)) }
       : {}),
     reactions,
     reaction: getCurrentUserReaction(reactions, user.id),
@@ -310,11 +355,12 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
   if (!user.id || user.previewMode) {
     throw new Error('Danh bạ cần phiên đăng nhập thật. Vui lòng đăng nhập bằng tài khoản của bạn.');
   }
-  const [contactsPayload, conversationsPayload, groupsPayload, pinnedPayload] = await Promise.all([
+  const [contactsPayload, conversationsPayload, groupsPayload, pinnedPayload, hiddenPayload] = await Promise.all([
     mobileApiRequest<{ data?: RawContact[] }>('/messages/contacts'),
     mobileApiRequest<{ data?: RawConversation[] }>(`/messages/conversations/${encodeURIComponent(user.id)}`),
     mobileApiRequest<{ data?: RawGroup[] }>(`/messages/groups/user/${encodeURIComponent(user.id)}`),
     mobileApiRequest<RawPinnedConversations>('/messages/pinned-conversations'),
+    mobileApiRequest<RawPinnedConversations>('/messages/hidden').catch(() => ({ data: [] })),
   ]);
   if (!Array.isArray(contactsPayload.data)
     || !Array.isArray(conversationsPayload.data)
@@ -323,6 +369,7 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
     throw new Error('Máy chủ trả về danh bạ, cuộc trò chuyện hoặc nhóm không hợp lệ.');
   }
   const pinnedConversations = new Set(pinnedPayload.data.map(String));
+  const hiddenConversations = new Set((Array.isArray(hiddenPayload.data) ? hiddenPayload.data : []).map(String));
 
   const conversationByContact = new Map(
     conversationsPayload.data
@@ -346,6 +393,8 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
         category: cat,
         roleBadge: roleBadge(rawRole, adminRole),
         isPinned: pinnedConversations.has(conversationId),
+        isHidden: hiddenConversations.has(conversationId),
+        ...(history?.readOnly ? { readOnly: true, readOnlyReason: text(history.readOnlyReason) } : {}),
         lastMessage: text(history?.lastMessage?.content, 'Bắt đầu cuộc trò chuyện'),
         time: history ? formatMessageTime(history.lastMessage?.createdAt) : '',
         lastActivityAt: timestamp(history?.lastMessage?.createdAt),
@@ -359,10 +408,60 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
         online: false,
       };
     });
+  const listedContactIds = new Set(
+    directConversations.map((item) => String(item.participantId || '')).filter(Boolean),
+  );
+  const viewerAdminRole = String(user.adminRole || '').toUpperCase();
+  const viewerIsSuper = viewerAdminRole === 'SUPER_ADMIN' || String(user.id || '') === 'admin';
+  const viewerIsStaff = viewerAdminRole === 'STAFF';
+  const historicalReadOnlyConversations: Conversation[] = conversationsPayload.data
+    .filter((history) => {
+      const pid = String(history.otherUser?.id || '');
+      const cid = String(history.conversationId || '');
+      if (!pid || !cid) return false;
+      if (pid === 'ai_support' || pid.startsWith('ALL_') || cid.startsWith('group_') || cid.includes('system_ai_support')) return false;
+      if (listedContactIds.has(pid)) return false;
+      const peerAdmin = String(history.otherUser?.adminRole || '').toUpperCase();
+      if (viewerIsStaff && (pid === 'admin' || peerAdmin === 'SUPER_ADMIN')) return false;
+      if (viewerIsSuper && peerAdmin === 'STAFF') return false;
+      return true;
+    })
+    .map((history) => {
+      const peerId = String(history.otherUser?.id || '');
+      const rawRole = text(history.otherUser?.role, 'student');
+      const adminRole = history.otherUser?.adminRole || null;
+      const cat = contactCategory(rawRole, adminRole);
+      const conversationId = String(history.conversationId || buildDirectConversationId(user, peerId, rawRole));
+      return {
+        id: conversationId,
+        name: text(history.otherUser?.name, 'Người dùng'),
+        role: roleLabel(rawRole, adminRole),
+        adminRole,
+        category: cat,
+        roleBadge: roleBadge(rawRole, adminRole),
+        isPinned: pinnedConversations.has(conversationId),
+        isHidden: hiddenConversations.has(conversationId),
+        readOnly: history.readOnly ?? true,
+        readOnlyReason: text(history.readOnlyReason, 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.'),
+        lastMessage: text(history.lastMessage?.content, 'Lịch sử cuộc trò chuyện'),
+        time: formatMessageTime(history.lastMessage?.createdAt),
+        lastActivityAt: timestamp(history.lastMessage?.createdAt),
+        unread: Number.isFinite(Number(history.unreadCount)) ? Number(history.unreadCount) : 0,
+        color: roleColor(rawRole, adminRole),
+        avatarUri: avatarUri(history.otherUser?.avatar),
+        participantId: peerId,
+        participantRole: rawRole.toLowerCase(),
+        online: false,
+      };
+    });
+  const allDirectConversations = [...directConversations, ...historicalReadOnlyConversations];
   const groupConversations = groupsPayload.data
     .filter((group) => (
       Boolean(group._id && group.name)
-      && group.participants?.some((participant) => String(participant.userId || '') === user.id)
+      && (
+        group.participants?.some((participant) => String(participant.userId || '') === user.id)
+        || String(group.createdBy?.userId || '') === user.id
+      )
     ))
     .map((group) => {
       const lastActivity = group.lastMessage?.sentAt || group.updatedAt;
@@ -370,13 +469,21 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
         throw new Error('Máy chủ trả về số tin nhắn chưa đọc của nhóm không hợp lệ.');
       }
       const conversationId = `group_${group._id}`;
+      const isClassGroup = group.groupType === 'dewskill_class' || Boolean(group.dewskillClassId);
       return {
         id: conversationId,
         name: text(group.name, 'Nhóm chat'),
-        role: `Nhóm chat · ${(group.participants || []).length} thành viên`,
+        role: isClassGroup
+          ? `Nhóm lớp${group.dewskillClassName ? ` · ${group.dewskillClassName}` : ''} · ${(group.participants || []).length} TV`
+          : `Nhóm chat · ${(group.participants || []).length} thành viên`,
+        groupType: isClassGroup ? 'dewskill_class' as const : 'general' as const,
+        dewskillClassId: group.dewskillClassId ? String(group.dewskillClassId) : null,
+        dewskillClassName: text(group.dewskillClassName),
         category: 'group' as const,
-        roleBadge: 'GR',
+        roleBadge: isClassGroup ? 'LP' : 'GR',
+        avatarUri: avatarUri(group.avatar),
         isPinned: pinnedConversations.has(conversationId),
+        isHidden: hiddenConversations.has(conversationId),
         participantId: String(group._id),
         participantRole: 'group',
         groupCreatorId: text(group.createdBy?.userId),
@@ -386,7 +493,8 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
             userId: String(participant.userId),
             name: String(participant.name),
             role: String(participant.role),
-            avatar: (participant as { avatar?: string }).avatar ? String((participant as { avatar?: string }).avatar) : undefined,
+            ...(participant.adminRole ? { adminRole: participant.adminRole } : {}),
+            ...(avatarUri(participant.avatar) ? { avatar: avatarUri(participant.avatar) } : {}),
           })),
         lastMessage: text(group.lastMessage?.content, 'Bắt đầu cuộc trò chuyện nhóm'),
         time: formatMessageTime(lastActivity),
@@ -396,10 +504,31 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
         online: false,
       };
     });
-  return [...directConversations, ...groupConversations];
+  return [...allDirectConversations, ...groupConversations];
 }
 
 export const MESSAGE_PAGE_SIZE = 200;
+
+export async function getMessageThreadPage(
+  conversationId: string,
+  user: DemoUser,
+  limit = MESSAGE_PAGE_SIZE,
+): Promise<{ messages: ChatMessage[]; hasMore: boolean; readOnly: boolean; readOnlyReason: string }> {
+  const payload = await mobileApiRequest<{
+    data?: RawMessage[];
+    hasMore?: boolean;
+    canSend?: boolean;
+    readOnly?: boolean;
+    readOnlyReason?: string;
+  }>(`/messages/${encodeURIComponent(conversationId)}?limit=${limit}`);
+  if (!Array.isArray(payload.data)) throw new Error('Máy chủ trả về nội dung cuộc trò chuyện không hợp lệ.');
+  return {
+    messages: payload.data.map((message, index) => mapMessage(message, user, index)),
+    hasMore: payload.hasMore === true,
+    readOnly: payload.readOnly === true || payload.canSend === false,
+    readOnlyReason: text(payload.readOnlyReason),
+  };
+}
 
 export async function getMessageThread(conversationId: string, user: DemoUser): Promise<ChatMessage[]> {
   const payload = await mobileApiRequest<{ data?: RawMessage[] }>(`/messages/${encodeURIComponent(conversationId)}`);
@@ -451,9 +580,21 @@ export async function uploadChatAttachment(attachment: ChatAttachmentUpload) {
   };
 }
 
+export async function getDewskillClassGroupOptions(): Promise<DewskillClassGroupOptions> {
+  const payload = await mobileApiRequest<{ data?: Partial<DewskillClassGroupOptions> }>(
+    '/messages/dewskill-class-group-options',
+  );
+  return {
+    classes: Array.isArray(payload.data?.classes) ? payload.data.classes : [],
+    students: Array.isArray(payload.data?.students) ? payload.data.students : [],
+    teachers: Array.isArray(payload.data?.teachers) ? payload.data.teachers : [],
+  };
+}
+
 export async function createMessageGroup(
   name: string,
   members: Conversation[],
+  options?: CreateMessageGroupOptions,
 ): Promise<Conversation> {
   const participants = members.map((member) => {
     if (!member.participantId || !member.participantRole) {
@@ -461,19 +602,30 @@ export async function createMessageGroup(
     }
     return { userId: member.participantId, name: member.name, role: member.participantRole };
   });
+  const body: Record<string, unknown> = { name: name.trim(), participants };
+  if (options?.groupType) body.groupType = options.groupType;
+  if (options?.dewskillClassId) body.dewskillClassId = options.dewskillClassId;
+  if (options?.dewskillClassName) body.dewskillClassName = options.dewskillClassName;
+
   const payload = await mobileApiRequest<{ data?: RawGroup }>('/messages/groups', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: name.trim(), participants }),
+    body: JSON.stringify(body),
   });
   if (!payload.data?._id) throw new Error('Máy chủ không xác nhận nhóm chat đã tạo.');
   const group = payload.data;
+  const isClassGroup = group.groupType === 'dewskill_class' || Boolean(group.dewskillClassId);
   return {
     id: `group_${group._id}`,
     name: text(group.name, name),
-    role: `Nhóm chat · ${(group.participants || []).length} thành viên`,
+    role: isClassGroup
+      ? `Nhóm lớp${group.dewskillClassName ? ` · ${group.dewskillClassName}` : ''} · ${(group.participants || []).length} TV`
+      : `Nhóm chat · ${(group.participants || []).length} thành viên`,
+    groupType: isClassGroup ? 'dewskill_class' : 'general',
+    dewskillClassId: group.dewskillClassId ? String(group.dewskillClassId) : null,
+    dewskillClassName: text(group.dewskillClassName),
     category: 'group',
-    roleBadge: 'GR',
+    roleBadge: isClassGroup ? 'LP' : 'GR',
     participantId: String(group._id),
     participantRole: 'group',
     lastMessage: 'Nhóm chat mới',
@@ -604,6 +756,13 @@ export async function setPinnedConversation(conversationId: string, pinned: bool
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ pinned }),
+  });
+}
+
+export async function hideMessageConversation(conversationId: string) {
+  await markConversationRead(conversationId).catch(() => {});
+  await mobileApiRequest(`/messages/hide/${encodeURIComponent(conversationId)}`, {
+    method: 'POST',
   });
 }
 

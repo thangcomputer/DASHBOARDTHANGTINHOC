@@ -5,6 +5,7 @@ import api from '../../services/api';
 import { isMeetLiveNow, isMeetJoinWindow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
 import { normalizeScheduleDate } from '../../utils/scheduleTime';
 import { NOTIFICATION_SOUND_URL, isSoundMuted, unlockAudio } from '../../utils/sound';
+import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import {
   MEET_ALERT_SNOOZE_MS,
   meetAlertDismissMs,
@@ -343,7 +344,17 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
 
   // Âm thanh chuông báo khi popup hiện
   useEffect(() => {
-    if (!item || isSoundMuted()) return undefined;
+    if (!item) return undefined;
+    if (isFreePortal) {
+      playDewNotificationSound();
+      const repeatTimer = window.setInterval(() => {
+        playDewNotificationSound();
+      }, 3500);
+      return () => {
+        window.clearInterval(repeatTimer);
+      };
+    }
+    if (isSoundMuted()) return undefined;
     unlockAudio();
     const audio = new Audio(NOTIFICATION_SOUND_URL);
     audio.loop = true;
@@ -354,7 +365,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
       audio.pause();
       audioRef.current = null;
     };
-  }, [item?.id]);
+  }, [item?.id, isFreePortal]);
 
   if (!item) return null;
 

@@ -1,6 +1,6 @@
 /**
  * Gộp các GET giống nhau đang chạy cùng lúc.
- * Không giữ kết quả sau khi request kết thúc — dữ liệu realtime không bị cache.
+ * Không giữ kết quả sau khi request kết thúc - dữ liệu realtime không bị cache.
  * Mỗi caller nhận một Response riêng để đọc body độc lập.
  */
 

@@ -417,7 +417,7 @@ export default function TeacherQuizManager({
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="px-4 py-2.5 bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white rounded-2xl text-xs font-black transition-all flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+              className="dew-btn-primary px-4 py-2.5 text-white text-xs font-black flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Plus size={16} /> Tạo bài trắc nghiệm mới
             </button>
@@ -485,7 +485,7 @@ export default function TeacherQuizManager({
                       <button
                         type="button"
                         onClick={() => handleDuplicateQuiz(quiz)}
-                        className="flex-1 py-2 bg-white border border-slate-200 border-b-4 border-b-slate-300 hover:bg-slate-50 active:translate-y-[2px] active:border-b-2 text-slate-700 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        className="dew-btn-white flex-1 py-2 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                         title="Tạo bài mới dựa trên bộ câu hỏi này"
                       >
                         <Copy size={14} /> Tạo lại
@@ -493,7 +493,7 @@ export default function TeacherQuizManager({
                       <button
                         type="button"
                         onClick={() => setSelectedDetailQuiz(quiz)}
-                        className="flex-[1.5] py-2 bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                        className="dew-btn-primary flex-[1.5] py-2 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Eye size={14} /> Xem kết quả ({subCount})
                       </button>
@@ -852,14 +852,14 @@ export default function TeacherQuizManager({
                 <button
                   type="button"
                   onClick={closeCreateModal}
-                  className="flex-1 py-2.5 border border-slate-200 border-b-4 border-b-slate-300 rounded-xl text-slate-600 font-black hover:bg-slate-50 active:translate-y-[2px] active:border-b-2 transition-all cursor-pointer"
+                  className="dew-btn-white flex-1 py-2.5 text-slate-600 font-black cursor-pointer"
                 >
                   Hủy
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 py-2.5 bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white rounded-xl font-black transition-all cursor-pointer shadow-md shadow-emerald-200"
+                  className="dew-btn-primary flex-1 py-2.5 text-white font-black cursor-pointer"
                 >
                   {isSubmitting ? 'Đang tạo...' : 'Tạo bài trắc nghiệm'}
                 </button>

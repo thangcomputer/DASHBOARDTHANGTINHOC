@@ -170,6 +170,15 @@ router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/:exerciseId/submit'
   exerciseId: decodeURIComponent(req.params.exerciseId || ''),
   answer: req.body?.answer,
 })));
+router.get('/my/path/units/:unitId/nodes/:nodeKey/exercises/:exerciseId/hint', ...requireDewskillPath, handle((req) => pathService.getNodeExerciseHint(userId(req), {
+  unitId: req.params.unitId,
+  nodeKey: decodeURIComponent(req.params.nodeKey || ''),
+  exerciseId: decodeURIComponent(req.params.exerciseId || ''),
+})));
+router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/skip-stage', ...requireDewskillPath, handle((req) => pathService.skipNodeExercisesForStage(userId(req), {
+  unitId: req.params.unitId,
+  nodeKey: decodeURIComponent(req.params.nodeKey || ''),
+})));
 router.post('/my/path/units/:unitId/chest/claim', ...requireDewskillPath, handle((req) => pathService.claimUnitChest(userId(req), req.params.unitId)));
 router.post('/my/sessions', ...requireStudent, handle((req) => service.startSession(userId(req), {
   topicId: req.body?.topicId,
@@ -191,6 +200,9 @@ router.post('/my/sessions/:id/finish', ...requireStudent, handle((req) => servic
 router.post('/my/sessions/:id/abandon', ...requireStudent, handle((req) => service.abandonSession(userId(req), req.params.id)));
 router.post('/my/spaced-review/start', ...requireStudent, handle((req) => service.startSpacedReviewSession(userId(req))));
 router.post('/my/referral/redeem', ...requireStudent, handle((req) => service.redeemReferralCode(userId(req), req.body?.code, { io: req.app.get('io') })));
+router.get('/my/shop', ...requireDewskillPath, handle((req) => service.getXpShopState(userId(req))));
+router.post('/my/shop/redeem', ...requireDewskillPath, handle((req) => service.redeemXpShopItem(userId(req), String(req.body?.itemId || ''))));
+router.post('/my/shop/equip', ...requireDewskillPath, handle((req) => service.equipMascotAccessory(userId(req), String(req.body?.accessoryId || ''))));
 router.get('/my/related-topics', ...requireStudent, handle((req) => service.relatedTopics({
   subjectId: String(req.query?.subjectId || ''),
   unitId: String(req.query?.unitId || ''),
@@ -203,7 +215,13 @@ router.post('/my/ai-assistant', ...requireStudent, handle((req) => aiService.ask
   history: req.body?.history,
   user: req.user,
 })));
+router.post('/my/knowledge-assessment/questions', ...requireDewskillPath, handle((req) => pathService.buildKnowledgeAssessmentQuiz(userId(req), {
+  topicIds: req.body?.topicIds,
+  count: req.body?.count,
+})));
 router.post('/my/placement-advice', ...requireStudent, handle((req) => aiService.placementAdvice({
+  mode: req.body?.mode,
+  selectedSubjects: req.body?.selectedSubjects,
   score: req.body?.score,
   total: req.body?.total,
   bySkill: req.body?.bySkill,

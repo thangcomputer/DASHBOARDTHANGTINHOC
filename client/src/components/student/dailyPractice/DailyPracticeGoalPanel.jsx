@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  CalendarCheck, Check, Circle, ExternalLink, Flame, Gamepad2, Gift, Info, PlayCircle, Target,
+  Calendar, CalendarCheck, Check, CheckCircle2, Circle, Flame, Gamepad2, Gift, Info, PlayCircle, Target,
 } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
 import {
   LEARNING_GOAL_CHANGED_EVENT, STUDY_MINUTE_EVENT, formatStudyMinutes, openLearningGoal, periodLabel,
 } from '../../../utils/learningGoal';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
 
 const MISSION_QUESTIONS = 10;
 const MISSION_VIDEOS = 1;
@@ -19,12 +20,12 @@ function pct(value, target) {
 
 /** Cột phải: mục tiêu + nhiệm vụ + chuỗi (dữ liệu API thật). */
 export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = true, dewdropStyle }) {
-  const isDewdrop = dewdropStyle ?? (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'));
+  const isDewdrop = dewdropStyle ?? isDewSkillAccount();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
 
   const load = useCallback(() => {
-    lessonPracticeApi.student.learningGoal().then((res) => setData(res?.data || null)).catch(() => {});
+    lessonPracticeApi.student.learningGoal().then((res) => setData(res?.data || null)).catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -108,7 +109,11 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
             </span>
             Mục tiêu hôm nay
           </h3>
-          <CalendarCheck size={17} className="shrink-0 text-emerald-500" aria-hidden="true" />
+          {activityDone >= activityTarget ? (
+            <CheckCircle2 size={17} className="shrink-0 text-emerald-500" aria-hidden="true" />
+          ) : (
+            <CalendarCheck size={17} className="shrink-0 text-emerald-500" aria-hidden="true" />
+          )}
         </div>
         {!goal ? (
           <div className="mt-3 space-y-2.5">
@@ -179,7 +184,7 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
                 <button
                   type="button"
                   onClick={openLearningGoal}
-                  className="shrink-0 cursor-pointer rounded-[10px] border-[1.5px] border-[#A7F3D0] border-b-[3.5px] border-b-[#34D399] bg-white px-2.5 py-1 text-[10px] font-extrabold text-[#059669] transition-all hover:bg-[#ECFDF5] active:translate-y-[2px] active:border-b-[1.5px] !shadow-none"
+                  className="dew-btn-white shrink-0 cursor-pointer px-3 py-1.5 text-[11px] font-bold"
                 >
                   {goal.expired ? 'Đặt mục tiêu mới' : 'Đổi mục tiêu'}
                 </button>
@@ -195,9 +200,15 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
             <Flame size={18} className="text-orange-500" aria-hidden="true" />
             Chuỗi học tập
           </h3>
-          <CalendarCheck size={17} className="shrink-0 text-emerald-600" aria-hidden="true" />
+          <Calendar size={17} className="shrink-0 text-slate-400" aria-hidden="true" />
         </div>
         <p className="mt-2 text-2xl font-black tabular-nums text-orange-600">{streak} ngày</p>
+        <p className="mt-1.5 text-xs font-medium text-slate-600">
+          Học đều mỗi ngày để duy trì chuỗi và nhận thưởng lớn hơn!
+        </p>
+        <p className="mt-1 text-[11px] text-slate-500">
+          {playedToday ? 'Hôm nay bạn đã hoàn thành ít nhất một lượt luyện tập.' : 'Hôm nay chưa có lượt luyện tập. Hoàn thành 10 câu để giữ chuỗi.'}
+        </p>
         <div className="mt-3 grid grid-cols-7 gap-1.5">
           {WEEK_LABELS.map((label, index) => {
             const isToday = index === todayIndex;
@@ -207,17 +218,16 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
               <div key={label} className="flex min-w-0 flex-col items-center gap-1">
                 <span
                   title={active ? `${label}: Đã hoàn thành (Chuỗi ${streak} ngày)` : isToday ? `${label}: Hôm nay (Chưa hoàn thành lượt luyện)` : label}
-                  className={`flex h-9 w-full max-w-9 items-center justify-center rounded-full text-[11px] font-extrabold transition-all ${
-                    active
-                      ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-md shadow-orange-200 border border-white'
-                      : isToday
-                        ? isDewdrop
-                          ? 'border-2 border-orange-300 bg-gradient-to-b from-amber-50 to-orange-100/90 text-orange-700 shadow-[0_4px_12px_-3px_rgba(249,115,22,0.38)]'
-                          : 'border-2 border-dashed border-orange-400 bg-orange-50 text-orange-700'
-                        : isDewdrop
-                          ? 'border border-white bg-slate-100/80 text-slate-500 shadow-[inset_0_1px_0_#fff]'
-                          : 'bg-slate-100 text-slate-400'
-                  }`}
+                  className={`flex h-9 w-full max-w-9 items-center justify-center rounded-full text-[11px] font-extrabold transition-all ${active
+                    ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-md shadow-orange-200 border border-white'
+                    : isToday
+                      ? isDewdrop
+                        ? 'border-2 border-orange-300 bg-gradient-to-b from-amber-50 to-orange-100/90 text-orange-700 shadow-[0_4px_12px_-3px_rgba(249,115,22,0.38)]'
+                        : 'border-2 border-dashed border-orange-400 bg-orange-50 text-orange-700'
+                      : isDewdrop
+                        ? 'border border-white bg-slate-100/80 text-slate-500 shadow-[inset_0_1px_0_#fff]'
+                        : 'bg-slate-100 text-slate-400'
+                    }`}
                 >
                   {active ? <Flame size={14} className="fill-amber-200" aria-hidden="true" /> : label}
                 </span>
@@ -229,19 +239,16 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
           <Gift size={14} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
           Học liên tục 7 ngày để nhận thưởng đặc biệt!
         </p>
-        {!isDewdrop ? (
-          <p className="mt-2 flex items-start gap-1 text-[10px] leading-snug text-slate-400">
-            <Info size={11} className="mt-px shrink-0" aria-hidden="true" />
-            Lịch tuần hiển thị các ngày đạt chuỗi; hoàn thành ít nhất một lượt luyện tập mỗi ngày để giữ lửa.
-          </p>
-        ) : null}
+        <p className="mt-2 flex items-start gap-1 text-[10px] leading-snug text-slate-400">
+          <Info size={11} className="mt-px shrink-0" aria-hidden="true" />
+          Lịch tuần hiển thị các ngày đạt chuỗi; hoàn thành ít nhất một lượt luyện tập mỗi ngày để giữ lửa.
+        </p>
         <button
           type="button"
           onClick={() => navigate('/student')}
           className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 hover:underline cursor-pointer"
         >
           <span>Xem tiến độ học tập</span>
-          <ExternalLink size={12} aria-hidden="true" />
         </button>
       </section>
     </div>
@@ -256,7 +263,7 @@ function MissionRow({ icon: Icon, title, done, detail, onClick }) {
       className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition !shadow-none ${done ? 'border-emerald-200 bg-emerald-50/90' : 'border-slate-100 bg-slate-50/60 hover:border-emerald-200'}`}
     >
       <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>
-        {done ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : <Icon size={18} aria-hidden="true" />}
+        {done ? <Check size={18} strokeWidth={2} aria-hidden="true" /> : <Icon size={18} strokeWidth={2} aria-hidden="true" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs font-black text-slate-900">{title}</span>
@@ -265,7 +272,7 @@ function MissionRow({ icon: Icon, title, done, detail, onClick }) {
       <span className="shrink-0" aria-hidden="true">
         {done ? (
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-            <Check size={14} strokeWidth={3} />
+            <Check size={14} strokeWidth={2} />
           </span>
         ) : (
           <Circle size={22} className="text-slate-300" />

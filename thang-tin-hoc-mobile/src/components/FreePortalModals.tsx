@@ -30,6 +30,8 @@ import {
   MessageCircleQuestion,
   Moon,
   Rocket,
+  ShieldCheck,
+  Smile,
   Sparkles,
   Sun,
   Ticket,
@@ -43,6 +45,8 @@ import {
   subscriptionApi,
   type SubscriptionPlanId,
 } from '../services/subscriptionApi';
+import { DewGradientFill } from './dewskill/DewGradientFill';
+import { DewSkillMascotAvatar } from './dailyPractice/DewSkillMascotAvatar';
 import { mobileApiRequest } from '../services/apiClient';
 import { colors, tabularNums } from '../theme/tokens';
 import { DuoButton } from './duo/DuoButton';
@@ -111,7 +115,28 @@ function formatVnd(n: number) {
   return `${Math.max(0, Number(n) || 0).toLocaleString('vi-VN')}đ`;
 }
 
+/**
+ * Đã tắt hoàn toàn popup "Học tin học cùng giảng viên qua Google Meet" theo yêu cầu.
+ */
 export function FreeMeetPlanModal({
+  visible,
+  onClose,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onUnlocked?: () => void;
+}) {
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (visible) onCloseRef.current?.();
+  }, [visible]);
+
+  return null;
+}
+
+function _disabledFreeMeetPlanModalLegacy({
   visible,
   onClose,
   onUnlocked,
@@ -243,7 +268,7 @@ export function FreeMeetPlanModal({
                   </View>
                 </View>
                 <Text style={styles.meetPlanSubtitle}>
-                  Word · Excel · PowerPoint bài bản — Hướng dẫn thực hành từng bước
+                  Word · Excel · PowerPoint bài bản - Hướng dẫn thực hành từng bước
                 </Text>
               </View>
             </View>
@@ -308,7 +333,7 @@ export function FreeMeetPlanModal({
 
               <View style={[styles.meetBenefitsCard, isWide && { flex: 1 }]}>
                 <View style={styles.meetBenefitsHeader}>
-                  <Crown size={14} color="#059669" />
+                  <Crown size={14} color="#16A34A" />
                   <Text style={styles.meetBenefitsHeaderText}>QUYỀN LỢI GÓI MEET</Text>
                 </View>
                 <View style={styles.meetBenefitsList}>
@@ -413,7 +438,7 @@ export function FreeMeetPlanModal({
             {/* Khối nhập mã kích hoạt gọn gàng bên dưới */}
             <View style={styles.activationBox}>
               <View style={styles.activationLabelRow}>
-                <Ticket size={14} color="#059669" />
+                <Ticket size={14} color="#16A34A" />
                 <Text style={styles.activationTitle}>Đã có mã kích hoạt? Nhập mã trung tâm cấp (TTH-XXXX-XXXX)</Text>
               </View>
               <View style={styles.activationRow}>
@@ -463,74 +488,15 @@ export function FreeMeetPlanModal({
 }
 
 export function FreeFeatureLockModal({
-  visible,
-  onClose,
-  onUnlocked,
+  visible: _visible,
+  onClose: _onClose,
+  onUnlocked: _onUnlocked,
 }: {
   visible: boolean;
   onClose: () => void;
   onUnlocked?: () => void;
 }) {
-  const [meetModalOpen, setMeetModalOpen] = useState(false);
-
-  useEffect(() => {
-    if (!visible) setMeetModalOpen(false);
-  }, [visible]);
-
-  if (!visible) return null;
-
-  if (meetModalOpen) {
-    return (
-      <FreeMeetPlanModal
-        visible={visible}
-        onClose={() => {
-          setMeetModalOpen(false);
-          onClose();
-        }}
-        onUnlocked={onUnlocked}
-      />
-    );
-  }
-
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={styles.dialog}>
-          <View style={styles.lockHeader}>
-            <Pressable onPress={onClose} style={styles.closeBtn} hitSlop={8}>
-              <X size={18} color="rgba(255,255,255,0.8)" />
-            </Pressable>
-            <View style={styles.lockMascotWrap}>
-              <Image source={MASCOT_STUDY} style={styles.lockMascot} resizeMode="contain" />
-              <View style={styles.lockCornerBadge}>
-                <Lock size={14} color="#0F172A" />
-              </View>
-            </View>
-            <Text style={styles.lockTitle}>Mục này đang khóa</Text>
-            <Text style={styles.lockSubtitle}>Đăng ký gói Meet để mở các mục đang khóa</Text>
-          </View>
-
-          <View style={styles.lockBody}>
-            <View style={styles.lockedGrid}>
-              {LOCKED_ITEMS.map(({ key, label, Icon }) => (
-                <View key={key} style={styles.lockedItemRow}>
-                  <View style={styles.lockedItemIcon}>
-                    <Icon size={16} color={colors.brand} />
-                  </View>
-                  <Text style={styles.lockedItemLabel}>{label}</Text>
-                </View>
-              ))}
-            </View>
-
-            <Pressable onPress={() => setMeetModalOpen(true)} style={styles.primaryCta}>
-              <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.primaryCtaText}>Đăng ký gói Meet</Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
-    </Modal>
-  );
+  return null;
 }
 
 const SURVEY_SOURCES = [
@@ -560,7 +526,7 @@ const FEAR_NOTES: Record<string, string> = {
   no_guidance: 'Phần luyện tập luôn mở sẵn. Khi đăng ký khóa chính thức, giảng viên sẽ đồng hành hướng dẫn sát sao.',
   not_understand: 'Mỗi video đều có điểm dừng tương tác, bài tập thực hành và gợi ý từng bước khi bạn làm chưa đúng.',
   no_support: 'Bạn luôn có Trợ lý AI hỗ trợ trong bài học, và có thể đăng ký lớp 1 kèm 1 bất cứ lúc nào cần.',
-  none: 'Tuyệt vời! Chúc bạn có những giờ học thật hứng khởi — khi nào cần người kèm riêng, tụi mình luôn sẵn sàng.',
+  none: 'Tuyệt vời! Chúc bạn có những giờ học thật hứng khởi - khi nào cần người kèm riêng, tụi mình luôn sẵn sàng.',
 };
 
 export function FreeSurveyModal({
@@ -624,7 +590,7 @@ export function FreeSurveyModal({
       if (Platform.OS === 'web') {
         try { globalThis.localStorage?.setItem('dewskill_survey_level', level); } catch { /* ignore */ }
       }
-      setStep('guide');
+      onDone();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Không thể lưu thông tin. Vui lòng thử lại.');
     } finally {
@@ -632,179 +598,496 @@ export function FreeSurveyModal({
     }
   };
 
-  if (!visible) return null;
+  if (!visible || step === 'guide') return null;
+
+  const canAdvance = surveyStep === 0
+    ? Boolean(source) && (source !== 'other' || sourceNote.trim().length >= 2)
+    : surveyStep === 1
+      ? Boolean(level)
+      : Boolean(fear);
 
   return (
     <Modal visible={visible} transparent animationType="fade">
-      <View style={styles.backdrop}>
-        {step === 'guide' ? (
-          <View style={styles.dialog}>
-            <View style={styles.lockHeader}>
-              <View style={styles.lockMascotWrap}>
-                <Image source={MASCOT_STUDY} style={styles.lockMascot} resizeMode="contain" />
-              </View>
-              <Text style={styles.lockTitle}>Cách mở các mục đang khóa</Text>
-              <Text style={styles.lockSubtitle}>Tài khoản miễn phí có sẵn Luyện tập</Text>
+      <View
+        style={[
+          styles.surveyBackdrop,
+          Platform.OS === 'web' && ({
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+          } as never),
+        ]}
+      >
+        <View
+          style={[
+            styles.surveyGlassCard,
+            Platform.OS === 'web' && ({
+              backdropFilter: 'blur(22px) saturate(160%)',
+              WebkitBackdropFilter: 'blur(22px) saturate(160%)',
+              boxShadow: '0 16px 40px rgba(21, 128, 61, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+            } as never),
+          ]}
+        >
+          {/* ── Phần đầu sáng giọt nước (thay header đen cũ) ── */}
+          <View style={styles.surveyLightHeader}>
+            <View style={styles.surveyProgressRow}>
+              {[0, 1, 2].map((idx) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.surveyProgressSeg,
+                    idx <= surveyStep && styles.surveyProgressSegActive,
+                  ]}
+                />
+              ))}
             </View>
-            <View style={styles.lockBody}>
-              <View style={styles.lockedGrid}>
-                {LOCKED_ITEMS.map(({ key, label, Icon }) => (
-                  <View key={key} style={styles.lockedItemRow}>
-                    <View style={styles.lockedItemIcon}>
-                      <Icon size={16} color={colors.brand} />
-                    </View>
-                    <Text style={styles.lockedItemLabel}>{label}</Text>
-                    <Lock size={13} color="#94A3B8" style={{ marginLeft: 'auto' }} />
-                  </View>
-                ))}
+            <View style={styles.surveyTitleRow}>
+              <View
+                style={[
+                  styles.surveyMascotOrb,
+                  Platform.OS === 'web' && ({
+                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
+                    boxShadow: '0 8px 20px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95)',
+                  } as never),
+                ]}
+              >
+                <DewSkillMascotAvatar size={34} mascotId="default" />
               </View>
-              <View style={styles.guideHintBox}>
-                <Zap size={18} color="#D97706" />
-                <Text style={styles.guideHintText}>
-                  Mua gói XP bất kỳ trong phần <Text style={{ fontWeight: '800' }}>Luyện tập</Text> là mở ngay toàn bộ 4 mục trên.
-                </Text>
-              </View>
-              <Pressable onPress={onDone} style={styles.primaryCta}>
-                <Sparkles size={16} color="#FFFFFF" />
-                <Text style={styles.primaryCtaText}>Đã hiểu, bắt đầu học</Text>
-              </Pressable>
+              <Text style={styles.surveyHeaderTitle}>
+                {`Cá nhân hóa lộ trình · ${surveyStep + 1}/3`}
+              </Text>
             </View>
           </View>
-        ) : (
-          <View style={[styles.dialog, styles.meetDialog]}>
-            <View style={styles.surveyHeader}>
-              <View style={styles.surveyMascotBox}>
-                <Image source={MASCOT_STUDY} style={styles.teacherAvatar} resizeMode="contain" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.meetTitle}>Cá nhân hóa lộ trình · Bước {surveyStep + 1}/3</Text>
-                <Text style={styles.meetSubtitle}>Cùng DewSkill thiết kế lộ trình dành riêng cho bạn</Text>
-              </View>
-            </View>
-            <ScrollView style={styles.meetBody} contentContainerStyle={styles.meetBodyContent}>
-              {error ? (
-                <View style={[styles.errorBox, { borderColor: '#FECDD3', backgroundColor: '#FFF1F2' }]}>
-                  <Text style={[styles.errorText, { color: '#BE123C' }]}>{error}</Text>
-                </View>
-              ) : null}
 
-              {surveyStep === 0 ? (
-                <View style={styles.fieldGroup}>
-                  <View style={styles.fieldLabelRow}>
-                    <Users size={14} color="#10B981" />
-                    <Text style={styles.fieldLabel}>Cơ duyên nào đưa bạn đến với Thắng Tin Học?</Text>
-                  </View>
-                  <View style={styles.occGrid}>
-                    {SURVEY_SOURCES.map((item) => {
-                      const active = source === item.id;
-                      return (
-                        <Pressable
-                          key={item.id}
-                          onPress={() => { setSource(item.id); setError(''); }}
-                          style={[styles.occChip, active && styles.occChipActive, { width: '100%' }]}
-                        >
-                          <Text style={[styles.occChipText, active && styles.occChipTextActive]}>{item.label}</Text>
-                          <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>{item.hint}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  {source === 'other' ? (
-                    <TextInput
-                      value={sourceNote}
-                      onChangeText={(t) => { setSourceNote(t); if (error) setError(''); }}
-                      placeholder="Ví dụ: YouTube, nhóm học tập, hội thảo..."
-                      placeholderTextColor="#94A3B8"
-                      style={[styles.input, { marginTop: 8 }]}
-                    />
-                  ) : null}
-                </View>
-              ) : surveyStep === 1 ? (
-                <View style={styles.fieldGroup}>
-                  <View style={styles.fieldLabelRow}>
-                    <Layers size={14} color="#10B981" />
-                    <Text style={styles.fieldLabel}>Hiện tại, kỹ năng Tin học của bạn đang ở mức nào?</Text>
-                  </View>
-                  <View style={styles.occGrid}>
-                    {SURVEY_LEVELS.map((item) => {
-                      const active = level === item.id;
-                      return (
-                        <Pressable
-                          key={item.id}
-                          onPress={() => { setLevel(item.id); setError(''); }}
-                          style={[styles.occChip, active && styles.occChipActive, { width: '100%' }]}
-                        >
-                          <Text style={[styles.occChipText, active && styles.occChipTextActive]}>{item.label}</Text>
-                          <Text style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>{item.hint}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : (
-                <View style={styles.fieldGroup}>
-                  <View style={styles.fieldLabelRow}>
-                    <MessageCircleQuestion size={14} color="#10B981" />
-                    <Text style={styles.fieldLabel}>Điều gì khiến bạn còn băn khoăn nhất khi học online?</Text>
-                  </View>
-                  <View style={styles.occGrid}>
-                    {SURVEY_FEARS.map((item) => {
-                      const active = fear === item.id;
-                      return (
-                        <Pressable
-                          key={item.id}
-                          onPress={() => { setFear(item.id); setError(''); }}
-                          style={[styles.occChip, active && styles.occChipActive, { width: '100%' }]}
-                        >
-                          <Text style={[styles.occChipText, active && styles.occChipTextActive]}>{item.label}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                  {fear && FEAR_NOTES[fear] ? (
-                    <View style={[styles.errorBox, { marginTop: 8 }]}>
-                      <Text style={styles.errorText}>{FEAR_NOTES[fear]}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              )}
+          <ScrollView style={styles.meetBody} contentContainerStyle={styles.surveyBodyContent}>
+            {error ? (
+              <View style={[styles.errorBox, { borderColor: '#FECDD3', backgroundColor: '#FFF1F2' }]}>
+                <Text style={[styles.errorText, { color: '#BE123C' }]}>{error}</Text>
+              </View>
+            ) : null}
 
-              <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-                {surveyStep > 0 ? (
-                  <Pressable
-                    onPress={() => { setError(''); setSurveyStep((cur) => Math.max(0, cur - 1)); }}
-                    style={[styles.occChip, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 12 }]}
-                  >
-                    <ArrowLeft size={15} color="#475569" />
-                    <Text style={styles.occChipText}>Quay lại</Text>
-                  </Pressable>
+            {surveyStep === 0 ? (
+              <View style={styles.surveySection}>
+                <Text style={styles.surveyQuestion}>Cơ duyên nào đưa bạn đến với Thắng Tin Học?</Text>
+                <View style={styles.surveyOptionsList}>
+                  {SURVEY_SOURCES.map((item) => {
+                    const active = source === item.id;
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => { setSource(item.id); setError(''); }}
+                        style={({ pressed }) => [
+                          styles.surveyChoiceCard,
+                          active && styles.surveyChoiceCardActive,
+                          pressed && { transform: [{ scale: 0.99 }] },
+                        ]}
+                      >
+                        <View style={styles.surveyChoiceLeft}>
+                          <Text style={[styles.surveyChoiceLabel, active && styles.surveyChoiceLabelActive]}>
+                            {item.label}
+                          </Text>
+                          {item.hint ? <Text style={styles.surveyChoiceHint}>{item.hint}</Text> : null}
+                        </View>
+                        <View style={[styles.surveyRadio, active && styles.surveyRadioActive]}>
+                          {active ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {source === 'other' ? (
+                  <TextInput
+                    value={sourceNote}
+                    onChangeText={(t) => { setSourceNote(t); if (error) setError(''); }}
+                    placeholder="Ví dụ: YouTube, nhóm học tập, hội thảo..."
+                    placeholderTextColor="#94A3B8"
+                    style={[styles.input, { marginTop: 8, borderRadius: 16 }]}
+                  />
                 ) : null}
-                <Pressable
-                  onPress={() => { if (surveyStep < 2) handleNext(); else void handleSubmit(); }}
-                  disabled={saving}
-                  style={[styles.primaryCta, { flex: 1 }, saving && styles.disabledBtn]}
-                >
-                  {saving ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : surveyStep < 2 ? (
-                    <ArrowRight size={16} color="#FFFFFF" />
-                  ) : (
-                    <Rocket size={16} color="#FFFFFF" />
-                  )}
-                  <Text style={styles.primaryCtaText}>
-                    {saving ? 'Đang thiết lập...' : surveyStep < 2 ? 'Tiếp tục' : 'Bắt đầu học ngay'}
-                  </Text>
-                </Pressable>
               </View>
-            </ScrollView>
+            ) : surveyStep === 1 ? (
+              <View style={styles.surveySection}>
+                <Text style={styles.surveyQuestion}>Kỹ năng Tin học của bạn đang ở mức nào?</Text>
+                <View style={styles.surveyOptionsList}>
+                  {SURVEY_LEVELS.map((item, idx) => {
+                    const active = level === item.id;
+                    const bars = idx + 1;
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => { setLevel(item.id); setError(''); }}
+                        style={({ pressed }) => [
+                          styles.surveyChoiceCard,
+                          active && styles.surveyChoiceCardActive,
+                          pressed && { transform: [{ scale: 0.99 }] },
+                        ]}
+                      >
+                        <View style={styles.surveyChoiceRow}>
+                          <View style={[styles.surveyLevelIconBox, active && styles.surveyLevelIconBoxActive]}>
+                            <View style={styles.surveyLevelBars}>
+                              {[1, 2, 3].map((n) => (
+                                <View
+                                  key={n}
+                                  style={[
+                                    styles.surveyLevelBar,
+                                    { height: n === 1 ? 6 : n === 2 ? 10 : 15 },
+                                    n <= bars
+                                      ? { backgroundColor: active ? '#16A34A' : '#22C55E' }
+                                      : { backgroundColor: '#CBD5E1' },
+                                  ]}
+                                />
+                              ))}
+                            </View>
+                          </View>
+                          <View style={styles.surveyChoiceLeft}>
+                            <Text style={[styles.surveyChoiceLabel, active && styles.surveyChoiceLabelActive]}>
+                              {item.label}
+                            </Text>
+                            {item.hint ? <Text style={styles.surveyChoiceHint}>{item.hint}</Text> : null}
+                          </View>
+                        </View>
+                        <View style={[styles.surveyRadio, active && styles.surveyRadioActive]}>
+                          {active ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : (
+              <View style={styles.surveySection}>
+                <Text style={styles.surveyQuestion}>Điều gì khiến bạn băn khoăn nhất khi học online?</Text>
+                <View style={styles.surveyOptionsList}>
+                  {SURVEY_FEARS.map((item) => {
+                    const active = fear === item.id;
+                    const isExcited = item.id === 'none';
+                    return (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => { setFear(item.id); setError(''); }}
+                        style={({ pressed }) => [
+                          styles.surveyChoiceCard,
+                          active && styles.surveyChoiceCardActive,
+                          pressed && { transform: [{ scale: 0.99 }] },
+                        ]}
+                      >
+                        <View style={styles.surveyChoiceRow}>
+                          {isExcited ? <Smile size={18} color="#16A34A" /> : null}
+                          <View style={styles.surveyChoiceLeft}>
+                            <Text style={[styles.surveyChoiceLabel, active && styles.surveyChoiceLabelActive]}>
+                              {item.label}
+                            </Text>
+                          </View>
+                        </View>
+                        <View style={[styles.surveyRadio, active && styles.surveyRadioActive]}>
+                          {active ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {fear && FEAR_NOTES[fear] ? (
+                  <View style={styles.surveyFearNoteBox}>
+                    <ShieldCheck size={16} color="#16A34A" style={{ marginTop: 1 }} />
+                    <Text style={styles.surveyFearNoteText}>{FEAR_NOTES[fear]}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
+          </ScrollView>
+
+          {/* ── Hàng nút chân modal (không có nút đóng / bỏ qua) ── */}
+          <View style={styles.surveyFooter}>
+            {surveyStep > 0 ? (
+              <Pressable
+                onPress={() => { setError(''); setSurveyStep((cur) => Math.max(0, cur - 1)); }}
+                style={({ pressed }) => [styles.surveyBackBtn, pressed && { opacity: 0.8 }]}
+              >
+                <ArrowLeft size={15} color="#334155" />
+                <Text style={styles.surveyBackBtnText}>Quay lại</Text>
+              </Pressable>
+            ) : null}
+            <Pressable
+              onPress={() => { if (surveyStep < 2) handleNext(); else void handleSubmit(); }}
+              disabled={saving || !canAdvance}
+              style={({ pressed }) => [
+                styles.surveyPrimaryBtn,
+                !(saving || !canAdvance) && Platform.OS === 'web' && ({
+                  backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
+                  boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
+                } as never),
+                (saving || !canAdvance) && styles.surveyPrimaryBtnDisabled,
+                pressed && !(saving || !canAdvance) && { transform: [{ scale: 0.99 }] },
+              ]}
+            >
+              {!(saving || !canAdvance) && Platform.OS !== 'web' ? (
+                <DewGradientFill colors={['#4ADE80', '#22C55E', '#15803D']} direction="vertical" borderRadius={999} />
+              ) : null}
+              {!(saving || !canAdvance) ? <View pointerEvents="none" style={styles.surveyBtnGloss} /> : null}
+              {saving ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <>
+                  <Text style={styles.surveyPrimaryBtnText}>
+                    {surveyStep < 2 ? 'Tiếp tục' : 'Bắt đầu học ngay'}
+                  </Text>
+                  <ArrowRight size={15} color="#FFFFFF" />
+                </>
+              )}
+            </Pressable>
           </View>
-        )}
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  surveyBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  surveyGlassCard: {
+    width: '100%',
+    maxWidth: 440,
+    maxHeight: '90%',
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    borderRadius: 28,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    shadowColor: '#166534',
+    shadowOpacity: 0.14,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 14 },
+    elevation: 10,
+  },
+  surveyLightHeader: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.85)',
+  },
+  surveyProgressRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 14,
+  },
+  surveyProgressSeg: {
+    flex: 1,
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(226, 232, 240, 0.85)',
+  },
+  surveyProgressSegActive: {
+    backgroundColor: '#22C55E',
+  },
+  surveyTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  surveyMascotOrb: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(240, 253, 244, 0.78)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  surveyHeaderTitle: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  surveyBodyContent: {
+    padding: 20,
+    gap: 10,
+  },
+  surveySection: {
+    gap: 10,
+  },
+  surveyQuestion: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0F172A',
+    lineHeight: 21,
+    marginBottom: 4,
+  },
+  surveyOptionsList: {
+    gap: 10,
+  },
+  surveyChoiceCard: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 255, 255, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 232, 240, 0.85)',
+  },
+  surveyChoiceCardActive: {
+    backgroundColor: 'rgba(240, 253, 244, 0.88)',
+    borderColor: '#22C55E',
+    borderWidth: 1.5,
+  },
+  surveyChoiceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    minWidth: 0,
+  },
+  surveyChoiceLeft: {
+    flex: 1,
+    minWidth: 0,
+  },
+  surveyChoiceLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1E293B',
+    lineHeight: 19,
+  },
+  surveyChoiceLabelActive: {
+    color: '#0F172A',
+  },
+  surveyChoiceHint: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  surveyRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  surveyRadioActive: {
+    backgroundColor: '#16A34A',
+    borderColor: '#16A34A',
+  },
+  surveyLevelIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(241, 245, 249, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  surveyLevelIconBoxActive: {
+    backgroundColor: 'rgba(220, 252, 231, 0.85)',
+  },
+  surveyLevelBars: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 3,
+    height: 16,
+  },
+  surveyLevelBar: {
+    width: 5,
+    borderRadius: 3,
+  },
+  surveyFearNoteBox: {
+    marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: 'rgba(240, 253, 244, 0.82)',
+    borderWidth: 1,
+    borderColor: 'rgba(187, 247, 208, 0.8)',
+  },
+  surveyFearNoteText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#166534',
+    lineHeight: 18,
+  },
+  surveyFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    paddingTop: 4,
+  },
+  surveyBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 16,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 232, 240, 0.9)',
+    flexShrink: 0,
+  },
+  surveyBackBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#334155',
+  },
+  surveyPrimaryBtn: {
+    position: 'relative',
+    overflow: 'hidden',
+    flex: 1,
+    height: 44,
+    borderRadius: 999,
+    backgroundColor: '#22C55E',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 5 },
+    elevation: 4,
+  },
+  surveyPrimaryBtnDisabled: {
+    backgroundColor: 'rgba(22, 163, 74, 0.45)',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  surveyBtnGloss: {
+    position: 'absolute',
+    top: 3,
+    left: 14,
+    right: 14,
+    height: '42%',
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+  },
+  surveyPrimaryBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+    zIndex: 1,
+  },
   backdrop: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.65)',
@@ -825,7 +1108,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     borderRadius: 24,
     shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 14 },
@@ -857,7 +1140,7 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -884,7 +1167,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   meetBrandPill: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     borderRadius: 999,
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -892,7 +1175,7 @@ const styles = StyleSheet.create({
   meetBrandPillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   meetPlanSubtitle: {
     marginTop: 2,
@@ -945,7 +1228,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   meetEyebrowPill: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -953,7 +1236,7 @@ const styles = StyleSheet.create({
   meetEyebrowText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
     letterSpacing: 0.4,
   },
   officeBadges: {
@@ -1023,9 +1306,9 @@ const styles = StyleSheet.create({
     ...tabularNums,
   },
   meetBenefitsCard: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     borderRadius: 18,
     padding: 13,
     gap: 10,
@@ -1038,7 +1321,7 @@ const styles = StyleSheet.create({
   meetBenefitsHeaderText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
     letterSpacing: 0.6,
   },
   meetBenefitsList: {
@@ -1054,7 +1337,7 @@ const styles = StyleSheet.create({
     height: 17,
     borderRadius: 8.5,
     marginTop: 1,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -1105,9 +1388,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   planGridCardSelected: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
-    shadowColor: '#059669',
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.14,
     shadowRadius: 8,
@@ -1142,7 +1425,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   planNameTextSelected: {
-    color: '#065F46',
+    color: '#166534',
   },
   planRadioDot: {
     width: 17,
@@ -1156,8 +1439,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   planRadioDotSelected: {
-    borderColor: '#059669',
-    backgroundColor: '#059669',
+    borderColor: '#16A34A',
+    backgroundColor: '#16A34A',
   },
   planHintPill: {
     alignSelf: 'flex-start',
@@ -1167,7 +1450,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2.5,
   },
   planHintPillSelected: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   planHintText: {
     fontSize: 10.5,
@@ -1175,7 +1458,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   planHintTextSelected: {
-    color: '#047857',
+    color: '#15803D',
   },
   planDivider: {
     width: '100%',
@@ -1184,7 +1467,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   planDividerSelected: {
-    backgroundColor: '#A7F3D0',
+    backgroundColor: '#BBF7D0',
   },
   planPriceNew: {
     fontSize: 14.5,
@@ -1193,7 +1476,7 @@ const styles = StyleSheet.create({
     ...tabularNums,
   },
   planPriceNewSelected: {
-    color: '#047857',
+    color: '#15803D',
   },
   meetErrorBox: {
     backgroundColor: '#FFF1F2',
@@ -1255,15 +1538,15 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   successBox: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   successText: {
-    color: '#065F46',
+    color: '#166534',
     fontSize: 12,
     fontWeight: '800',
     textAlign: 'center',
@@ -1353,7 +1636,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1520,8 +1803,8 @@ const styles = StyleSheet.create({
   unlockStrip: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     padding: 12,
     gap: 8,
   },
@@ -1533,7 +1816,7 @@ const styles = StyleSheet.create({
   unlockStripTitle: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#065F46',
+    color: '#166534',
   },
   unlockBadgeWrap: {
     flexDirection: 'row',
@@ -1546,7 +1829,7 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 8,
     paddingVertical: 5,
@@ -1554,7 +1837,7 @@ const styles = StyleSheet.create({
   unlockPillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#064E3B',
+    color: '#14532D',
   },
   planSection: {
     gap: 8,
@@ -1643,15 +1926,15 @@ const styles = StyleSheet.create({
   errorBox: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
   errorText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   guideHintBox: {
     flexDirection: 'row',

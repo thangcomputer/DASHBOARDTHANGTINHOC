@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, BookOpen, Brain, Check, ChevronDown, ChevronRight, Crown, Flame, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Target, Trophy, Zap,
+  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, Zap,
 } from 'lucide-react';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
+import { getCompletedRegisteredSubjects } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT, emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import { gameSounds } from '../../../utils/sound';
 import { useFocusMode } from '../../../utils/focusMode';
@@ -12,7 +13,7 @@ import { setPracticeSessionActive } from '../../../utils/practiceSessionMode';
 import { readReloadAbandonNotice, writeReloadAbandonNotice } from '../../../utils/dailyPracticeReloadNotice';
 import { LEARNING_GOAL_CHANGED_EVENT, lessonResumeUrl } from '../../../utils/learningGoal';
 import {
-  DIFFICULTIES, QUESTION_TYPES, QUESTION_STAKE_XP, SESSION_STAKE_XP, TEST_OUT_XP, difficultyMeta, inPlayWalletXp, playQuestionHeaderChips, practiceFinishXpDisplay, randomComfort, randomPraise, resultMessage,
+  DIFFICULTIES, QUESTION_TYPES, QUESTION_STAKE_XP, SESSION_STAKE_XP, TEST_OUT_XP, difficultyMeta, inPlayWalletXp, playQuestionHeaderChips, practiceFinishXpDisplay, randomComfort, randomPraise, resultMessage, vnTodayKey,
 } from '../../../utils/dailyPractice';
 import DailyPracticeHero from './DailyPracticeHero';
 import DailyPracticeSubjectBar from './DailyPracticeSubjectBar';
@@ -40,8 +41,33 @@ import WelcomeBackModal, { takeWelcomeBackTurn } from './WelcomeBackModal';
 import { isFreePortalAccount } from './FreeMeetPlanModal';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../../../hooks/useAIQuota';
 import CourseEnrollmentModal from '../courses/CourseEnrollmentModal';
-import { dewClass } from '../../../utils/dewskillTheme';
-import { FillQuestion, MatchQuestion, McqQuestion, OrderQuestion, SortQuestion, TrueFalseQuestion } from './Questions';
+import { dewClass, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { triggerDewHaptic } from '../../../utils/dewHaptics';
+import {
+  cancelMascotSpeech,
+  DEW_VOICE_CHANGED_EVENT,
+  DEW_VOICE_GENDER_CHANGED_EVENT,
+  DEW_VOICE_REGION_CHANGED_EVENT,
+  isDewVoiceEnabled,
+  isMascotSpeaking,
+  pickContextualMascotLine,
+  prefetchMascotVoices,
+  prefetchNextMascotVoices,
+  resetRecentMascotLines,
+  speakMascot,
+} from '../../../utils/dewMascotVoice';
+import { useData } from '../../../context/DataContext';
+import { useLanguage } from '../../../context/LanguageContext';
+import { dewSound } from '../../../utils/dewSound';
+import {
+  buildDewCelebrationQueue,
+  evaluateComboStep,
+  resolvePracticeMascotMood,
+} from '../../../utils/dewCelebrationQueue';
+import { useToast } from '../../../utils/useToast';
+import ComboBadge from './ComboBadge';
+import { DewSplashParticles, DewXpDeltaBadge } from './DewFeedbackFx';
+import { FillQuestion, MatchQuestion, McqQuestion, OrderQuestion, RibbonSimulatorQuestion, SortQuestion, TrueFalseQuestion } from './Questions';
 import './dailyPracticeDew.css';
 import './playQuestionChrome.css';
 import { PLAY_QUESTION_CHROME } from '../../../../../shared/dailyPractice/playQuestionChrome.mjs';
@@ -104,10 +130,23 @@ function HomeScreen({
   mode, onModeChange: _onModeChange, path, pathLoading, pathError, onStartStep, onPathChanged, onBuyXpPaid,
   continueVideo = false, onContinueVideoOpened, requestedLesson = null, onRequestedLessonOpened,
 }) {
+  const navigate = useNavigate();
   const [topicId, setTopicId] = useState('');
   const [activePathTopicId, setActivePathTopicId] = useState(initialTopicId);
   const [buyXpOpen, setBuyXpOpen] = useState(false);
   const [certOpen, setCertOpen] = useState(false);
+  const [mobileCourseMenuOpen, setMobileCourseMenuOpen] = useState(false);
+  const mobileCourseMenuRef = useRef(null);
+  useEffect(() => {
+    if (!mobileCourseMenuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (mobileCourseMenuRef.current && !mobileCourseMenuRef.current.contains(e.target)) {
+        setMobileCourseMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [mobileCourseMenuOpen]);
   const certStudent = useMemo(() => readStudentCertificateMeta(), []);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [placementResult, setPlacementResult] = useState(() => readPlacementResult(certStudent.studentId));
@@ -147,13 +186,6 @@ function HomeScreen({
     setTopicId(linked ? linked.id : topics[0].id);
   }, [topicId, topics, initialTopicId]);
 
-  const hasCompletedFirstNode = useMemo(() => (path?.topics || []).some((t) => {
-    const firstUnit = t?.units?.[0];
-    const firstNode = firstUnit?.pathNodes?.[0];
-    if (firstNode) return firstNode.state === 'completed';
-    return firstUnit?.state === 'completed';
-  }), [path]);
-
   const pathContinue = pathTopic?.next
     ? {
       unitId: pathTopic.next.unitId,
@@ -164,7 +196,15 @@ function HomeScreen({
 
   const freePortal = isFreePortalAccount();
   const effectiveMode = freePortal ? 'path' : 'free';
-  const { enrolledCourses, activeCourse, activeCourseId, setActiveCourseId, openAddCourse } = useActiveCourse();
+  const { enrolledCourses, allVisibleClasses, activeCourse, activeCourseId, setActiveCourseId, openAddCourse } = useActiveCourse();
+
+  const completedSubjects = useMemo(() => {
+    if (!freePortal) return [];
+    const classesSource = Array.isArray(allVisibleClasses) && allVisibleClasses.length > 0
+      ? allVisibleClasses
+      : enrolledCourses;
+    return getCompletedRegisteredSubjects(path?.topics || [], classesSource);
+  }, [freePortal, path?.topics, allVisibleClasses, enrolledCourses]);
 
   const scopedPathTopics = useMemo(() => {
     const allTopics = path?.topics || [];
@@ -242,73 +282,176 @@ function HomeScreen({
     setTopicId(id);
   };
 
+  const studyXp = Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0);
+  const prevHomeXpRef = useRef(studyXp);
+  const [homeXpPop, setHomeXpPop] = useState(false);
+  useEffect(() => {
+    const prev = Number(prevHomeXpRef.current) || 0;
+    prevHomeXpRef.current = studyXp;
+    if (studyXp > prev) {
+      setHomeXpPop(true);
+      const timer = window.setTimeout(() => setHomeXpPop(false), 320);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [studyXp]);
+
   // Học viên Trung tâm mở một bài → hiển thị toàn chiều rộng (video + câu hỏi), ẩn banner & cột phải.
   if (!freePortal && centerLessonOpen) {
     return (
-      <div className="dp-shell mx-auto w-full max-w-6xl xl:max-w-7xl" data-lms-ui>
+      <div className="dp-shell mx-auto w-full max-w-5xl" data-lms-ui>
         <LessonPracticeCatalogPage embedded onSummaryChange={setCenterSummary} />
       </div>
     );
   }
 
+  const activeCourseLabel = activeCourse?.shortTitle || activeTopicForHome?.topic?.name || 'Chọn lớp';
+
   return (
-    <div className="dp-shell mx-auto w-full max-w-6xl space-y-5 xl:max-w-7xl" data-lms-ui>
+    <div className={`dp-shell mx-auto w-full max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6 ${freePortal ? 'pb-24 md:pb-6 lg:pb-0' : ''}`} data-lms-ui>
       {freePortal && (
-        <div className="dew-app-card flex flex-wrap items-center gap-2 rounded-full px-4 py-2">
-          <span className="mr-1 text-xs font-extrabold text-slate-600">Đang học:</span>
-          {enrolledCourses.map((course) => {
-            const isSelected = course.id === activeCourseId;
-            return (
+        <div
+          ref={mobileCourseMenuRef}
+          className="sticky md:static top-0 z-30 -mx-2.5 md:mx-0 bg-white/88 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white md:border-0 px-3 py-2.5 md:p-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)] md:shadow-none"
+        >
+          <div className="relative min-w-0 max-w-[54%] sm:max-w-xs flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                gameSounds.tap();
+                setMobileCourseMenuOpen((v) => !v);
+              }}
+              aria-expanded={mobileCourseMenuOpen}
+              className="dew-btn-white inline-flex w-full items-center justify-between gap-1.5 px-3 py-1.5 text-xs font-extrabold !text-[var(--dew-text-1)] cursor-pointer"
+            >
+              <span className="truncate">{activeCourseLabel}</span>
+              <ChevronDown size={13} className={`shrink-0 text-[var(--dew-text-3)] transition-transform ${mobileCourseMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {effectiveTopicPathDone && (
               <button
-                key={course.id}
                 type="button"
                 onClick={() => {
                   gameSounds.tap();
-                  setActiveCourseId(course.id);
-                  if (course.topicIds?.[0]) {
-                    setActivePathTopicId(course.topicIds[0]);
-                    setTopicId(course.topicIds[0]);
-                  }
+                  setCertOpen(true);
                 }}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold cursor-pointer ${
-                  isSelected ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-700'
-                }`}
+                className="dew-btn-white hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs font-extrabold cursor-pointer"
               >
-                <span>{course.shortTitle}</span>
-                <span className={isSelected ? 'font-extrabold text-emerald-100' : 'font-bold text-slate-400'}>
-                  ({course.progress > 0 ? `${course.progress}%` : 'Mới'})
-                </span>
+                <Trophy size={12} aria-hidden="true" />
+                <span>Chứng chỉ</span>
               </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => openAddCourse()}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-emerald-400 bg-emerald-50/75 px-3.5 py-1.5 text-xs font-extrabold text-emerald-700 transition hover:bg-emerald-100/80 cursor-pointer"
-          >
-            <Plus size={13} aria-hidden="true" />
-            <span>Đăng ký thêm khóa</span>
-          </button>
+            )}
+            {mobileCourseMenuOpen && (
+              <div className="absolute left-0 top-full mt-1.5 z-50 w-64 rounded-2xl border border-[var(--dew-border)] bg-white/95 p-2 shadow-2xl backdrop-blur-xl">
+                {enrolledCourses.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="px-2 pt-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lớp đang học</p>
+                    {enrolledCourses.map((course) => {
+                      const isSelected = course.id === activeCourseId;
+                      return (
+                        <button
+                          key={course.id}
+                          type="button"
+                          onClick={() => {
+                            gameSounds.tap();
+                            setActiveCourseId(course.id);
+                            if (course.topicIds?.[0]) {
+                              setActivePathTopicId(course.topicIds[0]);
+                              setTopicId(course.topicIds[0]);
+                            }
+                            setMobileCourseMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition cursor-pointer ${isSelected ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                            }`}
+                        >
+                          <span className="truncate">{course.shortTitle}</span>
+                          <span className={`shrink-0 text-[11px] font-extrabold ${isSelected ? 'text-[var(--dew-primary-600)]' : 'text-slate-400'}`}>
+                            {course.progress > 0 ? `${course.progress}%` : 'Mới'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {scopedPathTopics.length > 1 && (
+                  <div className="mt-1.5 space-y-1 border-t border-slate-100 pt-1.5">
+                    <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Chủ đề</p>
+                    {scopedPathTopics.map((item) => {
+                      const active = item.topic.id === subjectBarActiveId;
+                      return (
+                        <button
+                          key={item.topic.id}
+                          type="button"
+                          onClick={() => {
+                            gameSounds.tap();
+                            pickSubject(item.topic.id);
+                            setMobileCourseMenuOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-[var(--dew-blue-soft)] text-[var(--dew-blue-600)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                            }`}
+                        >
+                          <span className="truncate">{item.topic.name}</span>
+                          <span className="shrink-0 text-[11px] font-semibold text-slate-400">{item.completedUnits}/{item.totalUnits}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileCourseMenuOpen(false);
+                    openAddCourse();
+                  }}
+                  className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--dew-primary-400)] bg-[var(--dew-primary-soft)] px-3 py-2 text-xs font-extrabold text-[var(--dew-primary-700)] cursor-pointer"
+                >
+                  <Plus size={13} aria-hidden="true" />
+                  <span>Đăng ký thêm khóa</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="dew-badge-amber px-2.5 py-1 text-[11px] sm:text-xs font-extrabold">
+              <Flame size={12} className="text-[var(--dew-amber-500)] fill-[var(--dew-amber-500)]" aria-hidden="true" />
+              <span>{stats?.streak || 0} ngày</span>
+            </span>
+            <span className={`dew-badge-emerald px-2.5 py-1 text-[11px] sm:text-xs font-extrabold ${homeXpPop ? 'dew-animate-pop' : ''}`}>
+              <Star size={12} className="text-[var(--dew-primary-600)] fill-[var(--dew-primary-500)]" aria-hidden="true" />
+              <span>{studyXp.toLocaleString('vi-VN')} XP</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/student/xp-shop')}
+              className="dew-badge-blue px-2.5 py-1 text-[11px] sm:text-xs font-extrabold hover:brightness-95 cursor-pointer"
+              aria-label="Mở Cửa hàng XP"
+            >
+              <Store size={12} className="text-[var(--dew-blue-600)]" aria-hidden="true" />
+              <span>Cửa hàng</span>
+            </button>
+          </div>
         </div>
       )}
 
-      <DailyPracticeHero
-        stats={stats}
-        mode={effectiveMode}
-        onPrimaryAction={heroAction}
-        primaryDisabled={heroDisabled}
-        primaryLabel={heroLabel}
-        pathTopic={effectiveMode === 'path' ? activeTopicForHome : null}
-        pathContinue={Boolean(effectivePathContinue)}
-        courseProgress={effectiveMode === 'free' ? {
-          completed: centerSummary.completedUnits,
-          total: centerSummary.totalUnits,
-          subjectName: centerSummary.activeSubjectName,
-        } : undefined}
-        freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
-        onBuyXp={freePortal ? openHomeXpOrUpgrade : undefined}
-        onOpenCertificate={freePortal && effectiveTopicPathDone ? () => setCertOpen(true) : undefined}
-      />
+      {!freePortal && (
+        <DailyPracticeHero
+          stats={stats}
+          mode={effectiveMode}
+          onPrimaryAction={heroAction}
+          primaryDisabled={heroDisabled}
+          primaryLabel={heroLabel}
+          pathTopic={effectiveMode === 'path' ? activeTopicForHome : null}
+          pathContinue={Boolean(effectivePathContinue)}
+          courseProgress={effectiveMode === 'free' ? {
+            completed: centerSummary.completedUnits,
+            total: centerSummary.totalUnits,
+            subjectName: centerSummary.activeSubjectName,
+          } : undefined}
+          freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
+          onBuyXp={undefined}
+          onOpenCertificate={undefined}
+        />
+      )}
 
       {freePortal && showLowAiBanner && (
         <section className="flex flex-col gap-3 rounded-[24px] border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 px-4 py-3.5 sm:flex-row sm:items-center">
@@ -328,20 +471,25 @@ function HomeScreen({
         </section>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-        <div className="min-w-0 lg:col-span-8">
+      <div className={freePortal
+        ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5'
+        : 'grid gap-4 md:gap-5 lg:grid-cols-12 lg:items-start lg:gap-5'}
+      >
+        <div className={freePortal ? 'min-w-0' : 'min-w-0 lg:col-span-8'}>
           <section className={freePortal
-            ? 'dew-app-card flex flex-col gap-4 rounded-[28px] p-4 sm:p-5'
+            ? 'flex flex-col gap-4'
             : 'dp-dew-main-panel flex flex-col gap-3 sm:gap-4'}
           >
-            {freePortal && subjectBarTopics.length > 0 ? (
-              <DailyPracticeSubjectBar
-                className="dp-dew-subject-carousel--responsive"
-                topics={subjectBarTopics}
-                variant={subjectBarVariant}
-                activeTopicId={subjectBarActiveId}
-                onSelect={pickSubject}
-              />
+            {freePortal && subjectBarTopics.length > 1 ? (
+              <div className="hidden md:block">
+                <DailyPracticeSubjectBar
+                  className="dp-dew-subject-carousel--responsive"
+                  topics={subjectBarTopics}
+                  variant={subjectBarVariant}
+                  activeTopicId={subjectBarActiveId}
+                  onSelect={pickSubject}
+                />
+              </div>
             ) : null}
 
             {effectiveMode === 'path' && (
@@ -375,8 +523,10 @@ function HomeScreen({
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-4 lg:col-span-4">
-          <DailyPracticeGoalPanel practiceStats={stats} canSetGoal={!freePortal || hasCompletedFirstNode} dewdropStyle={freePortal} />
+        <aside className={freePortal ? 'min-w-0 space-y-4' : 'min-w-0 space-y-4 lg:col-span-4'}>
+          {!freePortal && (
+            <DailyPracticeGoalPanel practiceStats={stats} canSetGoal />
+          )}
           {(() => {
             const spaced = overview?.spacedRepetition || stats?.spacedRepetition || { dueCount: 0, totalQueued: 0, rewardXp: 15, nextDueDay: '' };
             const dueCount = Number(spaced.dueCount) || 0;
@@ -384,13 +534,13 @@ function HomeScreen({
             const rewardXp = Number(spaced.rewardXp) || 15;
             return (
               <section className={freePortal
-                ? 'dew-app-card dew-app-card--emerald p-5'
+                ? 'dew-card dew-card-accent-emerald p-4 md:p-5'
                 : 'rounded-[24px] border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/60 p-4 shadow-sm'}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="flex items-center gap-1.5 text-sm font-black text-slate-900">
-                      <Brain size={15} className="shrink-0 text-emerald-600" aria-hidden="true" />
+                      <Brain size={15} className="shrink-0 text-[var(--dew-primary-600)]" aria-hidden="true" />
                       <span>Ôn tập ngắt quãng</span>
                     </h3>
                     <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
@@ -398,13 +548,13 @@ function HomeScreen({
                     </p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-black ${dueCount > 0
-                      ? 'bg-emerald-600 text-white'
+                    className={`shrink-0 px-2.5 py-0.5 text-[11px] font-black ${dueCount > 0
+                      ? 'dew-badge-emerald !bg-[var(--dew-primary-600)] !text-white'
                       : totalQueued > 0
-                        ? 'bg-amber-100 text-amber-800'
+                        ? (freePortal ? 'dew-badge-amber' : 'rounded-full bg-amber-100 text-amber-800')
                         : freePortal
-                          ? 'bg-emerald-50/90 border border-emerald-200/70 text-emerald-800'
-                          : 'bg-slate-100 text-slate-500'
+                          ? 'dew-badge-emerald'
+                          : 'rounded-full bg-slate-100 text-slate-500'
                       }`}
                   >
                     {dueCount > 0
@@ -432,50 +582,79 @@ function HomeScreen({
                   }}
                   className={freePortal
                     ? totalQueued === 0
-                      ? 'mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-100/90 py-2.5 text-xs font-bold text-slate-400 cursor-not-allowed'
-                      : 'dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-1.5 py-2.5 text-sm font-bold cursor-pointer disabled:opacity-50'
+                      ? 'mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-slate-200/80 bg-slate-100/90 py-2.5 text-xs font-bold text-slate-400 whitespace-nowrap cursor-not-allowed'
+                      : 'dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-1.5 py-2.5 text-sm font-bold whitespace-nowrap cursor-pointer disabled:opacity-50'
                     : 'cms-btn cms-btn-primary mt-3 w-full !py-2.5 text-sm disabled:cursor-not-allowed disabled:opacity-50'}
                 >
                   {starting ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={15} />}
-                  {dueCount > 0 ? `Ôn tập ngay (${Math.min(10, totalQueued)} câu)` : totalQueued > 0 ? 'Ôn sớm hàng đợi' : 'Chưa có câu cần ôn'}
+                  {dueCount > 0
+                    ? `Ôn tập ngay (${Math.min(10, totalQueued)} câu)`
+                    : totalQueued > 0
+                      ? 'Ôn sớm hàng đợi'
+                      : 'Chưa có câu cần ôn'}
                 </button>
               </section>
             );
           })()}
-          {freePortal && (
-            <section className="dew-app-card dew-app-card--emerald p-5">
+          {freePortal && completedSubjects.length > 0 && (
+            <section className="dew-card dew-card-accent-blue p-4 md:p-5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="flex items-center gap-1.5 text-sm font-black text-slate-900">
-                    <BookOpen size={15} className="shrink-0 text-emerald-600" aria-hidden="true" />
-                    <span>Lộ trình dành riêng cho bạn</span>
+                    <Target size={15} className="shrink-0 text-[var(--dew-blue-600)]" aria-hidden="true" />
+                    <span>Đánh giá kiến thức</span>
                   </h3>
-                  <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600">
+                  <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
                     {placementResult
-                      ? `Đạt ${placementResult.score}/${placementResult.total} · ${placementResult.recommendedLevel}`
-                      : 'Trả lời nhanh 10 câu để chọn đúng môn học phù hợp nhất'}
+                      ? `Đạt ${placementResult.score}/${placementResult.total} · ${placementResult.ai?.levelLabel || placementResult.recommendedLevel || placementResult.subjectLabel || placementResult.matchedTopicName}`
+                      : `Đánh giá kiến thức qua những môn đã học (${completedSubjects.length} môn đã hoàn thành)`}
                   </p>
                 </div>
-                {placementResult && (
-                  <span className="shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-black text-emerald-800">
-                    Đã đánh giá
+                {placementResult ? (
+                  <span className="dew-badge-blue shrink-0 px-2.5 py-0.5 text-[10px] font-black">Đã đánh giá</span>
+                ) : (
+                  <span className="dew-badge-emerald shrink-0 px-2.5 py-0.5 text-[10px] font-black">
+                    {completedSubjects.length} môn xong
                   </span>
                 )}
               </div>
-              {placementResult && (
-                <p className="mt-2 rounded-2xl bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 border border-emerald-100">
-                  Gợi ý ưu tiên: <strong className="text-emerald-700">{placementResult.matchedTopicName}</strong>
-                </p>
+              {placementResult ? (
+                <div className="mt-2.5 rounded-2xl border border-sky-200/75 bg-[var(--dew-surface-sky)] px-3 py-2 text-xs font-semibold text-slate-600">
+                  Môn vừa đánh giá:{' '}
+                  <strong className="font-bold text-[var(--dew-blue-600)]">
+                    {placementResult.subjectLabel || placementResult.matchedTopicName}
+                  </strong>
+                </div>
+              ) : (
+                <div className="mt-2.5 flex flex-wrap gap-1.5">
+                  {completedSubjects.slice(0, 3).map((subj) => (
+                    <span
+                      key={subj.id}
+                      className="inline-flex items-center gap-1 rounded-full border border-sky-200/80 bg-[var(--dew-surface-sky)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--dew-blue-600)]"
+                    >
+                      <CheckCircle2 size={11} aria-hidden="true" />
+                      <span className="max-w-[150px] truncate">{subj.name}</span>
+                    </span>
+                  ))}
+                  {completedSubjects.length > 3 ? (
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                      +{completedSubjects.length - 3}
+                    </span>
+                  ) : null}
+                </div>
               )}
               <button
                 type="button"
                 onClick={() => { gameSounds.tap(); setPlacementOpen(true); }}
-                className="dew-btn-primary mt-3 flex w-full items-center justify-center gap-1.5 py-2.5 text-xs font-extrabold cursor-pointer"
+                className="dew-btn-blue mt-3 inline-flex w-full items-center justify-center gap-1.5 py-2.5 text-sm font-bold whitespace-nowrap cursor-pointer"
               >
-                <Sparkles size={14} aria-hidden="true" />
-                {placementResult ? 'Xem đánh giá & Làm lại' : 'Đánh giá năng lực (10 câu)'}
+                <Target size={15} aria-hidden="true" />
+                <span>{placementResult ? 'Đánh giá lại / Chọn môn' : 'Đánh giá kiến thức đã học'}</span>
               </button>
             </section>
+          )}
+          {freePortal && (
+            <DailyPracticeGoalPanel practiceStats={stats} canSetGoal dewdropStyle />
           )}
         </aside>
       </div>
@@ -507,27 +686,17 @@ function HomeScreen({
             : 0}
         />
       )}
-      {freePortal && placementOpen && (
+      {freePortal && placementOpen && completedSubjects.length > 0 && (
         <PlacementTestModal
           open={placementOpen}
-          intro={!placementResult}
           onClose={() => setPlacementOpen(false)}
           studentId={certStudent.studentId}
+          completedSubjects={completedSubjects}
           topics={(path?.topics || []).map((t) => t.topic).filter(Boolean).length
             ? (path?.topics || []).map((t) => t.topic).filter(Boolean)
             : topics}
           onApplied={(res) => {
             setPlacementResult(res);
-            if (res?.matchedTopicId) {
-              pickSubject(res.matchedTopicId);
-            } else if (res?.matchedTopicName) {
-              const kw = String(res.matchedTopicName).toLowerCase();
-              const found = topics.find((t) => {
-                const n = String(t.name || '').toLowerCase();
-                return n.includes(kw) || kw.includes(n);
-              });
-              if (found?.id) pickSubject(found.id);
-            }
           }}
         />
       )}
@@ -555,7 +724,7 @@ function ReloadAbandonNoticeModal({ lostXp, onClose }) {
           <p className="mt-2 text-sm leading-relaxed text-slate-600">
             {lostXp > 0
               ? `Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt đó đã bị hủy (có thể mất tối đa −${lostXp} XP). Lần sau bấm Thoát hoặc F5 để xác nhận trước khi rời.`
-              : 'Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt trước đã bị hủy — hãy bắt đầu lượt mới khi sẵn sàng.'}
+              : 'Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt trước đã bị hủy - hãy bắt đầu lượt mới khi sẵn sàng.'}
           </p>
         </div>
         <div className="p-5">
@@ -596,8 +765,48 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     window.addEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsChanged);
     return () => window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsChanged);
   }, []);
-  const [combo, setCombo] = useState(0);
+  const { currentUser, students } = useData() || {};
+  const { language } = useLanguage();
+  const learnerProfile = useMemo(() => {
+    const uid = String(currentUser?.id || currentUser?._id || '').trim();
+    const matchedStudent = uid && Array.isArray(students)
+      ? students.find((s) => String(s?.id || s?._id || '') === uid)
+      : null;
+    if (!matchedStudent) return currentUser;
+    return {
+      ...currentUser,
+      ...matchedStudent,
+      profile: matchedStudent,
+      user: currentUser,
+    };
+  }, [currentUser, students]);
+  const isDewSkill = isDewSkillAccount(learnerProfile);
+  const prevWasWrongRef = useRef(false);
+  const wrongStreakRef = useRef(0);
+  const [spokenLine, setSpokenLine] = useState('');
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  useEffect(() => {
+    resetRecentMascotLines();
+    const warm = () => prefetchMascotVoices(learnerProfile, language);
+    const onVoiceToggle = () => {
+      if (!isDewVoiceEnabled()) setIsSpeaking(false);
+    };
+    warm();
+    window.addEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, warm);
+    window.addEventListener(DEW_VOICE_REGION_CHANGED_EVENT, warm);
+    window.addEventListener(DEW_VOICE_CHANGED_EVENT, onVoiceToggle);
+    return () => {
+      window.removeEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, warm);
+      window.removeEventListener(DEW_VOICE_REGION_CHANGED_EVENT, warm);
+      window.removeEventListener(DEW_VOICE_CHANGED_EVENT, onVoiceToggle);
+      cancelMascotSpeech();
+    };
+  }, [learnerProfile, language]);
+  const [correctCombo, setCorrectCombo] = useState(0);
   const comboRef = useRef(0);
+  const [comboBonusXp, setComboBonusXp] = useState(0);
+  const [lastComboBonus, setLastComboBonus] = useState(0);
   const [comboCelebration, setComboCelebration] = useState(null);
   const [explainOpen, setExplainOpen] = useState(false);
   const [hintChargedXp, setHintChargedXp] = useState(0);
@@ -636,7 +845,16 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   useEffect(() => {
     setExplainOpen(false);
     setHintChargedXp(0);
-  }, [question.id]);
+    prefetchNextMascotVoices({
+      comboCount: comboRef.current,
+      prevWasWrong: prevWasWrongRef.current,
+      wrongStreak: wrongStreakRef.current,
+      questionIndex: index,
+      totalQuestions: total,
+      user: learnerProfile,
+      lang: language,
+    });
+  }, [question.id, index, total, learnerProfile, language]);
 
   const submit = useCallback(async (answer) => {
     if (!answer || busy || result) return;
@@ -655,36 +873,90 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           ...(typeof data.dailyXp === 'number' ? { dailyXp: data.dailyXp } : {}),
         });
       }
+      const prevWasWrong = prevWasWrongRef.current;
       if (data.correct) {
-        const nextVal = comboRef.current + 1;
-        comboRef.current = nextVal;
-        setCombo(nextVal);
-        if (shouldShowComboCelebration(nextVal)) {
-          setComboCelebration(nextVal);
+        const comboStep = evaluateComboStep({
+          prevCombo: comboRef.current,
+          isCorrect: true,
+          isDewSkill,
+          xpDisabled,
+        });
+        comboRef.current = comboStep.nextCombo;
+        wrongStreakRef.current = 0;
+        prevWasWrongRef.current = false;
+        setCorrectCombo(comboStep.nextCombo);
+        if (isDewSkill) {
+          if (comboStep.bonusXp > 0) {
+            setComboBonusXp((prev) => prev + comboStep.bonusXp);
+            setLastComboBonus(comboStep.bonusXp);
+          } else {
+            setLastComboBonus(0);
+          }
+          dewSound.correct();
+        } else {
+          if (shouldShowComboCelebration(comboStep.nextCombo)) {
+            setComboCelebration(comboStep.nextCombo);
+          }
+          gameSounds.correct();
         }
+        triggerDewHaptic(comboStep.nextCombo >= 3 ? 'combo' : 'correct');
+        const line = pickContextualMascotLine({
+          isCorrect: true,
+          comboCount: comboStep.nextCombo,
+          prevWasWrong,
+          wrongStreak: 0,
+          questionIndex: index,
+          totalQuestions: total,
+          user: learnerProfile,
+          lang: language,
+        });
+        setSpokenLine(line);
+        setIsSpeaking(isDewVoiceEnabled());
+        speakMascot(line, {
+          lang: language,
+          onEnd: () => setIsSpeaking(false),
+        });
         setFeedbackTitle(randomPraise());
-        gameSounds.correct();
       } else {
         comboRef.current = 0;
-        setCombo(0);
+        const nextWrongStreak = wrongStreakRef.current + 1;
+        wrongStreakRef.current = nextWrongStreak;
+        prevWasWrongRef.current = true;
+        setCorrectCombo(0);
+        setLastComboBonus(0);
         setFeedbackTitle(randomComfort());
-        gameSounds.wrong();
+        if (isDewSkill) {
+          dewSound.wrong();
+        } else {
+          gameSounds.wrong();
+        }
+        triggerDewHaptic('wrong');
+        const line = pickContextualMascotLine({
+          isCorrect: false,
+          comboCount: 0,
+          prevWasWrong,
+          wrongStreak: nextWrongStreak,
+          questionIndex: index,
+          totalQuestions: total,
+          user: learnerProfile,
+          lang: language,
+        });
+        setSpokenLine(line);
+        setIsSpeaking(isDewVoiceEnabled());
+        speakMascot(line, {
+          lang: language,
+          onEnd: () => setIsSpeaking(false),
+        });
       }
     } catch (err) {
-      if (err.status === 402) {
-        dispatchOpenAiPackagesModal();
-      } else setError(err.message || 'Không gửi được câu trả lời');
+      setError(err.message || 'Không gửi được câu trả lời');
     } finally {
       setBusy(false);
     }
-  }, [busy, result, session.id, question.id]);
+  }, [busy, index, isDewSkill, language, learnerProfile, question.id, result, session.id, total, xpDisabled]);
 
   const askHint = async () => {
     if (reveal || result || busy) return;
-    if (!xpDisabled && hintShareXp > 0 && profileXp < hintShareXp) {
-      dispatchOpenAiPackagesModal();
-      return;
-    }
     setBusy(true);
     try {
       const data = await dailyPracticeApi.student.hint(session.id, question.id);
@@ -703,15 +975,16 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
       setReveal(data.reveal || {});
       setHintText(data.hint || '');
     } catch (err) {
-      if (err.status === 402) {
-        dispatchOpenAiPackagesModal();
-      } else setError(err.message || 'Không lấy được gợi ý');
+      setError(err.message || 'Không lấy được gợi ý');
     } finally {
       setBusy(false);
     }
   };
 
   const next = async () => {
+    cancelMascotSpeech();
+    setSpokenLine('');
+    setIsSpeaking(false);
     if (index + 1 < total) {
       setIndex(index + 1);
       setPending(null);
@@ -719,6 +992,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
       setResult(null);
       setReveal(null);
       setHintText('');
+      setLastComboBonus(0);
       return;
     }
     setBusy(true);
@@ -766,14 +1040,20 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   const immediate = question.type === 'mcq' || question.type === 'truefalse';
   const contextLabel = headerChips[0]?.text || level.label;
   const answeredCount = index + (stepDone ? 1 : 0);
+  const remainingQuestions = Math.max(0, total - answeredCount);
   const quitLossXp = isPerQuestion ? Math.max(0, total - answeredCount) * perQuestionStake : stakeXp;
   const lossOnQuit = Math.max(stakeXp, quitLossXp);
   const confirmedQuestionXp = result?.correct
-    ? (typeof result.xpDelta === 'number' && result.xpDelta > 0
-      ? result.xpDelta
-      : (typeof result.xp === 'number' && result.xp > 0
-        ? result.xp
-        : (isPerQuestion ? perQuestionStake : 0)))
+    ? (typeof result.rewardXp === 'number' && result.rewardXp > 0
+      ? result.rewardXp
+      : (typeof result.xpDelta === 'number' && result.xpDelta > 0
+        ? result.xpDelta
+        : (typeof result.xp === 'number' && result.xp > 0
+          ? result.xp
+          : (isPerQuestion ? (question.type === 'ribbon_sim' ? (Number(question.xpReward) || 10) : perQuestionStake) : 0))))
+    : 0;
+  const wrongPenaltyXp = result && !result.correct && !result.practiceOnly && !xpDisabled
+    ? Math.max(0, Number(result.wrongPenaltyXp) || 0)
     : 0;
 
   const leaveGuardRef = useRef({ sessionId: session.id, lossOnQuit: 0 });
@@ -867,6 +1147,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
       if (s.result) {
         if (key === 'Enter' || key === 'ArrowRight') {
+          if (isMascotSpeaking()) return;
           event.preventDefault();
           gameSounds.tap();
           s.next();
@@ -917,250 +1198,384 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   }, []);
 
   return (
-    <div className="dew-student-theme relative min-h-[calc(100dvh-2rem)] overflow-hidden rounded-[32px] bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5] px-3 py-5 sm:px-6 sm:py-8">
-      {/* 4 hạt giọt nước 3D mờ ở các góc */}
+    <div
+      className={`dew-student-theme relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA]' : 'bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isDewSkill && result
+        ? (result.correct
+          ? (correctCombo >= 3
+            ? 'shadow-[inset_0_0_30px_rgba(245,158,11,0.42)] lg:shadow-[inset_0_0_28px_rgba(34,197,94,0.32)]'
+            : 'shadow-[inset_0_0_26px_rgba(34,197,94,0.36)] lg:shadow-[inset_0_0_28px_rgba(34,197,94,0.32)]')
+          : 'shadow-[inset_0_0_26px_rgba(239,68,68,0.28)] lg:shadow-[inset_0_0_28px_rgba(239,68,68,0.24)]')
+        : ''
+        }`}
+    >
+      {/* Các hạt giọt nước pha lê 3D trang trí ở nền & các góc */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="dew-water-orb -left-4 top-24 h-16 w-16 opacity-65" />
-        <div className="dew-water-orb right-8 top-6 h-12 w-12 opacity-60" />
-        <div className="dew-water-orb bottom-10 left-8 h-14 w-14 opacity-55" />
-        <div className="dew-water-orb bottom-16 right-6 h-20 w-20 opacity-50" />
+        <div className="dew-water-orb -top-4 right-[28%] h-14 w-14 opacity-85" />
+        <div className="dew-water-orb right-6 top-16 h-12 w-12 opacity-80" />
+        <div className="dew-water-orb -left-4 top-28 h-16 w-16 opacity-80" />
+        <div className="dew-water-orb left-12 top-16 h-4 w-4 opacity-70" />
+        <div className="dew-water-orb bottom-24 right-4 h-16 w-16 opacity-80" />
+        <div className="dew-water-orb bottom-10 left-8 h-14 w-14 opacity-75" />
+        <div className="dew-water-orb bottom-4 left-[28%] h-5 w-5 opacity-75" />
+        <div className="dew-water-orb bottom-28 left-20 h-4 w-4 opacity-65" />
       </div>
 
       <PracticeTopBar
         contextLabel={contextLabel}
         currentIndex={index + 1}
         total={total}
+        remainingQuestions={remainingQuestions}
         progress={progress}
-        confirmedXp={confirmedQuestionXp}
-        userXP={walletXp}
-        perQuestionXp={isPerQuestion ? perQuestionStake : 0}
+        confirmedXp={confirmedQuestionXp + (isDewSkill && result?.correct ? lastComboBonus : 0)}
+        userXP={walletXp + (isDewSkill && !xpDisabled ? comboBonusXp : 0)}
+        perQuestionXp={isPerQuestion ? (question.type === 'ribbon_sim' ? (Number(question.xpReward) || 10) : perQuestionStake) : 0}
         stakeXp={isTestOutStake ? stakeXp : 0}
+        doubleXpUntil={stats?.doubleXpUntil}
         xpDisabled={xpDisabled}
-        combo={combo}
+        combo={correctCombo}
         hintChargedXp={hintChargedXp}
         onQuit={() => { setQuitMode('quit'); setQuitOpen(true); }}
       />
 
-      {/* Thẻ câu hỏi chính */}
-      <section
-        className={`${dewClass(
-          'dew-app-card relative z-10 mx-auto w-full max-w-4xl overflow-hidden rounded-[30px] p-6 md:p-8',
-          'relative z-10 mx-auto w-full max-w-4xl overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-md md:p-8',
-        )} ${
-          result && !result.correct ? 'dp-shake' : ''
-        }`}
-      >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#0EA5E9]" />
-        {result?.correct && <Confetti />}
+      {isDewSkill && correctCombo >= 3 ? (
+        <ComboBadge
+          key={correctCombo}
+          correctCombo={correctCombo}
+          bonusXp={result?.correct ? lastComboBonus : 0}
+        />
+      ) : null}
 
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100/90 pb-5 sm:pb-6">
-          <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-[#ECFDF5] to-[#E0F2FE]/80 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.25),inset_0_2px_4px_#fff] sm:h-16 sm:w-16">
-              <Mascot
-                mood={isVideoQuestion ? (videoCompleted ? 'correct' : 'learning') : (result ? (result.correct ? 'correct' : 'incorrect') : busy ? 'loading' : reveal ? 'idea' : 'learning')}
-                size={48}
-                className="shrink-0"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-slate-500 sm:text-[13px]">
-                {PLAY_QUESTION_CHROME.label} · {meta.label}
-              </p>
-              <h2 className="mt-0.5 text-lg font-extrabold leading-snug text-slate-900 sm:text-xl md:text-[22px]">
-                {question.prompt}
-              </h2>
-            </div>
-          </div>
-
-          {!result && !isVideoQuestion ? (
-            <button
-              type="button"
-              onClick={askHint}
-              disabled={Boolean(reveal) || busy}
-              aria-label={reveal ? 'Đã dùng gợi ý' : (xpDisabled ? 'Gợi ý' : `Gợi ý, trừ ngay ${hintShareXp} XP`)}
-              title={xpDisabled ? 'Gợi ý (không ảnh hưởng XP)' : `Gợi ý, trừ ngay −${hintShareXp} XP`}
-              className={dewClass(
-                'dew-btn-white inline-flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer disabled:opacity-50',
-                'inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer disabled:opacity-50',
-              )}
-            >
-              <Lightbulb size={14} className={reveal ? 'text-slate-400' : 'text-amber-500'} aria-hidden="true" />
-              <span>{reveal ? 'Đã gợi ý' : 'Gợi ý'}</span>
-              {!xpDisabled && !reveal && hintShareXp > 0 ? (
-                <span className="rounded-full bg-amber-100/90 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
-                  −{hintShareXp}
-                </span>
-              ) : null}
-            </button>
+      {/* Thẻ câu hỏi chính kèm hạt sương 3D bám nhẹ viền thẻ */}
+      <div className="relative z-10 mx-auto w-full max-w-4xl">
+        {isDewSkill ? (
+          <>
+            <span aria-hidden="true" className="dew-water-orb -left-3.5 top-[34%] z-20 hidden h-9 w-9 opacity-85 sm:block" />
+            <span aria-hidden="true" className="dew-water-orb -right-4 top-[38%] z-20 hidden h-11 w-11 opacity-90 sm:block" />
+            <span aria-hidden="true" className="dew-water-orb -right-2.5 bottom-14 z-20 hidden h-7 w-7 opacity-80 sm:block" />
+          </>
+        ) : null}
+        <section
+          className={dewClass(
+            `dew-app-card relative z-10 w-full overflow-hidden rounded-3xl bg-white p-6 transition-shadow duration-300 md:p-8 ${result
+              ? (result.correct
+                ? 'border border-emerald-200/80 border-t-4 border-t-emerald-500 shadow-[0_0_28px_rgba(16,185,129,0.22),inset_0_0_18px_rgba(16,185,129,0.08)]'
+                : 'border border-red-200/80 border-t-4 border-t-red-500 shadow-[0_0_28px_rgba(239,68,68,0.20),inset_0_0_18px_rgba(239,68,68,0.08)]')
+              : ''
+            }`,
+            'relative z-10 w-full overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-md md:p-8',
+          )}
+        >
+          {!(isDewSkill && result) ? (
+            <div className={`pointer-events-none absolute inset-x-0 top-0 h-1.5 ${isDewSkill ? 'bg-gradient-to-r from-[#65E01B] via-[#22C55E] to-[#16A34A]' : 'bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#0EA5E9]'}`} />
           ) : null}
-        </div>
+          {result?.correct && <Confetti />}
 
-        {isVideoQuestion ? (
-          <div className="mt-4 space-y-3.5">
-            <div className="w-full">
-              <PathVideoModal
-                key={`${session.id}:${question.id}`}
-                unit={{ id: session.path?.unitId || session.unitId, topicId: session.topic?.id }}
-                videos={question.video ? [{ ...question.video, source: 'step' }] : []}
-                initialVideoId={question.video?.id || ''}
-                singleVideoOnly
-                embedded
-                hideStudyTools
-                frameless
-                review={xpDisabled}
-                onWatched={async (videoId, metaInfo) => {
-                  const targetUnitId = session.path?.unitId || session.unitId;
-                  if (targetUnitId && videoId && !metaInfo?.initialSync) {
-                    await dailyPracticeApi.student.videoWatched(targetUnitId, videoId);
-                  }
-                  setVideoDoneIds((prev) => ({ ...prev, [question.id]: true }));
-                  if (metaInfo?.completedJustNow) {
-                    setHintChargedXp(0);
-                    gameSounds.correct();
-                    setError('');
-                  }
-                }}
-              />
-            </div>
-            {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
-            <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:px-4 ${videoCompleted
-              ? 'border-emerald-200 bg-emerald-50/75'
-              : 'border-slate-200 bg-slate-50/80'
-              }`}>
+          <div className="flex items-start justify-between gap-4 border-b border-slate-100/90 pb-5 sm:pb-6">
+            <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
+              <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] to-[#DCFCE7]/85 shadow-[0_8px_20px_-6px_rgba(22,163,74,0.25),inset_0_2px_4px_#fff]' : 'bg-gradient-to-b from-[#ECFDF5] to-[#E0F2FE]/80 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.25),inset_0_2px_4px_#fff]'} sm:h-16 sm:w-16`}>
+                <Mascot
+                  mood={resolvePracticeMascotMood({
+                    isDewSkill,
+                    isVideoQuestion,
+                    videoCompleted,
+                    result,
+                    correctCombo,
+                    difficulty: level.id,
+                    step: session.path?.step || '',
+                    testOut: Boolean(session.path?.testOut),
+                    busy,
+                    reveal: Boolean(reveal),
+                    quitOpen,
+                  })}
+                  size={48}
+                  className="shrink-0"
+                />
+              </div>
               <div className="min-w-0 flex-1">
-                {videoCompleted ? (
-                  <p className="dp-play-video-status-text font-semibold text-emerald-800">
-                    {question.watched
-                      ? 'Video này bạn đã hoàn thành trước đó — đáp án đã được ghi nhớ ở trên, bạn có thể bấm tiếp tục ngay.'
-                      : 'Đã xem video và trả lời đúng hết câu hỏi tương tác — bạn có thể chuyển sang câu tiếp theo.'}
-                  </p>
+                {isDewSkill && question.type === 'ribbon_sim' ? (
+                  <span className="mb-1 inline-flex items-center rounded-full bg-gradient-to-r from-[#38BDF8] to-[#2563EB] px-3 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
+                    Thực hành tương tác
+                  </span>
                 ) : (
-                  <p className="dp-play-video-status-text font-medium text-slate-600">
-                    Xem video và trả lời đúng tất cả mốc trắc nghiệm trong video để mở khóa câu tiếp theo.
+                  <p className="text-xs font-bold text-slate-500 sm:text-[13px]">
+                    {PLAY_QUESTION_CHROME.label} · {meta.label}
                   </p>
                 )}
+                <h2 className="mt-0.5 text-lg font-extrabold leading-snug text-slate-900 sm:text-xl md:text-[22px]">
+                  {question.prompt}
+                </h2>
               </div>
+            </div>
+
+            {!isDewSkill && !result && !isVideoQuestion ? (
               <button
                 type="button"
-                disabled={!videoCompleted || busy}
-                onClick={() => {
-                  if (!videoCompleted || busy) return;
-                  gameSounds.tap();
-                  next();
-                }}
-                className={`dp-play-video-next-btn flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-2xl px-4 py-2 font-black transition ${videoCompleted && !busy
-                  ? 'border-b-4 border-[#047857] bg-[#10B981] text-white shadow-[0_4px_14px_rgba(16,185,129,0.35)] hover:bg-[#059669] active:translate-y-[2px] active:border-b-2 cursor-pointer'
-                  : 'border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed !shadow-none'
-                  }`}
+                onClick={askHint}
+                disabled={Boolean(reveal) || busy}
+                aria-label={reveal ? 'Đã dùng gợi ý' : (xpDisabled ? 'Gợi ý' : `Gợi ý, trừ ngay ${hintShareXp} XP`)}
+                title={xpDisabled ? 'Gợi ý (không ảnh hưởng XP)' : `Gợi ý, trừ ngay −${hintShareXp} XP`}
+                className={dewClass(
+                  'dew-btn-white inline-flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-slate-700 cursor-pointer disabled:opacity-50',
+                  'inline-flex shrink-0 items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 shadow-xs hover:bg-slate-50 cursor-pointer disabled:opacity-50',
+                )}
               >
-                {videoCompleted ? <ChevronRight size={17} /> : <Lock size={15} />}
-                {videoCompleted
-                  ? (index + 1 >= total ? 'Hoàn thành' : 'Tiếp tục')
-                  : 'Hoàn thành video để tiếp tục'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
-
-            {question.imageUrl && (
-              <img src={question.imageUrl} alt="" className="mt-5 max-h-60 w-full rounded-2xl bg-slate-50 object-contain p-2 ring-1 ring-slate-200/70" />
-            )}
-
-            {hintText ? (
-              <div className="mt-5 space-y-1.5">
-                <p className="dp-play-hint-reveal !mt-0">
-                  <Lightbulb size={PLAY_QUESTION_CHROME.icon.hintSize} strokeWidth={PLAY_QUESTION_CHROME.icon.strokeWidth} className="mt-0.5 shrink-0 text-slate-500" />
-                  <span>{hintText}</span>
-                </p>
-                {hintChargedXp > 0 ? (
-                  <p className="dp-play-hint-charge">Đã trừ <strong>−{hintChargedXp} XP</strong> từ ví của bạn.</p>
+                <Lightbulb size={14} className={reveal ? 'text-slate-400' : 'text-amber-500'} aria-hidden="true" />
+                <span>{reveal ? 'Đã gợi ý' : 'Gợi ý'}</span>
+                {!xpDisabled && !reveal && hintShareXp > 0 ? (
+                  <span className="rounded-full bg-amber-100/90 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                    −{hintShareXp}
+                  </span>
                 ) : null}
+              </button>
+            ) : null}
+          </div>
+
+          {isVideoQuestion ? (
+            <div className="mt-4 space-y-3.5">
+              <div className="w-full">
+                <PathVideoModal
+                  key={`${session.id}:${question.id}`}
+                  unit={{ id: session.path?.unitId || session.unitId, topicId: session.topic?.id }}
+                  videos={question.video ? [{ ...question.video, source: 'step' }] : []}
+                  initialVideoId={question.video?.id || ''}
+                  singleVideoOnly
+                  embedded
+                  hideStudyTools
+                  frameless
+                  review={xpDisabled}
+                  onWatched={async (videoId, metaInfo) => {
+                    const targetUnitId = session.path?.unitId || session.unitId;
+                    if (targetUnitId && videoId && !metaInfo?.initialSync) {
+                      await dailyPracticeApi.student.videoWatched(targetUnitId, videoId);
+                    }
+                    setVideoDoneIds((prev) => ({ ...prev, [question.id]: true }));
+                    if (metaInfo?.completedJustNow) {
+                      setHintChargedXp(0);
+                      gameSounds.correct();
+                      setError('');
+                    }
+                  }}
+                />
               </div>
-            ) : null}
-
-            <div className="mt-6" key={question.id}>
-              {question.type === 'mcq' && (
-                <McqQuestion
-                  {...props}
-                  chosen={chosen}
-                  onSubmit={submit}
-                />
-              )}
-              {question.type === 'truefalse' && (
-                <TrueFalseQuestion
-                  {...props}
-                  chosen={chosen}
-                  onSubmit={submit}
-                />
-              )}
-              {question.type === 'order' && <OrderQuestion {...props} />}
-              {question.type === 'match' && <MatchQuestion {...props} />}
-              {question.type === 'fill' && <FillQuestion {...props} />}
-              {question.type === 'sort' && <SortQuestion {...props} />}
-            </div>
-            {error && <p className="mt-4 text-sm font-semibold text-red-600">{error}</p>}
-
-            {result && (
-              <AnswerFeedback
-                question={question}
-                result={result}
-                feedbackTitle={feedbackTitle}
-                confirmedXp={confirmedQuestionXp}
-                rewardKey={`${session.id}:${question.id}`}
-                isLastQuestion={index + 1 >= total}
-                busy={busy}
-                onNext={next}
-                xpDisabled={xpDisabled}
-                explainOpen={explainOpen}
-                onExplainOpenChange={setExplainOpen}
-              />
-            )}
-
-            {!result ? (
-              !immediate ? (
-                <div className="mt-6 flex flex-wrap items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => submit(pending)}
-                    disabled={!pending || busy}
-                    className={dewClass(
-                      'dew-btn-primary inline-flex items-center justify-center gap-2 px-7 py-3 text-sm font-extrabold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-                      'inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-3 text-sm font-extrabold shadow-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
-                    )}
-                  >
-                    {busy ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} strokeWidth={2.8} aria-hidden="true" />}
-                    <span>Kiểm tra</span>
-                  </button>
+              {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
+              <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:px-4 ${videoCompleted
+                ? 'border-emerald-200 bg-emerald-50/75'
+                : 'border-slate-200 bg-slate-50/80'
+                }`}>
+                <div className="min-w-0 flex-1">
+                  {videoCompleted ? (
+                    <p className="dp-play-video-status-text font-semibold text-emerald-800">
+                      {question.watched
+                        ? 'Video này bạn đã hoàn thành trước đó - đáp án đã được ghi nhớ ở trên, bạn có thể bấm tiếp tục ngay.'
+                        : 'Đã xem video và trả lời đúng hết câu hỏi tương tác - bạn có thể chuyển sang câu tiếp theo.'}
+                    </p>
+                  ) : (
+                    <p className="dp-play-video-status-text font-medium text-slate-600">
+                      Xem video và trả lời đúng tất cả mốc trắc nghiệm trong video để mở khóa câu tiếp theo.
+                    </p>
+                  )}
                 </div>
-              ) : (
-                <p className="mt-5 text-center text-xs font-medium italic text-slate-500">
-                  Chọn một đáp án phía trên để trả lời
-                </p>
-              )
-            ) : null}
+                <button
+                  type="button"
+                  disabled={!videoCompleted || busy}
+                  onClick={() => {
+                    if (!videoCompleted || busy) return;
+                    gameSounds.tap();
+                    next();
+                  }}
+                  className={`dp-play-video-next-btn flex w-full sm:w-auto shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 font-black transition ${videoCompleted && !busy
+                    ? 'dew-btn-primary text-white cursor-pointer'
+                    : 'rounded-full border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed !shadow-none'
+                    }`}
+                >
+                  {videoCompleted ? <ChevronRight size={17} /> : <Lock size={15} />}
+                  {videoCompleted
+                    ? (index + 1 >= total ? 'Hoàn thành' : 'Tiếp tục')
+                    : 'Hoàn thành video để tiếp tục'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
 
-            <p className="mt-4 hidden items-center justify-center gap-2 text-xs font-medium text-slate-500 sm:flex">
-              <span>Phím tắt:</span>
-              {result ? (
-                <span>
-                  <kbd className="rounded-md border border-white bg-white/80 px-1.5 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs">Enter</kbd>
-                  {' hoặc '}
-                  <kbd className="rounded-md border border-white bg-white/80 px-1.5 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs">→</kbd>
-                  {' sang câu tiếp'}
-                </span>
-              ) : (
-                <span>
-                  {question.type === 'mcq' || question.type === 'truefalse' ? '1–4 / A–D chọn đáp án · ' : ''}
-                  {!reveal ? 'H gợi ý' : ''}
-                  {!reveal && !immediate ? ' · ' : ''}
-                  {!immediate ? 'Enter kiểm tra' : ''}
-                </span>
+              {question.imageUrl && (
+                <img src={question.imageUrl} alt="" className="mt-5 max-h-60 w-full rounded-2xl bg-slate-50 object-contain p-2 ring-1 ring-slate-200/70" />
               )}
+
+              <div className="relative mt-6" key={question.id}>
+                {!immediate && result?.correct ? (
+                  <DewSplashParticles active className="right-8 top-4" />
+                ) : null}
+                {!immediate && result?.correct && confirmedQuestionXp > 0 ? (
+                  <DewXpDeltaBadge delta={confirmedQuestionXp} kind="gain" className="absolute right-4 -top-3 z-20" />
+                ) : null}
+                {!immediate && result && !result.correct && wrongPenaltyXp > 0 ? (
+                  <DewXpDeltaBadge delta={wrongPenaltyXp} kind="loss" className="absolute right-4 -top-2 z-20" />
+                ) : null}
+                {question.type === 'mcq' && (
+                  <McqQuestion
+                    {...props}
+                    chosen={chosen}
+                    xpDelta={confirmedQuestionXp}
+                    wrongPenaltyXp={wrongPenaltyXp}
+                    onSubmit={submit}
+                  />
+                )}
+                {question.type === 'truefalse' && (
+                  <TrueFalseQuestion
+                    {...props}
+                    chosen={chosen}
+                    xpDelta={confirmedQuestionXp}
+                    wrongPenaltyXp={wrongPenaltyXp}
+                    onSubmit={submit}
+                  />
+                )}
+                {question.type === 'order' && <OrderQuestion {...props} />}
+                {question.type === 'match' && <MatchQuestion {...props} />}
+                {question.type === 'fill' && <FillQuestion {...props} />}
+                {question.type === 'sort' && <SortQuestion {...props} />}
+                {question.type === 'ribbon_sim' && <RibbonSimulatorQuestion {...props} />}
+              </div>
+              {error && <p className="mt-4 text-sm font-semibold text-red-600">{error}</p>}
+
+              {result && (
+                <AnswerFeedback
+                  question={question}
+                  result={result}
+                  feedbackTitle={feedbackTitle}
+                  confirmedXp={confirmedQuestionXp}
+                  combo={correctCombo}
+                  spokenLine={spokenLine}
+                  isSpeaking={isSpeaking}
+                  rewardKey={`${session.id}:${question.id}`}
+                  isLastQuestion={index + 1 >= total}
+                  busy={busy}
+                  onNext={next}
+                  xpDisabled={xpDisabled}
+                  explainOpen={explainOpen}
+                  onExplainOpenChange={setExplainOpen}
+                />
+              )}
+
+              {!result ? (
+                isDewSkill ? (
+                  <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-3.5">
+                    {!immediate && question.type === 'ribbon_sim' ? (
+                      <p className="text-xs font-semibold text-slate-500 sm:text-sm">
+                        Chạm trực tiếp vào nút lệnh trên thanh công cụ như đang dùng{' '}
+                        {question.app === 'excel' ? 'Excel' : question.app === 'powerpoint' ? 'PowerPoint' : 'Word'} thật
+                      </p>
+                    ) : null}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={askHint}
+                        disabled={Boolean(reveal) || busy}
+                        aria-label={reveal ? 'Đã dùng gợi ý' : (xpDisabled ? 'Gợi ý' : `Gợi ý, trừ ngay ${hintShareXp} XP`)}
+                        title={xpDisabled ? 'Gợi ý (không ảnh hưởng XP)' : `Gợi ý, trừ ngay −${hintShareXp} XP`}
+                        className="dew-btn-white inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 cursor-pointer disabled:opacity-50"
+                      >
+                        <Lightbulb size={14} className={reveal ? 'text-slate-400' : 'text-amber-500'} aria-hidden="true" />
+                        <span>{reveal ? 'Đã gợi ý' : 'Gợi ý'}</span>
+                        {!xpDisabled && !reveal && hintShareXp > 0 ? (
+                          <span className="rounded-full bg-amber-100/90 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-800">
+                            −{hintShareXp}
+                          </span>
+                        ) : null}
+                      </button>
+
+                      {!immediate ? (
+                        <button
+                          type="button"
+                          onClick={() => submit(pending)}
+                          disabled={!pending || busy}
+                          className="dew-btn-primary inline-flex items-center justify-center gap-2 px-7 py-2.5 text-sm font-extrabold cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {busy ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} strokeWidth={2} aria-hidden="true" />}
+                          <span>Kiểm tra</span>
+                        </button>
+                      ) : (
+                        <p className="text-right text-xs font-medium italic text-slate-500">
+                          Chọn 1 đáp án bên trên
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : !immediate ? (
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3 pt-2">
+                    {question.type === 'ribbon_sim' ? (
+                      <p className="text-xs font-semibold text-slate-500 sm:text-sm">
+                        Chạm trực tiếp vào nút lệnh trên thanh công cụ như đang dùng{' '}
+                        {question.app === 'excel' ? 'Excel' : question.app === 'powerpoint' ? 'PowerPoint' : 'Word'} thật
+                      </p>
+                    ) : <span />}
+                    <button
+                      type="button"
+                      onClick={() => submit(pending)}
+                      disabled={!pending || busy}
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-3 text-sm font-extrabold shadow-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {busy ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} strokeWidth={2} aria-hidden="true" />}
+                      <span>Kiểm tra</span>
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-5 text-center text-xs font-medium italic text-slate-500">
+                    Chọn một đáp án phía trên để trả lời
+                  </p>
+                )
+              ) : null}
+            </>
+          )}
+        </section>
+
+        {!isVideoQuestion && hintText ? (
+          <div className="mt-3.5 space-y-1.5" role="note" aria-live="polite">
+            <p
+              className={
+                isDewSkill
+                  ? 'flex items-start gap-2.5 rounded-2xl border border-amber-200/85 bg-white/95 px-4 py-3 text-sm font-medium leading-relaxed text-slate-700 shadow-sm backdrop-blur-md'
+                  : 'dp-play-hint-reveal !mt-0'
+              }
+            >
+              <Lightbulb
+                size={PLAY_QUESTION_CHROME.icon.hintSize}
+                strokeWidth={PLAY_QUESTION_CHROME.icon.strokeWidth}
+                className={`mt-0.5 shrink-0 ${isDewSkill ? 'text-amber-500' : 'text-slate-500'}`}
+                aria-hidden="true"
+              />
+              <span>{hintText}</span>
             </p>
-          </>
-        )}
-      </section>
+            {!isDewSkill && hintChargedXp > 0 ? (
+              <p className="dp-play-hint-charge">Đã trừ <strong>−{hintChargedXp} XP</strong> từ ví của bạn.</p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!isVideoQuestion ? (
+          <p
+            className={`mt-4 hidden items-center justify-center gap-2 text-xs font-medium text-slate-500 ${isDewSkill ? 'lg:flex' : 'sm:flex'
+              }`}
+          >
+            <span>Phím tắt:</span>
+            {result ? (
+              <span>
+                <kbd className="rounded-md border border-white bg-white/85 px-1.5 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs">Enter</kbd>
+                {' hoặc '}
+                <kbd className="rounded-md border border-white bg-white/85 px-1.5 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs">→</kbd>
+                {' sang câu tiếp'}
+              </span>
+            ) : (
+              <span>
+                {question.type === 'mcq' || question.type === 'truefalse' ? '1–4 / A–D chọn đáp án · ' : ''}
+                {!reveal ? 'H gợi ý' : ''}
+                {!reveal && !immediate ? ' · ' : ''}
+                {!immediate ? 'Enter kiểm tra' : ''}
+              </span>
+            )}
+          </p>
+        ) : null}
+      </div>
 
       {quitOpen && (
         <ExitPracticeWarningModal
@@ -1186,7 +1601,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
         />
       )}
 
-      {comboCelebration ? (
+      {!isDewSkill && comboCelebration ? (
         <ComboCelebrationOverlay
           combo={comboCelebration}
           onDone={() => setComboCelebration(null)}
@@ -1225,7 +1640,7 @@ function RelatedLessonCard({ lesson }) {
 
 function FireworkBurst() {
   const sparks = useMemo(() => {
-    const colors = ['#F97316', '#FBBF24', '#EF4444', '#22C55E', '#38BDF8', '#F472B6'];
+    const colors = ['#F97316', '#FBBF24', '#EF4444', '#10B981', '#38BDF8', '#F472B6'];
     const bursts = [
       { ox: '50%', oy: '34%' },
       { ox: '28%', oy: '42%' },
@@ -1384,11 +1799,7 @@ function ResultScreen({ summary, liveXpTotal, onReplay, onHome, onNextStep, onOp
             disabled={starting}
             onClick={() => {
               if (pathResult && !pathResult.passed) {
-                if (typeof currentXpTotal === 'number' && currentXpTotal < rematchStakeXp) {
-                  onOpenBuyXp?.();
-                } else {
-                  setRematchOpen(true);
-                }
+                setRematchOpen(true);
               } else {
                 onReplay();
               }
@@ -1425,6 +1836,7 @@ function ResultScreen({ summary, liveXpTotal, onReplay, onHome, onNextStep, onOp
 
 /** Luyện tập hằng ngày kiểu trò chơi: chọn chủ đề + độ khó → 10 câu → kết quả. */
 export default function DailyPracticePage() {
+  const toast = useToast();
   const { activeCourse, allVisibleClasses, loading: coursesLoading, refreshCourses } = useActiveCourse();
   const [searchParams, setSearchParams] = useSearchParams();
   const linkedTopicId = searchParams.get('topicId') || '';
@@ -1436,9 +1848,21 @@ export default function DailyPracticePage() {
   const [session, setSession] = useState(null);
   const [summary, setSummary] = useState(null);
   const [celebrating, setCelebrating] = useState(false);
+  const [celebrationQueue, setCelebrationQueue] = useState([]);
   const [lastPick, setLastPick] = useState(null);
   const [starting, setStarting] = useState(false);
   const isDewskillStudent = isFreePortalAccount();
+  const { currentUser: pageUser, students: pageStudents } = useData() || {};
+  const { language: pageLanguage } = useLanguage();
+  useEffect(() => {
+    if (!isDewskillStudent) return;
+    const uid = String(pageUser?.id || pageUser?._id || '').trim();
+    const matched = uid && Array.isArray(pageStudents)
+      ? pageStudents.find((s) => String(s?.id || s?._id || '') === uid)
+      : null;
+    const profile = matched ? { ...pageUser, ...matched, profile: matched, user: pageUser } : pageUser;
+    prefetchMascotVoices(profile, pageLanguage);
+  }, [isDewskillStudent, pageUser, pageStudents, pageLanguage]);
   const [mode, setMode] = useState(() => (isDewskillStudent ? 'path' : 'free'));
   const [path, setPath] = useState(null);
   const [pathLoading, setPathLoading] = useState(true);
@@ -1587,6 +2011,8 @@ export default function DailyPracticePage() {
           : await dailyPracticeApi.student.start(pick.topicId, pick.difficulty);
       setLastPick(pick);
       setSummary(null);
+      setCelebrationQueue([]);
+      setCelebrating(false);
       setSession({
         ...data,
         questions: data.preserveOrder ? (data.questions || []) : shuffleList(data.questions),
@@ -1595,15 +2021,11 @@ export default function DailyPracticePage() {
       loadOverview(true);
     } catch (err) {
       const message = err.message || 'Không bắt đầu được lượt chơi';
-      if (err.status === 402 || /hết xp|không đủ xp/i.test(message)) {
-        loadOverview(true);
-        dispatchOpenAiPackagesModal();
-      }
       if (pick.mode === 'path') {
-        if (err.status !== 402) setPathError(message);
+        setPathError(message);
         setSummary(null);
         loadPath();
-      } else if (err.status !== 402) {
+      } else {
         setError(message);
       }
     } finally {
@@ -1646,11 +2068,6 @@ export default function DailyPracticePage() {
       ? options.stakeXpOverride
       : meta.stakeXp;
     const xpTotal = overview?.stats?.xpTotal;
-    const isBlockedFreeTestOut = meta.testOut && !isTestOutUnlocked(path, resolvedPick.unitId);
-    if (!isBlockedFreeTestOut && typeof xpTotal === 'number' && xpTotal < effectiveStakeXp) {
-      dispatchOpenAiPackagesModal();
-      return;
-    }
     setStakeConfirm({
       pick: resolvedPick,
       ...meta,
@@ -1725,6 +2142,8 @@ export default function DailyPracticePage() {
     });
   };
   const goHome = () => {
+    setCelebrationQueue([]);
+    setCelebrating(false);
     setSummary(null);
     setPathError('');
     loadOverview();
@@ -1739,6 +2158,15 @@ export default function DailyPracticePage() {
     loadOverview(true);
     loadPath(true);
     window.dispatchEvent(new CustomEvent(LEARNING_GOAL_CHANGED_EVENT));
+    if (isDewSkillAccount()) {
+      const queue = buildDewCelebrationQueue(data, { path, todayKey: vnTodayKey() });
+      setCelebrationQueue(queue);
+      if (queue.length === 1 && queue[0].type === 'completion' && (data?.path?.passed || (data?.correctCount || 0) > 0)) {
+        toast.success('Đã lưu tiến độ', 2500);
+      }
+    } else {
+      setCelebrationQueue([]);
+    }
   };
 
   const navigate = useNavigate();
@@ -1853,6 +2281,7 @@ export default function DailyPracticePage() {
   };
 
   const closeFinishPopup = () => {
+    setCelebrationQueue([]);
     resumeMilestoneAfterPractice(false);
   };
 
@@ -1869,13 +2298,48 @@ export default function DailyPracticePage() {
     }
   }, [path, session, celebrating]);
 
+  const handleAdvanceCelebrationQueue = () => {
+    if (celebrationQueue.length > 1) {
+      setCelebrationQueue((prev) => prev.slice(1));
+      return;
+    }
+    setCelebrationQueue([]);
+    resumeMilestoneAfterPractice(true);
+  };
+
+  const handleEnterNextStage = () => {
+    const unlockedId = summary?.path?.unlockedUnit?.id;
+    setCelebrationQueue([]);
+    if (unlockedId && Array.isArray(path?.topics)) {
+      const targetTopic = path.topics.find((t) => (t?.units || []).some((u) => u.id === unlockedId));
+      const targetUnit = targetTopic?.units?.find((u) => u.id === unlockedId);
+      const firstNode = targetUnit?.pathNodes?.find((n) => n?.state !== 'completed') || targetUnit?.pathNodes?.[0];
+      if (targetUnit && firstNode && (firstNode.kind === 'study' || firstNode.icon === 'book')) {
+        setCelebrating(false);
+        setSummary(null);
+        setPathError('');
+        loadOverview(true);
+        loadPath(true);
+        setRequestedLesson({
+          unit: targetUnit,
+          nodeKey: firstNode.key,
+          topicId: targetTopic?.topic?.id,
+          openMilestone: true,
+        });
+        return;
+      }
+    }
+    resumeMilestoneAfterPractice(true);
+  };
+
   const handleFinishContinue = () => {
+    setCelebrationQueue([]);
     resumeMilestoneAfterPractice(true);
   };
 
   const handleFinishReplay = () => {
+    setCelebrationQueue([]);
     const pathResult = summary?.path;
-    const currentXpTotal = overview?.stats?.xpTotal;
     const fallbackPick = pathResult
       ? {
         mode: 'path',
@@ -1895,10 +2359,6 @@ export default function DailyPracticePage() {
       const neededXp = replayPick.testOut
         ? TEST_OUT_XP
         : (summary?.recovery ? 0 : ((summary?.total || 10) * QUESTION_STAKE_XP));
-      if (typeof currentXpTotal === 'number' && currentXpTotal < neededXp) {
-        dispatchOpenAiPackagesModal();
-        return;
-      }
       setCelebrating(false);
       setSummary(null);
       queueBegin(replayPick, { variant: 'rematch', stakeXpOverride: neededXp });
@@ -1917,7 +2377,7 @@ export default function DailyPracticePage() {
   };
 
   return (
-    <div className={`dp-dew-page cms-sd-page min-h-full pb-10 ${isFreePortalAccount() ? 'bg-transparent' : 'bg-slate-50/80'}`}>
+    <div className={`dp-dew-page cms-sd-page min-h-full pb-10 lg:pb-0 ${isFreePortalAccount() ? 'bg-transparent' : 'bg-slate-50/80'}`}>
       {session ? (
         <PlayScreen
           session={session}
@@ -1962,13 +2422,16 @@ export default function DailyPracticePage() {
       {summary && celebrating ? (
         <PracticeFinishOverlay
           summary={summary}
+          activeCelebration={isDewSkillAccount() ? (celebrationQueue[0] || null) : null}
+          onAdvanceQueue={handleAdvanceCelebrationQueue}
+          onEnterNextStage={handleEnterNextStage}
           onDismiss={closeFinishPopup}
           onContinue={handleFinishContinue}
           onReplay={lastPick || (summary.path && !summary.path.passed) ? handleFinishReplay : undefined}
           onRelatedVideo={handleFinishRelatedVideo}
         />
       ) : null}
-      {welcomeTarget && !session && (
+      {welcomeTarget && !session && !celebrating && (
         <WelcomeBackModal
           unitIndex={welcomeTarget.unit?.index}
           unitTitle={welcomeTarget.unit?.title}
@@ -1976,7 +2439,7 @@ export default function DailyPracticePage() {
           onEnter={enterWelcome}
         />
       )}
-      {stakeConfirm && !session && (
+      {stakeConfirm && !session && !celebrating && (
         <PracticeReadyModal
           variant={stakeConfirm.variant || 'start'}
           stakeXp={stakeConfirm.stakeXp}

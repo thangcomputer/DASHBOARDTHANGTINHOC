@@ -179,7 +179,7 @@ export default function StudentDiaryLog({
               ).trim();
               const isOngoing = diaryStatus.tone === 'ongoing';
               const isUpcoming = diaryStatus.tone === 'upcoming';
-              const canJoin = Boolean(meetingUrl && isOngoing);
+              const canJoin = Boolean(meetingUrl && (isOngoing || (item.isMeetClass && item.status !== 'cancelled')));
               const title = item.course || item.courseName || item.title || item.subject || 'Buổi học';
               const teacher = item.teacherName || item.teacher || 'Giảng viên';
               const dateText = formatScheduleDateVi(item.date);
@@ -253,7 +253,7 @@ export default function StudentDiaryLog({
                         </button>
                       ) : null}
 
-                      {typeof onOpenSession === 'function' ? (
+                      {!item.isMeetClass && typeof onOpenSession === 'function' ? (
                         <button
                           type="button"
                           onClick={() => onOpenSession(item)}

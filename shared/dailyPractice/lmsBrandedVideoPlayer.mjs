@@ -34,7 +34,7 @@ export const YT_IFRAME_CROP = {
   playerBg: '#080D19',
 };
 
-/** PathVideoModal — token màu / nền (web + mobile). */
+/** PathVideoModal - token màu / nền (web + mobile). */
 export const PATH_VIDEO_MODAL_LAYOUT = {
   backdrop: 'rgba(255, 255, 255, 0.42)',
   cardBg: '#1C1F26',

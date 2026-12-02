@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, Lock, Volume2, VolumeX } from 'lucide-react';
 import { GameSoundManager, SOUND_MUTE_CHANGED_EVENT } from '../../../utils/sound';
+import { DEWSKILL_SOUND_MUTE_EVENT } from '../../../utils/dewSound';
 import { DEWSKILL_ANIMATION } from './animationConstants';
 
 const VARIANT_STYLES = {
@@ -91,8 +92,8 @@ export default function GameButton({
       disabled={isLocked}
       onClick={handleClick}
       data-game-btn-state={state}
-      className={`dp-game-btn relative inline-flex select-none items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-black tracking-wide ${preset.bg} ${
-        !isLocked ? 'hover:scale-[1.025] active:translate-y-[3px]' : 'opacity-85'
+      className={`dp-game-btn relative inline-flex select-none items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-black tracking-wide ${preset.bg} ${
+        !isLocked ? 'hover:scale-[1.02] active:translate-y-px' : 'opacity-85'
       } ${className}`}
       style={{
         '--dp-btn-shadow': preset.shadow,
@@ -124,9 +125,11 @@ export function SoundToggleButton({ compact = false, className = '' }) {
   useEffect(() => {
     const sync = () => setMuted(GameSoundManager.isMuted());
     window.addEventListener(SOUND_MUTE_CHANGED_EVENT, sync);
+    window.addEventListener(DEWSKILL_SOUND_MUTE_EVENT, sync);
     window.addEventListener('storage', sync);
     return () => {
       window.removeEventListener(SOUND_MUTE_CHANGED_EVENT, sync);
+      window.removeEventListener(DEWSKILL_SOUND_MUTE_EVENT, sync);
       window.removeEventListener('storage', sync);
     };
   }, []);

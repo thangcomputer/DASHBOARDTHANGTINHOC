@@ -34,12 +34,14 @@ test('Tổng quan học viên + giảng viên (web): dùng thẻ chào mừng, b
   assert.ok(teacher.includes('<WelcomeHero') && teacher.includes('role="teacher"'));
   assert.ok(!teacher.includes('teacherBanners'), 'bỏ banner ảnh giảng viên');
   assert.ok(!teacher.includes('th-dashboard-overview__live-card'), 'thông tin ca đang dạy chuyển vào nhãn trên thẻ chào mừng');
-  assert.ok(teacher.includes("joinUrl={ongoingSchedule ? ongoingJoinUrl : ''}"));
+  assert.ok(teacher.includes('showJoin={false}'), 'giảng viên: không hiện nút vào Meet trên banner chào mừng khi đến giờ');
+  assert.ok(!teacher.includes('openClassRoom'), 'giảng viên: bỏ handler vào phòng trên banner chào mừng');
 });
 
 test('trang chủ mobile: giáo viên thẻ chào mừng, học viên DuoHeaderBar, bỏ banner ảnh', () => {
   const home = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
   assert.ok(home.includes('role="teacher"'));
+  assert.ok(home.includes('showJoin={false}'), 'giảng viên mobile: không hiện nút vào Meet trên banner chào mừng khi đến giờ');
   assert.ok(home.includes('duoStudentContainer'), 'học viên mobile dùng bố cục trang chủ gọn mới');
   assert.ok(!home.includes('getDashboardBanners'), 'không còn tải banner ảnh');
   const hero = read('thang-tin-hoc-mobile/src/components/WelcomeHero.tsx');

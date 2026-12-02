@@ -396,7 +396,9 @@ describe('Phase 6 messaging contacts policy', { concurrency: false }, () => {
     const highToSuper = await canSendMessage(actorFrom(IDS.highA), IDS.superA, 'admin');
     assert.equal(highToSuper.allowed, true, 'High Admin giữ nghiệp vụ cũ: vẫn nhắn Admin Super');
     const staffToSuper = await canSendMessage(actorFrom(IDS.staffA), IDS.superA, 'admin');
-    assert.equal(staffToSuper.code === POLICY_CODES.SUPER_ADMIN_SEND_ONLY, false, 'STAFF không bị chặn bởi quy tắc mới');
+    assert.equal(staffToSuper.allowed, false, 'STAFF ↔ SUPER_ADMIN bị chặn 2 chiều');
+    const superToStaff = await canSendMessage(actorFrom(IDS.superA), IDS.staffA, 'staff');
+    assert.equal(superToStaff.allowed, false, 'SUPER_ADMIN ↔ STAFF bị chặn 2 chiều');
     const teacherToSuper = await canSendMessage(actorFrom(IDS.teacherA), IDS.superA, 'admin');
     assert.equal(teacherToSuper.allowed, false);
     assert.equal(teacherToSuper.code, POLICY_CODES.SUPER_ADMIN_SEND_ONLY);

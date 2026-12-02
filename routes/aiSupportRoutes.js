@@ -314,6 +314,9 @@ router.post('/escalate', authMiddleware, async (req, res) => {
     if (!conversationId) {
       return res.status(400).json({ success: false, message: 'Thiếu conversationId' });
     }
+    if (!String(conversationId).includes('system_ai_support')) {
+      return res.status(400).json({ success: false, message: 'Chỉ áp dụng cho hội thoại Trợ lý AI' });
+    }
 
     const access = canViewConversation(req.user, conversationId);
     if (!access.allowed) {
@@ -376,6 +379,9 @@ router.post('/reset', authMiddleware, async (req, res) => {
     if (!conversationId) {
       return res.status(400).json({ success: false, message: 'Thiếu conversationId' });
     }
+    if (!String(conversationId).includes('system_ai_support')) {
+      return res.status(400).json({ success: false, message: 'Chỉ áp dụng cho hội thoại Trợ lý AI' });
+    }
     const access = canViewConversation(req.user, conversationId);
     if (!access.allowed) {
       return res.status(403).json({ success: false, message: 'Không có quyền' });
@@ -402,6 +408,9 @@ router.post('/end', authMiddleware, async (req, res) => {
     const { conversationId } = req.body || {};
     if (!conversationId) {
       return res.status(400).json({ success: false, message: 'Thiếu conversationId' });
+    }
+    if (!String(conversationId).includes('system_ai_support')) {
+      return res.status(400).json({ success: false, message: 'Chỉ áp dụng cho hội thoại Trợ lý AI' });
     }
     const access = canViewConversation(req.user, conversationId);
     if (!access.allowed) {

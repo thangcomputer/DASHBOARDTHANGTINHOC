@@ -5,6 +5,7 @@ import {
   DeviceEventEmitter,
   Easing,
   Image,
+  Keyboard,
   Platform,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -26,20 +27,26 @@ import { Bell, ChevronLeft, ChevronRight, CircleAlert, Inbox, Menu, Search, type
 import { AiSearchHeaderButton } from './ai/AiSearchHeaderButton';
 import { useFocusEffect, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { colors, droplet, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { colors, darkColors, droplet, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
+import { useAppTheme } from '../theme/ThemeContext';
 import type { Assignment, ScheduleItem } from '../types';
-import { getWebLogoUrl, peekCachedWebLogoUrl } from '../services/webSettingsApi';
+import { getMobileBrandLogoUrl, peekCachedMobileBrandLogoUrl } from '../services/webSettingsApi';
+import { SOCKET_EVENTS } from '../services/socketService';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
 import type { AppStackParamList } from '../navigation/types';
 import { useAuth } from '../app/AuthContext';
 import { hasRealCourseEnrollment, isFreePortalMenu } from '../utils/freePortalHelper';
+import { useIsDewSkillAccount } from '../utils/dewskillTheme';
+import { dewShadows } from '../theme/dewskillTokens';
+import { DewButton } from './dewskill/DewButton';
 import { KineticDotsLoader } from './KineticDotsLoader';
 
 export { KineticDotsLoader };
 
 export function LoadingScreen({ message = 'Đang tải dữ liệu…' }: { message?: string }) {
+  const { isDark } = useAppTheme();
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas }}>
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? darkColors.canvas : colors.canvas }}>
       <KineticDotsLoader message={message} />
     </View>
   );
@@ -57,10 +64,10 @@ export const MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT = 'mobile:navigation-bar-vis
 export const MOBILE_OPEN_MENU_EVENT = 'mobile:open-menu';
 const BRANDING_HEADER_HEIGHT = 58;
 
-const SCROLL_TOGGLE_DISTANCE = 12;
-/** Trang chỉ dài hơn màn hình chưa tới chiều cao header + thanh dưới thì giữ nguyên, tránh ẩn/hiện qua lại. */
-const MIN_OVERFLOW_TO_HIDE_CHROME = 180;
-const CHROME_ANIMATION_MS = 260;
+const SCROLL_TOGGLE_DISTANCE = 8;
+/** Trang chỉ dài hơn màn hình chưa tới chiều cao tối thiểu thì giữ nguyên, tránh ẩn/hiện qua lại. */
+const MIN_OVERFLOW_TO_HIDE_CHROME = 72;
+const CHROME_ANIMATION_MS = 220;
 
 /** Header và thanh điều hướng dưới dùng chung một nhịp chuyển động để ẩn/hiện cùng lúc. */
 export function animateChrome(value: Animated.Value, visible: boolean) {
@@ -128,7 +135,7 @@ function mergeScrollHandlers(
   };
 }
 
-/** ScrollView gắn ẩn/hiện header + thanh điều hướng — dùng khi `AppScreen` đặt `scroll={false}` hoặc cuộn lồng nhau. */
+/** ScrollView gắn ẩn/hiện header + thanh điều hướng - dùng khi `AppScreen` đặt `scroll={false}` hoặc cuộn lồng nhau. */
 export const ChromeScrollView = React.forwardRef<React.ComponentRef<typeof ScrollView>, React.ComponentProps<typeof ScrollView>>(function ChromeScrollView({
   onScroll,
   onScrollEndDrag,
@@ -166,6 +173,7 @@ export function AppScreen({
   hideBrandingTopBar?: boolean;
 }>) {
   const handleScroll = useBrandingHeaderScrollHandler();
+  const { isDark } = useAppTheme();
 
   useFocusEffect(useCallback(() => {
     lastEmittedChromeVisible = true;
@@ -174,8 +182,14 @@ export function AppScreen({
     DeviceEventEmitter.emit(MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT, true);
   }, []));
 
+  const resolvedSafeAreaStyle = isDark && safeAreaStyle?.backgroundColor
+    && typeof safeAreaStyle.backgroundColor === 'string'
+    && /^#(f|e|d|c|fff)/i.test(safeAreaStyle.backgroundColor)
+    ? [safeAreaStyle, { backgroundColor: darkColors.canvas }]
+    : safeAreaStyle;
+
   return (
-    <SafeAreaView edges={['top']} style={[styles.safeArea, safeAreaStyle]}>
+    <SafeAreaView edges={['top']} style={[styles.safeArea, isDark ? styles.safeAreaDark : styles.safeAreaDew, resolvedSafeAreaStyle]}>
       {!hideBrandingTopBar ? <BrandingTopBar /> : null}
       {scroll ? (
         <ScrollView
@@ -201,6 +215,7 @@ export function AppScreen({
 }
 
 const BrandingTopBar = React.memo(function BrandingTopBar() {
+  const { isDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
   const compactTopBar = windowWidth < 380;
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
@@ -208,20 +223,26 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
   const auth = useAuth();
   const isStudent = auth?.user?.role === 'student';
   const compactLogoWithAi = windowWidth < 430;
-  const hideMenuLabel = compactTopBar || compactLogoWithAi;
+  const isDewSkillAccount = useIsDewSkillAccount();
   const isFreeStudent =
-    auth?.user?.role === 'student'
-    && (auth?.user?.freePortal === true || String(auth?.user?.course || '').toLowerCase().includes('miễn phí'))
-    && !hasRealCourseEnrollment(auth?.user);
-  const [logoUrl, setLogoUrl] = useState(() => peekCachedWebLogoUrl());
+    isDewSkillAccount
+    || (
+      auth?.user?.role === 'student'
+      && (auth?.user?.freePortal === true || String(auth?.user?.course || '').toLowerCase().includes('miễn phí'))
+      && !hasRealCourseEnrollment(auth?.user)
+    );
+  const activeBrand: 'dewskill' | 'center' = isFreeStudent ? 'dewskill' : 'center';
+  const [logoUrl, setLogoUrl] = useState(() => peekCachedMobileBrandLogoUrl(activeBrand));
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const [unreadCount, setUnreadCount] = useState(() => latestUnreadNotificationCount);
   const headerProgress = useRef(new Animated.Value(1)).current;
   const headerVisible = useRef(true);
+  const [isBarVisible, setIsBarVisible] = useState(true);
 
   const setHeaderVisible = useCallback((visible: boolean) => {
     if (headerVisible.current === visible) return;
     headerVisible.current = visible;
+    setIsBarVisible(visible);
     animateChrome(headerProgress, visible);
   }, [headerProgress]);
 
@@ -244,15 +265,28 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
     return () => subscription.remove();
   }, []);
 
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(SOCKET_EVENTS.WEB_SETTINGS_UPDATED, () => {
+      getMobileBrandLogoUrl(activeBrand, true)
+        .then((url) => {
+          setLogoUrl(url);
+          setLogoLoadFailed(false);
+        })
+        .catch(() => {});
+    });
+    return () => sub.remove();
+  }, [activeBrand]);
+
   useFocusEffect(useCallback(() => {
     let active = true;
     DeviceEventEmitter.emit('mobile:notification-count-refresh');
-    if (peekCachedWebLogoUrl()) {
-      const cachedUrl = peekCachedWebLogoUrl();
+    const cachedUrl = peekCachedMobileBrandLogoUrl(activeBrand);
+    if (cachedUrl) {
       setLogoUrl((prev) => (prev === cachedUrl ? prev : cachedUrl));
+      setLogoLoadFailed(false);
       return () => { active = false; };
     }
-    getWebLogoUrl()
+    getMobileBrandLogoUrl(activeBrand)
       .then((url) => {
         if (active) {
           setLogoUrl((prev) => (prev === url ? prev : url));
@@ -268,21 +302,22 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
     return () => {
       active = false;
     };
-  }, []));
+  }, [activeBrand]));
 
   const TopBarShell = Platform.OS === 'android' ? View : BlurView;
   const topBarShellProps = Platform.OS === 'android'
     ? {}
-    : { intensity: 48, tint: 'light' as const };
+    : { intensity: 48, tint: (isDark ? 'dark' : 'light') as 'dark' | 'light' };
 
   return (
     <Animated.View
+      pointerEvents={isBarVisible ? 'auto' : 'none'}
       style={[
         styles.brandingTopBarContainer,
         {
           height: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, BRANDING_HEADER_HEIGHT] }),
           opacity: headerProgress,
-          transform: [{ translateY: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [-14, 0] }) }],
+          transform: [{ translateY: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [-BRANDING_HEADER_HEIGHT, 0] }) }],
         },
       ]}
     >
@@ -293,6 +328,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
           Platform.OS === 'android' && styles.brandingTopBarAndroid,
           compactTopBar && styles.brandingTopBarCompact,
           isStudent && styles.brandingTopBarStudent,
+          isDark ? styles.brandingTopBarDark : styles.brandingTopBarDew,
         ]}
       >
         <View style={[styles.topBarSideLeft, compactTopBar && styles.topBarSideLeftCompact]}>
@@ -300,31 +336,43 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
             onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_MENU_EVENT)}
             style={({ pressed }) => [
               styles.topBarMenu,
-              hideMenuLabel && styles.topBarMenuCompact,
+              styles.topBarActionDew,
+              isDark && styles.topBarActionDark,
+              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
               pressed && styles.topBarNeoPressed,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Mở danh mục"
           >
-            <Menu size={20} color="#475569" />
-            {!hideMenuLabel ? <Text style={styles.topBarMenuLabel}>Menu</Text> : null}
+            <Menu size={20} color={isDark ? '#E2E8F0' : '#475569'} />
           </Pressable>
           <Pressable
             onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
             style={[
               styles.brandingHomeCentered,
               (compactTopBar || compactLogoWithAi) && styles.brandingHomeCompact,
+              isDark && styles.brandingHomeDarkPill,
             ]}
             accessibilityRole="button"
             accessibilityLabel="Về trang tổng quan"
           >
             {isFreeStudent ? (
-              <Image
-                source={require('../../assets/logo.webp')}
-                style={styles.brandingLogo}
-                resizeMode="contain"
-                accessibilityLabel="Logo DewSkill"
-              />
+              logoUrl && !logoLoadFailed ? (
+                <Image
+                  source={{ uri: logoUrl }}
+                  style={styles.brandingLogo}
+                  resizeMode="contain"
+                  accessibilityLabel="Logo DewSkill"
+                  onError={() => setLogoLoadFailed(true)}
+                />
+              ) : (
+                <Image
+                  source={require('../../assets/logo.webp')}
+                  style={styles.brandingLogo}
+                  resizeMode="contain"
+                  accessibilityLabel="Logo DewSkill"
+                />
+              )
             ) : (logoUrl && !logoLoadFailed ? (
               <Image
                 source={{ uri: logoUrl }}
@@ -353,6 +401,9 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
             onPress={() => DeviceEventEmitter.emit('mobile:open-notifications')}
             style={({ pressed }) => [
               styles.topBarAction,
+              styles.topBarActionDew,
+              isDark && styles.topBarActionDark,
+              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
               compactLogoWithAi && styles.topBarActionCompact,
               pressed && styles.topBarNeoPressed,
             ]}
@@ -360,9 +411,9 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
             accessibilityLabel={unreadCount > 0 ? `Mở thông báo, ${unreadCount} chưa đọc` : 'Mở thông báo'}
           >
             <View style={styles.notificationBell}>
-              <Bell size={20} color={colors.muted} />
+              <Bell size={20} color={isDark ? '#E2E8F0' : colors.muted} />
               {unreadCount > 0 ? (
-                <View style={[styles.notificationUnreadBadge, !isFreeStudent && styles.notificationUnreadBadgeBrand]}>
+                <View style={styles.notificationUnreadBadge}>
                   <Text style={styles.notificationUnreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
                 </View>
               ) : null}
@@ -395,21 +446,29 @@ export const AppHeader = React.memo(function AppHeader({
   showBackButton?: boolean;
   centered?: boolean;
 }) {
+  const { isDark } = useAppTheme();
   const isBrandStudent = useIsBrandStudent();
   const navigation = useNavigation();
   const route = useRoute();
   const parentNavigation = navigation.getParent();
   const isMainTab = ['Home', 'Schedule', 'Messages', 'CourseVideos', 'Feed', 'Notifications', 'Profile'].includes(route.name);
   const canGoBack = !isMainTab && (navigation.canGoBack() || Boolean(parentNavigation?.canGoBack()));
-  const handleBack = showBackButton ? onBack || (canGoBack ? () => {
+  const handleBack = showBackButton ? () => {
+    Keyboard.dismiss();
+    if (onBack) {
+      onBack();
+      return;
+    }
     if (navigation.canGoBack()) navigation.goBack();
     else parentNavigation?.goBack();
-  } : undefined) : undefined;
+  } : undefined;
 
   if (isMainTab) return null;
 
   const HeaderShell = Platform.OS === 'android' ? View : BlurView;
-  const headerShellProps = Platform.OS === 'android' ? {} : { intensity: 38, tint: 'light' as const };
+  const headerShellProps = Platform.OS === 'android'
+    ? {}
+    : { intensity: 38, tint: (isDark ? 'dark' : 'light') as 'dark' | 'light' };
 
   return (
     <HeaderShell
@@ -417,16 +476,23 @@ export const AppHeader = React.memo(function AppHeader({
       style={[
         styles.header,
         Platform.OS === 'android' && styles.headerAndroid,
+        isDark && styles.headerDark,
         Icon ? styles.headerWithIcon : null,
         compact ? styles.headerCompact : null,
         centered ? styles.headerCentered : null,
         containerStyle,
       ]}
     >
-      {Icon ? <View style={[styles.headerIcon, isBrandStudent && { backgroundColor: '#ECFDF5' }]}><Icon size={19} color={isBrandStudent ? '#059669' : theme.brand} /></View> : null}
-      {handleBack ? (
-        <Pressable onPress={handleBack} style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#059669' }]} accessibilityRole="button" accessibilityLabel="Quay lại">
-          <ChevronLeft size={compact ? 20 : 22} color={compact ? colors.surface : colors.ink} />
+      {Icon ? <View style={[styles.headerIcon, isBrandStudent && !isDark && { backgroundColor: '#ECFDF5' }]}><Icon size={19} color={isDark ? '#34D399' : (isBrandStudent ? '#059669' : theme.brand)} /></View> : null}
+      {handleBack && (onBack || canGoBack) ? (
+        <Pressable
+          onPress={handleBack}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#059669' }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
+          accessibilityRole="button"
+          accessibilityLabel="Quay lại"
+        >
+          <ChevronLeft size={compact ? 20 : 22} color={compact ? '#FFFFFF' : (isDark ? '#F8FAFC' : colors.ink)} />
         </Pressable>
       ) : null}
       <View style={[
@@ -444,7 +510,8 @@ export const AppHeader = React.memo(function AppHeader({
 });
 
 export const Card = React.memo(function Card({ children, style }: React.PropsWithChildren<{ style?: ViewStyle }>) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const { isDark } = useAppTheme();
+  return <View style={[styles.card, isDark ? styles.cardDark : styles.cardDew, style]}>{children}</View>;
 });
 
 export function SectionHeading({
@@ -456,6 +523,7 @@ export function SectionHeading({
   action?: string;
   onPress?: () => void;
 }) {
+  useAppTheme();
   const isBrandStudent = useIsBrandStudent();
   return (
     <View style={styles.sectionHeading}>
@@ -560,6 +628,19 @@ export function PrimaryButton({
   const isBrandStudent = useIsBrandStudent();
   const secondary = variant === 'secondary';
   const quiet = variant === 'quiet';
+  if (!quiet) {
+    return (
+      <DewButton
+        variant={secondary ? 'white' : 'primary'}
+        size="md"
+        fullWidth
+        label={title}
+        loading={loading}
+        disabled={disabled}
+        onPress={onPress}
+      />
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
@@ -574,7 +655,7 @@ export function PrimaryButton({
         pressed && !disabled && styles.pressed,
       ]}
     >
-      {loading ? <ActivityIndicator color={secondary || quiet ? (isBrandStudent ? '#059669' : theme.brand) : '#FFFFFF'} /> : (
+      {loading ? <ActivityIndicator color={secondary || quiet ? '#16A34A' : theme.brand} /> : (
         <Text style={[styles.buttonText, (secondary || quiet) && styles.buttonTextSecondary]}>{title}</Text>
       )}
     </Pressable>
@@ -590,14 +671,15 @@ export function SearchField({
   onChangeText: (value: string) => void;
   placeholder?: string;
 }) {
+  const { isDark } = useAppTheme();
   return (
-    <View style={styles.searchWrap}>
-      <Search size={18} color={colors.muted} />
+    <View style={[styles.searchWrap, isDark ? styles.searchWrapDark : styles.searchWrapDew]}>
+      <Search size={18} color={isDark ? '#34D399' : '#16A34A'} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={isDark ? darkColors.muted : colors.muted}
         style={styles.searchInput}
         accessibilityLabel={placeholder}
         returnKeyType="search"
@@ -612,12 +694,13 @@ export function FormField({
   inputStyle,
   ...props
 }: TextInputProps & { label: string; inputStyle?: TextStyle }) {
+  const { isDark } = useAppTheme();
   return (
     <View style={styles.fieldGroup}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <TextInput
-        placeholderTextColor={colors.muted}
-        style={[styles.input, inputStyle]}
+        placeholderTextColor={isDark ? darkColors.muted : colors.muted}
+        style={[styles.input, isDark ? styles.inputDark : styles.inputDew, inputStyle]}
         {...props}
       />
     </View>
@@ -625,10 +708,11 @@ export function FormField({
 }
 
 export function EmptyState({ title, message }: { title: string; message: string }) {
+  const { isDark } = useAppTheme();
   const isBrandStudent = useIsBrandStudent();
   return (
     <Card style={styles.stateCard}>
-      <View style={[styles.stateIcon, isBrandStudent && { backgroundColor: '#ECFDF5' }]}><Inbox size={22} color={isBrandStudent ? '#059669' : theme.brand} /></View>
+      <View style={[styles.stateIcon, isBrandStudent && !isDark && { backgroundColor: '#ECFDF5' }]}><Inbox size={22} color={isDark ? darkColors.brand : (isBrandStudent ? '#059669' : theme.brand)} /></View>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateMessage}>{message}</Text>
     </Card>
@@ -636,9 +720,10 @@ export function EmptyState({ title, message }: { title: string; message: string 
 }
 
 export function ErrorState({ onRetry, message }: { onRetry: () => void; message?: string }) {
+  const { isDark } = useAppTheme();
   return (
     <Card style={styles.stateCard}>
-      <View style={[styles.stateIcon, { backgroundColor: colors.redSoft }]}><CircleAlert size={22} color={colors.red} /></View>
+      <View style={[styles.stateIcon, { backgroundColor: isDark ? 'rgba(220, 38, 38, 0.18)' : colors.redSoft }]}><CircleAlert size={22} color={colors.red} /></View>
       <Text style={styles.stateTitle}>Chưa thể tải nội dung</Text>
       <Text style={styles.stateMessage}>{message || 'Đây là trạng thái lỗi minh họa trong bản demo.'}</Text>
       <PrimaryButton title="Thử lại" variant="secondary" onPress={onRetry} />
@@ -647,6 +732,7 @@ export function ErrorState({ onRetry, message }: { onRetry: () => void; message?
 }
 
 export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
+  useAppTheme();
   return (
     <View accessibilityLabel="Đang tải" accessibilityRole="progressbar">
       {Array.from({ length: rows }, (_, index) => (
@@ -663,6 +749,7 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 export function ProgressBar({ value }: { value: number }) {
+  useAppTheme();
   const isBrandStudent = useIsBrandStudent();
   return (
     <View
@@ -678,6 +765,7 @@ export function ProgressBar({ value }: { value: number }) {
 }
 
 export function ScheduleCard({ item }: { item: ScheduleItem }) {
+  useAppTheme();
   return (
     <Card style={styles.scheduleCard}>
       <View style={[styles.scheduleRail, { backgroundColor: item.color }]} />
@@ -694,6 +782,7 @@ export function ScheduleCard({ item }: { item: ScheduleItem }) {
 }
 
 export function AssignmentCard({ item }: { item: Assignment }) {
+  const { isDark } = useAppTheme();
   return (
     <Card style={styles.listCard}>
       <View style={styles.assignmentIcon}><Text style={styles.assignmentIconText}>Aa</Text></View>
@@ -705,7 +794,7 @@ export function AssignmentCard({ item }: { item: Assignment }) {
         <Text style={styles.cardTitle}>{item.title}</Text>
         <Text style={styles.bodyMuted}>{item.teacher}  ·  {item.deadline}</Text>
       </View>
-      <ChevronRight size={18} color={colors.muted} />
+      <ChevronRight size={18} color={isDark ? darkColors.muted : colors.muted} />
     </Card>
   );
 }
@@ -725,6 +814,7 @@ export function MenuRow({
   destructive?: boolean;
   borderless?: boolean;
 }) {
+  const { isDark } = useAppTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -738,7 +828,7 @@ export function MenuRow({
         <Text style={[styles.menuTitle, destructive && { color: colors.red }]}>{title}</Text>
         {subtitle ? <Text style={styles.bodyMuted}>{subtitle}</Text> : null}
       </View>
-      <ChevronRight size={18} color={colors.muted} />
+      <ChevronRight size={18} color={isDark ? darkColors.muted : colors.muted} />
     </Pressable>
   );
 }
@@ -752,18 +842,25 @@ export const uiStyles = StyleSheet.create({
 
 const styles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.canvas },
+  safeAreaDew: { backgroundColor: '#EAF9F5' },
+  safeAreaDark: { backgroundColor: darkColors.canvas },
   brandingTopBarContainer: { overflow: 'hidden' },
   brandingTopBar: { position: 'relative', minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.72)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.9)', shadowColor: '#0F172A', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
   brandingTopBarAndroid: { backgroundColor: 'rgba(255,255,255,0.94)' },
   brandingTopBarCompact: { paddingHorizontal: spacing.md, gap: 4 },
   brandingTopBarStudent: { paddingHorizontal: 12, gap: 8 },
+  brandingTopBarDew: { backgroundColor: 'rgba(255,255,255,0.88)', borderBottomColor: 'rgba(167,243,208,0.65)' },
+  brandingTopBarDark: { backgroundColor: 'rgba(17, 24, 39, 0.94)', borderBottomColor: 'rgba(148, 163, 184, 0.18)', shadowColor: '#000000', shadowOpacity: 0.35 },
   topBarSideLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
   topBarSideLeftCompact: { gap: 2 },
   brandingHomeCentered: { width: 112, height: 36, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 0, paddingVertical: 0, backgroundColor: 'transparent' },
   brandingHomeCompact: { width: 88, height: 32, paddingHorizontal: 0, paddingVertical: 0 },
+  brandingHomeDarkPill: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   brandingLogo: { width: '100%', height: '100%' },
   brandingFallback: { color: colors.brandDark, fontSize: typography.small, fontWeight: '800' },
-  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minWidth: 44, height: 42, paddingHorizontal: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)', borderRadius: 12, backgroundColor: '#F3F6FB', boxShadow: droplet.button },
+  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 42, minWidth: 42, height: 34, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(226,232,240,0.9)', borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: droplet.button },
+  topBarActionDew: { borderRadius: 9999, backgroundColor: 'rgba(255,255,255,0.94)', borderColor: '#FFFFFF' },
+  topBarActionDark: { backgroundColor: '#1E293B', borderColor: 'rgba(148, 163, 184, 0.28)', boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.35)' },
   topBarMenuCompact: { width: 40, height: 40, minWidth: 40, paddingHorizontal: 0 },
   topBarMenuLabel: { color: '#475569', fontSize: 12, fontWeight: '700', lineHeight: 14 },
   topBarActionsRow: { zIndex: 1, flexShrink: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 6 },
@@ -779,6 +876,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   screenContent: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.68)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.86)', borderRadius: 18, shadowColor: '#0F172A', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
   headerAndroid: { backgroundColor: 'rgba(255,255,255,0.92)' },
+  headerDark: { backgroundColor: 'rgba(17, 24, 39, 0.92)', borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#000000', shadowOpacity: 0.35 },
   headerCentered: { justifyContent: 'center' },
   headerCompact: { minHeight: 48, gap: spacing.sm, paddingVertical: spacing.xs },
   headerWithIcon: { minHeight: 64, paddingHorizontal: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.76)' },
@@ -810,6 +908,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+  cardDew: {
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderColor: 'rgba(255, 255, 255, 0.98)',
+    ...dewShadows.card,
+  },
+  cardDark: {
+    borderRadius: 24,
+    backgroundColor: '#111827',
+    borderColor: 'rgba(148, 163, 184, 0.2)',
+    shadowColor: '#000000',
+    shadowOpacity: 0.3,
+  },
   sectionHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   sectionTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '700' },
   sectionAction: { color: colors.brand, fontSize: typography.small, fontWeight: '700' },
@@ -819,14 +930,14 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   badgeTextCompact: { fontSize: 9, lineHeight: 12, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.brandDark, fontWeight: '800' },
-  button: { minHeight: 50, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, backgroundColor: '#10B981', borderWidth: 2, borderColor: '#059669', borderBottomWidth: 4, borderBottomColor: '#047857' },
-  buttonBrand: { backgroundColor: '#10B981', borderColor: '#059669', borderBottomColor: '#047857' },
-  buttonSecondary: { backgroundColor: '#F8FAFC', borderWidth: 2, borderColor: '#E2E8F0', borderBottomWidth: 4, borderBottomColor: '#CBD5E1' },
-  buttonQuiet: { backgroundColor: 'transparent', borderWidth: 0, borderBottomWidth: 0 },
-  buttonDisabled: { opacity: 0.5, borderBottomWidth: 2 },
-  buttonText: { color: '#FFFFFF', fontWeight: '900', fontSize: typography.body, letterSpacing: 0.4 },
-  buttonTextSecondary: { color: '#475569', fontWeight: '800' },
-  pressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
+  button: { minHeight: 50, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)' },
+  buttonBrand: { backgroundColor: '#16A34A', borderColor: 'rgba(255, 255, 255, 0.34)' },
+  buttonSecondary: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(22, 163, 74, 0.34)' },
+  buttonQuiet: { backgroundColor: 'transparent', borderWidth: 0 },
+  buttonDisabled: { opacity: 0.55 },
+  buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: typography.body, letterSpacing: 0.2 },
+  buttonTextSecondary: { color: '#15803D', fontWeight: '700' },
+  pressed: { transform: [{ translateY: 1 }] },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -837,6 +948,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     paddingHorizontal: spacing.lg,
+  },
+  searchWrapDew: {
+    borderRadius: 9999,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderColor: '#D1FAE5',
+  },
+  searchWrapDark: {
+    borderRadius: 9999,
+    backgroundColor: '#182234',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
   },
   searchInput: { flex: 1, color: colors.ink, fontSize: typography.body, paddingVertical: spacing.md },
   fieldGroup: { gap: spacing.sm },
@@ -850,6 +971,17 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: colors.ink,
     paddingHorizontal: spacing.lg,
     fontSize: typography.body,
+  },
+  inputDew: {
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderColor: '#D1FAE5',
+  },
+  inputDark: {
+    borderRadius: 18,
+    backgroundColor: '#182234',
+    borderColor: 'rgba(148, 163, 184, 0.24)',
+    color: '#F8FAFC',
   },
   stateCard: { alignItems: 'center', paddingVertical: spacing.xxxl },
   stateIcon: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },

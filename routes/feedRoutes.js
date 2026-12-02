@@ -7,6 +7,7 @@ const FeedPost = require('../models/FeedPost');
 const FeedPostReport = require('../models/FeedPostReport');
 const Student = require('../models/Student');
 const { statusOf } = require('../services/subscriptionService');
+const { hasRealCourseEnrollment } = require('../services/freePortal');
 const { REACTION_TYPES } = require('../models/FeedPost');
 const { authMiddleware } = require('../middleware/auth');
 const { policyShadowFeed } = require('../middleware/policyShadowFeed');
@@ -499,6 +500,7 @@ async function canStudentPostFeed(user) {
   if (!user || user.role !== 'student') return true;
   const dbStudent = await Student.findById(user.id || user._id).lean();
   if (!dbStudent) return false;
+  if (hasRealCourseEnrollment(dbStudent)) return true;
   const { getStudentOwnedClassXpSummary } = require('../services/dewskillClassService');
   const ownedClassSummary = await getStudentOwnedClassXpSummary(dbStudent._id).catch(() => null);
   const status = statusOf(dbStudent, new Date(), null, ownedClassSummary);

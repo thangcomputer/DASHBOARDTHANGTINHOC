@@ -1,10 +1,10 @@
-/** Vòng tiến độ 3 nấc quanh nút lộ trình — kiểu Duolingo: track xám + nấc hoàn thành lên màu. */
+/** Vòng tiến độ 3 nấc quanh nút lộ trình - kiểu Duolingo: track xám + nấc hoàn thành lên màu. */
 export const PATH_HUB_PROGRESS_RING = {
   track: '#D1D5DB',
   progressActive: '#22C55E',
   progressDone: '#16A34A',
   stroke: 6,
-  /** Khoảng hở giữa nút và vòng (px) — web/mobile cộng vào size nút. */
+  /** Khoảng hở giữa nút và vòng (px) - web/mobile cộng vào size nút. */
   pad: 22,
   /** 3 cung tròn đối xứng (góc độ SVG) chừa khe thoáng ở 12h, 4h, 8h. */
   segmentAngles: [-81, 39, 159],

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet } from 'react-native';
+import { View, Animated, Platform, StyleSheet } from 'react-native';
 
 interface TypingDotsProps {
   color?: string;
@@ -22,12 +22,12 @@ export const TypingDots: React.FC<TypingDotsProps> = ({
           Animated.timing(val, {
             toValue: 1,
             duration: 350,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.timing(val, {
             toValue: 0,
             duration: 350,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
           Animated.delay(Math.max(0, 700 - delay - 350)),
         ])

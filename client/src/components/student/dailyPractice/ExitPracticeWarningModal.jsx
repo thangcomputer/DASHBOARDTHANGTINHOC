@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, Play } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
-import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewSound } from '../../../utils/dewSound';
+import { dewClass, getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import Mascot from './Mascot';
 
 /**
  * Popup cảnh báo thoát bài luyện tập theo phong cách Giọt Nước 3D (Dewdrop Glossy).
@@ -30,7 +32,8 @@ export default function ExitPracticeWarningModal({
   const isReload = mode === 'reload';
 
   useEffect(() => {
-    gameSounds.sad();
+    if (isDewSkillAccount()) dewSound.popup();
+    else gameSounds.sad();
   }, []);
 
   useEffect(() => {
@@ -65,7 +68,7 @@ export default function ExitPracticeWarningModal({
   return createPortal(
     <div
       data-theme={getDewSkillThemeAttr()}
-      className="fixed inset-0 z-[9500] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
+      className="dew-backdrop-in fixed inset-0 z-[9500] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
       role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !quitting) onStay?.();
@@ -80,7 +83,7 @@ export default function ExitPracticeWarningModal({
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="dp-exit-practice-title"
-          className="dew-modal dew-student-theme cms-goal-in relative w-full max-w-md overflow-hidden rounded-[32px] border border-white bg-white/95 text-center shadow-[0_28px_70px_-12px_rgba(244,63,94,0.22),inset_0_2px_0_#fff] backdrop-blur-2xl"
+          className="dew-modal dew-modal-in dew-student-theme cms-goal-in relative w-full max-w-md overflow-hidden rounded-[32px] border border-white bg-white/95 text-center shadow-[0_28px_70px_-12px_rgba(244,63,94,0.22),inset_0_2px_0_#fff] backdrop-blur-2xl"
         >
           {/* Thanh nhấn 4px trên cùng */}
           <div
@@ -95,11 +98,15 @@ export default function ExitPracticeWarningModal({
               aria-hidden="true"
             />
             <div className="relative z-10 mx-auto flex h-28 w-28 items-center justify-center rounded-full border-2 border-white bg-white/80 shadow-lg backdrop-blur-md">
-              <img
-                src="/mascot/Buon_Wifi.gif"
-                alt="Linh vật DewSkill đang mếu ôm máy tính"
-                className="h-20 w-20 object-contain"
-              />
+              {isDewSkillAccount() ? (
+                <Mascot mood="sad" size={84} className="mx-auto" />
+              ) : (
+                <img
+                  src="/mascot/Buon_Wifi.gif"
+                  alt="Linh vật DewSkill đang mếu ôm máy tính"
+                  className="h-20 w-20 object-contain"
+                />
+              )}
             </div>
           </div>
 

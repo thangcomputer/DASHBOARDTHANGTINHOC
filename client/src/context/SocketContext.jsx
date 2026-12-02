@@ -135,6 +135,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       setIsConnected(false);
       setOnlineUsers([]);
       setLastSeenUsers({});
+      setNotifications([]);
       socketRef.current = null;
       return undefined;
     }

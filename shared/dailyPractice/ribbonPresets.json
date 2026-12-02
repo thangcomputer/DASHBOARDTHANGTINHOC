@@ -1,0 +1,239 @@
+{
+  "word": {
+    "app": "word",
+    "name": "Word",
+    "accent": "#2563EB",
+    "tabs": [
+      {
+        "id": "file",
+        "label": "File",
+        "commands": [
+          { "id": "save", "label": "Save", "icon": "save" },
+          { "id": "save_as", "label": "Save As", "icon": "file-plus" },
+          { "id": "print", "label": "Print", "icon": "printer" },
+          { "id": "export_pdf", "label": "Export PDF", "icon": "file-down" }
+        ]
+      },
+      {
+        "id": "home",
+        "label": "Home",
+        "commands": [
+          { "id": "paste", "label": "Paste", "icon": "clipboard" },
+          { "id": "bold", "label": "Bold", "icon": "bold" },
+          { "id": "font_color", "label": "Font Color", "icon": "palette" },
+          { "id": "styles_heading", "label": "Heading 1", "icon": "heading" },
+          { "id": "find_replace", "label": "Replace", "icon": "search" }
+        ]
+      },
+      {
+        "id": "insert",
+        "label": "Insert",
+        "commands": [
+          { "id": "cover_page", "label": "Cover Page", "icon": "book-open" },
+          { "id": "table", "label": "Table", "icon": "table" },
+          { "id": "pictures", "label": "Pictures", "icon": "image" },
+          { "id": "header_footer", "label": "Header & Footer", "icon": "panel-top" },
+          { "id": "page_number", "label": "Page Number", "icon": "hash" }
+        ]
+      },
+      {
+        "id": "design",
+        "label": "Design",
+        "commands": [
+          { "id": "themes", "label": "Themes", "icon": "sparkles" },
+          { "id": "watermark", "label": "Watermark", "icon": "droplets" },
+          { "id": "page_color", "label": "Page Color", "icon": "paint-bucket" },
+          { "id": "page_borders", "label": "Page Borders", "icon": "square" }
+        ]
+      },
+      {
+        "id": "layout",
+        "label": "Layout",
+        "commands": [
+          { "id": "margins", "label": "Margins", "icon": "maximize" },
+          { "id": "orientation", "label": "Orientation", "icon": "rotate-cw" },
+          { "id": "size", "label": "Size", "icon": "file-text" },
+          { "id": "columns", "label": "Columns", "icon": "columns" },
+          { "id": "breaks", "label": "Breaks", "icon": "scissors" }
+        ]
+      },
+      {
+        "id": "references",
+        "label": "References",
+        "commands": [
+          { "id": "table_of_contents", "label": "Table of Contents", "icon": "list-tree" },
+          { "id": "add_text", "label": "Add Text", "icon": "file-plus" },
+          { "id": "update_table", "label": "Update Table", "icon": "refresh-table" },
+          { "id": "insert_footnote", "label": "Insert Footnote", "icon": "footnote" },
+          { "id": "insert_citation", "label": "Insert Citation", "icon": "quote" }
+        ]
+      },
+      {
+        "id": "mailings",
+        "label": "Mailings",
+        "commands": [
+          { "id": "envelopes", "label": "Envelopes", "icon": "mail" },
+          { "id": "start_mail_merge", "label": "Start Mail Merge", "icon": "users" },
+          { "id": "select_recipients", "label": "Select Recipients", "icon": "user-check" },
+          { "id": "insert_merge_field", "label": "Insert Merge Field", "icon": "braces" },
+          { "id": "finish_merge", "label": "Finish & Merge", "icon": "check-circle" }
+        ]
+      }
+    ]
+  },
+  "excel": {
+    "app": "excel",
+    "name": "Excel",
+    "accent": "#059669",
+    "tabs": [
+      {
+        "id": "file",
+        "label": "File",
+        "commands": [
+          { "id": "save", "label": "Save", "icon": "save" },
+          { "id": "print", "label": "Print", "icon": "printer" },
+          { "id": "export_csv", "label": "Export CSV", "icon": "file-down" }
+        ]
+      },
+      {
+        "id": "home",
+        "label": "Home",
+        "commands": [
+          { "id": "merge_center", "label": "Merge & Center", "icon": "combine" },
+          { "id": "wrap_text", "label": "Wrap Text", "icon": "wrap-text" },
+          { "id": "number_format", "label": "Number Format", "icon": "percent" },
+          { "id": "conditional_formatting", "label": "Conditional Formatting", "icon": "sparkles" },
+          { "id": "format_as_table", "label": "Format as Table", "icon": "table" }
+        ]
+      },
+      {
+        "id": "insert",
+        "label": "Insert",
+        "commands": [
+          { "id": "pivot_table", "label": "PivotTable", "icon": "layout-grid" },
+          { "id": "charts", "label": "Recommended Charts", "icon": "bar-chart" },
+          { "id": "sparklines", "label": "Sparklines", "icon": "trending-up" },
+          { "id": "slicer", "label": "Slicer", "icon": "filter" }
+        ]
+      },
+      {
+        "id": "page_layout",
+        "label": "Page Layout",
+        "commands": [
+          { "id": "margins", "label": "Margins", "icon": "maximize" },
+          { "id": "orientation", "label": "Orientation", "icon": "rotate-cw" },
+          { "id": "print_area", "label": "Print Area", "icon": "printer" },
+          { "id": "print_titles", "label": "Print Titles", "icon": "panel-top" }
+        ]
+      },
+      {
+        "id": "formulas",
+        "label": "Formulas",
+        "commands": [
+          { "id": "insert_function", "label": "Insert Function", "icon": "function-square" },
+          { "id": "autosum", "label": "AutoSum", "icon": "sigma" },
+          { "id": "name_manager", "label": "Name Manager", "icon": "tag" },
+          { "id": "trace_precedents", "label": "Trace Precedents", "icon": "git-branch" },
+          { "id": "show_formulas", "label": "Show Formulas", "icon": "eye" }
+        ]
+      },
+      {
+        "id": "data",
+        "label": "Data",
+        "commands": [
+          { "id": "sort", "label": "Sort", "icon": "arrow-up-down" },
+          { "id": "filter", "label": "Filter", "icon": "filter" },
+          { "id": "text_to_columns", "label": "Text to Columns", "icon": "columns" },
+          { "id": "remove_duplicates", "label": "Remove Duplicates", "icon": "layers" },
+          { "id": "data_validation", "label": "Data Validation", "icon": "shield-check" }
+        ]
+      },
+      {
+        "id": "view",
+        "label": "View",
+        "commands": [
+          { "id": "freeze_panes", "label": "Freeze Panes", "icon": "snowflake" },
+          { "id": "split", "label": "Split", "icon": "columns" },
+          { "id": "gridlines", "label": "Gridlines", "icon": "grid" },
+          { "id": "zoom", "label": "Zoom", "icon": "zoom-in" }
+        ]
+      }
+    ]
+  },
+  "powerpoint": {
+    "app": "powerpoint",
+    "name": "PowerPoint",
+    "accent": "#EA580C",
+    "tabs": [
+      {
+        "id": "file",
+        "label": "File",
+        "commands": [
+          { "id": "save", "label": "Save", "icon": "save" },
+          { "id": "export_video", "label": "Export Video", "icon": "video" },
+          { "id": "print", "label": "Print", "icon": "printer" }
+        ]
+      },
+      {
+        "id": "home",
+        "label": "Home",
+        "commands": [
+          { "id": "new_slide", "label": "New Slide", "icon": "file-plus" },
+          { "id": "layout", "label": "Layout", "icon": "layout-grid" },
+          { "id": "arrange", "label": "Arrange", "icon": "layers" },
+          { "id": "shapes", "label": "Shapes", "icon": "shapes" }
+        ]
+      },
+      {
+        "id": "insert",
+        "label": "Insert",
+        "commands": [
+          { "id": "pictures", "label": "Pictures", "icon": "image" },
+          { "id": "smartart", "label": "SmartArt", "icon": "git-branch" },
+          { "id": "chart", "label": "Chart", "icon": "bar-chart" },
+          { "id": "video", "label": "Video", "icon": "video" },
+          { "id": "audio", "label": "Audio", "icon": "volume-2" }
+        ]
+      },
+      {
+        "id": "design",
+        "label": "Design",
+        "commands": [
+          { "id": "themes", "label": "Themes", "icon": "sparkles" },
+          { "id": "slide_size", "label": "Slide Size", "icon": "maximize" },
+          { "id": "format_background", "label": "Format Background", "icon": "paint-bucket" }
+        ]
+      },
+      {
+        "id": "transitions",
+        "label": "Transitions",
+        "commands": [
+          { "id": "morph", "label": "Morph", "icon": "wand" },
+          { "id": "fade", "label": "Fade", "icon": "sparkles" },
+          { "id": "duration", "label": "Duration", "icon": "clock" },
+          { "id": "apply_to_all", "label": "Apply To All", "icon": "copy" }
+        ]
+      },
+      {
+        "id": "animations",
+        "label": "Animations",
+        "commands": [
+          { "id": "add_animation", "label": "Add Animation", "icon": "star" },
+          { "id": "animation_pane", "label": "Animation Pane", "icon": "list-tree" },
+          { "id": "trigger", "label": "Trigger", "icon": "zap" },
+          { "id": "delay", "label": "Delay", "icon": "clock" }
+        ]
+      },
+      {
+        "id": "slide_show",
+        "label": "Slide Show",
+        "commands": [
+          { "id": "from_beginning", "label": "From Beginning", "icon": "play" },
+          { "id": "from_current", "label": "From Current Slide", "icon": "play-circle" },
+          { "id": "rehearse_timings", "label": "Rehearse Timings", "icon": "timer" },
+          { "id": "slide_master", "label": "Slide Master", "icon": "layout" }
+        ]
+      }
+    ]
+  }
+}

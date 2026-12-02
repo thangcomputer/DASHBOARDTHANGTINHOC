@@ -7,6 +7,8 @@ import {
   type AiQuestionQuota,
 } from './aiSupportApi';
 import { coalesceCached, invalidateCache, peekCached, setCached } from '../utils/requestCache';
+import { setDewSkillMascotState } from '../utils/dewMascotStore';
+import type { RibbonTab } from '../constants/ribbonPresets';
 
 const DP_OVERVIEW_CACHE_KEY = 'daily-practice:overview';
 const DP_PATH_CACHE_KEY = 'daily-practice:path';
@@ -20,10 +22,15 @@ export type DpOverviewPayload = {
 };
 
 export const DAILY_PRACTICE_STATS_EVENT = 'cms:daily-practice-stats';
+export const OPEN_XP_SHOP_EVENT = 'cms:open-xp-shop';
 export const QUESTION_STAKE_XP = 5;
 export const SESSION_STAKE_XP = 50;
 export const TEST_OUT_XP = 50;
 export const UNIT_CHEST_REWARD_XP = 50;
+
+export function openXpShopModal() {
+  DeviceEventEmitter.emit(OPEN_XP_SHOP_EVENT);
+}
 
 export function emitDailyPracticeStats(payload: unknown) {
   if (!payload || typeof payload !== 'object') return;
@@ -56,6 +63,26 @@ export function emitDailyPracticeStats(payload: unknown) {
       stats[key] = obj[key];
     }
   }
+  const ownedMascots = Array.isArray(obj.ownedMascotIds)
+    ? obj.ownedMascotIds
+    : (Array.isArray(obj.ownedMascotAccessories)
+      ? obj.ownedMascotAccessories
+      : (Array.isArray(stats.ownedMascotIds)
+        ? stats.ownedMascotIds
+        : (Array.isArray(stats.ownedMascotAccessories) ? stats.ownedMascotAccessories : null)));
+  const equippedMascot = typeof obj.equippedMascotId === 'string'
+    ? obj.equippedMascotId
+    : (typeof obj.equippedMascotAccessory === 'string'
+      ? obj.equippedMascotAccessory
+      : (typeof stats.equippedMascotId === 'string'
+        ? stats.equippedMascotId
+        : (typeof stats.equippedMascotAccessory === 'string' ? stats.equippedMascotAccessory : null)));
+  if (ownedMascots !== null || equippedMascot !== null) {
+    setDewSkillMascotState({
+      ...(ownedMascots !== null ? { ownedMascotIds: ownedMascots } : {}),
+      ...(equippedMascot !== null ? { equippedMascotId: equippedMascot } : {}),
+    });
+  }
   if (Object.keys(stats).length === 0) return;
   const cachedOverview = peekCached<DpOverviewPayload>(DP_OVERVIEW_CACHE_KEY);
   if (cachedOverview?.stats) {
@@ -69,7 +96,7 @@ export function emitDailyPracticeStats(payload: unknown) {
 }
 
 export type DpDifficulty = 'easy' | 'medium' | 'hard';
-export type DpType = 'mcq' | 'truefalse' | 'order' | 'match' | 'fill' | 'sort' | 'video';
+export type DpType = 'mcq' | 'truefalse' | 'order' | 'match' | 'fill' | 'sort' | 'ribbon_sim' | 'video';
 
 export type DpXpPack = {
   id?: string;
@@ -111,6 +138,34 @@ export type DpPlacementAdvice = {
   plan?: Array<{ title: string; detail?: string }>;
 };
 
+export type DpKnowledgeAssessmentSubject = {
+  id: string;
+  name: string;
+  icon?: string;
+  color?: string;
+  completedUnits: number;
+  totalUnits: number;
+};
+
+export type DpKnowledgeAssessmentQuestion = {
+  id: string;
+  topicId: string;
+  topicName: string;
+  unitTitle?: string;
+  skill: string;
+  difficulty?: string;
+  question: string;
+  options: string[];
+  answer: number;
+  tip?: string;
+};
+
+export type DpKnowledgeAssessmentQuiz = {
+  completedSubjects: DpKnowledgeAssessmentSubject[];
+  selectedSubjects: DpKnowledgeAssessmentSubject[];
+  questions: DpKnowledgeAssessmentQuestion[];
+};
+
 export type DpReferralInfo = {
   enabled?: boolean;
   rewardType?: 'discount' | 'xp';
@@ -130,6 +185,7 @@ export type DpReferralInfo = {
 
 export type DpStats = {
   xpTotal: number;
+  studyXpTotal?: number;
   purchasedXp?: number;
   dailyXp?: number;
   dailyAllowanceXp?: number;
@@ -155,6 +211,24 @@ export type DpStats = {
   xpCapReached?: boolean;
   spacedRepetition?: DpSpacedRepetitionSummary | null;
   referral?: DpReferralInfo | null;
+  ownedMascotIds?: string[];
+  equippedMascotId?: string;
+  ownedMascotAccessories?: string[];
+  equippedMascotAccessory?: string;
+};
+
+export type DpShopResponse = {
+  userXP?: number;
+  studyXpTotal?: number;
+  streakFreezeCount?: number;
+  doubleXpUntil?: string | null;
+  canRecoverStreak?: boolean;
+  recoverableStreakDays?: number;
+  ownedMascotIds?: string[];
+  equippedMascotId?: string;
+  ownedMascotAccessories?: string[];
+  equippedMascotAccessory?: string;
+  stats?: DpStats;
 };
 
 export type DpQuestion = {
@@ -170,6 +244,12 @@ export type DpQuestion = {
   segments?: Array<{ text?: string; blank?: number }>;
   bank?: string[];
   groups?: string[];
+  app?: string;
+  tabs?: RibbonTab[];
+  correctTabId?: string;
+  correctCommandId?: string;
+  xpReward?: number;
+  rewardXp?: number;
   watched?: boolean;
   passedCheckIds?: string[];
   video?: {
@@ -187,7 +267,8 @@ export type DpAnswer =
   | { items: string[] }
   | { pairs: Array<{ left: string; right: string }> }
   | { blanks: string[] }
-  | { placements: Record<string, string>; entries?: Array<{ item: string; group: string }> };
+  | { placements: Record<string, string>; entries?: Array<{ item: string; group: string }> }
+  | { tabId: string; commandId: string };
 
 export type DpCorrectAnswer = {
   text: string;
@@ -197,6 +278,8 @@ export type DpCorrectAnswer = {
   pairs?: Array<{ left: string; right: string }>;
   answers?: string[];
   groups?: Array<{ name: string; items: string[] }>;
+  tabId?: string;
+  commandId?: string;
 };
 
 export type DpAnswerResult = {
@@ -219,6 +302,7 @@ export type DpReveal = {
   pair?: { left: string; right: string };
   blank?: { index: number; word: string };
   item?: { name: string; group: string };
+  tabId?: string;
 };
 
 export type DpStepKey = 'learn' | 'practice' | 'challenge' | 'checkpoint' | string;
@@ -320,6 +404,24 @@ export type DpLevelSectionConfig = {
   };
 };
 
+export type DpNodeExercise = {
+  id: string;
+  title?: string;
+  prompt?: string;
+  description?: string;
+  gradingMode?: 'auto' | 'ai' | 'hybrid';
+  xpReward?: number;
+  passed?: boolean;
+  skipped?: boolean;
+  fileUrl?: string;
+  fileName?: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
+  hint?: string;
+  explanation?: string;
+  sampleFormat?: string;
+};
+
 export type DpPathNode = {
   key: string;
   label: string;
@@ -327,6 +429,14 @@ export type DpPathNode = {
   kind?: 'study' | 'quiz';
   sortOrder: number;
   state: DpNodeState;
+  progress?: number;
+  hasStudyContent?: boolean;
+  hasExercises?: boolean;
+  exercisesTotalCount?: number;
+  exercisesPassedCount?: number;
+  exercisesSkippedCount?: number;
+  hasIncompleteExercises?: boolean;
+  exercises?: DpNodeExercise[];
   levels: DpPathStep[];
   levelConfigs?: Record<DpDifficulty, DpLevelSectionConfig>;
 };
@@ -345,6 +455,8 @@ export type DpPathUnit = {
   chestRewardXp?: number;
   completedSections?: string[];
   watchedVideoIds?: string[];
+  passedExercises?: string[];
+  skippedExercises?: string[];
   counts?: { easy?: number; medium?: number; hard?: number; draft?: number; total?: number };
   pathNodes: DpPathNode[];
   steps: DpPathStep[];
@@ -606,6 +718,45 @@ export const dailyPracticeApi = {
     }
     return data;
   }),
+  submitExercise: (unitId: string, nodeKey: string, exerciseId: string, answer: string) => call<{
+    correct: boolean;
+    alreadyPassed?: boolean;
+    xpDelta?: number;
+    profileXp?: number;
+    feedback?: string;
+    hint?: string;
+    explanation?: string;
+    gradedBy?: string;
+    passedExercises?: string[];
+    skippedExercises?: string[];
+  }>(
+    `/path/units/${encodeURIComponent(unitId)}/nodes/${encodeURIComponent(nodeKey)}/exercises/${encodeURIComponent(exerciseId)}/submit`,
+    { answer },
+  ).then((data) => {
+    invalidateCache('daily-practice:');
+    emitDailyPracticeStats(data);
+    return data;
+  }),
+  getExerciseHint: (unitId: string, nodeKey: string, exerciseId: string) => call<{
+    exerciseId?: string;
+    hint?: string;
+  }>(
+    `/path/units/${encodeURIComponent(unitId)}/nodes/${encodeURIComponent(nodeKey)}/exercises/${encodeURIComponent(exerciseId)}/hint`,
+  ),
+  skipNodeExercises: (unitId: string, nodeKey: string) => call<{
+    unitId: string;
+    nodeKey: string;
+    passedExercises?: string[];
+    skippedExercises?: string[];
+    completedSections?: string[];
+    skippedCount?: number;
+  }>(
+    `/path/units/${encodeURIComponent(unitId)}/nodes/${encodeURIComponent(nodeKey)}/exercises/skip-stage`,
+    {},
+  ).then((data) => {
+    invalidateCache('daily-practice:');
+    return data;
+  }),
   answerVideoCheck: (
     unitId: string,
     videoId: string,
@@ -720,6 +871,8 @@ export const dailyPracticeApi = {
       throw err;
     }
   },
+  knowledgeAssessmentQuestions: (body: { topicIds: string[]; count?: number }) =>
+    call<DpKnowledgeAssessmentQuiz>('/knowledge-assessment/questions', body),
   placementAdvice: (body: Record<string, unknown>) => call<DpPlacementAdvice>('/placement-advice', body),
   startSpacedReview: () => call<DpSession>('/spaced-review/start', {}).then((data) => {
     invalidateCache('daily-practice:');
@@ -737,6 +890,20 @@ export const dailyPracticeApi = {
     profileXp?: number;
     referral?: DpReferralInfo | null;
   }>('/referral/redeem', { code }).then((data) => {
+    invalidateCache('daily-practice:');
+    emitDailyPracticeStats(data);
+    return data;
+  }),
+  shop: () => call<DpShopResponse>('/shop').then((data) => {
+    emitDailyPracticeStats(data);
+    return data;
+  }),
+  redeemShopItem: (itemId: string) => call<DpShopResponse>('/shop/redeem', { itemId }).then((data) => {
+    invalidateCache('daily-practice:');
+    emitDailyPracticeStats(data);
+    return data;
+  }),
+  equipMascotAccessory: (accessoryId: string) => call<DpShopResponse>('/shop/equip', { accessoryId }).then((data) => {
     invalidateCache('daily-practice:');
     emitDailyPracticeStats(data);
     return data;
@@ -873,6 +1040,7 @@ export const DP_TYPES: Record<DpType, { label: string; instruction: string }> = 
   match: { label: 'Ghép cặp', instruction: 'Kéo mỗi thẻ vào đúng ô bên trái' },
   fill: { label: 'Điền vào chỗ trống', instruction: 'Kéo từ vào đúng chỗ trống' },
   sort: { label: 'Phân loại', instruction: 'Kéo từng mục vào đúng nhóm' },
+  ribbon_sim: { label: 'Thực hành Ribbon', instruction: 'Chọn đúng thẻ và nút lệnh trên thanh công cụ' },
   video: { label: 'Video tương tác', instruction: 'Xem video và trả lời đúng hết câu hỏi trong video' },
 };
 
@@ -933,7 +1101,7 @@ export function reminderCopy(stats: DpStats, topicCount: number) {
     return {
       mood: 'sad' as const,
       badge: 'BẠN ĐÃ LỠ CHUỖI',
-      title: `Bạn đã lỡ chuỗi 🔥 ${stats.lostStreak} ngày!`,
+      title: `Bạn đã lỡ chuỗi ${stats.lostStreak} ngày!`,
       text: `Đã ${missed} ngày bạn chưa luyện tập. Đừng để công sức trôi đi - luyện tập ngay bây giờ để lấy lại phong độ, chỉ 5 phút thôi!`,
       cta: 'Lấy lại phong độ ngay',
     };
@@ -951,7 +1119,7 @@ export function reminderCopy(stats: DpStats, topicCount: number) {
     return {
       mood: 'thinking' as const,
       badge: 'CHUỖI SẮP MẤT',
-      title: `Chuỗi 🔥 ${streak} ngày sắp mất!`,
+      title: `Chuỗi ${streak} ngày sắp mất!`,
       text: 'Hôm nay bạn chưa luyện tập - chuỗi sẽ về 0 lúc nửa đêm. Làm ngay 10 câu để giữ lửa!',
       cta: 'Giữ chuỗi ngay',
     };

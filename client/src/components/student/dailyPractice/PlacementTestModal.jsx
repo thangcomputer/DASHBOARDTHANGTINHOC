@@ -1,115 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, CheckCircle2, Clock, Compass, FileText, Loader2, RotateCcw, Sparkles, Target } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Clock,
+  FileText,
+  GraduationCap,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  Target,
+} from 'lucide-react';
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { buildPlacementShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
+import { computeKnowledgeAssessmentResult } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 
-const STORAGE_PREFIX = 'dewskill_placement_v1';
-
-const QUESTIONS = [
-  {
-    id: 'win1',
-    skill: 'Windows & Cơ bản',
-    keywords: ['windows', 'cơ bản', 'tin học'],
-    question: 'Phím tắt nào dùng để sao chép tệp tin hoặc đoạn văn bản đã chọn trong Windows?',
-    options: ['Ctrl + X', 'Ctrl + C', 'Ctrl + V', 'Ctrl + Z'],
-    answer: 1,
-    tip: 'Ctrl + C sao chép, Ctrl + X cắt, Ctrl + V dán và Ctrl + Z hoàn tác.',
-  },
-  {
-    id: 'win2',
-    skill: 'Windows & Cơ bản',
-    keywords: ['windows', 'cơ bản', 'tin học'],
-    question: 'Đuôi tệp mặc định của tài liệu Microsoft Word phiên bản mới (2007 trở đi) là gì?',
-    options: ['.xlsx', '.pptx', '.docx', '.pdf'],
-    answer: 2,
-    tip: '.docx là Word, .xlsx là Excel, .pptx là PowerPoint.',
-  },
-  {
-    id: 'word1',
-    skill: 'Microsoft Word',
-    keywords: ['word', 'soạn thảo'],
-    question: 'Theo Nghị định 30/2020/NĐ-CP về thể thức văn bản hành chính trong Word, lề trái chuẩn là bao nhiêu?',
-    options: ['15 - 20 mm', '20 - 25 mm', '30 - 35 mm', '40 - 45 mm'],
-    answer: 2,
-    tip: 'Lề chuẩn Nghị định 30: Trên 20-25mm, Dưới 20-25mm, Trái 30-35mm, Phải 15-20mm.',
-  },
-  {
-    id: 'word2',
-    skill: 'Microsoft Word',
-    keywords: ['word', 'soạn thảo'],
-    question: 'Để tạo mục lục tự động trong Word, trước tiên ta cần gán thành phần nào cho các đề mục?',
-    options: ['Heading (Heading 1, 2, 3...)', 'Watermark', 'Drop Cap', 'Header & Footer'],
-    answer: 0,
-    tip: 'Dùng Styles Heading 1/2/3 sau đó chọn References → Table of Contents.',
-  },
-  {
-    id: 'word3',
-    skill: 'Microsoft Word',
-    keywords: ['word', 'soạn thảo'],
-    question: 'Chức năng Mail Merge (Trộn thư) trong Microsoft Word dùng để làm gì?',
-    options: [
-      'Nén dung lượng ảnh trong văn bản',
-      'Tạo hàng loạt thư mời/giấy chứng nhận từ danh sách Excel có sẵn',
-      'Kiểm tra lỗi chính tả tiếng Việt',
-      'Chuyển Word sang PowerPoint',
-    ],
-    answer: 1,
-    tip: 'Mailings → Select Recipients giúp ghép nguồn dữ liệu Excel vào mẫu Word hàng loạt.',
-  },
-  {
-    id: 'excel1',
-    skill: 'Microsoft Excel',
-    keywords: ['excel', 'bảng tính'],
-    question: 'Ký hiệu nào dùng để cố định địa chỉ ô/vùng (tham chiếu tuyệt đối) trong công thức Excel?',
-    options: ['# (ví dụ #A#1)', '$ (ví dụ $A$1)', '& (ví dụ &A&1)', '% (ví dụ %A%1)'],
-    answer: 1,
-    tip: 'Nhấn F4 khi chọn địa chỉ ô để chuyển đổi nhanh $A$1.',
-  },
-  {
-    id: 'excel2',
-    skill: 'Microsoft Excel',
-    keywords: ['excel', 'bảng tính'],
-    question: 'Trong hàm VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup]), tham số thứ 4 để tìm kiếm CHÍNH XÁC là?',
-    options: ['0 hoặc FALSE', '1 hoặc TRUE', '2', '"EXACT"'],
-    answer: 0,
-    tip: 'Luôn dùng 0 (hoặc FALSE) khi tra cứu mã NV, mã SP để tránh trả nhầm giá trị gần đúng.',
-  },
-  {
-    id: 'excel3',
-    skill: 'Microsoft Excel',
-    keywords: ['excel', 'bảng tính'],
-    question: 'Hàm nào dùng để tính tổng theo NHIỀU điều kiện cùng lúc trong Excel?',
-    options: ['SUM', 'SUMIF', 'SUMIFS', 'COUNTIFS'],
-    answer: 2,
-    tip: 'SUMIFS(vùng_tính_tổng, vùng_đk1, đk1, vùng_đk2, đk2...) hỗ trợ nhiều điều kiện.',
-  },
-  {
-    id: 'ppt1',
-    skill: 'Microsoft PowerPoint',
-    keywords: ['powerpoint', 'ppt', 'trình chiếu'],
-    question: 'Để chèn logo hoặc khung tiêu đề thống nhất cho TẤT CẢ các slide trong PowerPoint, bạn chỉnh sửa ở đâu?',
-    options: ['Slide Sorter', 'Slide Master', 'Notes Page', 'Reading View'],
-    answer: 1,
-    tip: 'Vào View → Slide Master để thiết kế layout dùng chung cho toàn bài thuyết trình.',
-  },
-  {
-    id: 'ppt2',
-    skill: 'Microsoft PowerPoint',
-    keywords: ['powerpoint', 'ppt', 'trình chiếu'],
-    question: 'Nhóm hiệu ứng Transition trong PowerPoint khác Animation ở điểm nào?',
-    options: [
-      'Transition là hiệu ứng chuyển trang giữa các Slide; Animation là hiệu ứng cho từng đối tượng trên Slide',
-      'Transition chỉ áp dụng cho chữ; Animation chỉ áp dụng cho hình ảnh',
-      'Hai tính năng hoàn toàn giống nhau',
-      'Transition dùng để chèn âm thanh nền',
-    ],
-    answer: 0,
-    tip: 'Transition điều khiển cách sang trang slide, Animation tạo chuyển động cho từng vật thể.',
-  },
-];
+const STORAGE_PREFIX = 'dewskill_knowledge_assessment_v2';
 
 export function readPlacementResult(studentId) {
   try {
@@ -128,120 +37,142 @@ export function savePlacementResult(studentId, result) {
   }
 }
 
-export function computePlacementRecommendation(answers, topics = []) {
-  const buckets = {};
-  let totalCorrect = 0;
-  for (const q of QUESTIONS) {
-    if (!buckets[q.skill]) {
-      buckets[q.skill] = { skill: q.skill, keywords: q.keywords, correct: 0, total: 0 };
-    }
-    buckets[q.skill].total += 1;
-    if (answers[q.id] === q.answer) {
-      buckets[q.skill].correct += 1;
-      totalCorrect += 1;
-    }
-  }
-  const bySkill = Object.values(buckets).map((b) => ({
-    ...b,
-    percent: Math.round((b.correct / Math.max(1, b.total)) * 100),
-  }));
-  const sortedWeakest = [...bySkill].sort((a, b) => a.percent - b.percent || a.correct - b.correct);
-  const recommended = sortedWeakest[0] || bySkill[0];
-
-  let recommendedLevel = 'Cơ bản (Lấy lại nền tảng)';
-  if (totalCorrect >= 8) recommendedLevel = 'Nâng cao (Thực chiến & Luyện đề)';
-  else if (totalCorrect >= 5) recommendedLevel = 'Trung cấp (Tăng tốc kỹ năng văn phòng)';
-
-  const matchedTopic = (topics || []).find((t) => {
-    const name = String(t?.name || t?.topic?.name || '').toLowerCase();
-    return recommended.keywords.some((kw) => name.includes(kw));
-  });
-
-  return {
-    score: totalCorrect,
-    total: QUESTIONS.length,
-    bySkill,
-    recommendedSkill: recommended.skill,
-    recommendedLevel,
-    matchedTopicId: matchedTopic ? String(matchedTopic.id || matchedTopic.topic?.id || '') : '',
-    matchedTopicName: matchedTopic ? (matchedTopic.name || matchedTopic.topic?.name || '') : recommended.skill,
-    completedAt: new Date().toISOString(),
-  };
+export function computePlacementRecommendation(answers, topics = [], questions = []) {
+  return computeKnowledgeAssessmentResult(questions, answers, topics);
 }
 
-export default function PlacementTestModal({ open, onClose, studentId, topics = [], onApplied, surveyLevel = '', intro = false }) {
+/**
+ * Modal Đánh giá kiến thức qua những môn đã học:
+ * 1. Chỉ mở khi học viên đã đăng ký và hoàn thành ít nhất 1 môn học.
+ * 2. Chọn 1 hoặc nhiều môn đã hoàn thành -> Bắt đầu kiểm tra câu hỏi thực tế của môn đó.
+ * 3. Nộp bài -> AI đánh giá năng lực chi tiết (điểm mạnh, lỗ hổng kiến thức, gợi ý ôn tập).
+ */
+export default function PlacementTestModal({
+  open,
+  onClose,
+  studentId,
+  completedSubjects = [],
+  topics = [],
+  onApplied,
+}) {
+  const safeCompleted = useMemo(
+    () => (Array.isArray(completedSubjects) ? completedSubjects.filter((s) => s?.id && s?.name) : []),
+    [completedSubjects],
+  );
   const existing = useMemo(() => readPlacementResult(studentId), [studentId, open]);
+
+  const [stage, setStage] = useState('select'); // 'select' | 'quiz' | 'result'
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [loadingQuiz, setLoadingQuiz] = useState(false);
+  const [quizError, setQuizError] = useState('');
+  const [questions, setQuestions] = useState([]);
+  const [testedSubjects, setTestedSubjects] = useState([]);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
-  const [showIntro, setShowIntro] = useState(Boolean(intro));
   const [shareOpen, setShareOpen] = useState(false);
 
-  const effectiveSurveyLevel = surveyLevel || (() => {
-    try { return localStorage.getItem('dewskill_survey_level') || ''; } catch { return ''; }
-  })();
+  useEffect(() => {
+    if (!open) return;
+    setStage('select');
+    setQuizError('');
+    setAiError('');
+    setAnswers({});
+    setQuestions([]);
+    setStep(0);
+    setResult(null);
+    if (safeCompleted.length > 0) {
+      setSelectedIds([safeCompleted[0].id]);
+    } else {
+      setSelectedIds([]);
+    }
+  }, [open, safeCompleted]);
 
-  if (!open) return null;
+  if (!open || safeCompleted.length === 0) return null;
 
-  const activeResult = result || (Object.keys(answers).length === 0 ? existing : null);
-  const current = QUESTIONS[step];
-  const answeredCount = Object.keys(answers).length;
+  const toggleSubject = (id) => {
+    setQuizError('');
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
+      }
+      return [...prev, id];
+    });
+  };
 
-  const choose = (optIndex) => {
-    const next = { ...answers, [current.id]: optIndex };
-    setAnswers(next);
-    if (step < QUESTIONS.length - 1) {
-      setTimeout(() => setStep((s) => Math.min(QUESTIONS.length - 1, s + 1)), 180);
+  const selectAllSubjects = () => {
+    setQuizError('');
+    const allIds = safeCompleted.map((s) => s.id);
+    setSelectedIds((prev) => (prev.length === allIds.length ? [allIds[0]] : allIds));
+  };
+
+  const startAssessment = async () => {
+    if (!selectedIds.length || loadingQuiz) return;
+    setLoadingQuiz(true);
+    setQuizError('');
+    try {
+      const payload = await dailyPracticeApi.student.knowledgeAssessmentQuestions({
+        topicIds: selectedIds,
+        count: 10,
+      });
+      const loadedQuestions = Array.isArray(payload?.questions) ? payload.questions : [];
+      if (!loadedQuestions.length) {
+        setQuizError('Môn học đã chọn hiện chưa có câu hỏi đánh giá. Vui lòng thử môn khác.');
+        return;
+      }
+      const chosen = Array.isArray(payload?.selectedSubjects) && payload.selectedSubjects.length
+        ? payload.selectedSubjects
+        : safeCompleted.filter((s) => selectedIds.includes(s.id));
+      setQuestions(loadedQuestions);
+      setTestedSubjects(chosen);
+      setAnswers({});
+      setStep(0);
+      setResult(null);
+      setAiError('');
+      setStage('quiz');
+    } catch (err) {
+      setQuizError(err?.message || 'Không tải được bộ câu hỏi đánh giá cho môn đã chọn.');
+    } finally {
+      setLoadingQuiz(false);
     }
   };
 
-  const requestAiAdvice = async (computed, answerMap) => {
+  const current = questions[step] || null;
+  const answeredCount = Object.keys(answers).length;
+
+  const choose = (optIndex) => {
+    if (!current) return;
+    const next = { ...answers, [current.id]: optIndex };
+    setAnswers(next);
+    if (step < questions.length - 1) {
+      setTimeout(() => setStep((s) => Math.min(questions.length - 1, s + 1)), 180);
+    }
+  };
+
+  const requestAiEvaluation = async (computed) => {
     setAiLoading(true);
     setAiError('');
     try {
-      const answersToUse = (answerMap && Object.keys(answerMap).length > 0)
-        ? answerMap
-        : (computed?.savedAnswers || answers || {});
-      const wrongTopics = QUESTIONS
-        .filter((q) => answersToUse[q.id] !== undefined && answersToUse[q.id] !== q.answer)
-        .map((q) => `[${q.skill}] ${q.question}`);
       const advice = await dailyPracticeApi.student.placementAdvice({
+        mode: 'knowledge_assessment',
+        selectedSubjects: computed.subjectNames || [],
         score: computed.score,
         total: computed.total,
-        bySkill: computed.bySkill.map(({ skill, correct, total }) => ({ skill, correct, total })),
-        wrongTopics,
-        surveyLevel: effectiveSurveyLevel,
-        topics: (topics || []).map((t) => t?.name || t?.topic?.name || '').filter(Boolean),
+        bySkill: (computed.bySkill || []).map(({ skill, correct, total }) => ({ skill, correct, total })),
+        wrongTopics: computed.wrongTopics || [],
+        topics: safeCompleted.map((s) => s.name),
       });
       if (!advice?.summary) throw new Error('empty');
-      let next = { ...computed, ai: advice };
-      const aiTopic = String(advice.recommendedTopic || '').toLowerCase();
-      if (aiTopic) {
-        const matched = (topics || []).find((t) => {
-          const name = String(t?.name || t?.topic?.name || '').toLowerCase();
-          return name && (name.includes(aiTopic) || aiTopic.includes(name));
-        });
-        if (matched) {
-          next = {
-            ...next,
-            matchedTopicId: String(matched.id || matched.topic?.id || ''),
-            matchedTopicName: matched.name || matched.topic?.name || next.matchedTopicName,
-          };
-        } else if (advice.recommendedTopic) {
-          next = {
-            ...next,
-            matchedTopicName: advice.recommendedTopic,
-          };
-        }
-      }
+      const next = { ...computed, ai: advice };
       savePlacementResult(studentId, next);
       setResult(next);
+      onApplied?.(next);
     } catch (err) {
       setAiError(err?.message && err.message !== 'empty'
         ? err.message
-        : 'Chưa phân tích chi tiết được lúc này. Kết quả cơ bản vẫn được lưu.');
+        : 'AI đang bận, chưa phân tích chi tiết được lúc này. Kết quả điểm vẫn đã được lưu.');
     } finally {
       setAiLoading(false);
     }
@@ -249,64 +180,75 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
 
   const finish = () => {
     const computed = {
-      ...computePlacementRecommendation(answers, topics),
+      ...computeKnowledgeAssessmentResult(questions, answers, testedSubjects),
       savedAnswers: answers,
+      wrongReview: questions
+        .filter((q) => answers[q.id] !== q.answer)
+        .map((q) => ({
+          id: q.id,
+          skill: q.skill,
+          question: q.question,
+          yourAnswer: q.options?.[answers[q.id]] || '',
+          correctAnswer: q.options?.[q.answer] || '',
+          tip: q.tip || '',
+        })),
     };
     savePlacementResult(studentId, computed);
     setResult(computed);
-    requestAiAdvice(computed, answers);
+    setStage('result');
+    onApplied?.(computed);
+    requestAiEvaluation(computed);
   };
 
-  const resetTest = () => {
-    setAnswers({});
-    setStep(0);
-    setAiError('');
-    setResult({ __retaking: true });
-  };
-
-  const showResultScreen = activeResult && !activeResult.__retaking;
-  const ai = showResultScreen ? activeResult.ai : null;
+  const activeResult = result || existing;
+  const ai = stage === 'result' ? activeResult?.ai : null;
+  const allSelected = safeCompleted.length > 1 && selectedIds.length === safeCompleted.length;
 
   return createPortal(
-    <div data-theme={getDewSkillThemeAttr()} className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/65 p-2 sm:p-5 backdrop-blur-xs">
+    <div
+      data-theme={getDewSkillThemeAttr()}
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-900/65 p-2 sm:p-5 backdrop-blur-xs"
+    >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Kiểm tra đầu vào"
+        aria-label="Đánh giá kiến thức đã học"
         className="dew-modal relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
       >
         {aiLoading && (
           <div
             role="status"
             aria-live="polite"
-            className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-white/85 p-6 text-center backdrop-blur-xs select-none"
+            className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-white/88 p-6 text-center backdrop-blur-xs select-none"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200 shadow-sm">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F0FDF4] text-[#16A34A] ring-1 ring-[#BBF7D0] shadow-sm">
               <Loader2 size={28} className="animate-spin" />
             </span>
-            <p className="mt-4 text-base font-black text-slate-900">Đang phân tích...</p>
+            <p className="mt-4 text-base font-black text-slate-900">AI đang đánh giá năng lực...</p>
             <p className="mt-1 max-w-xs text-xs font-medium text-slate-500">
-              Đang tổng hợp bài làm và thiết kế lộ trình phù hợp nhất cho bạn.
+              Hệ thống đang phân tích bài làm theo từng phần kiến thức bạn đã học.
             </p>
           </div>
         )}
-        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-slate-100 bg-gradient-to-r from-emerald-50 via-white to-teal-50 px-4 py-3 sm:px-5 sm:py-4">
+
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-2.5 border-b border-slate-100 bg-gradient-to-r from-[#F0FDF4] via-white to-[#F0F9FF] px-4 py-3 sm:px-5 sm:py-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-              <Compass size={19} aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-[#16A34A] text-white shadow-sm">
+              <GraduationCap size={19} aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <h2 className="line-clamp-2 text-sm font-black leading-snug text-slate-900 sm:truncate sm:text-base">
-                Kiểm tra đầu vào · Gợi ý lộ trình cá nhân hóa
+                Đánh giá kiến thức qua những môn đã học
               </h2>
               <p className="text-[11px] font-medium text-slate-500 sm:text-xs">
-                10 câu đánh giá nhanh Windows, Word, Excel, PowerPoint
+                Chọn môn đã hoàn thành để kiểm tra và nhận AI đánh giá năng lực
               </p>
             </div>
           </div>
           <button
             type="button"
-            disabled={aiLoading}
+            disabled={aiLoading || loadingQuiz}
             onClick={onClose}
             aria-label="Đóng"
             className="shrink-0 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-black text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer !shadow-none"
@@ -315,94 +257,185 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
           </button>
         </div>
 
+        {/* Body */}
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-          {showIntro && !showResultScreen ? (
-            <div className="space-y-3 py-1 text-center sm:space-y-4 sm:py-2">
-              <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md sm:h-14 sm:w-14">
-                <Compass size={24} className="sm:hidden" />
-                <Compass size={28} className="hidden sm:block" />
-              </span>
-              <div>
-                <h3 className="text-base font-black leading-snug text-slate-900 sm:text-lg">Cùng tìm điểm xuất phát phù hợp nhất cho bạn</h3>
-                <p className="mx-auto mt-1 max-w-md text-xs font-medium leading-relaxed text-slate-500 sm:mt-1.5 sm:text-sm">
-                  10 câu trắc nghiệm nhanh (khoảng 3 phút) về Windows, Word, Excel và PowerPoint.
-                  Hệ thống sẽ phân tích bài làm và gợi ý lộ trình học riêng cho bạn.
+          {stage === 'select' ? (
+            <div className="space-y-4 py-1">
+              <div className="text-center">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#4ADE80] to-[#16A34A] text-white shadow-md">
+                  <Target size={24} aria-hidden="true" />
+                </span>
+                <h3 className="mt-3 text-base font-black leading-snug text-slate-900 sm:text-lg">
+                  Chọn môn đã hoàn thành để kiểm tra kiến thức
+                </h3>
+                <p className="mx-auto mt-1 max-w-md text-xs font-medium leading-relaxed text-slate-500 sm:text-sm">
+                  Hệ thống sẽ chọn bộ câu hỏi trọng tâm từ chính môn bạn đã học, chấm điểm tức thì và để AI phân tích năng lực chi tiết.
                 </p>
               </div>
-              <div className="mx-auto grid max-w-md grid-cols-3 gap-1.5 text-[11px] font-bold text-slate-700 sm:gap-2 sm:text-xs">
-                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-emerald-50 px-1.5 py-2 text-emerald-800 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5">
-                  <Clock size={14} className="shrink-0" aria-hidden="true" /> ~3 phút
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-black uppercase tracking-wider text-slate-500">
+                    Môn đã hoàn thành ({safeCompleted.length})
+                  </p>
+                  {safeCompleted.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={selectAllSubjects}
+                      className="text-xs font-bold text-[#16A34A] hover:text-[#15803D] cursor-pointer !shadow-none"
+                    >
+                      {allSelected ? 'Chỉ chọn 1 môn' : `Chọn tất cả (${safeCompleted.length} môn)`}
+                    </button>
+                  ) : null}
                 </div>
-                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-sky-50 px-1.5 py-2 text-sky-800 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5">
-                  <FileText size={14} className="shrink-0" aria-hidden="true" /> 10 câu
-                </div>
-                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-violet-50 px-1.5 py-2 text-violet-800 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5">
-                  <Target size={14} className="shrink-0" aria-hidden="true" /> Gợi ý lộ trình
+
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {safeCompleted.map((subj) => {
+                    const checked = selectedIds.includes(subj.id);
+                    return (
+                      <button
+                        key={subj.id}
+                        type="button"
+                        onClick={() => toggleSubject(subj.id)}
+                        className={`flex items-center justify-between gap-2.5 rounded-2xl border-2 px-3.5 py-3 text-left transition cursor-pointer !shadow-none ${
+                          checked
+                            ? 'border-[#22C55E] bg-[#F0FDF4] text-slate-900'
+                            : 'border-slate-200 bg-white text-slate-700 hover:border-[#86EFAC] hover:bg-[#F7FEE7]/60'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                              checked ? 'bg-[#16A34A] text-white' : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            <BookOpen size={15} aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-black text-slate-900 sm:text-[13px]">{subj.name}</p>
+                            <p className="text-[11px] font-semibold text-[#15803D]">
+                              Hoàn thành {subj.completedUnits}/{subj.totalUnits} chặng
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                            checked
+                              ? 'border-[#16A34A] bg-[#16A34A] text-white'
+                              : 'border-slate-300 bg-white'
+                          }`}
+                        >
+                          {checked ? <Check size={12} strokeWidth={3} /> : null}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
+
+              <div className="mx-auto grid max-w-md grid-cols-3 gap-1.5 text-[11px] font-bold text-slate-700 sm:gap-2 sm:text-xs">
+                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-[#F0FDF4] px-1.5 py-2 text-[#15803D] sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5">
+                  <Clock size={14} className="shrink-0" aria-hidden="true" /> ~3 phút
+                </div>
+                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-[#F0F9FF] px-1.5 py-2 text-[#0284C7] sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5">
+                  <FileText size={14} className="shrink-0" aria-hidden="true" /> 10 câu thực tế
+                </div>
+                <div className="flex flex-col items-center justify-center gap-1 rounded-xl bg-violet-50 px-1.5 py-2 text-violet-700 sm:flex-row sm:gap-1.5 sm:px-2 sm:py-2.5">
+                  <Sparkles size={14} className="shrink-0" aria-hidden="true" /> AI đánh giá
+                </div>
+              </div>
+
+              {quizError ? (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-center text-xs font-semibold text-rose-700">
+                  {quizError}
+                </p>
+              ) : null}
+
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer !shadow-none"
                 >
                   Để sau
                 </button>
+                {existing ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResult(existing);
+                      setStage('result');
+                    }}
+                    className="rounded-full border border-sky-200 bg-[#F0F9FF] px-4 py-2.5 text-xs font-bold text-[#0284C7] hover:bg-sky-100 cursor-pointer !shadow-none"
+                  >
+                    Xem kết quả gần nhất
+                  </button>
+                ) : null}
                 <button
                   type="button"
-                  onClick={() => setShowIntro(false)}
-                  className="cms-btn cms-btn-primary inline-flex items-center gap-1.5 !py-2.5 text-xs"
+                  disabled={!selectedIds.length || loadingQuiz}
+                  onClick={startAssessment}
+                  className="dew-btn-primary inline-flex items-center gap-1.5 px-5 py-2.5 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
                 >
-                  <Sparkles size={14} /> Bắt đầu kiểm tra
+                  {loadingQuiz ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                  <span>{loadingQuiz ? 'Đang tạo bài kiểm tra...' : 'Bắt đầu kiểm tra'}</span>
                 </button>
               </div>
             </div>
-          ) : showResultScreen ? (
+          ) : stage === 'result' && activeResult ? (
             <div className="space-y-4">
-              <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4">
+              <div className="rounded-2xl border border-[#BBF7D0] bg-gradient-to-br from-[#F0FDF4] to-white p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-black uppercase tracking-wider text-emerald-700">Kết quả đánh giá năng lực</p>
-                    <p className="mt-1 text-2xl font-black text-slate-900">
+                    <p className="text-xs font-black uppercase tracking-wider text-[#15803D]">
+                      Kết quả đánh giá kiến thức đã học
+                    </p>
+                    <p className="mt-1 text-2xl font-black text-slate-900 tabular-nums">
                       {activeResult.score}/{activeResult.total} câu đúng
+                      <span className="ml-2 text-base font-bold text-[#16A34A]">
+                        ({activeResult.percent ?? Math.round((activeResult.score / Math.max(1, activeResult.total)) * 100)}%)
+                      </span>
                     </p>
                   </div>
-                  <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-black text-white">
-                    {activeResult.recommendedLevel}
+                  <span className="rounded-full bg-[#16A34A] px-3 py-1 text-xs font-black text-white">
+                    {ai?.levelLabel || activeResult.recommendedLevel}
                   </span>
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-1 text-sm text-slate-700">
-                  <Target size={15} className="shrink-0 text-emerald-600" aria-hidden="true" />
-                  <span>Đề xuất ưu tiên luyện ngay:</span>
-                  <strong className="text-emerald-700">{activeResult.matchedTopicName}</strong>
-                  <span>(Kỹ năng cần củng cố nhất: <strong>{activeResult.recommendedSkill}</strong>).</span>
+                  <BookOpen size={15} className="shrink-0 text-[#16A34A]" aria-hidden="true" />
+                  <span>Môn đã kiểm tra:</span>
+                  <strong className="text-[#15803D]">
+                    {activeResult.subjectLabel || activeResult.matchedTopicName}
+                  </strong>
                 </p>
               </div>
 
               {aiLoading ? (
                 <div className="flex items-center gap-2.5 rounded-2xl border border-violet-200 bg-violet-50/70 px-4 py-3 text-sm font-semibold text-violet-800">
                   <Loader2 size={16} className="animate-spin shrink-0" />
-                  Đang phân tích bài làm và thiết kế lộ trình riêng cho bạn...
+                  AI đang phân tích năng lực kiến thức của bạn...
                 </div>
               ) : ai ? (
-                <div className="space-y-3 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-emerald-50 p-4">
+                <div className="space-y-3 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-[#F0FDF4] p-4">
                   <div className="flex items-center justify-between gap-2">
                     <p className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-violet-700">
-                      <Sparkles size={14} /> Nhận xét &amp; định hướng học tập
+                      <Sparkles size={14} /> AI Đánh giá năng lực
                     </p>
                     {ai.levelLabel ? (
-                      <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-[11px] font-black text-white">{ai.levelLabel}</span>
+                      <span className="rounded-full bg-violet-600 px-2.5 py-0.5 text-[11px] font-black text-white">
+                        {ai.levelLabel}
+                      </span>
                     ) : null}
                   </div>
                   <p className="text-sm font-medium leading-relaxed text-slate-700">{ai.summary}</p>
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     {ai.strengths?.length ? (
-                      <div className="rounded-xl border border-emerald-100 bg-white/80 p-3">
-                        <p className="text-[11px] font-black uppercase tracking-wider text-emerald-700">Điểm mạnh</p>
+                      <div className="rounded-xl border border-[#BBF7D0] bg-white/90 p-3">
+                        <p className="text-[11px] font-black uppercase tracking-wider text-[#15803D]">Điểm mạnh</p>
                         <ul className="mt-1.5 space-y-1 text-xs font-medium text-slate-700">
                           {ai.strengths.map((s) => (
                             <li key={s} className="flex items-start gap-1.5">
-                              <Check size={13} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                              <Check size={13} className="mt-0.5 shrink-0 text-[#16A34A]" aria-hidden="true" />
                               <span>{s}</span>
                             </li>
                           ))}
@@ -410,8 +443,8 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
                       </div>
                     ) : null}
                     {ai.focus?.length ? (
-                      <div className="rounded-xl border border-amber-100 bg-white/80 p-3">
-                        <p className="text-[11px] font-black uppercase tracking-wider text-amber-700">Cần tập trung</p>
+                      <div className="rounded-xl border border-amber-100 bg-white/90 p-3">
+                        <p className="text-[11px] font-black uppercase tracking-wider text-amber-700">Cần củng cố</p>
                         <ul className="mt-1.5 space-y-1 text-xs font-medium text-slate-700">
                           {ai.focus.map((s) => (
                             <li key={s} className="flex items-start gap-1.5">
@@ -425,10 +458,14 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
                   </div>
                   {ai.plan?.length ? (
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">Lộ trình gợi ý</p>
+                      <p className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                        Đề xuất ôn tập &amp; nâng cao
+                      </p>
                       {ai.plan.map((p, i) => (
-                        <div key={`${p.title}-${i}`} className="flex gap-2.5 rounded-xl bg-white/80 px-3 py-2 ring-1 ring-slate-100">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[11px] font-black text-white">{i + 1}</span>
+                        <div key={`${p.title}-${i}`} className="flex gap-2.5 rounded-xl bg-white/90 px-3 py-2 ring-1 ring-slate-100">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#16A34A] text-[11px] font-black text-white">
+                            {i + 1}
+                          </span>
                           <div className="min-w-0">
                             <p className="text-xs font-black text-slate-800">{p.title}</p>
                             {p.detail ? <p className="text-xs text-slate-600">{p.detail}</p> : null}
@@ -440,53 +477,72 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600">
-                  <span>{aiError || 'Nhận phân tích chi tiết & lộ trình học dành riêng cho bạn.'}</span>
+                  <span>{aiError || 'Nhận AI đánh giá năng lực chi tiết cho bài kiểm tra này.'}</span>
                   <button
                     type="button"
-                    onClick={() => requestAiAdvice(activeResult, answers)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-violet-700"
+                    onClick={() => requestAiEvaluation(activeResult)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-violet-700 cursor-pointer"
                   >
-                    <Sparkles size={13} /> {aiError ? 'Thử lại' : 'Phân tích lộ trình'}
+                    <Sparkles size={13} /> {aiError ? 'Thử lại' : 'AI đánh giá năng lực'}
                   </button>
                 </div>
               )}
 
-              <div className="space-y-2.5">
-                <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
-                  Mức độ thành thạo theo kỹ năng
-                </h3>
-                {(activeResult.bySkill || []).map((row) => (
-                  <div key={row.skill} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
-                    <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-                      <span>{row.skill}</span>
-                      <span className="tabular-nums text-emerald-700">
-                        {row.correct}/{row.total} ({row.percent}%)
-                      </span>
+              {(activeResult.bySkill || []).length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-500">
+                    Mức độ nắm vững theo từng phần
+                  </h3>
+                  {activeResult.bySkill.map((row) => (
+                    <div key={row.skill} className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3">
+                      <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+                        <span className="truncate">{row.skill}</span>
+                        <span className="shrink-0 tabular-nums text-[#15803D]">
+                          {row.correct}/{row.total} ({row.percent}%)
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#4ADE80] to-[#16A34A] transition-all"
+                          style={{ width: `${Math.max(8, row.percent)}%` }}
+                        />
+                      </div>
                     </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all"
-                        style={{ width: `${Math.max(8, row.percent)}%` }}
-                      />
-                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              {Array.isArray(activeResult.wrongReview) && activeResult.wrongReview.length > 0 ? (
+                <div className="space-y-2">
+                  <h3 className="text-xs font-black uppercase tracking-wider text-amber-700">
+                    Câu cần xem lại ({activeResult.wrongReview.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {activeResult.wrongReview.slice(0, 5).map((item) => (
+                      <div key={item.id} className="rounded-2xl border border-amber-200/80 bg-amber-50/50 p-3 text-xs">
+                        <p className="font-bold text-slate-900">{item.question}</p>
+                        <p className="mt-1 font-semibold text-[#15803D]">Đáp án đúng: {item.correctAnswer}</p>
+                        {item.tip ? <p className="mt-0.5 text-slate-600">{item.tip}</p> : null}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              ) : null}
 
               <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={aiLoading}
-                    onClick={resetTest}
-                    className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={() => setStage('select')}
+                    className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 cursor-pointer !shadow-none"
                   >
-                    <RotateCcw size={14} /> Làm lại bài 10 câu
+                    <RotateCcw size={14} /> Chọn môn khác / Làm lại
                   </button>
                   <ShareTriggerButton
                     onClick={() => setShareOpen(true)}
                     label="SHARE"
-                    className="!rounded-xl !py-2.5"
+                    className="!rounded-full !py-2.5"
                   />
                 </div>
                 <button
@@ -496,9 +552,9 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
                     onApplied?.(activeResult);
                     onClose();
                   }}
-                  className="cms-btn cms-btn-primary inline-flex w-full sm:w-auto items-center justify-center gap-1.5 whitespace-nowrap !py-2.5 text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="dew-btn-primary inline-flex w-full sm:w-auto items-center justify-center gap-1.5 whitespace-nowrap px-5 py-2.5 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
                 >
-                  <Target size={15} /> {aiLoading ? 'Đang phân tích...' : 'Áp dụng lộ trình gợi ý'}
+                  <CheckCircle2 size={15} /> {aiLoading ? 'Đang phân tích...' : 'Hoàn tất đánh giá'}
                 </button>
               </div>
               <ShareAchievementModal
@@ -507,19 +563,22 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
                 data={buildPlacementShareData(activeResult)}
               />
             </div>
-          ) : (
+          ) : current ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-500">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-700">
-                  <Sparkles size={13} /> {current.skill}
+              <div className="flex items-center justify-between gap-2 text-xs font-bold text-slate-500">
+                <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[#F0FDF4] px-2.5 py-1 text-[#15803D]">
+                  <Sparkles size={13} className="shrink-0" />
+                  <span className="truncate">{current.skill}</span>
                 </span>
-                <span className="tabular-nums">Câu {step + 1} / {QUESTIONS.length}</span>
+                <span className="shrink-0 tabular-nums">
+                  Câu {step + 1} / {questions.length}
+                </span>
               </div>
 
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all"
-                  style={{ width: `${Math.round(((step + 1) / QUESTIONS.length) * 100)}%` }}
+                  className="h-full rounded-full bg-[#22C55E] transition-all"
+                  style={{ width: `${Math.round(((step + 1) / Math.max(1, questions.length)) * 100)}%` }}
                 />
               </div>
 
@@ -528,21 +587,21 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
               </h3>
 
               <div className="space-y-2.5">
-                {current.options.map((opt, idx) => {
+                {(current.options || []).map((opt, idx) => {
                   const picked = answers[current.id] === idx;
                   return (
                     <button
-                      key={opt}
+                      key={`${current.id}-${idx}`}
                       type="button"
                       onClick={() => choose(idx)}
-                      className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-semibold transition ${
+                      className={`flex w-full items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-semibold transition cursor-pointer !shadow-none ${
                         picked
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:bg-slate-50'
+                          ? 'border-[#22C55E] bg-[#F0FDF4] text-[#14532D]'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-[#86EFAC] hover:bg-slate-50'
                       }`}
                     >
                       <span>{String.fromCharCode(65 + idx)}. {opt}</span>
-                      {picked && <CheckCircle2 size={18} className="shrink-0 text-emerald-600" />}
+                      {picked && <CheckCircle2 size={18} className="shrink-0 text-[#16A34A]" />}
                     </button>
                   );
                 })}
@@ -553,37 +612,36 @@ export default function PlacementTestModal({ open, onClose, studentId, topics = 
                   type="button"
                   disabled={step === 0}
                   onClick={() => setStep((s) => Math.max(0, s - 1))}
-                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 disabled:opacity-40"
+                  className="rounded-full border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 disabled:opacity-40 cursor-pointer !shadow-none"
                 >
                   Câu trước
                 </button>
                 <div className="flex items-center gap-2">
-                  {step < QUESTIONS.length - 1 ? (
+                  {step < questions.length - 1 ? (
                     <button
                       type="button"
-                      onClick={() => setStep((s) => Math.min(QUESTIONS.length - 1, s + 1))}
-                      className="rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
+                      onClick={() => setStep((s) => Math.min(questions.length - 1, s + 1))}
+                      className="rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white cursor-pointer"
                     >
                       Câu tiếp
                     </button>
                   ) : (
                     <button
                       type="button"
-                      disabled={answeredCount < QUESTIONS.length}
+                      disabled={answeredCount < questions.length}
                       onClick={finish}
-                      className="cms-btn cms-btn-primary !py-2 text-xs disabled:opacity-50"
+                      className="dew-btn-primary px-4 py-2 text-xs font-extrabold disabled:opacity-50 cursor-pointer"
                     >
-                      Xem kết quả đánh giá ({answeredCount}/{QUESTIONS.length})
+                      Nộp bài &amp; AI đánh giá ({answeredCount}/{questions.length})
                     </button>
                   )}
                 </div>
               </div>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>,
     document.body,
   );
 }
-

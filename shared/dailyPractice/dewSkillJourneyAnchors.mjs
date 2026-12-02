@@ -114,7 +114,7 @@ export function dewSkillLabelSide(xPct = 50) {
   return Number(xPct) < 52 ? 'left' : 'right';
 }
 
-/** Góc badge tích/khóa — đối diện phía nhãn để không che chữ. */
+/** Góc badge tích/khóa - đối diện phía nhãn để không che chữ. */
 export function dewSkillBadgeCorner(labelSide = 'right') {
   return labelSide === 'right' ? 'top-left' : 'top-right';
 }

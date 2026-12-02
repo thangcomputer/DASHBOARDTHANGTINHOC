@@ -6,7 +6,7 @@ export type AppStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabsParamList> | undefined;
   Assignments: { assignmentId?: string } | undefined;
   Materials: undefined;
-  Students: undefined;
+  Students: { studentId?: string; course?: string; enrollmentId?: string } | undefined;
   Attendance: { scheduleId?: string } | undefined;
   Grades: undefined;
   NotificationCenter: undefined;
@@ -19,6 +19,8 @@ export type AppStackParamList = {
     participantOnline?: boolean;
     participantAvatarUri?: string;
     supportStatus?: string;
+    readOnly?: boolean;
+    readOnlyReason?: string;
   };
   CallHistory: undefined;
   Call: {
@@ -103,7 +105,7 @@ export type MainTabsParamList = {
   Support?: undefined;
   Notifications: undefined;
   Profile: undefined;
-  Students: undefined;
+  Students: { studentId?: string; course?: string; enrollmentId?: string } | undefined;
   Finance: undefined;
 };
 

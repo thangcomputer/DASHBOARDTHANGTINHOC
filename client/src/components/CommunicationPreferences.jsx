@@ -6,17 +6,22 @@ const callPreference = {
   key: 'rejectCalls',
   title: 'Từ chối cuộc gọi',
   description: 'Khi bật, học viên và giảng viên khác không thể gọi cho bạn.',
+  inlineDescription: 'Chặn cuộc gọi đến từ người này',
 };
 const messagePreferenceByRole = {
   student: {
     key: 'rejectMessagesFromTeachers',
     title: 'Từ chối tin nhắn từ giảng viên',
+    inlineTitle: 'Từ chối tin nhắn',
     description: 'Người gửi sẽ được báo rằng bạn từ chối tin nhắn.',
+    inlineDescription: 'Ẩn tin nhắn mới từ giảng viên',
   },
   teacher: {
     key: 'rejectMessagesFromStudents',
     title: 'Từ chối tin nhắn từ học viên',
+    inlineTitle: 'Từ chối tin nhắn',
     description: 'Người gửi sẽ được báo rằng bạn từ chối tin nhắn.',
+    inlineDescription: 'Ẩn tin nhắn mới từ học viên',
   },
 };
 const defaultPreferences = {
@@ -25,7 +30,7 @@ const defaultPreferences = {
   rejectMessagesFromTeachers: false,
 };
 
-export default function CommunicationPreferences({ role, compact = false }) {
+export default function CommunicationPreferences({ role, compact = false, variant = 'card' }) {
   const messagePreference = messagePreferenceByRole[role];
   const preferenceRows = messagePreference ? [callPreference, messagePreference] : [];
   const [preferences, setPreferences] = useState(defaultPreferences);
@@ -59,6 +64,42 @@ export default function CommunicationPreferences({ role, compact = false }) {
       setSavingKey('');
     }
   };
+
+  if (variant === 'inline') {
+    return (
+      <section className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 space-y-3">
+        <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100">Quyền riêng tư liên lạc</h4>
+        <div className="space-y-3">
+          {preferenceRows.map(({ key, title, inlineTitle, inlineDescription }) => {
+            const checked = preferences[key];
+            const disabled = loading || Boolean(savingKey);
+            const displayTitle = inlineTitle || title;
+            return (
+              <div key={key} className="flex items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-semibold text-slate-800 dark:text-slate-200">{displayTitle}</span>
+                  <span className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">{inlineDescription}</span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={checked}
+                  aria-label={displayTitle}
+                  disabled={disabled}
+                  onClick={() => { void toggle(key, !checked); }}
+                  style={{ boxShadow: 'none' }}
+                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${checked ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'}`}
+                >
+                  <span className={`absolute top-0.5 left-0 h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        {error ? <p role="alert" className="text-[11px] font-semibold text-red-600 dark:text-red-400">{error}</p> : null}
+      </section>
+    );
+  }
 
   if (compact) {
     return (

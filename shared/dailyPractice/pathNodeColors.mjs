@@ -6,7 +6,7 @@ export const PATH_MAP_DUO_GOLD = {
   text: '#B45309',
 };
 
-/** Màu từng mốc lộ trình (web + mobile) — nút và vòng tiến độ cùng tông. */
+/** Màu từng mốc lộ trình (web + mobile) - nút và vòng tiến độ cùng tông. */
 export const PATH_NODE_ICON_COLORS = {
   book: { from: '#4ADE80', to: '#16A34A', soft: '#F0FDF4', text: '#15803D' },
   dumbbell: { from: '#38BDF8', to: '#0284C7', soft: '#F0F9FF', text: '#0369A1' },

@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { translateText } from '../../shared/i18n/translate.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '../..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('Web DewSkill sidebar mirrors Mobile App colors, layout, profile card, and controls without affecting Center', () => {
+  const sidebar = read('client/src/components/AppSidebar.jsx');
+  const css = read('client/src/styles/dewdropStudentTheme.css');
+  const aiCard = read('client/src/components/ai/SidebarAIPlanCard.jsx');
+  const langSwitcher = read('client/src/components/LanguageSwitcher.jsx');
+
+  // 1. White surface, mint right border, mint profile card, glossy green pill active state (zero cold teal hexes in dewdropStudentTheme.css)
+  assert.match(css, /background:\s*#ffffff\s*!important/i);
+  assert.match(css, /border-right:\s*1px solid #a7f3d0\s*!important/i);
+  assert.match(css, /background:\s*rgba\(240,\s*253,\s*244,\s*0\.9\)\s*!important/);
+  assert.match(css, /border-radius:\s*9999px\s*!important/);
+  assert.match(css, /background:\s*var\(--dew-primary-grad\)\s*!important/);
+  assert.match(css, /box-shadow:\s*var\(--dew-shadow-btn-primary\)\s*!important/);
+  assert.match(css, /background:\s*rgba\(255,\s*255,\s*255,\s*0\.24\)\s*!important/);
+
+  // 2. Profile card badge, circular mint icon pills, Radio feed icon, LanguageSwitcher in footer
+  assert.ok(sidebar.includes("'HỌC VIÊN DEWSKILL'"), 'DewSkill role pill should display HỌC VIÊN DEWSKILL');
+  assert.ok(sidebar.includes('bg-[#F0FDF4]/90'), 'DewSkill profile card should use mint surface');
+  assert.ok(sidebar.includes('bg-[#D1FAE5] text-[#15803D]'), 'DewSkill inactive nav icons should sit inside circular mint pills');
+  assert.ok(sidebar.includes("key: 'feed', icon: Radio"), 'DewSkill Bảng tin should use Radio icon matching Mobile');
+  assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" theme="light" showIcon={false} />'), 'DewSkill sidebar footer should include VI | EN LanguageSwitcher pill');
+  assert.ok(sidebar.includes('text-[#059669]'), 'DewSkill Đăng xuất row should use emerald accent text matching Mobile');
+  assert.ok(sidebar.includes("isFreeStudent ? 'bg-white' : 'bg-[#34D399]'"), 'Active DewSkill item should show white right dot');
+
+  // 3. LanguageSwitcher supports compact showIcon={false} mode
+  assert.match(langSwitcher, /showIcon = true/);
+
+  // 4. SidebarAIPlanCard DewSkill subscribed variant matches Mobile DewAiPlanCard gradient
+  assert.ok(aiCard.includes('from-[#FACC15] via-[#F59E0B] to-[#D97706]'));
+  assert.ok(aiCard.includes('from-[#4ADE80] via-[#22C55E] to-[#16A34A]'));
+
+  // 5. Center student sidebar isolation preserved
+  assert.ok(sidebar.includes("isCourseStudent ? { 'data-course-student': true } : {}"));
+  assert.ok(sidebar.includes('bg-[#151F30]'), 'Center student dark profile card remains intact');
+});
+
+test('Web DewSkill sidebar APIs are wired: Exam Room unlocked for DewSkill & Meet classes merged in Schedule', () => {
+  const lockFile = read('client/src/components/student/dailyPractice/FreeFeatureLock.jsx');
+  const appJsx = read('client/src/App.jsx');
+  const scheduleTab = read('client/src/components/student/StudentScheduleTab.jsx');
+  const scheduleGrid = read('client/src/components/student/StudentWeeklyScheduleGrid.jsx');
+  const diaryLog = read('client/src/components/student/StudentDiaryLog.jsx');
+
+  // 1. Exam Room is no longer hidden from DewSkill sidebar/routes (still gated by FreeFeatureLock when locked)
+  assert.doesNotMatch(lockFile, /FREE_HIDDEN_KEYS\s*=\s*new Set\([^)]*'exam'/);
+  const examRouteBlock = appJsx.slice(
+    appJsx.indexOf('<Route path="/student/exam"'),
+    appJsx.indexOf('<Route path="/student/notifications"'),
+  );
+  assert.doesNotMatch(examRouteBlock, /FreeHiddenRoute/, '/student/exam must not redirect DewSkill students away');
+  assert.match(examRouteBlock, /FreeFeatureLock/, '/student/exam keeps FreeFeatureLock for locked free accounts');
+
+  // 2. Schedule tab fetches /api/meet-classes/mine and merges into weekly grid + diary
+  assert.match(scheduleTab, /import meetClassApi from '\.\.\/\.\.\/services\/meetClassApi'/);
+  assert.match(scheduleTab, /meetClassApi\.mine\(\)/);
+  assert.match(scheduleTab, /isMeetClass:\s*true/);
+  assert.match(scheduleGrid, /meetByDay\[dateKey\]/);
+  assert.match(diaryLog, /item\.isMeetClass/);
+
+  // 3. Sidebar Pin/Unpin & role labels translate cleanly to English
+  assert.equal(translateText('HỌC VIÊN DEWSKILL', 'en'), 'DEWSKILL LEARNER');
+  assert.equal(translateText('Ghim menu', 'en'), 'Pin Menu');
+  assert.equal(translateText('Bỏ ghim menu', 'en'), 'Unpin Menu');
+  assert.equal(translateText('Danh mục khóa học', 'en'), 'Course Catalog');
+  assert.equal(translateText('Phòng thi', 'en'), 'Exam Room');
+});

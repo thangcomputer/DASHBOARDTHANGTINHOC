@@ -1102,9 +1102,10 @@ export function CenterFreePracticePanel({
       if (data.unitStatus === 'completed' && activeSubjectId) {
         void loadUnitsList(activeSubjectId).catch(() => { });
       }
-      const wasGated = gatedQuestionId === itemId || firstUnansweredRef.current?.id === itemId;
-      if (wasGated && selectedVideoHasUrl && !data.xpExhausted) {
-        setJustAnsweredId(itemId);
+      if (selectedVideoHasUrl && !data.xpExhausted) {
+        if (gatedQuestionId === itemId || firstUnansweredRef.current?.id === itemId) {
+          setJustAnsweredId(itemId);
+        }
         if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
         resumeTimerRef.current = setTimeout(() => {
           setGatedQuestionId('');
@@ -1112,8 +1113,9 @@ export function CenterFreePracticePanel({
           const curIdx = questionsRefLive.current.findIndex((q) => q.id === itemId);
           const nextQ = curIdx >= 0 ? questionsRefLive.current[curIdx + 1] : null;
           if (nextQ) setActiveQuestionId(nextQ.id);
+          setVideoStarted(true);
           playerApiRef.current?.play?.();
-        }, 650);
+        }, 550);
       } else {
         setGatedQuestionId('');
       }
@@ -1547,7 +1549,7 @@ export function CenterFreePracticePanel({
                 >
                   <Zap size={12} color="#FFFFFF" fill="#FFFFFF" />
                   <Text style={styles.xpWalletText}>
-                    {isReviewUnit ? 'Ôn lại · 0 XP' : `${walletXp ?? '—'} XP`}
+                    {isReviewUnit ? 'Ôn lại · 0 XP' : `${walletXp ?? '-'} XP`}
                   </Text>
                 </View>
               </View>
@@ -1672,7 +1674,7 @@ export function CenterFreePracticePanel({
           ) : unitVideos.length > 0 && anyVideoHasUrl ? (
             <View style={styles.noVideoBanner}>
               <Text style={styles.noVideoBannerText}>
-                Video này chưa gắn link — toàn bộ câu hỏi trắc nghiệm bên dưới đã được mở để bạn làm ngay.
+                Video này chưa gắn link - toàn bộ câu hỏi trắc nghiệm bên dưới đã được mở để bạn làm ngay.
               </Text>
             </View>
           ) : null}
@@ -1747,7 +1749,7 @@ export function CenterFreePracticePanel({
                   {`Xem video đến mốc ${formatClock(activeQuestion.atSec)} để mở Câu ${activeQuestionIndex + 1}`}
                 </Text>
                 <Text style={styles.lockedQuizSub}>
-                  {`Đã xem ${formatClock(Math.max(maxWatchedSec, currentTime))} / ${formatClock(activeQuestion.atSec)} — xem tới đâu câu trắc nghiệm mở tới đó.`}
+                  {`Đã xem ${formatClock(Math.max(maxWatchedSec, currentTime))} / ${formatClock(activeQuestion.atSec)} - xem tới đâu câu trắc nghiệm mở tới đó.`}
                 </Text>
                 <Pressable
                   onPress={() => {

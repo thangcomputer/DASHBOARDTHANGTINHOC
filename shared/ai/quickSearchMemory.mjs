@@ -60,13 +60,13 @@ const OFFICE_MEMORY_ENTRIES = [
     match: (n) => /\bsumifs?\b/.test(n) && !/\bcountifs?\b/.test(n),
     vi: [
       '**Hàm `SUMIF` và `SUMIFS`** dùng để tính tổng theo điều kiện trong Excel:',
-      '- **1 điều kiện (`SUMIF`):** `=SUMIF(vùng_điều_kiện, điều_kiện, [vùng_tính_tổng])` — ví dụ `=SUMIF(B2:B20, "Excel", C2:C20)`',
-      '- **Nhiều điều kiện (`SUMIFS`):** `=SUMIFS(vùng_tính_tổng, vùng_đk_1, đk_1, vùng_đk_2, đk_2)` — lưu ý **`SUMIFS` đưa vùng tính tổng lên đầu tiên**.',
+      '- **1 điều kiện (`SUMIF`):** `=SUMIF(vùng_điều_kiện, điều_kiện, [vùng_tính_tổng])` - ví dụ `=SUMIF(B2:B20, "Excel", C2:C20)`',
+      '- **Nhiều điều kiện (`SUMIFS`):** `=SUMIFS(vùng_tính_tổng, vùng_đk_1, đk_1, vùng_đk_2, đk_2)` - lưu ý **`SUMIFS` đưa vùng tính tổng lên đầu tiên**.',
     ].join('\n'),
     en: [
       '**`SUMIF` and `SUMIFS`** sum values that meet one or multiple criteria in Excel:',
-      '- **Single criterion (`SUMIF`):** `=SUMIF(criteria_range, criteria, [sum_range])` — e.g. `=SUMIF(B2:B20, "Excel", C2:C20)`',
-      '- **Multiple criteria (`SUMIFS`):** `=SUMIFS(sum_range, criteria_range1, criteria1, ...)` — note **`sum_range` comes first** in `SUMIFS`.',
+      '- **Single criterion (`SUMIF`):** `=SUMIF(criteria_range, criteria, [sum_range])` - e.g. `=SUMIF(B2:B20, "Excel", C2:C20)`',
+      '- **Multiple criteria (`SUMIFS`):** `=SUMIFS(sum_range, criteria_range1, criteria1, ...)` - note **`sum_range` comes first** in `SUMIFS`.',
     ].join('\n'),
   },
   {
@@ -105,7 +105,7 @@ const OFFICE_MEMORY_ENTRIES = [
     vi: [
       '**Kết hợp `INDEX + MATCH`** giúp tra cứu linh hoạt hai chiều (dò được cả bên trái cột tìm kiếm):',
       '- **Cú pháp:** `=INDEX(cột_kết_quả, MATCH(giá_trị_tìm, cột_tìm, 0))`',
-      '- **Ví dụ:** `=INDEX($A$2:$A$50, MATCH(F2, $C$2:$C$50, 0))` — tìm `F2` trong cột `C` rồi lấy giá trị tương ứng ở cột `A`.',
+      '- **Ví dụ:** `=INDEX($A$2:$A$50, MATCH(F2, $C$2:$C$50, 0))` - tìm `F2` trong cột `C` rồi lấy giá trị tương ứng ở cột `A`.',
     ].join('\n'),
     en: [
       '**`INDEX + MATCH`** enables flexible two-way lookup (even to the left of the key column):',

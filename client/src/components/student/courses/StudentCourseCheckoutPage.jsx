@@ -92,7 +92,7 @@ export default function StudentCourseCheckoutPage() {
     try {
       await navigator.clipboard.writeText(String(value));
       setCopiedKey(key);
-      toast.success('Đã sao chép');
+      toast.success('Đã sao chép mã', 2500);
       setTimeout(() => setCopiedKey(''), 1800);
     } catch {
       toast.error('Không sao chép được, vui lòng chép thủ công');
@@ -250,7 +250,7 @@ export default function StudentCourseCheckoutPage() {
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span className="text-slate-500">Số tài khoản</span>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono font-extrabold text-slate-900">{bank.accountNumber || '—'}</span>
+                  <span className="font-mono font-extrabold text-slate-900">{bank.accountNumber || '-'}</span>
                   {bank.accountNumber ? (
                     <button
                       type="button"
@@ -265,7 +265,7 @@ export default function StudentCourseCheckoutPage() {
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
                 <span className="text-slate-500">Chủ tài khoản</span>
-                <span className="font-bold text-slate-900">{bank.accountName || '—'}</span>
+                <span className="font-bold text-slate-900">{bank.accountName || '-'}</span>
               </div>
               <div className="flex items-center justify-between gap-3 px-4 py-3 text-sm bg-amber-50/70 rounded-b-2xl">
                 <span className="font-semibold text-amber-900">Nội dung chuyển khoản</span>

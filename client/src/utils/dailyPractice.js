@@ -78,6 +78,7 @@ export const QUESTION_TYPES = {
   match: { label: 'Ghép cặp', instruction: 'Kéo mỗi thẻ vào đúng ô bên trái' },
   fill: { label: 'Điền vào chỗ trống', instruction: 'Kéo từ vào đúng chỗ trống' },
   sort: { label: 'Phân loại', instruction: 'Kéo từng mục vào đúng nhóm' },
+  ribbon_sim: { label: 'Thực hành tương tác', instruction: 'Chạm trực tiếp vào nút lệnh trên thanh công cụ' },
   video: { label: 'Video tương tác', instruction: 'Xem video và trả lời đúng hết câu hỏi trong video' },
 };
 

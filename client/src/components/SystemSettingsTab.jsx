@@ -24,6 +24,7 @@ import BranchManagementTab from './BranchManagementTab';
 import WebSettingsTab from './WebSettingsTab';
 import AiAutoReplyAdminPanel from './AiAutoReplyAdminPanel';
 import SystemResetModal from './SystemResetModal';
+import AudioVoiceFeedbackCard from './AudioVoiceFeedbackCard';
 import { AlertOctagon } from 'lucide-react';
 
 // ── Tuition QR Preview ────────────────────────────────────────────────────────
@@ -783,7 +784,8 @@ export default function SystemSettingsTab() {
 
           {/* ── TAB 6: TÀI KHOẢN ADMIN ──────────────────────────────────────────── */}
           {activeSubTab === 'account' && (
-            <div className={`grid grid-cols-1 gap-3 w-full max-w-4xl ${isSuperAdmin ? 'lg:grid-cols-2' : 'lg:max-w-xl'}`}>
+            <div className="space-y-4 w-full max-w-4xl">
+              <div className={`grid grid-cols-1 gap-3 w-full ${isSuperAdmin ? 'lg:grid-cols-2' : 'lg:max-w-xl'}`}>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3.5 space-y-3 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -990,6 +992,13 @@ export default function SystemSettingsTab() {
                   )}
                 </div>
               )}
+              </div>
+
+              <AudioVoiceFeedbackCard
+                user={adminName ? { name: adminName } : null}
+                showCallName={Boolean(adminName)}
+                className="lg:max-w-xl"
+              />
             </div>
           )}
 

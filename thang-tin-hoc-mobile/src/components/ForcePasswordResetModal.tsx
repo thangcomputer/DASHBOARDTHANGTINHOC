@@ -339,10 +339,10 @@ const styles = StyleSheet.create({
   },
   primaryBtn: {
     minHeight: 50,
-    borderRadius: 14,
+    borderRadius: 9999,
     backgroundColor: brandScale[600],
-    borderBottomWidth: 3,
-    borderBottomColor: brandScale[700],
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

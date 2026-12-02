@@ -1,5 +1,8 @@
 import { Check, Lightbulb, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { triggerDewHaptic } from '../../../utils/dewHaptics';
+import { DewRippleRing, DewSplashParticles, DewXpDeltaBadge } from './DewFeedbackFx';
 import Mascot from './Mascot';
 
 /**
@@ -13,32 +16,59 @@ export function DewOptionCard({
   isWrongPick = false,
   isChosen = false,
   eliminated = false,
+  xpDelta = 0,
+  wrongPenaltyXp = 0,
   onSelect,
 }) {
   const letter = String.fromCharCode(65 + index);
   const isHighlighted = !locked && !eliminated && isChosen;
+  const isDewSkill = isDewSkillAccount();
+  const isDewPickedCorrect = isDewSkill && isCorrect && isChosen;
+  const isDewRefCorrect = isDewSkill && isCorrect && !isChosen;
+  const isDewWrongPick = isDewSkill && isWrongPick;
+  const isDewDimmed = isDewSkill && locked && !isCorrect && !isWrongPick && !eliminated;
 
   let cardClass =
-    'border-white bg-white/90 text-slate-800 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.1),inset_0_2px_0_#fff] hover:-translate-y-0.5 hover:border-emerald-300 hover:ring-4 hover:ring-emerald-100/70';
+    'border-white bg-gradient-to-b from-white/95 to-[#F4FBF8]/90 text-slate-800 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.1),inset_0_2px_0_#fff] hover:-translate-y-0.5 hover:border-emerald-300 hover:ring-4 hover:ring-emerald-100/75';
 
-  if (isCorrect) {
+  if (isDewPickedCorrect) {
     cardClass =
-      'dp-option-select border-emerald-400 ring-4 ring-emerald-100 bg-gradient-to-r from-[#D1FAE5]/85 via-[#ECFDF5] to-white text-emerald-950 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.28),inset_0_2px_0_#fff]';
+      'dew-haptic-pop !opacity-100 bg-emerald-50/90 border-2 border-emerald-500 text-emerald-950 font-semibold shadow-xs lg:bg-gradient-to-b lg:from-[#059669] lg:to-[#047857] lg:text-white lg:border-[#047857] lg:shadow-sm';
+  } else if (isDewWrongPick) {
+    cardClass =
+      'dew-haptic-nudge !opacity-100 bg-red-50/90 border-2 border-red-400 text-red-900 font-semibold shadow-xs lg:bg-gradient-to-b lg:from-[#EF4444] lg:to-[#DC2626] lg:text-white lg:border-[#DC2626] lg:shadow-sm';
+  } else if (isDewRefCorrect) {
+    cardClass =
+      '!opacity-100 bg-[#ECFDF5] border-2 border-[#10B981] text-[#065F46] font-semibold shadow-xs';
+  } else if (isDewDimmed) {
+    cardClass =
+      '!opacity-100 border-slate-200/80 bg-white text-slate-400 shadow-none';
+  } else if (isCorrect) {
+    cardClass =
+      'dew-animate-pop border-emerald-400 bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5]/75 ring-4 ring-emerald-200/75 text-emerald-950 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.28),inset_0_2px_0_#fff]';
   } else if (isWrongPick) {
     cardClass =
-      'dp-shake border-rose-300 ring-4 ring-rose-100 bg-rose-50/90 text-rose-900 shadow-[0_10px_22px_-8px_rgba(244,63,94,0.22),inset_0_2px_0_#fff]';
+      'dew-animate-shake border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-900 shadow-[0_10px_22px_-8px_rgba(244,63,94,0.22),inset_0_2px_0_#fff]';
   } else if (eliminated) {
     cardClass =
       'border-slate-100 bg-slate-50/75 text-slate-300 line-through opacity-55 cursor-not-allowed';
   } else if (isHighlighted) {
     cardClass =
-      'border-emerald-400 ring-4 ring-emerald-100 bg-emerald-50/65 text-slate-900 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.25),inset_0_2px_0_#fff]';
+      'border-emerald-400 ring-4 ring-emerald-200/70 bg-gradient-to-b from-[#ECFDF5]/90 to-[#D1FAE5]/65 text-slate-900 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.25),inset_0_2px_0_#fff]';
   }
 
   let badgeClass =
     'border-white bg-gradient-to-b from-white via-slate-100 to-slate-200/90 text-slate-600 shadow-[0_4px_10px_rgba(15,23,42,0.08),inset_0_2px_2px_#fff] group-hover:from-[#A7F3D0] group-hover:via-[#6EE7B7] group-hover:to-[#34D399] group-hover:text-emerald-950';
 
-  if (isCorrect || isHighlighted) {
+  if (isDewPickedCorrect) {
+    badgeClass = 'border-emerald-600 bg-emerald-600 text-white lg:border-white/30 lg:bg-white/20 lg:text-white';
+  } else if (isDewWrongPick) {
+    badgeClass = 'border-red-500 bg-red-500 text-white lg:border-white/30 lg:bg-white/20 lg:text-white';
+  } else if (isDewRefCorrect) {
+    badgeClass = 'border-[#10B981] bg-white text-[#065F46]';
+  } else if (isDewDimmed) {
+    badgeClass = 'border-slate-200 bg-slate-50 text-slate-400';
+  } else if (isCorrect || isHighlighted) {
     badgeClass =
       'border-white bg-gradient-to-b from-[#A7F3D0] via-[#34D399] to-[#10B981] text-emerald-950 shadow-[0_4px_12px_rgba(16,185,129,0.3),inset_0_2px_2px_rgba(255,255,255,0.75)]';
   } else if (isWrongPick) {
@@ -68,9 +98,22 @@ export function DewOptionCard({
         {option}
       </span>
 
+      {isCorrect && isChosen ? <DewRippleRing active /> : null}
+      {isCorrect && isChosen ? <DewSplashParticles active className="right-6 top-1/2" /> : null}
+      {isCorrect && isChosen && xpDelta > 0 ? (
+        <DewXpDeltaBadge delta={xpDelta} kind="gain" className="absolute -top-3 right-4 z-20" />
+      ) : null}
+      {isWrongPick && wrongPenaltyXp > 0 ? (
+        <DewXpDeltaBadge delta={wrongPenaltyXp} kind="loss" className="absolute -bottom-2.5 right-4 z-20" />
+      ) : null}
+
       {isCorrect ? (
         <span
-          className="dp-check-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs"
+          className={`dp-check-pop relative z-[1] flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-xs ${
+            isDewPickedCorrect
+              ? 'bg-emerald-600 text-white lg:bg-white/25 lg:text-white'
+              : 'bg-emerald-600 text-white'
+          }`}
           aria-label="Đúng"
         >
           <Check size={15} strokeWidth={3.2} />
@@ -78,7 +121,11 @@ export function DewOptionCard({
       ) : null}
       {isWrongPick ? (
         <span
-          className="dp-check-pop flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white shadow-xs"
+          className={`dp-check-pop relative z-[1] flex h-7 w-7 shrink-0 items-center justify-center rounded-full shadow-xs ${
+            isDewWrongPick
+              ? 'bg-red-500 text-white lg:bg-white/25 lg:text-white'
+              : 'bg-rose-500 text-white'
+          }`}
           aria-label="Sai"
         >
           <X size={15} strokeWidth={3} />
@@ -101,13 +148,16 @@ export default function MultipleChoiceCard({
   onHint,
   hintCost = 2,
   busy = false,
+  xpDelta = 0,
+  wrongPenaltyXp = 0,
 }) {
   const eliminated = new Set(reveal?.eliminate || []);
   const locked = Boolean(result);
   const options = Array.isArray(question?.options) ? question.options : [];
 
+  const isDewSkill = isDewSkillAccount();
   const gridEl = (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div className={isDewSkill ? 'grid grid-cols-1 gap-2.5 lg:grid-cols-2 lg:gap-4' : 'grid grid-cols-1 gap-4 sm:grid-cols-2'}>
       {options.map((option, index) => {
         const isCorrect = locked && (
           result?.correctAnswer?.correctIndex === index
@@ -126,8 +176,11 @@ export default function MultipleChoiceCard({
             isWrongPick={isWrongPick}
             isChosen={chosen === index}
             eliminated={out}
+            xpDelta={xpDelta}
+            wrongPenaltyXp={wrongPenaltyXp}
             onSelect={() => {
               gameSounds.tap();
+              if (isDewSkill) triggerDewHaptic('tap');
               onSubmit?.({ index });
             }}
           />

@@ -53,6 +53,7 @@ export const SOCKET_EVENTS = {
   STUDENT_CHANGED: 'socket:student:changed',
   AI_SUPPORT_STATUS: 'socket:ai-support:status',
   AI_AUTO_REPLY_STATUS: 'socket:ai-auto-reply:status',
+  WEB_SETTINGS_UPDATED: 'socket:web-settings:updated',
   CLASS_REMINDER: 'socket:class:reminder',
   NOTIFICATION_READ_SYNC: 'socket:notification:read-sync',
   SCHEDULE_REMINDER_REVOKED: 'socket:schedule:reminder-revoked',
@@ -60,6 +61,10 @@ export const SOCKET_EVENTS = {
   FREE_PORTAL_LOCKED: 'socket:free-portal:locked',
   SUBSCRIPTION_UPDATED: 'socket:subscription:updated',
   STREAK_HONOR: 'socket:streak:honor',
+  AI_PACKAGE_PAID: 'socket:ai-package:paid',
+  DEWSKILL_CLASS_PAID: 'socket:dewskill-class:paid',
+  DEWSKILL_CLASS_EXPIRED: 'socket:dewskill-class:expired',
+  DEWSKILL_CATALOG_UI_UPDATED: 'socket:dewskill:catalog-ui-updated',
 } as const;
 
 let socket: Socket | null = null;
@@ -129,9 +134,15 @@ function invalidateCachesForSocketEvent(name: string) {
     case SOCKET_EVENTS.FREE_PORTAL_UNLOCKED:
     case SOCKET_EVENTS.FREE_PORTAL_LOCKED:
     case SOCKET_EVENTS.SUBSCRIPTION_UPDATED:
+    case SOCKET_EVENTS.DEWSKILL_CLASS_PAID:
+    case SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED:
       invalidateCache('daily-practice:');
       invalidateCache('schedule:list');
       invalidateCache('messages:conversations');
+      break;
+    case SOCKET_EVENTS.STUDENT_CHANGED:
+      invalidateCache('schedule:list');
+      invalidateCache('teacher-finance:overview');
       break;
     case SOCKET_EVENTS.DATA_REFRESH:
       invalidateCache('schedule:list');
@@ -230,6 +241,14 @@ function bindSocketEvents(instance: Socket, token: string) {
   instance.on('free-portal-locked', (data) => emitDeviceEvent(SOCKET_EVENTS.FREE_PORTAL_LOCKED, data));
   instance.on('subscription:updated', (data) => emitDeviceEvent(SOCKET_EVENTS.SUBSCRIPTION_UPDATED, data));
   instance.on('streak:honor', (data) => emitDeviceEvent(SOCKET_EVENTS.STREAK_HONOR, data));
+  instance.on('aiPackage:paid', (data) => emitDeviceEvent(SOCKET_EVENTS.AI_PACKAGE_PAID, data));
+  instance.on('dewskillClass:paid', (data) => emitDeviceEvent(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, data));
+  instance.on('dewskillClass:expired', (data) => emitDeviceEvent(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, data));
+  instance.on('dewskill:catalog-ui-updated', (data) => emitDeviceEvent(SOCKET_EVENTS.DEWSKILL_CATALOG_UI_UPDATED, data));
+  instance.on('web-settings:updated', (data) => {
+    invalidateCache('settings:web');
+    emitDeviceEvent(SOCKET_EVENTS.WEB_SETTINGS_UPDATED, data);
+  });
   instance.on('notification:read-sync', (data) => {
     emitDeviceEvent(SOCKET_EVENTS.NOTIFICATION_READ_SYNC, data);
     queueNotificationSignal(data);

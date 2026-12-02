@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import CtaArrowBadge from '../ui/CtaArrowBadge';
 import {
   Check, ChevronLeft, ChevronRight, Crown, Flame, Gamepad2,
   Lock, Medal, PlayCircle, Sparkles, Target, Trophy,
@@ -7,6 +8,7 @@ import {
 import { apiFetch, resolveMediaUrl } from '../../services/api';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { useStudentSubscription } from './subscription/subscriptionContext';
+import { isDewSkillAccount } from '../../utils/dewskillTheme';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
   STUDY_MINUTE_EVENT,
@@ -183,7 +185,7 @@ export default function LmsGoalMergedCard({ hideMissions = false, compact = fals
           onClick={() => { gameSounds.tap(); localStorage.setItem(SEEN_KEY, String(lms.level)); setCelebrate(false); }}
           className="flex w-full items-center gap-2 border-b border-amber-100/80 bg-amber-50/90 px-3 py-2 text-left text-xs font-bold text-amber-900 hover:bg-amber-100 transition"
         >
-          <span aria-hidden="true">🎉</span>
+          {isDewSkillAccount() ? <Sparkles size={14} className="shrink-0 text-amber-600" aria-hidden="true" /> : <span aria-hidden="true">🎉</span>}
           <span className="min-w-0 flex-1 truncate">Lên cấp {lms.level}: {lms.title}</span>
           <span className="shrink-0 text-[10px] font-semibold text-amber-600">Đóng</span>
         </button>
@@ -198,7 +200,7 @@ export default function LmsGoalMergedCard({ hideMissions = false, compact = fals
               {lms?.title ? <span className="font-semibold text-slate-500"> · {lms.title}</span> : null}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-1 rounded-full border border-orange-100 bg-orange-50 px-2.5 py-1 text-[11px] font-black text-orange-700">
+          <div className="flex shrink-0 items-center gap-1 rounded-full border border-orange-100 bg-orange-50 px-2.5 py-1 text-[11px] font-bold tabular-nums text-orange-700">
             <Flame size={12} aria-hidden="true" />
             {lms?.streak || 0}
           </div>
@@ -229,7 +231,7 @@ export default function LmsGoalMergedCard({ hideMissions = false, compact = fals
               className={`rounded-[10px] px-1.5 py-1.5 text-[11px] font-extrabold transition ${tab === id
                 ? 'bg-white text-slate-900 shadow-sm'
                 : 'text-slate-500 hover:text-slate-700'
-              }`}
+                }`}
             >
               {label}
             </button>
@@ -304,7 +306,7 @@ function GoalContent({
         <button
           type="button"
           onClick={openLearningGoal}
-          className="shrink-0 rounded-[10px] border-[1.5px] border-[#A7F3D0] border-b-4 border-b-[#10B981] bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-[#059669] hover:bg-[#ECFDF5] active:translate-y-[2px] active:border-b-[1.5px] transition-all cursor-pointer !shadow-none"
+          className="dew-btn-white shrink-0 cursor-pointer px-3 py-1 text-[11px] font-bold"
         >
           {goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}
         </button>
@@ -435,23 +437,29 @@ function StudyCalendar({ calendar, streak, best, onMonth }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between text-xs font-black text-slate-600">
-        <button onClick={() => onMonth(shiftMonth(calendar.month, -1))} className="rounded-lg px-2 py-1 hover:bg-slate-100">← Trước</button>
+        <button onClick={() => onMonth(shiftMonth(calendar.month, -1))} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 hover:bg-slate-100">
+          <CtaArrowBadge size="xs" tone="slate" direction="left" />
+          <span>Trước</span>
+        </button>
         <span>{calendar.month}</span>
-        <button onClick={() => onMonth(shiftMonth(calendar.month, 1))} className="rounded-lg px-2 py-1 hover:bg-slate-100">Sau →</button>
+        <button onClick={() => onMonth(shiftMonth(calendar.month, 1))} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 hover:bg-slate-100">
+          <span>Sau</span>
+          <CtaArrowBadge size="xs" tone="slate" />
+        </button>
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400">
         {WEEKDAYS.map(d => <span key={d}>{d}</span>)}
         {(calendar.days || []).map((cell, i) => (
           <span key={cell?.key || `p${i}`}
             className={`flex h-7 items-center justify-center rounded-full text-[11px] ${cell?.studied ? 'bg-orange-500 font-black text-white'
-                : cell?.today ? 'bg-orange-100 font-bold text-orange-700'
-                  : 'text-slate-500'
+              : cell?.today ? 'bg-orange-100 font-bold text-orange-700'
+                : 'text-slate-500'
               }`}>
             {cell?.day || ''}
           </span>
         ))}
       </div>
-      <p className="text-[11px] text-slate-400">
+      <p className="text-[11px] text-slate-400 tabular-nums">
         {calendar.studiedCount || 0} ngày có học tháng này · Chuỗi {streak} ngày · Kỷ lục {best} ngày
       </p>
     </div>
@@ -500,24 +508,24 @@ function RankList({ board, period, onPeriod }) {
               key={row.rank}
               className={`flex items-center gap-2 rounded-lg px-1.5 py-1 ${row.isMe ? 'bg-emerald-50 ring-1 ring-emerald-100' : ''}`}
             >
-              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-black ${row.rank <= 3 ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${row.rank <= 3 ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-500'}`}>
                 {row.rank === 1 ? <Trophy size={10} aria-hidden="true" /> : row.rank}
               </span>
               {row.avatar ? (
                 <img src={resolveMediaUrl(row.avatar)} alt="" className="h-7 w-7 rounded-full object-cover" />
               ) : (
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-[10px] font-black text-emerald-700">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-[10px] font-bold text-emerald-700">
                   {String(row.name || '?').trim()[0]}
                 </span>
               )}
               <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{row.name}</span>
-              <span className="shrink-0 text-[11px] font-black text-slate-700">{row.xp} XP</span>
+              <span className="shrink-0 text-[11px] font-bold tabular-nums text-slate-700">{row.xp} XP</span>
             </li>
           ))}
         </ul>
       )}
       {board?.me && !top.some((r) => r.isMe) && (
-        <p className="text-[10px] text-slate-400">Bạn: hạng {board.me.rank} · {board.me.xp} XP</p>
+        <p className="text-[10px] text-slate-400 tabular-nums">Bạn: hạng {board.me.rank} · {board.me.xp} XP</p>
       )}
     </div>
   );

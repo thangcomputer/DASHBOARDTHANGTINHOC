@@ -1,5 +1,5 @@
 /**
- * Chrome đầu câu khi chơi — web + mobile dùng chung số đo / copy.
+ * Chrome đầu câu khi chơi - web + mobile dùng chung số đo / copy.
  * Giọng LMS gọn: không badge đỏ HOA, không gradient mascot, icon nét thường.
  */
 export const PLAY_QUESTION_CHROME = {

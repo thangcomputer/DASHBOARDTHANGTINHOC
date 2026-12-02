@@ -4,7 +4,7 @@ import MascotEmotion from './MascotEmotion';
 import { gameSounds } from '../../../utils/sound';
 import './quizFeedbackDew.css';
 
-/** Popup gợi ý — nền vàng, mascot, nút Đã hiểu (mockup trạng thái 3). */
+/** Popup gợi ý - nền vàng, mascot, nút Đã hiểu (mockup trạng thái 3). */
 export default function QuizHintModal({ hint = '', onClose }) {
   if (!hint) return null;
 

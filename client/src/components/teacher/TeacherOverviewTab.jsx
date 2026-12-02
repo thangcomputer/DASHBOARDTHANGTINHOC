@@ -7,19 +7,28 @@ import { resolveAvatarUrl } from '../../utils/defaultAvatars';
 import api from '../../services/api';
 import TeacherRatingDisplay from './TeacherRatingDisplay';
 import WelcomeHero from '../WelcomeHero';
-import { openClassRoom } from '../classRoom/ClassRoom';
 import {
   isScheduleOngoingNow,
   getScheduleDisplayKind,
   normalizeScheduleDate,
   formatLocalDateKey,
 } from '../../utils/scheduleTime';
+import {
+  dedupeTeacherSchedules,
+  normalizeTimeHHmm,
+  selectTeacherTodaySchedules,
+} from '../../../../shared/schedule/dedupeTodaySchedules.mjs';
 import { STAR_BONUS_MIN_STUDENTS, STAR_BONUS_MIN_STARS } from '../../utils/teacherCommission';
+import { isEnrollmentCompleted, isPlaceholderCourseName } from '../../utils/enrollments';
 import { starsFromRating } from '../../context/useDataRatings';
 import '../dashboard-overview.css';
 
 function scheduleStudentId(sch) {
   return String(sch?.studentId?._id || sch?.studentId?.id || sch?.studentId || '');
+}
+
+function normalizeCourseKey(value) {
+  return String(value || '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 function formatSessionDayLabel(date) {
@@ -31,29 +40,16 @@ function formatSessionDayLabel(date) {
   };
 }
 
-function getNextScheduleForStudent(schedules, student, now = new Date()) {
-  const sid = String(student?._id || student?.id || '');
-  if (!sid) return null;
-  const todayKey = formatLocalDateKey(now);
-  const course = String(student?.course || '').trim().toLowerCase();
-  const list = (schedules || []).filter((s) => {
-    if (String(s?.status || '') !== 'scheduled') return false;
-    if (scheduleStudentId(s) !== sid) return false;
-    if (normalizeScheduleDate(s.date) !== todayKey) return false;
-    if (course) {
-      const sc = String(s.course || '').trim().toLowerCase();
-      if (sc && sc !== course) return false;
-    }
-    const kind = getScheduleDisplayKind(s, now);
-    return kind === 'upcoming' || kind === 'ongoing';
-  });
-  list.sort((a, b) => {
-    const ka = `${normalizeScheduleDate(a.date)}-${a.startTime || ''}`;
-    const kb = `${normalizeScheduleDate(b.date)}-${b.startTime || ''}`;
-    return ka.localeCompare(kb);
-  });
-  return list[0] || null;
-}
+const TODAY_STATUS_BADGE = {
+  completed: { text: 'Đã dạy', badgeClass: 'bg-emerald-50 text-emerald-700' },
+  ongoing: { text: 'Đang diễn ra', badgeClass: 'bg-white/20 text-white' },
+  awaiting_confirm: { text: 'Chờ HV xác nhận', badgeClass: 'bg-amber-50 text-amber-700' },
+  pending_attendance: { text: 'Chưa điểm danh', badgeClass: 'bg-orange-50 text-orange-700' },
+  overdue_attendance: { text: 'Chưa điểm danh', badgeClass: 'bg-rose-50 text-rose-700' },
+  past_pending: { text: 'Chưa điểm danh', badgeClass: 'bg-orange-50 text-orange-700' },
+  makeup_attendance: { text: 'Điểm danh bù', badgeClass: 'bg-amber-50 text-amber-700' },
+  upcoming: { text: 'Sắp tới', badgeClass: 'bg-blue-50 text-blue-700' },
+};
 
 export default function TeacherOverviewTab({
   navigate, totalMonthlyIncome, teacherName,
@@ -68,6 +64,40 @@ export default function TeacherOverviewTab({
     const t = setInterval(() => setNowTick(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
+
+  const dedupedMySchedules = useMemo(
+    () => dedupeTeacherSchedules(mySchedules || []),
+    [mySchedules],
+  );
+
+  const studentLookup = useMemo(() => {
+    const byId = new Map();
+    const byIdCourse = new Map();
+    const score = (st) => {
+      const status = String(st?.enrollmentStatus || st?.status || '').toLowerCase();
+      if (status === 'active' || status === 'đang học') return 3;
+      if (status === 'paused' || status === 'pending_payment') return 2;
+      if (status === 'completed' || status === 'hoàn thành') return 1;
+      return 0;
+    };
+    for (const st of students || []) {
+      const sid = String(st?._id || st?.id || '').trim();
+      if (!sid) continue;
+      const existing = byId.get(sid);
+      if (!existing || score(st) > score(existing)) {
+        byId.set(sid, st);
+      }
+      const cKey = normalizeCourseKey(st?.course);
+      if (cKey) {
+        const pairKey = `${sid}::${cKey}`;
+        const existingPair = byIdCourse.get(pairKey);
+        if (!existingPair || score(st) > score(existingPair)) {
+          byIdCourse.set(pairKey, st);
+        }
+      }
+    }
+    return { byId, byIdCourse };
+  }, [students]);
 
   // Đếm bài tập đã nộp chờ chấm - không dùng lastGrade (HV mới luôn bị báo sai)
   useEffect(() => {
@@ -109,75 +139,80 @@ export default function TeacherOverviewTab({
   // Check if there is a live schedule right now
   const ongoingSchedule = useMemo(() => {
     void nowTick;
-    return (mySchedules || []).find((s) => s.status === 'scheduled' && isScheduleOngoingNow(s));
-  }, [mySchedules, nowTick]);
+    return dedupedMySchedules.find((s) => s.status === 'scheduled' && isScheduleOngoingNow(s));
+  }, [dedupedMySchedules, nowTick]);
 
-  const ongoingStudent = useMemo(() => {
-    const studentId = scheduleStudentId(ongoingSchedule);
-    if (!studentId) return null;
-    return (students || []).find((student) => (
-      String(student?._id || student?.id || '') === studentId
-    )) || null;
-  }, [ongoingSchedule, students]);
-
-  const todaySessionCount = (mySchedules || [])
-    .filter((s) => s.status === 'scheduled' && normalizeScheduleDate(s.date) === todayKey).length;
-
-  const ongoingJoinUrl = (
-    ongoingSchedule?.linkHoc
-    || ongoingStudent?.linkHoc
-    || ongoingStudent?.joinClassUrl
-    || ongoingStudent?.online_meeting_url
-    || ''
-  ).trim();
-
-  const nextSessions = useMemo(() => {
+  const todaySessions = useMemo(() => {
     void nowTick;
     const now = new Date();
-    return (students || [])
-      .map((student) => {
-        const sch = getNextScheduleForStudent(mySchedules, student, now);
-        if (!sch) return null;
-        const live = isScheduleOngoingNow(sch, now);
+    const todayItems = selectTeacherTodaySchedules(dedupedMySchedules, now);
+    return todayItems
+      .map((sch) => {
+        const sid = scheduleStudentId(sch);
+        const courseKey = normalizeCourseKey(sch.course || sch.courseName);
+        const matchedStudent = (sid && courseKey ? studentLookup.byIdCourse.get(`${sid}::${courseKey}`) : null)
+          || (sid ? studentLookup.byId.get(sid) : null)
+          || null;
+        const kind = getScheduleDisplayKind(sch, now);
+        const live = kind === 'ongoing';
+        const badge = TODAY_STATUS_BADGE[kind] || TODAY_STATUS_BADGE.upcoming;
         const { weekday, dateLabel } = formatSessionDayLabel(sch.date);
-        const joinUrl = sch.linkHoc || student.linkHoc || '';
-        return { student, sch, live, weekday, dateLabel, joinUrl };
+        const joinUrl = sch.linkHoc || matchedStudent?.linkHoc || '';
+        const studentName = sch.studentName
+          || (typeof sch.studentId === 'object' ? sch.studentId?.name : '')
+          || matchedStudent?.name
+          || 'Học viên';
+        const courseName = sch.course || sch.courseName || matchedStudent?.course || '';
+        const startNorm = normalizeTimeHHmm(sch.startTime) || sch.startTime || '';
+        const endNorm = normalizeTimeHHmm(sch.endTime) || sch.endTime || '';
+        const timeRange = startNorm && endNorm ? `${startNorm} - ${endNorm}` : (startNorm || endNorm || '-');
+        return {
+          sch,
+          studentName,
+          courseName,
+          timeRange,
+          sortTime: startNorm || '99:99',
+          weekday,
+          dateLabel,
+          joinUrl,
+          kind,
+          live,
+          statusText: badge.text,
+          badgeClass: badge.badgeClass,
+        };
       })
-      .filter(Boolean)
       .sort((a, b) => {
         if (a.live !== b.live) return a.live ? -1 : 1;
-        const ka = `${normalizeScheduleDate(a.sch.date)}-${a.sch.startTime || ''}`;
-        const kb = `${normalizeScheduleDate(b.sch.date)}-${b.sch.startTime || ''}`;
-        return ka.localeCompare(kb);
+        return a.sortTime.localeCompare(b.sortTime);
       });
-  }, [students, mySchedules, nowTick]);
+  }, [dedupedMySchedules, studentLookup, nowTick]);
 
   /** Ca sắp tới gần nhất (dùng cho nhãn thẻ chào mừng khi chưa có ca đang dạy). */
   const nextUpcoming = useMemo(() => {
     void nowTick;
     const now = new Date();
-    return (mySchedules || [])
+    return dedupedMySchedules
       .filter((s) => String(s?.status || '') === 'scheduled' && getScheduleDisplayKind(s, now) === 'upcoming')
-      .sort((a, b) => `${normalizeScheduleDate(a.date)}-${a.startTime || ''}`.localeCompare(`${normalizeScheduleDate(b.date)}-${b.startTime || ''}`))[0] || null;
-  }, [mySchedules, nowTick]);
+      .sort((a, b) => `${normalizeScheduleDate(a.date)}-${normalizeTimeHHmm(a.startTime) || a.startTime || ''}`.localeCompare(`${normalizeScheduleDate(b.date)}-${normalizeTimeHHmm(b.startTime) || b.startTime || ''}`))[0] || null;
+  }, [dedupedMySchedules, nowTick]);
 
   /** Ca hôm nay đã tới giờ nhưng chưa điểm danh (chưa gửi xác nhận cho HV). */
   const unmarkedToday = useMemo(() => {
     void nowTick;
     const now = new Date();
-    return (mySchedules || [])
+    return dedupedMySchedules
       .filter((s) => String(s?.status || '') === 'scheduled'
         && normalizeScheduleDate(s.date) === todayKey
         && getScheduleDisplayKind(s, now) !== 'upcoming'
         && String(s.studentConfirmStatus || 'none') !== 'pending')
-      .sort((a, b) => String(a.startTime || '').localeCompare(String(b.startTime || '')));
-  }, [mySchedules, nowTick, todayKey]);
+      .sort((a, b) => String(normalizeTimeHHmm(a.startTime) || a.startTime || '').localeCompare(String(normalizeTimeHHmm(b.startTime) || b.startTime || '')));
+  }, [dedupedMySchedules, nowTick, todayKey]);
 
   const taughtThisMonth = useMemo(() => {
     const monthKey = todayKey.slice(0, 7);
-    return (mySchedules || []).filter((s) => String(s?.status || '') === 'completed'
+    return dedupedMySchedules.filter((s) => String(s?.status || '') === 'completed'
       && normalizeScheduleDate(s.date).slice(0, 7) === monthKey).length;
-  }, [mySchedules, todayKey]);
+  }, [dedupedMySchedules, todayKey]);
 
   /** HV đạt ≥5★ trong tháng hiện tại; Đạt khi đủ ngưỡng thưởng sao (≥5 HV/tháng). */
   const fiveStarStats = useMemo(() => {
@@ -204,7 +239,12 @@ export default function TeacherOverviewTab({
   }, [teacherRating]);
 
   const activeStudents = useMemo(
-    () => (students || []).filter((student) => student.enrollmentStatus === 'active'),
+    () => (students || []).filter((student) => (
+      student?.enrollmentStatus === 'active'
+      && !student.interactionLocked
+      && !isEnrollmentCompleted(student)
+      && !isPlaceholderCourseName(student.course)
+    )),
     [students],
   );
   const atRiskStudents = useMemo(
@@ -253,7 +293,7 @@ export default function TeacherOverviewTab({
   }
 
   return (
-    <div className="bg-[#F5F8FC] py-3 sm:py-5 md:py-6 space-y-4 lg:space-y-5 animate-in fade-in slide-in-from-bottom-5 duration-700 w-full min-w-0 max-w-full overflow-x-hidden pb-4 th-dashboard-overview th-dashboard-overview--teacher">
+    <div className="bg-transparent py-3 sm:py-5 md:py-6 lg:py-0 space-y-4 lg:space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-700 w-full min-w-0 max-w-full overflow-x-hidden pb-4 lg:pb-0 th-dashboard-overview th-dashboard-overview--teacher">
 
       <header className="flex min-w-0">
         <WelcomeHero
@@ -261,9 +301,7 @@ export default function TeacherOverviewTab({
           accent="emerald"
           name={teacherName}
           chips={heroChips}
-          joinUrl={ongoingSchedule ? ongoingJoinUrl : ''}
-          onJoin={(ongoingSchedule?._id || ongoingSchedule?.id) ? () => openClassRoom(ongoingSchedule._id || ongoingSchedule.id) : undefined}
-          joinHint={ongoingSchedule ? 'Chưa có buổi để vào' : todaySessionCount ? 'Chưa đến giờ dạy' : 'Chưa có lịch dạy'}
+          showJoin={false}
         />
       </header>
 
@@ -380,7 +418,7 @@ export default function TeacherOverviewTab({
                 ? Math.max(0, Number(s.completedSessions) || 0)
                 : Math.max(0, (Number(s.totalSessions) || 12) - (Number(s.remainingSessions) || 0));
               const total = Number(s.totalSessions) > 0 ? Number(s.totalSessions) : 12;
-              const pct = total > 0 ? Math.round((done / total) * 100) || 0 : 0;
+              const pct = total > 0 ? Math.max(0, Math.min(100, Math.round((done / total) * 100) || 0)) : 0;
               const studentId = s._id || s.id;
               const enrollmentKey = s._enrollmentKey || studentId;
               const openStudent = () => {
@@ -436,14 +474,14 @@ export default function TeacherOverviewTab({
           </div>
         </div>
 
-        {/* Cột 2: Ca tiếp theo - giờ, thứ/ngày, link hướng dẫn, nhấp nháy khi đến ca */}
+        {/* Cột 2: Lịch dạy hôm nay (từ danh sách ca đã khử trùng theo lịch thật) */}
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full">
           <div className="flex items-center justify-between gap-2 min-w-0 pb-2 border-b border-slate-100 shrink-0">
             <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-800 flex items-center gap-2 min-w-0">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-200 shrink-0">
                 <Clock size={17} strokeWidth={2.4} aria-hidden="true" />
               </span>
-              <span className="truncate">Lịch dạy hôm nay ({nextSessions.length})</span>
+              <span className="truncate">Lịch dạy hôm nay ({todaySessions.length})</span>
             </h3>
             <button
               type="button"
@@ -456,21 +494,22 @@ export default function TeacherOverviewTab({
           </div>
 
           <div className="space-y-2.5 min-h-0">
-            {nextSessions.map(({ student, sch, live, weekday, dateLabel }) => {
-              const enrollmentKey = student._enrollmentKey || student._id || student.id;
-              const timeRange = sch.endTime ? `${sch.startTime} - ${sch.endTime}` : (sch.startTime || '-');
+            {todaySessions.map(({ sch, studentName, courseName, timeRange, weekday, dateLabel, live, statusText, badgeClass }) => {
+              const rowKey = String(sch._id || sch.id || `${sch.date}-${sch.startTime}-${studentName}`);
               return (
-                <div
-                  key={`${enrollmentKey}-${sch._id || sch.id}`}
-                  className={`rounded-xl p-3 border transition ${live
-                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white border-emerald-400/40 shadow-md shadow-emerald-500/20 animate-pulse'
-                      : 'bg-slate-50/80 border-slate-100 hover:border-emerald-200'
+                <button
+                  type="button"
+                  key={rowKey}
+                  onClick={() => openStudentAttendance(sch)}
+                  className={`w-full text-left rounded-xl p-3 border transition cursor-pointer ${live
+                    ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white border-emerald-400/40 shadow-md shadow-emerald-500/20 animate-pulse'
+                    : 'bg-slate-50/80 border-slate-100 hover:border-emerald-200'
                     }`}
                 >
-                  <div className="flex items-start gap-2 min-w-0">
+                  <div className="flex items-start justify-between gap-2 min-w-0">
                     <div className="min-w-0 flex-1">
                       {live && (
-                        <p className="text-[11px] font-black  tracking-wider text-emerald-100 flex items-center gap-1.5 mb-1">
+                        <p className="text-[11px] font-black tracking-wider text-emerald-100 flex items-center gap-1.5 mb-1">
                           <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
@@ -479,11 +518,13 @@ export default function TeacherOverviewTab({
                         </p>
                       )}
                       <p className={`text-xs sm:text-sm lg:text-base font-bold truncate ${live ? 'text-white' : 'text-slate-800'}`}>
-                        {student.name || sch.studentName || 'Học viên'}
+                        {studentName}
                       </p>
-                      <p className={`text-[11px] sm:text-xs lg:text-sm truncate ${live ? 'text-emerald-100' : 'text-slate-400'}`}>
-                        {student.course || sch.course || ''}
-                      </p>
+                      {courseName && (
+                        <p className={`text-[11px] sm:text-xs lg:text-sm truncate ${live ? 'text-emerald-100' : 'text-slate-400'}`}>
+                          {courseName}
+                        </p>
+                      )}
                       <p className={`text-xs font-black tabular-nums mt-1 ${live ? 'text-yellow-200' : 'text-emerald-600'}`}>
                         {timeRange}
                       </p>
@@ -491,14 +532,17 @@ export default function TeacherOverviewTab({
                         {[weekday, dateLabel].filter(Boolean).join(' · ') || '-'}
                       </p>
                     </div>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${badgeClass}`}>
+                      {statusText}
+                    </span>
                   </div>
-                </div>
+                </button>
               );
             })}
 
-            {nextSessions.length === 0 && (
+            {todaySessions.length === 0 && (
               <div className="py-6 text-center text-slate-400 text-xs font-medium">
-                Hôm nay không còn ca dạy nào.
+                Hôm nay không có ca dạy.
               </div>
             )}
           </div>
@@ -527,9 +571,8 @@ export default function TeacherOverviewTab({
             </div>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-xs font-black ${
-              atRiskStudents.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
-            }`}
+            className={`rounded-full px-3 py-1 text-xs font-black ${atRiskStudents.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+              }`}
           >
             {atRiskStudents.length > 0 ? `${atRiskStudents.length} học viên cần quan tâm` : 'Tất cả ổn định'}
           </span>
@@ -550,9 +593,8 @@ export default function TeacherOverviewTab({
                     <p className="truncate text-xs font-medium text-slate-500">{item.course}</p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${
-                      item.level === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
-                    }`}
+                    className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${item.level === 'high' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
+                      }`}
                   >
                     {item.level === 'high' ? 'Nguy cơ cao' : 'Cần nhắc'}
                   </span>

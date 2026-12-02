@@ -158,6 +158,23 @@ const TeacherSchema = new mongoose.Schema(
     /** Các tháng YYYY-MM đã chi thưởng sao (≥5 HV đạt 5★ trong tháng → thưởng/tháng) */
     starBonusPaidMonths: { type: [String], default: [] },
 
+    /** Lịch sử thay đổi đơn giá lương/buổi và thưởng sao */
+    salaryHistory: {
+      type: [
+        {
+          baseSalaryPerSession: { type: Number, min: 0 },
+          previousBaseSalaryPerSession: { type: Number, min: 0 },
+          customStarBonusAmount: { type: Number, min: 0 },
+          previousCustomStarBonusAmount: { type: Number, min: 0 },
+          changedBy: { type: String, default: '' },
+          changedById: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+          changedAt: { type: Date, default: Date.now },
+          reason: { type: String, default: '' },
+        },
+      ],
+      default: [],
+    },
+
 
     // ── Thông tin thêm ────────────────────────────────────────────
     specialty: { type: String, default: '' },
@@ -209,6 +226,10 @@ const TeacherSchema = new mongoose.Schema(
     otp2faEnabled: { type: Boolean, default: false },
     otp2faChannel: { type: String, enum: ['zalo', 'email', 'both'], default: 'both' },
     otp2faPhone: { type: String, default: '' },
+
+    // Soft-delete / lưu trữ khi có lịch sử điểm danh hoặc trả lương
+    deletedAt: { type: Date, default: null, index: true },
+    archivedReason: { type: String, default: '' },
   },
   {
     timestamps: true,

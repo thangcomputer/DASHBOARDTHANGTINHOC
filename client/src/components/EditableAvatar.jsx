@@ -5,6 +5,7 @@ import { isRealAvatar, resolveAvatarUrl } from '../utils/defaultAvatars';
 import { authAPI } from '../services/api';
 import { useToast } from '../utils/useToast';
 import { useData } from '../context/DataContext';
+import DewSkillMascotAvatar from './student/dailyPractice/DewSkillMascotAvatar';
 
 export default function EditableAvatar({
   avatar,
@@ -280,7 +281,7 @@ export default function EditableAvatar({
       )}
       {mobileStyle ? (
         <>
-          <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white/[0.22] bg-[#334155]">
+          <div className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${isFreePortal ? 'border-emerald-200/90 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
             {hasCustomAvatar ? (
               <img
                 key={displayAvatar}
@@ -289,6 +290,8 @@ export default function EditableAvatar({
                 onError={() => setImgFailed(true)}
                 className={`h-full w-full object-cover ${imgClassName}`}
               />
+            ) : isFreePortal ? (
+              <DewSkillMascotAvatar size={44} className="h-full w-full p-0.5" />
             ) : (
               <UserRound size={23} color="#FFFFFF" />
             )}
@@ -317,6 +320,10 @@ export default function EditableAvatar({
               onError={() => setImgFailed(true)}
               className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
             />
+          ) : isFreePortal ? (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#E0F2FE] p-1">
+              <DewSkillMascotAvatar size={68} blendOnLight className="h-full w-full" />
+            </div>
           ) : (
             <img
               src={fallbackAvatar}

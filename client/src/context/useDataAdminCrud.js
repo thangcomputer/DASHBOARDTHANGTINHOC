@@ -684,12 +684,17 @@ export function useDataAdminCrud({
   }, [students]);
 
   const getTeacherStats = useCallback((teacherId) => {
-    const myStudents = students.filter(Boolean).filter(s => String(typeof s.teacherId === 'object' && s.teacherId !== null ? s.teacherId._id || s.teacherId.id : s.teacherId) === String(teacherId));
+    const myStudents = expandStudentsForTeacher(students.filter(Boolean), teacherId)
+      .filter((s) => !s.interactionLocked && s.enrollmentStatus !== 'cancelled' && s.enrollmentStatus !== 'refunded');
     const totalSessions = myStudents.reduce((sum, s) => sum + (s.completedSessions != null ? s.completedSessions : (s.totalSessions - s.remainingSessions) || 0), 0);
     const avgGrade = myStudents.length > 0
       ? Math.round((myStudents.reduce((sum, s) => sum + (s.avgGrade || 0), 0) / myStudents.length) * 10) / 10
       : 0;
-    const completed = myStudents.filter(s => s.status === 'Hoàn thành' || s.remainingSessions <= 0).length;
+    const completed = myStudents.filter(
+      (s) => s.enrollmentStatus === 'completed'
+        || s.status === 'Hoàn thành'
+        || (Number(s.totalSessions) > 0 && Number(s.remainingSessions) <= 0),
+    ).length;
     return { studentCount: myStudents.length, totalSessions, avgGrade, completed };
   }, [students]);
 

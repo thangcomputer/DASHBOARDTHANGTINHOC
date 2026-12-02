@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, DeviceEventEmitter, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View,
+  AccessibilityInfo, ActivityIndicator, Alert, Animated, AppState, DeviceEventEmitter, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CalendarCheck, CalendarDays, Check, Clock3, Flame, PlayCircle, Sparkles, Sprout, Target, Trophy, X } from 'lucide-react-native';
@@ -164,8 +164,8 @@ function useLoop(duration: number, enabled: boolean, delay = 0) {
     if (!enabled) return undefined;
     const animation = Animated.loop(Animated.sequence([
       Animated.delay(delay),
-      Animated.timing(value, { toValue: 1, duration, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(value, { toValue: 0, duration: 0, useNativeDriver: true }),
+      Animated.timing(value, { toValue: 1, duration, easing: Easing.out(Easing.quad), useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(value, { toValue: 0, duration: 0, useNativeDriver: Platform.OS !== 'web' }),
     ]));
     animation.start();
     return () => animation.stop();
@@ -209,15 +209,15 @@ function LearningGoalModal({
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then((reduce) => setMotion(!reduce)).catch(() => { });
-    Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start();
+    Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [enter]);
 
   useEffect(() => {
     if (!celebrate) return undefined;
     pop.setValue(0);
     burst.setValue(0);
-    Animated.spring(pop, { toValue: 1, friction: 5, tension: 110, useNativeDriver: true }).start();
-    Animated.timing(burst, { toValue: 1, duration: 1150, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.spring(pop, { toValue: 1, friction: 5, tension: 110, useNativeDriver: Platform.OS !== 'web' }).start();
+    Animated.timing(burst, { toValue: 1, duration: 1150, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
     let alive = true;
     getStudyResumePoint()
       .then((point) => { if (alive) setResume(point); })

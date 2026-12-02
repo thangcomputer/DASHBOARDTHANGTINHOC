@@ -22,7 +22,7 @@ function stopStatus(item, index, nextIdx) {
 }
 
 /**
- * Lộ trình chặng — mốc + giọt nước (không nền đường / không bản đồ).
+ * Lộ trình chặng - mốc + giọt nước (không nền đường / không bản đồ).
  */
 export default function DewSkillVietnamJourney({
   pathItems,

@@ -5,8 +5,11 @@ const { authMiddleware } = require('../middleware/auth');
 const { policyShadowFile } = require('../middleware/policyShadowFile');
 const { filesCutoverGate } = require('../middleware/filesCutoverGate');
 const logger = require('../config/logger');
+const fs = require('fs');
+const path = require('path');
 const fileService = require('../services/fileService');
 const { normalizeMulterFile } = require('../utils/escapeRegex');
+const { validateUploadedFileMagic } = require('../utils/uploadSniff');
 
 /** Phase 7.18: auth → policyShadowFile → filesCutoverGate → handler */
 function filesGuard(action) {
@@ -49,6 +52,14 @@ router.post(
         return res.status(400).json({ success: false, message: 'Chua chon file' });
       }
       normalizeMulterFile(req.file);
+      const ext = path.extname(req.file.originalname || req.file.filename || '').toLowerCase();
+      if (ext && req.file.path) {
+        const sniff = validateUploadedFileMagic(req.file.path, ext);
+        if (!sniff.ok) {
+          try { if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+          return res.status(400).json({ success: false, message: 'Noi dung file khong khop dinh dang cho phep' });
+        }
+      }
       const asset = await fileService.registerUploadedFile(req.file, {
         category: req.fileCategory,
         uploadedBy: String(req.user.id || req.user._id || ''),

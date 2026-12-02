@@ -137,8 +137,8 @@ export function MobileComboLightningOverlay({
           {/* Lời cổ vũ */}
           <Text style={styles.subtitle}>
             {combo === 3
-              ? '⚡ 3 CÂU ĐÚNG LIÊN TIẾP – QUÁ XUẤT SẮC! ⚡'
-              : `⚡ ${combo} CÂU ĐÚNG LIÊN TIẾP – KHÔNG THỂ CẢN PHÁ! ⚡`}
+              ? '3 câu đúng liên tiếp - xuất sắc!'
+              : `${combo} câu đúng liên tiếp - không thể cản phá!`}
           </Text>
 
           <View style={styles.sparkleRow}>

@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --font-family-sans: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-family-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
 
     --font-size-xs: clamp(14px, 13.5px + 0.12vw, 15px);
     --font-size-sm: clamp(15px, 14.5px + 0.14vw, 16px);
@@ -532,6 +532,13 @@
     .cms-sd-page {
       padding-inline: 0;
       padding-block: 0 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .cms-sd-page {
+      padding-inline: 0;
+      padding-block: 0;
     }
   }
 
@@ -2232,7 +2239,7 @@
   }
 
   .cms-students-badge {
-    @apply inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[11px] font-semibold leading-none;
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap;
   }
 
   .cms-students-badge-info {
@@ -3393,9 +3400,7 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 }
 
 .cms-feed-post-btn--emerald,
-[data-teacher-shell] .cms-feed-post-btn,
-[data-free-portal-student] .cms-feed-post-btn,
-html[data-free-portal-student] .cms-feed-post-btn {
+[data-teacher-shell] .cms-feed-post-btn {
   background: #10b981 !important;
   border-color: #34d399 !important;
   border-bottom-color: #059669 !important;
@@ -4793,12 +4798,18 @@ button.cms-profile-logout:active,
   flex-shrink: 0;
 }
 
-/* Feed - Facebook-like column, system font, 15px scale */
+/* Feed - Facebook-like column on mobile/tablet; aligns with 1180px desktop container on >= 1024px */
 .cms-feed-column {
   width: 100%;
   max-width: 680px;
   margin-left: auto;
   margin-right: auto;
+}
+
+@media (min-width: 1024px) {
+  .cms-feed-column {
+    max-width: none;
+  }
 }
 
 .cms-feed-page-title {
@@ -8561,14 +8572,15 @@ body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']
   animation: ray-spin 25s linear infinite;
 }
 
-/* Khung iframe YouTube ở kích thước gốc (không zoom). */
+/* Đẩy thanh tiêu đề, avatar kênh, Chia sẻ, Video khác và logo YouTube ra ngoài vùng overflow-hidden
+   mà không cắt xén 1 pixel nào của video 16:9 (video 16:9 vẫn căn giữa khớp 100% khung hình). */
 .lms-yt-crop iframe {
   position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
+  left: 0 !important;
+  top: -180px !important;
   width: 100% !important;
-  height: 100% !important;
-  transform: translate(-50%, -50%) !important;
+  height: calc(100% + 360px) !important;
+  transform: none !important;
   border: 0 !important;
   pointer-events: none !important;
 }

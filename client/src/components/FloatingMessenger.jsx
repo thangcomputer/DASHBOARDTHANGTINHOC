@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import {
   ArrowLeft, Headphones, Info, MessageCircle, MessageSquare, Minus, Search, Send, X, Circle,
   ImagePlus, Paperclip, Plus, Loader2, MoreVertical, Edit3, RotateCcw, Bot, UserRound, Check,
-  Copy, Scaling, Calendar,
+  Copy, Scaling, Calendar, Lock,
   Smile, Users,
 } from 'lucide-react';
 import ScheduleMessagePreviewModal, {
@@ -507,6 +507,8 @@ function ChatWindow({
   isAdminViewer = false,
   aiAutoReplyState = null,
   onAiAutoReplyStateChange,
+  readOnly = false,
+  readOnlyReason = '',
 }) {
   const toast = useToast();
   const { language } = useLanguage();
@@ -701,6 +703,7 @@ function ChatWindow({
   };
 
   const handleReaction = async (msgId, type) => {
+    if (readOnly) return;
     try {
       await onReact?.(msgId, type);
     } catch (error) {
@@ -709,6 +712,7 @@ function ChatWindow({
   };
 
   const handleEditMessage = (msg) => {
+    if (readOnly) return;
     const raw = typeof msg === 'string' ? { content: msg } : (msg || {});
     const content = String(raw.content || '').trim();
     const caption = content && content !== '[Hình ảnh]' ? content : '';
@@ -847,6 +851,7 @@ function ChatWindow({
 
   const submit = async (e) => {
     e?.preventDefault?.();
+    if (readOnly) return;
     const body = text.trim();
     if (uploading || sending) return;
     if (questionBlocked) {
@@ -902,6 +907,7 @@ function ChatWindow({
   };
 
   const handleInputChange = (e) => {
+    if (readOnly) return;
     setText(e.target.value);
     if (!onTypingStart) return;
     if (!typingActiveRef.current) {
@@ -911,7 +917,7 @@ function ChatWindow({
   };
 
   const handleInputFocus = () => {
-    if (!onTypingStart || typingActiveRef.current) return;
+    if (readOnly || !onTypingStart || typingActiveRef.current) return;
     typingActiveRef.current = true;
     onTypingStart(tab.id);
   };
@@ -928,7 +934,7 @@ function ChatWindow({
   };
 
   const handleStickerSend = async (sticker) => {
-    if (stickerSendingRef.current || uploading || sending || pendingImage || questionBlocked) return false;
+    if (readOnly || stickerSendingRef.current || uploading || sending || pendingImage || questionBlocked) return false;
     const token = buildChatStickerToken(sticker.id);
     if (!token) return false;
 
@@ -1020,10 +1026,15 @@ function ChatWindow({
             <p className="text-[13px] font-bold text-slate-900 truncate leading-tight">
               {isAiPeer ? 'Trợ lý AI' : displayName}
             </p>
-            <p className={`text-[10px] font-semibold ${aiSessionEnded ? 'text-slate-400' : (isOnline || isAiPeer ? 'text-emerald-600' : 'text-slate-400')}`}>
+            <p className={`text-[10px] font-semibold ${tab.user?.isGroup ? 'text-slate-500' : (aiSessionEnded ? 'text-slate-400' : (isOnline || isAiPeer ? 'text-emerald-600' : 'text-slate-400'))}`}>
               {isAiPeer
                 ? (aiSessionEnded ? 'Phiên hỗ trợ đã kết thúc' : 'Đang trực tuyến')
-                : `${displayRoleLabel} · ${isOnline ? 'Trực tuyến' : 'Ngoại tuyến'}`}
+                : tab.user?.isGroup
+                  ? (() => {
+                    const memberCount = Array.isArray(tab.user?.participants) ? tab.user.participants.length : 0;
+                    return memberCount > 0 ? `${memberCount} thành viên` : 'Nhóm trò chuyện';
+                  })()
+                  : `${displayRoleLabel} · ${isOnline ? 'Trực tuyến' : 'Ngoại tuyến'}`}
             </p>
           </div>
         </div>
@@ -1167,7 +1178,7 @@ function ChatWindow({
 
             return (
               <div key={msgId} className={`group relative flex w-full items-center gap-1 ${m.messageType === 'system' ? 'justify-center' : (alignEnd ? 'justify-end' : 'justify-start')}`}>
-                {sentByMe && !m.isRecalled && (
+                {sentByMe && !m.isRecalled && !readOnly && (
                   <div className="relative shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
                     <button
                       type="button"
@@ -1215,7 +1226,7 @@ function ChatWindow({
                   mine={alignEnd}
                   meId={meId}
                   onReact={handleReaction}
-                  reactionsEnabled={!isAiPeer}
+                  reactionsEnabled={!isAiPeer && !readOnly}
                   senderLabel={isAiPeer && sentByMe && isImageMessage(m) && !alignEnd ? 'Bạn gửi' : ''}
                   chips={
                     isAiPeer
@@ -1440,7 +1451,15 @@ function ChatWindow({
         </div>
       ) : null}
 
-      {aiSessionEnded ? (
+      {readOnly ? (
+        <div
+          className="cms-fm-window__foot flex items-center gap-2 bg-slate-100 px-3 py-2.5 text-xs font-semibold text-slate-500"
+          role="status"
+        >
+          <Lock size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
+          <span>{readOnlyReason || 'Cuộc trò chuyện này hiện chỉ cho phép xem lại lịch sử.'}</span>
+        </div>
+      ) : aiSessionEnded ? (
         <div className="cms-fm-window__foot flex items-center justify-between gap-2 bg-slate-50 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-slate-600">
             <Check size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
@@ -1545,7 +1564,7 @@ function ChatWindow({
                       buttonClassName="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50 !shadow-none"
                       className="w-full"
                       label="Chụp màn hình"
-                      title={imageDisallowed ? 'Tài khoản miễn phí không hỗ trợ gửi ảnh cho Trợ lý AI' : (imageBlocked ? 'Bạn đã dùng hết 100% hạn mức AI hôm nay — ngày mai gửi tiếp' : 'Chụp màn hình Word/Excel/PPT để AI xem')}
+                      title={imageDisallowed ? 'Tài khoản miễn phí không hỗ trợ gửi ảnh cho Trợ lý AI' : (imageBlocked ? 'Bạn đã dùng hết 100% hạn mức AI hôm nay - ngày mai gửi tiếp' : 'Chụp màn hình Word/Excel/PPT để AI xem')}
                       onCaptured={(file) => {
                         setAttachMenuOpen(false);
                         stageImage(file);
@@ -1802,15 +1821,21 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
   // UI: staff/admin hide student quick-support chrome
   const isSuper = isSuperAdminViewer(session);
   const isTrueSuperAdmin = meId === 'admin' || session?.adminRole === 'SUPER_ADMIN';
+  const isStaffActor = !isTrueSuperAdmin
+    && String(session?.adminRole || '').toUpperCase() !== 'HIGH_ADMIN'
+    && String(session?.adminRole || '').toUpperCase() !== 'SUPPORT'
+    && (String(session?.adminRole || '').toUpperCase() === 'STAFF' || meRole === 'staff');
   // Directory: only SUPER/HIGH may browse presence; others use GET /contacts
   const usePresenceDirectory = isElevatedPresenceDirectoryViewer(session);
 
   // Elevated + non-elevated: GET /contacts is the authorization source.
   // Presence only overlays online - never fall back to local staffs[] for WHO.
   const [fmContacts, setFmContacts] = useState([]);
+  const [fmContactsLoaded, setFmContactsLoaded] = useState(false);
   useEffect(() => {
     if (freePortalApiLocked) {
       setFmContacts([]);
+      setFmContactsLoaded(true);
       return undefined;
     }
     const fetchContacts = () => {
@@ -1819,6 +1844,8 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
         setFmContacts(data);
       }).catch(() => {
         setFmContacts([]);
+      }).finally(() => {
+        setFmContactsLoaded(true);
       });
     };
     fetchContacts();
@@ -1831,17 +1858,27 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
 
   const conversations = useMemo(() => {
     const raw = meId ? (getConversations(meId) || []) : [];
+    if (isStaffActor) {
+      return raw.filter((c) => {
+        if (!c) return false;
+        if (c.isGroup) return true;
+        const pid = c.user?.id != null ? String(c.user.id) : '';
+        const ar = String(c.user?.adminRole || c.user?.productRole || '').toUpperCase();
+        return pid !== 'admin' && ar !== 'SUPER_ADMIN';
+      });
+    }
     if (!isTrueSuperAdmin) return raw;
-    // SUPER: chỉ HIGH_ADMIN từ contacts - không hiện group / HV / GV / staff activity
+    // SUPER: HIGH_ADMIN từ contacts + các nhóm chat tham gia/tạo
     const allowed = new Set((fmContacts || []).map((c) => String(c.id)));
     return raw.filter((c) => {
-      if (!c || c.isGroup) return false;
+      if (!c) return false;
+      if (c.isGroup) return true;
       const pid = c.user?.id != null ? String(c.user.id) : '';
       if (allowed.size > 0) return allowed.has(pid);
       const ar = String(c.user?.adminRole || c.user?.productRole || '').toUpperCase();
       return ar === 'HIGH_ADMIN';
     });
-  }, [getConversations, meId, isTrueSuperAdmin, fmContacts]);
+  }, [getConversations, meId, isTrueSuperAdmin, isStaffActor, fmContacts]);
 
   const unreadTotal = useMemo(
     () => conversations.reduce((sum, c) => sum + (Number(c.unread) || 0), 0),
@@ -2459,6 +2496,64 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     ? (aiStatusMap[openWindow.id] || AI_SUPPORT_STATUS.AI_ACTIVE)
     : AI_SUPPORT_STATUS.AI_ACTIVE;
   const openWindowId = openWindow?.id || '';
+  const [openWindowReadOnly, setOpenWindowReadOnly] = useState({ convId: '', readOnly: false, readOnlyReason: '' });
+
+  useEffect(() => {
+    const cid = String(openWindowId || '');
+    if (!cid || !openWindow || openWindow.user?.isGroup || isAiSupportPeer(openWindow.user)) {
+      setOpenWindowReadOnly({ convId: cid, readOnly: false, readOnlyReason: '' });
+      return undefined;
+    }
+    let alive = true;
+    setOpenWindowReadOnly({ convId: cid, readOnly: false, readOnlyReason: '' });
+    if (messagesAPI.getConversation) {
+      messagesAPI.getConversation(cid, { limit: 1 })
+        .then((res) => {
+          if (!alive || !res?.success) return;
+          setOpenWindowReadOnly({
+            convId: cid,
+            readOnly: Boolean(res.readOnly),
+            readOnlyReason: String(res.readOnlyReason || ''),
+          });
+        })
+        .catch(() => {});
+    }
+    return () => { alive = false; };
+  }, [openWindowId, openWindow?.user?.id, openWindow?.user?.isGroup, fmContacts]);
+
+  const openWindowSuperAdminReadOnly = Boolean(
+    openWindow
+    && !openWindow.user?.isGroup
+    && !isTrueSuperAdmin
+    && String(session?.adminRole || '').toUpperCase() !== 'HIGH_ADMIN'
+    && (String(openWindow.user?.id || '') === 'admin'
+      || String(openWindow.user?.adminRole || '').toUpperCase() === 'SUPER_ADMIN'
+      || String(openWindow.user?.productRole || '').toUpperCase() === 'SUPER_ADMIN'),
+  );
+  const openWindowPeerRoleNorm = String(openWindow?.user?.role || '').toLowerCase();
+  const openWindowIsTeacherStudentPair = Boolean(
+    openWindow
+    && !openWindow.user?.isGroup
+    && !isAiSupportPeer(openWindow.user)
+    && ((meRole === 'student' && openWindowPeerRoleNorm === 'teacher')
+      || (meRole === 'teacher' && openWindowPeerRoleNorm === 'student')),
+  );
+  const openWindowAssignmentReadOnly = Boolean(
+    openWindow
+    && !openWindow.user?.isGroup
+    && !isAiSupportPeer(openWindow.user)
+    && (
+      (openWindowReadOnly.convId === openWindowId && openWindowReadOnly.readOnly)
+      || (openWindowIsTeacherStudentPair
+        && fmContactsLoaded
+        && !fmContacts.some((c) => String(c.id) === String(openWindow.user?.id || '')))
+    ),
+  );
+  const openWindowIsReadOnly = Boolean(openWindowSuperAdminReadOnly || openWindowAssignmentReadOnly);
+  const openWindowReadOnlyReason = openWindowSuperAdminReadOnly
+    ? 'Chỉ Admin Super được gửi tin nhắn trong cuộc trò chuyện này.'
+    : ((openWindowReadOnly.convId === openWindowId ? openWindowReadOnly.readOnlyReason : '')
+      || 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.');
   const latestAiReplyId = (openWindow && isAiSupportPeer(openWindow.user))
     ? lastMeaningfulAiReplyId(openWindowMessages, meId)
     : '';
@@ -2862,6 +2957,8 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
                 if (!nextState) return;
                 setAiAutoReplyMap((prev) => ({ ...prev, [openWindow.id]: nextState }));
               }}
+              readOnly={openWindowIsReadOnly}
+              readOnlyReason={openWindowReadOnlyReason}
             />
           </div>
         </>
@@ -3009,43 +3106,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
           </div>
         ) : null}
 
-        {/* FAB - HV/GV: mở Trợ lý AI trước; sau escalate mới mở danh bạ SUPPORT */}
-        {!openWindow && !fabExpanded && !isInbox && !isSuper && (meRole === 'student' || meRole === 'teacher' || meRole === 'staff') && (
-          <div
-            ref={supportFabRef}
-            className="cms-fm-support-fab relative flex items-center gap-0 group"
-            style={{ transform: `translateY(${supportFabOffset}px)` }}
-            onPointerDown={handleSupportPointerDown}
-            onPointerMove={handleSupportPointerMove}
-            onPointerUp={handleSupportPointerUp}
-            onPointerCancel={handleSupportPointerUp}
-            onClickCapture={handleSupportClickCapture}
-          >
-            {(() => {
-              const isFreeStudent = meRole === 'student' && Boolean(
-                freePortalMenu
-                || session?.freePortal === true
-                || isFreePortalSelfRegistrationStudent(session)
-                || (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'))
-              );
-              return (
-                <button
-                  type="button"
-                  onClick={handleSupportFabClick}
-                  className={`cms-fm-support-button ${(meRole === 'teacher' || isFreeStudent) ? 'cms-fm-support-button--emerald' : ''} ${fabExpanded ? 'is-expanded' : ''}`}
-                  title={fabExpanded ? 'Đóng hỗ trợ' : 'Mở hỗ trợ'}
-                  aria-label={fabExpanded ? 'Đóng hỗ trợ' : 'Mở hỗ trợ'}
-                  aria-expanded={fabExpanded}
-                >
-                  <span className="cms-fm-support-button__icon" aria-hidden="true">
-                    {fabExpanded ? <X size={22} strokeWidth={2.5} /> : <Headphones size={22} strokeWidth={2.5} />}
-                  </span>
-                  <span className="cms-fm-support-button__label">Hỗ trợ</span>
-                </button>
-              );
-            })()}
-          </div>
-        )}
+        {/* Floating Hỗ trợ FAB đã được ẩn theo yêu cầu (vẫn giữ khung chat & mở qua mục Hỗ trợ trên sidebar) */}
       </div>
     </div>
   );

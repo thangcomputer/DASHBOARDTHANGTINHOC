@@ -45,13 +45,17 @@ export async function getStudentEvaluations(user: DemoUser): Promise<DemoEvaluat
     return [];
   }
   const isFree = user.freePortal === true || String(user.course || '').trim().toLocaleLowerCase('vi') === 'tài khoản miễn phí';
+  const hasOwnedCourse = user.hasOwnedClass === true
+    || user.hasRealCourseEnrollment === true
+    || user.subscription?.hasOwnedClass === true
+    || user.subscription?.state === 'course';
   const hasRealCourseFromUser = Array.isArray(user.enrollments) && user.enrollments.some((enrollment) => {
     const status = text(enrollment?.status || 'active').toLowerCase();
     if (['cancelled', 'refunded', 'pending_payment', 'completed', 'hoàn thành', 'hoan thanh'].includes(status)) return false;
     const label = normalizeCourse(enrollment?.courseName);
     return Boolean(label) && label !== 'tài khoản miễn phí';
   });
-  if (isFree && !hasRealCourseFromUser) return [];
+  if (isFree && !hasRealCourseFromUser && !hasOwnedCourse && user.freeUnlocked !== true) return [];
 
   let student: Record<string, unknown> = {};
   try {
@@ -69,7 +73,7 @@ export async function getStudentEvaluations(user: DemoUser): Promise<DemoEvaluat
     const label = normalizeCourse(enrollment.courseName);
     return Boolean(label) && label !== 'tài khoản miễn phí';
   });
-  if ((student.freePortal === true || isFree) && !hasRealCourse) return [];
+  if ((student.freePortal === true || isFree) && !hasRealCourse && !hasOwnedCourse && student.freeUnlocked !== true) return [];
 
   let privateRows: Raw[] = [];
   try {

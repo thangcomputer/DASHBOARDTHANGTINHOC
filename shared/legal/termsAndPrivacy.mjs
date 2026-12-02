@@ -112,7 +112,7 @@ export const LEGAL_DOCUMENTS = {
         bullets: [
           'Hỗ trợ kỹ thuật LMS & Tài khoản: Hotline / Zalo 093 5758 462',
           'Tư vấn lộ trình & Khóa học: Hotline / Zalo 0984 623 486',
-          'Website & Cổng học tập: https://dewskill.com — https://thangtinhoc.vn',
+          'Website & Cổng học tập: https://dewskill.com - https://thangtinhoc.vn',
         ],
       },
     ],

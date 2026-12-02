@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import {
   Animated,
   Easing,
@@ -12,15 +13,57 @@ import {
 import {
   Award, Eye, Play, RotateCcw, Star, Timer, Trophy, X, Zap,
 } from 'lucide-react-native';
-import { Mascot } from './Mascot';
+import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
+import { Mascot, type MascotMood } from './Mascot';
+import { DewButton } from '../dewskill/DewButton';
+import { DewFinishMascotSvg } from '../dewskill/DewFinishMascotSvg';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewWaterOrb } from '../dewskill/DewWaterOrb';
 import { DuoButton } from '../duo/DuoButton';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../ShareAchievementModal';
 import type { GameSound } from './useGameSounds';
+import { resolvePracticeFinishState } from '../../../../shared/dailyPractice/finishResultState.mjs';
 import { formatPracticeScoreQuestions } from '../../../../shared/dailyPractice/finishScoreLine.mjs';
 import { buildPracticeShareData } from '../../../../shared/dailyPractice/shareAchievement.mjs';
 import { practiceFinishXpDisplay, type DpSummary } from '../../services/dailyPracticeApi';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+
+function DewCrystalStar3D({ filled = true, large = false }: { filled?: boolean; large?: boolean }) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradId = `${filled ? 'dewStarGold' : 'dewStarIce'}_${uid}`;
+  const size = large ? 42 : 34;
+
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48" fill="none">
+      <Defs>
+        <LinearGradient id={gradId} x1="10" y1="4" x2="38" y2="44" gradientUnits="userSpaceOnUse">
+          <Stop offset="0%" stopColor={filled ? '#FEF08A' : '#FFFFFF'} />
+          <Stop offset={filled ? '50%' : '55%'} stopColor={filled ? '#FACC15' : '#E2E8F0'} />
+          <Stop offset="100%" stopColor={filled ? '#D97706' : '#CBD5E1'} />
+        </LinearGradient>
+      </Defs>
+      <Path
+        d="M24 4.5L29.6 16.2L42.5 18L33.1 27L35.4 39.8L24 33.7L12.6 39.8L14.9 27L5.5 18L18.4 16.2L24 4.5Z"
+        fill={`url(#${gradId})`}
+        stroke={filled ? '#FDE047' : '#FFFFFF'}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      <Ellipse
+        cx={20}
+        cy={16}
+        rx={4}
+        ry={2}
+        rotation={-25}
+        originX={20}
+        originY={16}
+        fill="#FFFFFF"
+        fillOpacity={filled ? 0.65 : 0.8}
+      />
+    </Svg>
+  );
+}
 
 function formatDuration(seconds?: number) {
   const total = Math.max(0, Math.round(Number(seconds) || 0));
@@ -114,6 +157,8 @@ function StatTile({
 
 export function AchievementPopup({
   summary,
+  isDewSkill = false,
+  suppressSound = false,
   play,
   onContinue,
   onReviewResults,
@@ -123,6 +168,8 @@ export function AchievementPopup({
   onRelatedVideo: _onRelatedVideo,
 }: {
   summary: DpSummary;
+  isDewSkill?: boolean;
+  suppressSound?: boolean;
   play?: (s: GameSound) => void;
   onContinue: () => void;
   onReviewResults?: () => void;
@@ -133,39 +180,283 @@ export function AchievementPopup({
 }) {
   const { width } = useWindowDimensions();
   const [localShareOpen, setLocalShareOpen] = useState(false);
-  const cardWidth = Math.min(Math.max(width - 24, 280), 440);
+  const cardWidth = Math.min(Math.max(width - 24, 280), isDewSkill ? 390 : 440);
 
-  const total = Math.max(1, Number(summary?.total) || 1);
-  const correctCount = Math.max(0, Number(summary?.correctCount) || 0);
-  const accuracy = typeof summary?.path?.scorePercent === 'number'
-    ? summary.path.scorePercent
-    : Math.round((correctCount / total) * 100);
+  const finishState = resolvePracticeFinishState(summary);
+  const {
+    totalCount: total,
+    correctCount,
+    passThreshold,
+    passed,
+    isPerfect,
+    stars,
+    isReview,
+    mobileMascotMood,
+    mobileSoundKey,
+    headline,
+  } = finishState;
   const xpDisplay = practiceFinishXpDisplay(summary);
   const animatedXp = useCountUp(xpDisplay.amount);
-  const stars = Number(summary?.stars) || (accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1);
-  const good = stars >= 2;
-  const isPerfect = Boolean(
-    summary &&
-    (summary.total || 0) >= 2 &&
-    (summary.correctCount === summary.total || summary.maxCombo === summary.total)
-  );
-  const mascotMood = good ? 'celebrate' : (summary?.passed ? 'graduate' : 'sad');
+  const mascotMood = mobileMascotMood as MascotMood;
   const durationLabel = formatDuration(summary.durationSeconds);
-  const continueLabel = summary?.path ? 'TIẾP TỤC HÀNH TRÌNH' : 'TIẾP TỤC HỌC';
+  const continueLabel = summary?.path ? 'Tiếp tục hành trình' : 'Tiếp tục học';
+  const minCorrectNeeded = Math.max(1, Math.min(total, Math.ceil((total * passThreshold) / 100)));
+  const statusCaption = !passed
+    ? (isReview
+      ? `Chưa đạt (cần ≥ ${passThreshold}%) · Không tính XP`
+      : (xpDisplay.caption && xpDisplay.caption !== 'Không tính XP'
+        ? xpDisplay.caption
+        : `Chưa đạt (cần ≥ ${passThreshold}%)`))
+    : (isReview
+      ? 'Đạt yêu cầu · Không tính XP'
+      : xpDisplay.caption);
 
   const shell = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (good) play?.('win');
+    if (!suppressSound) {
+      play?.(mobileSoundKey as GameSound);
+    }
     Animated.timing(shell, {
       toValue: 1,
       duration: 300,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
-  }, [good, play, shell]);
+  }, [suppressSound, mobileSoundKey, play, shell]);
 
   const xpValueText = xpDisplay.prefix ? `${xpDisplay.prefix}${animatedXp}` : `${animatedXp}`;
 
+  // ── Thiết kế riêng cho tài khoản DewSkill (thuần SVG + Animated 60fps, KHÔNG GIF, KHÔNG ảnh hưởng Trung tâm) ──
+  if (isDewSkill) {
+    const dewHeadline = !passed
+      ? 'Cố lên nhé, chưa đạt rồi!'
+      : isPerfect
+        ? 'Xuất sắc tuyệt đối!'
+        : 'Xuất sắc! Vượt qua rồi!';
+    const dewStatusCaption = !passed
+      ? (isReview
+        ? `Cần tối thiểu ${minCorrectNeeded}/${total} câu · Không tính XP`
+        : `Cần tối thiểu ${minCorrectNeeded}/${total} câu`)
+      : (isReview
+        ? 'Đạt yêu cầu · Không tính XP'
+        : (xpDisplay.amount > 0 ? `+${xpDisplay.amount} XP` : (xpDisplay.caption || 'Đạt yêu cầu')));
+    const xpTileGreen = passed && xpDisplay.amount > 0;
+
+    return (
+      <Animated.View
+        style={[
+          styles.dewCard,
+          {
+            width: cardWidth,
+            opacity: shell,
+            transform: [{ scale: shell.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }],
+          },
+        ]}
+      >
+        {onDismiss ? (
+          <Pressable
+            onPress={() => {
+              play?.('tap');
+              onDismiss();
+            }}
+            style={styles.dewCloseBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Đóng"
+          >
+            <X size={16} color="#64748B" />
+          </Pressable>
+        ) : null}
+
+        {/* Vòm gradient mềm + 3 sao 3D + Mascot Hạt Nước thuần SVG 60fps */}
+        <View style={styles.dewHeader}>
+          <DewGradientFill
+            colors={passed ? ['#DCFCE7', '#ECFCCB', '#FFFFFF'] : ['#DBEAFE', '#EFF6FF', '#FFFFFF']}
+            direction="vertical"
+          />
+          <Svg
+            width="100%"
+            height={28}
+            viewBox="0 0 360 28"
+            preserveAspectRatio="none"
+            style={styles.dewHeaderCurve}
+            pointerEvents="none"
+          >
+            <Path d="M0 28 Q180 -6 360 28 Z" fill="#FFFFFF" />
+          </Svg>
+
+          <View style={styles.dewStarsRow}>
+            <View style={styles.dewStarLeft}>
+              <DewCrystalStar3D filled={stars >= 1} />
+            </View>
+            <View style={styles.dewStarCenter}>
+              <DewCrystalStar3D filled={stars >= 2} large />
+            </View>
+            <View style={styles.dewStarRight}>
+              <DewCrystalStar3D filled={stars >= 3} />
+            </View>
+          </View>
+
+          <View style={styles.dewMascotWrap}>
+            <DewFinishMascotSvg passed={passed} size={118} />
+          </View>
+        </View>
+
+        <View style={styles.dewBody}>
+          <Text style={styles.dewTitle}>{dewHeadline}</Text>
+
+          <View
+            style={[
+              styles.dewStatusPill,
+              passed ? styles.dewStatusPillPass : styles.dewStatusPillFail,
+              { maxWidth: cardWidth - 36 },
+            ]}
+          >
+            <Text
+              style={[
+                styles.dewStatusPillText,
+                passed ? styles.dewStatusPillTextPass : styles.dewStatusPillTextFail,
+              ]}
+              numberOfLines={2}
+            >
+              {dewStatusCaption}
+            </Text>
+          </View>
+
+          {/* 3 thẻ thông số */}
+          <View style={styles.dewStatsRow}>
+            <View style={styles.dewStatCard}>
+              <View style={[styles.dewStatHead, { backgroundColor: '#16A34A' }]}>
+                <DewGradientFill colors={['#22C55E', '#16A34A']} direction="horizontal" />
+                <Timer size={11} color="#FFFFFF" />
+                <Text style={styles.dewStatHeadText} numberOfLines={1}>Thời gian</Text>
+              </View>
+              <View style={styles.dewStatBody}>
+                <Text style={[styles.dewStatVal, { color: '#0F172A' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+                  {durationLabel}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.dewStatCard}>
+              <View style={[styles.dewStatHead, { backgroundColor: '#2563EB' }]}>
+                <DewGradientFill colors={['#38BDF8', '#2563EB']} direction="horizontal" />
+                <Award size={11} color="#FFFFFF" />
+                <Text style={styles.dewStatHeadText} numberOfLines={1}>Số câu đúng</Text>
+              </View>
+              <View style={styles.dewStatBody}>
+                <Text style={[styles.dewStatVal, { color: '#1D4ED8', fontSize: 13.5 }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {`${correctCount} / ${total} câu`}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.dewStatCard}>
+              <View style={[styles.dewStatHead, { backgroundColor: xpTileGreen ? '#16A34A' : '#D97706' }]}>
+                <DewGradientFill
+                  colors={xpTileGreen ? ['#22C55E', '#16A34A'] : ['#F59E0B', '#D97706']}
+                  direction="horizontal"
+                />
+                <Zap size={11} color="#FFFFFF" />
+                <Text style={styles.dewStatHeadText} numberOfLines={1}>Nhận về</Text>
+              </View>
+              <View style={styles.dewStatBody}>
+                <Text
+                  style={[styles.dewStatVal, { color: xpTileGreen ? '#15803D' : '#D97706' }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.75}
+                >
+                  {`${xpValueText} XP`}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* Nút hành động chính + 2 liên kết phụ đúng thứ tự ưu tiên */}
+          <View style={styles.dewActions}>
+            {!passed && onReplay ? (
+              <DewButton
+                variant="primary"
+                size="lg"
+                fullWidth
+                label="Làm lại ngay"
+                rightIcon={<CtaArrowBadge size="md" />}
+                onPress={() => {
+                  play?.('tap');
+                  onReplay();
+                }}
+                textStyle={styles.dewPrimaryCtaText}
+              />
+            ) : (
+              <DewButton
+                variant="primary"
+                size="lg"
+                fullWidth
+                label="Tiếp tục học"
+                rightIcon={<CtaArrowBadge size="md" />}
+                onPress={() => {
+                  play?.('tap');
+                  onContinue();
+                }}
+                textStyle={styles.dewPrimaryCtaText}
+              />
+            )}
+
+            <View style={styles.dewFooterLinks}>
+              {onReviewResults ? (
+                <Pressable
+                  onPress={() => {
+                    play?.('tap');
+                    onReviewResults();
+                  }}
+                  style={styles.dewFooterLinkBtn}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.dewFooterLinkText}>Xem lại kết quả</Text>
+                </Pressable>
+              ) : null}
+
+              {!passed ? (
+                <Pressable
+                  onPress={() => {
+                    play?.('tap');
+                    (onDismiss || onContinue)();
+                  }}
+                  style={styles.dewFooterLinkBtn}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.dewFooterLinkText}>Để sau</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => {
+                    play?.('tap');
+                    const data = buildPracticeShareData(summary) as ShareAchievementData;
+                    if (onShare) onShare(data);
+                    else setLocalShareOpen(true);
+                  }}
+                  style={styles.dewFooterLinkBtn}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.dewFooterLinkText}>Chia sẻ</Text>
+                </Pressable>
+              )}
+            </View>
+          </View>
+        </View>
+
+        {!onShare ? (
+          <ShareAchievementModal
+            visible={localShareOpen}
+            onClose={() => setLocalShareOpen(false)}
+            data={buildPracticeShareData(summary) as ShareAchievementData}
+          />
+        ) : null}
+      </Animated.View>
+    );
+  }
+
+  // ── Giữ nguyên giao diện Tài khoản Trung tâm (KHÔNG ảnh hưởng Trung tâm) ──
   return (
     <Animated.View
       style={[
@@ -183,14 +474,17 @@ export function AchievementPopup({
         </Pressable>
       ) : null}
 
-      <View style={styles.header}>
+      <View style={[styles.header, !passed && { backgroundColor: '#FFE4E6' }]}>
+        <DewWaterOrb size={34} opacity={0.75} style={{ position: 'absolute', top: 10, left: 16 }} />
+        <DewWaterOrb size={20} opacity={0.65} style={{ position: 'absolute', bottom: 14, left: 48 }} />
+        <DewWaterOrb size={28} opacity={0.7} style={{ position: 'absolute', bottom: 12, right: 24 }} />
         <View style={styles.starsRow}>
           {[1, 2, 3].map((n) => (
             <Star key={n} size={n === 2 ? 20 : 16} color={n <= stars ? '#F59E0B' : '#E2E8F0'} fill={n <= stars ? '#FBBF24' : '#E2E8F0'} />
           ))}
         </View>
         <View style={styles.heroRow}>
-          <Mascot mood={mascotMood} size={92} />
+          <Mascot mood={mascotMood} size={96} />
           {isPerfect ? (
             <View style={styles.perfectBadge}>
               <Trophy size={34} color="#FFFFFF" />
@@ -202,7 +496,7 @@ export function AchievementPopup({
 
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <Text style={styles.laurel}>🌿</Text>
+          {passed ? <Text style={styles.laurel}>🌿</Text> : null}
           <View style={styles.titleBlock}>
             {isPerfect ? (
               <>
@@ -210,31 +504,37 @@ export function AchievementPopup({
                 <Text style={styles.titleMain}>Đã luyện tập xong!</Text>
               </>
             ) : (
-              <Text style={styles.titleMain}>{good ? 'Đã luyện tập xong!' : 'Hoàn thành lượt luyện!'}</Text>
+              <Text style={[styles.titleMain, !passed && { color: '#BE123C' }]}>{headline}</Text>
             )}
           </View>
-          <Text style={styles.laurel}>🌿</Text>
+          {passed ? <Text style={styles.laurel}>🌿</Text> : null}
         </View>
 
-        {xpDisplay.caption ? (
-          <View style={[styles.xpPill, { maxWidth: cardWidth - 32 }]}>
-            <Text style={styles.xpPillText} numberOfLines={3}>
-              {xpDisplay.caption}
+        {statusCaption ? (
+          <View
+            style={[
+              styles.xpPill,
+              { maxWidth: cardWidth - 32 },
+              !passed && { backgroundColor: '#FFF1F2', borderColor: '#FECDD3' },
+            ]}
+          >
+            <Text style={[styles.xpPillText, !passed && { color: '#BE123C' }]} numberOfLines={3}>
+              {statusCaption}
             </Text>
           </View>
         ) : null}
 
         <View style={styles.statsRow}>
-          <StatTile label="THỜI GIAN" tone="#22C55E" Icon={Timer} value={durationLabel} bodyBg="#ECFDF5" delay={60} />
+          <StatTile label="Thời gian" tone="#059669" Icon={Timer} value={durationLabel} bodyBg="#FFFFFF" delay={60} />
           <StatTile
-            label="SỐ CÂU"
-            tone="#3B82F6"
+            label="Số câu đúng"
+            tone="#2563EB"
             Icon={Award}
             value={formatPracticeScoreQuestions(correctCount, total)}
-            bodyBg="#EFF6FF"
+            bodyBg="#FFFFFF"
             delay={140}
           />
-          <StatTile label="NHẬN VỀ" tone="#F59E0B" Icon={Zap} value={xpValueText} bodyBg="#FFFBEB" delay={220} />
+          <StatTile label="Nhận về" tone="#D97706" Icon={Zap} value={xpValueText} bodyBg="#FFFFFF" delay={220} />
         </View>
 
         <View style={styles.actions}>
@@ -389,11 +689,12 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     color: '#FFFFFF',
-    fontSize: 7.5,
+    fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.2,
     textAlign: 'center',
-    lineHeight: 9,
+    lineHeight: 14,
+    paddingTop: 1,
   },
   statBody: { alignItems: 'center', justifyContent: 'center', paddingVertical: 8, minHeight: 42 },
   statValue: { fontSize: 14, fontWeight: '900', textAlign: 'center' },
@@ -407,4 +708,178 @@ const styles = StyleSheet.create({
   shareBtnInline: { minHeight: 44, borderRadius: 16, paddingHorizontal: 14 },
   actionPrimaryFlex: { flex: 1, minWidth: 0 },
   actionPrimaryBtn: { width: '100%' },
+  // ── Styles riêng cho tài khoản DewSkill ──
+  dewCard: {
+    alignSelf: 'center',
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 232, 240, 0.95)',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 10,
+  },
+  dewCloseBtn: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    zIndex: 20,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(226, 232, 240, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewHeader: {
+    position: 'relative',
+    paddingTop: 18,
+    paddingBottom: 6,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  dewHeaderCurve: {
+    position: 'absolute',
+    bottom: -1,
+    left: 0,
+    right: 0,
+  },
+  dewStarsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 8,
+    zIndex: 2,
+  },
+  dewStarLeft: {
+    transform: [{ translateY: 5 }, { rotate: '-12deg' }],
+  },
+  dewStarCenter: {
+    transform: [{ translateY: -3 }],
+  },
+  dewStarRight: {
+    transform: [{ translateY: 5 }, { rotate: '12deg' }],
+  },
+  dewMascotWrap: {
+    marginTop: -2,
+    zIndex: 3,
+    overflow: 'visible',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewBody: {
+    paddingHorizontal: 20,
+    paddingTop: 4,
+    paddingBottom: 20,
+    alignItems: 'center',
+    width: '100%',
+  },
+  dewTitle: {
+    color: '#0F172A',
+    fontSize: 21,
+    fontWeight: '900',
+    textAlign: 'center',
+    letterSpacing: -0.3,
+    lineHeight: 27,
+  },
+  dewStatusPill: {
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  dewStatusPillPass: {
+    backgroundColor: '#DCFCE7',
+    borderColor: '#BBF7D0',
+  },
+  dewStatusPillFail: {
+    backgroundColor: '#FFE4E6',
+    borderColor: '#FECDD3',
+  },
+  dewStatusPillText: {
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+  dewStatusPillTextPass: {
+    color: '#15803D',
+  },
+  dewStatusPillTextFail: {
+    color: '#BE123C',
+  },
+  dewStatsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 16,
+    width: '100%',
+  },
+  dewStatCard: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
+  },
+  dewStatHead: {
+    position: 'relative',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    overflow: 'hidden',
+  },
+  dewStatHeadText: {
+    color: '#FFFFFF',
+    fontSize: 10.5,
+    fontWeight: '800',
+    zIndex: 1,
+  },
+  dewStatBody: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+  },
+  dewStatVal: {
+    fontSize: 15,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  dewActions: {
+    marginTop: 18,
+    width: '100%',
+    alignItems: 'center',
+  },
+  dewPrimaryCtaText: {
+    fontWeight: '800',
+    fontSize: 15,
+  },
+  dewFooterLinks: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+  },
+  dewFooterLinkBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  dewFooterLinkText: {
+    color: '#64748B',
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
 });

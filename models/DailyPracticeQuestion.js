@@ -8,11 +8,12 @@ const mongoose = require('mongoose');
  * - match: pairs [{ left, right }]
  * - fill: text có chỗ trống dạng {{từ}} + distractors (từ gây nhiễu)
  * - sort: groups [{ name, items }]
+ * - ribbon_sim: app ('word'|'excel'|'powerpoint'), tabs, correctTabId, correctCommandId, xpReward
  */
 const dailyPracticeQuestionSchema = new mongoose.Schema({
   topicId: { type: mongoose.Schema.Types.ObjectId, ref: 'DailyPracticeTopic', required: true },
   difficulty: { type: String, enum: ['easy', 'medium', 'hard'], required: true },
-  type: { type: String, enum: ['mcq', 'truefalse', 'order', 'match', 'fill', 'sort'], required: true },
+  type: { type: String, enum: ['mcq', 'truefalse', 'order', 'match', 'fill', 'sort', 'ribbon_sim'], required: true },
   status: { type: String, enum: ['draft', 'published'], default: 'published' },
   source: { type: String, enum: ['manual', 'ai', 'starter'], default: 'manual' },
   prompt: { type: String, required: true, trim: true, maxlength: 600 },
@@ -27,6 +28,24 @@ const dailyPracticeQuestionSchema = new mongoose.Schema({
   text: { type: String, default: undefined },
   distractors: { type: [String], default: undefined },
   groups: { type: [{ _id: false, name: String, items: [String] }], default: undefined },
+  app: { type: String, enum: ['word', 'excel', 'powerpoint'], default: undefined },
+  tabs: {
+    type: [{
+      _id: false,
+      id: String,
+      label: String,
+      commands: [{
+        _id: false,
+        id: String,
+        label: String,
+        icon: String,
+      }],
+    }],
+    default: undefined,
+  },
+  correctTabId: { type: String, default: undefined },
+  correctCommandId: { type: String, default: undefined },
+  xpReward: { type: Number, default: undefined },
   createdBy: { type: mongoose.Schema.Types.ObjectId, default: null },
   /** Chặng lộ trình (null = chỉ dùng ở chế độ Luyện tự do). */
   unitId: { type: mongoose.Schema.Types.ObjectId, ref: 'DailyPracticeUnit', default: null },

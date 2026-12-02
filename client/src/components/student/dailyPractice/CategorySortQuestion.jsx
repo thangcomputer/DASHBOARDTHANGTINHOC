@@ -291,8 +291,8 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
                       className={`rounded-full border px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-[0_6px_14px_-4px_rgba(15,23,42,0.1),inset_0_1px_0_#fff] transition select-none ${
                         locked
                           ? ok
-                            ? 'border-emerald-400 bg-emerald-50 text-emerald-800'
-                            : 'border-rose-300 bg-rose-50 text-rose-800'
+                            ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-2 ring-emerald-200/70 text-emerald-800'
+                            : 'dew-animate-shake border-rose-400 bg-rose-50/90 ring-2 ring-rose-100 text-rose-800'
                           : isLockedHint
                             ? 'border-amber-300 bg-amber-50 text-amber-900'
                             : selectedItem === item
@@ -414,7 +414,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
             })
           ) : (
             <span className="px-2 py-1.5 text-xs font-semibold text-emerald-700/75">
-              Đã phân loại hết thẻ — bấm Kiểm tra nhé!
+              Đã phân loại hết thẻ - bấm Kiểm tra nhé!
             </span>
           )}
         </div>

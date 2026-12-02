@@ -11,7 +11,7 @@ export function pathNodeNudgeLabel(node, completedSections = []) {
   return (hasSectionDone || hasLevelDone) ? 'TIẾP TỤC' : 'BẮT ĐẦU';
 }
 
-/** Nhãn dưới nút — chỉ tên mốc (giống mẫu Duolingo). */
+/** Nhãn dưới nút - chỉ tên mốc (giống mẫu Duolingo). */
 export function pathNodeMapLabel(node) {
   return String(node?.label || '').trim();
 }

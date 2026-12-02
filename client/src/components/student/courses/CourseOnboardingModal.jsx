@@ -182,7 +182,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
           >
-            <div className="h-1.5 w-full bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#059669]" />
+            <div className="h-1.5 w-full bg-gradient-to-r from-[#65E01B] via-[#22C55E] to-[#16A34A]" />
           </div>
 
           {/* Header căn giữa với Mascot nhô nhẹ lên mép trên */}
@@ -199,7 +199,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
               Bạn muốn bắt đầu học lớp nào?
             </h2>
             <p className="mx-auto mt-1 max-w-md text-xs font-medium leading-relaxed text-slate-600 sm:text-[13px]">
-              Chọn cấp học và lớp để mở ngay Chặng 1 miễn phí — bạn có thể thêm nhiều lớp khác bất cứ lúc nào.
+              Chọn cấp học và lớp để mở ngay Chặng 1 miễn phí - bạn có thể thêm nhiều lớp khác bất cứ lúc nào.
             </p>
           </div>
 
@@ -222,7 +222,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                       }}
                       className={`relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition cursor-pointer ${
                         active
-                          ? 'border-2 border-emerald-500 bg-gradient-to-b from-[#D1FAE5]/85 to-[#ECFDF5]/95 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.42),inset_0_2px_0_rgba(255,255,255,0.9)]'
+                          ? 'border-2 border-emerald-500 bg-gradient-to-b from-[#ECFCCB]/90 to-[#F0FDF4]/95 shadow-[0_12px_26px_-8px_rgba(22,163,74,0.36),inset_0_2px_0_rgba(255,255,255,0.9)]'
                           : 'border border-white bg-white/90 shadow-[0_8px_20px_-10px_rgba(15,23,42,0.14),inset_0_2px_0_#fff] hover:border-emerald-200 hover:bg-white'
                       }`}
                     >
@@ -270,7 +270,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                       }}
                       className={`flex w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition cursor-pointer ${
                         active
-                          ? 'border-2 border-emerald-500 bg-gradient-to-r from-[#ECFDF5] via-white to-[#F0FDFA] shadow-[0_14px_28px_-10px_rgba(16,185,129,0.35),inset_0_2px_0_#fff]'
+                          ? 'border-2 border-emerald-500 bg-gradient-to-r from-[#F7FEE7] via-white to-[#F0FDF4] shadow-[0_14px_28px_-10px_rgba(22,163,74,0.32),inset_0_2px_0_#fff]'
                           : 'border border-white bg-white/90 shadow-[0_8px_20px_-10px_rgba(15,23,42,0.12),inset_0_2px_0_#fff] hover:border-emerald-300 hover:bg-white'
                       }`}
                     >

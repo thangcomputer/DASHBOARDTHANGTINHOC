@@ -7,7 +7,7 @@ export const PATH_PLAIN = {
   mascotRightPct: 4,
 };
 
-/** Mốc lộ trình lượn sóng chữ S — tọa độ % trong khung chặng. */
+/** Mốc lộ trình lượn sóng chữ S - tọa độ % trong khung chặng. */
 export function dewSkillPlainAnchorsForCount(nodeCount) {
   const count = Math.max(0, Number(nodeCount) || 0);
   if (!count) return [];
@@ -26,7 +26,7 @@ export function dewSkillPlainAnchorsForCount(nodeCount) {
   return positions;
 }
 
-/** Chiều cao khung lộ trình (px) — khoảng cách thoáng cho vòng 3 nấc, bubble Bắt đầu/Tiếp tục và giọt nước. */
+/** Chiều cao khung lộ trình (px) - khoảng cách thoáng cho vòng 3 nấc, bubble Bắt đầu/Tiếp tục và giọt nước. */
 export function pathPlainStageMinHeightPx(nodeCount, laneWidth = 320) {
   const count = Math.max(1, Number(nodeCount) || 1);
   const w = Math.min(laneWidth, 420);
@@ -46,7 +46,7 @@ export function pathPlainMascotTopPct(positions, nextIdx = -1) {
   return (a + b) / 2;
 }
 
-/** Bán kính nút (px) — neo tâm nút, nhãn treo phía dưới. */
+/** Bán kính nút (px) - neo tâm nút, nhãn treo phía dưới. */
 export function pathPlainHubHalfPx(buttonSize = 70) {
   return Math.round(buttonSize / 2);
 }

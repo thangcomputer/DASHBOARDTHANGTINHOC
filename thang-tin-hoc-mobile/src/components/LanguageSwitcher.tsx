@@ -2,6 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { RawText } from '../i18n/reactNativeTranslated';
 import { useLanguage } from '../i18n/LanguageContext';
+import { useAppTheme } from '../theme/ThemeContext';
 
 interface LanguageSwitcherProps {
   variant?: 'pill' | 'card';
@@ -10,9 +11,10 @@ interface LanguageSwitcherProps {
 
 export default function LanguageSwitcher({
   variant = 'pill',
-  theme = 'light',
+  theme,
 }: LanguageSwitcherProps) {
   const { language, setLanguage } = useLanguage();
+  const { isDark: appIsDark } = useAppTheme();
 
   if (variant === 'card') {
     const options: Array<{ code: 'vi' | 'en'; flag: string; label: string; sub: string }> = [
@@ -21,13 +23,13 @@ export default function LanguageSwitcher({
     ];
 
     return (
-      <View style={styles.card}>
+      <View style={[styles.card, appIsDark && styles.cardDark]}>
         <View style={styles.cardHeader}>
-          <RawText style={styles.cardTitle}>
+          <RawText style={[styles.cardTitle, appIsDark && styles.cardTitleDark]}>
             {language === 'en' ? '🌐 LANGUAGE' : '🌐 NGÔN NGỮ'}
           </RawText>
-          <View style={styles.cardBadge}>
-            <RawText style={styles.cardBadgeText}>
+          <View style={[styles.cardBadge, appIsDark && styles.cardBadgeDark]}>
+            <RawText style={[styles.cardBadgeText, appIsDark && styles.cardBadgeTextDark]}>
               {language === 'en' ? 'English' : 'Tiếng Việt'}
             </RawText>
           </View>
@@ -42,14 +44,24 @@ export default function LanguageSwitcher({
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 onPress={() => setLanguage(opt.code)}
-                style={[styles.cardOption, active && styles.cardOptionActive]}
+                style={[
+                  styles.cardOption,
+                  appIsDark && styles.cardOptionDark,
+                  active && (appIsDark ? styles.cardOptionActiveDark : styles.cardOptionActive),
+                ]}
               >
                 <RawText style={styles.flag}>{opt.flag}</RawText>
                 <View style={styles.optionTextWrap}>
-                  <RawText style={[styles.optionLabel, active && styles.optionLabelActive]}>
+                  <RawText
+                    style={[
+                      styles.optionLabel,
+                      appIsDark && styles.optionLabelDark,
+                      active && (appIsDark ? styles.optionLabelActiveDark : styles.optionLabelActive),
+                    ]}
+                  >
                     {opt.label}
                   </RawText>
-                  <RawText style={styles.optionSub}>{opt.sub}</RawText>
+                  <RawText style={[styles.optionSub, appIsDark && styles.optionSubDark]}>{opt.sub}</RawText>
                 </View>
               </Pressable>
             );
@@ -59,7 +71,7 @@ export default function LanguageSwitcher({
     );
   }
 
-  const isDark = theme === 'dark';
+  const isDark = theme ? theme === 'dark' : appIsDark;
 
   return (
     <View style={[styles.pillWrap, isDark ? styles.pillWrapDark : styles.pillWrapLight]}>
@@ -138,6 +150,10 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 12,
   },
+  cardDark: {
+    backgroundColor: '#111827',
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+  },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -150,16 +166,25 @@ const styles = StyleSheet.create({
     color: '#64748B',
     letterSpacing: 0.6,
   },
+  cardTitleDark: {
+    color: '#94A3B8',
+  },
   cardBadge: {
     backgroundColor: '#ECFDF5',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
+  cardBadgeDark: {
+    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+  },
   cardBadgeText: {
     fontSize: 11,
     fontWeight: '700',
     color: '#047857',
+  },
+  cardBadgeTextDark: {
+    color: '#6EE7B7',
   },
   cardRow: {
     flexDirection: 'row',
@@ -177,9 +202,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
+  cardOptionDark: {
+    borderColor: 'rgba(148, 163, 184, 0.22)',
+    backgroundColor: '#182234',
+  },
   cardOptionActive: {
     borderColor: '#10B981',
     backgroundColor: '#ECFDF5',
+  },
+  cardOptionActiveDark: {
+    borderColor: '#34D399',
+    backgroundColor: 'rgba(16, 185, 129, 0.16)',
   },
   flag: {
     fontSize: 20,
@@ -193,12 +226,21 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#334155',
   },
+  optionLabelDark: {
+    color: '#E2E8F0',
+  },
   optionLabelActive: {
     color: '#065F46',
+  },
+  optionLabelActiveDark: {
+    color: '#A7F3D0',
   },
   optionSub: {
     fontSize: 11,
     fontWeight: '600',
     color: '#64748B',
+  },
+  optionSubDark: {
+    color: '#94A3B8',
   },
 });

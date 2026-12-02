@@ -16,6 +16,7 @@ const logger = require('../config/logger');
 const { normalizeVNPhone } = require('../utils/phoneIdentity');
 const { assertUniqueContact } = require('../utils/uniqueContact');
 const { assertSingletonSupportAgent } = require('../services/supportAgentService');
+const { revokeMobileSessionsForUser } = require('../services/mobileAuthSessionService');
 
 const router = express.Router();
 
@@ -164,7 +165,7 @@ router.post('/', guard('create'), async (req, res) => {
 // ── PUT /api/staff/:id ─────────────────────────────────────────────────────────
 router.put('/:id', guard('update'), async (req, res) => {
   try {
-    const target = await Teacher.findById(req.params.id).select('adminRole').lean();
+    const target = await Teacher.findById(req.params.id).select('adminRole role branchId').lean();
     if (!target) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản' });
 
     // Nếu target là SUPER_ADMIN, chỉ Admin Super (id === admin) mới được sửa
@@ -290,11 +291,37 @@ router.put('/:id', guard('update'), async (req, res) => {
     if (password && password.length >= 6)
       updates.password = await bcrypt.hash(password, 10);
 
-    const updated = await Teacher.findByIdAndUpdate(req.params.id, updates, {
+    const statusDisabled = status && ['suspended', 'inactive'].includes(String(status).toLowerCase());
+    const branchChanged = updates.branchId !== undefined && String(updates.branchId || '') !== String(target.branchId || '');
+    const roleChanged = Boolean(updates.adminRole && updates.adminRole !== target.adminRole);
+    const shouldRevokeSessions = Boolean(statusDisabled || roleChanged || (password && password.length >= 6) || branchChanged);
+    const updateOps = shouldRevokeSessions
+      ? { $set: updates, $inc: { tokenVersion: 1 }, ...(statusDisabled ? { $unset: { refreshToken: '' } } : {}) }
+      : updates;
+
+    const updated = await Teacher.findByIdAndUpdate(req.params.id, updateOps, {
       returnDocument: 'after', runValidators: false,
     }).select('-password -refreshToken');
 
     if (!updated) return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản' });
+    if (shouldRevokeSessions) {
+      await revokeMobileSessionsForUser({
+        userId: String(req.params.id),
+        role: updated.role || target.role || 'staff',
+        reason: statusDisabled ? 'staff_suspended' : 'staff_updated',
+      }).catch(() => {});
+      const io = req.app?.get?.('io');
+      if (io) {
+        if (statusDisabled) {
+          io.to(String(req.params.id)).emit('auth:forceLogout', {
+            userId: String(req.params.id),
+            role: updated.role || 'staff',
+            reason: 'account_disabled',
+          });
+        }
+        io.in(String(req.params.id)).disconnectSockets(true);
+      }
+    }
     emitContactsUpdated(req, 'staff_updated');
     return res.json({ success: true, message: 'Đã cập nhật phân quyền', data: updated });
   } catch (err) {
@@ -330,6 +357,20 @@ router.delete('/:id', guard('delete'), async (req, res) => {
       teacherName: target.name || '',
     });
     await Teacher.findByIdAndDelete(req.params.id);
+    await revokeMobileSessionsForUser({
+      userId: String(req.params.id),
+      role: target.role || 'staff',
+      reason: 'staff_deleted',
+    }).catch(() => {});
+    const io = req.app?.get?.('io');
+    if (io) {
+      io.to(String(req.params.id)).emit('auth:forceLogout', {
+        userId: String(req.params.id),
+        role: target.role || 'staff',
+        reason: 'account_deleted',
+      });
+      io.in(String(req.params.id)).disconnectSockets(true);
+    }
     emitContactsUpdated(req, 'staff_deleted');
     logger.info('[STAFF] deleted with cascade', {
       id: req.params.id,

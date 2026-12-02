@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
   ArrowLeft,
   ArrowRight,
@@ -209,8 +210,9 @@ function LiveCatalogPreview({ config, activeSlideIndex }) {
                   </div>
                   <div className="truncate text-base font-black">{activeSlide.title}</div>
                   <div className="line-clamp-2 text-[11px] text-white/90">{activeSlide.description}</div>
-                  <span className="mt-1 inline-flex items-center rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-700 shadow-xs">
-                    {activeSlide.ctaLabel} →
+                  <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-700 shadow-xs">
+                    <span>{activeSlide.ctaLabel}</span>
+                    <CtaArrowBadge size="xs" tone="emerald-soft" />
                   </span>
                 </div>
               </div>

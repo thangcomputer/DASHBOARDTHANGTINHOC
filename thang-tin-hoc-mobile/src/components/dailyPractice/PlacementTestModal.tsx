@@ -11,24 +11,28 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  BookOpen,
   Check,
   CheckCircle2,
   Clock,
-  Compass,
   FileText,
+  GraduationCap,
   RotateCcw,
   Sparkles,
   Target,
 } from 'lucide-react-native';
 import {
   dailyPracticeApi,
+  type DpKnowledgeAssessmentQuestion,
+  type DpKnowledgeAssessmentSubject,
   type DpPlacementAdvice,
   type DpPlacementSkillRow,
 } from '../../services/dailyPracticeApi';
-import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../ShareAchievementModal';
+import { ShareAchievementModal, ShareTriggerButton } from '../ShareAchievementModal';
 import { buildPlacementShareData } from '../../../../shared/dailyPractice/shareAchievement.mjs';
+import { computeKnowledgeAssessmentResult } from '../../../../shared/dailyPractice/completedSubjects.mjs';
 
-const STORAGE_PREFIX = 'dewskill_placement_v1';
+const STORAGE_PREFIX = 'dewskill_knowledge_assessment_v2';
 
 export type PlacementTopicInput = {
   id?: string;
@@ -36,121 +40,36 @@ export type PlacementTopicInput = {
   topic?: { id?: string; name?: string };
 };
 
+export type WrongReviewItem = {
+  id: string;
+  skill: string;
+  question: string;
+  yourAnswer: string;
+  correctAnswer: string;
+  tip: string;
+};
+
 export type PlacementResult = {
+  mode?: string;
   score: number;
   total: number;
+  percent?: number;
   bySkill: DpPlacementSkillRow[];
   recommendedSkill: string;
+  strongestSkill?: string;
   recommendedLevel: string;
+  subjectIds?: string[];
+  subjectNames?: string[];
+  subjectLabel?: string;
   matchedTopicId: string;
   matchedTopicName: string;
+  wrongTopics?: string[];
+  wrongReview?: WrongReviewItem[];
   completedAt: string;
   savedAnswers?: Record<string, number>;
   ai?: DpPlacementAdvice;
   __retaking?: boolean;
 };
-
-type PlacementQuestion = {
-  id: string;
-  skill: string;
-  keywords: string[];
-  question: string;
-  options: string[];
-  answer: number;
-};
-
-const QUESTIONS: PlacementQuestion[] = [
-  {
-    id: 'win1',
-    skill: 'Windows & Cơ bản',
-    keywords: ['windows', 'cơ bản', 'tin học'],
-    question: 'Phím tắt nào dùng để sao chép tệp tin hoặc đoạn văn bản đã chọn trong Windows?',
-    options: ['Ctrl + X', 'Ctrl + C', 'Ctrl + V', 'Ctrl + Z'],
-    answer: 1,
-  },
-  {
-    id: 'win2',
-    skill: 'Windows & Cơ bản',
-    keywords: ['windows', 'cơ bản', 'tin học'],
-    question: 'Đuôi tệp mặc định của tài liệu Microsoft Word phiên bản mới (2007 trở đi) là gì?',
-    options: ['.xlsx', '.pptx', '.docx', '.pdf'],
-    answer: 2,
-  },
-  {
-    id: 'word1',
-    skill: 'Microsoft Word',
-    keywords: ['word', 'soạn thảo'],
-    question: 'Theo Nghị định 30/2020/NĐ-CP về thể thức văn bản hành chính trong Word, lề trái chuẩn là bao nhiêu?',
-    options: ['15 - 20 mm', '20 - 25 mm', '30 - 35 mm', '40 - 45 mm'],
-    answer: 2,
-  },
-  {
-    id: 'word2',
-    skill: 'Microsoft Word',
-    keywords: ['word', 'soạn thảo'],
-    question: 'Để tạo mục lục tự động trong Word, trước tiên ta cần gán thành phần nào cho các đề mục?',
-    options: ['Heading (Heading 1, 2, 3...)', 'Watermark', 'Drop Cap', 'Header & Footer'],
-    answer: 0,
-  },
-  {
-    id: 'word3',
-    skill: 'Microsoft Word',
-    keywords: ['word', 'soạn thảo'],
-    question: 'Chức năng Mail Merge (Trộn thư) trong Microsoft Word dùng để làm gì?',
-    options: [
-      'Nén dung lượng ảnh trong văn bản',
-      'Tạo hàng loạt thư mời/giấy chứng nhận từ danh sách Excel có sẵn',
-      'Kiểm tra lỗi chính tả tiếng Việt',
-      'Chuyển Word sang PowerPoint',
-    ],
-    answer: 1,
-  },
-  {
-    id: 'excel1',
-    skill: 'Microsoft Excel',
-    keywords: ['excel', 'bảng tính'],
-    question: 'Ký hiệu nào dùng để cố định địa chỉ ô/vùng (tham chiếu tuyệt đối) trong công thức Excel?',
-    options: ['# (ví dụ #A#1)', '$ (ví dụ $A$1)', '& (ví dụ &A&1)', '% (ví dụ %A%1)'],
-    answer: 1,
-  },
-  {
-    id: 'excel2',
-    skill: 'Microsoft Excel',
-    keywords: ['excel', 'bảng tính'],
-    question: 'Trong hàm VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup]), tham số thứ 4 để tìm kiếm CHÍNH XÁC là?',
-    options: ['0 hoặc FALSE', '1 hoặc TRUE', '2', '"EXACT"'],
-    answer: 0,
-  },
-  {
-    id: 'excel3',
-    skill: 'Microsoft Excel',
-    keywords: ['excel', 'bảng tính'],
-    question: 'Hàm nào dùng để tính tổng theo NHIỀU điều kiện cùng lúc trong Excel?',
-    options: ['SUM', 'SUMIF', 'SUMIFS', 'COUNTIFS'],
-    answer: 2,
-  },
-  {
-    id: 'ppt1',
-    skill: 'Microsoft PowerPoint',
-    keywords: ['powerpoint', 'ppt', 'trình chiếu'],
-    question: 'Để chèn logo hoặc khung tiêu đề thống nhất cho TẤT CẢ các slide trong PowerPoint, bạn chỉnh sửa ở đâu?',
-    options: ['Slide Sorter', 'Slide Master', 'Notes Page', 'Reading View'],
-    answer: 1,
-  },
-  {
-    id: 'ppt2',
-    skill: 'Microsoft PowerPoint',
-    keywords: ['powerpoint', 'ppt', 'trình chiếu'],
-    question: 'Nhóm hiệu ứng Transition trong PowerPoint khác Animation ở điểm nào?',
-    options: [
-      'Transition là hiệu ứng chuyển trang giữa các Slide; Animation là hiệu ứng cho từng đối tượng trên Slide',
-      'Transition chỉ áp dụng cho chữ; Animation chỉ áp dụng cho hình ảnh',
-      'Hai tính năng hoàn toàn giống nhau',
-      'Transition dùng để chèn âm thanh nền',
-    ],
-    answer: 0,
-  },
-];
 
 function storageKey(studentId?: string) {
   return `${STORAGE_PREFIX}:${studentId || 'guest'}`;
@@ -186,53 +105,16 @@ export async function savePlacementResult(studentId: string | undefined, result:
 export function computePlacementRecommendation(
   answers: Record<string, number>,
   topics: PlacementTopicInput[] = [],
+  questions: DpKnowledgeAssessmentQuestion[] = [],
 ): PlacementResult {
-  const buckets: Record<string, { skill: string; keywords: string[]; correct: number; total: number }> = {};
-  let totalCorrect = 0;
-
-  for (const q of QUESTIONS) {
-    if (!buckets[q.skill]) {
-      buckets[q.skill] = { skill: q.skill, keywords: q.keywords, correct: 0, total: 0 };
-    }
-    buckets[q.skill].total += 1;
-    if (answers[q.id] === q.answer) {
-      buckets[q.skill].correct += 1;
-      totalCorrect += 1;
-    }
-  }
-
-  const bySkill: DpPlacementSkillRow[] = Object.values(buckets).map((b) => ({
-    ...b,
-    percent: Math.round((b.correct / Math.max(1, b.total)) * 100),
-  }));
-  const sortedWeakest = [...bySkill].sort((a, b) => a.percent - b.percent || a.correct - b.correct);
-  const recommended = sortedWeakest[0] || bySkill[0];
-
-  let recommendedLevel = 'Cơ bản (Lấy lại nền tảng)';
-  if (totalCorrect >= 8) recommendedLevel = 'Nâng cao (Thực chiến & Luyện đề)';
-  else if (totalCorrect >= 5) recommendedLevel = 'Trung cấp (Tăng tốc kỹ năng văn phòng)';
-
-  const matchedTopic = topics.find((t) => {
-    const name = String(t?.name || t?.topic?.name || '').toLowerCase();
-    return (recommended.keywords || []).some((kw) => name.includes(kw));
-  });
-
-  return {
-    score: totalCorrect,
-    total: QUESTIONS.length,
-    bySkill,
-    recommendedSkill: recommended.skill,
-    recommendedLevel,
-    matchedTopicId: matchedTopic ? String(matchedTopic.id || matchedTopic.topic?.id || '') : '',
-    matchedTopicName: matchedTopic ? String(matchedTopic.name || matchedTopic.topic?.name || '') : recommended.skill,
-    completedAt: new Date().toISOString(),
-  };
+  return computeKnowledgeAssessmentResult(questions, answers, topics) as PlacementResult;
 }
 
 type PlacementTestModalProps = {
   visible: boolean;
   onClose: () => void;
   studentId?: string;
+  completedSubjects?: DpKnowledgeAssessmentSubject[];
   topics?: PlacementTopicInput[];
   onApplied?: (result: PlacementResult) => void;
   surveyLevel?: string;
@@ -243,105 +125,136 @@ export function PlacementTestModal({
   visible,
   onClose,
   studentId,
-  topics = [],
+  completedSubjects = [],
   onApplied,
-  surveyLevel = '',
-  intro = false,
 }: PlacementTestModalProps) {
+  const safeCompleted = useMemo(
+    () => (Array.isArray(completedSubjects) ? completedSubjects.filter((s) => s?.id && s?.name) : []),
+    [completedSubjects],
+  );
+
   const [existing, setExisting] = useState<PlacementResult | null>(null);
+  const [stage, setStage] = useState<'select' | 'quiz' | 'result'>('select');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [loadingQuiz, setLoadingQuiz] = useState(false);
+  const [quizError, setQuizError] = useState('');
+  const [questions, setQuestions] = useState<DpKnowledgeAssessmentQuestion[]>([]);
+  const [testedSubjects, setTestedSubjects] = useState<DpKnowledgeAssessmentSubject[]>([]);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<PlacementResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState('');
-  const [showIntro, setShowIntro] = useState(Boolean(intro));
   const [shareOpen, setShareOpen] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     let alive = true;
-    setShowIntro(Boolean(intro));
+    setStage('select');
+    setQuizError('');
+    setAiError('');
+    setAnswers({});
+    setQuestions([]);
+    setStep(0);
+    setResult(null);
+    setSelectedIds(safeCompleted.length > 0 ? [safeCompleted[0].id] : []);
     void readPlacementResult(studentId).then((loaded) => {
       if (alive) setExisting(loaded);
     });
     return () => {
       alive = false;
     };
-  }, [studentId, visible, intro]);
+  }, [studentId, visible, safeCompleted]);
 
-  const effectiveSurveyLevel = useMemo(() => {
-    if (surveyLevel) return surveyLevel;
-    try {
-      if (Platform.OS === 'web' && typeof globalThis.localStorage !== 'undefined') {
-        return globalThis.localStorage.getItem('dewskill_survey_level') || '';
+  if (!visible || safeCompleted.length === 0) return null;
+
+  const toggleSubject = (id: string) => {
+    setQuizError('');
+    setSelectedIds((prev) => {
+      if (prev.includes(id)) {
+        return prev.length > 1 ? prev.filter((item) => item !== id) : prev;
       }
-    } catch {
-      // ignore
-    }
-    return '';
-  }, [surveyLevel]);
+      return [...prev, id];
+    });
+  };
 
-  if (!visible) return null;
+  const toggleSelectAll = () => {
+    setQuizError('');
+    const allIds = safeCompleted.map((s) => s.id);
+    setSelectedIds((prev) => (prev.length === allIds.length ? [allIds[0]] : allIds));
+  };
 
-  const activeResult = result || (Object.keys(answers).length === 0 ? existing : null);
-  const current = QUESTIONS[step];
-  const answeredCount = Object.keys(answers).length;
-  const showResultScreen = Boolean(activeResult && !activeResult.__retaking);
-  const ai = showResultScreen ? activeResult?.ai : null;
-
-  const choose = (optIndex: number) => {
-    const next = { ...answers, [current.id]: optIndex };
-    setAnswers(next);
-    if (step < QUESTIONS.length - 1) {
-      setTimeout(() => setStep((s) => Math.min(QUESTIONS.length - 1, s + 1)), 180);
+  const startAssessment = async () => {
+    if (!selectedIds.length || loadingQuiz) return;
+    setLoadingQuiz(true);
+    setQuizError('');
+    try {
+      const payload = await dailyPracticeApi.knowledgeAssessmentQuestions({
+        topicIds: selectedIds,
+        count: 10,
+      });
+      const loadedQuestions = Array.isArray(payload?.questions) ? payload.questions : [];
+      if (!loadedQuestions.length) {
+        setQuizError('Môn học đã chọn hiện chưa có câu hỏi đánh giá. Vui lòng thử môn khác.');
+        return;
+      }
+      const chosen = Array.isArray(payload?.selectedSubjects) && payload.selectedSubjects.length
+        ? payload.selectedSubjects
+        : safeCompleted.filter((s) => selectedIds.includes(s.id));
+      setQuestions(loadedQuestions);
+      setTestedSubjects(chosen);
+      setAnswers({});
+      setStep(0);
+      setResult(null);
+      setAiError('');
+      setStage('quiz');
+    } catch (err) {
+      setQuizError(err instanceof Error && err.message ? err.message : 'Không tải được bộ câu hỏi đánh giá cho môn đã chọn.');
+    } finally {
+      setLoadingQuiz(false);
     }
   };
 
-  const requestAiAdvice = async (computed: PlacementResult, answerMap?: Record<string, number>) => {
+  const current = questions[step] || null;
+  const answeredCount = Object.keys(answers).length;
+  const activeResult = result || existing;
+  const ai = stage === 'result' ? activeResult?.ai : null;
+  const allSelected = safeCompleted.length > 1 && selectedIds.length === safeCompleted.length;
+
+  const choose = (optIndex: number) => {
+    if (!current) return;
+    const next = { ...answers, [current.id]: optIndex };
+    setAnswers(next);
+    if (step < questions.length - 1) {
+      setTimeout(() => setStep((s) => Math.min(questions.length - 1, s + 1)), 180);
+    }
+  };
+
+  const requestAiEvaluation = async (computed: PlacementResult) => {
     setAiLoading(true);
     setAiError('');
     try {
-      const answersToUse = answerMap && Object.keys(answerMap).length > 0
-        ? answerMap
-        : (computed.savedAnswers || answers || {});
-      const wrongTopics = QUESTIONS
-        .filter((q) => answersToUse[q.id] !== undefined && answersToUse[q.id] !== q.answer)
-        .map((q) => `[${q.skill}] ${q.question}`);
       const advice = await dailyPracticeApi.placementAdvice({
+        mode: 'knowledge_assessment',
+        selectedSubjects: computed.subjectNames || [],
         score: computed.score,
         total: computed.total,
-        bySkill: computed.bySkill.map(({ skill, correct, total }) => ({ skill, correct, total })),
-        wrongTopics,
-        surveyLevel: effectiveSurveyLevel,
-        topics: topics.map((t) => t?.name || t?.topic?.name || '').filter(Boolean),
+        bySkill: (computed.bySkill || []).map(({ skill, correct, total }) => ({ skill, correct, total })),
+        wrongTopics: computed.wrongTopics || [],
+        topics: safeCompleted.map((s) => s.name),
       });
       if (!advice?.summary) throw new Error('empty');
-      let next: PlacementResult = { ...computed, ai: advice };
-      const aiTopic = String(advice.recommendedTopic || '').toLowerCase();
-      if (aiTopic) {
-        const matched = topics.find((t) => {
-          const name = String(t?.name || t?.topic?.name || '').toLowerCase();
-          return Boolean(name) && (name.includes(aiTopic) || aiTopic.includes(name));
-        });
-        if (matched) {
-          next = {
-            ...next,
-            matchedTopicId: String(matched.id || matched.topic?.id || ''),
-            matchedTopicName: String(matched.name || matched.topic?.name || next.matchedTopicName),
-          };
-        } else if (advice.recommendedTopic) {
-          next = { ...next, matchedTopicName: advice.recommendedTopic };
-        }
-      }
+      const next: PlacementResult = { ...computed, ai: advice };
       await savePlacementResult(studentId, next);
       setResult(next);
       setExisting(next);
+      onApplied?.(next);
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
       setAiError(
         msg && msg !== 'empty'
           ? msg
-          : 'Chưa phân tích chi tiết được lúc này. Kết quả cơ bản vẫn được lưu.',
+          : 'AI đang bận, chưa phân tích chi tiết được lúc này. Kết quả điểm vẫn đã được lưu.',
       );
     } finally {
       setAiLoading(false);
@@ -349,46 +262,52 @@ export function PlacementTestModal({
   };
 
   const finish = () => {
+    const computedBase = computeKnowledgeAssessmentResult(questions, answers, testedSubjects) as PlacementResult;
     const computed: PlacementResult = {
-      ...computePlacementRecommendation(answers, topics),
+      ...computedBase,
       savedAnswers: answers,
+      wrongReview: questions
+        .filter((q) => answers[q.id] !== q.answer)
+        .map((q) => ({
+          id: q.id,
+          skill: q.skill,
+          question: q.question,
+          yourAnswer: q.options?.[answers[q.id]] || '',
+          correctAnswer: q.options?.[q.answer] || '',
+          tip: q.tip || '',
+        })),
     };
     void savePlacementResult(studentId, computed);
     setResult(computed);
     setExisting(computed);
-    void requestAiAdvice(computed, answers);
-  };
-
-  const resetTest = () => {
-    setAnswers({});
-    setStep(0);
-    setAiError('');
-    setShowIntro(false);
-    setResult({ ...computePlacementRecommendation({}, topics), __retaking: true });
+    setStage('result');
+    onApplied?.(computed);
+    void requestAiEvaluation(computed);
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!aiLoading) onClose(); }}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!aiLoading && !loadingQuiz) onClose(); }}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
+          {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
               <View style={styles.headerIcon}>
-                <Compass size={19} color="#FFFFFF" />
+                <GraduationCap size={19} color="#FFFFFF" />
               </View>
               <View style={styles.flex}>
                 <Text style={styles.headerTitle} numberOfLines={1}>
-                  Kiểm tra đầu vào · Gợi ý lộ trình
+                  Đánh giá kiến thức đã học
                 </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
-                  10 câu đánh giá nhanh Windows, Word, Excel, PowerPoint
+                  Kiểm tra môn đã hoàn thành · AI đánh giá năng lực
                 </Text>
               </View>
             </View>
             <Pressable
-              disabled={aiLoading}
+              disabled={aiLoading || loadingQuiz}
               onPress={onClose}
-              style={[styles.closeBtn, aiLoading && styles.disabled]}
+              style={[styles.closeBtn, (aiLoading || loadingQuiz) && styles.disabled]}
               accessibilityRole="button"
               accessibilityLabel="Đóng"
             >
@@ -397,109 +316,181 @@ export function PlacementTestModal({
           </View>
 
           <ScrollView style={styles.scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            {showIntro && !showResultScreen ? (
-              <View style={styles.introWrap}>
-                <View style={styles.introIcon}>
-                  <Compass size={28} color="#FFFFFF" />
+            {stage === 'select' ? (
+              <View style={styles.selectWrap}>
+                <View style={styles.introWrap}>
+                  <View style={styles.introIcon}>
+                    <Target size={26} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.introTitle}>Chọn môn đã hoàn thành để kiểm tra kiến thức</Text>
+                  <Text style={styles.introDesc}>
+                    Hệ thống sẽ lấy câu hỏi từ chính môn bạn đã học và để AI đánh giá chi tiết mức độ nắm vững kiến thức.
+                  </Text>
                 </View>
-                <Text style={styles.introTitle}>Cùng tìm điểm xuất phát phù hợp nhất cho bạn</Text>
-                <Text style={styles.introDesc}>
-                  10 câu trắc nghiệm nhanh (khoảng 3 phút) về Windows, Word, Excel và PowerPoint.
-                  Hệ thống sẽ phân tích bài làm và gợi ý lộ trình học riêng cho bạn.
-                </Text>
+
+                <View style={styles.subjectListHeader}>
+                  <Text style={styles.sectionEyebrow}>{`MÔN ĐÃ HOÀN THÀNH (${safeCompleted.length})`}</Text>
+                  {safeCompleted.length > 1 ? (
+                    <Pressable onPress={toggleSelectAll} accessibilityRole="button">
+                      <Text style={styles.selectAllText}>
+                        {allSelected ? 'Chỉ chọn 1 môn' : `Chọn tất cả (${safeCompleted.length})`}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+
+                <View style={styles.subjectList}>
+                  {safeCompleted.map((subj) => {
+                    const checked = selectedIds.includes(subj.id);
+                    return (
+                      <Pressable
+                        key={subj.id}
+                        onPress={() => toggleSubject(subj.id)}
+                        style={[styles.subjectCard, checked && styles.subjectCardSelected]}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: checked }}
+                      >
+                        <View style={[styles.subjectIconWrap, checked && styles.subjectIconWrapSelected]}>
+                          <BookOpen size={15} color={checked ? '#FFFFFF' : '#64748B'} />
+                        </View>
+                        <View style={styles.flex}>
+                          <Text style={styles.subjectName} numberOfLines={1}>{subj.name}</Text>
+                          <Text style={styles.subjectMeta}>
+                            {`Hoàn thành ${subj.completedUnits}/${subj.totalUnits} chặng`}
+                          </Text>
+                        </View>
+                        <View style={[styles.checkboxCircle, checked && styles.checkboxCircleSelected]}>
+                          {checked ? <Check size={12} color="#FFFFFF" strokeWidth={3} /> : null}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
                 <View style={styles.introPills}>
-                  <View style={[styles.introPill, { backgroundColor: '#ECFDF5' }]}>
-                    <Clock size={14} color="#065F46" />
-                    <Text style={[styles.introPillText, { color: '#065F46' }]}>~3 phút</Text>
+                  <View style={[styles.introPill, { backgroundColor: '#F0FDF4' }]}>
+                    <Clock size={13} color="#15803D" />
+                    <Text style={[styles.introPillText, { color: '#15803D' }]}>~3 phút</Text>
                   </View>
                   <View style={[styles.introPill, { backgroundColor: '#F0F9FF' }]}>
-                    <FileText size={14} color="#075985" />
-                    <Text style={[styles.introPillText, { color: '#075985' }]}>10 câu</Text>
+                    <FileText size={13} color="#0284C7" />
+                    <Text style={[styles.introPillText, { color: '#0284C7' }]}>10 câu thực tế</Text>
                   </View>
                   <View style={[styles.introPill, { backgroundColor: '#F5F3FF' }]}>
-                    <Target size={14} color="#5B21B6" />
-                    <Text style={[styles.introPillText, { color: '#5B21B6' }]}>Gợi ý lộ trình</Text>
+                    <Sparkles size={13} color="#6D28D9" />
+                    <Text style={[styles.introPillText, { color: '#6D28D9' }]}>AI đánh giá</Text>
                   </View>
                 </View>
+
+                {quizError ? (
+                  <View style={styles.errorBox}>
+                    <Text style={styles.errorText}>{quizError}</Text>
+                  </View>
+                ) : null}
+
                 <View style={styles.introActions}>
                   <Pressable onPress={onClose} style={styles.secondaryBtn} accessibilityRole="button">
                     <Text style={styles.secondaryBtnText}>Để sau</Text>
                   </Pressable>
-                  <Pressable onPress={() => setShowIntro(false)} style={styles.primaryBtn} accessibilityRole="button">
-                    <Sparkles size={14} color="#FFFFFF" />
-                    <Text style={styles.primaryBtnText}>Bắt đầu kiểm tra</Text>
+                  <Pressable
+                    disabled={!selectedIds.length || loadingQuiz}
+                    onPress={() => { void startAssessment(); }}
+                    style={[styles.primaryBtn, (!selectedIds.length || loadingQuiz) && styles.disabled]}
+                    accessibilityRole="button"
+                  >
+                    {loadingQuiz ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Sparkles size={14} color="#FFFFFF" />}
+                    <Text style={styles.primaryBtnText}>
+                      {loadingQuiz ? 'Đang tạo bài...' : 'Bắt đầu kiểm tra'}
+                    </Text>
                   </Pressable>
                 </View>
+
+                {existing ? (
+                  <Pressable
+                    onPress={() => {
+                      setResult(existing);
+                      setStage('result');
+                    }}
+                    style={styles.lastResultLink}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.lastResultLinkText}>Xem kết quả đánh giá gần nhất</Text>
+                  </Pressable>
+                ) : null}
               </View>
-            ) : showResultScreen && activeResult ? (
+            ) : stage === 'result' && activeResult ? (
               <View style={styles.resultWrap}>
                 <View style={styles.scoreBox}>
                   <View style={styles.scoreTop}>
                     <View>
-                      <Text style={styles.scoreEyebrow}>KẾT QUẢ ĐÁNH GIÁ NĂNG LỰC</Text>
-                      <Text style={styles.scoreValue}>{`${activeResult.score}/${activeResult.total} câu đúng`}</Text>
+                      <Text style={styles.scoreEyebrow}>KẾT QUẢ ĐÁNH GIÁ KIẾN THỨC</Text>
+                      <Text style={styles.scoreValue}>
+                        {`${activeResult.score}/${activeResult.total} câu đúng (${activeResult.percent ?? Math.round((activeResult.score / Math.max(1, activeResult.total)) * 100)}%)`}
+                      </Text>
                     </View>
                     <View style={styles.levelBadge}>
-                      <Text style={styles.levelBadgeText}>{activeResult.recommendedLevel}</Text>
+                      <Text style={styles.levelBadgeText}>{ai?.levelLabel || activeResult.recommendedLevel}</Text>
                     </View>
                   </View>
                   <Text style={styles.recommendLine}>
-                    Đề xuất ưu tiên luyện ngay:{' '}
-                    <Text style={styles.recommendTopic}>{activeResult.matchedTopicName}</Text>
-                    {` (Kỹ năng cần củng cố nhất: ${activeResult.recommendedSkill}).`}
+                    {'Môn đã kiểm tra: '}
+                    <Text style={styles.recommendTopic}>
+                      {activeResult.subjectLabel || activeResult.matchedTopicName}
+                    </Text>
                   </Text>
                 </View>
 
                 {aiLoading ? (
                   <View style={styles.aiLoadingBox}>
                     <ActivityIndicator size="small" color="#6D28D9" />
-                    <Text style={styles.aiLoadingText}>
-                      Đang phân tích bài làm và thiết kế lộ trình riêng cho bạn...
-                    </Text>
+                    <Text style={styles.aiLoadingText}>AI đang phân tích năng lực kiến thức của bạn...</Text>
                   </View>
                 ) : ai ? (
                   <View style={styles.aiCard}>
-                    <View style={styles.aiHead}>
-                      <View style={styles.inline}>
+                    <View style={styles.aiHeadRow}>
+                      <View style={styles.aiTitleRow}>
                         <Sparkles size={14} color="#6D28D9" />
-                        <Text style={styles.aiTitle}>NHẬN XÉT & ĐỊNH HƯỚNG HỌC TẬP</Text>
+                        <Text style={styles.aiTitle}>AI ĐÁNH GIÁ NĂNG LỰC</Text>
                       </View>
                       {ai.levelLabel ? (
                         <View style={styles.aiLevelPill}>
-                          <Text style={styles.aiLevelPillText}>{ai.levelLabel}</Text>
+                          <Text style={styles.aiLevelText}>{ai.levelLabel}</Text>
                         </View>
                       ) : null}
                     </View>
                     <Text style={styles.aiSummary}>{ai.summary}</Text>
+
                     {ai.strengths?.length ? (
-                      <View style={styles.aiListCard}>
-                        <Text style={[styles.aiListHeading, { color: '#047857' }]}>ĐIỂM MẠNH</Text>
+                      <View style={styles.aiSubBoxGreen}>
+                        <Text style={styles.aiSubTitleGreen}>ĐIỂM MẠNH</Text>
                         {ai.strengths.map((s) => (
-                          <View key={s} style={styles.aiListItem}>
-                            <Check size={13} color="#059669" />
-                            <Text style={styles.aiListText}>{s}</Text>
+                          <View key={s} style={styles.aiBulletRow}>
+                            <Check size={13} color="#16A34A" />
+                            <Text style={styles.aiBulletText}>{s}</Text>
                           </View>
                         ))}
                       </View>
                     ) : null}
+
                     {ai.focus?.length ? (
-                      <View style={[styles.aiListCard, { borderColor: '#FDE68A' }]}>
-                        <Text style={[styles.aiListHeading, { color: '#B45309' }]}>CẦN TẬP TRUNG</Text>
+                      <View style={styles.aiSubBoxAmber}>
+                        <Text style={styles.aiSubTitleAmber}>CẦN CỦNG CỐ</Text>
                         {ai.focus.map((s) => (
-                          <View key={s} style={styles.aiListItem}>
+                          <View key={s} style={styles.aiBulletRow}>
                             <View style={styles.amberDot} />
-                            <Text style={styles.aiListText}>{s}</Text>
+                            <Text style={styles.aiBulletText}>{s}</Text>
                           </View>
                         ))}
                       </View>
                     ) : null}
+
                     {ai.plan?.length ? (
                       <View style={styles.planWrap}>
-                        <Text style={styles.planHeading}>LỘ TRÌNH GỢI Ý</Text>
+                        <Text style={styles.sectionEyebrow}>ĐỀ XUẤT ÔN TẬP & NÂNG CAO</Text>
                         {ai.plan.map((p, idx) => (
                           <View key={`${p.title}-${idx}`} style={styles.planRow}>
                             <View style={styles.planNum}>
-                              <Text style={styles.planNumText}>{idx + 1}</Text>
+                              <Text style={styles.planNumText}>{`${idx + 1}`}</Text>
                             </View>
                             <View style={styles.flex}>
                               <Text style={styles.planTitle}>{p.title}</Text>
@@ -511,51 +502,66 @@ export function PlacementTestModal({
                     ) : null}
                   </View>
                 ) : (
-                  <View style={styles.aiRetryCard}>
-                    <Text style={styles.aiRetryText}>
-                      {aiError || 'Nhận phân tích chi tiết & lộ trình học dành riêng cho bạn.'}
+                  <View style={styles.aiFallbackBox}>
+                    <Text style={styles.aiFallbackText}>
+                      {aiError || 'Nhận AI đánh giá năng lực chi tiết cho bài kiểm tra này.'}
                     </Text>
                     <Pressable
-                      onPress={() => { void requestAiAdvice(activeResult, answers); }}
+                      onPress={() => { void requestAiEvaluation(activeResult); }}
                       style={styles.aiRetryBtn}
                       accessibilityRole="button"
                     >
                       <Sparkles size={13} color="#FFFFFF" />
-                      <Text style={styles.aiRetryBtnText}>{aiError ? 'Thử lại' : 'Phân tích lộ trình'}</Text>
+                      <Text style={styles.aiRetryBtnText}>{aiError ? 'Thử lại' : 'AI đánh giá'}</Text>
                     </Pressable>
                   </View>
                 )}
 
-                <View style={styles.skillSection}>
-                  <Text style={styles.skillHeading}>MỨC ĐỘ THÀNH THẠO THEO KỸ NĂNG</Text>
-                  {(activeResult.bySkill || []).map((row) => (
-                    <View key={row.skill} style={styles.skillRow}>
-                      <View style={styles.skillTop}>
-                        <Text style={styles.skillName}>{row.skill}</Text>
-                        <Text style={styles.skillScore}>{`${row.correct}/${row.total} (${row.percent}%)`}</Text>
+                {(activeResult.bySkill || []).length > 0 ? (
+                  <View style={styles.skillsWrap}>
+                    <Text style={styles.sectionEyebrow}>MỨC ĐỘ NẮM VỮNG THEO TỪNG PHẦN</Text>
+                    {activeResult.bySkill.map((row) => (
+                      <View key={row.skill} style={styles.skillCard}>
+                        <View style={styles.skillRowTop}>
+                          <Text style={styles.skillName} numberOfLines={1}>{row.skill}</Text>
+                          <Text style={styles.skillPct}>{`${row.correct}/${row.total} (${row.percent}%)`}</Text>
+                        </View>
+                        <View style={styles.skillBarTrack}>
+                          <View style={[styles.skillBarFill, { width: `${Math.max(8, row.percent)}%` }]} />
+                        </View>
                       </View>
-                      <View style={styles.skillTrack}>
-                        <View style={[styles.skillFill, { width: `${Math.max(8, row.percent)}%` }]} />
-                      </View>
-                    </View>
-                  ))}
-                </View>
+                    ))}
+                  </View>
+                ) : null}
 
-                <View style={styles.resultFooter}>
+                {activeResult.wrongReview?.length ? (
+                  <View style={styles.skillsWrap}>
+                    <Text style={[styles.sectionEyebrow, { color: '#B45309' }]}>
+                      {`CÂU CẦN XEM LẠI (${activeResult.wrongReview.length})`}
+                    </Text>
+                    {activeResult.wrongReview.slice(0, 5).map((item) => (
+                      <View key={item.id} style={styles.reviewCard}>
+                        <Text style={styles.reviewQuestion}>{item.question}</Text>
+                        <Text style={styles.reviewCorrect}>{`Đáp án đúng: ${item.correctAnswer}`}</Text>
+                        {item.tip ? <Text style={styles.reviewTip}>{item.tip}</Text> : null}
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+
+                <View style={styles.resultActions}>
                   <Pressable
                     disabled={aiLoading}
-                    onPress={resetTest}
+                    onPress={() => setStage('select')}
                     style={[styles.secondaryBtn, aiLoading && styles.disabled]}
                     accessibilityRole="button"
                   >
                     <RotateCcw size={14} color="#334155" />
-                    <Text style={styles.secondaryBtnText}>Làm lại bài 10 câu</Text>
+                    <Text style={styles.secondaryBtnText}>Chọn môn khác</Text>
                   </Pressable>
                   <ShareTriggerButton
                     onPress={() => setShareOpen(true)}
                     label="SHARE"
-                    size="sm"
-                    style={{ borderRadius: 12, paddingVertical: 10 }}
                   />
                   <Pressable
                     disabled={aiLoading}
@@ -566,44 +572,42 @@ export function PlacementTestModal({
                     style={[styles.primaryBtn, aiLoading && styles.disabled]}
                     accessibilityRole="button"
                   >
-                    <Target size={15} color="#FFFFFF" />
-                    <Text style={styles.primaryBtnText}>
-                      {aiLoading ? 'Đang phân tích...' : 'Áp dụng lộ trình gợi ý'}
-                    </Text>
+                    <CheckCircle2 size={15} color="#FFFFFF" />
+                    <Text style={styles.primaryBtnText}>{aiLoading ? 'Đang phân tích...' : 'Hoàn tất'}</Text>
                   </Pressable>
                 </View>
               </View>
-            ) : (
+            ) : current ? (
               <View style={styles.quizWrap}>
                 <View style={styles.quizMetaRow}>
-                  <View style={styles.skillBadge}>
-                    <Sparkles size={13} color="#047857" />
-                    <Text style={styles.skillBadgeText}>{current.skill}</Text>
+                  <View style={styles.skillChip}>
+                    <Sparkles size={13} color="#15803D" />
+                    <Text style={styles.skillChipText} numberOfLines={1}>{current.skill}</Text>
                   </View>
-                  <Text style={styles.quizStepText}>{`Câu ${step + 1} / ${QUESTIONS.length}`}</Text>
+                  <Text style={styles.stepCounter}>{`Câu ${step + 1} / ${questions.length}`}</Text>
                 </View>
 
                 <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${Math.round(((step + 1) / QUESTIONS.length) * 100)}%` }]} />
+                  <View style={[styles.progressFill, { width: `${Math.round(((step + 1) / Math.max(1, questions.length)) * 100)}%` }]} />
                 </View>
 
                 <Text style={styles.questionText}>{current.question}</Text>
 
                 <View style={styles.optionsList}>
-                  {current.options.map((opt, idx) => {
+                  {(current.options || []).map((opt, idx) => {
                     const picked = answers[current.id] === idx;
                     return (
                       <Pressable
-                        key={opt}
+                        key={`${current.id}-${idx}`}
                         onPress={() => choose(idx)}
-                        style={[styles.optionBtn, picked && styles.optionBtnActive]}
+                        style={[styles.optionBtn, picked && styles.optionBtnSelected]}
                         accessibilityRole="button"
                         accessibilityState={{ selected: picked }}
                       >
-                        <Text style={[styles.optionText, picked && styles.optionTextActive]}>
+                        <Text style={[styles.optionText, picked && styles.optionTextSelected]}>
                           {`${String.fromCharCode(65 + idx)}. ${opt}`}
                         </Text>
-                        {picked ? <CheckCircle2 size={18} color="#059669" /> : null}
+                        {picked ? <CheckCircle2 size={18} color="#16A34A" /> : null}
                       </Pressable>
                     );
                   })}
@@ -618,9 +622,9 @@ export function PlacementTestModal({
                   >
                     <Text style={styles.secondaryBtnText}>Câu trước</Text>
                   </Pressable>
-                  {step < QUESTIONS.length - 1 ? (
+                  {step < questions.length - 1 ? (
                     <Pressable
-                      onPress={() => setStep((s) => Math.min(QUESTIONS.length - 1, s + 1))}
+                      onPress={() => setStep((s) => Math.min(questions.length - 1, s + 1))}
                       style={styles.darkBtn}
                       accessibilityRole="button"
                     >
@@ -628,98 +632,163 @@ export function PlacementTestModal({
                     </Pressable>
                   ) : (
                     <Pressable
-                      disabled={answeredCount < QUESTIONS.length}
+                      disabled={answeredCount < questions.length}
                       onPress={finish}
-                      style={[styles.primaryBtn, answeredCount < QUESTIONS.length && styles.disabled]}
+                      style={[styles.primaryBtn, answeredCount < questions.length && styles.disabled]}
                       accessibilityRole="button"
                     >
                       <Text style={styles.primaryBtnText}>
-                        {`Xem kết quả (${answeredCount}/${QUESTIONS.length})`}
+                        {`Nộp bài & AI đánh giá (${answeredCount}/${questions.length})`}
                       </Text>
                     </Pressable>
                   )}
                 </View>
               </View>
-            )}
+            ) : null}
           </ScrollView>
+
+          {aiLoading ? (
+            <View style={styles.loadingOverlay}>
+              <View style={styles.loadingIcon}>
+                <ActivityIndicator size="large" color="#16A34A" />
+              </View>
+              <Text style={styles.loadingTitle}>AI đang đánh giá năng lực...</Text>
+              <Text style={styles.loadingDesc}>
+                Đang phân tích bài làm theo từng phần kiến thức bạn đã học.
+              </Text>
+            </View>
+          ) : null}
         </View>
+      </View>
+
+      {activeResult ? (
         <ShareAchievementModal
           visible={shareOpen}
           onClose={() => setShareOpen(false)}
-          data={activeResult ? (buildPlacementShareData(activeResult) as ShareAchievementData) : null}
-          inlineOverlay
+          data={buildPlacementShareData(activeResult)}
         />
-      </View>
+      ) : null}
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, minWidth: 0 },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   disabled: { opacity: 0.45 },
   backdrop: {
     flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 14,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    padding: 12,
   },
   card: {
+    position: 'relative',
     width: '100%',
-    maxWidth: 640,
+    maxWidth: 620,
     maxHeight: '92%',
-    overflow: 'hidden',
     borderRadius: 24,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    backgroundColor: '#F0FDF4',
   },
-  headerLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
   headerIcon: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   headerTitle: { fontSize: 15, fontWeight: '900', color: '#0F172A' },
-  headerSubtitle: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 1 },
+  headerSubtitle: { fontSize: 11.5, fontWeight: '600', color: '#64748B', marginTop: 1 },
   closeBtn: {
-    borderRadius: 10,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
   },
-  closeBtnText: { fontSize: 12, fontWeight: '900', color: '#475569' },
-  scroll: { flexShrink: 1 },
-  body: { padding: 18 },
-  introWrap: { alignItems: 'center', gap: 14, paddingVertical: 8 },
+  closeBtnText: { fontSize: 12, fontWeight: '800', color: '#475569' },
+  scroll: { flexGrow: 0 },
+  body: { padding: 16, gap: 14 },
+  selectWrap: { gap: 14 },
+  introWrap: { alignItems: 'center', gap: 8 },
   introIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    backgroundColor: '#10B981',
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: '#22C55E',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  introTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', textAlign: 'center' },
-  introDesc: { fontSize: 13, lineHeight: 20, fontWeight: '500', color: '#64748B', textAlign: 'center' },
-  introPills: { flexDirection: 'row', gap: 8, width: '100%' },
+  introTitle: { fontSize: 16, fontWeight: '900', color: '#0F172A', textAlign: 'center' },
+  introDesc: { fontSize: 13, fontWeight: '500', color: '#64748B', textAlign: 'center', lineHeight: 19 },
+  subjectListHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionEyebrow: { fontSize: 11, fontWeight: '900', color: '#64748B', letterSpacing: 0.5 },
+  selectAllText: { fontSize: 12, fontWeight: '800', color: '#16A34A' },
+  subjectList: { gap: 8 },
+  subjectCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
+  subjectCardSelected: {
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
+  },
+  subjectIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  subjectIconWrapSelected: {
+    backgroundColor: '#16A34A',
+  },
+  subjectName: { fontSize: 13.5, fontWeight: '800', color: '#0F172A' },
+  subjectMeta: { fontSize: 11.5, fontWeight: '600', color: '#15803D', marginTop: 1 },
+  checkboxCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxCircleSelected: {
+    borderColor: '#16A34A',
+    backgroundColor: '#16A34A',
+  },
+  introPills: { flexDirection: 'row', gap: 8 },
   introPill: {
     flex: 1,
     flexDirection: 'row',
@@ -727,76 +796,85 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     borderRadius: 12,
-    paddingVertical: 10,
+    paddingVertical: 8,
     paddingHorizontal: 6,
   },
   introPillText: { fontSize: 11, fontWeight: '800' },
-  introActions: { flexDirection: 'row', gap: 10, paddingTop: 4 },
-  primaryBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+  errorBox: {
     borderRadius: 12,
-    backgroundColor: '#10B981',
-    borderBottomWidth: 3,
-    borderBottomColor: '#047857',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#FECDD3',
+    backgroundColor: '#FFF1F2',
+    padding: 10,
   },
-  primaryBtnText: { fontSize: 12, fontWeight: '900', color: '#FFFFFF' },
+  errorText: { fontSize: 12, fontWeight: '700', color: '#BE123C', textAlign: 'center' },
+  introActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  lastResultLink: { alignSelf: 'center', paddingVertical: 4 },
+  lastResultLinkText: { fontSize: 12, fontWeight: '800', color: '#0284C7', textDecorationLine: 'underline' },
   secondaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderRadius: 12,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#CBD5E1',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  secondaryBtnText: { fontSize: 12, fontWeight: '800', color: '#334155' },
-  darkBtn: {
-    borderRadius: 12,
-    backgroundColor: '#0F172A',
-    paddingHorizontal: 16,
+  secondaryBtnText: { fontSize: 12.5, fontWeight: '800', color: '#334155' },
+  primaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 999,
+    backgroundColor: '#16A34A',
+    paddingHorizontal: 18,
     paddingVertical: 10,
   },
-  darkBtnText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
+  primaryBtnText: { fontSize: 12.5, fontWeight: '900', color: '#FFFFFF' },
+  darkBtn: {
+    borderRadius: 999,
+    backgroundColor: '#0F172A',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+  },
+  darkBtnText: { fontSize: 12.5, fontWeight: '800', color: '#FFFFFF' },
   quizWrap: { gap: 14 },
-  quizMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  skillBadge: {
+  quizMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  skillChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 10,
     paddingVertical: 5,
+    maxWidth: '72%',
   },
-  skillBadgeText: { fontSize: 11, fontWeight: '800', color: '#047857' },
-  quizStepText: { fontSize: 12, fontWeight: '800', color: '#64748B' },
+  skillChipText: { fontSize: 11.5, fontWeight: '800', color: '#15803D' },
+  stepCounter: { fontSize: 12, fontWeight: '800', color: '#64748B' },
   progressTrack: { height: 6, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#10B981' },
-  questionText: { fontSize: 16, lineHeight: 23, fontWeight: '900', color: '#0F172A' },
-  optionsList: { gap: 10 },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
+  questionText: { fontSize: 15.5, fontWeight: '900', color: '#0F172A', lineHeight: 22 },
+  optionsList: { gap: 9 },
   optionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
     borderRadius: 16,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  optionBtnActive: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
-  optionText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#334155', lineHeight: 19 },
-  optionTextActive: { color: '#064E3B', fontWeight: '800' },
+  optionBtnSelected: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
+  optionText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: '#334155', lineHeight: 19 },
+  optionTextSelected: { color: '#14532D', fontWeight: '800' },
   quizFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -807,20 +885,20 @@ const styles = StyleSheet.create({
   },
   resultWrap: { gap: 14 },
   scoreBox: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     padding: 14,
     gap: 8,
   },
-  scoreTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  scoreEyebrow: { fontSize: 11, fontWeight: '900', letterSpacing: 0.6, color: '#047857' },
-  scoreValue: { fontSize: 22, fontWeight: '900', color: '#0F172A', marginTop: 2 },
-  levelBadge: { borderRadius: 999, backgroundColor: '#059669', paddingHorizontal: 12, paddingVertical: 5 },
-  levelBadgeText: { fontSize: 11, fontWeight: '900', color: '#FFFFFF' },
-  recommendLine: { fontSize: 13, lineHeight: 19, color: '#334155', fontWeight: '500' },
-  recommendTopic: { fontWeight: '900', color: '#047857' },
+  scoreTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
+  scoreEyebrow: { fontSize: 11, fontWeight: '900', color: '#15803D', letterSpacing: 0.5 },
+  scoreValue: { fontSize: 20, fontWeight: '900', color: '#0F172A', marginTop: 3 },
+  levelBadge: { borderRadius: 999, backgroundColor: '#16A34A', paddingHorizontal: 11, paddingVertical: 5 },
+  levelBadgeText: { fontSize: 11.5, fontWeight: '900', color: '#FFFFFF' },
+  recommendLine: { fontSize: 13, fontWeight: '600', color: '#334155', lineHeight: 19 },
+  recommendTopic: { fontWeight: '900', color: '#15803D' },
   aiLoadingBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -831,92 +909,132 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F3FF',
     padding: 12,
   },
-  aiLoadingText: { flex: 1, fontSize: 12, fontWeight: '700', color: '#5B21B6' },
+  aiLoadingText: { flex: 1, fontSize: 13, fontWeight: '700', color: '#5B21B6' },
   aiCard: {
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: '#DDD6FE',
     backgroundColor: '#FAF5FF',
     padding: 14,
     gap: 10,
   },
-  aiHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  aiTitle: { fontSize: 11, fontWeight: '900', color: '#6D28D9' },
+  aiHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  aiTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  aiTitle: { fontSize: 11.5, fontWeight: '900', color: '#6D28D9', letterSpacing: 0.5 },
   aiLevelPill: { borderRadius: 999, backgroundColor: '#7C3AED', paddingHorizontal: 10, paddingVertical: 3 },
-  aiLevelPillText: { fontSize: 11, fontWeight: '900', color: '#FFFFFF' },
-  aiSummary: { fontSize: 13, lineHeight: 20, fontWeight: '500', color: '#334155' },
-  aiListCard: {
+  aiLevelText: { fontSize: 11, fontWeight: '900', color: '#FFFFFF' },
+  aiSummary: { fontSize: 13, fontWeight: '600', color: '#334155', lineHeight: 19 },
+  aiSubBoxGreen: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
     padding: 10,
-    gap: 5,
+    gap: 6,
   },
-  aiListHeading: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
-  aiListItem: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  aiListText: { flex: 1, fontSize: 12, lineHeight: 17, fontWeight: '500', color: '#334155' },
-  amberDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginTop: 5 },
-  planWrap: { gap: 6 },
-  planHeading: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6, color: '#64748B' },
+  aiSubTitleGreen: { fontSize: 10.5, fontWeight: '900', color: '#15803D', letterSpacing: 0.4 },
+  aiSubBoxAmber: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFFFF',
+    padding: 10,
+    gap: 6,
+  },
+  aiSubTitleAmber: { fontSize: 10.5, fontWeight: '900', color: '#B45309', letterSpacing: 0.4 },
+  aiBulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  amberDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#F59E0B', marginTop: 6 },
+  aiBulletText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#334155', lineHeight: 17 },
+  planWrap: { gap: 7 },
   planRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: 9,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     padding: 10,
   },
   planNum: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#059669',
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   planNumText: { fontSize: 11, fontWeight: '900', color: '#FFFFFF' },
-  planTitle: { fontSize: 12, fontWeight: '900', color: '#1E293B' },
-  planDetail: { fontSize: 12, color: '#475569', marginTop: 2 },
-  aiRetryCard: {
+  planTitle: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  planDetail: { fontSize: 12, fontWeight: '500', color: '#475569', marginTop: 2, lineHeight: 17 },
+  aiFallbackBox: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-    borderRadius: 16,
+    gap: 10,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#F8FAFC',
     padding: 12,
   },
-  aiRetryText: { flex: 1, minWidth: 180, fontSize: 12, fontWeight: '600', color: '#475569' },
+  aiFallbackText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#475569' },
   aiRetryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     borderRadius: 10,
     backgroundColor: '#7C3AED',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  aiRetryBtnText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
-  skillSection: { gap: 8 },
-  skillHeading: { fontSize: 11, fontWeight: '900', letterSpacing: 0.6, color: '#64748B' },
-  skillRow: {
+  aiRetryBtnText: { fontSize: 11.5, fontWeight: '800', color: '#FFFFFF' },
+  skillsWrap: { gap: 8 },
+  skillCard: {
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#F8FAFC',
-    padding: 12,
-    gap: 8,
+    padding: 10,
+    gap: 6,
   },
-  skillTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  skillName: { fontSize: 12, fontWeight: '800', color: '#1E293B' },
-  skillScore: { fontSize: 12, fontWeight: '800', color: '#047857' },
-  skillTrack: { height: 7, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  skillFill: { height: '100%', borderRadius: 999, backgroundColor: '#10B981' },
-  resultFooter: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, paddingTop: 4 },
+  skillRowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  skillName: { flex: 1, fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  skillPct: { fontSize: 12, fontWeight: '800', color: '#15803D' },
+  skillBarTrack: { height: 7, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
+  skillBarFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
+  reviewCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFBEB',
+    padding: 10,
+    gap: 3,
+  },
+  reviewQuestion: { fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
+  reviewCorrect: { fontSize: 12, fontWeight: '700', color: '#15803D' },
+  reviewTip: { fontSize: 11.5, fontWeight: '500', color: '#475569', lineHeight: 16 },
+  resultActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+    gap: 10,
+  },
+  loadingIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingTitle: { fontSize: 16, fontWeight: '900', color: '#0F172A' },
+  loadingDesc: { fontSize: 12.5, fontWeight: '500', color: '#64748B', textAlign: 'center', maxWidth: 280 },
 });

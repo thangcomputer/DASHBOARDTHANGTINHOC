@@ -126,7 +126,7 @@ export function journeyLinkSegments(positions = []) {
 
 /**
  * Vị trí từng nút bám spine: nút 0 = phía Bắc (trên UI), nút cuối = Nam.
- * @deprecated dùng journeyNodeMapPositions — giữ cho mobile cũ / test
+ * @deprecated dùng journeyNodeMapPositions - giữ cho mobile cũ / test
  */
 export function journeyNodeLayout(nodeCount, opts = {}) {
   const { positions, trackHeightPx } = journeyNodeMapPositions(nodeCount, opts);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Check, Infinity as InfinityIcon, Sparkles, X } from 'lucide-react';
+import { Check, Infinity as InfinityIcon, Sparkles, X } from 'lucide-react';
+import CtaArrowBadge from '../ui/CtaArrowBadge';
 import {
   AI_PACKAGES,
   AI_PACKAGE_CARDS,
@@ -221,7 +222,7 @@ export default function AIPackagesView({
               ? `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Hỏi AI Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}.`
               : `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}. Bạn có thể nâng cấp lên gói dài hạn hơn bất kỳ lúc nào.`)
             : aiQuotaPercent <= 0
-              ? 'Hết dung lượng miễn phí — chọn gói bên dưới để hỏi AI không giới hạn.'
+              ? 'Hết dung lượng miễn phí - chọn gói bên dưới để hỏi AI không giới hạn.'
               : 'Chọn gói bên dưới để hỏi AI không giới hạn mỗi ngày trên cả Web & Mobile.'}
         </p>
       </div>
@@ -381,7 +382,7 @@ export default function AIPackagesView({
                           ? `Nâng cấp gói ${activePlan.shortLabel}`
                           : activePlan.ctaLabel.replace(/\s*→$/, '')}
                       </span>
-                      <ArrowRight size={15} />
+                      <CtaArrowBadge size="sm" tone="solid" />
                     </>
                   )}
                 </button>
@@ -412,6 +413,13 @@ export default function AIPackagesView({
         onClose={() => setCheckoutPackage(null)}
         onActivated={() => {
           refresh();
+        }}
+        onStartAskAi={() => {
+          setCheckoutPackage(null);
+          onClose?.();
+          window.setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('cms:open-command-palette'));
+          }, 120);
         }}
       />
     </div>

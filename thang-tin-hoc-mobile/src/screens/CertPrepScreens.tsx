@@ -5,21 +5,24 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View,
+  Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View,
+  type ImageStyle,
 } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
-  Award, BookOpen, CheckCircle, ChevronLeft, ChevronRight, Clock, Flag, GraduationCap,
-  LayoutGrid, ListChecks, RefreshCw, X,
+  Award, BookOpen, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, Clock, Download, Eye, FileText, Flag, GraduationCap,
+  LayoutGrid, ListChecks, RefreshCw, Upload, X,
 } from 'lucide-react-native';
 import {
   AppHeader, AppScreen, Card, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton,
 } from '../components/ui';
 import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
+import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
 import certPrepApi, {
-  type CertPrepAttempt, type CertPrepCourse, type CertPrepLevel, type CertPrepSession, type CertPrepTest,
+  type CertPrepAttempt, type CertPrepCourse, type CertPrepEssayFile, type CertPrepLevel, type CertPrepSession, type CertPrepTest,
   type CertPrepQuestion,
 } from '../services/certPrepApi';
 import { useAuth } from '../app/AuthContext';
@@ -39,6 +42,29 @@ function formatSeconds(s: number) {
 function isAccessExpired(expiresAt?: string) {
   if (!expiresAt) return false;
   return new Date(expiresAt).getTime() < Date.now();
+}
+
+function isCertPrepQuestionAnswered(question: CertPrepQuestion | undefined, value: unknown): boolean {
+  if (!question) return false;
+  if (question.type === 'single_choice') {
+    return typeof value === 'number' && Number.isFinite(value);
+  }
+  if (question.type === 'multiple_choice') {
+    return Array.isArray(value) && value.length > 0;
+  }
+  if (question.type === 'matching') {
+    const items = question.matchingItems || [];
+    if (!items.length || !Array.isArray(value)) return false;
+    const byItem = new Map(value.map((p: any) => [String(p?.itemId || ''), String(p?.targetId || '')]));
+    return items.every((item) => Boolean(byItem.get(String(item.id))));
+  }
+  if (question.type === 'true_false_grid') {
+    const statements = question.statements || [];
+    if (!statements.length || !Array.isArray(value)) return false;
+    const byId = new Map(value.map((r: any) => [String(r?.id || ''), r?.value]));
+    return statements.every((s) => typeof byId.get(String(s.id)) === 'boolean');
+  }
+  return false;
 }
 
 // ── CertPrep Catalog ──────────────────────────────────────────────────────────
@@ -194,6 +220,7 @@ export function CertPrepLevelScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [immediateFeedback, setImmediateFeedback] = useState(true);
 
   const load = useCallback(async () => {
     if (!user || user.previewMode) {
@@ -234,7 +261,9 @@ export function CertPrepLevelScreen() {
         navigation.navigate('CertPrepPlayer', { sessionId: 'demo-session', testTitle: test.title });
         return;
       }
-      const session = await certPrepApi.startSession(test.id);
+      const session = await certPrepApi.startSession(test.id, {
+        feedbackMode: immediateFeedback ? 'immediate' : 'after_submit',
+      });
       const sid = session?.id || (session as unknown as { _id?: string })?._id;
       if (!sid) throw new Error('Không nhận được phiên từ máy chủ.');
       navigation.navigate('CertPrepPlayer', { sessionId: String(sid), testTitle: test.title });
@@ -243,7 +272,7 @@ export function CertPrepLevelScreen() {
     } finally {
       setStarting(false);
     }
-  }, [starting, expiresAt, navigation, user]);
+  }, [starting, expiresAt, immediateFeedback, navigation, user]);
 
   const handleResume = useCallback((test: CertPrepTest) => {
     if (test.lastSessionId) {
@@ -281,6 +310,22 @@ export function CertPrepLevelScreen() {
           <Text style={styles.expiredText}>⚠️ Quyền truy cập đã hết hạn. Vui lòng liên hệ trung tâm.</Text>
         </View>
       ) : null}
+      <Card style={styles.feedbackToggleCard}>
+        <View style={styles.feedbackToggleRow}>
+          <View style={styles.feedbackToggleCopy}>
+            <Text style={styles.feedbackToggleTitle}>Hiện đáp án đúng / sai khi làm bài</Text>
+            <Text style={styles.feedbackToggleDesc}>
+              {immediateFeedback ? 'Xem đúng/sai ngay sau mỗi câu.' : 'Chỉ xem đáp án sau khi nộp bài.'}
+            </Text>
+          </View>
+          <Switch
+            value={immediateFeedback}
+            onValueChange={setImmediateFeedback}
+            trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+      </Card>
       <View style={styles.testList}>
         {tests.map((test) => (
           <Card key={test.id} style={styles.testCard}>
@@ -336,6 +381,11 @@ export function CertPrepPlayerScreen() {
 
   const [questions, setQuestions] = useState<CertPrepQuestion[]>([]);
   const [answers, setAnswers] = useState<Record<string, unknown>>({});
+  const [feedbackMode, setFeedbackMode] = useState<'immediate' | 'after_submit'>('immediate');
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+  const [promptFile, setPromptFile] = useState<CertPrepEssayFile | null>(null);
+  const [essayAnswerFile, setEssayAnswerFile] = useState<CertPrepEssayFile | null>(null);
+  const [uploadingEssay, setUploadingEssay] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -352,6 +402,7 @@ export function CertPrepPlayerScreen() {
   const saveInFlightRef = useRef<Promise<void> | null>(null);
 
   const loadSession = useCallback(async () => {
+    setRevealedIds({});
     if (user?.previewMode || sessionId === 'demo-session') {
       // Demo questions
       setQuestions([
@@ -362,6 +413,9 @@ export function CertPrepPlayerScreen() {
         { id: 'q5', type: 'single_choice', text: 'Để tạo bảng trong Word, vào tab nào?', options: ['Insert', 'Home', 'Layout', 'Design'], correctAnswer: 0 },
       ]);
       setAnswers({});
+      setFeedbackMode('immediate');
+      setPromptFile(null);
+      setEssayAnswerFile(null);
       setRemainingSeconds(30 * 60);
       setLoading(false);
       return;
@@ -372,7 +426,13 @@ export function CertPrepPlayerScreen() {
       const session = await certPrepApi.getSession(sessionId);
       setQuestions(session.questions || []);
       setAnswers(session.answers || {});
+      setFeedbackMode(session.feedbackMode === 'after_submit' ? 'after_submit' : 'immediate');
+      setEssayAnswerFile(session.essayAnswerFile || null);
       setRemainingSeconds(session.remainingSeconds || 0);
+      const tid = session.testId || session.configSnapshot?.testId;
+      if (tid) {
+        certPrepApi.getPrompt(tid).then(setPromptFile).catch(() => setPromptFile(null));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Không thể tải phiên làm bài.');
     } finally {
@@ -394,7 +454,11 @@ export function CertPrepPlayerScreen() {
     pendingAnswersRef.current = {};
     setSaveStatus('saving');
     setSaveError('');
-    const request = certPrepApi.saveAnswers(sessionId, pending);
+    const request = certPrepApi.saveAnswers(sessionId, pending).then((savedSession) => {
+      if (Array.isArray(savedSession?.questions) && savedSession.questions.length > 0) {
+        setQuestions(savedSession.questions);
+      }
+    });
     saveInFlightRef.current = request;
     try {
       await request;
@@ -459,7 +523,44 @@ export function CertPrepPlayerScreen() {
   }, [submitting, sessionId, testTitle, navigation, user, flushPendingAnswers]);
 
   const q = questions[currentIndex];
-  const answeredCount = Object.keys(answers).filter((id) => answers[id] !== undefined && answers[id] !== null).length;
+  const answeredCount = questions.filter((item) => isCertPrepQuestionAnswered(item, answers[item.id])).length;
+  const currentAnswered = isCertPrepQuestionAnswered(q, q ? answers[q.id] : undefined);
+  const currentRevealed = Boolean(q && feedbackMode === 'immediate' && revealedIds[q.id]);
+
+  const handleRevealCurrent = useCallback(async () => {
+    if (!q || !currentAnswered) return;
+    try {
+      await flushPendingAnswers();
+    } catch {
+      // Vẫn mở xem nếu đang có dữ liệu local
+    }
+    setRevealedIds((prev) => ({ ...prev, [q.id]: true }));
+  }, [q, currentAnswered, flushPendingAnswers]);
+
+  const handleUploadAnswerFile = useCallback(async () => {
+    if (uploadingEssay || user?.previewMode || sessionId === 'demo-session') return;
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
+      if (picked.canceled || !picked.assets?.length) return;
+      const asset = picked.assets[0];
+      setUploadingEssay(true);
+      const updated = await certPrepApi.uploadAnswerFile(sessionId, {
+        uri: asset.uri,
+        name: asset.name || 'bai-lam',
+        mimeType: asset.mimeType,
+        webFile: (asset as { file?: File }).file,
+      });
+      setEssayAnswerFile(updated.essayAnswerFile || {
+        url: '',
+        originalName: asset.name || 'Đã nộp file bài làm',
+      });
+      Alert.alert('Đã nộp bài thực hành', `File "${asset.name || 'bài làm'}" đã được tải lên thành công.`);
+    } catch (e) {
+      Alert.alert('Không thể nộp file', e instanceof Error ? e.message : 'Vui lòng thử lại.');
+    } finally {
+      setUploadingEssay(false);
+    }
+  }, [sessionId, uploadingEssay, user?.previewMode]);
 
   if (loading) {
     return (
@@ -508,14 +609,58 @@ export function CertPrepPlayerScreen() {
         </View>
       </View>
 
-      {/* Question */}
+      {/* Question & Essay Practice Bar */}
       <ScrollView style={styles.examBody} contentContainerStyle={styles.examBodyContent}>
+        {(promptFile || essayAnswerFile) ? (
+          <View style={styles.essayBanner}>
+            <View style={styles.essayBannerHeader}>
+              <FileText size={16} color="#34D399" />
+              <Text style={styles.essayBannerTitle}>Phần thực hành nộp file</Text>
+            </View>
+            {promptFile?.url ? (
+              <Text style={styles.essayBannerMeta} numberOfLines={1}>
+                {`Đề: ${promptFile.originalName || 'Tài liệu thực hành'}`}
+              </Text>
+            ) : null}
+            {essayAnswerFile ? (
+              <Text style={styles.essayUploadedMeta} numberOfLines={1}>
+                {`Đã nộp: ${essayAnswerFile.originalName || 'File bài làm'}`}
+              </Text>
+            ) : null}
+            <View style={styles.essayBannerActions}>
+              {promptFile?.url ? (
+                <Pressable
+                  style={styles.essayActionBtn}
+                  onPress={() => { void Linking.openURL(resolveMobilePublicUrl(promptFile.url)); }}
+                  accessibilityRole="button"
+                >
+                  <Download size={14} color="#E2E8F0" />
+                  <Text style={styles.essayActionBtnText}>Tải đề</Text>
+                </Pressable>
+              ) : null}
+              <Pressable
+                style={[styles.essayActionBtn, styles.essayUploadBtn]}
+                disabled={uploadingEssay}
+                onPress={() => { void handleUploadAnswerFile(); }}
+                accessibilityRole="button"
+              >
+                <Upload size={14} color="#064E3B" />
+                <Text style={styles.essayUploadBtnText}>
+                  {uploadingEssay ? 'Đang tải lên...' : essayAnswerFile ? 'Đổi file bài làm' : 'Nộp file bài làm'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
+
         {q ? (
           <QuestionCard
             question={q}
             index={currentIndex}
             total={questions.length}
             value={answers[q.id]}
+            locked={currentRevealed}
+            showFeedback={currentRevealed}
             onSelect={(v) => selectAnswer(q.id, v)}
           />
         ) : <Text style={styles.examNoQuestion}>Không có câu hỏi.</Text>}
@@ -537,7 +682,12 @@ export function CertPrepPlayerScreen() {
           <LayoutGrid size={18} color="#94A3B8" />
         </Pressable>
 
-        {currentIndex < questions.length - 1 ? (
+        {feedbackMode === 'immediate' && q && currentAnswered && !currentRevealed ? (
+          <Pressable style={styles.examRevealBtn} onPress={() => { void handleRevealCurrent(); }} accessibilityRole="button">
+            <Eye size={16} color="#064E3B" />
+            <Text style={styles.examRevealBtnText}>Hiển thị đáp án</Text>
+          </Pressable>
+        ) : currentIndex < questions.length - 1 ? (
           <Pressable style={styles.examNavBtn} onPress={() => setCurrentIndex((i) => i + 1)} accessibilityRole="button">
             <Text style={styles.examNavBtnText}>Câu tiếp</Text>
             <ChevronRight size={20} color="#E2E8F0" />
@@ -556,20 +706,23 @@ export function CertPrepPlayerScreen() {
           <View style={styles.navSheet}>
             <Text style={styles.navSheetTitle}>Câu hỏi</Text>
             <View style={styles.navGrid}>
-              {questions.map((qItem, idx) => (
-                <Pressable
-                  key={qItem.id}
-                  style={[
-                    styles.navItem,
-                    answers[qItem.id] !== undefined && styles.navItemAnswered,
-                    idx === currentIndex && styles.navItemCurrent,
-                  ]}
-                  onPress={() => { setCurrentIndex(idx); setNavVisible(false); }}
-                  accessibilityRole="button"
-                >
-                  <Text style={[styles.navItemText, answers[qItem.id] !== undefined && styles.navItemTextAnswered]}>{idx + 1}</Text>
-                </Pressable>
-              ))}
+              {questions.map((qItem, idx) => {
+                const isDone = isCertPrepQuestionAnswered(qItem, answers[qItem.id]);
+                return (
+                  <Pressable
+                    key={qItem.id}
+                    style={[
+                      styles.navItem,
+                      isDone && styles.navItemAnswered,
+                      idx === currentIndex && styles.navItemCurrent,
+                    ]}
+                    onPress={() => { setCurrentIndex(idx); setNavVisible(false); }}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.navItemText, isDone && styles.navItemTextAnswered]}>{idx + 1}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
             <View style={styles.navLegend}>
               <View style={[styles.navLegendDot, styles.navItemAnswered]} /><Text style={styles.navLegendLabel}>Đã trả lời</Text>
@@ -635,43 +788,90 @@ export function CertPrepPlayerScreen() {
 // ── Question Card ─────────────────────────────────────────────────────────────
 
 function QuestionCard({
-  question, index, total, value, onSelect,
+  question, index, total, value, locked = false, showFeedback = false, onSelect,
 }: {
   question: CertPrepQuestion;
   index: number;
   total: number;
   value: unknown;
+  locked?: boolean;
+  showFeedback?: boolean;
   onSelect: (v: unknown) => void;
 }) {
+  const [matchingPickerItemId, setMatchingPickerItemId] = useState<string | null>(null);
+
+  const matchingPairsValue = Array.isArray(value)
+    ? (value as Array<{ itemId?: string; targetId?: string }>)
+    : [];
+  const matchingItems = question.matchingItems || [];
+  const matchingTargets = question.matchingTargets || [];
+  const correctPairByItem = new Map(
+    (question.matchingPairs || []).map((p) => [String(p.itemId), String(p.targetId)]),
+  );
+
+  const statementAnswers = Array.isArray(value)
+    ? (value as Array<{ id?: string; value?: boolean }>)
+    : [];
+  const statementValById = new Map(statementAnswers.map((r) => [String(r?.id || ''), r?.value]));
+
   return (
     <View style={styles.questionCard}>
       <Text style={styles.questionNum}>Câu {index + 1}/{total}</Text>
       <Text style={styles.questionText}>{question.text}</Text>
+      {question.imageUrl ? (
+        <Image
+          source={getMobileImageSource(question.imageUrl)}
+          style={styles.questionImage as ImageStyle}
+          resizeMode="contain"
+        />
+      ) : null}
+
       {question.type === 'single_choice' && question.options ? (
         <View style={styles.optionList}>
-          {question.options.map((opt, i) => (
-            <Pressable
-              key={i}
-              style={[styles.optionItem, value === i && styles.optionItemSelected]}
-              onPress={() => onSelect(i)}
-              accessibilityRole="radio"
-            >
-              <View style={[styles.optionRadio, value === i && styles.optionRadioSelected]}>
-                {value === i ? <View style={styles.optionRadioDot} /> : null}
-              </View>
-              <Text style={[styles.optionText, value === i && styles.optionTextSelected]}>{opt}</Text>
-            </Pressable>
-          ))}
+          {question.options.map((opt, i) => {
+            const selected = value === i;
+            const isCorrectOpt = showFeedback && question.correctAnswer === i;
+            const isWrongChosen = showFeedback && selected && question.correctAnswer !== undefined && question.correctAnswer !== i;
+            return (
+              <Pressable
+                key={i}
+                disabled={locked}
+                style={[
+                  styles.optionItem,
+                  selected && styles.optionItemSelected,
+                  isCorrectOpt && styles.optionItemCorrect,
+                  isWrongChosen && styles.optionItemWrong,
+                ]}
+                onPress={() => onSelect(i)}
+                accessibilityRole="radio"
+              >
+                <View style={[styles.optionRadio, selected && styles.optionRadioSelected]}>
+                  {selected ? <View style={styles.optionRadioDot} /> : null}
+                </View>
+                <Text style={[styles.optionText, selected && styles.optionTextSelected]}>{opt}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
+
       {question.type === 'multiple_choice' && question.options ? (
         <View style={styles.optionList}>
           {question.options.map((opt, i) => {
             const selected = Array.isArray(value) && (value as number[]).includes(i);
+            const expectedSet = new Set(question.correctIndices || []);
+            const isCorrectOpt = showFeedback && expectedSet.has(i);
+            const isWrongChosen = showFeedback && selected && expectedSet.size > 0 && !expectedSet.has(i);
             return (
               <Pressable
                 key={i}
-                style={[styles.optionItem, selected && styles.optionItemSelected]}
+                disabled={locked}
+                style={[
+                  styles.optionItem,
+                  selected && styles.optionItemSelected,
+                  isCorrectOpt && styles.optionItemCorrect,
+                  isWrongChosen && styles.optionItemWrong,
+                ]}
                 onPress={() => {
                   const cur = Array.isArray(value) ? (value as number[]) : [];
                   onSelect(selected ? cur.filter((x) => x !== i) : [...cur, i]);
@@ -685,6 +885,145 @@ function QuestionCard({
               </Pressable>
             );
           })}
+        </View>
+      ) : null}
+
+      {question.type === 'matching' ? (
+        <View style={styles.optionList}>
+          {matchingItems.map((item, i) => {
+            const hit = matchingPairsValue.find((p) => String(p.itemId) === String(item.id));
+            const chosenTargetId = hit?.targetId ? String(hit.targetId) : '';
+            const chosenTarget = matchingTargets.find((t) => String(t.id) === chosenTargetId);
+            const correctTargetId = correctPairByItem.get(String(item.id));
+            const correctTarget = matchingTargets.find((t) => String(t.id) === correctTargetId);
+            const isOk = showFeedback && Boolean(chosenTargetId) && chosenTargetId === correctTargetId;
+            const isBad = showFeedback && Boolean(chosenTargetId) && Boolean(correctTargetId) && chosenTargetId !== correctTargetId;
+
+            return (
+              <View
+                key={item.id}
+                style={[
+                  styles.matchingCard,
+                  isOk && styles.optionItemCorrect,
+                  isBad && styles.optionItemWrong,
+                ]}
+              >
+                <Text style={styles.matchingItemText}>
+                  {`${String.fromCharCode(65 + i)}. ${item.text || ''}`}
+                </Text>
+                {item.imageUrl ? (
+                  <Image
+                    source={getMobileImageSource(item.imageUrl)}
+                    style={styles.matchingItemImage as ImageStyle}
+                    resizeMode="contain"
+                  />
+                ) : null}
+                <Pressable
+                  disabled={locked}
+                  onPress={() => setMatchingPickerItemId(String(item.id))}
+                  style={styles.matchingSelectBtn}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.matchingSelectText} numberOfLines={2}>
+                    {chosenTarget ? chosenTarget.text : 'Chọn đáp án ghép'}
+                  </Text>
+                  <ChevronDown size={16} color="#94A3B8" />
+                </Pressable>
+                {showFeedback && correctTarget ? (
+                  <Text style={styles.feedbackAnswerHint}>{`Đáp án đúng: ${correctTarget.text || correctTargetId}`}</Text>
+                ) : null}
+              </View>
+            );
+          })}
+
+          <Modal
+            visible={Boolean(matchingPickerItemId)}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setMatchingPickerItemId(null)}
+          >
+            <Pressable style={styles.navOverlay} onPress={() => setMatchingPickerItemId(null)}>
+              <View style={styles.navSheet}>
+                <Text style={styles.navSheetTitle}>Chọn đáp án ghép tương ứng</Text>
+                <ScrollView style={{ maxHeight: 320 }} contentContainerStyle={{ gap: 8 }}>
+                  {matchingTargets.map((target, ti) => (
+                    <Pressable
+                      key={target.id}
+                      style={styles.matchingTargetOption}
+                      onPress={() => {
+                        if (!matchingPickerItemId) return;
+                        const rest = matchingPairsValue.filter((p) => String(p.itemId) !== matchingPickerItemId);
+                        onSelect([...rest, { itemId: matchingPickerItemId, targetId: String(target.id) }]);
+                        setMatchingPickerItemId(null);
+                      }}
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.optionText}>{`${ti + 1}. ${target.text || ''}`}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            </Pressable>
+          </Modal>
+        </View>
+      ) : null}
+
+      {question.type === 'true_false_grid' ? (
+        <View style={styles.optionList}>
+          {(question.statements || []).map((stmt, idx) => {
+            const chosen = statementValById.has(String(stmt.id)) ? statementValById.get(String(stmt.id)) : null;
+            const correct = typeof stmt.correct === 'boolean' ? stmt.correct : null;
+            const isOk = showFeedback && typeof chosen === 'boolean' && chosen === correct;
+            const isBad = showFeedback && typeof chosen === 'boolean' && correct !== null && chosen !== correct;
+
+            const setStmtVal = (nextBool: boolean) => {
+              const rest = statementAnswers.filter((r) => String(r?.id) !== String(stmt.id));
+              onSelect([...rest, { id: String(stmt.id), value: nextBool }]);
+            };
+
+            return (
+              <View
+                key={stmt.id}
+                style={[
+                  styles.tfRow,
+                  isOk && styles.optionItemCorrect,
+                  isBad && styles.optionItemWrong,
+                ]}
+              >
+                <View style={styles.tfTextCol}>
+                  <Text style={styles.optionText}>{`${idx + 1}. ${stmt.text || ''}`}</Text>
+                  {showFeedback && correct !== null ? (
+                    <Text style={styles.feedbackAnswerHint}>{`Đáp án: ${correct ? 'Yes' : 'No'}`}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.tfButtonsCol}>
+                  <Pressable
+                    disabled={locked}
+                    onPress={() => setStmtVal(true)}
+                    style={[styles.tfPill, chosen === true && styles.tfPillYesActive]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.tfPillText, chosen === true && styles.tfPillTextActive]}>Yes</Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={locked}
+                    onPress={() => setStmtVal(false)}
+                    style={[styles.tfPill, chosen === false && styles.tfPillNoActive]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={[styles.tfPillText, chosen === false && styles.tfPillTextActive]}>No</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
+
+      {showFeedback && question.explanation ? (
+        <View style={styles.explanationBox}>
+          <Text style={styles.explanationTitle}>Giải thích</Text>
+          <Text style={styles.explanationText}>{question.explanation}</Text>
         </View>
       ) : null}
     </View>
@@ -756,7 +1095,7 @@ export function CertPrepResultScreen() {
           {passed ? <Award size={36} color="#FFFFFF" /> : <RefreshCw size={36} color="#FFFFFF" />}
         </View>
         <Text style={[styles.resultStatus, passed ? { color: colors.green } : { color: colors.red }]}>
-          {passed ? '✅ Đạt yêu cầu' : '❌ Chưa đạt'}
+          {passed ? 'Đạt yêu cầu' : 'Chưa đạt'}
         </Text>
         <Text style={styles.resultTitle}>{testTitle}</Text>
         <View style={styles.resultStats}>
@@ -856,6 +1195,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   testCardActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
   scoreBadge: { backgroundColor: colors.greenSoft, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   scoreText: { color: colors.green, fontSize: typography.caption, fontWeight: '800' },
+  feedbackToggleCard: { marginHorizontal: spacing.lg, marginTop: spacing.md },
+  feedbackToggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  feedbackToggleCopy: { flex: 1, gap: 2 },
+  feedbackToggleTitle: { color: colors.ink, fontSize: typography.small, fontWeight: '700' },
+  feedbackToggleDesc: { color: colors.muted, fontSize: typography.caption },
 
   // Exam shell
   examShell: { flex: 1, backgroundColor: '#0B1018' },
@@ -883,14 +1227,47 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   examNavGrid: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radius.sm },
   examSubmitBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.brand, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
   examSubmitBtnText: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
+  examRevealBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: '#34D399', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
+  examRevealBtnText: { color: '#064E3B', fontSize: typography.small, fontWeight: '800' },
+  essayBanner: { marginBottom: spacing.md, borderRadius: radius.md, padding: spacing.md, backgroundColor: 'rgba(16, 185, 129, 0.1)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.35)', gap: spacing.xs },
+  essayBannerHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  essayBannerTitle: { color: '#ECFDF5', fontSize: typography.small, fontWeight: '800' },
+  essayBannerMeta: { color: '#CBD5E1', fontSize: typography.caption },
+  essayUploadedMeta: { color: '#6EE7B7', fontSize: typography.caption, fontWeight: '700' },
+  essayBannerActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
+  essayActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  essayActionBtnText: { color: '#E2E8F0', fontSize: typography.caption, fontWeight: '700' },
+  essayUploadBtn: { backgroundColor: '#34D399', borderColor: '#34D399' },
+  essayUploadBtnText: { color: '#064E3B', fontSize: typography.caption, fontWeight: '800' },
 
   // Question card
   questionCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: radius.md, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
   questionNum: { color: '#64748B', fontSize: typography.caption, fontWeight: '700' },
   questionText: { color: '#E2E8F0', fontSize: typography.body, lineHeight: 24 },
+  questionImage: { width: '100%', height: 180, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.04)' },
   optionList: { gap: spacing.sm, marginTop: spacing.xs },
   optionItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)' },
   optionItemSelected: { borderColor: colors.brand, backgroundColor: 'rgba(5, 150, 105,0.12)' },
+  optionItemCorrect: { borderColor: '#34D399', backgroundColor: 'rgba(16, 185, 129, 0.16)' },
+  optionItemWrong: { borderColor: '#F87171', backgroundColor: 'rgba(239, 68, 68, 0.16)' },
+  matchingCard: { borderRadius: radius.sm, padding: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', gap: spacing.xs },
+  matchingItemText: { color: '#E2E8F0', fontSize: typography.small, fontWeight: '700' },
+  matchingItemImage: { width: '100%', height: 110, borderRadius: radius.sm },
+  matchingSelectBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: radius.sm, backgroundColor: 'rgba(15, 23, 42, 0.7)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
+  matchingSelectText: { flex: 1, color: '#CBD5E1', fontSize: typography.small, fontWeight: '600' },
+  matchingTargetOption: { padding: spacing.md, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' },
+  tfRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, padding: spacing.md, borderRadius: radius.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)' },
+  tfTextCol: { flex: 1, gap: 4 },
+  tfButtonsCol: { flexDirection: 'row', gap: 6 },
+  tfPill: { minWidth: 46, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center' },
+  tfPillYesActive: { backgroundColor: '#10B981', borderColor: '#34D399' },
+  tfPillNoActive: { backgroundColor: '#0EA5E9', borderColor: '#38BDF8' },
+  tfPillText: { color: '#CBD5E1', fontSize: typography.caption, fontWeight: '800' },
+  tfPillTextActive: { color: '#062019' },
+  feedbackAnswerHint: { color: '#6EE7B7', fontSize: typography.caption, fontWeight: '700', marginTop: 2 },
+  explanationBox: { marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.sm, backgroundColor: 'rgba(16, 185, 129, 0.1)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.25)', gap: 4 },
+  explanationTitle: { color: '#6EE7B7', fontSize: typography.caption, fontWeight: '800' },
+  explanationText: { color: '#E2E8F0', fontSize: typography.small, lineHeight: 20 },
   optionRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#475569', alignItems: 'center', justifyContent: 'center' },
   optionRadioSelected: { borderColor: colors.brand },
   optionRadioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand },
@@ -939,6 +1316,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   resultTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '800', textAlign: 'center' },
   resultStats: { flexDirection: 'row', gap: spacing.xxl, marginVertical: spacing.md },
   resultStat: { alignItems: 'center', gap: 4 },
-  resultStatValue: { color: colors.ink, fontSize: typography.title, fontWeight: '900' },
+  resultStatValue: { color: colors.ink, fontSize: typography.title, fontWeight: '900', fontVariant: ['tabular-nums'] },
   resultStatLabel: { color: colors.muted, fontSize: typography.caption },
 }));

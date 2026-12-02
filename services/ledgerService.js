@@ -6,6 +6,81 @@ const LedgerEntry = require('../models/LedgerEntry');
 const { writeAudit } = require('./auditLogService');
 const logger = require('../config/logger');
 
+const DEWSKILL_SOURCES = ['dewskill_class', 'video_course', 'daily_practice_xp', 'mobile_iap', 'ai_package'];
+
+function inferLedgerClassification(payload = {}) {
+  const source = String(payload.source || '').trim();
+  const purchaseType = String(payload.metadata?.purchaseType || '').trim();
+  const type = String(payload.type || '').trim();
+  const postedBy = String(payload.postedBy || '').trim();
+
+  const isSimulated = Boolean(
+    payload.isSimulated
+    || payload.metadata?.simulated
+    || postedBy === 'dev_simulate'
+    || source === 'dev_simulate'
+    || source.includes('simulate'),
+  );
+
+  let businessLine = String(payload.businessLine || '').trim();
+  if (!businessLine) {
+    if (source === 'hr_payroll' || source === 'hr_salary') businessLine = 'hr_salary';
+    else if (type === 'salary' || source === 'teacher_pay') businessLine = 'teacher_salary';
+    else if (source === 'video_course' || purchaseType === 'video_course') businessLine = 'video_course';
+    else if (source === 'daily_practice_xp' || purchaseType === 'daily_practice_xp') businessLine = 'xp_pack';
+    else if (source === 'mobile_iap' || purchaseType === 'mobile_iap') businessLine = 'iap';
+    else if (source === 'ai_package' || purchaseType === 'ai_package') businessLine = 'ai_package';
+    else if (source === 'dewskill_class' || purchaseType === 'lesson_practice_course') businessLine = 'dewskill_class';
+    else if (type === 'payment' || type === 'refund' || type === 'discount' || type === 'coupon') businessLine = 'tuition';
+    else businessLine = 'other';
+  }
+
+  let ecosystem = String(payload.ecosystem || '').trim();
+  if (!ecosystem) {
+    ecosystem = ['video_course', 'xp_pack', 'iap', 'ai_package', 'dewskill_class'].includes(businessLine)
+      || DEWSKILL_SOURCES.includes(source)
+      ? 'dewskill'
+      : 'center';
+  }
+
+  return { ecosystem, businessLine, isSimulated };
+}
+
+function applyLedgerScopeFilters(match = {}, { ecosystem = 'all', includeSimulated = false } = {}) {
+  const clauses = [];
+  if (!includeSimulated) {
+    clauses.push({
+      $nor: [
+        { isSimulated: true },
+        { postedBy: 'dev_simulate' },
+        { source: 'dev_simulate' },
+      ],
+    });
+  }
+  if (ecosystem === 'center') {
+    clauses.push({
+      $or: [
+        { ecosystem: 'center' },
+        { ecosystem: { $exists: false } },
+        { ecosystem: null },
+      ],
+    });
+    clauses.push({ source: { $nin: DEWSKILL_SOURCES } });
+  } else if (ecosystem === 'dewskill') {
+    clauses.push({
+      $or: [
+        { ecosystem: 'dewskill' },
+        { source: { $in: DEWSKILL_SOURCES } },
+      ],
+    });
+  }
+  if (!clauses.length) return match;
+  if (Array.isArray(match.$and)) {
+    return { ...match, $and: [...match.$and, ...clauses] };
+  }
+  return { ...match, $and: clauses };
+}
+
 function signedOf(doc) {
   if (!doc) return 0;
   const amt = Number(doc.amount) || 0;
@@ -34,33 +109,44 @@ async function postEntry(payload) {
     throw err;
   }
 
+  const classification = inferLedgerClassification(payload);
+  const entryDoc = {
+    idempotencyKey: key,
+    type: payload.type,
+    amount,
+    currency: payload.currency || 'VND',
+    status: 'posted',
+    studentId: payload.studentId || null,
+    branchId: payload.branchId || null,
+    tenantId: payload.tenantId || null,
+    teacherId: payload.teacherId || null,
+    enrollmentId: payload.enrollmentId ? String(payload.enrollmentId) : '',
+    invoiceId: payload.invoiceId || null,
+    courseName: payload.courseName || '',
+    source: payload.source || 'system',
+    sourceRef: payload.sourceRef || '',
+    ecosystem: classification.ecosystem,
+    businessLine: classification.businessLine,
+    isSimulated: classification.isSimulated,
+    note: String(payload.note || '').slice(0, 500),
+    metadata: payload.metadata || {},
+    postedAt: payload.postedAt || new Date(),
+    postedBy: payload.postedBy || '',
+    postedByRole: payload.postedByRole || '',
+    reversesEntryId: payload.reversesEntryId || null,
+  };
+
   try {
-    const entry = await LedgerEntry.create({
-      idempotencyKey: key,
-      type: payload.type,
-      amount,
-      currency: payload.currency || 'VND',
-      status: 'posted',
-      studentId: payload.studentId || null,
-      branchId: payload.branchId || null,
-      tenantId: payload.tenantId || null,
-      teacherId: payload.teacherId || null,
-      enrollmentId: payload.enrollmentId ? String(payload.enrollmentId) : '',
-      invoiceId: payload.invoiceId || null,
-      courseName: payload.courseName || '',
-      source: payload.source || 'system',
-      sourceRef: payload.sourceRef || '',
-      note: String(payload.note || '').slice(0, 500),
-      metadata: payload.metadata || {},
-      postedAt: payload.postedAt || new Date(),
-      postedBy: payload.postedBy || '',
-      postedByRole: payload.postedByRole || '',
-      reversesEntryId: payload.reversesEntryId || null,
-    });
+    const entry = payload.session
+      ? (await LedgerEntry.create([entryDoc], { session: payload.session }))[0]
+      : await LedgerEntry.create(entryDoc);
     return { entry, created: true };
   } catch (err) {
     if (err && err.code === 11000) {
-      const existing = await LedgerEntry.findOne({ idempotencyKey: key });
+      const existingQuery = LedgerEntry.findOne({ idempotencyKey: key });
+      const existing = payload.session && typeof existingQuery?.session === 'function'
+        ? await existingQuery.session(payload.session)
+        : await existingQuery;
       return { entry: existing, created: false };
     }
     throw err;
@@ -78,6 +164,9 @@ async function settlePayment({
   courseName = '',
   source = 'admin_pay',
   sourceRef = '',
+  ecosystem = '',
+  businessLine = '',
+  isSimulated = false,
   idempotencyKey,
   actor = {},
   note = '',
@@ -105,11 +194,26 @@ async function settlePayment({
     courseName: courseName || student?.course || '',
     source,
     sourceRef: sourceRef || invoice?.maHoaDon || '',
+    ecosystem,
+    businessLine,
+    isSimulated,
     note,
     metadata,
     postedBy: actor.id || '',
     postedByRole: actor.role || '',
   });
+
+  if (invoice?._id && entry?._id) {
+    try {
+      const Invoice = require('../models/Invoice');
+      await Invoice.updateOne(
+        { _id: invoice._id, $or: [{ ledgerEntryId: null }, { ledgerEntryId: { $exists: false } }] },
+        { $set: { ledgerEntryId: entry._id } },
+      );
+    } catch (invLinkErr) {
+      logger.warn('[ledger] link Invoice.ledgerEntryId skipped: %s', invLinkErr.message);
+    }
+  }
 
   // Trùng idempotencyKey chỉ OK khi cùng HV + số tiền + cùng enrollment (nếu đang gắn enrollment).
   // Tránh: đăng ký lại khóa / key cũ không enrollmentId → không ghi PAYMENT mới nhưng enrollment vẫn paid.
@@ -168,11 +272,15 @@ async function postRefund({
   enrollmentId = null,
   courseName = '',
   sourceRef = '',
+  ecosystem = '',
+  businessLine = '',
+  isSimulated = false,
   idempotencyKey,
   actor = {},
   note = '',
   metadata = {},
   reqMeta = {},
+  session = null,
 }) {
   const amt = Math.abs(Number(amount) || 0);
   if (!(amt > 0)) {
@@ -198,11 +306,15 @@ async function postRefund({
     courseName: courseName || student?.course || '',
     source: 'refund',
     sourceRef,
+    ecosystem,
+    businessLine,
+    isSimulated,
     note,
     metadata,
     postedBy: actor.id || '',
     postedByRole: actor.role || '',
     reversesEntryId: originalEntryId || null,
+    session,
   });
 
   if (created) {
@@ -266,9 +378,11 @@ async function sumFinancialRevenue({
   from = null,
   to = null,
   studentId = null,
+  ecosystem = 'all',
+  includeSimulated = false,
 } = {}) {
   const mongoose = require('mongoose');
-  const match = { status: 'posted' };
+  let match = { status: 'posted' };
   if (branchId) {
     match.branchId = mongoose.Types.ObjectId.isValid(branchId)
       ? new mongoose.Types.ObjectId(branchId)
@@ -284,12 +398,16 @@ async function sumFinancialRevenue({
     if (from) match.postedAt.$gte = new Date(from);
     if (to) match.postedAt.$lte = new Date(to);
   }
+  match = applyLedgerScopeFilters(match, { ecosystem, includeSimulated });
 
   const rows = await LedgerEntry.aggregate([
     { $match: match },
     {
       $group: {
-        _id: '$type',
+        _id: {
+          type: '$type',
+          direction: { $ifNull: ['$metadata.direction', 'credit'] },
+        },
         total: { $sum: '$amount' },
         count: { $sum: 1 },
       },
@@ -298,30 +416,38 @@ async function sumFinancialRevenue({
 
   let payments = 0;
   let refunds = 0;
+  let discounts = 0;
   let adjustments = 0;
   let costs = 0;
   let paymentCount = 0;
   let refundCount = 0;
 
   for (const r of rows) {
-    if (r._id === 'payment') {
-      payments = r.total;
-      paymentCount = r.count;
-    } else if (r._id === 'refund') {
-      refunds = r.total;
-      refundCount = r.count;
-    } else if (r._id === 'adjustment') {
-      adjustments = r.total;
-    } else if (r._id === 'salary' || r._id === 'bonus' || r._id === 'expense') {
-      costs += r.total;
+    const t = typeof r._id === 'string' ? r._id : r._id?.type;
+    const dir = typeof r._id === 'object' ? r._id?.direction : 'credit';
+    const amt = Number(r.total) || 0;
+    const cnt = Number(r.count) || 0;
+    if (t === 'payment') {
+      payments += amt;
+      paymentCount += cnt;
+    } else if (t === 'refund') {
+      refunds += amt;
+      refundCount += cnt;
+    } else if (t === 'discount' || t === 'coupon') {
+      discounts += amt;
+    } else if (t === 'adjustment') {
+      adjustments += dir === 'debit' ? -amt : amt;
+    } else if (t === 'salary' || t === 'bonus' || t === 'expense') {
+      costs += amt;
     }
   }
 
-  const net = payments - refunds;
+  const net = payments - refunds - discounts + adjustments;
   const profit = net - costs;
   return {
     payments,
     refunds,
+    discounts,
     adjustments,
     costs,
     net,
@@ -334,24 +460,32 @@ async function sumFinancialRevenue({
 /**
  * Báo cáo đối soát: ledger vs invoice totals (cùng kỳ).
  */
-async function reconciliationReport({ branchId = null, from = null, to = null } = {}) {
+async function reconciliationReport({
+  branchId = null,
+  from = null,
+  to = null,
+  ecosystem = 'center',
+  includeSimulated = false,
+} = {}) {
   const Invoice = require('../models/Invoice');
-  const ledger = await sumFinancialRevenue({ branchId, from, to });
+  const ledger = await sumFinancialRevenue({ branchId, from, to, ecosystem, includeSimulated });
 
-  const invMatch = {};
+  const invMatch = { status: 'issued', docType: { $ne: 'credit' } };
   if (from || to) {
     invMatch.createdAt = {};
     if (from) invMatch.createdAt.$gte = new Date(from);
     if (to) invMatch.createdAt.$lte = new Date(to);
   }
-  // Invoice không có branchId - lọc qua student nếu có branch
   let invoiceTotal = 0;
   let invoiceCount = 0;
   if (branchId) {
     const Student = require('../models/Student');
     const ids = await Student.find({ branchId }).select('_id').lean();
     const studentIds = ids.map((s) => s._id);
-    invMatch.hocVien = { $in: studentIds };
+    invMatch.$or = [
+      { branchId: toObjectId(branchId) },
+      { hocVien: { $in: studentIds } },
+    ];
   }
   const invAgg = await Invoice.aggregate([
     { $match: invMatch },
@@ -396,8 +530,10 @@ function buildLedgerMatch({
   from = null,
   to = null,
   status = 'posted',
+  ecosystem = 'all',
+  includeSimulated = false,
 } = {}) {
-  const match = {};
+  let match = {};
   if (status) match.status = status;
   if (branchId) match.branchId = toObjectId(branchId);
   if (studentId) match.studentId = toObjectId(studentId);
@@ -411,6 +547,9 @@ function buildLedgerMatch({
     match.postedAt = {};
     if (from) match.postedAt.$gte = new Date(from);
     if (to) match.postedAt.$lte = new Date(to);
+  }
+  if (ecosystem !== 'all' || !includeSimulated) {
+    match = applyLedgerScopeFilters(match, { ecosystem, includeSimulated });
   }
   return match;
 }
@@ -426,11 +565,13 @@ async function listLedgerEntries({
   from = null,
   to = null,
   status = 'posted',
+  ecosystem = 'all',
+  includeSimulated = false,
   page = 1,
   limit = 50,
   includeDetails = true,
 } = {}) {
-  const match = buildLedgerMatch({ branchId, studentId, teacherId, type, from, to, status });
+  const match = buildLedgerMatch({ branchId, studentId, teacherId, type, from, to, status, ecosystem, includeSimulated });
 
   const pageNum = Math.max(1, Number(page) || 1);
   const lim = Math.min(200, Math.max(1, Number(limit) || 50));
@@ -476,9 +617,11 @@ async function listAllLedgerEntriesForExport({
   from = null,
   to = null,
   status = 'posted',
+  ecosystem = 'all',
+  includeSimulated = false,
   maxRows = 5000,
 } = {}) {
-  const match = buildLedgerMatch({ branchId, studentId, teacherId, type, from, to, status });
+  const match = buildLedgerMatch({ branchId, studentId, teacherId, type, from, to, status, ecosystem, includeSimulated });
   const lim = Math.min(10000, Math.max(1, Number(maxRows) || 5000));
   const items = await LedgerEntry.find(match)
     .sort({ postedAt: -1, createdAt: -1 })
@@ -510,23 +653,48 @@ async function healOrphanEnrollmentPayments(student) {
   });
   if (!paidActive.length) return { healed: 0 };
 
+  const { normCourseName } = require('./enrollmentService');
   const payments = await LedgerEntry.find({
     studentId: student._id,
     type: 'payment',
     status: 'posted',
-  }).select('enrollmentId amount').lean();
+  }).select('_id enrollmentId amount courseName').lean();
 
   const covered = new Set(
     payments
       .map((p) => String(p.enrollmentId || '').trim())
       .filter(Boolean),
   );
+  const unlinkedPool = payments.filter((p) => !String(p.enrollmentId || '').trim());
+  const usedUnlinkedIds = new Set();
 
   let healed = 0;
   for (const enr of paidActive) {
     const enrId = String(enr._id);
     if (covered.has(enrId)) continue;
     const amount = Number(enr.price) || 0;
+    const enrNorm = normCourseName(enr.courseName || '');
+
+    // Khớp với PAYMENT chưa gắn enrollmentId (tránh tạo bút toán trùng với SePay / course purchase cũ)
+    const matchedUnlinked = unlinkedPool.find((p) => {
+      if (usedUnlinkedIds.has(String(p._id))) return false;
+      const pNorm = normCourseName(p.courseName || '');
+      if (enrNorm && pNorm) return pNorm === enrNorm;
+      return !pNorm && Number(p.amount) === amount;
+    });
+
+    if (matchedUnlinked) {
+      usedUnlinkedIds.add(String(matchedUnlinked._id));
+      covered.add(enrId);
+      await LedgerEntry.updateOne(
+        { _id: matchedUnlinked._id, $or: [{ enrollmentId: '' }, { enrollmentId: null }] },
+        { $set: { enrollmentId: enrId } },
+      ).catch((err) => {
+        logger.warn('[ledger] link unlinked PAYMENT enrollmentId=%s failed: %s', enrId, err.message);
+      });
+      continue;
+    }
+
     try {
       const { created } = await settlePayment({
         student,
@@ -648,11 +816,16 @@ async function postSalary({
   amount,
   transaction = null,
   branchId = null,
+  source = 'teacher_pay',
   sourceRef = '',
+  ecosystem = 'center',
+  businessLine = 'teacher_salary',
+  isSimulated = false,
   idempotencyKey,
   actor = {},
   note = '',
   metadata = {},
+  session = null,
 }) {
   const amt = Math.abs(Number(amount) || 0);
   if (!(amt > 0)) {
@@ -670,8 +843,11 @@ async function postSalary({
     amount: amt,
     teacherId: teacher?._id || teacher?.id || null,
     branchId: branchId || teacher?.branchId || null,
-    source: 'teacher_pay',
+    source,
     sourceRef: sourceRef || (txId ? `tx:${txId}` : ''),
+    ecosystem,
+    businessLine,
+    isSimulated,
     note: note || `Chi lương ${teacher?.name || ''}`.trim(),
     metadata: {
       ...metadata,
@@ -680,6 +856,7 @@ async function postSalary({
     },
     postedBy: actor.id || actor.name || '',
     postedByRole: actor.role || 'admin',
+    session,
   });
 }
 
@@ -834,14 +1011,24 @@ async function issueCreditNoteForRefund({
 /**
  * Rebuild FinanceDailySnapshot từ Ledger (khoảng ngày).
  */
-async function rebuildDailySnapshots({ from = null, to = null, branchId = null } = {}) {
+async function rebuildDailySnapshots({
+  from = null,
+  to = null,
+  branchId = null,
+  ecosystem = 'all',
+  includeSimulated = false,
+} = {}) {
   const FinanceDailySnapshot = require('../models/FinanceDailySnapshot');
-  const match = { status: 'posted' };
+  const { VN_TZ } = require('../utils/vnTimezone');
+  let match = { status: 'posted' };
   if (branchId) match.branchId = toObjectId(branchId);
   if (from || to) {
     match.postedAt = {};
     if (from) match.postedAt.$gte = new Date(from);
     if (to) match.postedAt.$lte = new Date(to);
+  }
+  if (ecosystem !== 'all' || !includeSimulated) {
+    match = applyLedgerScopeFilters(match, { ecosystem, includeSimulated });
   }
 
   const rows = await LedgerEntry.aggregate([
@@ -849,9 +1036,10 @@ async function rebuildDailySnapshots({ from = null, to = null, branchId = null }
     {
       $group: {
         _id: {
-          dateKey: { $dateToString: { format: '%Y-%m-%d', date: '$postedAt' } },
+          dateKey: { $dateToString: { format: '%Y-%m-%d', date: '$postedAt', timezone: VN_TZ } },
           branchId: '$branchId',
           type: '$type',
+          direction: { $ifNull: ['$metadata.direction', 'credit'] },
         },
         total: { $sum: '$amount' },
         count: { $sum: 1 },
@@ -870,6 +1058,8 @@ async function rebuildDailySnapshots({ from = null, to = null, branchId = null }
         branchId: r._id.branchId || null,
         payments: 0,
         refunds: 0,
+        discounts: 0,
+        adjustments: 0,
         costs: 0,
         paymentCount: 0,
         refundCount: 0,
@@ -878,12 +1068,17 @@ async function rebuildDailySnapshots({ from = null, to = null, branchId = null }
     }
     const slot = map.get(key);
     const t = r._id.type;
+    const dir = r._id.direction || 'credit';
     if (t === 'payment') {
       slot.payments += r.total;
       slot.paymentCount += r.count;
     } else if (t === 'refund') {
       slot.refunds += r.total;
       slot.refundCount += r.count;
+    } else if (t === 'discount' || t === 'coupon') {
+      slot.discounts += r.total;
+    } else if (t === 'adjustment') {
+      slot.adjustments += dir === 'debit' ? -r.total : r.total;
     } else if (t === 'salary' || t === 'bonus' || t === 'expense') {
       slot.costs += r.total;
       if (t === 'salary') slot.salaryCount += r.count;
@@ -892,7 +1087,7 @@ async function rebuildDailySnapshots({ from = null, to = null, branchId = null }
 
   let upserted = 0;
   for (const slot of map.values()) {
-    const net = slot.payments - slot.refunds;
+    const net = slot.payments - slot.refunds - slot.discounts + slot.adjustments;
     const profit = net - slot.costs;
     await FinanceDailySnapshot.findOneAndUpdate(
       { dateKey: slot.dateKey, branchId: slot.branchId },
@@ -949,11 +1144,13 @@ async function revenueByCourseFromLedger({
   from = null,
   to = null,
   limit = 8,
+  ecosystem = 'all',
+  includeSimulated = false,
 } = {}) {
   const mongoose = require('mongoose');
-  const match = {
+  let match = {
     status: 'posted',
-    type: { $in: ['payment', 'refund'] },
+    type: { $in: ['payment', 'refund', 'discount', 'coupon', 'adjustment'] },
   };
   if (branchId) {
     match.branchId = mongoose.Types.ObjectId.isValid(branchId)
@@ -965,17 +1162,33 @@ async function revenueByCourseFromLedger({
     if (from) match.postedAt.$gte = new Date(from);
     if (to) match.postedAt.$lte = new Date(to);
   }
+  match = applyLedgerScopeFilters(match, { ecosystem, includeSimulated });
 
   return LedgerEntry.aggregate([
     { $match: match },
     {
       $group: {
         _id: { $ifNull: ['$courseName', 'Khác'] },
-        payments: {
-          $sum: { $cond: [{ $eq: ['$type', 'payment'] }, '$amount', 0] },
-        },
-        refunds: {
-          $sum: { $cond: [{ $eq: ['$type', 'refund'] }, '$amount', 0] },
+        netRevenue: {
+          $sum: {
+            $switch: {
+              branches: [
+                { case: { $eq: ['$type', 'payment'] }, then: '$amount' },
+                { case: { $in: ['$type', ['refund', 'discount', 'coupon']] }, then: { $multiply: ['$amount', -1] } },
+                {
+                  case: { $eq: ['$type', 'adjustment'] },
+                  then: {
+                    $cond: [
+                      { $eq: [{ $ifNull: ['$metadata.direction', 'credit'] }, 'debit'] },
+                      { $multiply: ['$amount', -1] },
+                      '$amount',
+                    ],
+                  },
+                },
+              ],
+              default: 0,
+            },
+          },
         },
         paymentCount: {
           $sum: { $cond: [{ $eq: ['$type', 'payment'] }, 1, 0] },
@@ -987,7 +1200,7 @@ async function revenueByCourseFromLedger({
         _id: 0,
         course: '$_id',
         count: '$paymentCount',
-        revenue: { $subtract: ['$payments', '$refunds'] },
+        revenue: '$netRevenue',
       },
     },
     { $sort: { revenue: -1 } },
@@ -996,7 +1209,7 @@ async function revenueByCourseFromLedger({
 }
 
 /**
- * Net revenue theo ngày/tháng (PAYMENT − REFUND) từ Ledger - BI / Analytics.
+ * Net revenue theo ngày/tháng (PAYMENT − REFUND − DISCOUNT/COUPON ± ADJUSTMENT) từ Ledger - BI / Analytics.
  * Bucket theo Asia/Ho_Chi_Minh (không dùng UTC midnight).
  */
 async function listNetRevenueByDay({
@@ -1004,12 +1217,14 @@ async function listNetRevenueByDay({
   from = null,
   to = null,
   bucket = 'day',
+  ecosystem = 'all',
+  includeSimulated = false,
 } = {}) {
   const mongoose = require('mongoose');
   const { VN_TZ } = require('../utils/vnTimezone');
-  const match = {
+  let match = {
     status: 'posted',
-    type: { $in: ['payment', 'refund'] },
+    type: { $in: ['payment', 'refund', 'discount', 'coupon', 'adjustment'] },
   };
   if (branchId) {
     match.branchId = mongoose.Types.ObjectId.isValid(branchId)
@@ -1021,6 +1236,7 @@ async function listNetRevenueByDay({
     if (from) match.postedAt.$gte = new Date(from);
     if (to) match.postedAt.$lte = new Date(to);
   }
+  match = applyLedgerScopeFilters(match, { ecosystem, includeSimulated });
 
   const format = bucket === 'month' ? '%Y-%m' : '%Y-%m-%d';
 
@@ -1035,11 +1251,26 @@ async function listNetRevenueByDay({
             timezone: VN_TZ,
           },
         },
-        payments: {
-          $sum: { $cond: [{ $eq: ['$type', 'payment'] }, '$amount', 0] },
-        },
-        refunds: {
-          $sum: { $cond: [{ $eq: ['$type', 'refund'] }, '$amount', 0] },
+        revenue: {
+          $sum: {
+            $switch: {
+              branches: [
+                { case: { $eq: ['$type', 'payment'] }, then: '$amount' },
+                { case: { $in: ['$type', ['refund', 'discount', 'coupon']] }, then: { $multiply: ['$amount', -1] } },
+                {
+                  case: { $eq: ['$type', 'adjustment'] },
+                  then: {
+                    $cond: [
+                      { $eq: [{ $ifNull: ['$metadata.direction', 'credit'] }, 'debit'] },
+                      { $multiply: ['$amount', -1] },
+                      '$amount',
+                    ],
+                  },
+                },
+              ],
+              default: 0,
+            },
+          },
         },
       },
     },
@@ -1047,7 +1278,7 @@ async function listNetRevenueByDay({
       $project: {
         _id: 0,
         dateKey: '$_id',
-        revenue: { $subtract: ['$payments', '$refunds'] },
+        revenue: 1,
       },
     },
     { $sort: { dateKey: 1 } },
@@ -1062,6 +1293,8 @@ async function aggregateNetRevenueTimeSeries({
   branchId = null,
   from = null,
   to = null,
+  ecosystem = 'all',
+  includeSimulated = false,
 } = {}) {
   const {
     pickRevenueBucketSize,
@@ -1075,6 +1308,8 @@ async function aggregateNetRevenueTimeSeries({
     from: start,
     to: end,
     bucket: bucketSize,
+    ecosystem,
+    includeSimulated,
   });
   const map = new Map(rows.map((r) => [r.dateKey, Number(r.revenue) || 0]));
   const keys = enumerateVnBucketKeys(start, end, bucketSize);
@@ -1085,17 +1320,19 @@ async function aggregateNetRevenueTimeSeries({
 }
 
 /**
- * Net revenue by branch from Ledger (PAYMENT − REFUND).
+ * Net revenue by branch from Ledger (PAYMENT − REFUND − DISCOUNT/COUPON ± ADJUSTMENT).
  */
 async function sumFinancialRevenueByBranch({
   branchId = null,
   from = null,
   to = null,
+  ecosystem = 'all',
+  includeSimulated = false,
 } = {}) {
   const mongoose = require('mongoose');
-  const match = {
+  let match = {
     status: 'posted',
-    type: { $in: ['payment', 'refund'] },
+    type: { $in: ['payment', 'refund', 'discount', 'coupon', 'adjustment'] },
   };
   if (branchId) {
     match.branchId = mongoose.Types.ObjectId.isValid(branchId)
@@ -1107,19 +1344,35 @@ async function sumFinancialRevenueByBranch({
     if (from) match.postedAt.$gte = new Date(from);
     if (to) match.postedAt.$lte = new Date(to);
   }
+  match = applyLedgerScopeFilters(match, { ecosystem, includeSimulated });
 
   return LedgerEntry.aggregate([
     { $match: match },
     {
       $group: {
         _id: { $ifNull: ['$branchId', null] },
-        payments: {
-          $sum: { $cond: [{ $eq: ['$type', 'payment'] }, '$amount', 0] },
+        total: {
+          $sum: {
+            $switch: {
+              branches: [
+                { case: { $eq: ['$type', 'payment'] }, then: '$amount' },
+                { case: { $in: ['$type', ['refund', 'discount', 'coupon']] }, then: { $multiply: ['$amount', -1] } },
+                {
+                  case: { $eq: ['$type', 'adjustment'] },
+                  then: {
+                    $cond: [
+                      { $eq: [{ $ifNull: ['$metadata.direction', 'credit'] }, 'debit'] },
+                      { $multiply: ['$amount', -1] },
+                      '$amount',
+                    ],
+                  },
+                },
+              ],
+              default: 0,
+            },
+          },
         },
-        refunds: {
-          $sum: { $cond: [{ $eq: ['$type', 'refund'] }, '$amount', 0] },
-        },
-        paymentCount: {
+        count: {
           $sum: { $cond: [{ $eq: ['$type', 'payment'] }, 1, 0] },
         },
       },
@@ -1134,8 +1387,8 @@ async function sumFinancialRevenueByBranch({
             { $toString: '$_id' },
           ],
         },
-        total: { $subtract: ['$payments', '$refunds'] },
-        count: '$paymentCount',
+        total: 1,
+        count: 1,
       },
     },
     { $sort: { total: -1 } },
@@ -1163,5 +1416,8 @@ module.exports = {
   rebuildDailySnapshots,
   syncStudentFinanceCache,
   signedOf,
+  inferLedgerClassification,
+  applyLedgerScopeFilters,
+  DEWSKILL_SOURCES,
   financialRevenueUnaffectedByCourseDelete,
 };

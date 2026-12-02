@@ -4,6 +4,8 @@ import {
   ArrowLeft,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clapperboard,
   Download,
   FilePenLine,
@@ -17,6 +19,7 @@ import {
   RotateCcw,
   Sparkles,
   UserRound,
+  Volume1,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -26,6 +29,7 @@ import dailyPracticeApi, {
   emitDailyPracticeStats,
 } from '../../../services/dailyPracticeApi';
 import { extractYouTubeId } from '../../../utils/youtubeDuration';
+import { preferMaxYouTubeQuality } from '../../lms/LmsBrandedPlayerChrome';
 import { setStudyMediaPlaying } from '../../../utils/learningGoal';
 import { resolveCurrentStudentId, saveLastStudySession } from '../../../utils/resumeLearning';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
@@ -382,6 +386,7 @@ export default function VideoLessonWorkspace({
   const completedListInitial = unit?.completedSections || [];
   const [completedSections, setCompletedSections] = useState(completedListInitial);
   const [passedExercises, setPassedExercises] = useState(() => unit?.passedExercises || []);
+  const [skippedExercises, setSkippedExercises] = useState(() => unit?.skippedExercises || []);
   const completedSet = useMemo(() => new Set(completedSections), [completedSections]);
 
   useEffect(() => {
@@ -391,6 +396,10 @@ export default function VideoLessonWorkspace({
   useEffect(() => {
     setPassedExercises(unit?.passedExercises || []);
   }, [unit?.passedExercises]);
+
+  useEffect(() => {
+    setSkippedExercises(unit?.skippedExercises || []);
+  }, [unit?.skippedExercises]);
 
   const isDiffConfigured = useCallback((diff) => {
     const c = normalizeConfig(node, diff);
@@ -431,20 +440,65 @@ export default function VideoLessonWorkspace({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolume] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem('dew_video_volume'));
+      if (Number.isFinite(saved) && saved >= 0 && saved <= 100) return Math.round(saved);
+    } catch { /* ignore */ }
+    return 80;
+  });
+  const prevVolumeRef = useRef(volume > 0 ? volume : 80);
+  const volumeRef = useRef(volume);
+  volumeRef.current = volume;
+  const isMutedRef = useRef(isMuted);
+  isMutedRef.current = isMuted;
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [isPlayerHovered, setIsPlayerHovered] = useState(false);
+  const [controlsTapped, setControlsTapped] = useState(false);
+  const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
+  const hideControlsTimerRef = useRef(null);
+  const ytCurtainTimerRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(FALLBACK_DEMO_DURATION);
   const [maxReachedTime, setMaxReachedTime] = useState(0);
 
   const playerFrameRef = useRef(null);
   const videoRef = useRef(null);
+  const ytMountRef = useRef(null);
   const ytPlayerRef = useRef(null);
-  const ytHostId = useMemo(
-    () => `dew-yt-workspace-${String(unit?.id || 'u').replace(/[^a-zA-Z0-9_-]/g, '')}-${activeDiff}`,
-    [unit?.id, activeDiff],
-  );
+  const handleTimeAdvanceRef = useRef(null);
   const syncedSectionsRef = useRef(new Set());
   const videoMarkedRef = useRef(false);
+
+  const wakeControlsTemporarily = useCallback(() => {
+    setControlsTapped(true);
+    if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
+    hideControlsTimerRef.current = window.setTimeout(() => {
+      setControlsTapped(false);
+    }, 3200);
+  }, []);
+
+  const revealYtCurtainNow = useCallback(() => {
+    if (ytCurtainTimerRef.current) {
+      window.clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+    setYtCurtainVisible(true);
+  }, []);
+
+  const hideYtCurtainSmoothly = useCallback(() => {
+    if (ytCurtainTimerRef.current) return;
+    ytCurtainTimerRef.current = window.setTimeout(() => {
+      ytCurtainTimerRef.current = null;
+      setYtCurtainVisible(false);
+    }, 450);
+  }, []);
+
+  useEffect(() => () => {
+    if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
+    if (ytCurtainTimerRef.current) window.clearTimeout(ytCurtainTimerRef.current);
+  }, []);
 
   // Tải XP hiện tại & lắng nghe cập nhật XP
   useEffect(() => {
@@ -724,13 +778,51 @@ export default function VideoLessonWorkspace({
     return () => { cancelled = true; };
   }, [allQuestionsDone, unit?.id, node?.key, activeDiff, availableDiffs, matchedServerVideo?.id, completedSet, onProgressChanged, hasRealMediaOrNoCustomOnly, hasOwnContentOrFiles]);
 
+  const passedIdsRef = useRef(passedIds);
+  passedIdsRef.current = passedIds;
+  const currentTimeRef = useRef(currentTime);
+  currentTimeRef.current = currentTime;
+  const durationRef = useRef(duration);
+  durationRef.current = duration;
+  const autoResumeTimerRef = useRef(null);
+  const nextQuestionTimerRef = useRef(null);
+
+  const clearAutoResumeTimers = useCallback(() => {
+    if (autoResumeTimerRef.current !== null) {
+      window.clearTimeout(autoResumeTimerRef.current);
+      autoResumeTimerRef.current = null;
+    }
+    if (nextQuestionTimerRef.current !== null) {
+      window.clearTimeout(nextQuestionTimerRef.current);
+      nextQuestionTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearAutoResumeTimers, [clearAutoResumeTimers]);
+
   const pauseVideo = useCallback(() => {
+    clearAutoResumeTimers();
     setIsPlaying(false);
+    revealYtCurtainNow();
     if (videoRef.current) {
       try { videoRef.current.pause(); } catch { /* ignore */ }
     }
     if (ytPlayerRef.current?.pauseVideo) {
       try { ytPlayerRef.current.pauseVideo(); } catch { /* ignore */ }
+    }
+  }, [clearAutoResumeTimers, revealYtCurtainNow]);
+
+  const resumePlaybackWithoutRestart = useCallback(() => {
+    const d = durationRef.current;
+    const t = currentTimeRef.current;
+    if (d > 0 && t >= d - 0.4) return;
+    setIsPlaying(true);
+    if (videoRef.current) {
+      videoRef.current.play?.().catch?.(() => { });
+      return;
+    }
+    if (ytPlayerRef.current?.playVideo) {
+      try { ytPlayerRef.current.playVideo(); } catch { /* ignore */ }
     }
   }, []);
 
@@ -793,7 +885,7 @@ export default function VideoLessonWorkspace({
       });
     }
 
-    const pendingChecks = checkpoints.filter((chk) => !passedIds.has(chk.id));
+    const pendingChecks = checkpoints.filter((chk) => !passedIdsRef.current.has(chk.id));
     const triggered = findTriggeredVideoCheck(pendingChecks, t);
     if (triggered) {
       pauseVideo();
@@ -806,18 +898,52 @@ export default function VideoLessonWorkspace({
         setCurrentTime(triggerAt);
       }
     }
-  }, [checkpoints, passedIds, pauseVideo]);
+  }, [checkpoints, pauseVideo]);
 
-  // Khởi tạo YouTube Player nếu URL là YouTube
+  handleTimeAdvanceRef.current = handleTimeAdvance;
+
+  // Khởi tạo YouTube Player nếu URL là YouTube (đồng bộ chuẩn origin + poll giây ổn định)
   useEffect(() => {
     if (!ytId) return undefined;
     let cancelled = false;
+    let pollTimer = null;
+    revealYtCurtainNow();
+
+    const stopPoll = () => {
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
 
     const mountYt = () => {
-      if (cancelled || !window.YT?.Player) return;
-      const el = document.getElementById(ytHostId);
-      if (!el) return;
-      ytPlayerRef.current = new window.YT.Player(ytHostId, {
+      if (cancelled || !window.YT?.Player || !ytMountRef.current) return;
+      const origin = typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+      const iframe = document.createElement('iframe');
+      iframe.referrerPolicy = 'origin';
+      iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.title = cfg.video?.title || matchedServerVideo?.title || 'Video bài giảng';
+      iframe.className = 'absolute left-0 w-full border-0 pointer-events-none';
+      // Mở rộng chiều cao iframe +360px và dịch lên -180px: video 16:9 vẫn nằm chính giữa 100% không bị cắt,
+      // trong khi thanh tiêu đề, avatar kênh, Chia sẻ, Video khác và logo YouTube bị đẩy hoàn toàn ra ngoài vùng overflow-hidden.
+      iframe.style.top = '-180px';
+      iframe.style.height = 'calc(100% + 360px)';
+      const qs = new URLSearchParams({
+        controls: '0',
+        disablekb: '1',
+        modestbranding: '1',
+        rel: '0',
+        playsinline: '1',
+        iv_load_policy: '3',
+        cc_load_policy: '0',
+        enablejsapi: '1',
+        ...(origin ? { origin } : {}),
+      });
+      iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(ytId)}?${qs.toString()}`;
+      ytMountRef.current.replaceChildren(iframe);
+
+      const player = new window.YT.Player(iframe, {
         videoId: ytId,
         playerVars: {
           controls: 0,
@@ -826,31 +952,85 @@ export default function VideoLessonWorkspace({
           rel: 0,
           playsinline: 1,
           iv_load_policy: 3,
+          cc_load_policy: 0,
+          enablejsapi: 1,
+          ...(origin ? { origin } : {}),
         },
         events: {
           onReady: (e) => {
             if (cancelled) return;
-            const d = Number(e.target?.getDuration?.()) || 0;
+            const target = e.target || player;
+            ytPlayerRef.current = target;
+            try {
+              const frameEl = target?.getIframe?.() || iframe;
+              if (frameEl?.style) {
+                frameEl.style.position = 'absolute';
+                frameEl.style.left = '0';
+                frameEl.style.top = '-180px';
+                frameEl.style.width = '100%';
+                frameEl.style.height = 'calc(100% + 360px)';
+                frameEl.style.border = '0';
+                frameEl.style.pointerEvents = 'none';
+              }
+            } catch { /* ignore */ }
+            const d = Number(target?.getDuration?.()) || 0;
             if (d > 0) setDuration(d);
-            if (isMuted) e.target?.mute?.();
-            else e.target?.unMute?.();
+            preferMaxYouTubeQuality(target);
+            const initVol = volumeRef.current;
+            const initMuted = isMutedRef.current;
+            try {
+              target?.setVolume?.(initVol);
+              if (initMuted || initVol === 0) target?.mute?.();
+              else target?.unMute?.();
+            } catch { /* ignore */ }
+
+            stopPoll();
+            pollTimer = window.setInterval(() => {
+              if (cancelled || !ytPlayerRef.current) return;
+              try {
+                const state = ytPlayerRef.current.getPlayerState?.();
+                const playing = state === 1;
+                const dNow = Number(ytPlayerRef.current.getDuration?.()) || 0;
+                const tNow = Number(ytPlayerRef.current.getCurrentTime?.()) || 0;
+                if (dNow > 0) setDuration(dNow);
+                if (playing) {
+                  setIsPlaying(true);
+                  hideYtCurtainSmoothly();
+                  handleTimeAdvanceRef.current?.(tNow);
+                } else if (state === 2) {
+                  setIsPlaying(false);
+                  revealYtCurtainNow();
+                } else if (state === 0) {
+                  setIsPlaying(false);
+                  revealYtCurtainNow();
+                  if (dNow > 0) handleTimeAdvanceRef.current?.(dNow);
+                }
+              } catch { /* ignore */ }
+            }, 250);
           },
           onStateChange: (e) => {
             if (cancelled || !window.YT?.PlayerState) return;
             if (e.data === window.YT.PlayerState.PLAYING) {
               setIsPlaying(true);
+              hideYtCurtainSmoothly();
+              preferMaxYouTubeQuality(e.target);
               const d = Number(e.target?.getDuration?.()) || 0;
               if (d > 0) setDuration(d);
+              const t = Number(e.target?.getCurrentTime?.()) || 0;
+              handleTimeAdvanceRef.current?.(t);
             } else if (e.data === window.YT.PlayerState.PAUSED) {
               setIsPlaying(false);
+              revealYtCurtainNow();
             } else if (e.data === window.YT.PlayerState.ENDED) {
               setIsPlaying(false);
+              revealYtCurtainNow();
               const d = Number(e.target?.getDuration?.()) || duration;
-              handleTimeAdvance(d);
+              handleTimeAdvanceRef.current?.(d);
             }
           },
         },
       });
+      ytPlayerRef.current = player;
     };
 
     if (window.YT?.Player) {
@@ -871,50 +1051,69 @@ export default function VideoLessonWorkspace({
 
     return () => {
       cancelled = true;
+      stopPoll();
       try { ytPlayerRef.current?.destroy?.(); } catch { /* ignore */ }
       ytPlayerRef.current = null;
+      if (ytMountRef.current) ytMountRef.current.replaceChildren();
     };
-  }, [ytId, ytHostId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ytId, unit?.id, activeDiff]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Tick timer cho YouTube và chế độ xem thử minh họa (khi chưa có file video trực tiếp)
+  // Tick timer cho chế độ xem thử minh họa (khi chưa có file video trực tiếp hoặc YouTube)
   useEffect(() => {
-    if (!isPlaying || resolvedDirectUrl) return undefined;
+    if (!isPlaying || resolvedDirectUrl || ytId) return undefined;
     const timer = window.setInterval(() => {
-      if (ytId && ytPlayerRef.current?.getCurrentTime) {
-        const t = Number(ytPlayerRef.current.getCurrentTime()) || 0;
-        const d = Number(ytPlayerRef.current.getDuration?.()) || 0;
-        if (d > 0) setDuration(d);
-        handleTimeAdvance(t);
-        return;
-      }
-      if (!ytId) {
-        setCurrentTime((prev) => {
-          const next = Math.min(duration, Number((prev + 0.25).toFixed(2)));
-          window.setTimeout(() => handleTimeAdvance(next), 0);
-          if (next >= duration) {
-            setIsPlaying(false);
-          }
-          return next;
-        });
-      }
+      setCurrentTime((prev) => {
+        const next = Math.min(duration, Number((prev + 0.25).toFixed(2)));
+        window.setTimeout(() => handleTimeAdvanceRef.current?.(next), 0);
+        if (next >= duration) {
+          setIsPlaying(false);
+        }
+        return next;
+      });
     }, 250);
     return () => window.clearInterval(timer);
-  }, [isPlaying, resolvedDirectUrl, ytId, duration, handleTimeAdvance]);
+  }, [isPlaying, resolvedDirectUrl, ytId, duration]);
 
   const togglePlayPause = () => {
     if (isPlaying) pauseVideo();
     else playVideo();
   };
 
-  const toggleMute = () => {
-    const nextMuted = !isMuted;
-    setIsMuted(nextMuted);
-    if (videoRef.current) videoRef.current.muted = nextMuted;
+  const applyVolumeToPlayers = useCallback((vol, muted) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(vol) || 0)));
+    if (videoRef.current) {
+      videoRef.current.volume = clamped / 100;
+      videoRef.current.muted = muted || clamped === 0;
+    }
     if (ytPlayerRef.current) {
       try {
-        if (nextMuted) ytPlayerRef.current.mute?.();
+        ytPlayerRef.current.setVolume?.(clamped);
+        if (muted || clamped === 0) ytPlayerRef.current.mute?.();
         else ytPlayerRef.current.unMute?.();
       } catch { /* ignore */ }
+    }
+  }, []);
+
+  const handleVolumeChange = (nextVal) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(Number(nextVal) || 0)));
+    if (clamped > 0) prevVolumeRef.current = clamped;
+    setVolume(clamped);
+    setIsMuted(clamped === 0);
+    try { localStorage.setItem('dew_video_volume', String(clamped)); } catch { /* ignore */ }
+    applyVolumeToPlayers(clamped, clamped === 0);
+  };
+
+  const toggleMute = () => {
+    if (isMuted || volume === 0) {
+      const restored = prevVolumeRef.current > 0 ? prevVolumeRef.current : 80;
+      setVolume(restored);
+      setIsMuted(false);
+      try { localStorage.setItem('dew_video_volume', String(restored)); } catch { /* ignore */ }
+      applyVolumeToPlayers(restored, false);
+    } else {
+      prevVolumeRef.current = volume;
+      setIsMuted(true);
+      applyVolumeToPlayers(volume, true);
     }
   };
 
@@ -932,6 +1131,37 @@ export default function VideoLessonWorkspace({
   const isActiveTimeUnlocked = activeQuestion
     ? (isActivePassed || unlockedByTimeIds.has(activeQuestion.id) || currentTime >= activeQuestion.atSec)
     : false;
+
+  const handleCorrectAnswerResume = useCallback((questionId) => {
+    const nextPassed = new Set(passedIdsRef.current);
+    nextPassed.add(questionId);
+    passedIdsRef.current = nextPassed;
+    setPassedIds(nextPassed);
+
+    const hasRemainingFootage = durationRef.current <= 0 || currentTimeRef.current < durationRef.current - 0.4;
+    setFeedback({
+      type: 'success',
+      text: hasRemainingFootage
+        ? `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP · Đang tiếp tục phát video...`
+        : `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP.`,
+    });
+
+    clearAutoResumeTimers();
+    if (hasRemainingFootage) {
+      autoResumeTimerRef.current = window.setTimeout(() => {
+        autoResumeTimerRef.current = null;
+        resumePlaybackWithoutRestart();
+      }, 450);
+    }
+
+    const nextPendingIdx = checkpoints.findIndex((c) => !nextPassed.has(c.id));
+    if (nextPendingIdx >= 0) {
+      nextQuestionTimerRef.current = window.setTimeout(() => {
+        nextQuestionTimerRef.current = null;
+        setSelectedQuestionIdx(nextPendingIdx);
+      }, 950);
+    }
+  }, [checkpoints, clearAutoResumeTimers, resumePlaybackWithoutRestart]);
 
   const handleSubmitQuestion = async (choiceOverride = null) => {
     if (!activeQuestion || grading || isActivePassed) return;
@@ -966,8 +1196,7 @@ export default function VideoLessonWorkspace({
         }
         if (res?.correct) {
           gameSounds.win();
-          setPassedIds((prev) => new Set(prev).add(activeQuestion.id));
-          setFeedback({ type: 'success', text: `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP.` });
+          handleCorrectAnswerResume(activeQuestion.id);
         } else {
           gameSounds.wrong();
           setPickedChoice(null);
@@ -982,9 +1211,8 @@ export default function VideoLessonWorkspace({
         : answerText.trim().length > 0;
       if (isCorrect) {
         gameSounds.win();
-        setPassedIds((prev) => new Set(prev).add(activeQuestion.id));
         setUserXP((prev) => prev + VIDEO_CHECK_ANSWER_XP);
-        setFeedback({ type: 'success', text: `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP.` });
+        handleCorrectAnswerResume(activeQuestion.id);
       } else {
         gameSounds.wrong();
         setPickedChoice(null);
@@ -1090,13 +1318,13 @@ export default function VideoLessonWorkspace({
             aria-label="Quay về lộ trình 5 giọt nước"
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white bg-gradient-to-b from-white to-slate-50 text-slate-600 shadow-[0_4px_12px_rgba(15,23,42,0.08),inset_0_2px_0_#fff] transition hover:scale-105 hover:text-emerald-700 cursor-pointer"
           >
-            <ArrowLeft size={18} strokeWidth={2.3} />
+            <ArrowLeft size={18} strokeWidth={2} />
           </button>
           <div className="min-w-0">
-            <p className="truncate text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">
+            <p className="truncate text-[11px] font-bold uppercase tracking-wider text-emerald-600">
               {topicName || 'HỌC MÁY TÍNH CƠ BẢN'}
             </p>
-            <h2 className="truncate text-base font-black tracking-tight text-slate-900 sm:text-lg">
+            <h2 className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg">
               {node?.label && !/^học bài$/i.test(node.label)
                 ? `${node.label}: Chặng ${unit?.index || 1}`
                 : `Bài ${unit?.index || 1}: Chặng ${unit?.index || 1}`}
@@ -1109,7 +1337,7 @@ export default function VideoLessonWorkspace({
           <div className="flex items-center gap-2.5">
             <div className="h-2.5 w-24 overflow-hidden rounded-full bg-slate-200/80 p-0.5 shadow-inner sm:w-32">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-[#34D399] to-[#10B981] shadow-[0_0_8px_rgba(16,185,129,0.45)] transition-all duration-300"
+                className="h-full rounded-full bg-emerald-600 transition-all duration-300"
                 style={{ width: `${Math.max(headerProgressPct, headerDone > 0 ? 14 : 6)}%` }}
               />
             </div>
@@ -1123,12 +1351,12 @@ export default function VideoLessonWorkspace({
           </div>
 
           {!isExerciseOnlyNode ? (
-            <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-xs font-extrabold text-emerald-700">
+            <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50/90 px-3 py-1 text-xs font-bold tabular-nums text-emerald-700">
               +{VIDEO_CHECK_ANSWER_XP} XP
             </span>
           ) : null}
 
-          <span className="inline-flex items-center rounded-full bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#059669] px-3.5 py-1.5 text-xs font-black text-white shadow-[0_6px_14px_rgba(16,185,129,0.3),inset_0_1.5px_0_rgba(255,255,255,0.5)] tabular-nums">
+          <span className="inline-flex items-center rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs tabular-nums">
             + {userXP} XP
           </span>
         </div>
@@ -1140,13 +1368,11 @@ export default function VideoLessonWorkspace({
         <div className={`space-y-5 ${hasRealMediaOrNoCustomOnly ? 'lg:col-span-7' : !showSummaryCard ? 'lg:col-span-12 mx-auto w-full max-w-3xl' : 'lg:col-span-12'}`}>
           {/* Card Video bài giảng */}
           {hasRealMediaOrNoCustomOnly ? (
-            <section className="dew-app-card relative overflow-hidden rounded-[28px] border border-white bg-white/90 p-5 shadow-[0_18px_40px_-12px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] backdrop-blur-2xl">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#06B6D4]" />
-
+            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-slate-900">
                   <Clapperboard size={18} strokeWidth={2} className="text-emerald-600" />
-                  <h3 className="text-base font-extrabold tracking-tight">
+                  <h3 className="text-base font-bold tracking-tight">
                     {cfg.video?.title || matchedServerVideo?.title || 'Video 1'}
                   </h3>
                 </div>
@@ -1158,8 +1384,8 @@ export default function VideoLessonWorkspace({
                         key={tab.key}
                         type="button"
                         onClick={() => setActiveDiff(tab.key)}
-                        className={`rounded-full px-3 py-1 text-[11px] font-extrabold transition cursor-pointer ${activeDiff === tab.key
-                            ? 'bg-emerald-500 text-white shadow-xs'
+                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer ${activeDiff === tab.key
+                            ? 'bg-emerald-600 text-white shadow-xs'
                             : 'text-slate-600 hover:text-emerald-700'
                           }`}
                       >
@@ -1173,7 +1399,18 @@ export default function VideoLessonWorkspace({
               {/* Khung phát Video bo góc */}
               <div
                 ref={playerFrameRef}
-                className="relative aspect-video overflow-hidden rounded-[20px] bg-slate-900 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.35)]"
+                onMouseEnter={() => setIsPlayerHovered(true)}
+                onMouseMove={() => setIsPlayerHovered(true)}
+                onMouseLeave={() => {
+                  if (hideControlsTimerRef.current) {
+                    window.clearTimeout(hideControlsTimerRef.current);
+                    hideControlsTimerRef.current = null;
+                  }
+                  setIsPlayerHovered(false);
+                  setControlsTapped(false);
+                }}
+                onTouchStart={() => wakeControlsTemporarily()}
+                className="relative aspect-video overflow-hidden rounded-xl bg-slate-900 shadow-sm"
               >
                 {resolvedDirectUrl ? (
                   <video
@@ -1186,6 +1423,8 @@ export default function VideoLessonWorkspace({
                     onLoadedMetadata={(e) => {
                       const d = Number(e.currentTarget.duration) || 0;
                       if (d > 0) setDuration(d);
+                      e.currentTarget.volume = volume / 100;
+                      e.currentTarget.muted = isMuted || volume === 0;
                     }}
                     onPlay={() => setIsPlaying(true)}
                     onPause={() => setIsPlaying(false)}
@@ -1196,9 +1435,46 @@ export default function VideoLessonWorkspace({
                     onTimeUpdate={(e) => handleTimeAdvance(e.currentTarget.currentTime)}
                   />
                 ) : ytId ? (
-                  <div className="pointer-events-none absolute inset-0 overflow-hidden bg-black">
-                    <div id={ytHostId} className="h-full w-full scale-[1.03]" />
-                  </div>
+                  <>
+                    <style>{`
+                      .dew-yt-clean-host { overflow: hidden !important; background: #080D19 !important; }
+                      .dew-yt-clean-host iframe {
+                        position: absolute !important;
+                        left: 0 !important;
+                        top: -180px !important;
+                        width: 100% !important;
+                        height: calc(100% + 360px) !important;
+                        transform: none !important;
+                        border: 0 !important;
+                        pointer-events: none !important;
+                      }
+                    `}</style>
+                    <div ref={ytMountRef} className="dew-yt-clean-host pointer-events-none absolute inset-0 overflow-hidden bg-black" />
+                    {/* Lớp phủ poster che hoàn toàn tiêu đề, logo YouTube & Video khác khi chưa phát / tạm dừng / kết thúc */}
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 z-[1] overflow-hidden bg-slate-950 transition-opacity duration-300 ${
+                        ytCurtainVisible ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    >
+                      <img
+                        src={`https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/maxresdefault.jpg`}
+                        alt=""
+                        onLoad={(e) => {
+                          if (e.currentTarget.naturalWidth <= 120 && e.currentTarget.src.includes('maxresdefault.jpg')) {
+                            e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+                          }
+                        }}
+                        onError={(e) => {
+                          if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                            e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
+                          }
+                        }}
+                        className="h-full w-full object-cover opacity-90"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/45" />
+                    </div>
+                  </>
                 ) : (
                   <DemoDesktopPreview isPlaying={isPlaying} currentTime={currentTime} />
                 )}
@@ -1208,11 +1484,30 @@ export default function VideoLessonWorkspace({
                   type="button"
                   aria-label={isPlaying ? 'Tạm dừng video' : 'Phát video'}
                   onClick={togglePlayPause}
-                  className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus:outline-none"
+                  className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-emerald-500"
                 />
 
-                {/* Thanh điều khiển custom kiểu Giọt Nước */}
-                <div className="absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-slate-950/85 via-slate-900/50 to-transparent px-4 pt-8 pb-3.5">
+                {/* Nút Play / Xem lại lớn giữa màn hình phong cách Mobile DewSkill (khi đang tạm dừng hoặc kết thúc) */}
+                {!isPlaying ? (
+                  <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
+                    <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-[#6EE7B7] border-b-[5px] border-b-[#047857] bg-[#10B981] text-white shadow-[0_8px_20px_rgba(5,150,105,0.45)] transition-transform duration-150">
+                      {duration > 0 && currentTime >= duration - 0.35 ? (
+                        <RotateCcw size={32} color="#FFFFFF" strokeWidth={2.4} />
+                      ) : (
+                        <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="ml-1" />
+                      )}
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Thanh điều khiển custom kiểu Mobile DewSkill (chỉ hiện khi rê chuột / chạm, ẩn khi rời chuột) */}
+                <div
+                  className={`absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-[rgba(8,15,28,0.95)] via-[rgba(8,15,28,0.65)] to-transparent px-3 pt-6 pb-2.5 transition-opacity duration-200 ${
+                    isPlayerHovered || controlsTapped
+                      ? 'opacity-100 pointer-events-auto'
+                      : 'opacity-0 pointer-events-none'
+                  }`}
+                >
                   {/* Timeline xanh ngọc + các điểm mốc câu hỏi */}
                   <div
                     role="slider"
@@ -1227,14 +1522,14 @@ export default function VideoLessonWorkspace({
                       const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
                       seekVideoTo(ratio * duration);
                     }}
-                    className="relative mb-3 flex h-5 cursor-pointer items-center"
+                    className="relative mb-2 flex h-5 cursor-pointer items-center"
                   >
-                    <div className="h-2 w-full overflow-visible rounded-full bg-white/30 backdrop-blur-xs">
+                    <div className="h-[5px] w-full overflow-visible rounded-full bg-white/25 backdrop-blur-xs">
                       <div
-                        className="relative h-full rounded-full bg-gradient-to-r from-[#34D399] to-[#10B981] shadow-[0_0_12px_rgba(16,185,129,0.75)] transition-[width] duration-150"
+                        className="relative h-full rounded-full bg-[#10B981] transition-[width] duration-150"
                         style={{ width: `${timelinePct}%` }}
                       >
-                        <span className="absolute -right-2 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-emerald-200 bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
+                        <span className="absolute -right-[7px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#A7F3D0] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
                       </div>
                     </div>
 
@@ -1257,28 +1552,28 @@ export default function VideoLessonWorkspace({
                           }}
                           title={`Câu ${idx + 1} (${formatClock(chk.atSec)})`}
                           style={{ left: `${posPct}%` }}
-                          className={`absolute top-1/2 z-[3] flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full text-[10px] font-black transition cursor-pointer ${done
-                              ? 'bg-emerald-500 text-white ring-2 ring-white/90 shadow-[0_0_10px_rgba(16,185,129,0.85)]'
+                          className={`absolute top-1/2 z-[3] flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[10px] font-black tabular-nums transition cursor-pointer ${done
+                              ? 'border-white bg-[#10B981] text-white'
                               : isNextTarget
-                                ? 'border-2 border-emerald-300 bg-slate-800/85 text-white ring-2 ring-white/60'
-                                : 'border border-white/55 bg-slate-500/75 text-white/90 backdrop-blur-xs'
+                                ? 'border-white bg-[#34D399] text-white'
+                                : 'border-white/65 bg-slate-600/90 text-white/95'
                             }`}
                         >
                           {done ? (
-                            <Check size={11} strokeWidth={3} />
+                            <Check size={11} strokeWidth={2.5} />
                           ) : isNextTarget ? (
                             <span>{idx + 1}</span>
                           ) : (
-                            <Lock size={10} strokeWidth={2.4} />
+                            <Lock size={10} strokeWidth={2.2} />
                           )}
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* Hàng nút điều khiển */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                  {/* Hàng nút điều khiển phong cách Mobile DewSkill */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
                       <button
                         type="button"
                         onClick={(e) => {
@@ -1286,14 +1581,15 @@ export default function VideoLessonWorkspace({
                           togglePlayPause();
                         }}
                         aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
-                        className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-b from-[#34D399] to-[#059669] text-white shadow-[0_0_18px_rgba(16,185,129,0.7),inset_0_1.5px_0_rgba(255,255,255,0.6)] transition hover:scale-105 cursor-pointer"
+                        className="flex h-[34px] w-[34px] items-center justify-center rounded-full border-b-[3px] border-b-[#047857] bg-[#10B981] text-white transition hover:brightness-105 active:translate-y-[1px] cursor-pointer"
                       >
-                        {isPlaying ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}
+                        {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
                       </button>
 
-                      <span className="text-xs font-bold tabular-nums tracking-tight text-white/95 drop-shadow">
-                        {formatClock(currentTime)} / {formatClock(duration)}
-                      </span>
+                      <div className="flex items-center gap-1 text-[11.5px] font-extrabold tabular-nums tracking-tight drop-shadow">
+                        <span className="text-white">{formatClock(currentTime)}</span>
+                        <span className="text-slate-400">/ {formatClock(duration)}</span>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-2">
@@ -1301,24 +1597,54 @@ export default function VideoLessonWorkspace({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleMute();
-                        }}
-                        aria-label={isMuted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 cursor-pointer"
-                      >
-                        {isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
                           toggleFullscreen();
                         }}
                         aria-label={isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-white/90 transition hover:bg-white/15 cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xs transition hover:bg-white/20 cursor-pointer"
                       >
-                        {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+                        {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                       </button>
+
+                      <div
+                        className="group relative flex items-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {/* Popover thanh chỉnh âm lượng nổi phía trên khi rê chuột vào nút loa */}
+                        <div className="pointer-events-none absolute right-0 bottom-8 z-20 pb-2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                          <div className="flex items-center gap-2 rounded-full border border-emerald-300/40 bg-slate-900/95 px-3 py-1.5 shadow-lg backdrop-blur-sm">
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={isMuted ? 0 : volume}
+                              onChange={(e) => handleVolumeChange(e.target.value)}
+                              aria-label="Điều chỉnh âm lượng"
+                              title={`Âm lượng: ${isMuted ? 0 : volume}%`}
+                              className="h-1.5 w-20 cursor-pointer accent-[#10B981]"
+                            />
+                            <span className="w-7 text-right text-[10px] font-extrabold tabular-nums text-emerald-200">
+                              {isMuted ? 0 : volume}%
+                            </span>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleMute();
+                          }}
+                          aria-label={isMuted || volume === 0 ? 'Bật âm thanh' : 'Tắt âm thanh'}
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xs transition hover:bg-white/20 cursor-pointer"
+                        >
+                          {isMuted || volume === 0 ? (
+                            <VolumeX size={15} />
+                          ) : volume < 50 ? (
+                            <Volume1 size={15} />
+                          ) : (
+                            <Volume2 size={15} />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1326,61 +1652,80 @@ export default function VideoLessonWorkspace({
             </section>
           ) : null}
 
-          {/* Card Tóm tắt thao tác nhanh (chỉ hiện khi hạt có nội dung/tài liệu hoặc không phải hạt thuần bài tập) */}
+          {/* Card Tóm tắt thao tác nhanh (mặc định thu gọn, bấm Xem thêm để mở chi tiết) */}
           {showSummaryCard ? (
-            <section className="dew-app-card relative overflow-hidden rounded-[28px] border border-white bg-white/90 p-5 shadow-[0_18px_40px_-12px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] backdrop-blur-2xl">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#06B6D4]" />
-
+            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-slate-900">
-                  <FilePenLine size={18} strokeWidth={2} className="text-emerald-600" />
-                  <h3 className="text-base font-extrabold tracking-tight">Tóm tắt thao tác nhanh</h3>
-                </div>
-
                 <button
                   type="button"
-                  onClick={handleDownloadPracticeFile}
-                  className="dew-btn-white inline-flex items-center gap-1.5 text-xs px-4 py-1.5 cursor-pointer"
+                  onClick={() => setSummaryExpanded((prev) => !prev)}
+                  aria-expanded={summaryExpanded}
+                  className="flex items-center gap-2 text-left text-slate-900 cursor-pointer group"
                 >
-                  <Download size={13} />
-                  <span>Tải file bài tập</span>
+                  <FilePenLine size={18} strokeWidth={2} className="text-emerald-600" />
+                  <h3 className="text-base font-bold tracking-tight group-hover:text-emerald-700 transition-colors">
+                    Tóm tắt thao tác nhanh
+                  </h3>
                 </button>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSummaryExpanded((prev) => !prev)}
+                    aria-expanded={summaryExpanded}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100/80 cursor-pointer"
+                  >
+                    <span>{summaryExpanded ? 'Thu gọn' : 'Xem thêm'}</span>
+                    {summaryExpanded ? <ChevronUp size={14} strokeWidth={2.2} /> : <ChevronDown size={14} strokeWidth={2.2} />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadPracticeFile}
+                    className="dew-btn-white inline-flex items-center gap-1.5 text-xs px-4 py-1.5 cursor-pointer"
+                  >
+                    <Download size={13} strokeWidth={2} />
+                    <span>Tải file bài tập</span>
+                  </button>
+                </div>
               </div>
 
-              <div className="mt-4 rounded-2xl border border-emerald-100/80 bg-emerald-50/35 p-4">
-                <h4 className="text-sm font-black text-slate-900">
-                  {cfg.content?.title || 'Nội dung 1'}
-                </h4>
-                {cfg.content?.description ? (
-                  <p className="mt-1 text-xs font-semibold text-emerald-800/80">{cfg.content.description}</p>
-                ) : null}
-                <ol className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-slate-700">
-                  {quickSteps.map((step, index) => (
-                    <li key={index} className="flex items-start gap-2.5">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-black text-emerald-700">
-                        {index + 1}
-                      </span>
-                      <span className="font-medium">{step}</span>
-                    </li>
-                  ))}
-                </ol>
-
-                {cfg.files?.length > 1 ? (
-                  <div className="mt-3 flex flex-wrap gap-2 border-t border-emerald-100/80 pt-3">
-                    {cfg.files.slice(1).map((f, idx) => (
-                      <a
-                        key={f.id || idx}
-                        href={buildMediaDownloadUrl(f.url, f.name)}
-                        download={f.name}
-                        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
-                      >
-                        <Download size={11} />
-                        <span>{f.title || f.name}</span>
-                      </a>
+              {summaryExpanded ? (
+                <div className="mt-4 rounded-xl border border-emerald-100/80 bg-emerald-50/35 p-4">
+                  <h4 className="text-sm font-bold text-slate-900">
+                    {cfg.content?.title || 'Nội dung 1'}
+                  </h4>
+                  {cfg.content?.description ? (
+                    <p className="mt-1 text-xs font-semibold text-emerald-800/80">{cfg.content.description}</p>
+                  ) : null}
+                  <ol className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-slate-700">
+                    {quickSteps.map((step, index) => (
+                      <li key={index} className="flex items-start gap-2.5">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold tabular-nums text-emerald-700">
+                          {index + 1}
+                        </span>
+                        <span className="font-medium">{step}</span>
+                      </li>
                     ))}
-                  </div>
-                ) : null}
-              </div>
+                  </ol>
+
+                  {cfg.files?.length > 1 ? (
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-emerald-100/80 pt-3">
+                      {cfg.files.slice(1).map((f, idx) => (
+                        <a
+                          key={f.id || idx}
+                          href={buildMediaDownloadUrl(f.url, f.name)}
+                          download={f.name}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
+                        >
+                          <Download size={11} strokeWidth={2} />
+                          <span>{f.title || f.name}</span>
+                        </a>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
             </section>
           ) : null}
 
@@ -1390,18 +1735,31 @@ export default function VideoLessonWorkspace({
               nodeKey={node?.key}
               exercises={exercisesList}
               passedExercises={passedExercises}
+              skippedExercises={skippedExercises}
               onExercisePassed={(res) => {
                 if (Array.isArray(res?.passedExercises)) {
                   setPassedExercises(res.passedExercises);
                 }
+                if (Array.isArray(res?.skippedExercises)) {
+                  setSkippedExercises(res.skippedExercises);
+                }
                 onProgressChanged?.();
               }}
+              onAdvanceStage={onStartNextStage ? () => {
+                pauseVideo();
+                return onStartNextStage();
+              } : undefined}
+              onCloseWorkspace={() => {
+                pauseVideo();
+                onClose?.();
+              }}
+              advanceStageLabel="Qua chặng"
             />
           ) : null}
 
-          {!hasRealMediaOrNoCustomOnly && allExercisesDone ? (
-            <div className="dew-app-card flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-emerald-200 bg-emerald-50/90 px-5 py-4 shadow-sm">
-              <div className="flex items-center gap-2.5 text-sm font-black text-emerald-900">
+          {!hasRealMediaOrNoCustomOnly && allExercisesDone && exercisesList.length === 0 ? (
+            <div className="dew-card dew-app-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-5 py-4 shadow-sm">
+              <div className="flex items-center gap-2.5 text-sm font-bold text-emerald-900">
                 <img src="/mascot/om-trai-tim-vui.gif" alt="DewSkill Mascot" className="h-9 w-9 shrink-0 object-contain" />
                 <span>Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.</span>
               </div>
@@ -1409,7 +1767,7 @@ export default function VideoLessonWorkspace({
                 <button
                   type="button"
                   onClick={() => onClose?.()}
-                  className="dew-btn-white px-4 py-2 text-xs font-extrabold cursor-pointer"
+                  className="dew-btn-white px-4 py-2 text-xs font-semibold cursor-pointer"
                 >
                   Quay lại lộ trình
                 </button>
@@ -1417,7 +1775,7 @@ export default function VideoLessonWorkspace({
                   <button
                     type="button"
                     onClick={() => onStartNextStage()}
-                    className="dew-btn-primary px-4 py-2 text-xs font-black cursor-pointer"
+                    className="dew-btn-primary px-4 py-2 text-xs font-semibold cursor-pointer"
                   >
                     Tiếp tục vòng tiếp theo
                   </button>
@@ -1429,68 +1787,68 @@ export default function VideoLessonWorkspace({
 
         {/* CỘT PHẢI */}
         {hasRealMediaOrNoCustomOnly ? (
-          <div className="lg:col-span-5 lg:sticky lg:top-6 h-fit">
-            <section className="dew-app-card relative overflow-hidden rounded-[28px] border border-white bg-white/90 p-6 shadow-[0_18px_40px_-12px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] backdrop-blur-2xl">
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#06B6D4]" />
+          <div className="lg:col-span-5 lg:sticky lg:top-4 h-fit">
+            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-slate-900">
+                  <HelpCircle size={17} strokeWidth={2} className="text-emerald-600" />
+                  <h3 className="text-[15px] font-bold tracking-tight">Câu hỏi kiểm tra nhanh</h3>
+                </div>
 
-              <div className="flex items-center gap-2 text-slate-900">
-                <HelpCircle size={18} strokeWidth={2} className="text-emerald-600" />
-                <h3 className="text-base font-extrabold tracking-tight">Câu hỏi kiểm tra nhanh</h3>
-              </div>
+                {/* Hàng tab các mốc câu hỏi nằm gọn cùng dòng tiêu đề */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {checkpoints.map((chk, idx) => {
+                    const done = passedIds.has(chk.id);
+                    const selected = idx === selectedQuestionIdx;
+                    const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
 
-              {/* Hàng tab các mốc câu hỏi */}
-              <div className="mt-3.5 flex flex-wrap items-center gap-2">
-                {checkpoints.map((chk, idx) => {
-                  const done = passedIds.has(chk.id);
-                  const selected = idx === selectedQuestionIdx;
-                  const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
-
-                  return (
-                    <button
-                      key={chk.id}
-                      type="button"
-                      onClick={() => setSelectedQuestionIdx(idx)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold transition cursor-pointer ${done
-                          ? selected
-                            ? 'bg-emerald-500 text-white shadow-[0_6px_14px_rgba(16,185,129,0.3)]'
-                            : 'border border-emerald-200 bg-emerald-50/90 text-emerald-700 hover:bg-emerald-100/80'
-                          : selected
-                            ? 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#059669] text-white shadow-[0_6px_14px_rgba(16,185,129,0.3),inset_0_1.5px_0_rgba(255,255,255,0.5)]'
-                            : unlocked
-                              ? 'border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
-                              : 'border border-slate-200/80 bg-slate-100/85 text-slate-500 hover:bg-slate-200/70'
-                        }`}
-                    >
-                      {done ? (
-                        <Check size={12} strokeWidth={3} />
-                      ) : selected ? (
-                        <UserRound size={12} strokeWidth={2.5} />
-                      ) : !unlocked ? (
-                        <Lock size={11} strokeWidth={2.3} />
-                      ) : null}
-                      <span>Câu {idx + 1}</span>
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={chk.id}
+                        type="button"
+                        onClick={() => setSelectedQuestionIdx(idx)}
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition cursor-pointer ${done
+                            ? selected
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'border border-emerald-200 bg-emerald-50/90 text-emerald-700 hover:bg-emerald-100/80'
+                            : selected
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : unlocked
+                                ? 'border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+                                : 'border border-slate-200/80 bg-slate-100/85 text-slate-500 hover:bg-slate-200/70'
+                          }`}
+                      >
+                        {done ? (
+                          <Check size={11} strokeWidth={2} />
+                        ) : selected ? (
+                          <UserRound size={11} strokeWidth={2} />
+                        ) : !unlocked ? (
+                          <Lock size={10} strokeWidth={2} />
+                        ) : null}
+                        <span>Câu {idx + 1}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Nội dung bên trong Card Phải */}
               {activeQuestion && !isActiveTimeUnlocked ? (
                 /* Trạng thái khóa theo thời gian */
-                <div className="mt-4 rounded-[22px] border border-emerald-100/90 bg-emerald-50/55 p-6 text-center shadow-[inset_0_2px_0_rgba(255,255,255,0.8)]">
+                <div className="mt-3 rounded-xl border border-emerald-100/90 bg-emerald-50/55 p-4 text-center">
                   <CrystalPadlockSvg />
 
-                  <h4 className="mt-3 text-base font-black text-slate-900 sm:text-[17px]">
+                  <h4 className="mt-2 text-sm font-bold text-slate-900 sm:text-[15px]">
                     Xem video đến mốc {formatClock(unlockTargetSec)} để mở Câu {selectedQuestionIdx + 1}
                   </h4>
-                  <p className="mt-1.5 text-xs font-medium leading-relaxed text-slate-500 sm:text-[13px]">
-                    Đã xem {formatClock(Math.min(currentTime, unlockTargetSec))} / {formatClock(unlockTargetSec)} — xem tới đâu câu trắc nghiệm mở tới đó.
+                  <p className="mt-1 text-xs font-medium leading-relaxed tabular-nums text-slate-500">
+                    Đã xem {formatClock(Math.min(currentTime, unlockTargetSec))} / {formatClock(unlockTargetSec)} - xem tới đâu câu trắc nghiệm mở tới đó.
                   </p>
 
                   {/* Thanh tiến độ mini */}
-                  <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/90 p-0.5 shadow-inner">
+                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/90 p-0.5 shadow-inner">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#34D399] to-[#0D9488] transition-all duration-200"
+                      className="h-full rounded-full bg-emerald-600 transition-all duration-200"
                       style={{ width: `${Math.max(unlockProgressPct, 4)}%` }}
                     />
                   </div>
@@ -1498,31 +1856,31 @@ export default function VideoLessonWorkspace({
                   <button
                     type="button"
                     onClick={playVideo}
-                    className="dew-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 py-3.5 text-sm font-black cursor-pointer"
+                    className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold cursor-pointer"
                   >
-                    <Play size={15} fill="currentColor" />
+                    <Play size={14} fill="currentColor" />
                     <span>{isPlaying ? 'Đang phát video...' : 'Tiếp tục xem video'}</span>
                   </button>
                 </div>
               ) : activeQuestion ? (
                 /* Trạng thái câu hỏi đã mở khóa */
-                <div className="mt-4 rounded-[22px] border border-emerald-100/90 bg-emerald-50/45 p-5 shadow-[inset_0_2px_0_rgba(255,255,255,0.8)]">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800">
+                <div className="mt-3 rounded-xl border border-emerald-100/90 bg-emerald-50/45 p-3.5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-emerald-800">
                       Mốc {formatClock(activeQuestion.atSec)}
                     </span>
                     {isActivePassed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
-                        <CheckCircle2 size={12} /> Đã trả lời đúng
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10.5px] font-bold text-white">
+                        <CheckCircle2 size={11} strokeWidth={2} /> Đã trả lời đúng
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/90 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800">
-                        <Sparkles size={11} /> +{VIDEO_CHECK_ANSWER_XP} XP
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/90 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-amber-800">
+                        <Sparkles size={10} strokeWidth={2} /> +{VIDEO_CHECK_ANSWER_XP} XP
                       </span>
                     )}
                   </div>
 
-                  <p className="text-sm font-extrabold leading-snug text-slate-900 sm:text-[15px]">
+                  <p className="text-[13.5px] font-bold leading-snug text-slate-900 sm:text-sm">
                     {activeQuestion.prompt}
                   </p>
 
@@ -1533,10 +1891,10 @@ export default function VideoLessonWorkspace({
                       value={answerText}
                       onChange={(e) => setAnswerText(e.target.value)}
                       placeholder="Nhập câu trả lời của em..."
-                      className="mt-3.5 w-full rounded-2xl border border-emerald-200 bg-white/95 px-4 py-3 text-sm font-semibold text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                      className="mt-2.5 w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
                     />
                   ) : (
-                    <div className="mt-3.5 space-y-2.5">
+                    <div className="mt-2.5 space-y-1.5">
                       {(activeQuestion.choices || []).map((choice, cIdx) => {
                         const expectedIdx = activeQuestion.reviewChoiceIndex ?? activeQuestion.correctIndex;
                         const isCorrectOption = isActivePassed && expectedIdx != null && cIdx === Number(expectedIdx);
@@ -1548,14 +1906,14 @@ export default function VideoLessonWorkspace({
                             type="button"
                             disabled={isActivePassed || grading}
                             onClick={() => handleSubmitQuestion(cIdx)}
-                            className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-[13px] font-bold backdrop-blur-md transition cursor-pointer disabled:cursor-default ${isPicked
-                                ? 'border-emerald-400 bg-emerald-50/95 text-emerald-950 shadow-[0_8px_18px_-6px_rgba(16,185,129,0.28)] ring-2 ring-emerald-200/70'
-                                : 'border-white bg-white/88 text-slate-700 shadow-[0_6px_16px_-8px_rgba(15,23,42,0.1)] hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-white'
+                            className={`flex w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-left text-[13px] font-semibold transition cursor-pointer disabled:cursor-default ${isPicked
+                                ? 'border-emerald-500 bg-emerald-50/95 text-emerald-950 ring-2 ring-emerald-200/70'
+                                : 'border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/30 active:translate-y-px'
                               }`}
                           >
                             <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition ${isPicked
-                                  ? 'bg-emerald-500 text-white shadow-xs'
+                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${isPicked
+                                  ? 'bg-emerald-600 text-white shadow-xs'
                                   : 'bg-slate-100 text-slate-600'
                                 }`}
                             >
@@ -1563,8 +1921,8 @@ export default function VideoLessonWorkspace({
                             </span>
                             <span className="min-w-0 flex-1">{choice}</span>
                             {isCorrectOption || (isActivePassed && pickedChoice === cIdx) ? (
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                                <Check size={13} strokeWidth={3} />
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                                <Check size={12} strokeWidth={2} />
                               </span>
                             ) : null}
                           </button>
@@ -1575,7 +1933,7 @@ export default function VideoLessonWorkspace({
 
                   {feedback ? (
                     <div
-                      className={`mt-3 rounded-xl border px-3 py-2 text-xs font-bold ${feedback.type === 'success'
+                      className={`mt-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${feedback.type === 'success'
                           ? 'border-emerald-200 bg-emerald-100/80 text-emerald-900'
                           : 'border-rose-200 bg-rose-50 text-rose-700'
                         }`}
@@ -1590,27 +1948,27 @@ export default function VideoLessonWorkspace({
                         type="button"
                         disabled={grading || !answerText.trim()}
                         onClick={() => handleSubmitQuestion()}
-                        className="dew-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 py-3 text-sm font-black disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                       >
-                        {grading ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                        {grading ? <Loader2 size={15} strokeWidth={2} className="animate-spin" /> : <CheckCircle2 size={15} strokeWidth={2} />}
                         <span>{grading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}</span>
                       </button>
                     ) : (
-                      <p className="mt-3 text-center text-[11px] font-semibold text-emerald-700/85">
+                      <p className="mt-2 text-center text-[11px] font-semibold text-emerald-700/85">
                         {grading ? 'Đang chấm đáp án...' : 'Chạm chọn trực tiếp 1 đáp án ở trên để nhận +5 XP'}
                       </p>
                     )
                   ) : allQuestionsDone ? (
-                    <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                       <button
                         type="button"
                         onClick={() => {
                           seekVideoTo(0);
                           playVideo();
                         }}
-                        className="dew-btn-white inline-flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-extrabold cursor-pointer"
+                        className="dew-btn-white inline-flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-semibold cursor-pointer"
                       >
-                        <RotateCcw size={14} />
+                        <RotateCcw size={13} strokeWidth={2} />
                         <span>Xem lại video</span>
                       </button>
                       {onStartNextStage ? (
@@ -1620,7 +1978,7 @@ export default function VideoLessonWorkspace({
                             pauseVideo();
                             onStartNextStage();
                           }}
-                          className="dew-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs font-black cursor-pointer"
+                          className="dew-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-semibold cursor-pointer"
                         >
                           <span>Sang Vòng 2: Luyện tập</span>
                         </button>
@@ -1634,9 +1992,9 @@ export default function VideoLessonWorkspace({
                         if (nextIdx >= 0) setSelectedQuestionIdx(nextIdx);
                         playVideo();
                       }}
-                      className="dew-btn-primary mt-4 inline-flex w-full items-center justify-center gap-2 py-3 text-sm font-black cursor-pointer"
+                      className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold cursor-pointer"
                     >
-                      <Play size={15} fill="currentColor" />
+                      <Play size={14} fill="currentColor" />
                       <span>Tiếp tục xem video</span>
                     </button>
                   )}
@@ -1644,13 +2002,13 @@ export default function VideoLessonWorkspace({
               ) : null}
 
               {/* Chân card phải */}
-              <div className="mt-5 flex items-center justify-center gap-2.5 border-t border-slate-100/90 pt-4">
+              <div className="mt-3 flex items-center justify-center gap-2 border-t border-slate-100/90 pt-2.5">
                 <img
                   src={allQuestionsDone ? '/mascot/om-trai-tim-vui.gif' : '/mascot/nang-dong.gif'}
                   alt="DewSkill Mascot"
-                  className="h-8 w-8 shrink-0 object-contain"
+                  className="h-6 w-6 shrink-0 object-contain"
                 />
-                <p className="text-xs font-bold text-slate-600">
+                <p className="text-[11.5px] font-bold text-slate-600">
                   {allQuestionsDone
                     ? 'Tuyệt vời! Bạn đã đạt 100% Vòng 1 · Giọt nước 1 đã xanh hoàn chỉnh.'
                     : `Hoàn thành đủ ${totalQuestions} câu để đạt 100% Vòng 1`}

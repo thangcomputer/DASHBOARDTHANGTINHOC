@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, Animated, StyleSheet, Easing } from 'react-native';
+import { View, Text, Animated, Platform, StyleSheet, Easing } from 'react-native';
 import { colors, typography } from '../theme/tokens';
 
 interface KineticDotsLoaderProps {
@@ -37,7 +37,7 @@ export function KineticDotsLoader({
             toValue: 1,
             duration: 1400,
             easing: Easing.linear,
-            useNativeDriver: true,
+            useNativeDriver: Platform.OS !== 'web',
           }),
         ])
       );

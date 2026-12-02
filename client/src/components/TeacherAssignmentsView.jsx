@@ -345,14 +345,14 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
 
   return (
     <div className="space-y-6 w-full">
-      {/* ── TAB SWITCHER DÀNH CHO GIẢNG VIÊN (3D Buttons) ── */}
+      {/* ── TAB SWITCHER DÀNH CHO GIẢNG VIÊN ── */}
       <div className="flex items-center gap-2.5 border-b border-slate-200 pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('quiz')}
-          className={`px-4 sm:px-5 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer shadow-xs active:translate-y-[2px] active:border-b-2 ${activeTab === 'quiz'
-              ? 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white hover:brightness-105'
-              : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 border-b-4 border-b-slate-300'
+          className={`px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer ${activeTab === 'quiz'
+              ? 'dew-btn-primary text-white'
+              : 'dew-btn-white text-slate-600'
             }`}
         >
           <Clipboard size={16} /> Bài thi Trắc nghiệm
@@ -360,9 +360,9 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
         <button
           type="button"
           onClick={() => setActiveTab('file')}
-          className={`px-4 sm:px-5 py-2.5 rounded-2xl font-black text-xs sm:text-sm transition-all flex items-center gap-2 cursor-pointer shadow-xs active:translate-y-[2px] active:border-b-2 ${activeTab === 'file'
-              ? 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white hover:brightness-105'
-              : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200 border-b-4 border-b-slate-300'
+          className={`px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold flex items-center gap-2 cursor-pointer ${activeTab === 'file'
+              ? 'dew-btn-primary text-white'
+              : 'dew-btn-white text-slate-600'
             }`}
         >
           <FileText size={16} /> Bài tập về nhà (Nộp file)
@@ -386,7 +386,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
             </h2>
             <button
               onClick={openCreateModal}
-              className="bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 text-white px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-black shadow-xs transition-all flex items-center gap-2 active:translate-y-[2px] active:border-b-2 cursor-pointer"
+              className="dew-btn-primary text-white px-5 py-2.5 text-xs sm:text-sm font-black flex items-center gap-2 cursor-pointer"
             >
               <Plus size={16} /> Tạo bài tập mới
             </button>
@@ -511,9 +511,9 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                       <button
                         type="button"
                         onClick={() => { setAssignScope('all'); setSelectedStudentIds([]); }}
-                        className={`h-9 px-3.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${assignScope === 'all'
-                            ? 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white shadow-xs'
-                            : 'bg-white text-slate-600 border border-slate-200 border-b-4 border-b-slate-300 hover:bg-slate-50'
+                        className={`h-9 px-3.5 text-xs font-extrabold cursor-pointer ${assignScope === 'all'
+                            ? 'dew-btn-primary text-white'
+                            : 'dew-btn-white text-slate-600'
                           }`}
                       >
                         Cả lớp ({courseStudents.length})
@@ -521,9 +521,9 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                       <button
                         type="button"
                         onClick={() => setAssignScope('selected')}
-                        className={`h-9 px-3.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${assignScope === 'selected'
-                            ? 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white shadow-xs'
-                            : 'bg-white text-slate-600 border border-slate-200 border-b-4 border-b-slate-300 hover:bg-slate-50'
+                        className={`h-9 px-3.5 text-xs font-extrabold cursor-pointer ${assignScope === 'selected'
+                            ? 'dew-btn-primary text-white'
+                            : 'dew-btn-white text-slate-600'
                           }`}
                       >
                         Chọn học viên
@@ -577,7 +577,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                     />
                     <p className="text-[11px] text-slate-400 mt-1">Chỉ chọn thời điểm từ hiện tại trở đi.</p>
                   </div>
-                  <button disabled={isSubmitting} type="submit" className="w-full py-3.5 bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white font-black rounded-2xl transition-all shadow-md shadow-emerald-200 mt-4 disabled:opacity-50 sticky bottom-0 cursor-pointer">
+                  <button disabled={isSubmitting} type="submit" className="dew-btn-primary w-full py-3.5 text-white font-black mt-4 disabled:opacity-50 sticky bottom-0 cursor-pointer">
                     {isSubmitting ? 'Đang tạo...' : 'Tạo Bài Tập'}
                   </button>
                 </form>
@@ -704,7 +704,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                     <label className="block text-sm font-bold text-slate-700 mb-1">Nhận xét / Chữa bài</label>
                     <textarea className="w-full border-2 border-slate-200 focus:border-green-500 rounded-xl px-4 py-2.5 outline-none text-sm min-h-[80px]" value={gradeData.teacherFeedback} onChange={e => setGradeData({ ...gradeData, teacherFeedback: e.target.value })} placeholder="Tốt, nhưng cần chú ý hàm VLOOKUP..."></textarea>
                   </div>
-                  <button disabled={isSubmitting} type="submit" className="w-full py-3.5 bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white font-black rounded-2xl transition-all shadow-md shadow-emerald-200 mt-4 disabled:opacity-50 cursor-pointer">
+                  <button disabled={isSubmitting} type="submit" className="dew-btn-primary w-full py-3.5 text-white font-black mt-4 disabled:opacity-50 cursor-pointer">
                     {isSubmitting ? 'Đang lưu...' : 'Hoàn tất Chấm'}
                   </button>
                 </form>

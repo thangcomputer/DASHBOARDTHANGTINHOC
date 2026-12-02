@@ -288,8 +288,8 @@ export function getScheduleDisplayKind(schedule, now = new Date()) {
         const [y, m, d] = parts;
         const endMins = parseTimeToMinutes(schedule.endTime)
           ?? ((parseTimeToMinutes(schedule.startTime) ?? 0) + SESSION_DURATION_MINS);
-        const endAt = new Date(y, m - 1, d, Math.floor(endMins / 60), endMins % 60, 0, 0);
-        if (now.getTime() <= endAt.getTime() + ATTENDANCE_GRACE_MS) {
+        const endAtMs = Date.UTC(y, m - 1, d, Math.floor(endMins / 60) - 7, endMins % 60, 0, 0);
+        if (now.getTime() <= endAtMs + ATTENDANCE_GRACE_MS) {
           return 'pending_attendance';
         }
       }

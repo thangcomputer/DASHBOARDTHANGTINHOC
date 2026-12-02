@@ -9,27 +9,58 @@ import {
   Lock,
   Play,
   RotateCcw,
-  Target,
-  Zap,
+  X,
 } from 'lucide-react';
 import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { dewSound } from '../../../utils/dewSound';
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
+function FlameDropletIcon() {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" className="h-7 w-7 shrink-0" aria-hidden="true">
+      <defs>
+        <linearGradient id="dew-tier-flame-outer" x1="50%" y1="5%" x2="50%" y2="95%">
+          <stop offset="0%" stopColor="#FBBF24" />
+          <stop offset="52%" stopColor="#F97316" />
+          <stop offset="100%" stopColor="#EA580C" />
+        </linearGradient>
+        <linearGradient id="dew-tier-flame-core" x1="50%" y1="10%" x2="50%" y2="95%">
+          <stop offset="0%" stopColor="#7DD3FC" />
+          <stop offset="55%" stopColor="#0EA5E9" />
+          <stop offset="100%" stopColor="#0284C7" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M16.4 3.2C16.8 6.4 19.6 8.3 21.8 11.1C24.2 14.1 25.2 17.8 23.8 21.4C22.4 25.1 19 27.6 15.6 27.6C11.4 27.6 8 24.4 8 19.8C8 15.8 10.6 12.9 12.1 10.2C13.4 7.9 13.7 5.5 16.4 3.2Z"
+        fill="url(#dew-tier-flame-outer)"
+      />
+      <path
+        d="M16 12.6C17.8 15.3 19.8 17.2 19.8 20.1C19.8 22.8 17.9 24.8 15.8 24.8C13.7 24.8 12.2 22.9 12.2 20.4C12.2 17.6 14.3 15.5 16 12.6Z"
+        fill="url(#dew-tier-flame-core)"
+      />
+      <ellipse cx="14.5" cy="18.6" rx="1.1" ry="1.8" transform="rotate(-14 14.5 18.6)" fill="#FFFFFF" fillOpacity="0.65" />
+    </svg>
+  );
+}
+
 function resolvePopoverBorder(stage) {
-  if (!stage) return { borderClass: 'border-emerald-400', arrowHex: '#34D399' };
+  if (!stage) return { borderClass: 'border-[#7DD3FC]', arrowHex: '#7DD3FC' };
   if (stage.status === 'locked') {
     return { borderClass: 'border-slate-200', arrowHex: '#E2E8F0' };
+  }
+  if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) {
+    return { borderClass: 'border-[#FCA5A5]', arrowHex: '#FCA5A5' };
   }
   if (stage.type === 'milestone') {
     return { borderClass: 'border-amber-400', arrowHex: '#FBBF24' };
   }
   if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') {
-    return { borderClass: 'border-emerald-400', arrowHex: '#34D399' };
+    return { borderClass: 'border-[#6EE7B7]', arrowHex: '#6EE7B7' };
   }
-  return { borderClass: 'border-blue-400', arrowHex: '#60A5FA' };
+  return { borderClass: 'border-[#7DD3FC]', arrowHex: '#7DD3FC' };
 }
 
 /**
@@ -62,10 +93,12 @@ export default function StageNodePopover({
   const [box, setBox] = useState({
     left: 12,
     top: 12,
-    width: 360,
-    arrowLeft: 180,
+    width: 472,
+    arrowLeft: 236,
     preferAbove: false,
   });
+
+  const isPracticeCard = Boolean(stage && stage.status !== 'locked' && stage.type !== 'milestone' && stage.type !== 'lesson');
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -83,13 +116,14 @@ export default function StageNodePopover({
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const pad = 12;
-      const gap = 12;
-      const width = Math.min(360, window.innerWidth - pad * 2);
+      const gap = 10;
+      const targetWidth = isPracticeCard ? 472 : 368;
+      const width = Math.min(targetWidth, window.innerWidth - pad * 2);
       const anchorCenter = rect.left + rect.width / 2;
       let left = anchorCenter - width / 2;
       left = clamp(left, pad, window.innerWidth - width - pad);
 
-      const h = pop?.offsetHeight || 260;
+      const h = pop?.offsetHeight || 280;
       const spaceBelow = window.innerHeight - rect.bottom - gap - pad;
       const spaceAbove = rect.top - gap - pad;
       const preferAbove = spaceBelow < h && spaceAbove >= spaceBelow;
@@ -110,10 +144,11 @@ export default function StageNodePopover({
       window.removeEventListener('resize', place);
       document.removeEventListener('scroll', place, true);
     };
-  }, [open, stage, isMobile, anchorRef, anchorKey]);
+  }, [open, stage, isMobile, isPracticeCard, anchorRef, anchorKey]);
 
   useEffect(() => {
     if (!open || !stage) return undefined;
+    dewSound.popup();
     const onPointerDown = (event) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -151,34 +186,20 @@ export default function StageNodePopover({
     const mediumPassed = ['medium', 'hard'].includes(rawTier);
     const hardPassed = rawTier === 'hard';
     return [
-      { key: 'easy', label: 'Dễ', stepKey: 'learn', passed: easyPassed, unlocked: true },
-      { key: 'medium', label: 'Vừa', stepKey: 'practice', passed: mediumPassed, unlocked: easyPassed },
-      { key: 'hard', label: 'Khó', stepKey: 'challenge', passed: hardPassed, unlocked: mediumPassed },
+      { key: 'easy', label: 'Dễ', stepKey: 'learn', passPercent: 60, passed: easyPassed, unlocked: true },
+      { key: 'medium', label: 'Vừa', stepKey: 'practice', passPercent: 60, passed: mediumPassed, unlocked: easyPassed },
+      { key: 'hard', label: 'Khó', stepKey: 'challenge', passPercent: 60, passed: hardPassed, unlocked: mediumPassed },
     ];
   }, [stage?.tiers, stage?.passedTier]);
 
-  const resolvedPassedTier = useMemo(() => {
-    if (['none', 'easy', 'medium', 'hard'].includes(stage?.passedTier)) {
-      return stage.passedTier;
-    }
-    if (resolvedTiers[2]?.passed) return 'hard';
-    if (resolvedTiers[1]?.passed) return 'medium';
-    if (resolvedTiers[0]?.passed) return 'easy';
-    return 'none';
-  }, [stage?.passedTier, resolvedTiers]);
-
-  const [selectedTierKey, setSelectedTierKey] = useState(null);
+  const [dragY, setDragY] = useState(0);
+  const [draggingSheet, setDraggingSheet] = useState(false);
+  const touchStartYRef = useRef(0);
 
   useEffect(() => {
-    setSelectedTierKey(null);
+    setDragY(0);
+    setDraggingSheet(false);
   }, [stage?.id, stage?.nodeKey, open]);
-
-  const selectedTier = useMemo(
-    () => (selectedTierKey
-      ? resolvedTiers.find((t) => t.key === selectedTierKey && t.unlocked) || null
-      : null),
-    [resolvedTiers, selectedTierKey],
-  );
 
   if (!open || !stage || typeof document === 'undefined') return null;
 
@@ -200,7 +221,7 @@ export default function StageNodePopover({
   let bodyContent = null;
 
   if (isMilestone) {
-    // 4. Giọt 5 — Vượt chặng
+    // 4. Giọt 5 - Vượt chặng
     bodyContent = (
       <div className="space-y-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -323,12 +344,15 @@ export default function StageNodePopover({
       </div>
     );
   } else if (isLesson) {
-    // 1. Giọt 1 — Học bài
-    const statusBadge = pct >= 100
-      ? { text: 'Đã hoàn thành 100%', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' }
-      : pct > 0
-        ? { text: `Đang học ${pct}%`, cls: 'border-blue-200 bg-blue-50 text-blue-700' }
-        : { text: 'Chưa học', cls: 'border-slate-200 bg-slate-100 text-slate-600' };
+    // 1. Giọt 1 - Học bài / Bài tập tự nhập
+    const isSkippedIncomplete = stage.status === 'incomplete' || Boolean(stage.hasSkippedIncomplete);
+    const statusBadge = isSkippedIncomplete
+      ? { text: `Chưa hoàn thành (${pct}%)`, cls: 'border-red-300 bg-red-50 text-red-700' }
+      : pct >= 100
+        ? { text: 'Đã hoàn thành 100%', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' }
+        : pct > 0
+          ? { text: `Đang học ${pct}%`, cls: 'border-blue-200 bg-blue-50 text-blue-700' }
+          : { text: 'Chưa học', cls: 'border-slate-200 bg-slate-100 text-slate-600' };
 
     const checklist = Array.isArray(stage.checklist) && stage.checklist.length > 0
       ? stage.checklist
@@ -378,20 +402,20 @@ export default function StageNodePopover({
           <button
             type="button"
             onClick={() => onOpenLesson?.(stage, { restart: false })}
-            className="dew-btn-primary w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-extrabold cursor-pointer"
+            className={`${isSkippedIncomplete ? 'dew-btn-danger' : 'dew-btn-primary'} w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-extrabold cursor-pointer`}
           >
             <Play size={13} fill="currentColor" aria-hidden="true" />
-            <span>Bắt đầu học bài</span>
+            <span>{isSkippedIncomplete ? 'Làm lại bài chưa hoàn thành' : 'Bắt đầu học bài'}</span>
           </button>
         ) : pct < 100 ? (
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => onOpenLesson?.(stage, { restart: false })}
-              className="dew-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-extrabold cursor-pointer"
+              className={`${isSkippedIncomplete ? 'dew-btn-danger' : 'dew-btn-primary'} flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-extrabold cursor-pointer`}
             >
               <Play size={12} fill="currentColor" aria-hidden="true" />
-              <span>Học tiếp ({pct}%)</span>
+              <span>{isSkippedIncomplete ? `Làm tiếp (${pct}%)` : `Học tiếp (${pct}%)`}</span>
             </button>
             <button
               type="button"
@@ -426,68 +450,41 @@ export default function StageNodePopover({
       </div>
     );
   } else {
-    // 2. Giọt 2, 3, 4 — Luyện tập / Thử thách
-    const doneCount = Number(stage.doneCount) || 0;
-    const totalCount = Math.max(doneCount, Number(stage.totalCount) || 10);
-    const accuracy = clamp(Math.round(Number(stage.accuracy) || (pct >= 100 ? 100 : 0)), 0, 100);
-
-    const tierBadgeMeta = {
-      none: { text: 'Chưa có mức', cls: 'border-slate-200 bg-slate-100 text-slate-500' },
-      easy: { text: 'Mức: Dễ', cls: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
-      medium: { text: 'Mức: Vừa', cls: 'border-orange-200 bg-orange-50 text-orange-700' },
-      hard: { text: 'Mức: Khó', cls: 'border-red-200 bg-red-50 text-red-700' },
-    };
-    const currentTierBadge = tierBadgeMeta[resolvedPassedTier] || tierBadgeMeta.none;
-
-    const tierStyleMap = {
-      easy: {
-        barDimmed: 'bg-emerald-400/45',
-        barSelected: 'bg-emerald-500',
-        pillDimmed: 'border border-emerald-200/85 bg-emerald-50/70 text-emerald-700/75 opacity-65 hover:opacity-90',
-        pillSelected: 'border border-emerald-600 bg-emerald-500 text-white shadow-[0_6px_14px_-4px_rgba(16,185,129,0.5)] opacity-100',
-        checkDimmed: 'text-emerald-600/75',
-      },
-      medium: {
-        barDimmed: 'bg-orange-400/45',
-        barSelected: 'bg-orange-500',
-        pillDimmed: 'border border-orange-200/85 bg-orange-50/70 text-orange-700/75 opacity-65 hover:opacity-90',
-        pillSelected: 'border border-orange-600 bg-orange-500 text-white shadow-[0_6px_14px_-4px_rgba(249,115,22,0.5)] opacity-100',
-        checkDimmed: 'text-orange-600/75',
-      },
-      hard: {
-        barDimmed: 'bg-red-400/45',
-        barSelected: 'bg-red-500',
-        pillDimmed: 'border border-red-200/85 bg-red-50/70 text-red-700/75 opacity-65 hover:opacity-90',
-        pillSelected: 'border border-red-600 bg-red-500 text-white shadow-[0_6px_14px_-4px_rgba(239,68,68,0.5)] opacity-100',
-        checkDimmed: 'text-red-600/75',
-      },
-    };
-
-    const isInProgress = resolvedPassedTier !== 'none' || pct > 0 || doneCount > 0;
-    const allTiersPassed = resolvedPassedTier === 'hard';
+    // 2. Giọt 2, 3, 4 - Luyện tập / Thử thách (3 nấc chinh phục)
+    const totalTiers = resolvedTiers.length || 3;
+    const completedTiersCount = resolvedTiers.filter((t) => t.passed).length;
+    const tierPct = totalTiers > 0 ? Math.round((completedTiersCount / totalTiers) * 100) : pct;
 
     bodyContent = (
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className={`inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-extrabold ${currentTierBadge.cls}`}>
-            {currentTierBadge.text}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700">
-            <Zap size={12} className="fill-emerald-500 text-emerald-600" aria-hidden="true" />
-            +5 XP/câu
-          </span>
-        </div>
-
-        <div>
-          <h4 className="text-base font-black leading-snug text-slate-900">
-            Vòng {stage.id}: {stage.title}
-          </h4>
-          <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-            <Target size={13} className="shrink-0 text-blue-500" aria-hidden="true" />
-            <span>
-              Đã làm <strong className="text-slate-900 tabular-nums">{doneCount}/{totalCount}</strong> {stage.countUnit || 'câu'} · Độ chính xác <strong className="text-slate-900 tabular-nums">{accuracy}%</strong>
+      <div className="space-y-3.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h4 className="text-[18px] sm:text-[19px] font-extrabold leading-snug tracking-tight text-slate-900">
+              {stage.title} · {totalTiers} nấc chinh phục
+            </h4>
+            <p className="mt-0.5 text-[12.5px] font-medium text-slate-500">
+              Hoàn thành nấc trước để mở khóa nấc tiếp theo
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-extrabold tabular-nums whitespace-nowrap ${
+                completedTiersCount >= totalTiers
+                  ? 'bg-[#ECFDF5] text-[#047857]'
+                  : 'bg-[#E0F2FE] text-[#0369A1]'
+              }`}
+            >
+              {completedTiersCount}/{totalTiers} nấc ({tierPct}%)
             </span>
-          </p>
+            <button
+              type="button"
+              onClick={() => onCloseRef.current?.()}
+              aria-label="Đóng"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            >
+              <X size={17} strokeWidth={2.2} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
         {(stage.hasStudyContent || stage.hasExercises) ? (
@@ -508,86 +505,109 @@ export default function StageNodePopover({
           </button>
         ) : null}
 
-        <div className="my-3 grid grid-cols-3 gap-2">
-          {resolvedTiers.map((tier) => {
-            const style = tierStyleMap[tier.key] || tierStyleMap.easy;
-            const isSelected = selectedTier?.key === tier.key;
+        <div className="space-y-2.5">
+          {resolvedTiers.map((tier, idx) => {
+            const tierNum = idx + 1;
+            const passPct = Number(tier.passPercent) || 60;
+            const handleLaunchTier = (reviewMode) => onStartPractice?.(stage, {
+              stepKey: tier.stepKey || stage.nextLevelKey || 'learn',
+              tier: tier.key || 'easy',
+              review: reviewMode,
+            });
 
-            const barCls = !tier.unlocked
-              ? 'border border-slate-200/80 bg-slate-200/80'
-              : isSelected
-                ? style.barSelected
-                : style.barDimmed;
+            if (tier.passed) {
+              return (
+                <div
+                  key={tier.key || tierNum}
+                  className="flex items-center justify-between gap-3 rounded-[16px] border border-[#D1FAE5]/90 bg-[#E6F8EF] px-3.5 py-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#10B981] text-white shadow-xs">
+                      <Check size={15} strokeWidth={3} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-extrabold leading-tight text-slate-900">
+                        Nấc {tierNum} · {tier.label}
+                      </p>
+                      <p className="mt-0.5 text-[12px] font-medium text-slate-600">
+                        Đã hoàn thành · Cần đúng {passPct}%
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={starting}
+                    onClick={() => handleLaunchTier(true)}
+                    className="shrink-0 rounded-full border border-slate-200/90 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 shadow-[0_2px_6px_rgba(15,23,42,0.06),inset_0_-1px_0_rgba(148,163,184,0.2)] transition hover:bg-slate-50 active:translate-y-px cursor-pointer disabled:opacity-60"
+                  >
+                    Ôn lại
+                  </button>
+                </div>
+              );
+            }
 
-            const pillCls = !tier.unlocked
-              ? 'border border-slate-200 bg-slate-100 text-slate-400 opacity-55 cursor-not-allowed'
-              : isSelected
-                ? `${style.pillSelected} cursor-pointer`
-                : `${style.pillDimmed} cursor-pointer`;
+            if (tier.unlocked) {
+              return (
+                <div
+                  key={tier.key || tierNum}
+                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-[#38BDF8] bg-gradient-to-r from-[#F0FDFF] via-[#F2FBFF] to-[#EAFDF8] px-3.5 py-3 shadow-[0_0_0_3px_rgba(56,189,248,0.14),0_8px_20px_-10px_rgba(14,165,233,0.22)]"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <FlameDropletIcon />
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-extrabold leading-tight text-slate-900">
+                        Nấc {tierNum} · {tier.label}
+                      </p>
+                      <p className="mt-0.5 text-[12px] font-semibold text-slate-700">
+                        Cần đúng {passPct}% · +5 XP/câu
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={starting}
+                    onClick={() => handleLaunchTier(false)}
+                    className="relative inline-flex shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-white/40 bg-gradient-to-r from-[#0EA5E9] via-[#06B6D4] to-[#10B981] px-4 py-2 text-xs font-extrabold text-white shadow-[0_8px_18px_-4px_rgba(6,182,212,0.48),inset_0_1.5px_0_rgba(255,255,255,0.48)] transition hover:brightness-105 active:translate-y-px cursor-pointer whitespace-nowrap disabled:opacity-60"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute top-[2px] left-3 right-3 h-[40%] rounded-full bg-gradient-to-b from-white/35 to-transparent"
+                    />
+                    <span className="relative z-10 inline-flex items-center gap-1">
+                      <span>Làm ngay</span>
+                      <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
+                    </span>
+                  </button>
+                </div>
+              );
+            }
 
             return (
-              <div key={tier.key} className="flex flex-col">
-                <div className={`h-1.5 w-full rounded-full transition-all ${barCls}`} />
-                <button
-                  type="button"
-                  disabled={!tier.unlocked}
-                  onClick={() => tier.unlocked && setSelectedTierKey((prev) => (prev === tier.key ? null : tier.key))}
-                  className={`mt-1.5 flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-center text-xs font-bold transition focus:outline-none ${pillCls}`}
-                >
-                  {tier.passed ? (
-                    <Check
-                      size={12}
-                      strokeWidth={3}
-                      className={`shrink-0 ${isSelected ? 'text-white' : style.checkDimmed}`}
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                  <span>{tier.label}</span>
-                </button>
+              <div
+                key={tier.key || tierNum}
+                className="flex items-center justify-between gap-3 rounded-[16px] border border-slate-200/80 bg-slate-50/90 px-3.5 py-3 opacity-80"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-500">
+                    <Lock size={13} strokeWidth={2.3} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-bold leading-tight text-slate-600">
+                      Nấc {tierNum} · {tier.label}
+                    </p>
+                    <p className="mt-0.5 text-[12px] font-medium text-slate-400">
+                      Hoàn thành nấc trước · Cần đúng {passPct}%
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-400">
+                  <Lock size={11} aria-hidden="true" />
+                  <span>Khóa</span>
+                </span>
               </div>
             );
           })}
         </div>
-
-        <button
-          type="button"
-          disabled={!selectedTier || starting}
-          onClick={() => selectedTier && onStartPractice?.(stage, {
-            stepKey: selectedTier.stepKey || stage.nextLevelKey || 'learn',
-            tier: selectedTier.key || 'easy',
-            review: Boolean(selectedTier.passed),
-          })}
-          className={!selectedTier
-            ? 'w-full inline-flex items-center justify-center gap-2 rounded-full border border-slate-200 bg-slate-200/90 px-5 py-2.5 text-xs font-extrabold text-slate-400 cursor-not-allowed select-none !shadow-none'
-            : dewClass(
-              'dew-btn-primary w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-extrabold cursor-pointer disabled:opacity-60',
-              'w-full inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 text-xs font-extrabold shadow-md cursor-pointer disabled:opacity-60',
-            )}
-        >
-          {!selectedTier ? (
-            <span>
-              {allTiersPassed
-                ? 'Chọn mức để ôn lại'
-                : isInProgress
-                  ? 'Chọn mức để tiếp tục'
-                  : 'Chọn mức để bắt đầu'}
-            </span>
-          ) : selectedTier.passed ? (
-            <>
-              <RotateCcw size={14} aria-hidden="true" />
-              <span>Ôn lại ({selectedTier.label})</span>
-            </>
-          ) : (
-            <>
-              <span>
-                {isInProgress
-                  ? `Tiếp tục luyện tập (${selectedTier.label})`
-                  : `Bắt đầu luyện tập (${selectedTier.label})`}
-              </span>
-              <ArrowRight size={14} aria-hidden="true" />
-            </>
-          )}
-        </button>
       </div>
     );
   }
@@ -596,7 +616,7 @@ export default function StageNodePopover({
     return createPortal(
       <div data-theme={getDewSkillThemeAttr()} className="md:hidden">
         <div
-          className="fixed inset-0 z-[9290] bg-slate-950/40 backdrop-blur-[2px]"
+          className="dew-backdrop-in fixed inset-0 z-[9290] bg-slate-950/40 backdrop-blur-[2px]"
           onClick={() => onCloseRef.current?.()}
           aria-hidden="true"
         />
@@ -606,7 +626,38 @@ export default function StageNodePopover({
           role="dialog"
           aria-modal="true"
           aria-label={stage.title}
-          className={`dew-popover fixed inset-x-0 bottom-0 z-[9300] rounded-t-[28px] border-t-2 ${borderClass} bg-white/95 backdrop-blur-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-20px_50px_-12px_rgba(15,23,42,0.28)]`}
+          onTouchStart={(event) => {
+            if (popRef.current && popRef.current.scrollTop > 0) return;
+            const y = event.touches?.[0]?.clientY;
+            if (typeof y === 'number') {
+              touchStartYRef.current = y;
+              setDraggingSheet(true);
+            }
+          }}
+          onTouchMove={(event) => {
+            if (!draggingSheet) return;
+            const y = event.touches?.[0]?.clientY;
+            if (typeof y !== 'number') return;
+            const delta = y - touchStartYRef.current;
+            if (delta > 0) {
+              setDragY(Math.min(delta, 320));
+            }
+          }}
+          onTouchEnd={() => {
+            if (!draggingSheet) return;
+            setDraggingSheet(false);
+            if (dragY >= 72) {
+              setDragY(0);
+              onCloseRef.current?.();
+            } else {
+              setDragY(0);
+            }
+          }}
+          style={{
+            transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
+            transition: draggingSheet ? 'none' : 'transform 200ms ease-out',
+          }}
+          className={`dew-popover dew-sheet-up fixed inset-x-0 bottom-0 z-[9300] max-h-[86dvh] overflow-y-auto rounded-t-[28px] border-t-2 ${borderClass} bg-white/95 backdrop-blur-2xl p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-20px_50px_-12px_rgba(15,23,42,0.28)]`}
         >
           <div className="mx-auto mb-3.5 h-1.5 w-11 rounded-full bg-slate-300/90" aria-hidden="true" />
           {bodyContent}
@@ -633,7 +684,7 @@ export default function StageNodePopover({
       className="hidden md:block overflow-visible"
     >
       <div
-        className={`dew-popover dp-pop relative rounded-[24px] border-2 ${borderClass} bg-white/95 p-5 shadow-[0_20px_50px_-12px_rgba(16,185,129,0.25)] backdrop-blur-2xl`}
+        className={`dew-popover dew-modal-in dp-pop relative rounded-[24px] border-[1.5px] ${borderClass} bg-white/96 p-5 shadow-[0_22px_50px_-14px_rgba(14,165,233,0.22),0_4px_14px_-4px_rgba(15,23,42,0.06)] backdrop-blur-2xl`}
       >
         <span
           aria-hidden="true"
@@ -641,8 +692,8 @@ export default function StageNodePopover({
             left: box.arrowLeft,
             borderColor: arrowHex,
           }}
-          className={`pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 bg-white/95 ${
-            box.preferAbove ? '-bottom-[8px] border-b-2 border-r-2' : '-top-[8px] border-l-2 border-t-2'
+          className={`pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 rotate-45 bg-white/96 ${
+            box.preferAbove ? '-bottom-[8px] border-b-[1.5px] border-r-[1.5px]' : '-top-[8px] border-l-[1.5px] border-t-[1.5px]'
           }`}
         />
         {bodyContent}

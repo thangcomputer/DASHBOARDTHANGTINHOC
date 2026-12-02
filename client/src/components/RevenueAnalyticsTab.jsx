@@ -205,7 +205,7 @@ export default function RevenueAnalyticsTab() {
 
   const exportRevenueReport = () => {
     try {
-      const rows = (data?.timeline || []).map((t) => ({
+      const rows = (data?.timeSeries || data?.timeline || []).map((t) => ({
         'Thời gian / Ngày': t.label || t.date || 'N/A',
         'Doanh thu (VNĐ)': t.value || t.amount || 0,
       }));

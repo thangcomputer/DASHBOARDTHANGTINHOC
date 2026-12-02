@@ -1,111 +1,135 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { AiSparklesDecor, SearchAiIcon } from './aiSearchArt';
-
-const BADGE_GRAD = 'aiHdrBadgeGrad';
+import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Search } from 'lucide-react-native';
+import { useAppTheme } from '../../theme/ThemeContext';
 
 type Props = {
   onPress: () => void;
+  onOpenSearch?: () => void;
+  onOpenAI?: () => void;
   compact?: boolean;
   iconOnly?: boolean;
 };
 
-export function AiSearchHeaderButton({ onPress, compact = false, iconOnly = false }: Props) {
-  const height = 36;
-  const width = iconOnly ? 36 : compact ? 60 : 64;
-  const iconSize = iconOnly ? 26 : 27;
+/**
+ * Mẫu 2 - Viên thuốc gọn 1 khối ([🔍 | AI]) trên Header Mobile App:
+ * - DewSkill: viền xanh lá non + nút AI Xanh Linh Vật (#16A34A)
+ * - Trung tâm: giữ nguyên 100% emerald gốc (#059669)
+ */
+export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props) {
+  const { isDark } = useAppTheme();
+  const handleSearch = onOpenSearch || onPress;
+  const handleAI = onOpenAI || onPress;
+  const webNoOutline = Platform.OS === 'web'
+    ? ({ outlineStyle: 'none', outlineWidth: 0, cursor: 'pointer' } as unknown as ViewStyle)
+    : undefined;
 
   return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-      style={({ pressed }) => [
-        styles.wrap,
-        { width, height },
-        pressed && styles.pressed,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel="Tìm & hỏi đáp bằng AI"
-    >
-      <View style={[styles.shell, { width, height, borderRadius: height / 2 }]}>
-        <SearchAiIcon size={iconSize} />
-        {!iconOnly ? (
-          <View style={styles.aiBlock}>
-            <View style={styles.aiBadge}>
-              <Svg width={28} height={22} style={StyleSheet.absoluteFill}>
-                <Defs>
-                  <LinearGradient id={BADGE_GRAD} x1="0" y1="0" x2="28" y2="22" gradientUnits="userSpaceOnUse">
-                    <Stop offset="0" stopColor="#00DDAA" />
-                    <Stop offset="0.45" stopColor="#00BE94" />
-                    <Stop offset="1" stopColor="#078F69" />
-                  </LinearGradient>
-                </Defs>
-                <Rect x="0" y="0" width="28" height="22" rx="7" fill={`url(#${BADGE_GRAD})`} />
-              </Svg>
-              <Text style={styles.aiBadgeText}>AI</Text>
-            </View>
-            {!compact ? (
-              <View style={styles.sparkles} pointerEvents="none">
-                <AiSparklesDecor width={14} height={11} />
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
-    </Pressable>
+    <View style={[styles.pill, styles.pillDew, isDark && styles.pillDark]}>
+      <Pressable
+        onPress={handleSearch}
+        hitSlop={{ top: 4, bottom: 4, left: 4, right: 2 }}
+        accessibilityRole="button"
+        accessibilityLabel="Tìm kiếm"
+        style={({ pressed }) => [
+          styles.searchBtn,
+          webNoOutline,
+          pressed && (isDark ? styles.searchBtnPressedDark : styles.searchBtnPressed),
+        ]}
+      >
+        <Search size={17} strokeWidth={2.2} color={isDark ? '#E2E8F0' : '#475569'} />
+      </Pressable>
+
+      <View style={[styles.divider, isDark && styles.dividerDark]} pointerEvents="none" />
+
+      <Pressable
+        onPress={handleAI}
+        hitSlop={{ top: 4, bottom: 4, left: 2, right: 4 }}
+        accessibilityRole="button"
+        accessibilityLabel="Mở Trợ lý AI DewSkill"
+        style={({ pressed }) => [
+          styles.aiBtn,
+          styles.aiBtnDew,
+          webNoOutline,
+          pressed && styles.aiBtnDewPressed,
+        ]}
+      >
+        <Text style={styles.aiBtnText}>AI</Text>
+      </Pressable>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    zIndex: 1,
-    shadowColor: '#10B981',
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  pressed: {
-    transform: [{ scale: 0.98 }],
-  },
-  shell: {
+  pill: {
+    height: 36,
+    padding: 4,
+    borderRadius: 9999,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(167, 243, 208, 0.9)',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 5,
-    borderWidth: 1.5,
-    borderColor: '#09B981',
-    backgroundColor: '#FFFFFF',
-    overflow: 'hidden',
-  },
-  aiBlock: {
-    position: 'relative',
-    justifyContent: 'center',
-    width: 28,
-    height: 22,
-  },
-  aiBadge: {
-    width: 28,
-    height: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#009664',
-    shadowOpacity: 0.15,
-    shadowRadius: 2.5,
-    shadowOffset: { width: 0, height: 2 },
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  aiBadgeText: {
+  pillDew: {
+    borderColor: 'rgba(187, 247, 208, 0.95)',
+  },
+  pillDark: {
+    backgroundColor: '#1E293B',
+    borderColor: 'rgba(148, 163, 184, 0.28)',
+  },
+  searchBtn: {
+    width: 32,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchBtnPressed: {
+    backgroundColor: '#F1F5F9',
+    transform: [{ scale: 0.95 }],
+  },
+  searchBtnPressedDark: {
+    backgroundColor: '#334155',
+    transform: [{ scale: 0.95 }],
+  },
+  divider: {
+    width: 1,
+    height: 16,
+    backgroundColor: '#E2E8F0',
+    marginHorizontal: 4,
+  },
+  dividerDark: {
+    backgroundColor: '#334155',
+  },
+  aiBtn: {
+    height: 28,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  aiBtnDew: {
+    backgroundColor: '#16A34A',
+  },
+  aiBtnPressed: {
+    backgroundColor: '#047857',
+    transform: [{ scale: 0.95 }],
+  },
+  aiBtnDewPressed: {
+    backgroundColor: '#15803D',
+    transform: [{ scale: 0.95 }],
+  },
+  aiBtnText: {
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 0.2,
-  },
-  sparkles: {
-    position: 'absolute',
-    right: -2,
-    top: -4,
+    letterSpacing: -0.2,
   },
 });

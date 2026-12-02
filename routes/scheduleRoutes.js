@@ -6,12 +6,15 @@ const Student = require('../models/Student');
 const Teacher = require('../models/Teacher');
 const ScheduleHistory = require('../models/ScheduleHistory');
 const { authMiddleware, branchFilter } = require('../middleware/auth');
+const { canAccessBranch, resolveStrictBranchFilter } = require('../middleware/branchAccessHelper');
 const logger = require('../config/logger');
 const { studentMatchesTeacher } = require('../services/enrollmentService');
 const { emitScheduleEvent, emitDataRefresh } = require('../utils/realtimeEmit');
 const { policyShadowSchedule } = require('../middleware/policyShadowSchedule');
 const { schedulesCutoverGate } = require('../middleware/schedulesCutoverGate');
 const { buildActivityEntry } = require('../utils/studentActivityLog');
+const { vnDateKey } = require('../utils/vnTimezone');
+const { writeAudit } = require('../services/auditLogService');
 const {
   normalizeTimeInput,
   endTimeFromStartOrDefault,
@@ -26,6 +29,38 @@ function schedulesGuard(action) {
 function isAdminOrStaff(user) {
   const role = String(user?.role || '').toLowerCase();
   return role === 'admin' || role === 'staff';
+}
+
+function isSupportAdmin(user) {
+  return String(user?.adminRole || '').toUpperCase() === 'SUPPORT';
+}
+
+async function resolveScheduleBranchId(schedule) {
+  if (!schedule) return null;
+  if (schedule.branchId) return schedule.branchId;
+  if (schedule.studentId) {
+    const sid = schedule.studentId._id || schedule.studentId;
+    const stu = await Student.findById(sid).select('branchId').lean();
+    if (stu?.branchId) return stu.branchId;
+  }
+  if (schedule.teacherId) {
+    const tid = schedule.teacherId._id || schedule.teacherId;
+    const t = await Teacher.findById(tid).select('branchId').lean();
+    if (t?.branchId) return t.branchId;
+  }
+  return null;
+}
+
+function isFreeDewSkillStudent(student) {
+  if (!student || student.accountType !== 'dewskill') return false;
+  const enrollments = Array.isArray(student.enrollments) ? student.enrollments : [];
+  const hasPaidCenterEnrollment = enrollments.some((e) => {
+    if (!e) return false;
+    const st = String(e.status || '').toLowerCase();
+    if (st === 'cancelled' || st === 'refunded') return false;
+    return Boolean(e.paid) || Number(e.price) > 0;
+  });
+  return !student.paid && !hasPaidCenterEnrollment;
 }
 
 async function teacherCanAccessStudent(teacherId, studentId, preloadedStudent = null, preloadedTeacher = null) {
@@ -528,14 +563,23 @@ router.get('/stats', [authMiddleware, branchFilter, ...schedulesGuard('stats')],
 
 // ─── GET /api/schedules/teacher/:teacherId ─────────────────────────────────────
 // Giảng viên xem lịch dạy của mình
-router.get('/teacher/:teacherId', [authMiddleware, ...schedulesGuard('get_teacher')], async (req, res) => {
+router.get('/teacher/:teacherId', [authMiddleware, branchFilter, ...schedulesGuard('get_teacher')], async (req, res) => {
   try {
     const { status, month } = req.query;
     const filter = { teacherId: req.params.teacherId };
 
-    // Authorization: Chỉ chính GV đó hoặc Admin mới được xem
-    if (req.user.role !== 'admin' && req.user.role !== 'staff' && String(req.user.id) !== String(req.params.teacherId)) {
+    // Authorization: Chỉ chính GV đó hoặc Admin cùng chi nhánh mới được xem
+    if (!isAdminOrStaff(req.user) && String(req.user.id) !== String(req.params.teacherId)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xem lịch của người khác' });
+    }
+    if (isAdminOrStaff(req.user)) {
+      const targetTeacher = await Teacher.findById(req.params.teacherId).select('branchId').lean();
+      if (!targetTeacher) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
+      }
+      if (!canAccessBranch(req, targetTeacher.branchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem lịch giảng viên chi nhánh khác' });
+      }
     }
 
     if (status) filter.status = status;
@@ -744,8 +788,8 @@ async function scanAttendanceFollowUps(io, schedules) {
   if (!io) return;
   const due = scheduledRows.filter((row) => {
     const state = resolveAttendanceState(row).state;
-    if (state === 'STUDENT_CONFIRM_EXPIRED') return true;
-    return state === 'OVERDUE_ATTENDANCE' && !row.reminderSent;
+    if (state === 'STUDENT_CONFIRM_EXPIRED') return !row.confirmExpiredNotifiedAt;
+    return state === 'OVERDUE_ATTENDANCE' && !row.overdueNotifiedAt;
   }).slice(0, 20);
   await Promise.all(due.map((row) => {
     const state = resolveAttendanceState(row).state;
@@ -892,12 +936,17 @@ router.get('/pending-confirm', [authMiddleware], async (req, res) => {
 });
 
 // Admin: danh sách tranh chấp điểm danh
-router.get('/disputes', [authMiddleware], async (req, res) => {
+router.get('/disputes', [authMiddleware, branchFilter], async (req, res) => {
   try {
-    if (!isAdminOrStaff(req.user)) {
-      return res.status(403).json({ success: false, message: 'Chỉ Admin/Staff' });
+    if (!isAdminOrStaff(req.user) || isSupportAdmin(req.user)) {
+      return res.status(403).json({ success: false, message: 'Chỉ Admin/Staff (không phải Hỗ trợ)' });
+    }
+    const { denied, filter: strictBranch } = resolveStrictBranchFilter(req);
+    if (denied) {
+      return res.json({ success: true, data: [] });
     }
     const list = await Schedule.find({
+      ...strictBranch,
       status: 'scheduled',
       studentConfirmStatus: 'disputed',
     }).sort({ studentConfirmedAt: -1 }).limit(100).lean();
@@ -915,10 +964,10 @@ router.get('/disputes', [authMiddleware], async (req, res) => {
 
 // ─── GET /api/schedules/student/:studentId ─────────────────────────────────────
 // Học viên xem lịch học của mình
-router.get('/student/:studentId', [authMiddleware, ...schedulesGuard('get_student')], async (req, res) => {
+router.get('/student/:studentId', [authMiddleware, branchFilter, ...schedulesGuard('get_student')], async (req, res) => {
   try {
     const role = String(req.user.role || '').toLowerCase();
-    // Authorization: HV chỉ xem mình; Admin/Staff xem; Teacher chỉ HV được gán
+    // Authorization: HV chỉ xem mình; Admin/Staff đúng chi nhánh xem; Teacher chỉ HV được gán
     if (role === 'student' && String(req.user.id) !== String(req.params.studentId)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xem lịch của học viên khác' });
     }
@@ -927,7 +976,15 @@ router.get('/student/:studentId', [authMiddleware, ...schedulesGuard('get_studen
       if (!ok) {
         return res.status(403).json({ success: false, message: 'Bạn không có quyền xem lịch học viên này' });
       }
-    } else if (role !== 'student' && !isAdminOrStaff(req.user)) {
+    } else if (isAdminOrStaff(req.user)) {
+      const stu = await Student.findById(req.params.studentId).select('branchId').lean();
+      if (!stu) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+      }
+      if (!canAccessBranch(req, stu.branchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem lịch học viên chi nhánh khác' });
+      }
+    } else if (role !== 'student') {
       return res.status(403).json({ success: false, message: 'Không có quyền' });
     }
 
@@ -953,11 +1010,14 @@ router.get('/student/:studentId', [authMiddleware, ...schedulesGuard('get_studen
 
 // ─── POST /api/schedules ───────────────────────────────────────────────────────
 // Giảng viên / Admin tạo lịch học mới
-router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res) => {
+router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], async (req, res) => {
   try {
-    // Authorization: Chỉ Admin, Staff, hoặc Teacher mới được tạo lịch
+    // Authorization: Chỉ Admin, Staff (không phải SUPPORT), hoặc Teacher mới được tạo lịch
     if (!['admin', 'staff', 'teacher'].includes(req.user.role)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo lịch học' });
+    }
+    if (isAdminOrStaff(req.user) && isSupportAdmin(req.user)) {
+      return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không được phép tạo lịch học' });
     }
     let {
       teacherId, teacherName: teacherNameInput,
@@ -968,6 +1028,12 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
 
     if (req.user.role === 'teacher') {
       teacherId = req.user.id;
+      if (String(status || 'scheduled').toLowerCase() === 'completed') {
+        return res.status(403).json({
+          success: false,
+          message: 'Giảng viên không thể tạo trực tiếp buổi đã hoàn thành; vui lòng tạo lịch trước và điểm danh trong khung giờ',
+        });
+      }
     }
 
     if (!studentId || !date || !startTime) {
@@ -989,18 +1055,42 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
       return res.status(400).json({ success: false, message: `teacherId không hợp lệ: "${teacherId}"` });
     }
 
+    const reqIdempotencyKey = String(
+      req.headers?.['idempotency-key'] || req.body?.idempotencyKey || '',
+    ).trim() || undefined;
+    if (reqIdempotencyKey) {
+      const existingByKey = await Schedule.findOne({ idempotencyKey: reqIdempotencyKey }).lean();
+      if (existingByKey) {
+        return res.status(200).json({
+          success: true,
+          idempotent: true,
+          data: existingByKey,
+        });
+      }
+    }
+
     // Load student + teacher đúng 1 lần thay vì query lặp 4-5 lần
     const [student, preloadedTeacher] = await Promise.all([
       Student.findById(studentId)
-        .select('name course enrollments status teacherId teacherName linkHoc online_meeting_url teacher_payment_status branchId totalSessions remainingSessions completedSessions')
+        .select('name course enrollments status teacherId teacherName linkHoc online_meeting_url teacher_payment_status branchId accountType paid totalSessions remainingSessions completedSessions')
         .lean(),
       teacherId
-        ? Teacher.findById(teacherId).select('name phone assignedStudents').lean()
+        ? Teacher.findById(teacherId).select('name phone assignedStudents branchId').lean()
         : Promise.resolve(null),
     ]);
 
     if (!student) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+    }
+
+    if (isAdminOrStaff(req.user) && !canAccessBranch(req, student.branchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền tạo lịch cho học viên chi nhánh khác' });
+    }
+    if (isFreeDewSkillStudent(student)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Học viên tài khoản DewSkill miễn phí không được xếp lịch học 1-kèm-1',
+      });
     }
 
     const enrollments = Array.isArray(student.enrollments) ? student.enrollments : [];
@@ -1078,11 +1168,20 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
       ? preloadedTeacher
       : await Teacher.findById(teacherId).select('name phone assignedStudents').lean();
 
-    // Teacher chỉ được tạo lịch cho chính mình + HV được gán (dùng data đã load sẵn)
+    // Teacher chỉ được tạo lịch cho chính mình + HV được gán và đúng khóa được phân công
     if (req.user.role === 'teacher') {
       const ok = await teacherCanAccessStudent(req.user.id, studentId, student, teacher);
       if (!ok) {
         return res.status(403).json({ success: false, message: 'Bạn chỉ được tạo lịch cho học viên được phân công' });
+      }
+      if (selectedEnrollment?.teacherId) {
+        const enrTid = String(selectedEnrollment.teacherId._id || selectedEnrollment.teacherId);
+        if (enrTid && enrTid !== String(req.user.id)) {
+          return res.status(403).json({
+            success: false,
+            message: 'Khóa học này đã được phân công cho giảng viên khác',
+          });
+        }
       }
     }
 
@@ -1183,12 +1282,8 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
       }
     }
 
-    let finalPaidToTeacher = false;
-    let paymentStatus = 'pending';
-    if (student.teacher_payment_status === 'PAID_IN_ADVANCE') {
-      finalPaidToTeacher = true;
-      paymentStatus = 'paid';
-    }
+    const finalPaidToTeacher = false;
+    const paymentStatus = 'pending';
 
     const resolvedScheduleLinkHoc = String(
       linkHoc
@@ -1198,12 +1293,15 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
       || '',
     ).trim();
 
+    const scheduleDate = new Date(date);
     const schedule = await Schedule.create({
       teacherId, teacherName,
       studentId, studentName,
       enrollmentId: scheduleEnrollmentId,
       courseId: scheduleCourseId,
-      date: new Date(date),
+      date: scheduleDate,
+      vnDateKey: vnDateKey(scheduleDate),
+      ...(reqIdempotencyKey ? { idempotencyKey: reqIdempotencyKey } : {}),
       startTime: normalizedStartTime, endTime: resolvedEndTime,
       course: courseFinal,
       linkHoc: resolvedScheduleLinkHoc,
@@ -1343,6 +1441,20 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
       }
     });
   } catch (err) {
+    if (err?.code === 11000) {
+      const key = String(req.headers?.['idempotency-key'] || req.body?.idempotencyKey || '').trim();
+      if (key) {
+        const existingByKey = await Schedule.findOne({ idempotencyKey: key }).lean().catch(() => null);
+        if (existingByKey) {
+          return res.status(200).json({ success: true, idempotent: true, data: existingByKey });
+        }
+      }
+      return res.status(409).json({
+        success: false,
+        code: 'SCHEDULE_DUPLICATE_SLOT',
+        message: 'Lịch học bị trùng khung giờ hoặc học viên đã có lịch trong ngày',
+      });
+    }
     logger.error('[SCHEDULE] Create error:', err);
     res.status(500).json({ success: false, message: err.message });
   }
@@ -1350,7 +1462,7 @@ router.post('/', [authMiddleware, ...schedulesGuard('create')], async (req, res)
 
 // ─── PUT /api/schedules/:scheduleId ───────────────────────────────────────────
 // Cập nhật lịch học (hoàn thành, huỷ, điểm danh...)
-router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async (req, res) => {
+router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('update')], async (req, res) => {
   try {
     // Authorization:
     // - Admin/Staff/Teacher: sửa lịch đầy đủ
@@ -1362,12 +1474,76 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
     if (!isStaffSide && !isStudent) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền chỉnh sửa lịch học' });
     }
+    if (isAdminOrStaff(req.user) && isSupportAdmin(req.user)) {
+      return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không được phép chỉnh sửa lịch học' });
+    }
     const { status, note, linkHoc, startTime, endTime, date, topic, lateReason } = req.body;
     const isRejectMakeup = Boolean(req.body.rejectMakeup);
 
     const schedule = await Schedule.findById(req.params.scheduleId);
     if (!schedule) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy lịch học' });
+    }
+
+    if (isAdminOrStaff(req.user)) {
+      const schBranchId = await resolveScheduleBranchId(schedule);
+      if (!canAccessBranch(req, schBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền thao tác lịch học chi nhánh khác' });
+      }
+    }
+    if (isStudent && String(schedule.studentId) !== String(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'Bạn chỉ được cập nhật ghi chú lịch của chính mình' });
+    }
+
+    // Teacher chỉ sửa lịch của mình
+    if (role === 'teacher' && String(schedule.teacherId) !== String(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'Bạn chỉ được chỉnh sửa lịch của chính mình' });
+    }
+
+    // Khóa bất biến đối với buổi đã trả lương GV hoặc đã hoàn thành
+    if (isStaffSide && (schedule.is_paid_to_teacher === true || schedule.paymentStatus === 'paid')) {
+      return res.status(409).json({
+        success: false,
+        code: 'SCHEDULE_ALREADY_PAID_LOCKED',
+        message: 'Buổi học đã được quyết toán lương giảng viên, không thể sửa/hủy/xóa. Vui lòng hủy phiếu chi lương trước.',
+      });
+    }
+    if (role === 'teacher' && String(schedule.status) === 'completed') {
+      return res.status(403).json({
+        success: false,
+        code: 'COMPLETED_SCHEDULE_LOCKED',
+        message: 'Buổi học đã hoàn thành, giảng viên không thể chỉnh sửa',
+      });
+    }
+    if (
+      isAdminOrStaff(req.user)
+      && String(schedule.status) === 'completed'
+      && ((status && status !== 'completed')
+        || date !== undefined
+        || startTime !== undefined
+        || endTime !== undefined
+        || req.body.teacherId !== undefined)
+    ) {
+      return res.status(409).json({
+        success: false,
+        code: 'COMPLETED_SCHEDULE_LOCKED',
+        message: 'Buổi học đã hoàn thành không thể đổi ngày, giờ, giảng viên hoặc trạng thái trực tiếp',
+      });
+    }
+
+    if (String(schedule.status) === 'cancelled' && status && status !== 'cancelled') {
+      return res.status(409).json({
+        success: false,
+        code: 'CANCELLED_SCHEDULE_LOCKED',
+        message: 'Buổi học đã hủy không thể khôi phục; vui lòng tạo lịch học mới',
+      });
+    }
+
+    if (role === 'teacher' && Boolean(req.body.adminMakeup || req.body.makeup)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Chỉ Admin/Staff mới được phép điểm danh bù (adminMakeup)',
+      });
     }
 
     if (
@@ -1397,11 +1573,6 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
       }
     }
 
-    // Teacher chỉ sửa lịch của mình
-    if (role === 'teacher' && String(schedule.teacherId) !== String(req.user.id)) {
-      return res.status(403).json({ success: false, message: 'Bạn chỉ được chỉnh sửa lịch của chính mình' });
-    }
-
     // ── Canonical attendance: GV → chờ HV xác nhận; Admin makeup → completed ngay ──
     if (status === 'completed' && schedule.status !== 'completed') {
       try {
@@ -1411,8 +1582,8 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
           role: req.user.role,
           name: req.user.name,
         };
-        const isAdminMakeup = Boolean(req.body.adminMakeup || req.body.makeup);
-        const teacherNeedsStudentConfirm = role === 'teacher' && !isAdminMakeup;
+        const isAdminMakeup = isAdminOrStaff(req.user) && Boolean(req.body.adminMakeup || req.body.makeup);
+        const teacherNeedsStudentConfirm = role === 'teacher';
 
         if (teacherNeedsStudentConfirm || req.body.awaitStudentConfirm) {
           const { requestStudentAttendanceConfirm } = require('../services/attendanceService');
@@ -1532,13 +1703,6 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
               completedBy: actor,
             });
           }
-        }
-
-        if (result.student?.teacher_payment_status === 'PAID_IN_ADVANCE') {
-          await Schedule.findByIdAndUpdate(result.schedule._id, {
-            is_paid_to_teacher: true,
-            paymentStatus: 'paid',
-          });
         }
 
         if (ioAttend && result.student) {
@@ -1664,7 +1828,11 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
     } else if (endTime !== undefined) {
       updates.endTime = effectiveEnd;
     }
-    if (date) updates.date = new Date(date);
+    if (date) {
+      const parsedDate = new Date(date);
+      updates.date = parsedDate;
+      if (!Number.isNaN(parsedDate.getTime())) updates.vnDateKey = vnDateKey(parsedDate);
+    }
     const noteVal = note !== undefined ? note : topic;
     if (req.body._lateNote) {
       updates.note = req.body._lateNote;
@@ -1682,6 +1850,7 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
     }
     if (status === 'cancelled' && String(schedule.status) !== 'cancelled') {
       updates.cancelledAt = new Date();
+      updates.cancelledBy = String(req.user?.id || req.user?._id || '');
     }
 
     if (Object.keys(updates).length === 0) {
@@ -1806,6 +1975,19 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
             course: schedule.course,
           }).catch((e) => logger.warn('[ScheduleHistory] PUT CANCELLED log err:', e.message));
 
+          writeAudit({
+            action: 'schedule.cancelled',
+            actorUserId: String(actorSnapshot?.id || actorSnapshot?._id || ''),
+            actorRole: String(actorSnapshot?.role || ''),
+            branchId: scheduleScope.branchId || null,
+            entityType: 'Schedule',
+            entityId: String(schedule._id),
+            studentId: scheduleScope.studentId || null,
+            teacherId: scheduleScope.teacherId || null,
+            oldValue: { status: schedule.status },
+            newValue: { status: 'cancelled', reason: cancelReason },
+          }).catch(() => {});
+
           const makeupRejectionPayload = isRejectMakeup
             ? {
               ...buildAttendanceConfirmPayload(updated),
@@ -1913,18 +2095,6 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
         }).catch((e) => logger.warn('[SCHEDULE] attendance notify:', e.message));
       }
       await checkAndUnlockExam(schedule.studentId.toString(), io, schedule.course);
-
-      // Cập nhật remainingSessions của học viên (Tách biệt logic trừ buổi và cộng buổi)
-      const student = await Student.findById(schedule.studentId);
-      if (student) {
-        // Automatically mark as paid if Admin paid in advance
-        if (student.teacher_payment_status === 'PAID_IN_ADVANCE') {
-          await Schedule.findByIdAndUpdate(schedule._id, {
-            is_paid_to_teacher: true,
-            paymentStatus: 'paid'
-          });
-        }
-      }
     }
 
     // BUSINESS LOGIC: Gửi thông báo chuông cho Giảng viên nếu Học viên gửi Ghi chú (studentNote)
@@ -1990,16 +2160,35 @@ router.put('/:scheduleId', [authMiddleware, ...schedulesGuard('update')], async 
 });
 
 // ─── DELETE /api/schedules/:scheduleId ────────────────────────────────────────
-router.delete('/:scheduleId', [authMiddleware, ...schedulesGuard('delete')], async (req, res) => {
+router.delete('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('delete')], async (req, res) => {
   try {
-    // Authorization: Chỉ Admin/Staff mới được xóa vĩnh viễn lịch
-    if (!['admin', 'staff'].includes(req.user.role)) {
+    // Authorization: Chỉ Admin/Staff (không phải SUPPORT) mới được xóa vĩnh viễn lịch
+    if (!['admin', 'staff'].includes(req.user.role) || isSupportAdmin(req.user)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xóa lịch học' });
     }
-    const schedule = await Schedule.findByIdAndDelete(req.params.scheduleId);
-    if (!schedule) {
+    const existing = await Schedule.findById(req.params.scheduleId);
+    if (!existing) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy lịch học' });
     }
+    const schBranchId = await resolveScheduleBranchId(existing);
+    if (!canAccessBranch(req, schBranchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xóa lịch học chi nhánh khác' });
+    }
+    if (existing.is_paid_to_teacher === true || existing.paymentStatus === 'paid') {
+      return res.status(409).json({
+        success: false,
+        code: 'SCHEDULE_ALREADY_PAID_LOCKED',
+        message: 'Buổi học đã trả lương giảng viên, không thể xóa',
+      });
+    }
+    if (String(existing.status) === 'completed') {
+      return res.status(409).json({
+        success: false,
+        code: 'COMPLETED_SCHEDULE_LOCKED',
+        message: 'Không thể xóa vĩnh viễn buổi học đã hoàn thành',
+      });
+    }
+    await Schedule.findByIdAndDelete(req.params.scheduleId);
     res.json({ success: true, message: 'Đã xóa lịch học' });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -2107,10 +2296,6 @@ router.post('/:scheduleId/student-confirm', [authMiddleware], async (req, res) =
       }, 'schedule:updated', sch);
     }
 
-    if (result.student?.teacher_payment_status === 'PAID_IN_ADVANCE') {
-      await Schedule.findByIdAndUpdate(sch._id, { is_paid_to_teacher: true, paymentStatus: 'paid' });
-    }
-
     return res.json({
       success: true,
       disputed: false,
@@ -2139,14 +2324,18 @@ router.post('/:scheduleId/student-confirm', [authMiddleware], async (req, res) =
 
 // ─── POST /api/schedules/:scheduleId/resolve-dispute ──────────────────────────
 // Admin: chấp thuận / không chấp thuận buổi tranh chấp
-router.post('/:scheduleId/resolve-dispute', [authMiddleware], async (req, res) => {
+router.post('/:scheduleId/resolve-dispute', [authMiddleware, branchFilter], async (req, res) => {
   try {
-    if (!isAdminOrStaff(req.user)) {
+    if (!isAdminOrStaff(req.user) || isSupportAdmin(req.user)) {
       return res.status(403).json({ success: false, message: 'Chỉ Admin/Staff xử lý tranh chấp' });
     }
     const schedule = await Schedule.findById(req.params.scheduleId);
     if (!schedule) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy lịch học' });
+    }
+    const schBranchId = await resolveScheduleBranchId(schedule);
+    if (!canAccessBranch(req, schBranchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xử lý tranh chấp chi nhánh khác' });
     }
     const { resolveAttendanceDispute } = require('../services/attendanceService');
     const NotificationService = require('../services/NotificationService');
@@ -2248,10 +2437,6 @@ router.post('/:scheduleId/resolve-dispute', [authMiddleware], async (req, res) =
       }, 'schedule:updated', sch);
     }
 
-    if (result.student?.teacher_payment_status === 'PAID_IN_ADVANCE') {
-      await Schedule.findByIdAndUpdate(sch._id, { is_paid_to_teacher: true, paymentStatus: 'paid' });
-    }
-
     return res.json({
       success: true,
       rejected: false,
@@ -2279,31 +2464,53 @@ router.post('/:scheduleId/resolve-dispute', [authMiddleware], async (req, res) =
 });
 
 // ─── PATCH /api/schedules/:scheduleId/cancel ─────────────────────────────────
-router.patch('/:scheduleId/cancel', [authMiddleware, ...schedulesGuard('cancel')], async (req, res) => {
+router.patch('/:scheduleId/cancel', [authMiddleware, branchFilter, ...schedulesGuard('cancel')], async (req, res) => {
   try {
     const { reason = '' } = req.body;
     const schedule = await Schedule.findById(req.params.scheduleId);
     if (!schedule) return res.status(404).json({ success: false, message: 'Không tìm thấy lịch học' });
 
-    // Authorization: Chỉ Admin/Staff/Teacher được hủy lịch
+    // Authorization: Chỉ Admin/Staff (không phải SUPPORT) / Teacher được hủy lịch
     if (!['admin', 'staff', 'teacher'].includes(String(req.user?.role || '').toLowerCase())) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền hủy lịch học' });
+    }
+    if (isAdminOrStaff(req.user)) {
+      if (isSupportAdmin(req.user)) {
+        return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không được phép hủy lịch học' });
+      }
+      const schBranchId = await resolveScheduleBranchId(schedule);
+      if (!canAccessBranch(req, schBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền hủy lịch học chi nhánh khác' });
+      }
     }
     if (String(req.user.role).toLowerCase() === 'teacher'
       && String(schedule.teacherId) !== String(req.user.id)) {
       return res.status(403).json({ success: false, message: 'Bạn chỉ được hủy lịch của chính mình' });
     }
 
+    if (schedule.is_paid_to_teacher === true || schedule.paymentStatus === 'paid') {
+      return res.status(409).json({
+        success: false,
+        code: 'SCHEDULE_ALREADY_PAID_LOCKED',
+        message: 'Buổi học đã trả lương giảng viên, không thể hủy',
+      });
+    }
     if (schedule.status === 'cancelled') {
       return res.status(400).json({ success: false, message: 'Lịch này đã bị hủy rồi' });
     }
     if (schedule.status === 'completed') {
-      return res.status(400).json({ success: false, message: 'Không thể hủy lịch đã hoàn thành - dùng Hủy điểm danh' });
+      return res.status(409).json({
+        success: false,
+        code: 'COMPLETED_SCHEDULE_LOCKED',
+        message: 'Không thể hủy lịch đã hoàn thành - dùng Hủy điểm danh',
+      });
     }
     // Cho phép hủy ca scheduled kể cả ngày đã qua (điểm danh bù / HV không học)
 
     const oldValue = { status: schedule.status, note: schedule.note || '' };
     schedule.status = 'cancelled';
+    schedule.cancelledAt = new Date();
+    schedule.cancelledBy = String(req.user?.id || req.user?._id || '');
     // Persist reason so Student UI can show it (frontend currently renders `sch.note`)
     if (typeof reason === 'string' && reason.trim()) {
       schedule.note = reason.trim();
@@ -2340,6 +2547,19 @@ router.patch('/:scheduleId/cancel', [authMiddleware, ...schedulesGuard('cancel')
     }
 
     res.json({ success: true, data: schedule });
+
+    writeAudit({
+      action: 'schedule.cancelled',
+      actorUserId: String(actorSnapshot?.id || actorSnapshot?._id || ''),
+      actorRole: String(actorSnapshot?.role || ''),
+      branchId: schedule.branchId || null,
+      entityType: 'Schedule',
+      entityId: String(schedule._id),
+      studentId: schedule.studentId || null,
+      teacherId: schedule.teacherId || null,
+      oldValue,
+      newValue: { status: 'cancelled', reason: String(reason || '') },
+    }).catch(() => {});
 
     setImmediate(async () => {
       if (schedule.studentId) {
@@ -2425,11 +2645,20 @@ router.patch('/:scheduleId/cancel', [authMiddleware, ...schedulesGuard('cancel')
 
 // ─── GET /api/schedules/history/:teacherId ───────────────────────────────
 // Trả về lịch sử sắp lịch của 1 giảng viên (cho Admin xem)
-router.get('/history/:teacherId', [authMiddleware, ...schedulesGuard('history')], async (req, res) => {
+router.get('/history/:teacherId', [authMiddleware, branchFilter, ...schedulesGuard('history')], async (req, res) => {
   try {
     const { teacherId } = req.params;
     if (!isAdminOrStaff(req.user) && String(req.user.id) !== String(teacherId)) {
       return res.status(403).json({ success: false, message: 'Không có quyền xem lịch sử lịch dạy này' });
+    }
+    if (isAdminOrStaff(req.user)) {
+      const targetTeacher = await Teacher.findById(teacherId).select('branchId').lean();
+      if (!targetTeacher) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
+      }
+      if (!canAccessBranch(req, targetTeacher.branchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem lịch sử giảng viên chi nhánh khác' });
+      }
     }
     const { limit = 50, action } = req.query;
 
@@ -2500,14 +2729,14 @@ router.get('/history/:teacherId', [authMiddleware, ...schedulesGuard('history')]
 });
 
 // ─── GET /api/schedules/:scheduleId ─────────────────────────────────────────────
-router.get('/:scheduleId', [authMiddleware, ...schedulesGuard('list')], async (req, res) => {
+router.get('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('list')], async (req, res) => {
   try {
     const id = String(req.params.scheduleId || '');
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({ success: false, message: 'ID lịch không hợp lệ' });
     }
     const schedule = await Schedule.findById(id).select(
-      'studentNote hasUnreadStudentNote studentId teacherId studentName course date startTime endTime status',
+      'studentNote hasUnreadStudentNote studentId teacherId branchId studentName course date startTime endTime status',
     );
     if (!schedule) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy lịch học' });
@@ -2520,7 +2749,12 @@ router.get('/:scheduleId', [authMiddleware, ...schedulesGuard('list')], async (r
     if (role === 'student' && String(schedule.studentId) !== uid) {
       return res.status(403).json({ success: false, message: 'Không có quyền xem lịch này' });
     }
-    if (!['teacher', 'student', 'admin', 'staff'].includes(role)) {
+    if (isAdminOrStaff(req.user)) {
+      const schBranchId = await resolveScheduleBranchId(schedule);
+      if (!canAccessBranch(req, schBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem lịch học chi nhánh khác' });
+      }
+    } else if (!['teacher', 'student'].includes(role)) {
       return res.status(403).json({ success: false, message: 'Không có quyền xem lịch' });
     }
     res.json({ success: true, data: schedule });

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * certPrepApi.ts
  * Mobile CertPrep API - tương đương certPrepApi.js của web app.
  * Ôn thi MOS/IC3: catalog, levels, tests, sessions.
@@ -44,57 +44,120 @@ async function requestData<T>(path: string, init: RequestInit = {}): Promise<T> 
 
 function normalizeQuestion(question: Record<string, unknown>): CertPrepQuestion {
   const options = Array.isArray(question.options) ? question.options : [];
+  const matchingItems = Array.isArray(question.matchingItems)
+    ? question.matchingItems.map((item) => {
+        const rec = (item || {}) as Record<string, unknown>;
+        return {
+          id: String(rec.id || rec._id || ''),
+          text: rec.text != null ? String(rec.text) : '',
+          imageUrl: rec.imageUrl != null ? String(rec.imageUrl) : undefined,
+        };
+      })
+    : undefined;
+  const matchingTargets = Array.isArray(question.matchingTargets)
+    ? question.matchingTargets.map((target) => {
+        const rec = (target || {}) as Record<string, unknown>;
+        return {
+          id: String(rec.id || rec._id || ''),
+          text: rec.text != null ? String(rec.text) : '',
+        };
+      })
+    : undefined;
+  const matchingPairs = Array.isArray(question.matchingPairs)
+    ? question.matchingPairs.map((pair) => {
+        const rec = (pair || {}) as Record<string, unknown>;
+        return {
+          itemId: String(rec.itemId || ''),
+          targetId: String(rec.targetId || ''),
+        };
+      })
+    : undefined;
+  const statements = Array.isArray(question.statements)
+    ? question.statements.map((stmt) => {
+        const rec = (stmt || {}) as Record<string, unknown>;
+        return {
+          id: String(rec.id || rec._id || ''),
+          text: rec.text != null ? String(rec.text) : '',
+          ...(typeof rec.correct === 'boolean' ? { correct: rec.correct } : {}),
+        };
+      })
+    : undefined;
+
   return {
     ...question,
     id: String(question.id || question._id || ''),
     type: question.type as CertPrepQuestion['type'],
     text: String(question.questionText || question.text || ''),
+    imageUrl: question.imageUrl ? String(question.imageUrl) : undefined,
+    explanation: question.explanation ? String(question.explanation) : undefined,
     options: options.map((option) => (
       typeof option === 'string'
         ? option
         : String((option as Record<string, unknown>)?.text || '')
     )),
+    matchingItems,
+    matchingTargets,
+    matchingPairs,
+    statements,
   };
 }
 
 function normalizeSession(session: Record<string, unknown>): CertPrepSession {
   const answers = Array.isArray(session.answers) ? session.answers : [];
   const questions = Array.isArray(session.questions) ? session.questions : [];
+  const cfg = (session.configSnapshot || {}) as Record<string, unknown>;
+  const feedbackMode = (session.feedbackMode || cfg.feedbackMode) as CertPrepSession['feedbackMode'];
   return {
     ...session,
     id: String(session.id || session._id || ''),
+    testId: session.testId ? String(session.testId) : undefined,
     answers: Object.fromEntries(answers.map((answer) => {
       const row = answer as Record<string, unknown>;
       return [String(row.questionId || row.id || ''), row.value];
     })),
     questions: questions.map((question) => normalizeQuestion(question as Record<string, unknown>)),
     remainingSeconds: Number(session.remainingSeconds) || 0,
+    feedbackMode,
+    essayAnswerFile: (session.essayAnswerFile as CertPrepEssayFile | null | undefined) || null,
   } as CertPrepSession;
 }
+
+export type CertPrepEssayFile = {
+  url: string;
+  originalName?: string;
+  mimeType?: string;
+  size?: number;
+  uploadedAt?: string;
+};
 
 export type CertPrepQuestion = {
   id: string;
   type: 'single_choice' | 'multiple_choice' | 'true_false_grid' | 'matching';
   text?: string;
   imageUrl?: string;
+  explanation?: string;
   options?: string[];
   correctAnswer?: number;
   correctIndices?: number[];
-  statements?: { text: string; correct?: boolean }[];
-  matchingPairs?: { left: string; right: string }[];
+  statements?: Array<{ id: string; text: string; correct?: boolean }>;
+  matchingItems?: Array<{ id: string; text?: string; imageUrl?: string }>;
+  matchingTargets?: Array<{ id: string; text?: string }>;
+  matchingPairs?: Array<{ itemId: string; targetId: string }>;
 };
 
 export type CertPrepSession = {
   id: string;
   _id?: string;
+  testId?: string;
   status: 'in_progress' | 'submitted' | 'abandoned';
-  configSnapshot?: { levelId?: string; testId?: string };
+  configSnapshot?: { levelId?: string; testId?: string; feedbackMode?: 'immediate' | 'after_submit' };
   timeLimitSeconds?: number;
   startedAt?: string;
   remainingSeconds?: number;
   answers?: Record<string, unknown>;
   questions?: CertPrepQuestion[];
-  feedbackMode?: 'immediate' | 'end';
+  feedbackMode?: 'immediate' | 'after_submit' | 'end';
+  essayAnswerFile?: CertPrepEssayFile | null;
 };
 
 export type CertPrepAttempt = {
@@ -155,7 +218,10 @@ const certPrepApi = {
   },
 
   /** Bắt đầu hoặc tiếp tục 1 phiên làm bài */
-  async startSession(testId: string, options?: { resume?: boolean }): Promise<CertPrepSession> {
+  async startSession(
+    testId: string,
+    options?: { resume?: boolean; feedbackMode?: 'immediate' | 'after_submit' },
+  ): Promise<CertPrepSession> {
     const session = await requestData<Record<string, unknown>>('/cert-prep/sessions', {
       method: 'POST',
       body: JSON.stringify({ testId, ...options }),
@@ -173,13 +239,50 @@ const certPrepApi = {
   },
 
   /** Lưu câu trả lời theo payload PATCH của backend */
-  async saveAnswers(sessionId: string, answers: Record<string, unknown>): Promise<void> {
-    await requestData(`/cert-prep/sessions/${encodeURIComponent(sessionId)}`, {
+  async saveAnswers(sessionId: string, answers: Record<string, unknown>): Promise<CertPrepSession> {
+    const session = await requestData<Record<string, unknown>>(`/cert-prep/sessions/${encodeURIComponent(sessionId)}`, {
       method: 'PATCH',
       body: JSON.stringify({
         answers: Object.entries(answers).map(([questionId, value]) => ({ questionId, value })),
       }),
     });
+    return normalizeSession(session);
+  },
+
+  /** Tải file đề tự luận / thực hành nếu đề có đính kèm */
+  async getPrompt(testId: string): Promise<CertPrepEssayFile | null> {
+    try {
+      const data = await requestData<CertPrepEssayFile | null>(
+        `/cert-prep/tests/${encodeURIComponent(testId)}/prompt`,
+        { method: 'GET' },
+      );
+      return data && data.url ? data : null;
+    } catch {
+      return null;
+    }
+  },
+
+  /** Nộp file bài làm thực hành cho phiên thi */
+  async uploadAnswerFile(
+    sessionId: string,
+    file: { uri: string; name: string; mimeType?: string; webFile?: Blob | File },
+  ): Promise<CertPrepSession> {
+    const formData = new FormData();
+    if (file.webFile) {
+      formData.append('file', file.webFile, file.name);
+    } else {
+      const part = {
+        uri: file.uri,
+        name: file.name,
+        type: file.mimeType || 'application/octet-stream',
+      } as unknown as Blob;
+      formData.append('file', part);
+    }
+    const session = await requestData<Record<string, unknown>>(
+      `/cert-prep/sessions/${encodeURIComponent(sessionId)}/answer-file`,
+      { method: 'POST', body: formData },
+    );
+    return normalizeSession(session);
   },
 
   /** Nộp bài */

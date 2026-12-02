@@ -44,22 +44,26 @@ function getElementForTextNode(node) {
   return node?.parentElement || node?.parentNode || null;
 }
 
-function getDirectTextNodes(el) {
-  const nodes = [];
-  if (!el || !el.childNodes) return nodes;
+function getContiguousTextRuns(el) {
+  const runs = [];
+  if (!el || !el.childNodes) return runs;
+  let current = [];
   for (let i = 0; i < el.childNodes.length; i += 1) {
     const child = el.childNodes[i];
-    if (child.nodeType === 1) return null; // contains Element child -> not pure inline text group
-    if (child.nodeType === 3) nodes.push(child);
+    if (child.nodeType === 3) {
+      current.push(child);
+    } else {
+      if (current.length >= 2) runs.push(current);
+      current = [];
+    }
   }
-  return nodes;
+  if (current.length >= 2) runs.push(current);
+  return runs;
 }
 
-function syncTextGroupElement(el, lang) {
-  if (!el || el.nodeType !== 1 || isSkippedTextElement(el)) return false;
-  const textNodes = getDirectTextNodes(el);
-  if (!textNodes || textNodes.length < 2) return false;
+const getDirectTextNodes = getContiguousTextRuns;
 
+function syncTextRun(textNodes, lang, handledNodes) {
   const sources = textNodes.map((node) => {
     const current = node.nodeValue ?? '';
     const lastWritten = lastWrittenTextMap.get(node);
@@ -77,32 +81,56 @@ function syncTextGroupElement(el, lang) {
       const orig = sources[idx];
       lastWrittenTextMap.set(node, orig);
       if (node.nodeValue !== orig) node.nodeValue = orig;
+      handledNodes?.add(node);
     });
     return true;
   }
 
   const combinedTarget = translateText(combinedSource, 'en');
   if (combinedTarget !== combinedSource) {
-    groupedElements.add(el);
     textNodes.forEach((node, idx) => {
       const nextVal = idx === 0 ? combinedTarget : '';
       lastWrittenTextMap.set(node, nextVal);
       if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+      handledNodes?.add(node);
     });
     return true;
   }
 
-  textNodes.forEach((node) => syncTextNode(node, lang));
+  textNodes.forEach((node) => {
+    syncTextNode(node, lang);
+    handledNodes?.add(node);
+  });
   return true;
+}
+
+function syncTextGroupElement(el, lang, handledNodes) {
+  if (!el || el.nodeType !== 1 || isSkippedTextElement(el)) return false;
+  const runs = getContiguousTextRuns(el);
+  if (runs.length === 0) return false;
+
+  let anySynced = false;
+  for (const run of runs) {
+    if (syncTextRun(run, lang, handledNodes)) {
+      anySynced = true;
+    }
+  }
+  if (anySynced && lang === 'en') {
+    groupedElements.add(el);
+  } else if (lang !== 'en') {
+    groupedElements.delete(el);
+  }
+  return anySynced;
 }
 
 function restoreElementIfCollapsed(el, lang) {
   if (!el || !groupedElements.has(el)) return;
-  const textNodes = getDirectTextNodes(el);
-  if (!textNodes || textNodes.length === 1) {
+  const runs = getContiguousTextRuns(el);
+  if (runs.length === 0) {
     groupedElements.delete(el);
-    if (textNodes && textNodes[0]) {
-      const node = textNodes[0];
+    for (let i = 0; i < el.childNodes.length; i += 1) {
+      const node = el.childNodes[i];
+      if (node.nodeType !== 3) continue;
       const orig = originalTextMap.get(node);
       if (orig !== undefined && lastWrittenTextMap.get(node) === node.nodeValue) {
         node.nodeValue = orig;
@@ -200,19 +228,20 @@ export function translateSubtree(root, lang) {
 
   if (root.nodeType === 3) {
     const parent = getElementForTextNode(root);
-    if (parent && syncTextGroupElement(parent, lang)) return;
+    const handledNodes = new Set();
+    if (parent && syncTextGroupElement(parent, lang, handledNodes) && handledNodes.has(root)) {
+      return;
+    }
     syncTextNode(root, lang);
     return;
   }
 
-  const handledGroups = new Set();
+  const handledNodes = new Set();
 
   if (root.nodeType === 1) {
     if (isHardSkippedElement(root)) return;
     syncElementAttributes(root, lang);
-    if (syncTextGroupElement(root, lang)) {
-      handledGroups.add(root);
-    }
+    syncTextGroupElement(root, lang, handledNodes);
   }
 
   const walker = document.createTreeWalker(
@@ -232,11 +261,9 @@ export function translateSubtree(root, lang) {
   while (currentNode) {
     if (currentNode.nodeType === 1) {
       syncElementAttributes(currentNode, lang);
-      if (syncTextGroupElement(currentNode, lang)) {
-        handledGroups.add(currentNode);
-      }
+      syncTextGroupElement(currentNode, lang, handledNodes);
     } else if (currentNode.nodeType === 3) {
-      if (!handledGroups.has(currentNode.parentNode)) {
+      if (!handledNodes.has(currentNode)) {
         syncTextNode(currentNode, lang);
       }
     }
@@ -267,7 +294,8 @@ export function startDomAutoTranslation(getLanguage) {
         const node = m.target;
         if (node.nodeValue !== lastWrittenTextMap.get(node)) {
           const parent = getElementForTextNode(node);
-          if (parent && syncTextGroupElement(parent, lang)) {
+          const handled = new Set();
+          if (parent && syncTextGroupElement(parent, lang, handled) && handled.has(node)) {
             continue;
           }
           syncTextNode(node, lang);
@@ -288,7 +316,7 @@ export function startDomAutoTranslation(getLanguage) {
           if (m.removedNodes && m.removedNodes.length > 0) {
             restoreElementIfCollapsed(parent, lang);
           }
-          if (getDirectTextNodes(parent)?.length >= 2) {
+          if (getContiguousTextRuns(parent).length > 0) {
             targets.add(parent);
             continue;
           }
@@ -298,7 +326,7 @@ export function startDomAutoTranslation(getLanguage) {
             targets.add(added);
           } else if (added && added.nodeType === 3) {
             const p = getElementForTextNode(added);
-            targets.add(p && getDirectTextNodes(p)?.length >= 2 ? p : added);
+            targets.add(p && getContiguousTextRuns(p).length > 0 ? p : added);
           }
         });
       }

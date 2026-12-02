@@ -374,6 +374,10 @@ const StudentSchema = new mongoose.Schema(
     },
     createdByName: { type: String, default: '' },
     createdByBranch: { type: String, default: '' },
+
+    // Soft-delete / lưu trữ khi có lịch sử điểm danh hoặc tài chính
+    deletedAt: { type: Date, default: null, index: true },
+    archivedReason: { type: String, default: '' },
   },
   {
     timestamps: true,

@@ -198,8 +198,8 @@ export default function AiAutoReplyComposerControl({
   const buttonTitle = !eligible
     ? (ineligibleReason || defaultIneligibleMsg)
     : isEnabled
-      ? `DewSkill AI tự động trả lời đang bật (chờ ${delayMinutes} phút) — Nhấn để cài đặt`
-      : 'DewSkill AI tự động trả lời đang tắt — Nhấn để cài đặt';
+      ? `DewSkill AI tự động trả lời đang bật (chờ ${delayMinutes} phút) - Nhấn để cài đặt`
+      : 'DewSkill AI tự động trả lời đang tắt - Nhấn để cài đặt';
 
   const applyUpdate = async (patch) => {
     if (!eligible || saving || !canToggle) return;

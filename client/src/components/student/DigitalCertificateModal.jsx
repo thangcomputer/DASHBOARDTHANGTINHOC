@@ -315,7 +315,7 @@ export default function DigitalCertificateModal({
                 ? 'Đã hoàn thành chương trình đào tạo và thực hành'
                 : (progressDone && examsPassed === false
                   ? 'Cần thi đạt đầy đủ các môn bắt buộc để nhận chứng nhận'
-                  : 'Bản xem trước tiến độ — hoàn thành 100% để nhận chứng nhận')}
+                  : 'Bản xem trước tiến độ - hoàn thành 100% để nhận chứng nhận')}
             </p>
             <div className="mx-auto mt-1.5 max-w-sm rounded-2xl border border-emerald-200 bg-white/90 px-3.5 py-2 shadow-xs">
               <p className="text-sm sm:text-base font-black text-slate-900">{displayCourseTitle}</p>

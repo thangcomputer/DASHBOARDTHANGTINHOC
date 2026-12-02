@@ -218,7 +218,7 @@ function MarketplaceCourseCard({
               {isFull ? (
                 <>
                   <span>Đã sở hữu</span>
-                  <Check size={10} strokeWidth={3} aria-hidden="true" />
+                  <Check size={10} strokeWidth={2} aria-hidden="true" />
                 </>
               ) : (
                 'Học thử'
@@ -227,21 +227,21 @@ function MarketplaceCourseCard({
           </div>
         </div>
 
-        <h3 className="mt-3 line-clamp-2 text-[14.5px] font-extrabold leading-snug text-slate-900 group-hover:text-emerald-700">
+        <h3 className="mt-3 line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900 group-hover:text-emerald-700">
           {cls.name}
         </h3>
 
         {!isFull && priceText ? (
           <div className="mt-1.5 space-y-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="text-xs font-extrabold text-emerald-700">{priceText}</span>
+              <span className="text-xs font-bold tabular-nums text-emerald-700">{priceText}</span>
               {originalPriceText ? (
-                <span className="text-[11px] font-semibold text-slate-400 line-through">
+                <span className="text-[11px] font-semibold tabular-nums text-slate-400 line-through">
                   {originalPriceText}
                 </span>
               ) : null}
             </div>
-            <p className="text-[10.5px] font-bold text-slate-500">
+            <p className="text-[10.5px] font-semibold tabular-nums text-slate-500">
               Gói {durationMonths} tháng{includesMeet ? ' · Có học Meet cùng GV' : ''}
             </p>
           </div>
@@ -251,7 +251,7 @@ function MarketplaceCourseCard({
               {cls.shortDescription || tierInfo.curriculum}
             </p>
             {!isFull ? (
-              <p className="text-[10.5px] font-bold text-slate-500">
+              <p className="text-[10.5px] font-semibold tabular-nums text-slate-500">
                 Gói {durationMonths} tháng{includesMeet ? ' · Có học Meet cùng GV' : ''}
               </p>
             ) : null}
@@ -426,7 +426,7 @@ export default function StudentCoursesCatalogPage() {
   const featuredBanner = useMemo(() => ({
     ...FEATURED_MALL_BANNER,
     ctaPath: '/student/support',
-    gradient: 'linear-gradient(180deg, #10B981 0%, #059669 52%, #0EA5E9 100%)',
+    gradient: 'linear-gradient(135deg, #22C55E 0%, #16A34A 58%, #15803D 100%)',
     ...(catalogUi?.featuredBanner || {}),
   }), [catalogUi]);
 
@@ -544,7 +544,7 @@ export default function StudentCoursesCatalogPage() {
   const activeLevelMeta = CATALOG_LEVEL_FILTERS.find((l) => l.id === selectedLevel);
 
   return (
-    <div data-theme={themeAttr} className="dew-marketplace-canvas min-h-full px-3 pt-2.5 pb-6 sm:px-5 sm:pt-3 sm:pb-8">
+    <div data-theme={themeAttr} className="dew-marketplace-canvas min-h-full px-3 pt-2.5 pb-6 sm:px-5 sm:pt-3 sm:pb-8 lg:px-0 lg:py-0">
       {/* Giọt nước trang trí nền */}
       <span
         aria-hidden="true"
@@ -555,21 +555,21 @@ export default function StudentCoursesCatalogPage() {
         className="dew-water-orb pointer-events-none absolute bottom-12 left-6 hidden h-14 w-14 opacity-60 lg:block"
       />
 
-      <div className="relative z-10 mx-auto max-w-7xl">
+      <div className="relative z-10 mx-auto max-w-7xl lg:max-w-none lg:space-y-6">
         {previewAsAdmin ? (
           <div className="mb-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-2 text-xs font-semibold text-amber-900 shadow-xs">
             Bạn đang xem trước với tài khoản Quản trị (hiển thị toàn bộ lớp đang hoạt động). Học viên chỉ nhìn thấy các lớp được cấp quyền.
           </div>
         ) : null}
 
-        {/* TẦNG 1 — CỤM BANNER QUẢNG CÁO TRÊN CÙNG */}
+        {/* TẦNG 1 - CỤM BANNER QUẢNG CÁO TRÊN CÙNG */}
         {showHeroSection ? (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
             {/* Banner Carousel Trái */}
             <div
               onMouseEnter={() => setSlidePaused(true)}
               onMouseLeave={() => setSlidePaused(false)}
-              className={`dew-glossy-banner relative flex h-[340px] flex-col justify-between overflow-hidden rounded-[28px] p-6 text-white sm:h-[288px] sm:p-8 ${
+              className={`dew-glossy-banner relative flex h-[340px] flex-col justify-between overflow-hidden rounded-2xl p-6 text-white sm:h-[288px] sm:p-8 ${
                 miniBanners.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
               }`}
               style={{ background: activeSlide.gradient }}
@@ -674,7 +674,7 @@ export default function StudentCoursesCatalogPage() {
 
             {/* 2 Mini Banner Phải */}
             {miniBanners.length > 0 ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-4 lg:h-[288px] lg:grid-cols-1 lg:grid-rows-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-4 lg:h-[288px] lg:grid-cols-1 lg:grid-rows-2 lg:gap-5">
                 {miniBanners.map((mini) => (
                   <button
                     key={mini.id}
@@ -683,11 +683,11 @@ export default function StudentCoursesCatalogPage() {
                       setSelectedCategory(mini.targetTier || 'all');
                       scrollToCourses();
                     }}
-                    className="dew-glossy-banner flex h-[124px] items-center justify-between gap-3 rounded-[24px] p-5 text-left text-white lg:h-full cursor-pointer"
+                    className="dew-glossy-banner flex h-[124px] items-center justify-between gap-3 rounded-2xl p-5 text-left text-white lg:h-full cursor-pointer"
                     style={{ background: mini.gradient }}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <h3 className="text-base font-black leading-snug sm:text-lg">{mini.title}</h3>
+                      <h3 className="text-base font-bold leading-snug sm:text-lg">{mini.title}</h3>
                       <p className="text-xs font-medium text-white/90">{mini.subtitle}</p>
                     </div>
                     <MiniBannerGraphic
@@ -702,7 +702,7 @@ export default function StudentCoursesCatalogPage() {
           </div>
         ) : null}
 
-        {/* TẦNG 2 — BỘ LỌC CHỌN TRÌNH ĐỘ, CẤP HỌC & TÌM KIẾM */}
+        {/* TẦNG 2 - BỘ LỌC CHỌN TRÌNH ĐỘ, CẤP HỌC & TÌM KIẾM */}
         {showFilterBar ? (
           <CatalogFilterBar
             selectedCategory={selectedCategory}
@@ -711,12 +711,12 @@ export default function StudentCoursesCatalogPage() {
             onSelectLevel={setSelectedLevel}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            className="mt-5"
+            className="mt-5 lg:mt-0"
           />
         ) : null}
 
-        {/* TẦNG 3 — LƯỚI KHÓA HỌC PHÙ HỢP */}
-        <section ref={coursesGridRef} className="mt-6 scroll-mt-4">
+        {/* TẦNG 3 - LƯỚI KHÓA HỌC PHÙ HỢP */}
+        <section ref={coursesGridRef} className="mt-6 lg:mt-0 scroll-mt-4">
           {referralDiscount?.enabled !== false
           && referralDiscount?.applyToCourses !== false
           && Number(referralDiscount?.availableDiscountVnd) > 0 ? (
@@ -730,7 +730,7 @@ export default function StudentCoursesCatalogPage() {
                   <strong className="font-extrabold text-emerald-700">
                     {Number(referralDiscount.availableDiscountVnd).toLocaleString('vi-VN')}đ
                   </strong>
-                  {' — tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học'}
+                  {' - tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học'}
                   {Number(referralDiscount.minOrderAmountVnd) > 0
                     ? ` (từ ${Number(referralDiscount.minOrderAmountVnd).toLocaleString('vi-VN')}đ)`
                     : ''}
@@ -826,25 +826,25 @@ export default function StudentCoursesCatalogPage() {
               <div
                 className={
                   showFeaturedCard
-                    ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'
-                    : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                    ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-5'
+                    : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4'
                 }
               >
                 {showFeaturedCard ? (
                   <div
-                    className="dew-glossy-banner flex h-full flex-col items-center justify-between rounded-[24px] p-5 text-center text-white"
+                    className="dew-glossy-banner flex h-full flex-col items-center justify-between rounded-2xl p-5 text-center text-white"
                     style={{ background: featuredBanner.gradient }}
                   >
                     <div className="relative mt-1 flex h-28 w-28 items-center justify-center">
                       <img
                         src={resolveCatalogImage(featuredBanner.mascotUrl, FEATURED_MALL_BANNER.mascotUrl)}
                         alt={`${featuredBanner.titleLine1 || 'DewSkill'} ${featuredBanner.titleLine2 || 'Chọn lọc'}`}
-                        className="h-full w-full object-contain drop-shadow-[0_14px_24px_rgba(6,78,59,0.28)]"
+                        className="h-full w-full object-contain drop-shadow-sm"
                       />
                     </div>
 
                     <div className="my-3 space-y-1.5">
-                      <h3 className="text-xl font-black uppercase leading-tight tracking-wide text-white">
+                      <h3 className="text-xl font-bold uppercase leading-tight tracking-wide text-white">
                         <span className="block">{featuredBanner.titleLine1}</span>
                         <span className="block">{featuredBanner.titleLine2}</span>
                       </h3>

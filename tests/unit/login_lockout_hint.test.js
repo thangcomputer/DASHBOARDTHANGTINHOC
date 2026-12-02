@@ -146,9 +146,9 @@ test('Web and Mobile login screens render concise remaining attempts and live lo
   assert.match(countdownHook, /formatLoginErrorText/);
   assert.match(countdownHook, /formatRetryButtonText/);
   assert.match(lockNotice, /Còn \$\{remainingAttempts\}\/\$\{maxAttempts\} lần thử \(khóa \$\{lockDurationSeconds\} giây\)/);
-  assert.match(lockNotice, /Tạm khóa \$\{lockDurationSeconds\} giây — thử lại sau \$\{lockSecondsLeft\}s/);
+  assert.match(lockNotice, /Tạm khóa \$\{lockDurationSeconds\} giây - thử lại sau \$\{lockSecondsLeft\}s/);
   assert.match(lockNotice, /attempts left \(\$\{lockDurationSeconds\}s lock\)/);
-  assert.match(lockNotice, /Locked \$\{lockDurationSeconds\}s — retry in \$\{lockSecondsLeft\}s/);
+  assert.match(lockNotice, /Locked \$\{lockDurationSeconds\}s - retry in \$\{lockSecondsLeft\}s/);
 
   for (const webSrc of [loginPage, adminLoginPage, freePortalPage]) {
     assert.match(webSrc, /useLoginLockCountdown/);

@@ -22,9 +22,33 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const cleanedName = String(formData.name || '').replace(/\s+/g, ' ').trim();
+    const prevName = String(student.name || '').replace(/\s+/g, ' ').trim();
+    if (isFreePortal && cleanedName && cleanedName.toLowerCase() !== prevName.toLowerCase()) {
+      if (
+        cleanedName.length < 2
+        || cleanedName.length > 80
+        || cleanedName.includes('@')
+        || /^[\d\s+\-()._]+$/.test(cleanedName)
+        || !/\p{L}/u.test(cleanedName)
+      ) {
+        showModal({
+          title: 'Họ tên chưa hợp lệ',
+          content: 'Vui lòng nhập họ tên thật (2-80 ký tự, không dùng số điện thoại hoặc email) để Hạt Nước gọi đúng tên bạn nhé.',
+          type: 'error',
+        });
+        return;
+      }
+    }
     setLoading(true);
     try {
-      await updateStudent(student._id || student.id, formData);
+      const payload = isFreePortal
+        ? { ...formData, name: cleanedName }
+        : formData;
+      const updated = await updateStudent(student._id || student.id, payload);
+      const nextSavedName = isFreePortal
+        ? String(updated?.name || cleanedName || prevName).trim()
+        : undefined;
       try {
         const key = 'student_user';
         const saved = JSON.parse(localStorage.getItem(key) || '{}');
@@ -34,6 +58,7 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
           id: saved.id || sid,
           _id: saved._id || student._id || student.id,
           gender: formData.gender,
+          ...(nextSavedName ? { name: nextSavedName } : {}),
         };
         localStorage.setItem(key, JSON.stringify(patched));
         window.dispatchEvent(new CustomEvent('cms:session-patched', { detail: patched }));
@@ -67,10 +92,15 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
               autoComplete="off"
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-              readOnly
+              placeholder={isFreePortal ? 'VD: Nguyễn Văn Thắng' : ''}
+              className={`w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 ${isFreePortal ? 'bg-white' : 'bg-gray-50'}`}
+              readOnly={!isFreePortal}
             />
-            <p className="text-[9px] text-amber-600 mt-1 pl-1 italic">* Tên không thể tự sửa. Vui lòng liên hệ Admin.</p>
+            {isFreePortal ? (
+              <p className="text-[10px] text-emerald-700 mt-1 pl-1">Hạt Nước sẽ gọi đúng tên thật này của bạn khi luyện tập.</p>
+            ) : (
+              <p className="text-[9px] text-amber-600 mt-1 pl-1 italic">* Tên không thể tự sửa. Vui lòng liên hệ Admin.</p>
+            )}
           </div>
 
           <div>

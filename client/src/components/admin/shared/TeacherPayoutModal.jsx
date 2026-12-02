@@ -19,7 +19,7 @@ function monthLabelNow(d = new Date()) {
   return `tháng ${d.getMonth() + 1}/${d.getFullYear()}`;
 }
 
-export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoToQR, onConfirm, onSaveRate }) {
+export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoToQR, onConfirm, isSubmitting = false, onSaveRate }) {
   const pm = payoutModal;
   const sessCount = Number(pm?.sessionsCount) || 0;
   const salaryPS = Number(pm?.baseSalaryPerSession) || 0;
@@ -268,20 +268,14 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                     <input
                       type="number"
                       min="0"
-                      value={pm.amount}
-                      onChange={(e) => setPayoutModal((prev) => ({ ...prev, amount: e.target.value }))}
-                      className="cms-input font-bold tabular-nums text-emerald-700 text-base"
+                      readOnly
+                      value={autoAmt}
+                      className="cms-input font-bold tabular-nums text-emerald-700 text-base bg-slate-50 cursor-not-allowed"
                       placeholder="0"
                     />
-                    {autoAmt > 0 && Number(pm.amount) !== autoAmt && (
-                      <button
-                        type="button"
-                        onClick={() => setPayoutModal((prev) => ({ ...prev, amount: String(autoAmt) }))}
-                        className="text-xs text-sky-700 mt-1 font-semibold hover:underline"
-                      >
-                        Dùng số tự tính: {autoAmt.toLocaleString('vi-VN')}đ
-                      </button>
-                    )}
+                    <p className="text-xs text-slate-500 mt-1">
+                      Tự động tính từ số buổi × lương/buổi + thưởng sao
+                    </p>
                   </div>
 
                   <div>
@@ -443,13 +437,20 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
             <div className="cms-sheet-footer">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setPayoutModal((prev) => ({ ...prev, step: 1 }))}
-                className="cms-btn cms-btn-outline"
+                className="cms-btn cms-btn-outline disabled:opacity-50"
               >
                 <NavArrow size={16} direction="back" /> Quay lại
               </button>
-              <button type="button" onClick={onConfirm} className="cms-btn cms-btn-primary">
-                <CheckCircle2 size={16} /> Đã chuyển xong
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={onConfirm}
+                className="cms-btn cms-btn-primary disabled:opacity-60"
+              >
+                {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                {isSubmitting ? 'Đang lưu...' : 'Đã chuyển xong'}
               </button>
             </div>
           </>

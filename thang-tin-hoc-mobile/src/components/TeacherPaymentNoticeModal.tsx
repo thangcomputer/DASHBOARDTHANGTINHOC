@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, AppState, DeviceEventEmitter, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, AppState, DeviceEventEmitter, Easing, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CheckCircle2, FileText, X } from 'lucide-react-native';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { PIN_LOCK_STATE_EVENT, isPinLockedNow } from '../services/pinLock';
@@ -65,7 +65,7 @@ export function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoU
   useEffect(() => {
     if (!current || pinLocked) return;
     pop.setValue(0);
-    Animated.spring(pop, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }).start();
+    Animated.spring(pop, { toValue: 1, friction: 6, tension: 80, useNativeDriver: Platform.OS !== 'web' }).start();
     drops.forEach((drop, index) => {
       drop.setValue(0);
       Animated.timing(drop, {
@@ -73,7 +73,7 @@ export function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoU
         duration: 1100,
         delay: index * 120,
         easing: Easing.out(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start();
     });
   }, [current, drops, pinLocked, pop]);

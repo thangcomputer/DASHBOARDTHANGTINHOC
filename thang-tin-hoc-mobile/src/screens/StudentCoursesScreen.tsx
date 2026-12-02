@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  DeviceEventEmitter,
   Image,
   Modal,
   Pressable,
@@ -10,503 +10,780 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
+  ArrowRight,
   Award,
-  BookOpen,
-  CheckCircle2,
+  Check,
+  ChevronLeft,
   ChevronRight,
-  CreditCard,
+  Clock,
   Gamepad2,
+  Gift,
   Lock,
-  RefreshCw,
+  Play,
   Search,
-  Trophy,
+  Sparkles,
+  Video,
   X,
 } from 'lucide-react-native';
-import { AppHeader, AppScreen, Card } from '../components/ui';
-import { mobileApiRequest } from '../services/apiClient';
-import { colors, radius, spacing } from '../theme/tokens';
+import Svg, { Circle, Polygon, Rect, Text as SvgText } from 'react-native-svg';
+import { AppScreen, ChromeScrollView } from '../components/ui';
+import { DewButton } from '../components/dewskill/DewButton';
+import { DewCard } from '../components/dewskill/DewCard';
+import { DewCourseEnrollmentModal } from '../components/dewskill/DewCourseEnrollmentModal';
+import { DewGradientFill } from '../components/dewskill/DewGradientFill';
+import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
+import { DewWaterOrb } from '../components/dewskill/DewWaterOrb';
 import type { AppStackParamList } from '../navigation/types';
+import { getMobileImageSource } from '../services/apiClient';
+import {
+  CATALOG_CATEGORY_FILTERS,
+  CATALOG_LEVEL_FILTERS,
+  cleanCourseShortTitle,
+  dewskillClassApi,
+  FEATURED_BANNER_FALLBACK,
+  filterCatalogCourses,
+  formatPriceVnd,
+  getCourseTimeRemaining,
+  HERO_MINI_BANNERS_FALLBACK,
+  HERO_SLIDES_FALLBACK,
+  TIER_STYLES_MOBILE,
+  type DewSkillCatalogUi,
+  type DewSkillClassItem,
+  type DewSkillReferralDiscount,
+} from '../services/dewskillClassApi';
+import { SOCKET_EVENTS } from '../services/socketService';
+import { dewColors, dewGradients, dewShadows } from '../theme/dewskillTokens';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 
-type LinkedTopic = {
-  _id: string;
-  name: string;
-  icon?: string;
-  color?: string;
+const LOCAL_MASCOT_MAP: Record<string, ReturnType<typeof require>> = {
+  '/mascot/wor-excel-powerpoint-mascot.gif': require('../../assets/mascot/wor-excel-powerpoint-mascot.gif'),
+  '/mascot/tot-nghiep-vui-ve.gif': require('../../assets/mascot/tot-nghiep-vui-ve.gif'),
+  '/mascot/nang-dong.gif': require('../../assets/mascot/nang-dong.gif'),
+  '/mascot/cam-xuc-vui.gif': require('../../assets/mascot/cam-xuc-vui.gif'),
+  '/mascot/doc-sach.gif': require('../../assets/mascot/doc-sach.gif'),
 };
 
-type LinkedCertCourse = {
-  _id: string;
-  name: string;
-  slug?: string;
-};
+function resolveMascotSource(url?: string, fallbackKey = '/mascot/wor-excel-powerpoint-mascot.gif') {
+  const clean = String(url || '').trim();
+  if (clean && LOCAL_MASCOT_MAP[clean]) return LOCAL_MASCOT_MAP[clean];
+  if (clean && !clean.startsWith('/mascot/')) {
+    return getMobileImageSource(clean);
+  }
+  return LOCAL_MASCOT_MAP[fallbackKey] || LOCAL_MASCOT_MAP['/mascot/nang-dong.gif'];
+}
 
-type DewskillClassItem = {
-  _id: string;
-  name: string;
-  code?: string;
-  tier: string;
-  grade?: number | null;
-  track?: string;
-  curriculumSource?: string;
-  badge?: string;
-  shortDescription?: string;
-  description?: string;
-  accentColor?: string;
-  price?: number;
-  originalPrice?: number;
-  allowTrial?: boolean;
-  allowRegistration?: boolean;
-  freePreviewTopics?: number;
-  accessLevel?: 'full' | 'preview';
-  accessExpiresAt?: string | null;
-  dailyPracticeTopicIds?: LinkedTopic[];
-  certPrepCourseIds?: LinkedCertCourse[];
-};
+function parseCssGradientColors(rawGradient: string | undefined, fallback: readonly string[]): readonly string[] {
+  if (!rawGradient) return fallback;
+  const matches = rawGradient.match(/#[0-9A-Fa-f]{6}/g);
+  if (matches && matches.length >= 2) return matches.slice(0, 3);
+  return fallback;
+}
 
-type CheckoutSessionState = {
-  sessionId: string;
-  ref: string;
-  amount: number;
-  classId: string;
-  courseName: string;
-  status: 'pending' | 'paid' | 'expired' | 'not_found';
-  paid: boolean;
-  unlockedByAdmin?: boolean;
-  qrUrl?: string | null;
-  bankInfo?: {
-    bankCode?: string;
-    bankName?: string;
-    accountNumber?: string;
-    accountName?: string;
-  };
-};
+function CourseThumbnailGraphic({ cls }: { cls: DewSkillClassItem }) {
+  const tierInfo = TIER_STYLES_MOBILE[cls.tier] || TIER_STYLES_MOBILE['cap-2'];
+  const track = String(cls.track || '').toLowerCase();
+  const nameLower = String(cls.name || '').toLowerCase();
+  const isExcel = track === 'excel' || nameLower.includes('excel') || cls.tier === 'nguoi-di-lam';
+  const isWordPpt = track === 'word' || track === 'powerpoint' || nameLower.includes('word') || nameLower.includes('powerpoint');
+  const isGrade3 = /lớp\s*3|lop\s*3/i.test(nameLower);
+  const isGrade4 = /lớp\s*4|lop\s*4/i.test(nameLower);
+  const isGrade5 = /lớp\s*5|lop\s*5/i.test(nameLower);
+  const isStudent = cls.tier === 'hs-sv';
 
-type TierOption = {
-  id: string;
-  label: string;
-  shortLabel: string;
-};
+  return (
+    <View style={styles.thumbBox}>
+      <DewGradientFill colors={tierInfo.thumbBg} direction="diagonal" borderRadius={16} />
+      <View style={styles.thumbFg} pointerEvents="none">
+        {isExcel && !isWordPpt ? (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="8" y="10" width="94" height="50" rx="8" fill="#FFFFFF" fillOpacity={0.95} />
+            <Rect x="14" y="16" width="38" height="38" rx="4" fill="#DCFCE7" />
+            <Rect x="18" y="21" width="12" height="5" rx="1.5" fill="#16A34A" />
+            <Rect x="33" y="21" width="14" height="5" rx="1.5" fill="#4ADE80" />
+            <Rect x="18" y="30" width="29" height="4" rx="1.5" fill="#86EFAC" />
+            <Rect x="18" y="38" width="29" height="4" rx="1.5" fill="#BBF7D0" />
+            <Rect x="58" y="32" width="8" height="20" rx="2" fill="#22C55E" />
+            <Rect x="70" y="24" width="8" height="28" rx="2" fill="#16A34A" />
+            <Rect x="82" y="18" width="8" height="34" rx="2" fill="#F59E0B" />
+          </Svg>
+        ) : isWordPpt ? (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="12" y="12" width="42" height="46" rx="6" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2" />
+            <Rect x="18" y="18" width="18" height="10" rx="2" fill="#2563EB" />
+            <SvgText x="23" y="26" fill="#FFFFFF" fontSize="8" fontWeight="900">W</SvgText>
+            <Rect x="18" y="32" width="30" height="4" rx="2" fill="#CBD5E1" />
+            <Rect x="18" y="40" width="24" height="4" rx="2" fill="#CBD5E1" />
+            <Rect x="50" y="16" width="48" height="40" rx="7" fill="#FFF7ED" stroke="#FDBA74" strokeWidth="2" />
+            <Rect x="56" y="22" width="16" height="10" rx="2" fill="#EA580C" />
+            <SvgText x="61" y="30" fill="#FFFFFF" fontSize="8" fontWeight="900">P</SvgText>
+            <Rect x="56" y="37" width="34" height="12" rx="3" fill="#FED7AA" />
+          </Svg>
+        ) : isGrade3 ? (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="20" y="12" width="70" height="38" rx="7" fill="#EEF2FF" stroke="#FFFFFF" strokeWidth="2.5" />
+            <Rect x="26" y="18" width="58" height="26" rx="4" fill="#6366F1" />
+            <Rect x="32" y="24" width="26" height="5" rx="2.5" fill="#FFFFFF" />
+            <Rect x="32" y="33" width="42" height="4" rx="2" fill="#C7D2FE" />
+            <Rect x="12" y="51" width="86" height="8" rx="4" fill="#E0E7FF" stroke="#FFFFFF" strokeWidth="1.5" />
+          </Svg>
+        ) : isGrade4 ? (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="18" y="14" width="46" height="44" rx="8" fill="#F0FDF4" stroke="#FFFFFF" strokeWidth="2.5" />
+            <Rect x="24" y="21" width="34" height="6" rx="2.5" fill="#22C55E" />
+            <Rect x="24" y="31" width="28" height="4" rx="2" fill="#86EFAC" />
+            <Rect x="24" y="39" width="22" height="4" rx="2" fill="#BBF7D0" />
+            <Rect x="60" y="18" width="32" height="38" rx="7" fill="#FEF3C7" stroke="#FFFFFF" strokeWidth="2" />
+            <Circle cx="76" cy="34" r="7" fill="#F59E0B" />
+          </Svg>
+        ) : isGrade5 ? (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="16" y="14" width="78" height="42" rx="9" fill="#FFF1F2" stroke="#FFFFFF" strokeWidth="2.5" />
+            <Rect x="24" y="22" width="28" height="10" rx="5" fill="#EC4899" />
+            <Rect x="24" y="36" width="42" height="10" rx="5" fill="#8B5CF6" />
+            <Circle cx="78" cy="32" r="9" fill="#FBBF24" stroke="#FFFFFF" strokeWidth="2" />
+          </Svg>
+        ) : isStudent ? (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="16" y="12" width="78" height="46" rx="8" fill="#EEF2FF" stroke="#FFFFFF" strokeWidth="2" />
+            <Rect x="22" y="18" width="40" height="28" rx="4" fill="#FFFFFF" />
+            <Rect x="27" y="23" width="14" height="14" rx="3" fill="#6366F1" />
+            <Rect x="45" y="24" width="13" height="4" rx="2" fill="#C7D2FE" />
+            <Rect x="45" y="31" width="10" height="4" rx="2" fill="#E0E7FF" />
+            <Rect x="66" y="18" width="22" height="16" rx="4" fill="#C4B5FD" />
+            <Rect x="66" y="38" width="22" height="8" rx="3" fill="#4ADE80" />
+          </Svg>
+        ) : (
+          <Svg width={86} height={54} viewBox="0 0 110 70">
+            <Rect x="16" y="12" width="54" height="36" rx="6" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2.5" />
+            <Rect x="21" y="17" width="44" height="26" rx="3" fill="#BAE6FD" />
+            <Rect x="37" y="48" width="12" height="6" rx="1" fill="#94A3B8" />
+            <Rect x="29" y="54" width="28" height="4" rx="2" fill="#64748B" />
+            <Rect x="75" y="20" width="20" height="36" rx="4" fill="#FDBA74" stroke="#FFFFFF" strokeWidth="2" />
+            <Circle cx="85" cy="48" r="2.5" fill="#FFFFFF" />
+          </Svg>
+        )}
+      </View>
+    </View>
+  );
+}
 
-const TIER_META: Record<string, { label: string; shortLabel: string; tagline: string; accent: string }> = {
-  'cap-1': {
-    label: 'Tin học Cấp 1 (Lớp 1–5)',
-    shortLabel: 'Cấp 1',
-    tagline: 'Làm quen máy tính, gõ phím & lập trình kéo thả chuẩn SGK Kết nối tri thức.',
-    accent: '#0EA5E9',
-  },
-  'cap-2': {
-    label: 'Tin học Cấp 2 (Lớp 6–9)',
-    shortLabel: 'Cấp 2',
-    tagline: 'Internet, Word, Excel, PowerPoint & thuật toán theo chương trình Kết nối tri thức.',
-    accent: '#10B981',
-  },
-  'cap-3': {
-    label: 'Tin học Cấp 3 (Lớp 10–12)',
-    shortLabel: 'Cấp 3',
-    tagline: 'Định hướng ICT & Khoa học máy tính (CS), Python, CSDL & ôn thi THPT.',
-    accent: '#8B5CF6',
-  },
-  mos: {
-    label: 'Học & Luyện thi MOS',
-    shortLabel: 'MOS',
-    tagline: '3 chặng Học – Luyện – Thi thử 50 phút chuẩn thang 1000 Certiport / IIG.',
-    accent: '#F59E0B',
-  },
-  'hs-sv': {
-    label: 'Tin học cho HS – Sinh viên',
-    shortLabel: 'HS – SV',
-    tagline: 'Báo cáo tiểu luận, bảng tính số liệu & chuẩn đầu ra CNTT.',
-    accent: '#4F46E5',
-  },
-  'nguoi-di-lam': {
-    label: 'Tin học cho Người đi làm',
-    shortLabel: 'Người đi làm',
-    tagline: 'Excel thực chiến Kế toán – Nhân sự & kỹ năng văn phòng chuyên nghiệp.',
-    accent: '#0D9488',
-  },
-  'chung-chi': {
-    label: 'Chứng chỉ khác (IC3 / TT03 / THPT)',
-    shortLabel: 'Chứng chỉ',
-    tagline: 'Luyện thi IC3, Ứng dụng CNTT Thông tư 03 và Tốt nghiệp THPT môn Tin.',
-    accent: '#F43F5E',
-  },
-};
+function MiniBannerIcon({ visual, customImageUrl }: { visual?: string; customImageUrl?: string }) {
+  if (customImageUrl && !customImageUrl.startsWith('/mascot/')) {
+    return (
+      <View style={styles.miniGraphicBox}>
+        <Image source={getMobileImageSource(customImageUrl)} style={styles.miniCustomImg} resizeMode="cover" />
+      </View>
+    );
+  }
+  if (visual === 'trophy') {
+    return (
+      <View style={styles.miniGraphicBox}>
+        <Svg width={44} height={44} viewBox="0 0 64 64">
+          <Polygon points="32,12 37,24 50,26 40,35 43,48 32,42 21,48 24,35 14,26 27,24" fill="#FDE047" stroke="#FFFFFF" strokeWidth="2" />
+        </Svg>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.miniGraphicBox}>
+      <Svg width={44} height={44} viewBox="0 0 64 64">
+        <Rect x="10" y="10" width="44" height="44" rx="11" fill="#22C55E" stroke="#FFFFFF" strokeWidth="2.5" />
+        <SvgText x="17" y="27" fill="#FFFFFF" fontSize="13" fontWeight="900">Ex=</SvgText>
+        <Rect x="17" y="38" width="6" height="10" rx="2" fill="#FEF08A" />
+        <Rect x="27" y="32" width="6" height="16" rx="2" fill="#FFFFFF" />
+        <Rect x="37" y="26" width="6" height="22" rx="2" fill="#BBF7D0" />
+      </Svg>
+    </View>
+  );
+}
 
+/**
+ * Danh mục khóa học DewSkill trên Mobile - đồng bộ 100% Web StudentCoursesCatalogPage.jsx
+ * về phong cách Giọt Nước 3D, lọc Danh mục/Trình độ, Banner từ server, ưu đãi giới thiệu & Checkout QR/Mã.
+ */
 export function StudentCoursesScreen() {
   const navigation = useNavigation<Navigation>();
+  const { width: windowWidth } = useWindowDimensions();
+  const isWide = windowWidth >= 820;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [items, setItems] = useState<DewskillClassItem[]>([]);
-  const [tierOptions, setTierOptions] = useState<TierOption[]>([]);
-  const [activeTier, setActiveTier] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedClass, setSelectedClass] = useState<DewskillClassItem | null>(null);
-  const [registeringId, setRegisteringId] = useState('');
-  const [checkoutSession, setCheckoutSession] = useState<CheckoutSessionState | null>(null);
-  const [checkingPayment, setCheckingPayment] = useState(false);
-  const checkoutTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [items, setItems] = useState<DewSkillClassItem[]>([]);
+  const [catalogUi, setCatalogUi] = useState<DewSkillCatalogUi | null>(null);
+  const [referralDiscount, setReferralDiscount] = useState<DewSkillReferralDiscount | null>(null);
+  const [previewAsAdmin, setPreviewAsAdmin] = useState(false);
 
-  const loadClasses = useCallback(async () => {
-    setLoading(true);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedLevel, setSelectedLevel] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedClass, setSelectedClass] = useState<DewSkillClassItem | null>(null);
+  const [enrollingClass, setEnrollingClass] = useState<DewSkillClassItem | null>(null);
+  const [showAllCourses, setShowAllCourses] = useState(false);
+  const [slideIndex, setSlideIndex] = useState(0);
+
+  const loadCatalog = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
-      const res = await mobileApiRequest<{
-        success: boolean;
-        data?: DewskillClassItem[];
-        meta?: { tiers?: TierOption[] };
-      }>('/dewskill-classes/my-visible');
+      const res = await dewskillClassApi.myVisible();
       setItems(Array.isArray(res.data) ? res.data : []);
-      setTierOptions(Array.isArray(res.meta?.tiers) ? res.meta.tiers : []);
+      setPreviewAsAdmin(Boolean(res.meta?.previewAsAdmin));
+      if (res.meta?.catalogUi) setCatalogUi(res.meta.catalogUi);
+      setReferralDiscount(res.meta?.referralDiscount || null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Không tải được danh mục khóa học.');
+      if (!silent) {
+        setError(err instanceof Error ? err.message : 'Không tải được danh mục khóa học.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadClasses();
-  }, [loadClasses]);
-
-  const refreshCheckoutSession = useCallback(async (sessionId: string, manual = false) => {
-    if (!sessionId) return;
-    if (manual) setCheckingPayment(true);
-    try {
-      const res = await mobileApiRequest<{
-        success: boolean;
-        data?: CheckoutSessionState;
-      }>(`/dewskill-classes/my/payment-sessions/${encodeURIComponent(sessionId)}`);
-      const next = res?.data;
-      if (next) {
-        setCheckoutSession(next);
-        if (next.paid || next.status === 'paid') {
-          void loadClasses();
-        }
-      }
-    } catch (err) {
-      if (manual) {
-        Alert.alert('Thông báo', err instanceof Error ? err.message : 'Không kiểm tra được trạng thái thanh toán');
-      }
-    } finally {
-      if (manual) setCheckingPayment(false);
-    }
-  }, [loadClasses]);
+    void loadCatalog(false);
+  }, [loadCatalog]);
 
   useEffect(() => {
-    if (!checkoutSession?.sessionId || checkoutSession.paid || checkoutSession.status === 'paid' || checkoutSession.status === 'expired') {
-      if (checkoutTimerRef.current) {
-        clearInterval(checkoutTimerRef.current);
-        checkoutTimerRef.current = null;
-      }
-      return undefined;
-    }
-    const sid = checkoutSession.sessionId;
-    checkoutTimerRef.current = setInterval(() => {
-      void refreshCheckoutSession(sid, false);
-    }, 3000);
-    return () => {
-      if (checkoutTimerRef.current) {
-        clearInterval(checkoutTimerRef.current);
-        checkoutTimerRef.current = null;
-      }
-    };
-  }, [checkoutSession?.sessionId, checkoutSession?.paid, checkoutSession?.status, refreshCheckoutSession]);
+    const subs = [
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CATALOG_UI_UPDATED, (nextUi: DewSkillCatalogUi) => {
+        if (nextUi && typeof nextUi === 'object') setCatalogUi(nextUi);
+      }),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, () => {
+        void loadCatalog(true);
+      }),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, () => {
+        void loadCatalog(true);
+      }),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, [loadCatalog]);
 
-  const handleRegisterClass = useCallback(async (cls: DewskillClassItem) => {
-    if (!cls?._id || registeringId) return;
-    setRegisteringId(cls._id);
-    try {
-      const res = await mobileApiRequest<{
-        success: boolean;
-        data?: {
-          owned?: boolean;
-          sessionId?: string;
-          ref?: string;
-          amount?: number;
-          classId?: string;
-          courseTitle?: string;
-          qrUrl?: string | null;
-          bankInfo?: CheckoutSessionState['bankInfo'];
-        };
-      }>('/dewskill-classes/my/checkout', {
-        method: 'POST',
-        body: JSON.stringify({ classId: cls._id }),
-      });
-      const data = res?.data;
-      if (data?.owned) {
-        setSelectedClass(null);
-        await loadClasses();
-        Alert.alert('Đã mở khóa', 'Lớp học này đã được mở toàn bộ cho tài khoản của bạn.');
-        return;
-      }
-      if (data?.sessionId) {
-        setSelectedClass(null);
-        setCheckoutSession({
-          sessionId: data.sessionId,
-          ref: data.ref || '',
-          amount: Number(data.amount) || 0,
-          classId: data.classId || cls._id,
-          courseName: data.courseTitle || cls.name,
-          status: 'pending',
-          paid: false,
-          qrUrl: data.qrUrl || null,
-          bankInfo: data.bankInfo || {},
-        });
-      }
-    } catch (err) {
-      Alert.alert('Không thể đăng ký', err instanceof Error ? err.message : 'Vui lòng thử lại sau.');
-    } finally {
-      setRegisteringId('');
-    }
-  }, [registeringId, loadClasses]);
+  const heroSlides = useMemo(() => {
+    const raw = Array.isArray(catalogUi?.heroSlides) ? catalogUi.heroSlides : HERO_SLIDES_FALLBACK;
+    const active = raw.filter((s) => s && s.isActive !== false);
+    return active.length > 0 ? active : HERO_SLIDES_FALLBACK;
+  }, [catalogUi]);
 
-  const orderedTiers = useMemo(() => {
-    if (tierOptions.length > 0) return tierOptions;
-    return Object.entries(TIER_META).map(([id, meta]) => ({
-      id,
-      label: meta.label,
-      shortLabel: meta.shortLabel,
-    }));
-  }, [tierOptions]);
+  const miniBanners = useMemo(() => {
+    if (!catalogUi || !Array.isArray(catalogUi.miniBanners)) return HERO_MINI_BANNERS_FALLBACK;
+    return catalogUi.miniBanners.filter((m) => m && m.isActive !== false).slice(0, 2);
+  }, [catalogUi]);
 
-  const filteredItems = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return items.filter((cls) => {
-      if (activeTier !== 'all' && cls.tier !== activeTier) return false;
-      if (q) {
-        const hay = [cls.name, cls.code, cls.badge, cls.shortDescription]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
+  const featuredBanner = useMemo(() => ({
+    ...FEATURED_BANNER_FALLBACK,
+    ...(catalogUi?.featuredBanner || {}),
+  }), [catalogUi]);
+
+  const showHeroSection = catalogUi?.showHeroSection !== false;
+  const showFilterBar = catalogUi?.showFilterBar !== false;
+  const showFeaturedBanner = catalogUi?.showFeaturedBanner !== false;
+  const autoPlayMs = Math.min(20000, Math.max(2500, (Number(catalogUi?.autoPlaySeconds) || 5.5) * 1000));
+
+  useEffect(() => {
+    setSlideIndex((prev) => (prev >= heroSlides.length ? 0 : prev));
+  }, [heroSlides.length]);
+
+  useEffect(() => {
+    if (!showHeroSection || heroSlides.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % heroSlides.length);
+    }, autoPlayMs);
+    return () => clearInterval(timer);
+  }, [showHeroSection, heroSlides.length, autoPlayMs]);
+
+  const myCourseIds = useMemo(() => {
+    const ids = new Set<string>();
+    items.forEach((cls) => {
+      if (cls.accessLevel === 'full' && cls._id) ids.add(String(cls._id));
     });
-  }, [items, activeTier, searchQuery]);
+    return ids;
+  }, [items]);
 
-  const activeTierMeta = activeTier !== 'all' ? TIER_META[activeTier] : null;
+  const filteredItems = useMemo(
+    () =>
+      filterCatalogCourses(items, {
+        selectedCategory,
+        selectedLevel,
+        searchQuery,
+        myCourseIds,
+      }),
+    [items, selectedCategory, selectedLevel, searchQuery, myCourseIds],
+  );
+
+  const hasActiveFilter = selectedCategory !== 'all' || selectedLevel !== 'all' || Boolean(searchQuery.trim());
+  const isDefaultAllView = !hasActiveFilter;
+  const visibleLimit = isDefaultAllView && !showAllCourses ? 4 : filteredItems.length;
+  const displayedItems = filteredItems.slice(0, visibleLimit);
+  const remainingCount = Math.max(0, filteredItems.length - displayedItems.length);
+
+  const activeSlide = heroSlides[slideIndex] || heroSlides[0];
+  const slideGradient = parseCssGradientColors(activeSlide?.gradient, ['#22C55E', '#16A34A', '#15803D']);
+
+  const scrollToCourses = () => {
+    scrollRef.current?.scrollTo({ y: showHeroSection ? 260 : 0, animated: true });
+  };
+
+  const resetAllFilters = () => {
+    setSelectedCategory('all');
+    setSelectedLevel('all');
+    setSearchQuery('');
+    setShowAllCourses(true);
+  };
+
+  const handleOpenCourseModal = (cls: DewSkillClassItem) => {
+    setSelectedClass(null);
+    setEnrollingClass(cls);
+  };
+
+  const handleEnterCourse = (cls: DewSkillClassItem) => {
+    setSelectedClass(null);
+    const firstTopic = cls?.dailyPracticeTopicIds?.[0] || cls?.topicIds?.[0];
+    const topicId = String(firstTopic?._id || '').trim();
+    navigation.navigate('MainTabs', {
+      screen: 'DailyPractice',
+      params: topicId ? { topicId } : undefined,
+    });
+  };
 
   return (
-    <AppScreen>
-      <AppHeader
-        title="Danh mục khóa học"
-        subtitle="Phân theo cấp độ & lộ trình DewSkill"
-        onBack={() => navigation.goBack()}
-      />
+    <AppScreen scroll={false} contentStyle={styles.screenRoot}>
+      <DewScreenBackdrop />
 
-      <ScrollView
+      <ChromeScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Thanh phân cấp độ ngang */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.tierScroll}
-        >
-          <TouchableOpacity
-            onPress={() => setActiveTier('all')}
-            style={[styles.tierTab, activeTier === 'all' && styles.tierTabActive]}
-          >
-            <Text style={[styles.tierTabText, activeTier === 'all' && styles.tierTabTextActive]}>
-              Tất cả
+        {previewAsAdmin ? (
+          <View style={styles.adminPreviewBanner}>
+            <Text style={styles.adminPreviewText}>
+              Bạn đang xem trước với tài khoản Quản trị (hiển thị toàn bộ lớp đang hoạt động).
             </Text>
-          </TouchableOpacity>
-
-          {orderedTiers.map((t) => {
-            const active = activeTier === t.id;
-            return (
-              <TouchableOpacity
-                key={t.id}
-                onPress={() => setActiveTier(t.id)}
-                style={[styles.tierTab, active && styles.tierTabActive]}
-              >
-                <Text style={[styles.tierTabText, active && styles.tierTabTextActive]}>
-                  {t.shortLabel}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {/* Ô tìm kiếm */}
-        <View style={styles.searchWrap}>
-          <Search size={16} color="#94A3B8" />
-          <TextInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Tìm lớp học hoặc môn học..."
-            placeholderTextColor="#94A3B8"
-            style={styles.searchInput}
-          />
-        </View>
-
-        {/* Dải mô tả cấp độ đang chọn */}
-        {activeTierMeta ? (
-          <View style={styles.tierBanner}>
-            <Text style={styles.tierBannerTitle}>{activeTierMeta.label}</Text>
-            <Text style={styles.tierBannerDesc}>{activeTierMeta.tagline}</Text>
           </View>
         ) : null}
 
-        {/* Danh sách lớp học */}
-        {loading ? (
-          <View style={styles.centerBox}>
-            <ActivityIndicator size="small" color={colors.brand} />
-            <Text style={styles.mutedText}>Đang tải danh mục khóa học...</Text>
+        {/* TẦNG 1 - BANNER QUẢNG CÁO GIỌT NƯỚC 3D */}
+        {showHeroSection && activeSlide ? (
+          <View style={isWide ? styles.heroRowWide : styles.heroColStack}>
+            <View style={[styles.heroBanner, isWide && styles.heroBannerWide, dewShadows.card]}>
+              <DewGradientFill colors={slideGradient} direction="diagonal" borderRadius={28} />
+              <DewWaterOrb size={40} opacity={0.4} style={{ position: 'absolute', top: 14, right: 20 }} />
+              <DewWaterOrb size={24} opacity={0.35} style={{ position: 'absolute', bottom: 20, left: 20 }} />
+
+              {heroSlides.length > 1 ? (
+                <>
+                  <Pressable
+                    onPress={() => setSlideIndex((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+                    style={[styles.slideArrow, { left: 10 }]}
+                    accessibilityLabel="Slide trước"
+                  >
+                    <ChevronLeft size={18} color="#FFFFFF" />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setSlideIndex((prev) => (prev + 1) % heroSlides.length)}
+                    style={[styles.slideArrow, { right: 10 }]}
+                    accessibilityLabel="Slide tiếp theo"
+                  >
+                    <ChevronRight size={18} color="#FFFFFF" />
+                  </Pressable>
+                </>
+              ) : null}
+
+              <View style={styles.heroInner}>
+                <Image
+                  source={resolveMascotSource(activeSlide.mascotUrl)}
+                  style={styles.heroMascot}
+                  resizeMode="contain"
+                />
+                <View style={styles.heroCopy}>
+                  <Text style={styles.heroTitle} numberOfLines={2}>{activeSlide.title}</Text>
+                  <Text style={styles.heroDesc} numberOfLines={2}>{activeSlide.description}</Text>
+                  <View style={styles.heroCtaWrap}>
+                    <DewButton
+                      variant="white"
+                      size="sm"
+                      label={activeSlide.ctaLabel || 'Khám phá ngay'}
+                      rightIcon={<ArrowRight size={14} color="#0F172A" />}
+                      onPress={() => {
+                        if (activeSlide.action?.type === 'tier' && activeSlide.action.tier) {
+                          setSelectedCategory(activeSlide.action.tier);
+                        }
+                        scrollToCourses();
+                      }}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {heroSlides.length > 1 ? (
+                <View style={styles.dotsRow}>
+                  {heroSlides.map((s, idx) => (
+                    <Pressable
+                      key={s.id || String(idx)}
+                      onPress={() => setSlideIndex(idx)}
+                      style={[styles.dot, idx === slideIndex ? styles.dotActive : styles.dotIdle]}
+                    />
+                  ))}
+                </View>
+              ) : null}
+            </View>
+
+            {miniBanners.length > 0 ? (
+              <View style={[styles.miniColumn, isWide && styles.miniColumnWide]}>
+                {miniBanners.map((mini, idx) => {
+                  const miniGrad = parseCssGradientColors(
+                    mini.gradient,
+                    idx === 0 ? ['#3B82F6', '#2563EB', '#60A5FA'] : ['#F59E0B', '#EA580C', '#FBBF24'],
+                  );
+                  return (
+                    <Pressable
+                      key={mini.id}
+                      onPress={() => {
+                        setSelectedCategory(mini.targetTier || 'all');
+                        scrollToCourses();
+                      }}
+                      style={[styles.miniBanner, dewShadows.card]}
+                    >
+                      <DewGradientFill colors={miniGrad} direction="diagonal" borderRadius={22} />
+                      <View style={styles.miniCopy}>
+                        <Text style={styles.miniTitle} numberOfLines={2}>{mini.title}</Text>
+                        <Text style={styles.miniSub} numberOfLines={2}>{mini.subtitle}</Text>
+                      </View>
+                      <MiniBannerIcon visual={mini.visual} customImageUrl={mini.customImageUrl} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
+        ) : null}
+
+        {/* TẦNG 2 - BỘ LỌC TÌM KIẾM, DANH MỤC & TRÌNH ĐỘ */}
+        {showFilterBar ? (
+          <DewCard contentStyle={styles.filterCardInner}>
+            <View style={styles.searchWrap}>
+              <Search size={16} color="#16A34A" />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Tìm tên khóa học (Word, Excel, MOS, Lớp 3–12)..."
+                placeholderTextColor="#94A3B8"
+                style={styles.searchInput}
+                returnKeyType="search"
+              />
+              {searchQuery ? (
+                <Pressable onPress={() => setSearchQuery('')}>
+                  <X size={15} color="#64748B" />
+                </Pressable>
+              ) : null}
+            </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
+              {CATALOG_CATEGORY_FILTERS.map((cat) => {
+                const active = selectedCategory === cat.id;
+                return (
+                  <Pressable
+                    key={cat.id}
+                    onPress={() => setSelectedCategory(cat.id)}
+                    style={[styles.filterPill, active && styles.filterPillActive]}
+                  >
+                    {active ? <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} /> : null}
+                    <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
+                      {cat.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
+              {CATALOG_LEVEL_FILTERS.map((lvl) => {
+                const active = selectedLevel === lvl.id;
+                return (
+                  <Pressable
+                    key={lvl.id}
+                    onPress={() => setSelectedLevel(lvl.id)}
+                    style={[styles.levelPill, active && styles.levelPillActive]}
+                  >
+                    <Text style={[styles.levelPillText, active && styles.levelPillTextActive]}>
+                      {lvl.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </DewCard>
+        ) : null}
+
+        {/* BANNER ƯU ĐÃI GIỚI THIỆU */}
+        {referralDiscount?.enabled !== false
+          && referralDiscount?.applyToCourses !== false
+          && Number(referralDiscount?.availableDiscountVnd) > 0 ? (
+          <View style={styles.referralNotice}>
+            <View style={styles.referralIconBox}>
+              <Gift size={16} color="#D97706" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.referralText}>
+                Bạn đang có ưu đãi giới thiệu giảm{' '}
+                <Text style={styles.referralStrong}>
+                  {`${Number(referralDiscount?.availableDiscountVnd || 0).toLocaleString('vi-VN')}đ`}
+                </Text>
+                {' - tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học.'}
+              </Text>
+            </View>
+            {referralDiscount?.referredByCode ? (
+              <View style={styles.referralCodeBadge}>
+                <Text style={styles.referralCodeText}>{`Mã ${referralDiscount?.referredByCode}`}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
+        {/* TẦNG 3 - DANH SÁCH KHÓA HỌC PHÙ HỢP */}
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>
+            {String(catalogUi?.sectionTitle || '').trim() || 'KHÓA HỌC PHÙ HỢP'}
+          </Text>
+          {hasActiveFilter ? (
+            <Pressable onPress={resetAllFilters}>
+              <Text style={styles.resetFilterLink}>Xóa bộ lọc ({filteredItems.length})</Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        {loading ? (
+          <DewCard contentStyle={styles.centerBox}>
+            <ActivityIndicator size="large" color="#16A34A" />
+            <Text style={styles.mutedText}>Đang tải danh mục khóa học của bạn...</Text>
+          </DewCard>
         ) : error ? (
-          <Card>
+          <DewCard accent="rose" contentStyle={styles.centerBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity onPress={loadClasses} style={styles.retryBtn}>
-              <Text style={styles.retryBtnText}>Thử lại</Text>
-            </TouchableOpacity>
-          </Card>
+            <DewButton variant="primary" size="sm" label="Thử lại" onPress={() => { void loadCatalog(false); }} />
+          </DewCard>
         ) : items.length === 0 ? (
-          <Card>
-            <Text style={styles.emptyTitle}>Chưa có lớp học nào được mở</Text>
+          <DewCard contentStyle={styles.centerBox}>
+            <Image source={LOCAL_MASCOT_MAP['/mascot/doc-sach.gif']} style={styles.emptyMascot} resizeMode="contain" />
+            <Text style={styles.emptyTitle}>Chưa có lớp học nào được mở cho tài khoản của bạn</Text>
             <Text style={styles.emptyDesc}>
-              Admin sẽ cấp quyền hiển thị lớp học phù hợp cho tài khoản của bạn. Trong lúc chờ, bạn có thể vào khu Luyện tập chung.
+              Admin sẽ cấp quyền hiển thị các lớp học phù hợp với trình độ của bạn. Trong lúc chờ, bạn vẫn có thể vào khu Luyện tập chung.
             </Text>
-          </Card>
+            <DewButton
+              variant="primary"
+              size="sm"
+              label="Vào khu Luyện tập"
+              icon={<Gamepad2 size={15} color="#FFFFFF" />}
+              onPress={() => navigation.navigate('MainTabs', { screen: 'DailyPractice' })}
+            />
+          </DewCard>
         ) : filteredItems.length === 0 ? (
-          <Card>
-            <Text style={styles.emptyTitle}>Không tìm thấy lớp học phù hợp</Text>
-            <TouchableOpacity
-              onPress={() => {
-                setActiveTier('all');
-                setSearchQuery('');
-              }}
-            >
-              <Text style={styles.resetLink}>Xem tất cả lớp đang mở</Text>
-            </TouchableOpacity>
-          </Card>
+          <DewCard contentStyle={styles.centerBox}>
+            <Text style={styles.emptyTitle}>Không tìm thấy khóa học phù hợp</Text>
+            <DewButton variant="white" size="sm" label="Xem tất cả khóa học" onPress={resetAllFilters} />
+          </DewCard>
         ) : (
-          <View style={styles.listWrap}>
-            {filteredItems.map((cls) => {
-              const meta = TIER_META[cls.tier] || TIER_META['cap-2'];
-              const topicCount = (cls.dailyPracticeTopicIds || []).length;
-              const certCount = (cls.certPrepCourseIds || []).length;
+          <View style={isWide ? styles.gridRowWide : styles.gridColStack}>
+            {displayedItems.map((cls) => {
+              const tierInfo = TIER_STYLES_MOBILE[cls.tier] || TIER_STYLES_MOBILE['cap-2'];
               const isFull = cls.accessLevel === 'full';
               const allowTrial = cls.allowTrial !== false;
               const allowReg = cls.allowRegistration !== false;
-              const priceNum = Math.round(Number(cls.price) || 0);
-              const origPriceNum = Math.round(Number(cls.originalPrice) || 0);
-              const isRegistering = registeringId === cls._id;
+              const priceText = formatPriceVnd(cls.price);
+              const origPriceText = formatPriceVnd(cls.originalPrice);
+              const primaryBadge = cls.badge || tierInfo.cardTag || tierInfo.shortLabel;
+              const durationMonths = Math.max(1, Number(cls.durationMonths) || 12);
+              const includesMeet = cls.includesMeet !== false;
+              const timeInfo = getCourseTimeRemaining(cls.accessExpiresAt);
+
               return (
-                <TouchableOpacity
+                <Pressable
                   key={cls._id}
-                  activeOpacity={0.9}
                   onPress={() => setSelectedClass(cls)}
-                  style={styles.classCard}
+                  style={isWide ? styles.cardColWide : undefined}
                 >
-                  <View style={[styles.topAccent, { backgroundColor: meta.accent }]} />
-                  <View style={styles.cardHeader}>
-                    <View style={styles.badgeRow}>
-                      <View style={styles.tierPill}>
-                        <Text style={styles.tierPillText}>{meta.shortLabel}</Text>
-                      </View>
-                      {cls.badge ? (
-                        <View style={styles.subPill}>
-                          <Text style={styles.subPillText}>{cls.badge}</Text>
+                  <DewCard
+                    accent={isFull ? 'emerald' : 'none'}
+                    contentStyle={styles.courseCardInner}
+                  >
+                    <View style={styles.courseTopRow}>
+                      <CourseThumbnailGraphic cls={cls} />
+                      <View style={styles.courseBadgesCol}>
+                        <View
+                          style={[
+                            styles.tierPill,
+                            { backgroundColor: tierInfo.pillBg, borderColor: tierInfo.pillBorder },
+                          ]}
+                        >
+                          <Text style={[styles.tierPillText, { color: tierInfo.pillText }]}>
+                            {primaryBadge}
+                          </Text>
                         </View>
-                      ) : null}
-                    </View>
-                    <View style={[styles.accessPill, isFull ? styles.accessFull : styles.accessPreview]}>
-                      <Text style={[styles.accessText, isFull ? styles.accessTextFull : styles.accessTextPreview]}>
-                        {isFull ? 'Đã mở khóa' : 'Học thử'}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text style={styles.classTitle}>{cls.name}</Text>
-                  <Text style={styles.classDesc} numberOfLines={2}>
-                    {cls.shortDescription || meta.tagline}
-                  </Text>
-
-                  <View style={styles.metaChips}>
-                    <View style={styles.metaChip}>
-                      <BookOpen size={12} color="#059669" />
-                      <Text style={styles.metaChipText}>
-                        {topicCount > 0 ? `${topicCount} chủ đề` : 'Lộ trình'}
-                      </Text>
-                    </View>
-                    {certCount > 0 ? (
-                      <View style={styles.metaChip}>
-                        <Trophy size={12} color="#D97706" />
-                        <Text style={styles.metaChipText}>{certCount} phòng thi</Text>
-                      </View>
-                    ) : null}
-                  </View>
-
-                  {!isFull ? (
-                    <View style={styles.priceRow}>
-                      <Text style={styles.priceText}>
-                        {priceNum > 0 ? `${priceNum.toLocaleString('vi-VN')}đ` : 'Đăng ký mở toàn bộ lớp'}
-                      </Text>
-                      {priceNum > 0 && origPriceNum > priceNum ? (
-                        <Text style={styles.originalPriceText}>{origPriceNum.toLocaleString('vi-VN')}đ</Text>
-                      ) : null}
-                    </View>
-                  ) : null}
-
-                  <View style={styles.cardActionsRow}>
-                    {isFull ? (
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => setSelectedClass(cls)}
-                        style={[styles.enterChip, { flex: 1, justifyContent: 'center', paddingVertical: 9 }]}
-                      >
-                        <Text style={styles.enterChipText}>Vào lớp học</Text>
-                        <ChevronRight size={14} color="#FFFFFF" />
-                      </TouchableOpacity>
-                    ) : (
-                      <>
-                        {allowTrial ? (
-                          <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() => setSelectedClass(cls)}
-                            style={styles.trialBtn}
+                        <View
+                          style={[
+                            styles.accessBadge,
+                            isFull ? styles.accessBadgeOwned : styles.accessBadgeTrial,
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.accessBadgeText,
+                              isFull ? styles.accessBadgeOwnedText : styles.accessBadgeTrialText,
+                            ]}
                           >
-                            <Text style={styles.trialBtnText}>Học thử</Text>
-                          </TouchableOpacity>
+                            {isFull ? 'Đã sở hữu ✓' : 'Học thử'}
+                          </Text>
+                        </View>
+                      </View>
+                    </View>
+
+                    <Text style={styles.courseName} numberOfLines={2}>{cls.name}</Text>
+
+                    {!isFull && priceText ? (
+                      <View style={{ gap: 2 }}>
+                        <View style={styles.priceRow}>
+                          <Text style={styles.coursePrice}>{priceText}</Text>
+                          {origPriceText && Number(cls.originalPrice) > Number(cls.price) ? (
+                            <Text style={styles.courseOrigPrice}>{origPriceText}</Text>
+                          ) : null}
+                        </View>
+                        <Text style={styles.courseMetaNote}>
+                          {`Gói ${durationMonths} tháng${includesMeet ? ' · Có học Meet cùng GV' : ''}`}
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={{ gap: 3 }}>
+                        <Text style={styles.courseDesc} numberOfLines={2}>
+                          {cls.shortDescription || tierInfo.curriculum}
+                        </Text>
+                        {!isFull ? (
+                          <Text style={styles.courseMetaNote}>
+                            {`Gói ${durationMonths} tháng${includesMeet ? ' · Có học Meet cùng GV' : ''}`}
+                          </Text>
+                        ) : null}
+                      </View>
+                    )}
+
+                    {isFull ? (
+                      <View style={{ gap: 8 }}>
+                        <View
+                          style={[
+                            styles.expiryBox,
+                            timeInfo.isExpiringSoon ? styles.expiryBoxWarn : styles.expiryBoxOk,
+                          ]}
+                        >
+                          <View style={styles.expiryLeft}>
+                            <Clock size={12} color={timeInfo.isExpiringSoon ? '#B45309' : '#15803D'} />
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.expiryText,
+                                { color: timeInfo.isExpiringSoon ? '#92400E' : '#166534' },
+                              ]}
+                            >
+                              {timeInfo.detailNote}
+                            </Text>
+                          </View>
+                          {includesMeet ? (
+                            <View style={styles.meetInlineBadge}>
+                              <Video size={11} color="#15803D" />
+                              <Text style={styles.meetInlineText}>Meet GV</Text>
+                            </View>
+                          ) : null}
+                        </View>
+
+                        <DewButton
+                          variant="primary"
+                          size="sm"
+                          fullWidth
+                          label="Vào học ngay"
+                          icon={<Play size={13} color="#FFFFFF" fill="#FFFFFF" />}
+                          onPress={() => handleEnterCourse(cls)}
+                        />
+                      </View>
+                    ) : (
+                      <View style={styles.actionsRow}>
+                        {allowTrial ? (
+                          <View style={{ flex: 1 }}>
+                            <DewButton
+                              variant="white"
+                              size="sm"
+                              fullWidth
+                              label="Học thử"
+                              onPress={() => setSelectedClass(cls)}
+                            />
+                          </View>
                         ) : null}
                         {allowReg ? (
-                          <TouchableOpacity
-                            activeOpacity={0.85}
-                            disabled={isRegistering}
-                            onPress={() => void handleRegisterClass(cls)}
-                            style={styles.registerBtn}
-                          >
-                            {isRegistering ? (
-                              <ActivityIndicator size="small" color="#FFFFFF" />
-                            ) : (
-                              <>
-                                <CreditCard size={13} color="#FFFFFF" />
-                                <Text style={styles.enterChipText}>Đăng ký</Text>
-                              </>
-                            )}
-                          </TouchableOpacity>
+                          <View style={{ flex: 1 }}>
+                            <DewButton
+                              variant="primary"
+                              size="sm"
+                              fullWidth
+                              label="Đăng ký"
+                              onPress={() => handleOpenCourseModal(cls)}
+                            />
+                          </View>
                         ) : null}
-                      </>
+                      </View>
                     )}
-                  </View>
-                </TouchableOpacity>
+                  </DewCard>
+                </Pressable>
               );
             })}
           </View>
         )}
-      </ScrollView>
 
-      {/* Modal chi tiết lớp học */}
+        {remainingCount > 0 ? (
+          <View style={{ alignItems: 'center' }}>
+            <DewButton
+              variant="white"
+              size="sm"
+              label={`Xem thêm ${remainingCount} khóa học`}
+              rightIcon={<ChevronRight size={14} color="#0F172A" />}
+              onPress={() => setShowAllCourses(true)}
+            />
+          </View>
+        ) : null}
+
+        {/* TẦNG 4 - BANNER DEWSKILL CHỌN LỌC */}
+        {isDefaultAllView && showFeaturedBanner && items.length > 0 ? (
+          <View style={[styles.featuredBanner, dewShadows.card]}>
+            <DewGradientFill colors={['#22C55E', '#16A34A', '#0EA5E9']} direction="horizontal" borderRadius={26} />
+            <DewWaterOrb size={36} opacity={0.35} style={{ position: 'absolute', top: 10, right: 16 }} />
+            <Image
+              source={resolveMascotSource(featuredBanner.mascotUrl, '/mascot/cam-xuc-vui.gif')}
+              style={styles.featuredMascot}
+              resizeMode="contain"
+            />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={styles.featuredTitle}>
+                {`${featuredBanner.titleLine1 || 'DEWSKILL'} ${featuredBanner.titleLine2 || 'CHỌN LỌC'}`}
+              </Text>
+              <Text style={styles.featuredSub}>{featuredBanner.subtitle}</Text>
+              <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>
+                <DewButton
+                  variant="white"
+                  size="xs"
+                  label={featuredBanner.ctaLabel || 'Nhận tư vấn lộ trình'}
+                  rightIcon={<ArrowRight size={13} color="#0F172A" />}
+                  onPress={() => navigation.navigate('Support')}
+                />
+              </View>
+            </View>
+          </View>
+        ) : null}
+      </ChromeScrollView>
+
+      {/* Modal chi tiết & Học thử khóa học */}
       <Modal
         visible={Boolean(selectedClass)}
         transparent
@@ -517,10 +794,13 @@ export function StudentCoursesScreen() {
           <Pressable style={styles.modalSheet} onPress={() => undefined}>
             {selectedClass ? (
               <>
+                <View style={styles.modalAccent}>
+                  <DewGradientFill colors={dewGradients.primary} direction="horizontal" />
+                </View>
                 <View style={styles.modalHeader}>
                   <View style={styles.modalHeaderText}>
                     <Text style={styles.modalTierLabel}>
-                      {(TIER_META[selectedClass.tier] || TIER_META['cap-2']).label}
+                      {(TIER_STYLES_MOBILE[selectedClass.tier] || TIER_STYLES_MOBILE['cap-2']).label}
                     </Text>
                     <Text style={styles.modalTitle}>{selectedClass.name}</Text>
                   </View>
@@ -533,7 +813,7 @@ export function StudentCoursesScreen() {
                   {selectedClass.accessLevel !== 'full' && selectedClass.allowRegistration !== false ? (
                     <View style={styles.trialBanner}>
                       <Text style={styles.trialBannerTitle}>
-                        Đang học thử ({Math.max(0, Number(selectedClass.freePreviewTopics ?? 1))} chủ đề đầu)
+                        {`Đang học thử (${Math.max(0, Number(selectedClass.freePreviewTopics ?? 1))} chủ đề đầu)`}
                       </Text>
                       <Text style={styles.trialBannerDesc}>
                         Đăng ký mở toàn bộ chủ đề luyện tập và phòng thi chứng chỉ
@@ -542,14 +822,14 @@ export function StudentCoursesScreen() {
                           : ''}
                         .
                       </Text>
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => void handleRegisterClass(selectedClass)}
-                        style={styles.trialBannerCta}
-                      >
-                        <CreditCard size={14} color="#FFFFFF" />
-                        <Text style={styles.enterChipText}>Đăng ký &amp; Chuyển khoản</Text>
-                      </TouchableOpacity>
+                      <DewButton
+                        variant="primary"
+                        size="sm"
+                        fullWidth
+                        label="Đăng ký & Kích hoạt ngay"
+                        icon={<Sparkles size={14} color="#FFFFFF" />}
+                        onPress={() => handleOpenCourseModal(selectedClass)}
+                      />
                     </View>
                   ) : null}
 
@@ -559,18 +839,19 @@ export function StudentCoursesScreen() {
                     </Text>
                   ) : null}
 
-                  <Text style={styles.sectionLabel}>Chủ đề bài học &amp; Luyện tập</Text>
+                  <Text style={styles.sectionLabel}>Chủ đề bài học & Luyện tập</Text>
                   {(selectedClass.dailyPracticeTopicIds || []).length === 0 ? (
-                    <TouchableOpacity
+                    <DewButton
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      label="Đi tới khu Luyện tập chung"
+                      icon={<Gamepad2 size={16} color="#FFFFFF" />}
                       onPress={() => {
                         setSelectedClass(null);
                         navigation.navigate('MainTabs', { screen: 'DailyPractice' });
                       }}
-                      style={styles.modalCtaBtn}
-                    >
-                      <Gamepad2 size={16} color="#FFFFFF" />
-                      <Text style={styles.modalCtaText}>Đi tới khu Luyện tập chung</Text>
-                    </TouchableOpacity>
+                    />
                   ) : (
                     <View style={styles.modalList}>
                       {(selectedClass.dailyPracticeTopicIds || []).map((t, i) => {
@@ -582,20 +863,20 @@ export function StudentCoursesScreen() {
                             key={t._id}
                             onPress={() => {
                               if (locked && selectedClass.allowRegistration !== false) {
-                                void handleRegisterClass(selectedClass);
+                                handleOpenCourseModal(selectedClass);
                                 return;
                               }
                               const tid = String(t._id);
                               setSelectedClass(null);
                               navigation.navigate('MainTabs', { screen: 'DailyPractice', params: { topicId: tid } });
                             }}
-                            style={[styles.topicRow, locked && { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}
+                            style={[styles.topicRow, locked && styles.topicRowLocked]}
                           >
-                            <View style={[styles.topicBadge, locked && { backgroundColor: '#FEF3C7' }]}>
+                            <View style={[styles.topicBadge, locked && styles.topicBadgeLocked]}>
                               {locked ? <Lock size={13} color="#B45309" /> : <Text style={styles.topicBadgeText}>{i + 1}</Text>}
                             </View>
                             <Text style={styles.topicTitle}>{t.name}</Text>
-                            <ChevronRight size={16} color={locked ? '#D97706' : '#059669'} />
+                            <ChevronRight size={16} color={locked ? '#D97706' : '#16A34A'} />
                           </TouchableOpacity>
                         );
                       })}
@@ -613,7 +894,7 @@ export function StudentCoursesScreen() {
                               key={c._id}
                               onPress={() => {
                                 if (!isFull && selectedClass.allowRegistration !== false) {
-                                  void handleRegisterClass(selectedClass);
+                                  handleOpenCourseModal(selectedClass);
                                   return;
                                 }
                                 setSelectedClass(null);
@@ -637,353 +918,538 @@ export function StudentCoursesScreen() {
         </Pressable>
       </Modal>
 
-      {/* Modal Chuyển khoản VietQR */}
-      <Modal
-        visible={Boolean(checkoutSession)}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setCheckoutSession(null)}
-      >
-        <Pressable style={styles.modalBackdrop} onPress={() => setCheckoutSession(null)}>
-          <Pressable style={styles.modalSheet} onPress={() => undefined}>
-            {checkoutSession ? (
-              <>
-                <View style={styles.modalHeader}>
-                  <View style={styles.modalHeaderText}>
-                    <Text style={styles.modalTierLabel}>Chuyển khoản đăng ký lớp học</Text>
-                    <Text style={styles.modalTitle}>{checkoutSession.courseName}</Text>
-                  </View>
-                  <TouchableOpacity onPress={() => setCheckoutSession(null)} style={styles.closeBtn}>
-                    <X size={18} color="#475569" />
-                  </TouchableOpacity>
-                </View>
-
-                <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
-                  {checkoutSession.paid || checkoutSession.status === 'paid' ? (
-                    <View style={styles.paidSuccessBox}>
-                      <CheckCircle2 size={46} color="#059669" />
-                      <Text style={styles.paidSuccessTitle}>
-                        {checkoutSession.unlockedByAdmin ? 'Admin đã mở khóa lớp!' : 'Mở khóa lớp học thành công!'}
-                      </Text>
-                      <Text style={styles.paidSuccessDesc}>
-                        Quyền truy cập toàn bộ lớp học đã được kích hoạt trên tài khoản của bạn.
-                      </Text>
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        onPress={() => {
-                          const cid = checkoutSession.classId;
-                          setCheckoutSession(null);
-                          const opened = items.find((i) => String(i._id) === String(cid));
-                          if (opened) setSelectedClass({ ...opened, accessLevel: 'full' });
-                        }}
-                        style={[styles.modalCtaBtn, { width: '100%', marginTop: 8 }]}
-                      >
-                        <Text style={styles.modalCtaText}>Vào lớp học ngay</Text>
-                      </TouchableOpacity>
-                    </View>
-                  ) : (
-                    <View style={{ gap: 12 }}>
-                      <View style={styles.amountBox}>
-                        <Text style={styles.amountLabel}>Số tiền chuyển khoản</Text>
-                        <Text style={styles.amountValue}>
-                          {checkoutSession.amount > 0
-                            ? `${checkoutSession.amount.toLocaleString('vi-VN')}đ`
-                            : 'Theo thông báo trung tâm'}
-                        </Text>
-                      </View>
-
-                      {checkoutSession.qrUrl ? (
-                        <View style={styles.qrCard}>
-                          <Image source={{ uri: checkoutSession.qrUrl }} style={styles.qrImg} resizeMode="contain" />
-                        </View>
-                      ) : (
-                        <View style={styles.bankMissingBox}>
-                          <Text style={styles.bankMissingText}>
-                            Chưa cấu hình tài khoản ngân hàng VietQR. Vui lòng liên hệ Admin để mở khóa.
-                          </Text>
-                        </View>
-                      )}
-
-                      <View style={styles.bankInfoBox}>
-                        <Text style={styles.bankLine}>Ngân hàng: {checkoutSession.bankInfo?.bankName || checkoutSession.bankInfo?.bankCode || '—'}</Text>
-                        <Text style={styles.bankLine}>Số TK: {checkoutSession.bankInfo?.accountNumber || '—'}</Text>
-                        <Text style={styles.bankLine}>Chủ TK: {checkoutSession.bankInfo?.accountName || '—'}</Text>
-                        <Text style={styles.bankRefLine}>Nội dung CK: {checkoutSession.ref}</Text>
-                      </View>
-
-                      <View style={styles.pollRow}>
-                        <RefreshCw size={14} color="#059669" />
-                        <Text style={styles.pollText}>Tự động kiểm tra thanh toán mỗi 3 giây…</Text>
-                      </View>
-
-                      <TouchableOpacity
-                        activeOpacity={0.85}
-                        disabled={checkingPayment}
-                        onPress={() => void refreshCheckoutSession(checkoutSession.sessionId, true)}
-                        style={styles.modalCtaBtn}
-                      >
-                        {checkingPayment ? (
-                          <ActivityIndicator size="small" color="#FFFFFF" />
-                        ) : (
-                          <Text style={styles.modalCtaText}>Tôi đã chuyển khoản · Kiểm tra ngay</Text>
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                  )}
-                </ScrollView>
-              </>
-            ) : null}
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {/* Modal Kích hoạt khóa học 2 cột + VietQR + Nhập mã + Zalo */}
+      <DewCourseEnrollmentModal
+        open={Boolean(enrollingClass)}
+        course={enrollingClass}
+        onClose={() => setEnrollingClass(null)}
+        onActivated={() => {
+          void loadCatalog(true);
+        }}
+        onEnterCourse={(activatedCourse) => {
+          handleEnterCourse(activatedCourse);
+        }}
+      />
     </AppScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  screenRoot: {
+    flex: 1,
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 0,
+  },
   scrollContent: {
-    padding: spacing.md,
-    paddingBottom: 36,
+    padding: 14,
+    paddingBottom: 20,
     gap: 14,
   },
-  tierScroll: {
-    gap: 8,
-    paddingVertical: 2,
-  },
-  tierTab: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  adminPreviewBanner: {
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFBEB',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  tierTabActive: {
-    backgroundColor: '#059669',
-    borderColor: '#059669',
-  },
-  tierTabText: {
-    fontSize: 12.5,
+  adminPreviewText: {
+    fontSize: 12,
     fontWeight: '700',
-    color: '#334155',
+    color: '#92400E',
   },
-  tierTabTextActive: {
+  heroRowWide: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+  },
+  heroColStack: {
+    gap: 12,
+  },
+  heroBanner: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.65)',
+    paddingHorizontal: 18,
+    paddingVertical: 18,
+    minHeight: 196,
+    justifyContent: 'space-between',
+  },
+  heroBannerWide: {
+    flex: 7,
+  },
+  slideArrow: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -16,
+    zIndex: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 18,
+  },
+  heroMascot: {
+    width: 82,
+    height: 82,
+  },
+  heroCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 5,
+  },
+  heroTitle: {
+    fontSize: 19,
+    fontWeight: '900',
     color: '#FFFFFF',
+    lineHeight: 24,
+  },
+  heroDesc: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: 'rgba(240, 253, 244, 0.96)',
+    lineHeight: 17,
+  },
+  heroCtaWrap: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+  },
+  dotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 10,
+  },
+  dot: {
+    height: 7,
+    borderRadius: 999,
+  },
+  dotActive: {
+    width: 22,
+    backgroundColor: '#FFFFFF',
+  },
+  dotIdle: {
+    width: 7,
+    backgroundColor: 'rgba(255,255,255,0.5)',
+  },
+  miniColumn: {
+    gap: 10,
+  },
+  miniColumnWide: {
+    flex: 4,
+    justifyContent: 'space-between',
+  },
+  miniBanner: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.55)',
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    minHeight: 88,
+  },
+  miniCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  miniTitle: {
+    fontSize: 14.5,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  miniSub: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.92)',
+  },
+  miniGraphicBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.38)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  miniCustomImg: {
+    width: '100%',
+    height: '100%',
+  },
+  filterCardInner: {
+    padding: 12,
+    gap: 10,
   },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FFFFFF',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#DCFCE7',
+    backgroundColor: 'rgba(255,255,255,0.92)',
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: 42,
   },
   searchInput: {
     flex: 1,
+    minWidth: 0,
     fontSize: 13,
+    fontWeight: '600',
     color: '#0F172A',
-    padding: 0,
+    paddingVertical: 0,
   },
-  tierBanner: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: radius.lg,
-    padding: 14,
+  pillsRow: {
+    gap: 7,
+  },
+  filterPill: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    gap: 4,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 13,
+    paddingVertical: 7,
   },
-  tierBannerTitle: {
-    fontSize: 15,
+  filterPillActive: {
+    borderColor: '#4ADE80',
+  },
+  filterPillText: {
+    fontSize: 12,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#334155',
   },
-  tierBannerDesc: {
-    fontSize: 12.5,
+  filterPillTextActive: {
+    color: '#FFFFFF',
+  },
+  levelPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  levelPillActive: {
+    borderColor: '#4ADE80',
+    backgroundColor: '#F0FDF4',
+  },
+  levelPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
     color: '#64748B',
-    lineHeight: 18,
+  },
+  levelPillTextActive: {
+    color: '#15803D',
+    fontWeight: '800',
+  },
+  referralNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFBEB',
+    padding: 12,
+  },
+  referralIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  referralText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#334155',
+    lineHeight: 17,
+  },
+  referralStrong: {
+    fontWeight: '900',
+    color: '#15803D',
+  },
+  referralCodeBadge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
+  referralCodeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#166534',
+  },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginTop: 2,
+  },
+  sectionTitle: {
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: '#0F172A',
+    letterSpacing: 0.3,
+  },
+  resetFilterLink: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: '#15803D',
   },
   centerBox: {
-    paddingVertical: 36,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    paddingVertical: 28,
+    gap: 10,
   },
   mutedText: {
     fontSize: 13,
+    fontWeight: '600',
     color: '#64748B',
   },
   errorText: {
     fontSize: 13,
-    color: '#DC2626',
-    fontWeight: '600',
-  },
-  retryBtn: {
-    marginTop: 10,
-    alignSelf: 'flex-start',
-    backgroundColor: '#DC2626',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 999,
-  },
-  retryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
     fontWeight: '700',
+    color: '#DC2626',
+    textAlign: 'center',
+  },
+  emptyMascot: {
+    width: 84,
+    height: 84,
   },
   emptyTitle: {
     fontSize: 15,
     fontWeight: '800',
     color: '#0F172A',
+    textAlign: 'center',
   },
   emptyDesc: {
-    marginTop: 4,
-    fontSize: 13,
+    fontSize: 12.5,
     color: '#64748B',
-    lineHeight: 19,
+    textAlign: 'center',
+    lineHeight: 18,
+    maxWidth: 360,
   },
-  resetLink: {
-    marginTop: 8,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#059669',
-  },
-  listWrap: {
+  gridColStack: {
     gap: 12,
   },
-  classCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 15,
-    gap: 8,
-  },
-  topAccent: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 4,
-  },
-  cardHeader: {
-    marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  badgeRow: {
+  gridRowWide: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 12,
+  },
+  cardColWide: {
+    width: '48.8%',
+  },
+  courseCardInner: {
+    padding: 15,
+    gap: 10,
+  },
+  courseTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  thumbBox: {
+    position: 'relative',
+    overflow: 'hidden',
+    width: 92,
+    height: 60,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  thumbFg: {
+    position: 'relative',
+    zIndex: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  courseBadgesCol: {
+    alignItems: 'flex-end',
+    gap: 5,
   },
   tierPill: {
-    backgroundColor: '#F1F5F9',
     borderRadius: 999,
+    borderWidth: 1,
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
   tierPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#334155',
+    fontSize: 10.5,
+    fontWeight: '800',
   },
-  subPill: {
-    backgroundColor: '#ECFDF5',
+  accessBadge: {
     borderRadius: 999,
+    borderWidth: 1,
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
-  subPillText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#047857',
+  accessBadgeOwned: {
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
-  accessPill: {
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+  accessBadgeTrial: {
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
-  accessFull: {
-    backgroundColor: '#DCFCE7',
+  accessBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
   },
-  accessPreview: {
-    backgroundColor: '#E0F2FE',
-  },
-  accessText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  accessTextFull: {
+  accessBadgeOwnedText: {
     color: '#15803D',
   },
-  accessTextPreview: {
-    color: '#0369A1',
+  accessBadgeTrialText: {
+    color: '#475569',
   },
-  classTitle: {
-    fontSize: 15.5,
-    fontWeight: '800',
+  courseName: {
+    fontSize: 15,
+    fontWeight: '900',
     color: '#0F172A',
+    lineHeight: 20,
   },
-  classDesc: {
-    fontSize: 12.5,
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 8,
+  },
+  coursePrice: {
+    fontSize: 14.5,
+    fontWeight: '900',
+    color: '#15803D',
+  },
+  courseOrigPrice: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94A3B8',
+    textDecorationLine: 'line-through',
+  },
+  courseMetaNote: {
+    fontSize: 11,
+    fontWeight: '700',
     color: '#64748B',
-    lineHeight: 18,
   },
-  cardFooter: {
-    marginTop: 4,
+  courseDesc: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: '#64748B',
+    lineHeight: 17,
+  },
+  expiryBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-  },
-  metaChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
   },
-  metaChip: {
+  expiryBoxOk: {
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+  },
+  expiryBoxWarn: {
+    borderColor: '#FDE68A',
+    backgroundColor: '#FFFBEB',
+  },
+  expiryLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  expiryText: {
+    flexShrink: 1,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  meetInlineBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
   },
-  metaChipText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#334155',
+  meetInlineText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
   },
-  enterChip: {
+  actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
-    backgroundColor: '#059669',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    gap: 8,
   },
-  enterChipText: {
-    fontSize: 12,
-    fontWeight: '700',
+  featuredBanner: {
+    position: 'relative',
+    overflow: 'hidden',
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.65)',
+    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  featuredMascot: {
+    width: 70,
+    height: 70,
+  },
+  featuredTitle: {
+    fontSize: 17,
+    fontWeight: '900',
     color: '#FFFFFF',
+  },
+  featuredSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: 'rgba(240, 253, 244, 0.95)',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(15, 23, 42, 0.48)',
     justifyContent: 'flex-end',
   },
   modalSheet: {
-    maxHeight: '82%',
+    maxHeight: '85%',
     backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    overflow: 'hidden',
     paddingBottom: 24,
+  },
+  modalAccent: {
+    height: 4,
+    width: '100%',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -991,7 +1457,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: 18,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: '#E2E8F0',
     gap: 12,
   },
   modalHeaderText: {
@@ -1000,12 +1466,12 @@ const styles = StyleSheet.create({
   },
   modalTierLabel: {
     fontSize: 11.5,
-    fontWeight: '700',
-    color: '#059669',
+    fontWeight: '800',
+    color: '#16A34A',
   },
   modalTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '900',
     color: '#0F172A',
   },
   closeBtn: {
@@ -1015,6 +1481,25 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     padding: 18,
+  },
+  trialBanner: {
+    backgroundColor: '#FFFBEB',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    padding: 14,
+    marginBottom: 14,
+    gap: 8,
+  },
+  trialBannerTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  trialBannerDesc: {
+    fontSize: 12.5,
+    color: '#475569',
+    lineHeight: 18,
   },
   modalDesc: {
     fontSize: 13.5,
@@ -1036,10 +1521,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#F8FAFC',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     padding: 12,
+  },
+  topicRowLocked: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
   },
   topicBadge: {
     width: 26,
@@ -1048,6 +1537,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#DCFCE7',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  topicBadgeLocked: {
+    backgroundColor: '#FEF3C7',
   },
   topicBadgeText: {
     fontSize: 12,
@@ -1065,7 +1557,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     backgroundColor: '#FFFBEB',
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: '#FDE68A',
     padding: 12,
@@ -1074,182 +1566,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: '#D97706',
-  },
-  modalCtaBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#059669',
-    borderRadius: 999,
-    paddingVertical: 12,
-  },
-  modalCtaText: {
-    fontSize: 13.5,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
-    marginTop: 2,
-  },
-  priceText: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#047857',
-  },
-  originalPriceText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#94A3B8',
-    textDecorationLine: 'line-through',
-  },
-  cardActionsRow: {
-    marginTop: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  trialBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
-    paddingVertical: 9,
-  },
-  trialBtnText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: '#047857',
-  },
-  registerBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 999,
-    backgroundColor: '#059669',
-    paddingVertical: 9,
-  },
-  trialBanner: {
-    backgroundColor: '#FFFBEB',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    padding: 14,
-    marginBottom: 14,
-    gap: 6,
-  },
-  trialBannerTitle: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#92400E',
-  },
-  trialBannerDesc: {
-    fontSize: 12.5,
-    color: '#475569',
-    lineHeight: 18,
-  },
-  trialBannerCta: {
-    marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#059669',
-    borderRadius: 999,
-    paddingVertical: 9,
-  },
-  paidSuccessBox: {
-    alignItems: 'center',
-    paddingVertical: 16,
-    gap: 10,
-  },
-  paidSuccessTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#047857',
-    textAlign: 'center',
-  },
-  paidSuccessDesc: {
-    fontSize: 13.5,
-    color: '#475569',
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  amountBox: {
-    backgroundColor: '#ECFDF5',
-    borderRadius: 16,
-    padding: 14,
-    alignItems: 'center',
-    gap: 4,
-  },
-  amountLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#047857',
-  },
-  amountValue: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#065F46',
-  },
-  qrCard: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    padding: 12,
-  },
-  qrImg: {
-    width: 220,
-    height: 220,
-  },
-  bankMissingBox: {
-    backgroundColor: '#FFFBEB',
-    borderRadius: 14,
-    padding: 12,
-  },
-  bankMissingText: {
-    fontSize: 12.5,
-    color: '#B45309',
-    textAlign: 'center',
-  },
-  bankInfoBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 12,
-    gap: 6,
-  },
-  bankLine: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#334155',
-  },
-  bankRefLine: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#B45309',
-  },
-  pollRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  pollText: {
-    fontSize: 12.5,
-    color: '#475569',
-    fontWeight: '600',
   },
 });

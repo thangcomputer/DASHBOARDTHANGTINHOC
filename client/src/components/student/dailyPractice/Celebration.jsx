@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Award, Check, Crown, Flame, Gift, Sparkles, Star, Trophy } from 'lucide-react';
+import { resolvePracticeFinishState } from '../../../../../shared/dailyPractice/finishResultState.mjs';
 import { buildPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { gameSounds } from '../../../utils/sound';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { triggerDewHaptic } from '../../../utils/dewHaptics';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import Mascot from './Mascot';
 import AchievementPopup from './AchievementPopup';
@@ -44,7 +47,7 @@ function StageShell({ children, button, onNext, autoAdvanceMs = 0 }) {
       <div className="cms-goal-in flex w-full flex-col items-center justify-center gap-5 rounded-[28px] border border-orange-100 bg-white px-6 py-7 text-center shadow-2xl">
         {children}
         {button && !autoAdvanceMs ? (
-          <button type="button" onClick={onNext} className="dp-3d-btn mt-2 w-full rounded-2xl bg-emerald-500 py-3.5 text-base font-black uppercase tracking-wide text-white shadow-[0_5px_0_#047857]">
+          <button type="button" onClick={onNext} className="dew-btn-primary mt-2 w-full py-3.5 text-base font-extrabold tracking-wide text-white cursor-pointer">
             {button}
           </button>
         ) : null}
@@ -54,19 +57,14 @@ function StageShell({ children, button, onNext, autoAdvanceMs = 0 }) {
 }
 
 function DoneStage({ summary, onNext, onReviewResults, onClose, onReplay }) {
-  const isPerfect = Boolean(
-    summary &&
-    (summary.total || 0) >= 2 &&
-    (summary.correctCount === summary.total || summary.maxCombo === summary.total)
-  );
-  const good = summary.stars >= 2;
-  const headline = isPerfect ? 'Xuất sắc tuyệt đối!' : (good ? 'Đã luyện tập xong!' : 'Hoàn thành lượt luyện!');
+  const { passed, isPerfect, headline } = resolvePracticeFinishState(summary || {});
 
   useEffect(() => {
+    if (isDewSkillAccount()) triggerDewHaptic(passed ? 'complete' : 'wrong');
     if (isPerfect) gameSounds.mascotVictory();
-    else if (good) gameSounds.win();
+    else if (passed) gameSounds.win();
     else gameSounds.sad();
-  }, [good, isPerfect]);
+  }, [passed, isPerfect]);
 
   return (
     <div
@@ -76,6 +74,7 @@ function DoneStage({ summary, onNext, onReviewResults, onClose, onReplay }) {
       <AchievementPopup
         summary={summary}
         eventKey={summary?.sessionId || summary?.id || ''}
+        suppressSound
         onContinue={onNext}
         onReviewResults={onReviewResults || onNext}
         onReplay={onReplay}

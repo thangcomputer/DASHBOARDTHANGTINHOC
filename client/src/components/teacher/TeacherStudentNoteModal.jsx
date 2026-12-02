@@ -109,7 +109,7 @@ export default function TeacherStudentNoteModal({ open, payload, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full h-11 rounded-2xl bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white text-sm font-extrabold cursor-pointer transition-all shadow-xs"
+            className="dew-btn-primary w-full h-11 text-white text-sm font-extrabold cursor-pointer"
           >
             Đóng
           </button>

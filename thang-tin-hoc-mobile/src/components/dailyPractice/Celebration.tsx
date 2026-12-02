@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { Award, Check, Crown, Flame, Gift, Star, Trophy } from 'lucide-react-native';
 import { Mascot } from './Mascot';
+import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
 import { DuoButton } from '../duo/DuoButton';
 import { AchievementPopup } from './AchievementPopup';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../ShareAchievementModal';
+import { resolvePracticeFinishState } from '../../../../shared/dailyPractice/finishResultState.mjs';
 import { buildPracticeShareData } from '../../../../shared/dailyPractice/shareAchievement.mjs';
 import type { GameSound } from './useGameSounds';
 import type { DpSummary } from '../../services/dailyPracticeApi';
@@ -55,7 +57,7 @@ function Shell({
   button?: string;
   onNext: () => void;
   card?: 'none' | 'streak' | 'quest';
-  /** Tự chuyển bước sau N ms — không hiện nút Tiếp tục. */
+  /** Tự chuyển bước sau N ms - không hiện nút Tiếp tục. */
   autoAdvanceMs?: number;
 }) {
   const cardStyle = card === 'streak' ? styles.stageCardStreak : card === 'quest' ? styles.stageCardQuest : null;
@@ -91,6 +93,7 @@ function Shell({
 
 function DoneStage({
   summary,
+  isDewSkill = false,
   play,
   onNext,
   onClose,
@@ -99,6 +102,7 @@ function DoneStage({
   onShare,
 }: {
   summary: DpSummary;
+  isDewSkill?: boolean;
   play: (s: GameSound) => void;
   onNext: () => void;
   onClose?: () => void;
@@ -106,21 +110,17 @@ function DoneStage({
   onReplay?: () => void;
   onShare?: (data: ShareAchievementData) => void;
 }) {
-  const isPerfect = Boolean(
-    summary &&
-    (summary.total || 0) >= 2 &&
-    (summary.correctCount === summary.total || summary.maxCombo === summary.total)
-  );
-  const good = summary.stars >= 2;
+  const { mobileSoundKey } = resolvePracticeFinishState(summary);
   useEffect(() => {
-    if (isPerfect) play('mascotVictory');
-    else play(good ? 'win' : 'sad');
-  }, [good, isPerfect, play]);
+    play(mobileSoundKey as GameSound);
+  }, [mobileSoundKey, play]);
 
   return (
     <View style={styles.doneOverlay}>
       <AchievementPopup
         summary={summary}
+        isDewSkill={isDewSkill}
+        suppressSound
         play={play}
         onContinue={onNext}
         onReviewResults={onReviewResults || onNext}
@@ -134,11 +134,13 @@ function DoneStage({
 
 function CourseTrophyStage({
   summary,
+  isDewSkill = false,
   play,
   onNext,
   onShare,
 }: {
   summary: DpSummary;
+  isDewSkill?: boolean;
   play: (s: GameSound) => void;
   onNext: () => void;
   onShare?: (data: ShareAchievementData) => void;
@@ -159,7 +161,7 @@ function CourseTrophyStage({
           </Text>
         </View>
         <View style={styles.trophyCenterRow}>
-          <Mascot mood="graduate" size={88} />
+          {isDewSkill ? <DewSkillMascotAvatar size={84} framed /> : <Mascot mood="graduate" size={88} />}
           <View style={{ alignItems: 'center' }}>
             <View style={{ flexDirection: 'row', gap: 4, marginBottom: 6 }}>
               {[1, 2, 3].map((n) => (
@@ -171,7 +173,7 @@ function CourseTrophyStage({
             </View>
             <Text style={styles.trophyRibbon}>{isFullCourse ? 'CÚP VÀNG TOÀN KHÓA' : 'CÚP VƯỢT CHẶNG'}</Text>
           </View>
-          <Mascot mood="celebrate" size={88} />
+          {isDewSkill ? <DewSkillMascotAvatar size={84} framed /> : <Mascot mood="celebrate" size={88} />}
         </View>
         <Text style={styles.trophyTitle}>
           {isFullCourse ? 'Chúc mừng bạn đã hoàn thành khóa học!' : `Chinh phục thành công ${pathResult?.unitTitle || 'chặng học'}!`}
@@ -221,7 +223,17 @@ function CourseTrophyStage({
   );
 }
 
-function StreakStage({ summary, play, onNext }: { summary: DpSummary; play: (s: GameSound) => void; onNext: () => void }) {
+function StreakStage({
+  summary,
+  isDewSkill = false,
+  play,
+  onNext,
+}: {
+  summary: DpSummary;
+  isDewSkill?: boolean;
+  play: (s: GameSound) => void;
+  onNext: () => void;
+}) {
   const streak = summary.stats?.streak || 1;
   const count = useCountUp(streak, 700);
   const flicker = useRef(new Animated.Value(0)).current;
@@ -245,7 +257,7 @@ function StreakStage({ summary, play, onNext }: { summary: DpSummary; play: (s: 
         <Text style={styles.streakBadgeText}>CHUỖI NGÀY HỌC</Text>
       </View>
       <View style={styles.streakSpeechRow}>
-        <Mascot mood="happy" size={52} />
+        {isDewSkill ? <DewSkillMascotAvatar size={52} framed /> : <Mascot mood="happy" size={52} />}
         <Text style={styles.streakSpeechText}>{speech}</Text>
       </View>
       <View style={styles.streakHero}>
@@ -275,7 +287,7 @@ function StreakStage({ summary, play, onNext }: { summary: DpSummary; play: (s: 
               <View key={day.day} style={styles.weekDay}>
                 <Text style={[styles.weekLabel, day.today && styles.weekLabelToday]}>{day.label}</Text>
                 <PopIn delay={index * 70} style={[styles.weekDot, day.played && styles.weekDotOn]}>
-                  {day.played ? <Check size={16} color="#FFFFFF" strokeWidth={3.5} /> : null}
+                  {day.played ? <Check size={16} color="#FFFFFF" strokeWidth={2} /> : null}
                 </PopIn>
               </View>
             ))}
@@ -314,6 +326,7 @@ function QuestStage({ play, onNext }: { play: (s: GameSound) => void; onNext: ()
  */
 export function Celebration({
   summary,
+  isDewSkill = false,
   play,
   onDone,
   onClose,
@@ -322,6 +335,7 @@ export function Celebration({
   onShare,
 }: {
   summary: DpSummary;
+  isDewSkill?: boolean;
   play: (s: GameSound) => void;
   onDone: () => void;
   onClose?: () => void;
@@ -346,13 +360,14 @@ export function Celebration({
     advance();
   }, [advance, play]);
   const stage = stages[index];
-  if (stage === 'trophy') return <CourseTrophyStage key="trophy" summary={summary} play={play} onNext={nextWithTap} onShare={onShare} />;
-  if (stage === 'streak') return <StreakStage key="streak" summary={summary} play={play} onNext={advance} />;
+  if (stage === 'trophy') return <CourseTrophyStage key="trophy" summary={summary} isDewSkill={isDewSkill} play={play} onNext={nextWithTap} onShare={onShare} />;
+  if (stage === 'streak') return <StreakStage key="streak" summary={summary} isDewSkill={isDewSkill} play={play} onNext={advance} />;
   if (stage === 'quest') return <QuestStage key="quest" play={play} onNext={advance} />;
   return (
     <DoneStage
       key="done"
       summary={summary}
+      isDewSkill={isDewSkill}
       play={play}
       onNext={nextWithTap}
       onClose={onClose}

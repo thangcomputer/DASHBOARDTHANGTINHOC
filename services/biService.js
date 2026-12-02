@@ -10,6 +10,13 @@ const ExamResult = require('../models/ExamResult');
 const Branch = require('../models/Branch');
 const cache = require('../utils/cache');
 const { sumFinancialRevenue, revenueByCourseFromLedger, listNetRevenueByDay } = require('./ledgerService');
+const {
+  getAnalyticsPeriodRange,
+  vnDateKey,
+  vnStartOfDay,
+  enumerateVnBucketKeys,
+  VN_TZ,
+} = require('../utils/vnTimezone');
 
 function getPeriodRange(period) {
   const end = new Date();
@@ -84,13 +91,20 @@ function emptyOverview(period, start, end) {
   };
 }
 
-async function getOverview({ period = '1m', branchFilter = {}, queryBranch = 'all' } = {}) {
+async function getOverview({
+  period = '1m',
+  branchFilter = {},
+  queryBranch = 'all',
+  ecosystem = 'center',
+  includeSimulated = false,
+  includeDewskill = false,
+} = {}) {
   const bf = buildBranchFilter(branchFilter, queryBranch);
   const branchId = bf.branchId || null;
-  const cacheKey = 'bi:overview:v6-ledger:' + period + ':' + (branchId || (isDenyAllBranchFilter(bf) ? 'deny' : (queryBranch || 'all')));
+  const cacheKey = 'bi:overview:v7-ledger:' + period + ':' + ecosystem + ':' + (includeSimulated ? 'sim' : 'real') + ':' + (branchId || (isDenyAllBranchFilter(bf) ? 'deny' : (queryBranch || 'all')));
 
   return cache.wrap(cacheKey, 90, async () => {
-    const { start, end, prevStart, prevEnd } = getPeriodRange(period);
+    const { start, end, prevStart, prevEnd } = getAnalyticsPeriodRange(period);
 
     // Fail-closed: đừng query Ledger all-branch khi scope Student bị deny.
     if (isDenyAllBranchFilter(bf)) {
@@ -98,7 +112,19 @@ async function getOverview({ period = '1m', branchFilter = {}, queryBranch = 'al
     }
 
     const teacherBf = { ...bf, role: 'teacher' };
-    const { VN_TZ } = require('../utils/vnTimezone');
+    const includeDew = includeDewskill || ecosystem === 'dewskill' || ecosystem === 'all';
+    const centerStudentBf = includeDew
+      ? { ...bf }
+      : { ...bf, appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
+    const txFilter = bf.branchId ? { status: 'pending', branchId: bf.branchId } : { status: 'pending' };
+    const upcomingFrom = vnStartOfDay(new Date());
+
+    let examFilter = { createdAt: { $gte: start, $lte: end } };
+    if (bf.branchId) {
+      const branchStudents = await Student.find(centerStudentBf).select('_id').lean();
+      const studentIdStrs = branchStudents.map((s) => String(s._id));
+      examFilter = { ...examFilter, studentId: { $in: studentIdStrs } };
+    }
 
     const [
       studentsTotal,
@@ -120,25 +146,25 @@ async function getOverview({ period = '1m', branchFilter = {}, queryBranch = 'al
       dayRevenueRows,
       newStudentsByDay,
     ] = await Promise.all([
-      Student.countDocuments(bf),
-      Student.countDocuments({ ...bf, paid: true }),
-      sumFinancialRevenue({ branchId, from: start, to: end }),
-      sumFinancialRevenue({ branchId, from: prevStart, to: prevEnd }),
-      Student.countDocuments({ ...bf, createdAt: { $gte: start, $lte: end } }),
-      Student.countDocuments({ ...bf, createdAt: { $gte: prevStart, $lte: prevEnd } }),
+      Student.countDocuments(centerStudentBf),
+      Student.countDocuments({ ...centerStudentBf, paid: true }),
+      sumFinancialRevenue({ branchId, from: start, to: end, ecosystem, includeSimulated }),
+      sumFinancialRevenue({ branchId, from: prevStart, to: prevEnd, ecosystem, includeSimulated }),
+      Student.countDocuments({ ...centerStudentBf, createdAt: { $gte: start, $lte: end } }),
+      Student.countDocuments({ ...centerStudentBf, createdAt: { $gte: prevStart, $lte: prevEnd } }),
       Teacher.countDocuments({ ...teacherBf, status: { $in: ['Active', 'active'] } }),
       Teacher.countDocuments({ ...teacherBf, status: { $in: ['Pending', 'pending'] } }),
       Schedule.countDocuments({ ...bf, status: 'completed', date: { $gte: start, $lte: end } }),
       Schedule.countDocuments({ ...bf, status: 'cancelled', date: { $gte: start, $lte: end } }),
-      Schedule.countDocuments({ ...bf, status: 'scheduled', date: { $gte: end } }),
-      Transaction.countDocuments({ status: 'pending' }),
-      ExamResult.countDocuments({ createdAt: { $gte: start, $lte: end } }),
-      ExamResult.countDocuments({ createdAt: { $gte: start, $lte: end }, passed: true }),
+      Schedule.countDocuments({ ...bf, status: 'scheduled', date: { $gte: upcomingFrom } }),
+      Transaction.countDocuments(txFilter),
+      ExamResult.countDocuments(examFilter),
+      ExamResult.countDocuments({ ...examFilter, passed: true }),
       Branch.find({ isActive: { $ne: false } }).select('name code').lean(),
-      revenueByCourseFromLedger({ branchId, from: start, to: end, limit: 8 }),
-      listNetRevenueByDay({ branchId, from: start, to: end }),
+      revenueByCourseFromLedger({ branchId, from: start, to: end, limit: 8, ecosystem, includeSimulated }),
+      listNetRevenueByDay({ branchId, from: start, to: end, ecosystem, includeSimulated }),
       Student.aggregate([
-        { $match: { ...bf, createdAt: { $gte: start, $lte: end } } },
+        { $match: { ...centerStudentBf, createdAt: { $gte: start, $lte: end } } },
         {
           $group: {
             _id: {
@@ -156,31 +182,22 @@ async function getOverview({ period = '1m', branchFilter = {}, queryBranch = 'al
 
     const refundAmount = ledgerNow.refunds || 0;
     const refundCount = ledgerNow.refundCount || 0;
-    // Alias cũ: số giao dịch hoàn trong kỳ
-    const studentsUnpaid = refundCount;
+    const studentsUnpaid = Math.max(0, studentsTotal - studentsPaid);
 
     // P0 SoT: doanh thu kỳ = net Ledger (PAYMENT − REFUND)
     const revenuePeriod = ledgerNow.net || 0;
     const revenuePrev = ledgerPrev.net || 0;
 
     // Bucket ngày theo Asia/Ho_Chi_Minh (khớp listNetRevenueByDay)
-    const { vnDateKey } = require('../utils/vnTimezone');
     const dayMap = {};
-    const cur = new Date(start);
-    cur.setHours(0, 0, 0, 0);
-    const endDay = new Date(end);
-    endDay.setHours(23, 59, 59, 999);
-    while (cur <= endDay) {
-      const key = vnDateKey(cur);
-      if (!dayMap[key]) {
-        dayMap[key] = {
-          label: key,
-          students: 0,
-          revenue: 0,
-        };
-      }
-      cur.setDate(cur.getDate() + 1);
-    }
+    const dayKeys = enumerateVnBucketKeys(start, end, 'day');
+    dayKeys.forEach((key) => {
+      dayMap[key] = {
+        label: key,
+        students: 0,
+        revenue: 0,
+      };
+    });
     (newStudentsByDay || []).forEach((row) => {
       const key = row._id;
       if (!dayMap[key]) return;

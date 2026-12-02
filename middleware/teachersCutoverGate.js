@@ -293,4 +293,4 @@ function teachersCutoverGate(action) {
   };
 }
 
-module.exports = { teachersCutoverGate };
+module.exports = { teachersCutoverGate, superAdminOnlyTeacher };

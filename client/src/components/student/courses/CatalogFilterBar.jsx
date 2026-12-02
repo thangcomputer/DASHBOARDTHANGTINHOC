@@ -78,7 +78,7 @@ export default function CatalogFilterBar({
       aria-label="Bộ lọc khóa học"
       className={`rounded-[24px] bg-white/88 backdrop-blur-xl border border-white p-5 shadow-[0_14px_34px_-12px_rgba(15,23,42,0.08),inset_0_2px_0_#fff] space-y-4 ${className}`}
     >
-      {/* Hàng 1 — 8 pill ngang Đối tượng */}
+      {/* Hàng 1 - 8 pill ngang Đối tượng */}
       <div className="flex flex-wrap items-center gap-2.5">
         {CATALOG_CATEGORY_FILTERS.map((cat) => {
           const active = selectedCategory === cat.id;
@@ -92,7 +92,7 @@ export default function CatalogFilterBar({
               onClick={() => onSelectCategory?.(cat.id)}
               className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold transition cursor-pointer ${
                 active
-                  ? 'bg-gradient-to-b from-[#0D9488] to-[#047857] text-white shadow-[0_8px_18px_-4px_rgba(4,120,87,0.45),inset_0_1.5px_0_rgba(255,255,255,0.4)]'
+                  ? 'dew-btn-primary bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#16A34A] text-white shadow-[0_5px_14px_rgba(22,163,74,0.30),inset_0_1.5px_0_rgba(255,255,255,0.45)]'
                   : 'bg-white/95 border border-slate-100 text-slate-700 shadow-sm hover:border-emerald-200 hover:text-emerald-800'
               }`}
             >
@@ -109,7 +109,7 @@ export default function CatalogFilterBar({
       {/* Đường kẻ chia mảnh */}
       <div className="h-px bg-slate-200/70" />
 
-      {/* Hàng 2 — Trình độ (Segmented Control) + Tìm kiếm */}
+      {/* Hàng 2 - Trình độ (Segmented Control) + Tìm kiếm */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-full">
           <div className="text-[11px] font-bold tracking-wider text-slate-400 uppercase mb-1.5">
@@ -173,7 +173,7 @@ export default function CatalogFilterBar({
             type="button"
             aria-label="Tìm kiếm"
             onClick={() => searchInputRef.current?.focus()}
-            className="w-8 h-8 rounded-full bg-[#065F46] text-white flex items-center justify-center shrink-0 hover:bg-[#047857] transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0 hover:bg-[#15803D] transition cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>

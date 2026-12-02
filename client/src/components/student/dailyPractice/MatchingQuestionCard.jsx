@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, GripVertical, Lightbulb, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { triggerDewHaptic } from '../../../utils/dewHaptics';
 import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { DewRippleRing, DewSplashParticles } from './DewFeedbackFx';
 import Mascot from './Mascot';
 
 function detectDropTarget(clientX, clientY) {
@@ -97,6 +100,7 @@ export default function MatchingQuestionCard({
     removeSlotToTray,
     handleTap: (label, fromSlot) => {
       if (locked) return;
+      if (isDewSkillAccount()) triggerDewHaptic('tap');
       if (selected) {
         if (selected === label) {
           gameSounds.tap();
@@ -203,6 +207,7 @@ export default function MatchingQuestionCard({
 
   const bank = rights.filter((right) => !assign.includes(right));
   const correctMap = new Map((result?.correctAnswer?.pairs || []).map((pair) => [pair.left, pair.right]));
+  const firstOkIndex = locked ? lefts.findIndex((left, index) => correctMap.get(left) === assign[index]) : -1;
   const canSubmit = assign.every(Boolean);
   const isDragging = Boolean(draggingCard);
 
@@ -223,8 +228,8 @@ export default function MatchingQuestionCard({
             'rounded-full border-2 border-dashed border-emerald-200 bg-emerald-50/40 px-5 py-3.5 text-slate-400 hover:border-emerald-300';
           if (locked) {
             dropZoneClass = ok
-              ? 'rounded-full border border-emerald-300 bg-emerald-50/90 px-5 py-3.5 text-emerald-900 font-semibold shadow-2xs'
-              : 'rounded-full border border-rose-300 bg-rose-50/90 px-5 py-3.5 text-rose-800 font-semibold';
+              ? 'dew-animate-pop rounded-full border-[1.5px] border-[#6EE7B7] bg-gradient-to-b from-[#F0FDF9] to-[#DDF7EC] px-5 py-3.5 text-emerald-950 font-semibold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.25),inset_0_1.5px_0_#fff]'
+              : 'dew-animate-shake rounded-full border-2 border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 px-5 py-3.5 text-rose-800 font-semibold';
           } else if (isRevealLocked) {
             dropZoneClass =
               'rounded-full border-2 border-amber-300 bg-amber-50/90 px-5 py-3.5 text-amber-900 font-semibold';
@@ -262,18 +267,41 @@ export default function MatchingQuestionCard({
 
           const hasMovableValue = Boolean(value && !locked && !isRevealLocked);
 
+          const connectorClass = locked
+            ? (ok ? 'bg-[#34D399]' : 'bg-rose-300')
+            : value
+              ? 'bg-[#A7F3D0]'
+              : 'bg-slate-200/90';
+
           return (
             <div
               key={left}
-              className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] sm:gap-3"
+              className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] sm:gap-0"
             >
-              {/* Pill trái màu xanh dương → chàm giọt nước 3D */}
+              {/* Pill trái màu xanh dương → chàm giọt nước 3D + hạt sương lấp lánh */}
               <div
-                className={`rounded-full bg-gradient-to-b from-[#38BDF8] via-[#2563EB] to-[#4338CA] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_20px_-6px_rgba(37,99,235,0.4),inset_0_2px_0_rgba(255,255,255,0.45)] transition-all sm:text-[15px] ${
+                className={`relative overflow-hidden rounded-full bg-gradient-to-b from-[#38BDF8] via-[#2563EB] to-[#4338CA] px-5 py-3.5 text-sm font-bold text-white shadow-[0_10px_20px_-6px_rgba(37,99,235,0.4),inset_0_2px_0_rgba(255,255,255,0.48)] transition-all sm:text-[15px] ${
                   isHoveredDrop ? 'ring-4 ring-sky-200/90 scale-[1.01]' : ''
                 }`}
               >
-                {left}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-[3px] left-4 right-4 h-[38%] rounded-full bg-gradient-to-b from-white/35 to-transparent"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-10 bottom-2.5 h-2.5 w-2.5 rounded-full border border-white/75 bg-white/30 shadow-[0_2px_4px_rgba(15,23,42,0.2)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute right-5 top-3 h-1.5 w-1.5 rounded-full border border-white/70 bg-white/40"
+                />
+                <span className="relative z-10">{left}</span>
+              </div>
+
+              {/* Đường nối ngang giữa pill trái và ô thả phải */}
+              <div aria-hidden="true" className="hidden h-[2px] w-4 shrink-0 sm:flex items-center">
+                <span className={`block h-[2px] w-full rounded-full transition-colors ${connectorClass}`} />
               </div>
 
               {/* Ô thả kính mờ bên phải */}
@@ -309,7 +337,7 @@ export default function MatchingQuestionCard({
                   }
                 }}
                 style={{ touchAction: hasMovableValue ? 'none' : 'auto' }}
-                className={`flex min-h-[50px] w-full items-center justify-between gap-2.5 text-left text-sm transition select-none ${
+                className={`relative flex min-h-[50px] w-full items-center justify-between gap-2.5 text-left text-sm transition select-none ${
                   locked || isRevealLocked
                     ? 'cursor-default'
                     : hasMovableValue
@@ -317,6 +345,12 @@ export default function MatchingQuestionCard({
                       : 'cursor-pointer'
                 } ${dropZoneClass}`}
               >
+                {locked && ok && index === firstOkIndex ? (
+                  <>
+                    <DewRippleRing active />
+                    <DewSplashParticles active className="right-6 top-1/2" />
+                  </>
+                ) : null}
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   {isRevealLocked ? (
                     <Lock size={14} className="shrink-0 text-amber-500" aria-hidden="true" />
@@ -335,8 +369,8 @@ export default function MatchingQuestionCard({
 
                 {locked ? (
                   ok ? (
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs">
-                      <Check size={14} strokeWidth={3} aria-label="Đúng" />
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100/90 text-[#059669]">
+                      <Check size={15} strokeWidth={2.8} aria-label="Đúng" />
                     </span>
                   ) : (
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-500 text-white shadow-xs">

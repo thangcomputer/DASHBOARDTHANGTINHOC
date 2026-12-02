@@ -174,10 +174,10 @@ test('Student, Teacher, Shared, and Mobile regression phrases translate complete
     ['Lên Bạc: 58p', 'Next (Silver): 58m'],
     ['Rank Kim Cương · Mục tiêu 5g/ngày', 'Diamond Rank · Goal: 5h/day'],
     ['0 bạn · +0 XP', '0 invited · +0 XP'],
-    ['0 ngày đạt · 2 phút — Học thêm 5 phút để vượt #4.', '0 goal days · 2 min — Study 5 min more to pass #4.'],
+    ['0 ngày đạt · 2 phút - Học thêm 5 phút để vượt #4.', '0 goal days · 2 min - Study 5 min more to pass #4.'],
     ['ĐÃ HOÀN THÀNH HÔM NAY', 'COMPLETED TODAY'],
     ['ÔN TẬP THÊM', 'PRACTICE MORE'],
-    ['Gửi mã cho bạn bè cùng học — cả 2 nhận ngay +50 XP!', 'Share your code with friends — both get +50 XP!'],
+    ['Gửi mã cho bạn bè cùng học - cả 2 nhận ngay +50 XP!', 'Share your code with friends - both get +50 XP!'],
     ['MÃ CỦA BẠN', 'YOUR CODE'],
     ['Nhận XP', 'Claim XP'],
     ['Cập nhật mật khẩu đăng nhập', 'Update your sign-in password'],
@@ -264,7 +264,7 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
     ['Chặng 2 · Lộ trình trong chặng', 'Unit 2 · Unit Path'],
     ['Chặng 2 · Đạt 80% để vượt chặng', 'Unit 2 · Score 80% to pass'],
     ['Đăng ký gói để mở Chặng 2', 'Subscribe to unlock Unit 2'],
-    ['19 tháng 11, 2 buổi', '19/11 — 2 sessions'],
+    ['19 tháng 11, 2 buổi', '19/11 - 2 sessions'],
     ['Hạn: 25/11/2026 · còn 6 ngày', 'Expires: 25/11/2026 · 6 days left'],
     ['Buổi 3: Đã điểm danh hoàn thành buổi học', 'Session 3: Marked session as completed'],
     ['Không thể tải tài nguyên: tài khoản mobile không hợp lệ.', 'Unable to load materials: invalid account.'],
@@ -276,7 +276,7 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
     ['45 min / 2 giờ', '45 min / 2 hr'],
     ['1 giờ 30 phút / 2 giờ', '1 hr 30 min / 2 hr'],
     ['Gia hạn tài khoản 3 tháng', 'Renew Account (3 months)'],
-    ['Gói tài khoản của Alex đã hết hạn ngày 25/11/2026. Gia hạn để tiếp tục học - tiến độ học vẫn được giữ nguyên.', "Alex's account plan expired on 25/11/2026. Renew to continue learning — all your progress is saved."],
+    ['Gói tài khoản của Alex đã hết hạn ngày 25/11/2026. Gia hạn để tiếp tục học - tiến độ học vẫn được giữ nguyên.', "Alex's account plan expired on 25/11/2026. Renew to continue learning - all your progress is saved."],
     ['AI chưa chấp nhận (−5 XP). Hãy gửi ảnh mới.', 'Not accepted by AI (−5 XP). Please submit a new screenshot.'],
     ['Chưa đúng (−5 XP). Hãy chọn lại nhé!', 'Incorrect (−5 XP). Please try choosing again!'],
     ['Đúng lần đầu +5 XP và xem tiếp. Sai mất 5 XP rồi nhập lại.', 'First try +5 XP and continue. Wrong deducts 5 XP before entering again.'],
@@ -289,7 +289,7 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
     ['Chống tua video', 'Fast-forward disabled'],
     ['Đã thêm 10 câu. Bỏ qua 2 dòng không hợp lệ.', 'Added 10 questions. Skipped 2 invalid rows.'],
     ['Tích lũy 1.250 XP, bấm để mua thêm XP', 'Total 1.250 XP accumulated, tap to buy more XP'],
-    ['BẢNG KÊ THU NHẬP THÁNG 11/2026', 'INCOME STATEMENT — MONTH 11/2026'],
+    ['BẢNG KÊ THU NHẬP THÁNG 11/2026', 'INCOME STATEMENT - MONTH 11/2026'],
     ['Tổng 4 buổi', 'Total 4 sessions'],
     ['6 học viên tham gia', '6 learners'],
     ['6 HV', '6 learners'],
@@ -304,12 +304,12 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
       'You reloaded or left during practice. That session was canceled (up to −25 XP lost). Please confirm via Exit next time.',
     ],
     [
-      'Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt trước đã bị hủy — hãy bắt đầu lượt mới khi sẵn sàng.',
-      'You reloaded or left during practice. The previous session was canceled — start a new one when ready.',
+      'Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt trước đã bị hủy - hãy bắt đầu lượt mới khi sẵn sàng.',
+      'You reloaded or left during practice. The previous session was canceled - start a new one when ready.',
     ],
     [
-      'Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt trước đã bị hủy — bắt đầu lượt mới khi sẵn sàng.',
-      'You reloaded or left during practice. The previous session was canceled — start a new one when ready.',
+      'Bạn vừa tải lại hoặc rời trang khi đang luyện. Lượt trước đã bị hủy - bắt đầu lượt mới khi sẵn sàng.',
+      'You reloaded or left during practice. The previous session was canceled - start a new one when ready.',
     ],
     [
       'Đây là lượt bắt buộc. Tải lại trang lúc này sẽ hủy lượt và mất tối đa −25 XP.',
@@ -334,4 +334,272 @@ test('mobile app strings and dynamic templates translate without leaking Vietnam
     assert.equal(out, expected);
     assert.equal(VI_DIACRITIC.test(out), false, `Vietnamese leak in "${vi}" -> "${out}"`);
   }
+});
+
+test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI plans, courses, XP shop, inbox, practice', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const VI_DIACRITIC = /[àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵ]/i;
+
+  const auditCases = [
+    // Sidebar & Navigation
+    ['Danh mục khóa học', 'Course Catalog'],
+    ['Cửa hàng Đổi XP', 'XP Rewards Shop'],
+    ['Luyện tập tự do', 'Free Practice'],
+    ['Học viên DewSkill', 'DewSkill Learner'],
+
+    // Settings & Audio / Voice / Haptics / Sounds
+    ['Ngôn ngữ, thông báo thiết bị & hỗ trợ', 'Language, device notifications & support'],
+    ['ÂM THANH, GIỌNG ĐỌC & RUNG PHẢN HỒI', 'AUDIO, VOICE & HAPTIC FEEDBACK'],
+    ['Tên Hạt Nước gọi bạn:', 'Droplet calls you:'],
+    ['Tài khoản đang lưu SĐT/email thay cho họ tên - bấm để đặt tên thật', 'Account stores phone/email instead of a name — tap to set your real name'],
+    ['Đặt tên ngay', 'Set Name'],
+    ['Giọng đọc Hạt Nước', 'Droplet Voice'],
+    ['Đọc khen & động viên giọng miền Bắc', 'Read praise & encouragement aloud'],
+    ['Rung phản hồi', 'Haptic Feedback'],
+    ['Rung nhẹ khi chọn đáp án đúng, combo & hoàn thành', 'Gentle vibration on correct answers, combos & completions'],
+    ['Âm thanh thông báo', 'Notification Sound'],
+    ['Tiếng giọt nước khi có thông báo, tin nhắn & thưởng XP', 'Water droplet chime for notifications, messages & XP rewards'],
+    ['Giọt Sương Mai', 'Morning Dew'],
+    ['Thanh, gọn, nhẹ nhàng', 'Crisp, clean & gentle'],
+    ['Giọt Nước Kép', 'Double Droplet'],
+    ['Vui tai kiểu "tinh-tong"', 'Playful "ding-dong" chime'],
+    ['Bong Bóng Pha Lê', 'Crystal Bubble'],
+    ['Trong trẻo, nổi bật', 'Clear & bright'],
+
+    // Profile: Payment History, Mascot Card, AI Plan, Enrolled Courses
+    ['Lịch sử thanh toán', 'Payment History'],
+    ['Lịch sử đăng ký khóa học', 'Course Enrollment History'],
+    ['Mua: 01/12/2026', 'Purchased: 01/12/2026'],
+    ['MASCOT ĐỒNG HÀNH', 'COMPANION MASCOT'],
+    ['Mũ Tốt nghiệp', 'Graduation Cap'],
+    ['Vương miện Cao thủ MOS', 'MOS Master Crown'],
+    ['Hiển thị đồng bộ toàn tài khoản DewSkill', 'Synced across your DewSkill account'],
+    ['Đồng bộ toàn tài khoản DewSkill', 'Synced across your DewSkill account'],
+    ['Đổi phụ kiện', 'Change Accessory'],
+    ['Gói hỗ trợ AI', 'AI Support Plan'],
+    ['Gói AI Miễn phí', 'Free AI Plan'],
+    ['Gói AI 12 Tháng', '12-Month AI Plan'],
+    ['Còn 92% dung lượng AI hôm nay', '92% AI quota left today'],
+    ['Hạn đến 27/02/2028 · Còn 453 ngày sử dụng', 'Valid until 27/02/2028 · 453 days remaining'],
+    ['+ Đăng ký thêm khóa', '+ Add Course'],
+    ['+ Đăng ký thêm', '+ Add Course'],
+    ['Đã kích hoạt ✓', 'Activated ✓'],
+    ['Có học Meet GV', 'Live Teacher Meet'],
+    ['Gói 12 tháng · Còn 363 ngày · Hết hạn 29/11/2027', '12-Month Plan · 363 days left · Expires 29/11/2027'],
+    ['Gói Hỏi AI Dài Hạn · 12 tháng · 479.000đ', 'Long-Term AI Plan · 12 mo · 479.000₫'],
+    ['Gói Hỏi AI Tiêu Chuẩn · 3 tháng · 149.000đ', 'Standard AI Plan · 3 months · 149.000₫'],
+    ['Tin học Lớp 1–2 (Khởi động)', 'Grades 1–2 Informatics (Starter)'],
+    ['Tin học Lớp 3 – Kết nối tri thức', 'Grade 3 Informatics – Connect Knowledge'],
+    ['Word & PowerPoint Công sở Chuyên nghiệp', 'Professional Office Word & PowerPoint'],
+
+    // XP Rewards Shop
+    ['Phụ kiện Mascot · Chỉ dùng XP học tập', 'Mascot Accessories · Learning XP only'],
+    ['380 XP hiện có', '380 XP available'],
+    ['Đã mở 4/6 mẫu', 'Unlocked 4/6 items'],
+    ['VẬT PHẨM HỖ TRỢ HỌC TẬP', 'STUDY POWER-UPS'],
+    ['1 Khiên', '1 Shield'],
+    ['Khiên Giọt Băng', 'Ice Drop Shield'],
+    ['Bảo vệ chuỗi học 1 ngày bận', 'Protects your streak for 1 busy day'],
+    ['Đang giữ: 1 khiên', 'Owned: 1 shield'],
+    ['Đổi · 150 XP', 'Redeem · 150 XP'],
+    ['Nhân đôi XP (15 phút)', 'Double XP (15 min)'],
+    ['Tăng tốc tích điểm khi luyện tập', 'Earn 2x XP while practicing'],
+    ['Đổi · 120 XP', 'Redeem · 120 XP'],
+    ['Khôi phục chuỗi ngày', 'Streak Repair'],
+    ['Cứu chuỗi vừa lỡ trong 24 giờ', 'Restore a streak missed within 24h'],
+    ['Chuỗi học đang an toàn', 'Your streak is safe'],
+    ['Chuỗi đang an toàn', 'Streak is safe'],
+    ['PHỤ KIỆN MASCOT DEWSKILL', 'DEWSKILL MASCOT ACCESSORIES'],
+    ['4/6 mẫu', '4/6 items'],
+    ['Phụ kiện Mascot', 'Mascot Accessory'],
+    ['Trang bị', 'Equip'],
+    ['Kính Lập trình viên', 'Coder Glasses'],
+    ['Mở khóa · 150 XP', 'Unlock · 150 XP'],
+
+    // Inbox, Daily Practice, Chest & Checkout
+    ['Nhóm theo lớp:', 'Class groups:'],
+    ['Trợ lý AI DewSkill', 'DewSkill AI Assistant'],
+    ['Trực tuyến 24/7', 'Online 24/7'],
+    ['Chạm để mở rương!', 'Tap to open chest!'],
+    ['Hoàn thành 10/10 · Rương thưởng', 'Completed 10/10 · Reward Chest'],
+    ['Bấm nhận quà →', 'Claim Reward →'],
+    ['Tuyệt vời, tiếp tục →', 'Awesome, Continue →'],
+    ['Mở khóa thành công', 'Unlocked Successfully'],
+    ['Tìm kiếm khóa học...', 'Search courses...'],
+    ['Truy cập lần cuối: 10:30', 'Last seen: 10:30'],
+    ['Hôm nay bạn đã sử dụng hết XP, bạn có thể ôn bài cũ hoặc đợi ngày mai.', 'You’ve used all your XP today. Review past lessons or come back tomorrow!'],
+  ];
+
+  for (const [vi, expected] of auditCases) {
+    const out = translateText(vi, 'en');
+    assert.equal(out, expected, `Mismatch for "${vi}": got "${out}", expected "${expected}"`);
+    assert.equal(VI_DIACRITIC.test(out), false, `Vietnamese leak in "${vi}" -> "${out}"`);
+  }
+
+  // Component-level checks (LanguageSwitcher sublabel + Profile callName lang prop)
+  assert.match(read('client/src/components/LanguageSwitcher.jsx'), /language === 'en' \? 'Default' : 'Mặc định'/);
+  assert.match(read('client/src/components/student/StudentProfileTab.jsx'), /getLearnerCallName\(studentData,\s*language\)/);
+  assert.match(read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx'), /getLearnerCallName\(nameSource,\s*language\)/);
+});
+
+test('Center Student English audit: AI modal, multi-line notifications, payment receipts, profile, daily practice, hero taglines', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const VI_DIACRITIC = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+  const centerCases = [
+    ['Gói hỗ trợ AI', 'AI Support Plan'],
+    ['Gói AI 12 Tháng', '12-Month AI Plan'],
+    ['✨ Gói hỗ trợ AI', '✨ AI Support Plan'],
+    ['Lịch sử thanh toán', 'Payment History'],
+    ['1 giao dịch', '1 transaction'],
+    ['3 giao dịch', '3 transactions'],
+    ['Xem và chỉnh sửa họ tên, liên hệ, hồ sơ', 'View & edit your name, contact info, and profile'],
+    ['Ngôn ngữ, thông báo thiết bị & hỗ trợ', 'Language, device notifications & support'],
+    ['Chi tiết thông báo thanh toán', 'Payment Notification Details'],
+    ['CHI TIẾT THÔNG BÁO THANH TOÁN', 'PAYMENT NOTIFICATION DETAILS'],
+    ['Chi tiết giao dịch ›', 'Transaction Details ›'],
+    ['Bạn đang sử dụng Gói Dài Hạn · 12 tháng (hạn đến 28/02/2028).', 'You are currently on Long-Term Plan · 12 Months (Valid until 28/02/2028).'],
+    ['Bạn đang sử dụng Gói Tiêu Chuẩn · 3 tháng (hạn đến 28/02/2028). Bạn có thể nâng cấp lên gói dài hạn hơn bất kỳ lúc nào.', 'You are currently on Standard Plan · 3 Months (Valid until 28/02/2028). You can upgrade to a longer plan anytime.'],
+    ['/ 24 giờ', '/ 24 hours'],
+    ['/ 90 ngày', '/ 90 days'],
+    ['/ 365 ngày', '/ 365 days'],
+    ['149.000đ / 90 ngày', '149.000₫ / 90 days'],
+    ['479.000đ / 365 ngày', '479.000₫ / 365 days'],
+    ['Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web & Mobile · Hỗ trợ:', 'Auto-activated via VietQR in 1–3 mins · Synced across Web & Mobile · Support:'],
+    ['Kích hoạt thành công Hỏi AI Dài Hạn · 12 Tháng!', 'Successfully activated Long-Term AI Plan · 12 mo!'],
+    ['Sản phẩm: Gói Hỏi AI Dài Hạn · 12 tháng\nThời gian mua: 18:34 · 30/11/2026\nSố tiền: 479.000đ (Chuyển khoản QR)...', 'Product: Long-Term AI Plan · 12 mo\nPurchased at: 18:34 · 30/11/2026\nAmount: 479.000₫ (QR Bank Transfer)...'],
+    ['Còn 363 ngày (~12 tháng)', '363 days left (~12 mo)'],
+    ['12 tháng · Hết hạn 29/11/2027', '12 mo · Expires 29/11/2027'],
+    ['Quyền lợi: Hỏi AI không giới hạn (Unlimited) trên Web & Mobile.', 'Benefits: Unlimited AI Q&A on Web & Mobile.'],
+    ['Chuyển khoản QR · 479.000đ · Gói 12 tháng · Hỏi AI Không giới hạn', 'QR Bank Transfer · 479.000₫ · 12-Month Plan · Unlimited AI Q&A'],
+    ['3 · Bài tập tự nhập', '3 · Typed Exercises'],
+    ['4 · Thực hành nâng cao', '4 · Advanced Practice'],
+    ['Bạn đã bỏ lỡ 1 ngày rồi - cố gắng hoàn thành chuỗi hôm nay để lấy lại nhịp học nhé!', 'You missed 1 day(s) — complete today’s session to get back into your study rhythm!'],
+    ['Hỗ trợ AI', 'AI Support'],
+    ['XP Học tập', 'Learning XP'],
+    ['Đang học: Học máy tính cơ bản · 0/1 bài (trả lời đúng +5 XP · sai −5 XP)', 'Studying: BASIC COMPUTER SKILLS · 0/1 lessons (Correct +5 XP · Wrong −5 XP)'],
+    ['Học hôm nay: +0 XP', 'Studied today: +0 XP'],
+    ['0/1 bài hoàn thành', '0/1 lessons completed'],
+    ['Lesson 1: Chặn 1', 'Lesson 1: Unit 1'],
+    ['1 video · 3 câu hỏi · 1 nội dung', '1 video · 3 questions · 1 item'],
+    ['Chu kỳ 1–3–7 ngày · +15 XP', '1–3–7 day review · +15 XP'],
+  ];
+
+  for (const [vi, expected] of centerCases) {
+    const out = translateText(vi, 'en');
+    assert.equal(out, expected, `Center mismatch for "${vi}": got "${out}", expected "${expected}"`);
+    assert.equal(VI_DIACRITIC.test(out), false, `Vietnamese leak in "${vi}" -> "${out}"`);
+  }
+
+  // Verify domAutoTranslator groups contiguous text runs even alongside inline icons (<svg/>)
+  const domTr = read('client/src/i18n/domAutoTranslator.js');
+  assert.match(domTr, /getContiguousTextRuns/);
+  assert.match(domTr, /syncTextRun/);
+
+  // Verify DashboardLayout uses 'Lịch học' (Schedule) instead of 'Lịch dạy' for student notifications
+  const layout = read('client/src/components/DashboardLayout.jsx');
+  assert.match(layout, /label:\s*role === 'student' \? 'Lịch học' : 'Lịch dạy'/);
+});
+
+test('15-screenshot EN audit: leaderboard trailing sep, catalog, course modal, notifications, daily practice, mascot coach', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const { buildStageCoachLine, buildStreakCoachLine } = await import('../../shared/dailyPractice/mascotCoachLines.mjs');
+  const VI_DIACRITIC = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+  const regressionCases = [
+    // Image 1: Weekly leaderboard trailing inline separator
+    ['0/2 ngày · ', '0/2 days · '],
+    ['0/2 ngày · 28 min', '0/2 days · 28 min'],
+
+    // Image 2: Show more courses button
+    ['Hiển thị thêm 2 khóa học', 'Show 2 more courses'],
+    ['Hiển thị thêm 1 khóa học', 'Show 1 more course'],
+
+    // Image 3: CoursePreviewModal
+    [
+      'Chương trình DewSkill · Trình bày tiểu luận, báo cáo thực tập, slide bảo vệ và xử lý bảng số liệu.',
+      'DewSkill Curriculum · Format essays, internship reports, thesis defense slides & data tables.',
+    ],
+    ['Bạn đang học thử (1 chủ đề đầu miễn phí)', 'You are on a free trial (first 1 topic free)'],
+    [
+      ' để mở toàn bộ bài học, phòng thi chứng chỉ & học Meet cùng giảng viên. Hết hạn sẽ khóa & đặt lại về ban đầu.',
+      ' to unlock all lessons, exam room & live Meet with instructor. Access locks & resets upon expiry.',
+    ],
+    [
+      ' để mở toàn bộ bài học, phòng thi chứng chỉ & học Meet cùng giảng viên · Học phí: 1.290.000đ. Hết hạn sẽ khóa & đặt lại về ban đầu.',
+      ' to unlock all lessons, exam room & live Meet with instructor · Tuition: 1.290.000₫. Access locks & resets upon expiry.',
+    ],
+    ['Đăng ký & Chuyển khoản', 'Enroll & Bank Transfer'],
+    ['Đăng ký & Chuyển khoản (1.290.000đ)', 'Enroll & Bank Transfer (1.290.000₫)'],
+    ['Thời hạn học 12 tháng: Còn 365 ngày', 'Course duration 12 mo: 365 days left'],
+    ['Phòng thi chứng chỉ đi kèm (1)', 'Included Certificate Exam Rooms (1)'],
+
+    // Images 4 & 15: Finance & enrollment notifications
+    ['Kích hoạt thành công Gói Hỏi AI Dài Hạn · 12 Tháng', 'Successfully activated Long-Term AI Plan · 12 mo'],
+    ['Đã kích hoạt thành công Hỏi AI Dài Hạn · 12 Tháng!', 'Successfully activated Long-Term AI Plan · 12 mo!'],
+    [
+      'Sản phẩm: Gói Hỏi AI Dài Hạn · 12 Tháng\nThời gian mua: 01/12/2026\nSố tiền: 479.000đ (Chuyển khoản QR)',
+      'Product: Long-Term AI Plan · 12 mo\nPurchased at: 01/12/2026\nAmount: 479.000₫ (QR Bank Transfer)',
+    ],
+    ['Đăng ký thành công Tin học Lớp 3 – Kết nối tri thức', 'Successfully enrolled in Grade 3 Informatics – Connect Knowledge'],
+    ['Đăng ký thành công Word & PowerPoint Công sở Chuyên nghiệp', 'Successfully enrolled in Professional Office Word & PowerPoint'],
+    ['Đăng ký thành công Tin học Lớp 1–2 (Khởi động)', 'Successfully enrolled in Grades 1–2 Informatics (Starter)'],
+
+    // Images 5–12 & 14: Daily Practice units, videos, questions, order steps, choose course
+    ['Khởi động & Màn hình nền Windows', 'Windows Startup & Desktop'],
+    ['Quản lý Tệp & Thư mục (File Explorer)', 'File & Folder Management (File Explorer)'],
+    ['Bài tập tự nhập: Chặng 2', 'Typed Exercises: Unit 2'],
+    ['Video hướng dẫn: Làm quen Windows & Phím tắt nhanh', 'Tutorial Video: Getting Started with Windows & Quick Shortcuts'],
+    [
+      'Thanh nằm ở mép dưới màn hình chứa nút Start và đồng hồ hệ thống gọi là gì?',
+      'What is the bar along the bottom edge of the screen containing the Start button and system clock called?',
+    ],
+    ['Taskbar (Thanh tác vụ)', 'Taskbar'],
+    ['Sai', 'Incorrect'],
+    ['Nút New desktop xuất hiện ở màn hình Task View.', 'The "New desktop" button appears on the Task View screen.'],
+    [
+      'Sắp xếp các bước ghim một ứng dụng yêu thích cố định lên thanh Taskbar:',
+      'Order the steps to permanently pin a favorite app to the Taskbar:',
+    ],
+    [
+      'Mở Start Menu hoặc tìm tên ứng dụng → Nhấp chuột phải vào biểu tượng ứng dụng → Chọn mục Pin to taskbar → Kiểm tra biểu tượng đã xuất hiện cố định trên thanh tác vụ',
+      'Open the Start Menu or search for the app name → Right-click the app icon → Select "Pin to taskbar" → Verify the icon is now pinned on the Taskbar',
+    ],
+    ['Tin học Lớp 1–2', 'Grades 1–2 Informatics'],
+    ['Tin học văn phòng cơ bản', 'Basic Office IT'],
+    ['KHÓA HỌC POWERPOINT - CANVA LẺ', 'PowerPoint & Canva Single Course'],
+  ];
+
+  for (const [vi, expected] of regressionCases) {
+    const out = translateText(vi, 'en');
+    assert.equal(out, expected, `Regression mismatch for "${vi}": got "${out}", expected "${expected}"`);
+    assert.equal(VI_DIACRITIC.test(out), false, `Vietnamese leak in "${vi}" -> "${out}"`);
+  }
+
+  // Image 13: Mascot stage bubble translates VI stageTitle and defaults 'bạn' -> 'friend' in EN
+  const completedCoach = buildStageCoachLine({
+    callName: 'Nhan',
+    stageTitle: 'Khởi động & Màn hình nền Windows',
+    done: true,
+    lang: 'en',
+  });
+  assert.equal(
+    completedCoach,
+    'Nhan finished Windows Startup & Desktop brilliantly! Review it or jump to the next stage!',
+  );
+  assert.equal(VI_DIACRITIC.test(completedCoach), false);
+
+  const defaultCallCoach = buildStageCoachLine({
+    stageTitle: 'Quản lý Tệp & Thư mục (File Explorer)',
+    progressPct: 10,
+    lang: 'en',
+  });
+  assert.equal(
+    defaultCallCoach,
+    "Hi friend, let's conquer File & Folder Management (File Explorer) together right now!",
+  );
+  assert.equal(VI_DIACRITIC.test(defaultCallCoach), false);
+
+  const defaultStreakCoach = buildStreakCoachLine({ streak: 3, lang: 'en' });
+  assert.equal(VI_DIACRITIC.test(defaultStreakCoach), false);
 });

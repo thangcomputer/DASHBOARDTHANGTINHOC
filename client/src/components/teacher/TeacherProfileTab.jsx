@@ -12,6 +12,8 @@ import { useToast } from '../../utils/useToast';
 import { clearStorageKeepingPreferences } from '../../utils/logoutStorage';
 import EditableAvatar from '../EditableAvatar';
 import LanguageSwitcher from '../LanguageSwitcher';
+import ThemeModeCard from '../ThemeModeCard';
+import AudioVoiceFeedbackCard from '../AudioVoiceFeedbackCard';
 import CmsSelect from '../ui/CmsSelect';
 import { VOICE_REGION_OPTIONS, voiceRegionLabel } from '../../constants/voiceRegions';
 
@@ -157,7 +159,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
   ].filter(Boolean).join(' · ');
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-4 sm:space-y-5 py-2 sm:py-4 px-1 sm:px-2 animate-in fade-in duration-300">
+    <div className="w-full max-w-6xl lg:max-w-none mx-auto space-y-4 sm:space-y-5 lg:space-y-6 py-2 sm:py-4 lg:py-0 px-1 sm:px-2 lg:px-0 animate-in fade-in duration-300">
       {/* ── 1. Thẻ Hero hồ sơ cá nhân giảng viên (Responsive Banner Mobile -> Desktop) ── */}
       <div className="rounded-[24px] sm:rounded-[28px] bg-gradient-to-br from-[#0c6b5b] via-[#0a584b] to-[#073d34] text-white p-5 sm:p-7 lg:px-8 lg:py-7 shadow-md relative overflow-hidden flex flex-col md:flex-row items-center md:justify-between gap-4 sm:gap-6 text-center md:text-left">
         {/* Họa tiết trang trí mờ phía sau */}
@@ -352,6 +354,11 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
             {showSupportSettings && (
               <div className="p-4 sm:p-5 space-y-3">
                 <LanguageSwitcher variant="card" />
+                <ThemeModeCard variant="card" />
+                <AudioVoiceFeedbackCard
+                  user={currentTeacher}
+                  showCallName={Boolean(currentTeacher?.name)}
+                />
                 <button
                   type="button"
                   onClick={handleEnableNotification}
@@ -374,12 +381,12 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
             )}
           </div>
 
-          {/* ── 6. Nút Đăng xuất (Duolingo 3D button) ── */}
+          {/* ── 6. Nút Đăng xuất ── */}
           <div className="pt-1 pb-6 flex justify-center lg:justify-end">
             <button
               type="button"
               onClick={handleLogout}
-              className="cms-profile-logout min-h-[46px] px-8 rounded-2xl border-[1.5px] border-[#FECACA] border-b-4 border-b-[#F87171] bg-white text-[#DC2626] font-extrabold text-sm flex items-center justify-center gap-2 hover:bg-[#FEF2F2] active:translate-y-[2px] active:border-b-2 transition-all cursor-pointer shadow-sm !shadow-none"
+              className="dew-btn-white min-h-[46px] px-8 !text-rose-600 hover:!text-rose-700 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogOut size={17} />
               <span>Đăng xuất</span>
@@ -557,7 +564,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="min-h-[42px] px-6 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 shadow-xs flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all"
+                  className="dew-btn-primary min-h-[42px] px-6 text-xs sm:text-sm font-extrabold text-white flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {saving ? <Clock size={15} className="animate-spin" /> : <Save size={15} />}
                   <span>Lưu thay đổi</span>

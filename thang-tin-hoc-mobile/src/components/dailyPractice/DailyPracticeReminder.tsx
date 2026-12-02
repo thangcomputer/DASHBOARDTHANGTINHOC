@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CalendarX2, Flame, Gamepad2, Play, Trophy, Users, X, Zap } from 'lucide-react-native';
 import { navigationRef } from '../../navigation/navigationRef';
@@ -47,7 +47,7 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
         void AsyncStorage.setItem(key, today);
         setOpen(true);
         play(data.stats.streakState === 'lost' ? 'sad' : 'hint');
-        Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: true }).start();
+        Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: Platform.OS !== 'web' }).start();
       })
       .catch(() => {});
   }, [data, enter, play, ready, userId]);

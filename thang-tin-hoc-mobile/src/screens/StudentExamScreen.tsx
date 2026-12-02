@@ -10,7 +10,12 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../app/AuthContext';
+import { DewButton } from '../components/dewskill/DewButton';
+import { DewCard } from '../components/dewskill/DewCard';
+import { DewGradientFill } from '../components/dewskill/DewGradientFill';
+import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { isFreePortalLocked } from '../utils/freePortalHelper';
+import { useIsDewSkillAccount } from '../utils/dewskillTheme';
 import { AppHeader, AppScreen, Card, ChromeScrollView, EmptyState } from '../components/ui';
 import {
   getStudentQuizForExam, submitStudentQuiz,
@@ -62,6 +67,7 @@ function shuffleList<T>(list: T[]): T[] {
 
 export function StudentExamScreen() {
   const { user } = useAuth();
+  const isDewStudent = useIsDewSkillAccount();
   const navigation = useNavigation<Navigation>();
   const route = useRoute<RouteProp<AppStackParamList, 'StudentExam'>>();
   const { width } = useWindowDimensions();
@@ -270,6 +276,36 @@ export function StudentExamScreen() {
     { key: 'scores', title: 'Xem điểm của tôi', subtitle: 'Nhật ký điểm trắc nghiệm & chứng nhận', Icon: Award, tone: '#EA580C' },
     { key: 'mos-ic3', title: 'MOS / IC3', subtitle: 'Ôn tập và luyện thi chứng nhận', Icon: GraduationCap, tone: '#7C3AED' },
   ];
+
+  const dewTabs: Array<{
+    key: RoomTab;
+    title: string;
+    subtitle: string;
+    Icon: typeof Trophy;
+    colors: readonly string[];
+  }> = [
+      {
+        key: 'quiz',
+        title: 'Bài kiểm tra chặng',
+        subtitle: 'Ôn tập tổng hợp theo từng chặng',
+        Icon: Trophy,
+        colors: ['#34D399', '#10B981', '#059669'],
+      },
+      {
+        key: 'mos-ic3',
+        title: 'Luyện thi MOS / IC3',
+        subtitle: 'Bộ đề chuẩn quốc tế chấm điểm ngay',
+        Icon: GraduationCap,
+        colors: ['#A78BFA', '#8B5CF6', '#7C3AED'],
+      },
+      {
+        key: 'scores',
+        title: 'Bảng điểm & Chứng nhận',
+        subtitle: 'Xem lịch sử điểm và thành tích',
+        Icon: Award,
+        colors: ['#FB923C', '#F97316', '#EA580C'],
+      },
+    ];
 
   if (quizDetail) {
     const question = quizDetail.questions[currentQuestion];
@@ -547,7 +583,12 @@ export function StudentExamScreen() {
 
   if (user?.role === 'student' && isFreePortalLocked(user)) {
     return (
-      <AppScreen scrollViewRef={screenScrollRef}>
+      <AppScreen
+        scrollViewRef={screenScrollRef}
+        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+        contentStyle={{ backgroundColor: 'transparent' }}
+      >
+        <DewScreenBackdrop />
         <AppHeader title="Phòng luyện đề & thi" subtitle="Phòng thi chứng nhận và trắc nghiệm" showBackButton={false} centered />
         <View style={styles.examLockedWrap}>
           <View style={styles.examLockedCard}>
@@ -556,64 +597,101 @@ export function StudentExamScreen() {
             </View>
             <Text style={styles.examLockedTitle}>Phòng thi đang khóa</Text>
             <Text style={styles.examLockedDesc}>
-              Tính năng làm bài thi và luyện đề chứng nhận chỉ dành cho học viên chính thức hoặc đã đăng ký gói Meet.
+              Tính năng làm bài thi và luyện đề chứng nhận chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
             </Text>
-            <Pressable
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
               onPress={() => DeviceEventEmitter.emit('mobile:open-free-lock-modal')}
-              style={styles.examLockedCtaBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Đăng ký gói Meet để mở khóa"
-            >
-              <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.examLockedCtaText}>Đăng ký gói Meet để mở khóa</Text>
-            </Pressable>
+            />
           </View>
         </View>
       </AppScreen>
     );
   }
 
+  const activeTabMeta = (isDewStudent ? dewTabs : tabs).find((tab) => tab.key === activeTab);
+
   return (
-    <AppScreen scrollViewRef={screenScrollRef}>
+    <AppScreen
+      scrollViewRef={screenScrollRef}
+      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      contentStyle={{ backgroundColor: 'transparent' }}
+    >
+      <DewScreenBackdrop />
       <AppHeader
-        title={activeTab ? tabs.find((tab) => tab.key === activeTab)?.title || 'Phòng thi' : 'Phòng thi'}
-        subtitle={activeTab ? tabs.find((tab) => tab.key === activeTab)?.subtitle : 'Các bài thi và kết quả học tập'}
+        title={activeTab ? activeTabMeta?.title || (isDewStudent ? 'Phòng thi & Luyện đề' : 'Phòng thi') : (isDewStudent ? 'Phòng thi & Luyện đề' : 'Phòng thi')}
+        subtitle={activeTab ? activeTabMeta?.subtitle : 'Các bài thi và kết quả học tập'}
         showBackButton={activeTab !== null}
         onBack={activeTab ? () => setActiveTab(null) : undefined}
         centered={activeTab === null}
       />
       {activeTab === null ? (
-        <View style={[styles.tabGrid, columns === 2 && styles.tabGridWide]}>
-          {tabs.map(({ key, title, subtitle, Icon, tone }) => {
-            const isCertification = key === 'cert';
-            return (
-              <View key={key} style={[styles.tabCardWrap, columns === 2 && styles.tabCardWrapWide]}>
-                <Pressable
-                  onPress={() => isCertification ? null : key === 'mos-ic3'
-                    ? navigation.navigate('CertPrepCatalog')
-                    : setActiveTab(key)}
-                  disabled={isCertification}
-                  accessibilityRole="button"
-                  accessibilityState={{ disabled: isCertification }}
-                  accessibilityLabel={isCertification ? `${title}, chỉ sử dụng trên máy tính` : title}
-                  style={[styles.tabCard, isCertification && styles.tabCardDisabled]}
-                >
-                  <View style={[styles.tabIcon, { backgroundColor: tone }]}><Icon size={25} color="#FFFFFF" strokeWidth={2.2} /></View>
+        isDewStudent ? (
+          <View style={styles.dewExamListWrap}>
+            {dewTabs.map(({ key, title, subtitle, Icon, colors: badgeColors }) => (
+              <Pressable
+                key={key}
+                onPress={() => (key === 'mos-ic3' ? navigation.navigate('CertPrepCatalog') : setActiveTab(key))}
+                accessibilityRole="button"
+                accessibilityLabel={title}
+                style={({ pressed }) => [pressed && { transform: [{ scale: 0.99 }], opacity: 0.94 }]}
+              >
+                <DewCard style={styles.dewExamCard} contentStyle={styles.dewExamCardContent}>
+                  <View style={styles.dewExamIconWrap}>
+                    <DewGradientFill colors={badgeColors} direction="diagonal" borderRadius={16} />
+                    <View pointerEvents="none" style={styles.dewExamIconFg}>
+                      <Icon size={25} color="#FFFFFF" strokeWidth={2.2} />
+                    </View>
+                  </View>
                   <View style={styles.flex}>
-                    <Text style={styles.tabTitle}>{title}</Text>
-                    <Text style={styles.tabSubtitle}>{isCertification ? 'Chỉ làm bài trên máy tính' : subtitle}</Text>
+                    <Text style={styles.dewExamCardTitle}>{title}</Text>
+                    <Text style={styles.dewExamCardSub}>{subtitle}</Text>
                   </View>
-                  <ChevronRight size={19} color={colors.muted} />
-                </Pressable>
-                {isCertification ? (
-                  <View pointerEvents="none" style={styles.certificationVeil}>
-                    <View style={styles.computerOnly}><Lock size={15} color="#64748B" /><Text style={styles.computerOnlyText}>Chỉ dành cho máy tính</Text></View>
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
+                  <ChevronRight size={19} color="#64748B" />
+                </DewCard>
+              </Pressable>
+            ))}
+            <Text style={styles.dewExamDesktopFootnote}>
+              Thi thực hành chứng nhận hỗ trợ đầy đủ trên máy tính
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.tabGrid, columns === 2 && styles.tabGridWide]}>
+            {tabs.map(({ key, title, subtitle, Icon, tone }) => {
+              const isCertification = key === 'cert';
+              return (
+                <View key={key} style={[styles.tabCardWrap, columns === 2 && styles.tabCardWrapWide]}>
+                  <Pressable
+                    onPress={() => isCertification ? null : key === 'mos-ic3'
+                      ? navigation.navigate('CertPrepCatalog')
+                      : setActiveTab(key)}
+                    disabled={isCertification}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: isCertification }}
+                    accessibilityLabel={isCertification ? `${title}, chỉ sử dụng trên máy tính` : title}
+                    style={[styles.tabCard, isCertification && styles.tabCardDisabled]}
+                  >
+                    <View style={[styles.tabIcon, { backgroundColor: tone }]}><Icon size={25} color="#FFFFFF" strokeWidth={2.2} /></View>
+                    <View style={styles.flex}>
+                      <Text style={styles.tabTitle}>{title}</Text>
+                      <Text style={styles.tabSubtitle}>{isCertification ? 'Chỉ làm bài trên máy tính' : subtitle}</Text>
+                    </View>
+                    <ChevronRight size={19} color={colors.muted} />
+                  </Pressable>
+                  {isCertification ? (
+                    <View pointerEvents="none" style={styles.certificationVeil}>
+                      <View style={styles.computerOnly}><Lock size={15} color="#64748B" /><Text style={styles.computerOnlyText}>Chỉ dành cho máy tính</Text></View>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </View>
+        )
       ) : null}
 
       {activeTab !== null ? (activeTab === 'quiz' ? (
@@ -955,12 +1033,65 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   reviewAnswerWrong: { backgroundColor: '#FFF1F2' },
   reviewAnswerLabel: { color: '#64748B', fontSize: typography.micro, fontWeight: '700' },
   reviewAnswer: { color: '#0F172A', fontSize: typography.caption, fontWeight: '700' },
-  reviewCorrect: { color: '#15803D', fontSize: typography.caption, fontWeight: '800' },
+  reviewCorrect: { color: '#047857', fontSize: typography.caption, fontWeight: '800' },
   examLockedWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, minHeight: 420 },
   examLockedCard: { width: '100%', maxWidth: 420, backgroundColor: '#FFFFFF', borderRadius: 24, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 4 },
   examLockedIconCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   examLockedTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
   examLockedDesc: { fontSize: 13, lineHeight: 20, color: '#64748B', textAlign: 'center', marginBottom: 20 },
-  examLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, backgroundColor: '#10B981', borderBottomWidth: 3, borderBottomColor: '#059669' },
+  examLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   examLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  dewExamListWrap: {
+    gap: 12,
+  },
+  dewExamCard: {
+    borderRadius: 22,
+  },
+  dewExamCardContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  dewExamIconWrap: {
+    position: 'relative',
+    width: 50,
+    height: 50,
+    borderRadius: 16,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  dewExamIconFg: {
+    zIndex: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewExamCardTitle: {
+    fontSize: 15.5,
+    fontWeight: '900',
+    color: '#0F172A',
+  },
+  dewExamCardSub: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#64748B',
+    marginTop: 2,
+    lineHeight: 18,
+  },
+  dewExamDesktopFootnote: {
+    marginTop: 4,
+    textAlign: 'center',
+    fontSize: 11.5,
+    fontStyle: 'italic',
+    fontWeight: '600',
+    color: '#64748B',
+  },
 }));

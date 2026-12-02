@@ -8,7 +8,18 @@ const Message = require('../models/Message');
 const Group = require('../models/Group');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
+const Branch = require('../models/Branch');
 const ConversationVisibility = require('../models/ConversationVisibility');
+
+async function resolveBranchCode(branchCode, branchId) {
+  const clean = String(branchCode || '').trim();
+  if (clean) return clean;
+  if (!branchId || !mongoose.Types.ObjectId.isValid(String(branchId)) || mongoose.connection.readyState !== 1) {
+    return '';
+  }
+  const branchDoc = await Branch.findById(branchId).select('code').lean().catch(() => null);
+  return String(branchDoc?.code || '').trim();
+}
 const { getMessagingRole } = require('../utils/messagingRoles');
 const {
   resolveMessagingIdentity,
@@ -16,7 +27,7 @@ const {
 } = require('./messagingIdentity');
 const { buildCanonicalConversationId } = require('./messagingPairing');
 const { assertCanDirectMessage } = require('./chatAccessService');
-const { sanitizeMessageDoc } = require('../utils/messageFileRetention');
+const { sanitizeMessageDoc, resolveDiskPath } = require('../utils/messageFileRetention');
 const {
   runWithMessagingCorrelation,
   logPolicyDecision,
@@ -82,7 +93,7 @@ async function sendCanonicalMessageInner({
   const senderId = String(sender.id || sender._id || '');
   const senderIdentity = resolveMessagingIdentity(sender);
   const senderRole = senderIdentity.role;
-  const senderName = senderIdentity.displayName || 'User';
+  let senderName = senderIdentity.displayName || 'User';
 
   const ridHint = String(receiverId || '');
   const rRoleHint = String(receiverRole || '').toLowerCase();
@@ -114,7 +125,7 @@ async function sendCanonicalMessageInner({
     const group = await Group.findById(groupIdFinal).select('participants').lean();
     if (!group) return { ok: false, status: 404, message: 'Không tìm thấy nhóm chat' };
     const isMember = (group.participants || []).some((p) => String(p.userId) === senderId);
-    if (!isMember && !isAdminLevelAccount(sender)) {
+    if (!isMember && !isSuperAdminAccount(sender)) {
       return { ok: false, status: 403, message: 'Bạn không thuộc nhóm chat này' };
     }
   } else {
@@ -200,13 +211,22 @@ async function sendCanonicalMessageInner({
   let sBranch = '';
   if (senderId === 'admin') {
     sBranch = 'HỆ THỐNG';
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const SystemSettings = require('../models/SystemSettings');
+        const sys = await SystemSettings.findOne({ _key: 'main' }).select('adminName').lean();
+        if (sys?.adminName && String(sys.adminName).trim()) senderName = String(sys.adminName).trim();
+      } catch { /* ignore */ }
+    }
   } else if (mongoose.Types.ObjectId.isValid(senderId)) {
     if (senderRole === 'teacher' || senderRole === 'admin' || senderRole === 'staff') {
-      const t = await Teacher.findById(senderId).select('branchCode').lean();
-      sBranch = t?.branchCode || '';
+      const t = await Teacher.findById(senderId).select('branchId branchCode name').lean();
+      sBranch = await resolveBranchCode(t?.branchCode, t?.branchId || sender.branchId);
+      if (t?.name && String(t.name).trim()) senderName = String(t.name).trim();
     } else if (senderRole === 'student') {
-      const s = await Student.findById(senderId).select('branchCode').lean();
-      sBranch = s?.branchCode || '';
+      const s = await Student.findById(senderId).select('branchId branchCode name').lean();
+      sBranch = await resolveBranchCode(s?.branchCode, s?.branchId || sender.branchId);
+      if (s?.name && String(s.name).trim()) senderName = String(s.name).trim();
     }
   }
 
@@ -218,14 +238,18 @@ async function sendCanonicalMessageInner({
       if (!resolvedReceiverName) resolvedReceiverName = 'Admin';
     } else if (rid === 'ai_support') {
       if (!resolvedReceiverName) resolvedReceiverName = 'Trợ lý Thắng Tin Học';
-    } else if (!rBranch && mongoose.Types.ObjectId.isValid(rid)) {
+    } else if (mongoose.Types.ObjectId.isValid(rid)) {
       if (rRole === 'student') {
-        const s = await Student.findById(rid).select('branchCode name').lean();
-        rBranch = s?.branchCode || '';
+        const s = (!rBranch || !resolvedReceiverName)
+          ? await Student.findById(rid).select('branchId branchCode name').lean()
+          : null;
+        rBranch = await resolveBranchCode(rBranch || s?.branchCode, peerDoc?.branchId || s?.branchId);
         if (!resolvedReceiverName) resolvedReceiverName = s?.name || 'Học viên';
       } else {
-        const t = await Teacher.findById(rid).select('branchCode name').lean();
-        rBranch = t?.branchCode || '';
+        const t = (!rBranch || !resolvedReceiverName)
+          ? await Teacher.findById(rid).select('branchId branchCode name').lean()
+          : null;
+        rBranch = await resolveBranchCode(rBranch || t?.branchCode, peerDoc?.branchId || t?.branchId);
         if (!resolvedReceiverName) resolvedReceiverName = t?.name || 'Người nhận';
       }
     }
@@ -317,6 +341,21 @@ async function sendCanonicalMessageInner({
     }));
   }
 
+  const ALLOWED_CLIENT_MESSAGE_TYPES = new Set(['text', 'image', 'file', 'sticker', 'gif']);
+  const safeMessageType = ALLOWED_CLIENT_MESSAGE_TYPES.has(messageType) ? messageType : 'text';
+  let safeFileUrl = '';
+  if (fileUrl && typeof fileUrl === 'string') {
+    const trimmedUrl = fileUrl.trim();
+    if (trimmedUrl.includes('..') || trimmedUrl.includes('\0')) {
+      return { ok: false, status: 400, message: 'Đường dẫn tệp không hợp lệ' };
+    }
+    const isLocalMsgUpload = trimmedUrl.startsWith('/uploads/') || /^https?:\/\/[^/]+\/uploads\//i.test(trimmedUrl);
+    if (isLocalMsgUpload && !resolveDiskPath(trimmedUrl)) {
+      return { ok: false, status: 400, message: 'Đường dẫn tệp tin nhắn không hợp lệ' };
+    }
+    safeFileUrl = trimmedUrl;
+  }
+
   const messagePayload = {
     conversationId,
     senderId,
@@ -330,8 +369,8 @@ async function sendCanonicalMessageInner({
     receiverRole: finalReceiverRole,
     receiverBranchCode: rBranch,
     content: String(content || '').trim(),
-    messageType: messageType || 'text',
-    fileUrl: fileUrl || '',
+    messageType: safeMessageType,
+    fileUrl: safeFileUrl,
     fileName: fileName || '',
     isGroup: Boolean(isGroupFinal),
     groupId: isGroupFinal ? groupIdFinal : null,

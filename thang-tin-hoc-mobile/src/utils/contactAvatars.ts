@@ -1,4 +1,5 @@
 import type { ImageSourcePropType } from 'react-native';
+import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
 
 export const ROLE_AVATAR_SOURCES: Record<string, ImageSourcePropType> = {
   teacher: require('../../assets/avatars/teacher.png'),
@@ -8,13 +9,20 @@ export const ROLE_AVATAR_SOURCES: Record<string, ImageSourcePropType> = {
   admin: require('../../assets/avatars/admin.png'),
 };
 
+export function hasCustomAvatarUri(avatarUri?: string): boolean {
+  const raw = String(avatarUri || '').trim();
+  return Boolean(raw && (/^(https?:\/\/|data:image\/)/i.test(raw) || raw.startsWith('/uploads/')));
+}
+
 export function getContactAvatarSource(
   role?: string,
   adminRole?: string | null,
   avatarUri?: string,
-): ImageSourcePropType | { uri: string } {
-  if (avatarUri && (/^(https?:\/\/|data:image\/)/i.test(avatarUri) || avatarUri.startsWith('/uploads/'))) {
-    return { uri: avatarUri };
+): ImageSourcePropType {
+  if (hasCustomAvatarUri(avatarUri)) {
+    const raw = String(avatarUri || '').trim();
+    if (/^data:image\//i.test(raw)) return { uri: raw };
+    return getMobileImageSource(resolveMobilePublicUrl(raw));
   }
   const ar = String(adminRole || '').toUpperCase();
   const r = String(role || '').toLowerCase();

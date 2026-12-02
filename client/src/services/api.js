@@ -1230,6 +1230,7 @@ export const teachersAPI = {
         note,
         includeStarBonus: !!opts.includeStarBonus,
         ...(Array.isArray(opts.starBonusMonths) ? { starBonusMonths: opts.starBonusMonths } : {}),
+        ...(opts.idempotencyKey ? { idempotencyKey: opts.idempotencyKey } : {}),
       }),
     });
     return res.json();
@@ -1631,6 +1632,18 @@ export const messagesAPI = {
     const res = await apiFetch('/messages/contacts');
     return res.json();
   },
+  getConversations: async (userId) => {
+    const res = await apiFetch(`/messages/conversations/${encodeURIComponent(String(userId || ''))}`);
+    return res.json();
+  },
+  getConversation: async (conversationId, { limit = 50, before = '' } = {}) => {
+    const qs = new URLSearchParams();
+    if (limit) qs.set('limit', String(limit));
+    if (before) qs.set('before', String(before));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const res = await apiFetch(`/messages/${encodeURIComponent(String(conversationId || ''))}${suffix}`);
+    return res.json();
+  },
   getHiddenConversations: async () => {
     const res = await apiFetch('/messages/hidden');
     return res.json();
@@ -1742,10 +1755,20 @@ export const messagesAPI = {
       return res.json();
     },
   },
-  createGroup: async (name, participants) => {
+  getDewskillClassGroupOptions: async () => {
+    const res = await apiFetch('/messages/dewskill-class-group-options');
+    return res.json();
+  },
+  createGroup: async (name, participants, options = {}) => {
+    const payload = { name, participants };
+    if (options && typeof options === 'object') {
+      if (options.groupType) payload.groupType = options.groupType;
+      if (options.dewskillClassId) payload.dewskillClassId = options.dewskillClassId;
+      if (options.dewskillClassName) payload.dewskillClassName = options.dewskillClassName;
+    }
     const res = await apiFetch('/messages/groups', {
       method: 'POST',
-      body: JSON.stringify({ name, participants })
+      body: JSON.stringify(payload),
     });
     return res.json();
   },
@@ -1761,6 +1784,12 @@ export const messagesAPI = {
     const res = await apiFetch(`/messages/groups/${groupId}/members`, {
       method: 'POST',
       body: JSON.stringify({ participants })
+    });
+    return res.json();
+  },
+  removeGroupMember: async (groupId, memberId) => {
+    const res = await apiFetch(`/messages/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(memberId)}`, {
+      method: 'DELETE',
     });
     return res.json();
   },
@@ -1780,7 +1809,31 @@ export const messagesAPI = {
       body: JSON.stringify({ targetRole, content, ...extra })
     });
     return res.json();
-  }
+  },
+  getBlockedUsers: async () => {
+    const res = await apiFetch('/messages/blocks');
+    return res.json();
+  },
+  blockUser: async (blockedUserId, blockedUserRole = '', reason = '') => {
+    const res = await apiFetch('/messages/block', {
+      method: 'POST',
+      body: JSON.stringify({ blockedUserId, blockedUserRole, reason }),
+    });
+    return res.json();
+  },
+  unblockUser: async (blockedUserId) => {
+    const res = await apiFetch(`/messages/block/${encodeURIComponent(String(blockedUserId || ''))}`, {
+      method: 'DELETE',
+    });
+    return res.json();
+  },
+  reportViolation: async (payload = {}) => {
+    const res = await apiFetch('/messages/report', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
 };
 
 
@@ -2022,17 +2075,21 @@ export const settingsAPI = {
     });
     return res.json();
   },
-  uploadLogo: async (file) => {
+  uploadLogo: async (file, target = 'center_web') => {
+    const allowed = new Set(['center_web', 'center_mobile', 'dewskill_web', 'dewskill_mobile']);
+    const t = allowed.has(String(target || '').toLowerCase()) ? String(target).toLowerCase() : 'center_web';
     const fd = new FormData();
+    fd.append('target', t);
     fd.append('logo', file);
-    return uploadWithAuth('/settings/upload-logo', fd);
+    return uploadWithAuth(`/settings/upload-logo?target=${encodeURIComponent(t)}`, fd);
   },
   uploadFavicon: async (file, kind = 'public') => {
-    const k = kind === 'admin' ? 'admin' : 'public';
+    const allowed = new Set(['public', 'admin', 'dewskill']);
+    const k = allowed.has(String(kind || '').toLowerCase()) ? String(kind).toLowerCase() : 'public';
     const fd = new FormData();
     fd.append('kind', k);
     fd.append('favicon', file);
-    return uploadWithAuth(`/settings/upload-favicon?kind=${k}`, fd);
+    return uploadWithAuth(`/settings/upload-favicon?kind=${encodeURIComponent(k)}`, fd);
   },
   uploadPopupImage: async (file) => {
     const fd = new FormData();
@@ -2768,6 +2825,124 @@ export const financeAPI = {
     const res = await apiFetch(`/finance/reconcile?${q}`);
     return res.json();
   },
+
+  reconciliation4Way: async ({ branchId = 'all', month = '', from = '', to = '' } = {}) => {
+    const q = new URLSearchParams();
+    if (branchId) q.set('branchId', branchId);
+    if (month) q.set('month', month);
+    if (from) q.set('from', from);
+    if (to) q.set('to', to);
+    const res = await apiFetch(`/finance/reconciliation-4-way?${q}`);
+    return res.json();
+  },
+};
+
+export const payrollAPI = {
+  getAll: async ({ month = '', branchId = 'all', status = 'all', teacherId = '' } = {}) => {
+    const q = new URLSearchParams();
+    if (month) q.set('month', month);
+    if (branchId && branchId !== 'all') q.set('branchId', branchId);
+    if (status && status !== 'all') q.set('status', status);
+    if (teacherId) q.set('teacherId', teacherId);
+    const qs = q.toString();
+    const res = await apiFetch(`/payroll${qs ? `?${qs}` : ''}`);
+    return res.json();
+  },
+
+  getById: async (id) => {
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}`);
+    return res.json();
+  },
+
+  generate: async ({ teacherId, month, note = '' }) => {
+    const res = await apiFetch('/payroll/generate', {
+      method: 'POST',
+      body: JSON.stringify({ teacherId, month, note }),
+    });
+    return res.json();
+  },
+
+  submit: async (id) => {
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}/submit`, { method: 'PUT' });
+    return res.json();
+  },
+
+  approve: async (id, { note = '' } = {}) => {
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}/approve`, {
+      method: 'PUT',
+      body: JSON.stringify({ note }),
+    });
+    return res.json();
+  },
+
+  dispute: async (id, { reason = '' } = {}) => {
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}/dispute`, {
+      method: 'PUT',
+      body: JSON.stringify({ reason }),
+    });
+    return res.json();
+  },
+
+  adjust: async (id, { amount, reason = '' }) => {
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}/adjust`, {
+      method: 'POST',
+      body: JSON.stringify({ amount, reason }),
+    });
+    return res.json();
+  },
+
+  pay: async (id, { amount, paymentMethod = 'bank_transfer', proofUrl = '', note = '', idempotencyKey = '' } = {}) => {
+    const headers = idempotencyKey ? { 'idempotency-key': idempotencyKey } : {};
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}/pay`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ amount, paymentMethod, proofUrl, note, idempotencyKey }),
+    });
+    return res.json();
+  },
+
+  lock: async (id, { reason = '' } = {}) => {
+    const res = await apiFetch(`/payroll/${encodeURIComponent(id)}/lock`, {
+      method: 'PUT',
+      body: JSON.stringify({ reason }),
+    });
+    return res.json();
+  },
+};
+
+export const attendanceMakeupAPI = {
+  getAll: async ({ status = 'all', branchId = 'all' } = {}) => {
+    const q = new URLSearchParams();
+    if (status && status !== 'all') q.set('status', status);
+    if (branchId && branchId !== 'all') q.set('branchId', branchId);
+    const qs = q.toString();
+    const res = await apiFetch(`/attendance-makeup-requests${qs ? `?${qs}` : ''}`);
+    return res.json();
+  },
+
+  create: async ({ scheduleId, requestType = 'makeup', reason = '', substituteTeacherId = null, proposedDate = null, proposedStartTime = '', proposedEndTime = '' }) => {
+    const res = await apiFetch('/attendance-makeup-requests', {
+      method: 'POST',
+      body: JSON.stringify({
+        scheduleId,
+        requestType,
+        reason,
+        substituteTeacherId,
+        proposedDate,
+        proposedStartTime,
+        proposedEndTime,
+      }),
+    });
+    return res.json();
+  },
+
+  review: async (id, { decision, reviewNote = '', finalizeAttendance = true }) => {
+    const res = await apiFetch(`/attendance-makeup-requests/${encodeURIComponent(id)}/review`, {
+      method: 'PUT',
+      body: JSON.stringify({ decision, reviewNote, finalizeAttendance }),
+    });
+    return res.json();
+  },
 };
 
 // ─── BANG TIN (hoi bai / trao doi) ───────────────────────────────────────────
@@ -3034,6 +3209,8 @@ export default {
   aiSupport: aiSupportAPI,
   bi: biAPI,
   finance: financeAPI,
+  payroll: payrollAPI,
+  attendanceMakeup: attendanceMakeupAPI,
   workflows: workflowsAPI,
   builder: builderAPI,
   tenants: tenantsAPI,

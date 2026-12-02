@@ -10,7 +10,11 @@ const Student = require('../models/Student');
 const Schedule = require('../models/Schedule');
 const Transaction = require('../models/Transaction');
 const { authMiddleware, branchFilter } = require('../middleware/auth');
+const { assertTeacherBranchAccess } = require('../middleware/teacherBranchGuard');
+const { canAccessBranch, isPlatformSuperOrHighAdmin } = require('../middleware/branchAccessHelper');
+const cache = require('../utils/cache');
 const { PERMISSIONS } = require('../constants/permissions');
+const { writeAudit } = require('../services/auditLogService');
 const { policyShadowTeacherWrite } = require('../middleware/policyShadowTeacherWrite');
 const { policyShadowTeacherRoute } = require('../middleware/policyShadowTeacherRoute');
 const { teachersCutoverGate } = require('../middleware/teachersCutoverGate');
@@ -38,6 +42,14 @@ const { postSalary } = require('../services/ledgerService');
 const { computeStarBonusSummary, resolveBonusForPayout } = require('../services/teacherStarBonus');
 const { emitTeacherEvent, emitDataRefresh, emitFinanceEvent, emitUser } = require('../utils/realtimeEmit');
 const { notifyTeacherPaymentReceived } = require('../services/teacherPaymentNotice');
+const {
+  resolveSessionRate,
+  sumSessionAmounts,
+  getTeacherFinanceSummary,
+  getTeacherPendingPayoutDetails,
+} = require('../services/teacherPayrollSummaryService');
+const { getVnParts } = require('../utils/vnTimezone');
+const { runInMongoTransaction } = require('../utils/mongoTransaction');
 const { getCachedSettings } = require('../services/settingsCache');
 const {
   createExamAttempt,
@@ -45,7 +57,10 @@ const {
   verifyAttemptToken,
 } = require('../services/examAttemptService');
 const { claimTeacherAttempt } = require('../services/examAttemptStore');
-const { purgeTeacherSideEffects } = require('../services/userCascadeCleanup');
+const {
+  purgeTeacherSideEffects,
+  hasTeacherFinancialOrAttendanceHistory,
+} = require('../services/userCascadeCleanup');
 const { normalizeVoiceRegion } = require('../constants/voiceRegions');
 const { attemptedTeacherExamFields } = require('../utils/teacherExamFields');
 const { revokeMobileSessionsForUser } = require('../services/mobileAuthSessionSecurity');
@@ -565,6 +580,9 @@ router.get('/', [authMiddleware, branchFilter, ...teacherRouteGuard('list')], as
       Object.assign(filter, bf);
     }
     filter.role = { $in: ['teacher'] };
+    if (req.query.includeDeleted !== 'true') {
+      andConditions.push({ deletedAt: null });
+    }
     if (status) filter.status = status;
     if (search) {
       const s = sanitizeRegex(search);
@@ -816,20 +834,22 @@ router.get('/:id', [authMiddleware, branchFilter, ...teacherRouteGuard('get_one'
 
 // ─── PUT /api/teachers/:id ────────────────────────────────────────────────────
 // Cập nhật thông tin cơ bản giảng viên (STAFF bị chặn, teacher tự sửa được)
-router.put('/:id', [authMiddleware, branchFilter, ...teacherRouteGuard('update_profile')], async (req, res) => {
+router.put('/:id', [authMiddleware, branchFilter, assertTeacherBranchAccess, ...teacherRouteGuard('update_profile')], async (req, res) => {
   try {
     // Teacher sửa chính mình → cho phép
     const isSelfEdit = req.user.id === req.params.id && req.user.role === 'teacher';
+    const isAdminRole = (req.user.role === 'admin' || req.user.role === 'staff');
     // Admin/Staff: Super Admin, hoặc quyền Đào tạo / Quản lý Giảng viên
-    if (!isSelfEdit && req.user.role !== 'admin' && req.user.role !== 'staff') {
+    if (!isSelfEdit && !isAdminRole) {
       return res.status(403).json({ success: false, message: 'Không có quyền' });
     }
+    let actingAdmin = null;
     if (!isSelfEdit && (req.user.role === 'admin' || req.user.role === 'staff')) {
       if (req.user.id !== 'admin') {
-        const me = await Teacher.findById(req.user.id).select('adminRole permissions').lean();
-        const canTraining = Array.isArray(me?.permissions) && me.permissions.includes('manage_training');
-        const canManageTeachers = Array.isArray(me?.permissions) && me.permissions.includes(PERMISSIONS.MANAGE_TEACHERS);
-        if (me?.adminRole !== 'SUPER_ADMIN' && !canTraining && !canManageTeachers) {
+        actingAdmin = await Teacher.findById(req.user.id).select('adminRole permissions name').lean();
+        const canTraining = Array.isArray(actingAdmin?.permissions) && actingAdmin.permissions.includes('manage_training');
+        const canManageTeachers = Array.isArray(actingAdmin?.permissions) && actingAdmin.permissions.includes(PERMISSIONS.MANAGE_TEACHERS);
+        if (actingAdmin?.adminRole !== 'SUPER_ADMIN' && actingAdmin?.adminRole !== 'HIGH_ADMIN' && !canTraining && !canManageTeachers) {
           return res.status(403).json({
             success: false,
             message: '403 Forbidden - Chỉ Super Admin hoặc tài khoản có quyền Đào tạo / Quản lý Giảng viên mới được sửa thông tin giảng viên.',
@@ -838,9 +858,30 @@ router.put('/:id', [authMiddleware, branchFilter, ...teacherRouteGuard('update_p
       }
     }
 
+    const isTouchingSalaryFields = req.body.baseSalaryPerSession !== undefined || req.body.customStarBonusAmount !== undefined;
+    if (isTouchingSalaryFields) {
+      if (!isAdminRole) {
+        return res.status(403).json({
+          success: false,
+          message: 'Giảng viên không được tự chỉnh sửa mức lương hoặc thưởng sao',
+        });
+      }
+      if (req.user.id !== 'admin' && !isPlatformSuperOrHighAdmin(req)) {
+        if (!actingAdmin) {
+          actingAdmin = await Teacher.findById(req.user.id).select('adminRole permissions name').lean();
+        }
+        const canManageFinance = Array.isArray(actingAdmin?.permissions) && actingAdmin.permissions.includes(PERMISSIONS.MANAGE_FINANCE);
+        if (!['SUPER_ADMIN', 'HIGH_ADMIN'].includes(actingAdmin?.adminRole) && !canManageFinance) {
+          return res.status(403).json({
+            success: false,
+            message: '403 Forbidden - Chỉ Admin Tài chính hoặc Super/High Admin mới được chỉnh sửa đơn giá lương/thưởng giảng viên.',
+          });
+        }
+      }
+    }
+
     // Branch isolation: assertTeacherBranchAccess (trusted req.userBranchId)
 
-    const isAdminRole = (req.user.role === 'admin' || req.user.role === 'staff');
     const attemptedExamFields = attemptedTeacherExamFields(req.body);
     if (attemptedExamFields.length) {
       return res.status(isSelfEdit ? 403 : 400).json({
@@ -870,6 +911,20 @@ router.put('/:id', [authMiddleware, branchFilter, ...teacherRouteGuard('update_p
     const updates = {};
     for (const key of allowedFields) {
       if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    if (isAdminRole && (updates.branchId !== undefined || updates.branchCode !== undefined)) {
+      if (updates.branchId && !canAccessBranch(req, updates.branchId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Không có quyền chuyển giảng viên sang chi nhánh ngoài phạm vi',
+        });
+      }
+      if (req.userBranchId && updates.branchId && String(updates.branchId) !== String(req.userBranchId)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Admin chi nhánh không được đổi chi nhánh của giảng viên',
+        });
+      }
     }
     if (updates.age !== undefined && updates.age !== null && updates.age !== ''
       && (!Number.isInteger(Number(updates.age)) || Number(updates.age) < 18 || Number(updates.age) > 100)) {
@@ -957,7 +1012,33 @@ router.put('/:id', [authMiddleware, branchFilter, ...teacherRouteGuard('update_p
     const locking = nextStatus && ['suspended', 'inactive'].includes(nextStatus)
       && !['suspended', 'inactive'].includes(prevStatus);
 
+    if (updates.baseSalaryPerSession !== undefined) {
+      updates.baseSalaryPerSession = Math.max(0, Number(updates.baseSalaryPerSession) || 0);
+    }
+    if (updates.customStarBonusAmount !== undefined) {
+      updates.customStarBonusAmount = Math.max(0, Number(updates.customStarBonusAmount) || 0);
+    }
+
+    const baseChanged = updates.baseSalaryPerSession !== undefined
+      && Number(prev.baseSalaryPerSession ?? 0) !== Number(updates.baseSalaryPerSession);
+    const bonusChanged = updates.customStarBonusAmount !== undefined
+      && Number(prev.customStarBonusAmount ?? 200000) !== Number(updates.customStarBonusAmount);
+
     const updateOps = { $set: updates };
+    if (baseChanged || bonusChanged) {
+      updateOps.$push = {
+        salaryHistory: {
+          baseSalaryPerSession: updates.baseSalaryPerSession ?? Number(prev.baseSalaryPerSession ?? 0),
+          previousBaseSalaryPerSession: Number(prev.baseSalaryPerSession ?? 0),
+          customStarBonusAmount: updates.customStarBonusAmount ?? Number(prev.customStarBonusAmount ?? 200000),
+          previousCustomStarBonusAmount: Number(prev.customStarBonusAmount ?? 200000),
+          changedBy: req.user?.name || actingAdmin?.name || 'Admin',
+          changedById: mongoose.Types.ObjectId.isValid(req.user?.id) ? new mongoose.Types.ObjectId(String(req.user.id)) : null,
+          changedAt: new Date(),
+          reason: String(req.body.salaryChangeReason || '').trim(),
+        },
+      };
+    }
     if (locking) {
       updateOps.$inc = { tokenVersion: 1 };
       updateOps.$unset = { ...(updateOps.$unset || {}), refreshToken: 1 };
@@ -970,6 +1051,26 @@ router.put('/:id', [authMiddleware, branchFilter, ...teacherRouteGuard('update_p
 
     if (!teacher) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
+    }
+
+    if (baseChanged || bonusChanged) {
+      await writeAudit({
+        action: 'teacher.salary_rate_updated',
+        actorUserId: String(req.user?.id || ''),
+        actorRole: req.user?.role || 'admin',
+        branchId: prev.branchId || null,
+        entityType: 'Teacher',
+        entityId: String(req.params.id),
+        teacherId: req.params.id,
+        oldValue: {
+          baseSalaryPerSession: prev.baseSalaryPerSession ?? 0,
+          customStarBonusAmount: prev.customStarBonusAmount ?? 200000,
+        },
+        newValue: {
+          baseSalaryPerSession: teacher.baseSalaryPerSession,
+          customStarBonusAmount: teacher.customStarBonusAmount,
+        },
+      }).catch(() => {});
     }
 
     if (locking) {
@@ -1634,15 +1735,46 @@ router.put('/:id/reject', [
 });
 
 // ─── DELETE /api/teachers/:id ─────────────────────────────────────────────────
-// Admin xóa giảng viên (STAFF bị chặn)
-router.delete('/:id', [authMiddleware, ...teacherRouteGuard('delete')], async (req, res) => {
+// Admin xóa giảng viên (STAFF bị chặn; xóa mềm nếu đã có lịch sử điểm danh/lương)
+router.delete('/:id', [authMiddleware, branchFilter, assertTeacherBranchAccess, ...teacherRouteGuard('delete')], async (req, res) => {
   try {
     const teacher = await Teacher.findById(req.params.id);
     if (!teacher) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
     }
-    const cascade = await purgeTeacherSideEffects(teacher._id, { teacherName: teacher.name });
-    await Teacher.findByIdAndDelete(teacher._id);
+
+    const hasHistory = await hasTeacherFinancialOrAttendanceHistory(teacher._id);
+    let cascade;
+    if (hasHistory) {
+      await Teacher.findByIdAndUpdate(teacher._id, {
+        $set: {
+          status: 'inactive',
+          deletedAt: new Date(),
+          archivedReason: 'deleted_with_history',
+        },
+        $inc: { tokenVersion: 1 },
+        $unset: { refreshToken: 1 },
+      });
+      cascade = await purgeTeacherSideEffects(teacher._id, {
+        teacherName: teacher.name,
+        preserveHistory: true,
+      });
+      writeAudit({
+        action: 'teacher.soft_deleted',
+        actorUserId: String(req.user?.id || ''),
+        actorRole: String(req.user?.role || ''),
+        branchId: teacher.branchId || null,
+        entityType: 'Teacher',
+        entityId: String(teacher._id),
+        teacherId: teacher._id,
+        oldValue: { status: teacher.status },
+        newValue: { status: 'inactive', softDeleted: true },
+      }).catch(() => {});
+    } else {
+      cascade = await purgeTeacherSideEffects(teacher._id, { teacherName: teacher.name });
+      await Teacher.findByIdAndDelete(teacher._id);
+    }
+
     try {
       await revokeMobileSessionsForUser({
         userId: teacher._id,
@@ -1660,7 +1792,10 @@ router.delete('/:id', [authMiddleware, ...teacherRouteGuard('delete')], async (r
     }
     return res.json({
       success: true,
-      message: `Đã xóa giảng viên ${teacher.name}`,
+      softDeleted: hasHistory,
+      message: hasHistory
+        ? `Đã lưu trữ giảng viên ${teacher.name} (bảo toàn lịch sử điểm danh/lương)`
+        : `Đã xóa giảng viên ${teacher.name}`,
       cascade,
     });
   } catch (error) {
@@ -1669,53 +1804,55 @@ router.delete('/:id', [authMiddleware, ...teacherRouteGuard('delete')], async (r
   }
 });
 
+const PAYABLE_CONFIRM_FILTER = { $nin: ['pending', 'disputed', 'confirm_expired', 'admin_rejected'] };
+
+async function claimSchedulesAtomically(candidates, teacherId) {
+  const claimed = [];
+  for (const s of candidates) {
+    const updated = await Schedule.findOneAndUpdate(
+      {
+        _id: s._id,
+        teacherId,
+        status: 'completed',
+        is_paid_to_teacher: { $ne: true },
+        studentConfirmStatus: PAYABLE_CONFIRM_FILTER,
+      },
+      { $set: { is_paid_to_teacher: true, paymentStatus: 'paid' } },
+      { returnDocument: 'after' },
+    ).lean();
+    if (updated) claimed.push(updated);
+  }
+  return claimed;
+}
+
+async function releaseClaimedSchedules(sessionIds) {
+  if (!Array.isArray(sessionIds) || sessionIds.length === 0) return;
+  await Schedule.updateMany(
+    { _id: { $in: sessionIds }, is_paid_to_teacher: true },
+    { $set: { is_paid_to_teacher: false, paymentStatus: 'pending' } },
+  );
+}
+
 // ─── GET /api/teachers/:id/finance ──────────────────────────────────────────────
-router.get('/:id/finance', authMiddleware, ...teacherRouteGuard('finance_self'), async (req, res) => {
+router.get('/:id/finance', authMiddleware, branchFilter, assertTeacherBranchAccess, ...teacherRouteGuard('finance_self'), async (req, res) => {
   try {
-    if (req.user.role !== 'admin' && req.user.id !== req.params.id) {
+    if (req.user.role !== 'admin' && req.user.role !== 'staff' && req.user.id !== req.params.id) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền truy cập thông tin này' });
     }
 
     const teacher = await Teacher.findById(req.params.id);
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' });
 
-    // Tổng buổi đã dạy (Trạng thái completed)
-    const totalSessions = await Schedule.countDocuments({
-      teacherId: req.params.id,
-      status: 'completed',
+    const includeStarBonus = req.query.includeStarBonus !== 'false';
+    const summary = await getTeacherFinanceSummary({
+      teacher,
+      month: req.query.month || null,
+      includeStarBonus,
     });
-
-    // Buổi đã dạy nhưng chưa thanh toán
-    const pendingSessionsCount = await Schedule.countDocuments({
-      teacherId: req.params.id,
-      status: 'completed',
-      is_paid_to_teacher: { $ne: true }
-    });
-
-    // Chưa nhận = pendingSessionsCount * salary_per_session
-    const salaryPerSession = teacher.baseSalaryPerSession || 0;
-    const unpaidAmount = pendingSessionsCount * salaryPerSession;
-
-    // Tổng đã nhận = Tổng tiền từ các giao dịch thành công của giảng viên
-    const transactionsContext = await Transaction.aggregate([
-      {
-        $match: {
-          teacherId: new mongoose.Types.ObjectId(req.params.id),
-          status: 'confirmed'
-        }
-      },
-      { $group: { _id: null, totalString: { $sum: "$amount" } } }
-    ]);
-    const paidAmount = transactionsContext.length > 0 ? transactionsContext[0].totalString : 0;
 
     return res.json({
       success: true,
-      data: {
-        totalSessions,
-        unpaidAmount,
-        paidAmount,
-        salaryPerSession
-      }
+      data: summary,
     });
   } catch (error) {
     logger.error('[FINANCE] Get stats error:', error);
@@ -1725,72 +1862,15 @@ router.get('/:id/finance', authMiddleware, ...teacherRouteGuard('finance_self'),
 
 // ─── GET /api/teachers/:id/finance/pending ──────────────────────────────────────
 // Lấy số buổi còn nợ thanh toán + list FIFO (kèm số buổi HV) + thưởng sao
-router.get('/:id/finance/pending', authMiddleware, ...teacherRouteGuard('finance_pending'), async (req, res) => {
+router.get('/:id/finance/pending', authMiddleware, branchFilter, assertTeacherBranchAccess, ...teacherRouteGuard('finance_pending'), async (req, res) => {
   try {
     const teacher = await Teacher.findById(req.params.id);
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' });
 
-    const teacherOid = req.params.id;
-    const pending = await Schedule.find({
-      teacherId: teacherOid,
-      status: 'completed',
-      is_paid_to_teacher: { $ne: true },
-    }).sort({ date: 1, createdAt: 1 }).lean();
-
-    const pendingSessionsCount = pending.length;
-    const salaryPerSession = teacher.baseSalaryPerSession || 0;
-    const unpaidAmount = pendingSessionsCount * salaryPerSession;
-    const starBonus = await computeStarBonusSummary(teacher);
-
-    // Số buổi thứ mấy của HV (trong khóa, theo lịch completed của GV này)
-    const studentIds = [...new Set(
-      pending.map((s) => (s.studentId ? String(s.studentId) : '')).filter(Boolean)
-    )];
-    const sessionNoMap = new Map();
-    if (studentIds.length > 0) {
-      const allCompleted = await Schedule.find({
-        teacherId: teacherOid,
-        status: 'completed',
-        studentId: { $in: studentIds },
-      }).sort({ date: 1, createdAt: 1 }).select('_id studentId course').lean();
-
-      const groups = Object.create(null);
-      for (const s of allCompleted) {
-        const key = `${s.studentId || ''}|${s.course || ''}`;
-        if (!groups[key]) groups[key] = [];
-        groups[key].push(s);
-      }
-      for (const list of Object.values(groups)) {
-        list.forEach((s, i) => sessionNoMap.set(String(s._id), i + 1));
-      }
-    }
-
-    const pendingSessions = pending.map((s) => ({
-      id: s._id,
-      date: s.date,
-      startTime: s.startTime || '',
-      endTime: s.endTime || '',
-      course: s.course || '',
-      studentId: s.studentId || null,
-      studentName: s.studentName || '',
-      sessionNo: sessionNoMap.get(String(s._id)) || null,
-    }));
-
+    const data = await getTeacherPendingPayoutDetails({ teacher });
     return res.json({
       success: true,
-      data: {
-        pendingSessionsCount,
-        salaryPerSession,
-        unpaidAmount,
-        starBonus,
-        pendingSessions,
-        bankInfo: {
-          bankName: teacher.bankAccount?.bankName || '',
-          accountNumber: teacher.bankAccount?.accountNumber || '',
-          accountHolder: teacher.bankAccount?.accountHolder || teacher.name || '',
-          bankCode: teacher.bankAccount?.bankCode || '',
-        }
-      }
+      data,
     });
   } catch (error) {
     logger.error('[FINANCE] Get pending error:', error);
@@ -1801,14 +1881,14 @@ router.get('/:id/finance/pending', authMiddleware, ...teacherRouteGuard('finance
 // ─── PUT /api/teachers/:id/finance/pay-flexible ──────────────────────────────────
 // Thanh toán linh hoạt: Admin tự chọn số buổi và số tiền, FIFO (cũ nhất trước)
 // Có thể cộng thưởng sao tích lũy (includeStarBonus)
-router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('finance_pay_flexible')], async (req, res) => {
+router.put('/:id/finance/pay-flexible', [authMiddleware, branchFilter, assertTeacherBranchAccess, ...teacherRouteGuard('finance_pay_flexible')], async (req, res) => {
   try {
     const { sessionsCount, amount, note, includeStarBonus, starBonusMonths } = req.body;
     const idempotencyKey = String(
       req.headers['idempotency-key'] || req.body.idempotencyKey || ''
     ).trim() || null;
 
-    const paidCount = Math.max(0, Number(sessionsCount) || 0);
+    const paidCount = Math.max(0, Math.floor(Number(sessionsCount) || 0));
     const wantBonus = includeStarBonus === true || includeStarBonus === 'true' || includeStarBonus === 1;
 
     if (paidCount <= 0 && !wantBonus) {
@@ -1828,7 +1908,7 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
           success: true,
           message: 'Giao dịch đã tồn tại (idempotent)',
           data: {
-            paidSessions: paidCount,
+            paidSessions: existing.sessionsCount ?? paidCount,
             markedSessions: 0,
             totalAmount: existing.amount,
             starBonusAmount: existing.starBonusAmount || 0,
@@ -1842,6 +1922,8 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
 
     const teacher = await Teacher.findById(req.params.id);
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' });
+
+    const salaryPerSession = Number(teacher.baseSalaryPerSession) || 0;
 
     let bonusPayout = { payoutMonths: [], payoutBonusAmount: 0 };
     if (wantBonus) {
@@ -1859,48 +1941,113 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
     const starBonusAmount = Number(bonusPayout.payoutBonusAmount) || 0;
     const starBonusMonthKeys = Array.isArray(bonusPayout.payoutMonths) ? bonusPayout.payoutMonths : [];
 
-    // Tìm buổi chưa thanh toán theo FIFO (chỉ tính các buổi đã hoàn thành - completed)
+    // Pre-check candidates để đảm bảo đủ buổi & có đơn giá hợp lệ (snapshot hoặc lương hiện tại) trước khi claim thưởng sao
+    let preCandidates = [];
+    if (paidCount > 0) {
+      preCandidates = await Schedule.find({
+        teacherId: req.params.id,
+        status: 'completed',
+        is_paid_to_teacher: { $ne: true },
+        studentConfirmStatus: PAYABLE_CONFIRM_FILTER,
+      }).sort({ date: 1, createdAt: 1 }).limit(paidCount).lean();
+
+      if (preCandidates.length < paidCount) {
+        return res.status(400).json({
+          success: false,
+          message: `Chỉ còn ${preCandidates.length} buổi hợp lệ chưa thanh toán (yêu cầu ${paidCount} buổi)`,
+        });
+      }
+      if (sumSessionAmounts(preCandidates, teacher) <= 0 && salaryPerSession <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Giảng viên chưa được cấu hình mức lương/buổi. Vui lòng cập nhật trước khi thanh toán.',
+        });
+      }
+    }
+
+    // Kiểm tra thưởng sao chưa bị claim trước khi thao tác buổi dạy
+    let claimedBonusTeacher = false;
+    if (starBonusMonthKeys.length > 0) {
+      const bonusClaim = await Teacher.findOneAndUpdate(
+        { _id: req.params.id, starBonusPaidMonths: { $nin: starBonusMonthKeys } },
+        { $addToSet: { starBonusPaidMonths: { $each: starBonusMonthKeys } } },
+        { returnDocument: 'after' },
+      );
+      if (!bonusClaim) {
+        return res.status(409).json({
+          success: false,
+          message: 'Thưởng sao tháng đã chọn vừa được thanh toán bởi yêu cầu khác',
+        });
+      }
+      claimedBonusTeacher = true;
+    }
+
+    const releaseBonusClaim = async () => {
+      if (claimedBonusTeacher && starBonusMonthKeys.length > 0) {
+        await Teacher.findByIdAndUpdate(req.params.id, {
+          $pull: { starBonusPaidMonths: { $in: starBonusMonthKeys } },
+        }).catch(() => {});
+        claimedBonusTeacher = false;
+      }
+    };
+
+    // Tìm và claim atomic đúng số buổi hợp lệ theo FIFO (chỉ completed & không bị disputed/pending confirm/rejected)
     let sessionIds = [];
     let actualCount = 0;
     let claimedSessions = [];
     let sessionNoMap = new Map();
     let studentCodeMap = new Map();
     if (paidCount > 0) {
-      const pendingSessions = await Schedule.find({
-        teacherId: req.params.id,
-        status: 'completed',
-        is_paid_to_teacher: { $ne: true }
-      }).sort({ date: 1, createdAt: 1 }).limit(paidCount);
+      const candidates = preCandidates;
 
-      claimedSessions = pendingSessions;
-      sessionIds = pendingSessions.map(s => s._id);
+      claimedSessions = await claimSchedulesAtomically(candidates, req.params.id);
+      sessionIds = claimedSessions.map((s) => s._id);
+      actualCount = claimedSessions.length;
 
-      if (sessionIds.length > 0) {
-        const stuIds = [...new Set(
-          pendingSessions.map((s) => (s.studentId ? String(s.studentId) : '')).filter(Boolean),
-        )];
-        const [claim, ordMap, stuDocs] = await Promise.all([
-          Schedule.updateMany(
-            {
-              _id: { $in: sessionIds },
-              status: 'completed',
-              is_paid_to_teacher: { $ne: true },
-            },
-            { $set: { is_paid_to_teacher: true, paymentStatus: 'paid' } }
-          ),
-          buildSessionOrdinalMap(pendingSessions),
-          stuIds.length
-            ? Student.find({ _id: { $in: stuIds } }).select('_id studentCode').lean()
-            : Promise.resolve([]),
-        ]);
-        actualCount = claim.modifiedCount || 0;
-        sessionNoMap = ordMap;
-        studentCodeMap = new Map(stuDocs.map((st) => [String(st._id), String(st.studentCode || '')]));
+      if (actualCount < paidCount) {
+        await releaseClaimedSchedules(sessionIds).catch(() => {});
+        await releaseBonusClaim();
+        return res.status(409).json({
+          success: false,
+          message: 'Một số buổi vừa được thanh toán bởi yêu cầu khác, vui lòng tải lại',
+        });
       }
     }
 
+    // Xác thực số tiền phía server theo salaryRateSnapshot từng buổi + thưởng sao (chặn sửa amount từ client)
+    const computedSessionAmount = sumSessionAmounts(claimedSessions, teacher);
+    const computedAmount = computedSessionAmount + starBonusAmount;
+    if (computedAmount <= 0) {
+      await releaseClaimedSchedules(sessionIds).catch(() => {});
+      await releaseBonusClaim();
+      return res.status(400).json({ success: false, message: 'Tổng tiền hợp lệ phải lớn hơn 0' });
+    }
+    if (Math.round(Number(amount)) !== Math.round(computedAmount)) {
+      await releaseClaimedSchedules(sessionIds).catch(() => {});
+      await releaseBonusClaim();
+      return res.status(400).json({
+        success: false,
+        message: `Số tiền thanh toán không khớp với số buổi và thưởng sao thực tế (${computedAmount.toLocaleString('vi-VN')}đ)`,
+      });
+    }
+
+    if (claimedSessions.length > 0) {
+      const stuIds = [...new Set(
+        claimedSessions.map((s) => (s.studentId ? String(s.studentId) : '')).filter(Boolean),
+      )];
+      const [ordMap, stuDocs] = await Promise.all([
+        buildSessionOrdinalMap(claimedSessions),
+        stuIds.length
+          ? Student.find({ _id: { $in: stuIds } }).select('_id studentCode').lean()
+          : Promise.resolve([]),
+      ]);
+      sessionNoMap = ordMap;
+      studentCodeMap = new Map(stuDocs.map((st) => [String(st._id), String(st.studentCode || '')]));
+    }
+
     const now = new Date();
-    const monthLabel = `Tháng ${now.getMonth() + 1}/${now.getFullYear()}`;
+    const vnNow = getVnParts(now);
+    const monthLabel = `Tháng ${vnNow.month}/${vnNow.year}`;
     const bonusNote = starBonusAmount > 0
       ? ` + thưởng sao ${starBonusAmount.toLocaleString('vi-VN')}đ (${starBonusMonthKeys.join(', ')})`
       : '';
@@ -1913,57 +2060,86 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
         return d ? `${buoi} - ${name} (${d})` : `${buoi} - ${name}`;
       }).join('; ')
       : '';
-    const defaultDesc = paidCount > 0
-      ? `${fifoNote || `Thù lao ${paidCount} buổi dạy`}${bonusNote}`
+    const defaultDesc = actualCount > 0
+      ? `${fifoNote || `Thù lao ${actualCount} buổi dạy`}${bonusNote}`
       : `Thưởng sao giảng viên${bonusNote}`;
 
     let transaction;
     try {
-      transaction = await Transaction.create({
-        teacherId: req.params.id,
-        teacherName: teacher.name,
-        teacherPhone: teacher.phone || '',
-        amount: Number(amount),
-        description: note || defaultDesc,
-        month: monthLabel,
-        status: 'confirmed',
-        confirmedBy: req.user?.name || 'Admin',
-        confirmedAt: now,
-        bankName: teacher.bankAccount?.bankName || '',
-        bankAccount: teacher.bankAccount?.accountNumber || '',
-        note: note || '',
-        paymentSessionIds: sessionIds,
-        paymentSessionDetails: paymentSessionDetails(claimedSessions, amount, starBonusAmount, {
-          sessionNoMap,
-          studentCodeMap,
-        }),
-        sessionsCount: paidCount,
-        teacherPaymentNoticePending: true,
-        starBonusAmount,
-        starBonusMonths: starBonusMonthKeys,
-        ...(idempotencyKey ? { idempotencyKey } : {}),
-      });
-    } catch (createErr) {
-      // Rollback claim nếu tạo phiếu chi thất bại (tránh buổi bị đánh dấu paid mà không có ledger)
-      if (actualCount > 0 && sessionIds.length > 0 && !(createErr?.code === 11000 && idempotencyKey)) {
-        try {
-          await Schedule.updateMany(
-            { _id: { $in: sessionIds }, is_paid_to_teacher: true },
-            { $set: { is_paid_to_teacher: false, paymentStatus: 'unpaid' } }
-          );
-        } catch (rollbackErr) {
-          logger.error('[TEACHERS] Pay rollback failed:', rollbackErr);
+      await runInMongoTransaction(async (session) => {
+        const txPayload = {
+          teacherId: req.params.id,
+          teacherName: teacher.name,
+          teacherPhone: teacher.phone || '',
+          branchId: teacher.branchId || null,
+          branchCode: teacher.branchCode || '',
+          amount: computedAmount,
+          description: note || defaultDesc,
+          month: monthLabel,
+          status: 'confirmed',
+          confirmedBy: req.user?.name || 'Admin',
+          confirmedAt: now,
+          bankName: teacher.bankAccount?.bankName || '',
+          bankAccount: teacher.bankAccount?.accountNumber || '',
+          note: note || '',
+          paymentSessionIds: sessionIds,
+          paymentSessionDetails: paymentSessionDetails(claimedSessions, computedAmount, starBonusAmount, {
+            sessionNoMap,
+            studentCodeMap,
+          }),
+          sessionsCount: actualCount,
+          teacherPaymentNoticePending: true,
+          starBonusAmount,
+          starBonusMonths: starBonusMonthKeys,
+          ...(idempotencyKey ? { idempotencyKey } : {}),
+        };
+        transaction = session
+          ? (await Transaction.create([txPayload], { session }))[0]
+          : await Transaction.create(txPayload);
+
+        await postSalary({
+          teacher,
+          amount: computedAmount,
+          transaction,
+          branchId: teacher.branchId || null,
+          idempotencyKey: `salary:tx:${transaction._id}`,
+          sourceRef: `tx:${transaction._id}`,
+          actor: { id: req.user?.id || req.user?._id || '', role: req.user?.role || 'admin', name: req.user?.name || '' },
+          note: note || defaultDesc,
+          metadata: {
+            sessionsCount: actualCount,
+            sessionIds: sessionIds.map(String),
+            starBonusAmount,
+            starBonusMonths: starBonusMonthKeys,
+          },
+          session,
+        });
+      }, { logger });
+    } catch (finErr) {
+      if (!transaction) {
+        if (!(finErr?.code === 11000 && idempotencyKey)) {
+          try {
+            await releaseClaimedSchedules(sessionIds);
+            await releaseBonusClaim();
+          } catch (rollbackErr) {
+            logger.error('[TEACHERS] Pay rollback failed:', rollbackErr);
+          }
+          throw finErr;
         }
-      }
-      if (createErr?.code === 11000 && idempotencyKey) {
+        try {
+          await releaseClaimedSchedules(sessionIds);
+          await releaseBonusClaim();
+        } catch (rbErr) {
+          logger.error('[TEACHERS] Idempotent race release failed:', rbErr);
+        }
         const existing = await Transaction.findOne({ idempotencyKey }).lean();
         if (existing) {
           return res.json({
             success: true,
             message: 'Giao dịch đã tồn tại (idempotent)',
             data: {
-              paidSessions: paidCount,
-              markedSessions: actualCount,
+              paidSessions: existing.sessionsCount ?? actualCount,
+              markedSessions: 0,
               totalAmount: existing.amount,
               starBonusAmount: existing.starBonusAmount || 0,
               starBonusMonths: existing.starBonusMonths || [],
@@ -1972,38 +2148,14 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
             },
           });
         }
+        throw finErr;
       }
-      throw createErr;
-    }
 
-    // P2: post Ledger salary - fail-closed (rollback Transaction + sessions nếu Ledger lỗi)
-    try {
-      await postSalary({
-        teacher,
-        amount: Number(amount),
-        transaction,
-        branchId: teacher.branchId || null,
-        idempotencyKey: `salary:tx:${transaction._id}`,
-        sourceRef: `tx:${transaction._id}`,
-        actor: { id: req.user?.id || req.user?._id || '', role: req.user?.role || 'admin', name: req.user?.name || '' },
-        note: note || defaultDesc,
-        metadata: {
-          sessionsCount: paidCount,
-          sessionIds: sessionIds.map(String),
-          starBonusAmount,
-          starBonusMonths: starBonusMonthKeys,
-        },
-      });
-    } catch (ledgerErr) {
-      logger.error('[FINANCE] salary ledger (pay-flexible) FAILED - rollback: %s', ledgerErr.message);
+      logger.error('[FINANCE] salary ledger (pay-flexible) FAILED - rollback: %s', finErr.message);
       try {
-        await Transaction.findByIdAndUpdate(transaction._id, { status: 'cancelled' });
-        if (sessionIds.length > 0) {
-          await Schedule.updateMany(
-            { _id: { $in: sessionIds }, is_paid_to_teacher: true },
-            { $set: { is_paid_to_teacher: false, paymentStatus: 'unpaid' } }
-          );
-        }
+        await Transaction.findByIdAndUpdate(transaction._id, { status: 'cancelled', teacherPaymentNoticePending: false });
+        await releaseClaimedSchedules(sessionIds);
+        await releaseBonusClaim();
       } catch (rbErr) {
         logger.error('[FINANCE] pay-flexible rollback failed: %s', rbErr.message);
       }
@@ -2013,22 +2165,13 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
       });
     }
 
-    // Đánh dấu tháng thưởng đã chi sau khi Ledger OK
-    if (starBonusMonthKeys.length > 0) {
-      try {
-        await Teacher.findByIdAndUpdate(req.params.id, {
-          $addToSet: { starBonusPaidMonths: { $each: starBonusMonthKeys } },
-        });
-      } catch (bonusMarkErr) {
-        logger.error('[FINANCE] Mark starBonusPaidMonths failed: %s', bonusMarkErr.message);
-      }
-    }
+    await cache.delByPrefix('bi:overview').catch(() => {});
 
     const io = req.app.get('io');
     if (io) {
       const financeScope = { branchId: teacher.branchId, userIds: [teacher._id] };
-      const financeMsg = `Admin đã thanh toán ${Number(amount).toLocaleString('vi-VN')}đ`
-        + (paidCount > 0 ? ` cho ${paidCount} buổi` : '')
+      const financeMsg = `Admin đã thanh toán ${computedAmount.toLocaleString('vi-VN')}đ`
+        + (actualCount > 0 ? ` cho ${actualCount} buổi` : '')
         + (starBonusAmount > 0 ? ` (gồm thưởng sao ${starBonusAmount.toLocaleString('vi-VN')}đ)` : '')
         + '.';
       emitFinanceEvent(io, financeScope, 'teacher:financeUpdated', {
@@ -2036,7 +2179,7 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
         message: financeMsg,
       });
       emitFinanceEvent(io, financeScope, 'transactions:new', transaction);
-      emitFinanceEvent(io, financeScope, 'revenue:updated', { amount: Number(amount), type: 'salary' });
+      emitFinanceEvent(io, financeScope, 'revenue:updated', { amount: computedAmount, type: 'salary' });
       notifyTeacherPaymentReceived(io, transaction);
 
       NotificationService.send(io, {
@@ -2044,21 +2187,21 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
         title: '✅ Lương đã được thanh toán',
         content: financeMsg,
         receivers: String(teacher._id),
-        payload: { transactionId: transaction._id, amount: Number(amount), sessionsCount: paidCount },
+        payload: { transactionId: transaction._id, amount: computedAmount, sessionsCount: actualCount },
         link: '/teacher/finance',
       }).catch((err) => logger.warn('[FINANCE] notify teacher pay-flexible: %s', err.message));
     }
 
     return res.json({
       success: true,
-      message: paidCount > 0
-        ? `Thanh toán thành công ${paidCount} buổi`
+      message: actualCount > 0
+        ? `Thanh toán thành công ${actualCount} buổi`
         + (starBonusAmount > 0 ? ` + thưởng sao ${starBonusAmount.toLocaleString('vi-VN')}đ` : '')
         : `Thanh toán thưởng sao ${starBonusAmount.toLocaleString('vi-VN')}đ`,
       data: {
-        paidSessions: paidCount,
+        paidSessions: actualCount,
         markedSessions: actualCount,
-        totalAmount: Number(amount),
+        totalAmount: computedAmount,
         starBonusAmount,
         starBonusMonths: starBonusMonthKeys,
         transaction,
@@ -2071,26 +2214,27 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, ...teacherRouteGuard('f
 });
 
 // ─── PUT /api/teachers/:id/finance/pay-all ──────────────────────────────────────
-router.put('/:id/finance/pay-all', [authMiddleware, ...teacherRouteGuard('finance_pay_all')], async (req, res) => {
+router.put('/:id/finance/pay-all', [authMiddleware, branchFilter, assertTeacherBranchAccess, ...teacherRouteGuard('finance_pay_all')], async (req, res) => {
   try {
     const teacher = await Teacher.findById(req.params.id);
     if (!teacher) return res.status(404).json({ success: false, message: 'Teacher not found' });
 
-    // Tìm các buổi chưa thanh toán
-    const pendingSessionsCount = await Schedule.countDocuments({
+    const candidates = await Schedule.find({
       teacherId: req.params.id,
       status: 'completed',
-      is_paid_to_teacher: { $ne: true }
-    });
+      is_paid_to_teacher: { $ne: true },
+      studentConfirmStatus: PAYABLE_CONFIRM_FILTER,
+    })
+      .sort({ date: 1, createdAt: 1 })
+      .select('_id studentId studentName enrollmentId courseId date startTime endTime courseName course subject salaryRateSnapshot createdAt')
+      .lean();
 
-    if (pendingSessionsCount === 0) {
-      return res.status(400).json({ success: false, message: 'Không có buổi dạy nào cần thanh toán' });
+    if (candidates.length === 0) {
+      return res.status(400).json({ success: false, message: 'Không có buổi dạy hợp lệ nào cần thanh toán' });
     }
 
-    const salaryPerSession = teacher.baseSalaryPerSession || 0;
-    const estimatedAmount = pendingSessionsCount * salaryPerSession;
+    const estimatedAmount = sumSessionAmounts(candidates, teacher);
 
-    // Validation: Không cho phép thanh toán 0đ hoặc số phi lý (> 500 triệu/lần)
     if (estimatedAmount <= 0) {
       return res.status(400).json({ success: false, message: `Giảng viên chưa được cấu hình mức lương/buổi. Vui lòng Admin cập nhật trường "Lương/buổi" trước khi thanh toán.` });
     }
@@ -2098,47 +2242,26 @@ router.put('/:id/finance/pay-all', [authMiddleware, ...teacherRouteGuard('financ
       return res.status(400).json({ success: false, message: `Số tiền thanh toán (${estimatedAmount.toLocaleString('vi-VN')}đ) vượt quá giới hạn 500 triệu. Vui lòng kiểm tra lại mức lương/buổi.` });
     }
 
-    // Claim atomic theo danh sách _id đã chọn - rollback chỉ các id này nếu create fail
-    const pendingSessions = await Schedule.find({
-      teacherId: req.params.id,
-      status: 'completed',
-      is_paid_to_teacher: { $ne: true }
-    })
-      .sort({ date: 1, createdAt: 1 })
-      .select('_id studentId studentName enrollmentId courseId date startTime endTime courseName course subject createdAt')
-      .lean();
-
-    const sessionIds = pendingSessions.map((s) => s._id);
-    if (sessionIds.length === 0) {
+    const claimedSessions = await claimSchedulesAtomically(candidates, req.params.id);
+    const paidCount = claimedSessions.length;
+    const sessionIds = claimedSessions.map((s) => s._id);
+    if (paidCount === 0) {
       return res.status(409).json({ success: false, message: 'Các buổi đã được thanh toán bởi yêu cầu khác' });
     }
 
     const stuIds = [...new Set(
-      pendingSessions.map((s) => (s.studentId ? String(s.studentId) : '')).filter(Boolean),
+      claimedSessions.map((s) => (s.studentId ? String(s.studentId) : '')).filter(Boolean),
     )];
-    const [claim, sessionNoMap, stuDocs] = await Promise.all([
-      Schedule.updateMany(
-        {
-          _id: { $in: sessionIds },
-          status: 'completed',
-          is_paid_to_teacher: { $ne: true }
-        },
-        { $set: { is_paid_to_teacher: true, paymentStatus: 'paid' } }
-      ),
-      buildSessionOrdinalMap(pendingSessions),
+    const [sessionNoMap, stuDocs] = await Promise.all([
+      buildSessionOrdinalMap(claimedSessions),
       stuIds.length
         ? Student.find({ _id: { $in: stuIds } }).select('_id studentCode').lean()
         : Promise.resolve([]),
     ]);
     const studentCodeMap = new Map(stuDocs.map((st) => [String(st._id), String(st.studentCode || '')]));
 
-    const paidCount = claim.modifiedCount || 0;
-    if (paidCount === 0) {
-      return res.status(409).json({ success: false, message: 'Các buổi đã được thanh toán bởi yêu cầu khác' });
-    }
-
-    const totalAmount = paidCount * salaryPerSession;
-    const fifoSummary = pendingSessions.map((s) => {
+    const totalAmount = sumSessionAmounts(claimedSessions, teacher);
+    const fifoSummary = claimedSessions.map((s) => {
       const no = sessionNoMap.get(String(s._id));
       const buoi = no ? `Buổi ${no}` : 'Buổi';
       const name = s.studentName || 'HV';
@@ -2146,62 +2269,64 @@ router.put('/:id/finance/pay-all', [authMiddleware, ...teacherRouteGuard('financ
       return d ? `${buoi} - ${name} (${d})` : `${buoi} - ${name}`;
     }).join('; ');
 
-    // Tạo giao dịch thanh toán
+    // Tạo giao dịch thanh toán + ghi sổ cái trong Mongo Transaction (fallback standalone + rollback tường minh)
     const now = new Date();
+    const vnNow = getVnParts(now);
     let transaction;
     try {
-      transaction = await Transaction.create({
-        teacherId: req.params.id,
-        teacherName: teacher.name,
-        teacherPhone: teacher.phone,
-        amount: totalAmount,
-        description: fifoSummary || `Thanh toán thù lao ${paidCount} buổi dạy`,
-        month: `Tháng ${now.getMonth() + 1}/${now.getFullYear()}`,
-        status: 'confirmed',
-        confirmedBy: req.user.name || 'Admin',
-        confirmedAt: now,
-        bankName: teacher.bankAccount?.bankName || '',
-        bankAccount: teacher.bankAccount?.accountNumber || '',
-        paymentSessionIds: sessionIds,
-        paymentSessionDetails: paymentSessionDetails(pendingSessions, totalAmount, 0, {
-          sessionNoMap,
-          studentCodeMap,
-        }),
-        sessionsCount: paidCount,
-        teacherPaymentNoticePending: true,
-      });
-    } catch (createErr) {
-      try {
-        await Schedule.updateMany(
-          { _id: { $in: sessionIds }, is_paid_to_teacher: true },
-          { $set: { is_paid_to_teacher: false, paymentStatus: 'unpaid' } }
-        );
-      } catch (rollbackErr) {
-        logger.error('[FINANCE] Pay-all rollback failed:', rollbackErr);
-      }
-      throw createErr;
-    }
+      await runInMongoTransaction(async (session) => {
+        const txPayload = {
+          teacherId: req.params.id,
+          teacherName: teacher.name,
+          teacherPhone: teacher.phone,
+          branchId: teacher.branchId || null,
+          branchCode: teacher.branchCode || '',
+          amount: totalAmount,
+          description: fifoSummary || `Thanh toán thù lao ${paidCount} buổi dạy`,
+          month: `Tháng ${vnNow.month}/${vnNow.year}`,
+          status: 'confirmed',
+          confirmedBy: req.user.name || 'Admin',
+          confirmedAt: now,
+          bankName: teacher.bankAccount?.bankName || '',
+          bankAccount: teacher.bankAccount?.accountNumber || '',
+          paymentSessionIds: sessionIds,
+          paymentSessionDetails: paymentSessionDetails(claimedSessions, totalAmount, 0, {
+            sessionNoMap,
+            studentCodeMap,
+          }),
+          sessionsCount: paidCount,
+          teacherPaymentNoticePending: true,
+        };
+        transaction = session
+          ? (await Transaction.create([txPayload], { session }))[0]
+          : await Transaction.create(txPayload);
 
-    try {
-      await postSalary({
-        teacher,
-        amount: totalAmount,
-        transaction,
-        branchId: teacher.branchId || null,
-        idempotencyKey: `salary:tx:${transaction._id}`,
-        sourceRef: `tx:${transaction._id}`,
-        actor: { id: req.user?.id || req.user?._id || '', role: req.user?.role || 'admin', name: req.user?.name || '' },
-        note: `Thanh toán thù lao ${paidCount} buổi dạy`,
-        metadata: { sessionsCount: paidCount, sessionIds: sessionIds.map(String) },
-      });
-    } catch (ledgerErr) {
-      logger.error('[FINANCE] salary ledger (pay-all) FAILED - rollback: %s', ledgerErr.message);
+        await postSalary({
+          teacher,
+          amount: totalAmount,
+          transaction,
+          branchId: teacher.branchId || null,
+          idempotencyKey: `salary:tx:${transaction._id}`,
+          sourceRef: `tx:${transaction._id}`,
+          actor: { id: req.user?.id || req.user?._id || '', role: req.user?.role || 'admin', name: req.user?.name || '' },
+          note: `Thanh toán thù lao ${paidCount} buổi dạy`,
+          metadata: { sessionsCount: paidCount, sessionIds: sessionIds.map(String) },
+          session,
+        });
+      }, { logger });
+    } catch (finErr) {
+      if (!transaction) {
+        try {
+          await releaseClaimedSchedules(sessionIds);
+        } catch (rollbackErr) {
+          logger.error('[FINANCE] Pay-all rollback failed:', rollbackErr);
+        }
+        throw finErr;
+      }
+      logger.error('[FINANCE] salary ledger (pay-all) FAILED - rollback: %s', finErr.message);
       try {
-        await Transaction.findByIdAndUpdate(transaction._id, { status: 'cancelled' });
-        await Schedule.updateMany(
-          { _id: { $in: sessionIds }, is_paid_to_teacher: true },
-          { $set: { is_paid_to_teacher: false, paymentStatus: 'unpaid' } }
-        );
+        await Transaction.findByIdAndUpdate(transaction._id, { status: 'cancelled', teacherPaymentNoticePending: false });
+        await releaseClaimedSchedules(sessionIds);
       } catch (rbErr) {
         logger.error('[FINANCE] pay-all rollback failed: %s', rbErr.message);
       }
@@ -2210,6 +2335,8 @@ router.put('/:id/finance/pay-all', [authMiddleware, ...teacherRouteGuard('financ
         message: 'Ghi sổ lương thất bại - đã hủy phiếu chi. Thử lại.',
       });
     }
+
+    await cache.delByPrefix('bi:overview').catch(() => {});
 
     const io = req.app.get('io');
     if (io) {

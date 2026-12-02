@@ -1,6 +1,9 @@
 import { CalendarDays, GraduationCap, Presentation, Sparkles, Video } from 'lucide-react';
 import studentHero from '../assets/student-hero.png';
 import teacherHero from '../assets/teacher-hero.png';
+import { isDewSkillAccount } from '../utils/dewskillTheme';
+import DewSkillMascotAvatar from './student/dailyPractice/DewSkillMascotAvatar';
+import { DewMascotCoachAvatar, DewMascotCoachBubble } from './dewskill/DewMascotCoach';
 
 const VARIANTS = {
   student: {
@@ -53,8 +56,8 @@ const ACCENT = {
     eyebrow: 'text-emerald-800 bg-emerald-50 border border-emerald-200/90',
     name: 'bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-600 bg-clip-text text-transparent',
     chipIcon: 'text-emerald-600',
-    chipLive: 'bg-[#10B981] text-white border border-[#34D399] border-b-2 border-b-[#059669] font-black',
-    join: 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669]',
+    chipLive: 'bg-[#16A34A] text-white border border-white/40 font-black',
+    join: 'dew-btn-primary',
     joinPing: 'bg-emerald-400/55',
   },
   emerald: {
@@ -65,8 +68,8 @@ const ACCENT = {
     eyebrow: 'text-emerald-800 bg-emerald-50 border border-emerald-200/90',
     name: 'bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-600 bg-clip-text text-transparent',
     chipIcon: 'text-emerald-600',
-    chipLive: 'bg-[#10B981] text-white border border-[#34D399] border-b-2 border-b-[#059669] font-black',
-    join: 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669]',
+    chipLive: 'bg-[#16A34A] text-white border border-white/40 font-black',
+    join: 'dew-btn-primary',
     joinPing: 'bg-emerald-400/55',
   },
 };
@@ -92,7 +95,7 @@ function greetingFor(hour) {
  * Thẻ chào mừng trang Tổng quan (học viên / giảng viên): tên đầy đủ, hình hoạt hình theo vai trò,
  * nút vào lớp trên đầu nhân vật - sáng khi có link, mờ khi chưa.
  * chips: [{ icon, label, tone?: 'live' }]
- * accent: 'brand' | 'emerald' — emerald cho học viên cổng tự đăng ký.
+ * accent: 'brand' | 'emerald' - emerald cho học viên cổng tự đăng ký.
  */
 export default function WelcomeHero({
   role = 'student',
@@ -103,6 +106,7 @@ export default function WelcomeHero({
   onJoin,
   showJoin = true,
   accent,
+  coach = null,
 }) {
   const isFreePortal = (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'));
   const effectiveAccent = accent || (role === 'teacher' || isFreePortal ? 'emerald' : 'brand');
@@ -113,11 +117,11 @@ export default function WelcomeHero({
   const quote = variant.quotes[dayIndex % variant.quotes.length];
   const EyebrowIcon = variant.eyebrowIcon;
   const eyebrowLabel = effectiveAccent === 'emerald' ? variant.eyebrowFree : variant.eyebrow;
-  const joinClass = `relative isolate flex items-center gap-1.5 whitespace-nowrap rounded-2xl ${theme.join} px-4 py-2 text-xs font-black text-white hover:brightness-105 active:translate-y-[2px] active:border-b-2 shadow-xs transition-all sm:text-sm cursor-pointer`;
+  const joinClass = `relative isolate flex items-center gap-1.5 whitespace-nowrap rounded-full ${theme.join} px-4 py-2 text-xs font-black text-white transition-all sm:text-sm cursor-pointer`;
 
   if (isDewdropHero) {
     return (
-      <section className="relative min-w-0 flex-1 overflow-hidden rounded-[28px] bg-gradient-to-r from-[#D1FAE5]/85 via-[#ECFDF5]/95 to-[#E0F2FE]/85 border border-white shadow-[0_16px_36px_-12px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] p-6 md:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+      <section className="relative min-w-0 flex-1 overflow-visible rounded-[28px] bg-gradient-to-r from-[#D1FAE5]/85 via-[#ECFDF5]/95 to-[#E0F2FE]/85 border border-white shadow-[0_16px_36px_-12px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] p-6 md:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
           <span className="absolute -right-8 top-1/2 -translate-y-1/2 h-56 w-56 rounded-full bg-white/55 blur-xl" />
           <span className="absolute -right-4 -bottom-10 h-44 w-44 rounded-full border-[3px] border-white/80 bg-white/15" />
@@ -175,17 +179,47 @@ export default function WelcomeHero({
               )}
             </div>
           ) : null}
-          <div className="relative flex items-center justify-center">
-            <span aria-hidden="true" className="pointer-events-none absolute h-32 w-32 md:h-40 md:w-40 rounded-full bg-white/70 border border-white/90 shadow-[0_12px_28px_-10px_rgba(16,185,129,0.22)]" />
-            <img
-              src="/mascot/tot-nghiep-vui-ve.gif"
-              alt="Mascot DewSkill"
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = variant.image;
-              }}
-              className="pointer-events-none relative h-[136px] w-[136px] md:h-[168px] md:w-[168px] object-contain drop-shadow-[0_14px_18px_rgba(16,185,129,0.24)]"
-            />
+          <div className="relative z-30 flex items-center justify-center">
+            {isDewSkillAccount() && coach?.typedText ? (
+              <DewMascotCoachBubble
+                text={coach.typedText}
+                isTyping={coach.isTyping}
+                isSpeaking={coach.isSpeaking}
+                isVisible={coach.isBubbleVisible}
+                isFadingOut={coach.isFadingOut}
+                floating
+                onSpeak={() => coach.speakNow(true)}
+                onBubbleClick={coach.revealOrReplay}
+              />
+            ) : null}
+            <div className="relative flex items-center justify-center">
+              <span aria-hidden="true" className="pointer-events-none absolute h-32 w-32 md:h-40 md:w-40 rounded-full bg-white/70 border border-white/90 shadow-[0_12px_28px_-10px_rgba(16,185,129,0.22)]" />
+              {isDewSkillAccount() && coach ? (
+                <DewMascotCoachAvatar
+                  size={140}
+                  isTalking={coach.isTalking}
+                  blendOnLight
+                  onClick={() => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true))}
+                  className="relative h-[128px] w-[128px] md:h-[144px] md:w-[144px]"
+                />
+              ) : isDewSkillAccount() ? (
+                <DewSkillMascotAvatar
+                  size={152}
+                  blendOnLight
+                  className="pointer-events-none relative h-[136px] w-[136px] md:h-[160px] md:w-[160px]"
+                />
+              ) : (
+                <img
+                  src="/mascot/tot-nghiep-vui-ve.gif"
+                  alt="Mascot DewSkill"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = variant.image;
+                  }}
+                  className="pointer-events-none relative h-[136px] w-[136px] md:h-[168px] md:w-[168px] object-contain drop-shadow-[0_14px_18px_rgba(16,185,129,0.24)]"
+                />
+              )}
+            </div>
           </div>
         </div>
       </section>
@@ -254,9 +288,11 @@ export default function WelcomeHero({
           )}
         </div>}
         <div className="relative">
-          {showJoin ? (
+          {(showJoin || role === 'teacher') ? (
             <span aria-hidden="true" className="pointer-events-none absolute right-[88%] top-12 hidden whitespace-nowrap rounded-2xl rounded-br-sm bg-white px-3 py-1.5 text-xs font-black text-slate-700 shadow-md ring-1 ring-slate-100 lg:block">
-              {onJoin || joinUrl ? variant.bubbleLive : variant.bubbleIdle}
+              {isDewSkillAccount()
+                ? ((showJoin && (onJoin || joinUrl)) ? 'Vào lớp thôi!' : 'Cùng học nào!')
+                : ((showJoin && (onJoin || joinUrl)) ? variant.bubbleLive : variant.bubbleIdle)}
             </span>
           ) : null}
           <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-1/2 h-3 w-20 -translate-x-1/2 rounded-full bg-slate-900/15 blur-[3px]" />

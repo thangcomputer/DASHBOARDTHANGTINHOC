@@ -1,4 +1,4 @@
-/** Combo ×3 / ×5 — ảnh PNG tại client/public/daily-practice/. */
+/** Combo ×3 / ×5 - ảnh PNG tại client/public/daily-practice/. */
 export const COMBO_ART_GIF = {
   3: '/daily-practice/combo-x3.png',
   5: '/daily-practice/combo-x5.png',

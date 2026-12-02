@@ -61,9 +61,10 @@ import {
   updateTeacherAssignment,
 } from './assignmentApi';
 import {
-  addMessageGroupMembers, createMessageGroup, deleteMessageGroup, getMessageContacts, getMessageThread, getOlderMessages, leaveMessageGroup, markConversationRead, sendChatMessage,
+  addMessageGroupMembers, createMessageGroup, deleteMessageGroup, getDewskillClassGroupOptions, getMessageContacts, getMessageThread, getOlderMessages, hideMessageConversation, leaveMessageGroup, markConversationRead, sendChatMessage,
   uploadChatAttachment, searchChatMessages, reactToChatMessage, recallChatMessage,
-  deleteChatMessageForMe, setPinnedConversation, togglePinnedChatMessage, type ChatAttachmentUpload,
+  deleteChatMessageForMe, setPinnedConversation, togglePinnedChatMessage,
+  type ChatAttachmentUpload, type CreateMessageGroupOptions, type DewskillClassGroupOptions,
 } from './messageApi';
 import { emitMessageRead, joinChatGroup, leaveChatGroup as leaveSocketChatGroup } from './socketService';
 import {
@@ -85,6 +86,8 @@ import { getStudentEvaluationActivity, getStudentQuizzes } from './studentQuizAp
 import {
   createTeacherQuiz, deleteTeacherQuiz, generateTeacherQuizQuestions, getTeacherQuizzes,
 } from './teacherQuizApi';
+import { fetchMyMeetClasses, type StudentMeetClassItem } from './meetClassApi';
+import { dedupeTeacherSchedules, normalizeTimeHHmm } from '../../../shared/schedule/dedupeTodaySchedules.mjs';
 
 const qaState = __DEV__ ? process.env.EXPO_PUBLIC_MOBILE_UI_QA_STATE : undefined;
 const delay = (duration = qaState === 'loading' ? 3000 : 280) => new Promise((resolve) => setTimeout(resolve, duration));
@@ -94,9 +97,18 @@ let qaAllNotificationsRead = false;
 
 function formatScheduleDateLabel(rawDate?: string | null) {
   if (!rawDate) return 'Chưa xác định';
-  const date = new Date(rawDate);
+  const trimmed = String(rawDate).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed.slice(8, 10)}/${trimmed.slice(5, 7)}/${trimmed.slice(0, 4)}`;
+  }
+  const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return 'Chưa xác định';
-  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return date.toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 }
 
 function formatScheduleTime(startTime?: string | null, endTime?: string | null) {
@@ -126,8 +138,10 @@ function mapRealScheduleRow(raw: Record<string, any>, role: UserRole): ScheduleI
   const id = String(raw?._id || raw?.id || `${raw?.date || Date.now()}-${raw?.course || raw?.teacherName || role}`);
   const course = String(raw?.course || raw?.subject || raw?.title || 'Buổi học').trim() || 'Buổi học';
   const dateKey = scheduleDateKey(raw?.date);
-  const startTime = String(raw?.startTime || raw?.start || '').trim();
-  const endTime = String(raw?.endTime || raw?.end || '').trim();
+  const rawStart = String(raw?.startTime || raw?.start || '').trim();
+  const rawEnd = String(raw?.endTime || raw?.end || '').trim();
+  const startTime = normalizeTimeHHmm(rawStart) || rawStart;
+  const endTime = normalizeTimeHHmm(rawEnd) || rawEnd;
   const teacherName = String(raw?.teacherName || raw?.teacherId?.name || 'Giảng viên').trim();
   const studentName = String(raw?.studentName || raw?.studentId?.name || 'Học viên').trim();
   const person = role === 'student' ? teacherName : studentName;
@@ -169,6 +183,7 @@ function mapRealScheduleRow(raw: Record<string, any>, role: UserRole): ScheduleI
     attendanceConfirmPending: ['pending', 'confirm_expired'].includes(String(raw?.studentConfirmStatus || ''))
       && String(raw?.status || 'scheduled') === 'scheduled',
     attendanceConfirmStatus: String(raw?.studentConfirmStatus || 'none'),
+    attendanceConfirmRequestedAt: raw?.attendanceConfirmRequestedAt || raw?.attendancePendingAt || null,
     attendanceDisputed: String(raw?.studentConfirmStatus || '') === 'disputed',
     attendanceRejected: String(raw?.studentConfirmStatus || '') === 'admin_rejected',
     confirmedByTeacher: String(raw?.status || '') === 'completed' || String(raw?.studentConfirmStatus || '') === 'admin_approved',
@@ -183,6 +198,14 @@ function isFreePortalWithoutRealCourse(user?: DemoUser | null): boolean {
   if (!user) return false;
   const role = String(user.role || 'student').toLowerCase();
   if (role !== 'student') return false;
+  if (
+    user.hasOwnedClass === true
+    || user.hasRealCourseEnrollment === true
+    || user.subscription?.hasOwnedClass === true
+    || user.subscription?.state === 'course'
+  ) {
+    return false;
+  }
   const hasRealEnrollment = Array.isArray(user.enrollments) && user.enrollments.some((enrollment) => {
     const label = String(enrollment?.courseName || '').trim().toLocaleLowerCase('vi');
     return Boolean(label) && label !== FREE_PORTAL_COURSE_NAME && enrollment.status === 'Đang học';
@@ -191,21 +214,80 @@ function isFreePortalWithoutRealCourse(user?: DemoUser | null): boolean {
   return user.freePortal === true || String(user.course || '').trim().toLocaleLowerCase('vi') === FREE_PORTAL_COURSE_NAME;
 }
 
+function mapMeetClassToScheduleItem(row: StudentMeetClassItem): ScheduleItem {
+  const title = String(row.title || 'Học Meet').trim() || 'Học Meet';
+  const startTime = String(row.startTime || '').trim();
+  const endTime = String(row.endTime || '').trim();
+  const slotLabel = String(row.slotLabel || '').trim();
+  const linkHoc = String(row.linkHoc || '').trim();
+  return {
+    id: `meet:${row.id}`,
+    title,
+    subject: title,
+    courseName: title,
+    person: slotLabel ? `Lớp Meet · ${slotLabel}` : 'Lớp Google Meet',
+    date: scheduleDateKey(row.day),
+    dateLabel: formatScheduleDateLabel(row.day),
+    startTime,
+    endTime,
+    time: formatScheduleTime(startTime, endTime),
+    location: linkHoc || 'Google Meet',
+    meetingUrl: linkHoc,
+    learningMode: 'Trực tuyến',
+    status: row.status === 'cancelled' ? 'cancelled' : 'upcoming',
+    note: String(row.note || '').trim(),
+    isMeetClass: true,
+    slotLabel,
+    color: '#10B981',
+  };
+}
+
 async function readRealScheduleList(role: UserRole): Promise<ScheduleItem[]> {
+  let skipSchedulesApi = false;
   if (role === 'student') {
     const session = await loadMobileSession<DemoUser>().catch(() => null);
-    if (isFreePortalWithoutRealCourse(session?.user)) return [];
-  }
-  try {
-    const payload = await mobileApiRequest<{ data?: Record<string, any>[] }>('/schedules?limit=500');
-    if (!Array.isArray(payload.data)) {
-      throw new Error('Phản hồi danh sách lịch học không hợp lệ.');
+    const sessionUser = session?.user;
+    if (isFreePortalWithoutRealCourse(sessionUser) && sessionUser?.freeUnlocked !== true) {
+      skipSchedulesApi = true;
     }
-    return payload.data.map((row) => mapRealScheduleRow(row, role));
-  } catch (err) {
-    if ((err as { status?: number })?.status === 403) return [];
-    throw err;
   }
+
+  const readSchedules = async (): Promise<ScheduleItem[]> => {
+    if (skipSchedulesApi) return [];
+    try {
+      const payload = await mobileApiRequest<{ data?: Record<string, any>[] }>('/schedules?limit=500');
+      if (!Array.isArray(payload.data)) {
+        throw new Error('Phản hồi danh sách lịch học không hợp lệ.');
+      }
+      return payload.data.map((row) => mapRealScheduleRow(row, role));
+    } catch (err) {
+      if ((err as { status?: number })?.status === 403) return [];
+      throw err;
+    }
+  };
+
+  if (role !== 'student') {
+    const teacherRows = await readSchedules();
+    return dedupeTeacherSchedules(teacherRows).sort((a, b) =>
+      `${a.date || '9999-99-99'} ${normalizeTimeHHmm(a.startTime || a.time) || '99:99'}`.localeCompare(
+        `${b.date || '9999-99-99'} ${normalizeTimeHHmm(b.startTime || b.time) || '99:99'}`,
+      ),
+    );
+  }
+
+  const [scheduleRows, meetResult] = await Promise.all([
+    readSchedules(),
+    fetchMyMeetClasses(),
+  ]);
+  const merged = new Map<string, ScheduleItem>();
+  for (const row of scheduleRows) merged.set(row.id, row);
+  for (const meetRow of meetResult.items) {
+    const mapped = mapMeetClassToScheduleItem(meetRow);
+    if (!merged.has(mapped.id)) merged.set(mapped.id, mapped);
+  }
+  return Array.from(merged.values()).sort((a, b) =>
+    `${a.date || '9999-99-99'} ${a.startTime || ''}`.localeCompare(`${b.date || '9999-99-99'} ${b.startTime || ''}`),
+  );
 }
 
 type NotificationPage = {
@@ -598,6 +680,9 @@ async function finalizeMobileAuthSession(
     avgGrade: typeof rawUser.avgGrade === 'number' ? rawUser.avgGrade : undefined,
     freePortal: rawUser.freePortal === true,
     freeUnlocked: rawUser.freeUnlocked === true,
+    hasOwnedClass: rawUser.hasOwnedClass === true,
+    hasRealCourseEnrollment: rawUser.hasRealCourseEnrollment === true,
+    accountType: typeof rawUser.accountType === 'string' ? rawUser.accountType : undefined,
     needsFreeSurvey: rawUser.needsFreeSurvey === true,
     isFirstLogin: rawUser.isFirstLogin === true,
     mustChangePassword: rawUser.mustChangePassword === true,
@@ -754,7 +839,7 @@ export const scheduleService = {
     if (!user || user.role !== 'student') {
       throw new Error('Chỉ học viên đã đăng nhập mới được tải xác nhận điểm danh.');
     }
-    if (user.previewMode || (__DEV__ && qaState) || isFreePortalWithoutRealCourse(user)) return [];
+    if (user.previewMode || (__DEV__ && qaState) || (isFreePortalWithoutRealCourse(user) && user.freeUnlocked !== true)) return [];
     try {
       const response = await mobileApiRequest<{ data?: Record<string, any>[] }>('/schedules/pending-confirm');
       if (!Array.isArray(response.data)) {
@@ -1160,9 +1245,25 @@ export const messageService = {
     await setPinnedConversation(conversationId, pinned);
     invalidateCache('messages:conversations');
   },
-  async createGroup(name: string, members: Conversation[], user?: DemoUser | null) {
+  async hideConversation(conversationId: string, user?: DemoUser | null) {
+    if (!user || user.previewMode) throw new Error('Ẩn cuộc trò chuyện chỉ khả dụng với tài khoản đã đăng nhập.');
+    await hideMessageConversation(conversationId);
+    invalidateCache('messages:conversations');
+  },
+  async getDewskillClassGroupOptions(user?: DemoUser | null): Promise<DewskillClassGroupOptions> {
+    if (!user || user.previewMode || user.role === 'student') {
+      return { classes: [], students: [], teachers: [] };
+    }
+    return getDewskillClassGroupOptions();
+  },
+  async createGroup(
+    name: string,
+    members: Conversation[],
+    user?: DemoUser | null,
+    options?: CreateMessageGroupOptions,
+  ) {
     if (!user || user.previewMode) throw new Error('Tạo nhóm thật chỉ khả dụng với tài khoản đã đăng nhập.');
-    const group = await createMessageGroup(name, members);
+    const group = await createMessageGroup(name, members, options);
     invalidateCache('messages:conversations');
     joinChatGroup(group.participantId || '');
     return group;
@@ -1385,7 +1486,7 @@ export const teacherProfileService = {
 export const evaluationService = {
   async activity(user?: DemoUser | null) {
     if (!user || user.role !== 'student') throw new Error('Không thể tải nhật ký: tài khoản học viên không hợp lệ.');
-    if (qaState || user.previewMode || isFreePortalWithoutRealCourse(user)) {
+    if (qaState || user.previewMode || (isFreePortalWithoutRealCourse(user) && user.freeUnlocked !== true)) {
       return readMockList([] as Awaited<ReturnType<typeof getStudentEvaluationActivity>>);
     }
     try {

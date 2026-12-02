@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CalendarDays, GraduationCap, Presentation, Sparkles, Video, type LucideIcon } from 'lucide-react-native';
 import { colors, spacing } from '../theme/tokens';
 
@@ -99,14 +99,14 @@ export function WelcomeHero({
 
   useEffect(() => {
     if (!joinUrl) return undefined;
-    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1400, useNativeDriver: true }));
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1400, useNativeDriver: Platform.OS !== 'web' }));
     loop.start();
     return () => { loop.stop(); pulse.setValue(0); };
   }, [joinUrl, pulse]);
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.card, isBrand && styles.cardBrand]}>
+      <View style={[styles.card, isBrand && styles.cardBrand, !showJoin && styles.cardNoJoin]}>
         <View style={styles.decor} pointerEvents="none">
           <View style={[styles.blob, isBrand && styles.blobBrand]} />
           <View style={styles.ring} />
@@ -186,6 +186,9 @@ const styles = StyleSheet.create({
     backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 55%, #F0FDF4 100%)',
     boxShadow: '0px 10px 24px rgba(4, 120, 87, 0.08)',
   } as never,
+  cardNoJoin: {
+    minHeight: HERO_HEIGHT + 16,
+  },
   cardBrand: {
     borderColor: '#A7F3D0',
     backgroundColor: '#F4FBF8',
@@ -225,7 +228,7 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', borderBottomWidth: 2, borderBottomColor: '#CBD5E1',
+    borderRadius: 9999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(22, 163, 74, 0.22)',
   },
   chipText: { color: '#334155', fontSize: 11, fontWeight: '800' },
   chipCourse: { flexShrink: 1 },
@@ -241,12 +244,12 @@ const styles = StyleSheet.create({
   shadow: { position: 'absolute', bottom: 2, width: 70, height: 8, borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.14)' },
   hero: { width: HERO_WIDTH, height: HERO_HEIGHT },
   joinActive: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14,
-    borderWidth: 1.5, borderColor: '#34D399', borderBottomWidth: 3.5, borderBottomColor: '#059669', backgroundColor: '#10B981',
+    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9999,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#16A34A',
   } as never,
   joinActiveBrand: {
-    backgroundColor: '#059669',
-    borderWidth: 1.5, borderColor: '#34D399', borderBottomWidth: 3.5, borderBottomColor: '#065F46',
+    backgroundColor: '#15803D',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)',
   } as never,
   joinPulse: { ...StyleSheet.absoluteFill, borderRadius: 14, backgroundColor: 'rgba(52, 211, 153, 0.4)' },
   joinPulseBrand: { backgroundColor: 'rgba(52, 211, 153, 0.4)' },

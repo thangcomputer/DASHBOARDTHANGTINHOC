@@ -252,7 +252,7 @@ export default function AdminDeviceSecurityTab() {
             <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 px-3 py-2 text-xs">
               <div>
                 <p className="font-black text-slate-800">Slot {row.slot} · {row.status === 'active' ? 'Đang đăng ký' : 'Đã gỡ'} · {row.platform}</p>
-                <p className="text-slate-500">{row.deviceLabel || row.deviceType} · {row.os} · đăng ký {row.registeredAt ? new Date(row.registeredAt).toLocaleString('vi-VN') : '—'} · hoạt động {row.lastActiveAt ? new Date(row.lastActiveAt).toLocaleString('vi-VN') : '—'}</p>
+                <p className="text-slate-500">{row.deviceLabel || row.deviceType} · {row.os} · đăng ký {row.registeredAt ? new Date(row.registeredAt).toLocaleString('vi-VN') : '-'} · hoạt động {row.lastActiveAt ? new Date(row.lastActiveAt).toLocaleString('vi-VN') : '-'}</p>
               </div>
               {row.status === 'active' ? (
                 <button type="button" onClick={() => revokeRegistry(row)} className="rounded-lg border border-red-200 px-2 py-1 font-bold text-red-600">Gỡ / thay thế</button>

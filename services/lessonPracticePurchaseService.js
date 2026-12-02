@@ -129,25 +129,6 @@ async function fulfillCoursePurchase({ session, amount }) {
   if (!student) throw new Error(`Không tìm thấy học viên ${session.studentId}`);
   if (!course) throw new Error(`Không tìm thấy khóa học ${session.courseId}`);
 
-  await settlePayment({
-    student: { _id: student._id, branchId: session.branchId || student.branchId || null },
-    amount,
-    courseName: course.name,
-    source: 'sepay_session',
-    sourceRef: session.sessionId,
-    idempotencyKey: `payment:sepay:course-purchase:${session.sessionId}`,
-    actor: { id: 'sepay', role: 'system' },
-    note: 'Thanh toán khóa học qua SePay',
-    metadata: {
-      sessionId: session.sessionId,
-      ref: session.ref,
-      studentName: session.studentName || student.name || '',
-      purchaseType: 'lesson_practice_course',
-      paymentMethod: 'transfer',
-    },
-    reqMeta: { ip: '', userAgent: 'sepay-webhook', branchId: session.branchId || student.branchId || null },
-  });
-
   if (!Array.isArray(student.enrollments)) student.enrollments = [];
   if (student.enrollments.length === 0 && student.course && !studentHasCourse(student, course)) {
     student.enrollments.push({
@@ -158,8 +139,19 @@ async function fulfillCoursePurchase({ session, amount }) {
       isPrimary: true,
     });
   }
+
+  let targetEnrollmentId = '';
+  const nameNorm = normalizeCourseName(course.name);
+  const existingEnr = student.enrollments.find((e) => (
+    e && String(e.status || 'active').toLowerCase() === 'active'
+    && (String(e.courseId || '') === String(course._id) || normalizeCourseName(e.courseName || e.course) === nameNorm)
+  ));
+
   if (!studentHasCourse(student, course)) {
+    const newId = new mongoose.Types.ObjectId();
+    targetEnrollmentId = String(newId);
     student.enrollments.push({
+      _id: newId,
       courseName: course.name,
       courseId: course._id,
       examSubjects: course.examSubjects || [],
@@ -177,7 +169,30 @@ async function fulfillCoursePurchase({ session, amount }) {
       teacherName: '',
     });
     await student.save({ validateModifiedOnly: true });
+  } else if (existingEnr?._id) {
+    targetEnrollmentId = String(existingEnr._id);
   }
+
+  await settlePayment({
+    student: { _id: student._id, branchId: session.branchId || student.branchId || null },
+    amount,
+    enrollmentId: targetEnrollmentId,
+    courseName: course.name,
+    source: 'sepay_session',
+    sourceRef: session.sessionId,
+    idempotencyKey: `payment:sepay:course-purchase:${session.sessionId}`,
+    actor: { id: 'sepay', role: 'system' },
+    note: 'Thanh toán khóa học qua SePay',
+    metadata: {
+      sessionId: session.sessionId,
+      ref: session.ref,
+      studentName: session.studentName || student.name || '',
+      purchaseType: 'lesson_practice_course',
+      paymentMethod: 'transfer',
+      ...(targetEnrollmentId ? { enrollmentId: targetEnrollmentId } : {}),
+    },
+    reqMeta: { ip: '', userAgent: 'sepay-webhook', branchId: session.branchId || student.branchId || null },
+  });
 
   return { studentId: String(student._id), courseId: String(course._id), courseName: course.name };
 }

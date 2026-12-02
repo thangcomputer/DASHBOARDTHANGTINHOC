@@ -420,7 +420,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
                         Vai trò <strong>Chuyên viên Hỗ trợ (Support Agent)</strong> hiện đang gắn cho{' '}
-                        <strong>{supportHeldByOther.name}</strong>. Hệ thống chỉ cho phép 1 người giữ vai trò này — hãy đổi vai trò của{' '}
+                        <strong>{supportHeldByOther.name}</strong>. Hệ thống chỉ cho phép 1 người giữ vai trò này - hãy đổi vai trò của{' '}
                         <strong>{supportHeldByOther.name}</strong> trước nếu muốn chuyển sang nhân viên khác.
                       </span>
                     </div>

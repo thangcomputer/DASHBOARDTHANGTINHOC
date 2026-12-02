@@ -10,6 +10,8 @@
     "preview": "node ./node_modules/vite/bin/vite.js preview"
   },
   "dependencies": {
+    "@iconify/react": "^6.0.4",
+    "@phosphor-icons/react": "^2.1.10",
     "clsx": "^2.1.1",
     "dompurify": "^3.4.11",
     "html2canvas": "^1.4.1",

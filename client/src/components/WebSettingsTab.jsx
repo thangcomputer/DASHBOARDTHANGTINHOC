@@ -4,8 +4,8 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import {
-  Upload, Loader2, Save, Image, Monitor,
-  Check, X, Eye, Shield,
+  Upload, Loader2, Save, Image, Monitor, Smartphone, Globe,
+  Check, X, Eye, Shield, Building2, Droplets,
 } from 'lucide-react';
 import api, { resolveMediaUrl } from '../services/api';
 import { useToast } from '../utils/useToast';
@@ -19,9 +19,12 @@ function LoadingPreview({ style }) {
   );
 }
 
-function FaviconRow({
+function BrandAssetRow({
   label,
+  hint,
+  icon: Icon,
   tone = 'slate',
+  previewShape = 'wide',
   value,
   onChange,
   onClear,
@@ -29,55 +32,103 @@ function FaviconRow({
   uploading,
   onUpload,
   fallbackSrc,
+  accept = 'image/*',
 }) {
-  const isRose = tone === 'rose';
+  const toneStyles = {
+    slate: {
+      wrap: 'border-slate-200/80 bg-slate-50/70',
+      label: 'text-slate-700',
+      box: 'border-slate-200',
+      btn: 'border-slate-300 text-slate-700 hover:bg-white',
+      input: 'border-slate-200 focus:border-blue-400',
+    },
+    emerald: {
+      wrap: 'border-emerald-200/80 bg-emerald-50/45',
+      label: 'text-emerald-800',
+      box: 'border-emerald-200/80',
+      btn: 'border-emerald-300 text-emerald-700 hover:bg-white',
+      input: 'border-emerald-200/80 focus:border-emerald-500',
+    },
+    blue: {
+      wrap: 'border-sky-200/80 bg-sky-50/45',
+      label: 'text-sky-800',
+      box: 'border-sky-200/80',
+      btn: 'border-sky-300 text-sky-700 hover:bg-white',
+      input: 'border-sky-200/80 focus:border-sky-500',
+    },
+  }[tone] || {
+    wrap: 'border-slate-200/80 bg-slate-50/70',
+    label: 'text-slate-700',
+    box: 'border-slate-200',
+    btn: 'border-slate-300 text-slate-700 hover:bg-white',
+    input: 'border-slate-200 focus:border-blue-400',
+  };
+
+  const previewSrc = resolveMediaUrl(value) || value || fallbackSrc;
+  const isSquare = previewShape === 'square';
+
   return (
-    <div className={`rounded-xl border p-3 ${isRose ? 'border-emerald-100 bg-emerald-50/40' : 'border-slate-100 bg-slate-50/60'}`}>
-      <p className={`text-[10px] font-black  tracking-wider mb-2 ${isRose ? 'text-emerald-700' : 'text-slate-500'}`}>
-        {label}
-      </p>
+    <div className={`rounded-xl border p-3 ${toneStyles.wrap}`}>
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <p className={`text-[11px] font-bold flex items-center gap-1.5 ${toneStyles.label}`}>
+          {Icon ? <Icon size={13} className="shrink-0" aria-hidden="true" /> : null}
+          <span>{label}</span>
+        </p>
+        {!value && fallbackSrc ? (
+          <span className="text-[10px] font-semibold text-slate-400">Đang dùng mặc định</span>
+        ) : null}
+      </div>
+      {hint ? (
+        <p className="text-[10px] text-slate-500 mb-2 leading-relaxed">{hint}</p>
+      ) : null}
       <div className="flex items-center gap-2.5">
-        <div className={`w-10 h-10 rounded-lg border bg-white flex items-center justify-center overflow-hidden flex-shrink-0 ${isRose ? 'border-emerald-100' : 'border-slate-200'}`}>
-          <img
-            src={resolveMediaUrl(value) || value || fallbackSrc}
-            alt=""
-            className="w-6 h-6 object-contain"
-          />
+        <div
+          className={`${isSquare ? 'w-11 h-11' : 'w-24 h-11'} rounded-lg border bg-white flex items-center justify-center overflow-hidden flex-shrink-0 p-1 ${toneStyles.box}`}
+        >
+          {previewSrc ? (
+            <img
+              src={previewSrc}
+              alt={label}
+              className={isSquare ? 'w-7 h-7 object-contain' : 'w-full h-full object-contain'}
+            />
+          ) : (
+            <Image size={16} className="text-slate-300" />
+          )}
         </div>
         <div className="flex-1 min-w-0 flex flex-col sm:flex-row gap-1.5">
           <input
             ref={inputRef}
             type="file"
-            accept="image/*,.ico,.svg"
+            accept={accept}
             className="hidden"
-            onChange={(e) => onUpload(e.target.files?.[0])}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) onUpload(f);
+            }}
           />
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
             disabled={uploading}
-            className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed text-[11px] font-semibold transition disabled:opacity-50 whitespace-nowrap ${isRose
-                ? 'border-emerald-300 text-emerald-700 hover:bg-white'
-                : 'border-slate-300 text-slate-600 hover:bg-white'
-              }`}
+            className={`inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed text-[11px] font-semibold transition disabled:opacity-50 whitespace-nowrap cursor-pointer ${toneStyles.btn}`}
           >
             {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-            {uploading ? 'Upload…' : 'Tải lên'}
+            {uploading ? 'Đang tải…' : 'Tải lên'}
           </button>
           <input
             type="url"
             value={value}
             onChange={onChange}
-            className={`flex-1 min-w-0 border rounded-lg px-2 py-1.5 text-[11px] font-mono outline-none bg-white ${isRose ? 'border-emerald-100 focus:border-emerald-400' : 'border-slate-200 focus:border-blue-400'
-              }`}
-            placeholder="URL…"
+            className={`flex-1 min-w-0 border rounded-lg px-2 py-1.5 text-[11px] font-mono outline-none bg-white ${toneStyles.input}`}
+            placeholder="Dán URL hoặc tải ảnh lên…"
           />
           {value ? (
             <button
               type="button"
               onClick={onClear}
-              className="text-[11px] text-red-500 hover:underline flex items-center gap-0.5 flex-shrink-0"
-              title="Xóa - dùng mặc định"
+              className="text-[11px] text-red-500 hover:underline flex items-center gap-0.5 flex-shrink-0 cursor-pointer"
+              title="Xóa để quay về mặc định"
             >
               <X size={12} />
             </button>
@@ -93,15 +144,24 @@ export default function WebSettingsTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadingLogoTarget, setUploadingLogoTarget] = useState(null);
   const [uploadingFavicon, setUploadingFavicon] = useState(null);
-  const logoInputRef = useRef(null);
+  const centerWebLogoRef = useRef(null);
+  const centerMobileLogoRef = useRef(null);
+  const dewskillWebLogoRef = useRef(null);
+  const dewskillMobileLogoRef = useRef(null);
   const faviconPublicRef = useRef(null);
   const faviconAdminRef = useRef(null);
+  const faviconDewskillRef = useRef(null);
 
   const [config, setConfig] = useState({
     logoUrl: '',
+    mobileLogoUrl: '',
+    dewskillLogoUrl: '',
+    dewskillMobileLogoUrl: '',
     faviconUrl: '',
     faviconAdminUrl: '',
+    dewskillFaviconUrl: '',
     loadingStyle: 1,
     studentBanners: [],
     studentBannerSpeed: 5,
@@ -119,8 +179,12 @@ export default function WebSettingsTab() {
           setConfig((prev) => ({
             ...prev,
             logoUrl: res.data.logoUrl || '',
+            mobileLogoUrl: res.data.mobileLogoUrl || '',
+            dewskillLogoUrl: res.data.dewskillLogoUrl || '',
+            dewskillMobileLogoUrl: res.data.dewskillMobileLogoUrl || '',
             faviconUrl: res.data.faviconUrl || '',
             faviconAdminUrl: res.data.faviconAdminUrl || '',
+            dewskillFaviconUrl: res.data.dewskillFaviconUrl || '',
             loadingStyle: res.data.loadingStyle || 1,
             studentBanners: res.data.studentBanners || [],
             studentBannerSpeed: res.data.studentBannerSpeed || 5,
@@ -133,21 +197,30 @@ export default function WebSettingsTab() {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleLogoUpload = async (file) => {
+  const handleLogoUpload = async (file, target = 'center_web') => {
     if (!file) return;
-    setUploading(true);
+    setUploadingLogoTarget(target);
     try {
-      const res = await api.settings.uploadLogo(file);
+      const res = await api.settings.uploadLogo(file, target);
       if (res.success) {
-        setConfig((prev) => ({ ...prev, logoUrl: res.logoUrl }));
-        toast.success('Upload logo thành công');
+        const fieldMap = {
+          center_web: 'logoUrl',
+          center_mobile: 'mobileLogoUrl',
+          dewskill_web: 'dewskillLogoUrl',
+          dewskill_mobile: 'dewskillMobileLogoUrl',
+        };
+        const field = res.field || fieldMap[target] || 'logoUrl';
+        const uploadedUrl = res[field] || res.logoUrl || '';
+        setConfig((prev) => ({ ...prev, [field]: uploadedUrl }));
+        toast.success(res.message || 'Upload logo thành công');
+        window.dispatchEvent(new Event('web-settings-changed'));
       } else {
         toast.error(res.message || 'Upload logo thất bại');
       }
     } catch {
       toast.error('Lỗi upload logo');
     } finally {
-      setUploading(false);
+      setUploadingLogoTarget(null);
     }
   };
 
@@ -199,12 +272,18 @@ export default function WebSettingsTab() {
     try {
       const res = await api.settings.uploadFavicon(file, kind);
       if (res.success) {
-        const url = res.faviconUrl || res.faviconAdminUrl || '';
+        const fieldMap = {
+          public: 'faviconUrl',
+          admin: 'faviconAdminUrl',
+          dewskill: 'dewskillFaviconUrl',
+        };
+        const field = res.field || fieldMap[kind] || 'faviconUrl';
+        const url = res[field] || res.faviconUrl || '';
         setConfig((prev) => ({
           ...prev,
-          ...(kind === 'admin' ? { faviconAdminUrl: url } : { faviconUrl: url }),
+          [field]: url,
         }));
-        toast.success(kind === 'admin' ? 'Upload favicon Admin thành công' : 'Upload favicon thành công');
+        toast.success(res.message || 'Upload favicon thành công');
         window.dispatchEvent(new Event('web-settings-changed'));
       } else {
         toast.error(res.message || 'Upload favicon thất bại');
@@ -221,13 +300,17 @@ export default function WebSettingsTab() {
     try {
       const res = await api.settings.updateWeb(config);
       if (res.success) {
-        toast.success('Đã lưu cấu hình Web');
+        toast.success('Đã lưu cấu hình thương hiệu & Web');
         if (res.data) {
           setConfig((prev) => ({
             ...prev,
             logoUrl: res.data.logoUrl ?? prev.logoUrl,
+            mobileLogoUrl: res.data.mobileLogoUrl ?? prev.mobileLogoUrl,
+            dewskillLogoUrl: res.data.dewskillLogoUrl ?? prev.dewskillLogoUrl,
+            dewskillMobileLogoUrl: res.data.dewskillMobileLogoUrl ?? prev.dewskillMobileLogoUrl,
             faviconUrl: res.data.faviconUrl ?? prev.faviconUrl,
             faviconAdminUrl: res.data.faviconAdminUrl ?? prev.faviconAdminUrl,
+            dewskillFaviconUrl: res.data.dewskillFaviconUrl ?? prev.dewskillFaviconUrl,
             loadingStyle: res.data.loadingStyle ?? prev.loadingStyle,
             studentBanners: res.data.studentBanners ?? prev.studentBanners,
             studentBannerSpeed: res.data.studentBannerSpeed ?? prev.studentBannerSpeed,
@@ -267,7 +350,7 @@ export default function WebSettingsTab() {
   ];
 
   return (
-    <div className="space-y-4 max-w-4xl">
+    <div className="space-y-5 max-w-5xl">
       <style>{`
         @keyframes cube3d {
           0%   { transform: rotateX(0deg) rotateY(0deg); }
@@ -288,104 +371,166 @@ export default function WebSettingsTab() {
         @keyframes blink { 50% { border-color: transparent; } }
       `}</style>
 
-      {/* Nhận diện: Logo + Favicon */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-3">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
+      {/* Nhận diện thương hiệu tách biệt: Trung tâm vs DewSkill */}
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 sm:p-5 space-y-5">
+        <div className="flex items-start justify-between gap-3 flex-wrap border-b border-slate-100 pb-3.5">
           <div>
-            <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-              <Image size={14} className="text-blue-600" /> Logo Web
+            <h3 className="text-sm sm:text-base font-bold text-gray-800 flex items-center gap-1.5">
+              <Image size={16} className="text-emerald-600" /> Logo Web App, Mobile App &amp; Favicon
             </h3>
-            <p className="text-[11px] text-gray-400 mt-0.5">
-              Logo (sidebar / login) • Khuyến nghị: 400x100px (Tỷ lệ 4:1)
+            <p className="text-[11px] text-gray-500 mt-0.5">
+              Tách biệt hoàn toàn nhận diện giữa <strong>Trung tâm (Thắng Tin Học)</strong> và <strong>DewSkill</strong>. Logo khuyến nghị 400×100px (PNG/WEBP), Favicon khuyến nghị 192×192px (PNG/ICO/WEBP).
             </p>
           </div>
           <button
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="cms-btn cms-btn-primary !py-2 !px-3 !text-xs !rounded-lg disabled:opacity-40"
+            className="cms-btn cms-btn-primary !py-2 !px-3.5 !text-xs !rounded-lg disabled:opacity-40 cursor-pointer"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            {saving ? 'Đang lưu…' : 'Lưu'}
+            {saving ? 'Đang lưu…' : 'Lưu thay đổi'}
           </button>
         </div>
 
-        {/* Logo row */}
-        <div className="flex items-center gap-3">
-          <div className="w-14 h-14 bg-gray-50 rounded-xl border border-dashed border-gray-200 flex items-center justify-center overflow-hidden flex-shrink-0">
-            {config.logoUrl ? (
-              <img
-                src={resolveMediaUrl(config.logoUrl) || config.logoUrl}
-                alt="Logo"
-                className="w-full h-full object-contain p-1"
-              />
-            ) : (
-              <Image size={18} className="text-gray-300" />
-            )}
-          </div>
-          <div className="flex-1 min-w-0 flex flex-col sm:flex-row gap-1.5">
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => handleLogoUpload(e.target.files?.[0])}
-            />
-            <button
-              type="button"
-              onClick={() => logoInputRef.current?.click()}
-              disabled={uploading}
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border-2 border-dashed border-blue-300 text-blue-600 text-[11px] font-semibold hover:bg-blue-50 transition disabled:opacity-50 whitespace-nowrap"
-            >
-              {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-              {uploading ? 'Upload…' : 'Tải logo'}
-            </button>
-            <input
-              type="url"
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Khối 1: Thương hiệu Trung tâm */}
+          <section className="rounded-2xl border border-slate-200/80 bg-slate-50/40 p-3.5 sm:p-4 space-y-3">
+            <div className="flex items-center gap-2 pb-2 border-b border-slate-200/70">
+              <span className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                <Building2 size={15} />
+              </span>
+              <div>
+                <h4 className="text-xs sm:text-sm font-extrabold text-slate-800">
+                  Thương hiệu Trung tâm (Thắng Tin Học)
+                </h4>
+                <p className="text-[10.5px] text-slate-500">
+                  Áp dụng cho Học viên Trung tâm, Giảng viên, Quản trị &amp; trang Đăng nhập chính
+                </p>
+              </div>
+            </div>
+
+            <BrandAssetRow
+              label="Logo Web App (Trung tâm)"
+              hint="Hiển thị trên thanh tiêu đề Web, trang đăng nhập & phòng thi"
+              icon={Monitor}
+              tone="blue"
               value={config.logoUrl}
               onChange={(e) => setConfig((prev) => ({ ...prev, logoUrl: e.target.value }))}
-              className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2 py-1.5 text-[11px] font-mono focus:border-blue-400 outline-none"
-              placeholder="URL logo…"
+              onClear={() => setConfig((prev) => ({ ...prev, logoUrl: '' }))}
+              inputRef={centerWebLogoRef}
+              uploading={uploadingLogoTarget === 'center_web'}
+              onUpload={(file) => handleLogoUpload(file, 'center_web')}
+              fallbackSrc="/logo-thang-tin-hoc.svg"
             />
-            {config.logoUrl ? (
-              <button
-                type="button"
-                onClick={() => setConfig((prev) => ({ ...prev, logoUrl: '' }))}
-                className="text-[11px] text-red-500 hover:underline flex items-center gap-0.5 flex-shrink-0"
-              >
-                <X size={12} /> Xóa
-              </button>
-            ) : null}
-          </div>
-        </div>
 
-        {/* Favicons */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
-          <div className="flex items-center gap-1.5 text-[10px] text-slate-400 md:col-span-2">
-            Favicon • Khuyến nghị: 192x192px (Tỷ lệ 1:1) • Định dạng PNG / SVG / ICO / WEBP • Tối đa 2MB
-          </div>
-          <FaviconRow
-            label="Chung (HV / GV / Public)"
-            tone="slate"
-            value={config.faviconUrl}
-            onChange={(e) => setConfig((prev) => ({ ...prev, faviconUrl: e.target.value }))}
-            onClear={() => setConfig((prev) => ({ ...prev, faviconUrl: '' }))}
-            inputRef={faviconPublicRef}
-            uploading={uploadingFavicon === 'public'}
-            onUpload={(file) => handleFaviconUpload(file, 'public')}
-            fallbackSrc="/favicon.svg"
-          />
-          <FaviconRow
-            label="Admin"
-            tone="rose"
-            value={config.faviconAdminUrl}
-            onChange={(e) => setConfig((prev) => ({ ...prev, faviconAdminUrl: e.target.value }))}
-            onClear={() => setConfig((prev) => ({ ...prev, faviconAdminUrl: '' }))}
-            inputRef={faviconAdminRef}
-            uploading={uploadingFavicon === 'admin'}
-            onUpload={(file) => handleFaviconUpload(file, 'admin')}
-            fallbackSrc="/favicon-admin.svg"
-          />
+            <BrandAssetRow
+              label="Logo Mobile App (Trung tâm)"
+              hint="Hiển thị trên thanh đầu ứng dụng Mobile (để trống sẽ tự dùng Logo Web Trung tâm)"
+              icon={Smartphone}
+              tone="blue"
+              value={config.mobileLogoUrl}
+              onChange={(e) => setConfig((prev) => ({ ...prev, mobileLogoUrl: e.target.value }))}
+              onClear={() => setConfig((prev) => ({ ...prev, mobileLogoUrl: '' }))}
+              inputRef={centerMobileLogoRef}
+              uploading={uploadingLogoTarget === 'center_mobile'}
+              onUpload={(file) => handleLogoUpload(file, 'center_mobile')}
+              fallbackSrc={resolveMediaUrl(config.logoUrl) || config.logoUrl || '/logo-thang-tin-hoc.svg'}
+            />
+
+            <BrandAssetRow
+              label="Favicon Trung tâm (HV / GV / Công khai)"
+              hint="Biểu tượng tab trình duyệt cho Học viên Trung tâm & Giảng viên (Web + Mobile Web)"
+              icon={Globe}
+              tone="slate"
+              previewShape="square"
+              accept="image/*,.ico,.svg"
+              value={config.faviconUrl}
+              onChange={(e) => setConfig((prev) => ({ ...prev, faviconUrl: e.target.value }))}
+              onClear={() => setConfig((prev) => ({ ...prev, faviconUrl: '' }))}
+              inputRef={faviconPublicRef}
+              uploading={uploadingFavicon === 'public'}
+              onUpload={(file) => handleFaviconUpload(file, 'public')}
+              fallbackSrc="/favicon.svg"
+            />
+
+            <BrandAssetRow
+              label="Favicon Quản trị (Admin / Nhân viên)"
+              hint="Biểu tượng tab trình duyệt riêng cho khu vực /admin (Web + Mobile Web)"
+              icon={Shield}
+              tone="slate"
+              previewShape="square"
+              accept="image/*,.ico,.svg"
+              value={config.faviconAdminUrl}
+              onChange={(e) => setConfig((prev) => ({ ...prev, faviconAdminUrl: e.target.value }))}
+              onClear={() => setConfig((prev) => ({ ...prev, faviconAdminUrl: '' }))}
+              inputRef={faviconAdminRef}
+              uploading={uploadingFavicon === 'admin'}
+              onUpload={(file) => handleFaviconUpload(file, 'admin')}
+              fallbackSrc="/favicon-admin.svg"
+            />
+          </section>
+
+          {/* Khối 2: Thương hiệu DewSkill */}
+          <section className="rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5 sm:p-4 space-y-3">
+            <div className="flex items-center gap-2 pb-2 border-b border-emerald-200/70">
+              <span className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                <Droplets size={15} />
+              </span>
+              <div>
+                <h4 className="text-xs sm:text-sm font-extrabold text-emerald-900">
+                  Thương hiệu DewSkill
+                </h4>
+                <p className="text-[10.5px] text-emerald-700/80">
+                  Áp dụng riêng cho tài khoản DewSkill, cổng đăng nhập DewSkill &amp; Mobile DewSkill
+                </p>
+              </div>
+            </div>
+
+            <BrandAssetRow
+              label="Logo Web App (DewSkill)"
+              hint="Hiển thị trên thanh tiêu đề Web & trang đăng nhập DewSkill"
+              icon={Monitor}
+              tone="emerald"
+              value={config.dewskillLogoUrl}
+              onChange={(e) => setConfig((prev) => ({ ...prev, dewskillLogoUrl: e.target.value }))}
+              onClear={() => setConfig((prev) => ({ ...prev, dewskillLogoUrl: '' }))}
+              inputRef={dewskillWebLogoRef}
+              uploading={uploadingLogoTarget === 'dewskill_web'}
+              onUpload={(file) => handleLogoUpload(file, 'dewskill_web')}
+              fallbackSrc="/brand/logo.webp"
+            />
+
+            <BrandAssetRow
+              label="Logo Mobile App (DewSkill)"
+              hint="Hiển thị trên Mobile App tài khoản DewSkill (để trống sẽ tự dùng Logo Web DewSkill)"
+              icon={Smartphone}
+              tone="emerald"
+              value={config.dewskillMobileLogoUrl}
+              onChange={(e) => setConfig((prev) => ({ ...prev, dewskillMobileLogoUrl: e.target.value }))}
+              onClear={() => setConfig((prev) => ({ ...prev, dewskillMobileLogoUrl: '' }))}
+              inputRef={dewskillMobileLogoRef}
+              uploading={uploadingLogoTarget === 'dewskill_mobile'}
+              onUpload={(file) => handleLogoUpload(file, 'dewskill_mobile')}
+              fallbackSrc={resolveMediaUrl(config.dewskillLogoUrl) || config.dewskillLogoUrl || '/brand/logo.webp'}
+            />
+
+            <BrandAssetRow
+              label="Favicon DewSkill"
+              hint="Biểu tượng tab trình duyệt cho cổng & tài khoản DewSkill (Web + Mobile Web)"
+              icon={Globe}
+              tone="emerald"
+              previewShape="square"
+              accept="image/*,.ico,.svg"
+              value={config.dewskillFaviconUrl}
+              onChange={(e) => setConfig((prev) => ({ ...prev, dewskillFaviconUrl: e.target.value }))}
+              onClear={() => setConfig((prev) => ({ ...prev, dewskillFaviconUrl: '' }))}
+              inputRef={faviconDewskillRef}
+              uploading={uploadingFavicon === 'dewskill'}
+              onUpload={(file) => handleFaviconUpload(file, 'dewskill')}
+              fallbackSrc="/brand/favicon.png"
+            />
+          </section>
         </div>
       </div>
 

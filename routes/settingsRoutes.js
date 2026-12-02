@@ -29,6 +29,14 @@ const {
   sanitizeStudentExamFilesPayload,
   buildStudentExamFileUpdates,
 } = require('../utils/studentExamFiles');
+const {
+  LOGO_UPLOAD_TARGETS,
+  FAVICON_UPLOAD_KINDS,
+  normalizeLogoTarget,
+  normalizeFaviconKind,
+  sanitizeBrandAssetUrl,
+  extractPublicBrandingFields,
+} = require('../shared/branding/brandAssets.cjs');
 
 /** Phase 7.19: policyShadowSettings → settingsCutoverGate (auth applied separately when required) */
 function settingsGuard(action) {
@@ -362,6 +370,12 @@ router.get('/payment', ...settingsGuard('public_read'), async (req, res) => {
   }
 });
 
+function emitWebBrandingUpdated(req, settings) {
+  const io = req?.app?.get?.('io');
+  if (!io) return;
+  emitSystemWide(io, 'web-settings:updated', extractPublicBrandingFields(settings));
+}
+
 // ── GET /api/settings/web ── PUBLIC - Logo, Loading style, Staff popup ────────
 // Frontend gọi ngay khi khởi tạo App để render loading screen + logo
 router.get('/web', ...settingsGuard('public_read'), async (req, res) => {
@@ -370,9 +384,7 @@ router.get('/web', ...settingsGuard('public_read'), async (req, res) => {
     return res.json({
       success: true,
       data: {
-        logoUrl: settings.logoUrl || '',
-        faviconUrl: settings.faviconUrl || '',
-        faviconAdminUrl: settings.faviconAdminUrl || '',
+        ...extractPublicBrandingFields(settings),
         loadingStyle: settings.loadingStyle || 1,
         staffPopup: {
           isActive: settings.staffPopup?.isActive || false,
@@ -398,11 +410,25 @@ router.get('/web', ...settingsGuard('public_read'), async (req, res) => {
 router.put('/web', authMiddleware, ...settingsGuard('system_write'), async (req, res) => {
   try {
     const updates = {};
-    const { logoUrl, faviconUrl, faviconAdminUrl, loadingStyle, staffPopup } = req.body;
+    const {
+      logoUrl,
+      mobileLogoUrl,
+      dewskillLogoUrl,
+      dewskillMobileLogoUrl,
+      faviconUrl,
+      faviconAdminUrl,
+      dewskillFaviconUrl,
+      loadingStyle,
+      staffPopup,
+    } = req.body;
 
-    if (logoUrl !== undefined) updates.logoUrl = logoUrl;
-    if (faviconUrl !== undefined) updates.faviconUrl = faviconUrl;
-    if (faviconAdminUrl !== undefined) updates.faviconAdminUrl = faviconAdminUrl;
+    if (logoUrl !== undefined) updates.logoUrl = sanitizeBrandAssetUrl(logoUrl);
+    if (mobileLogoUrl !== undefined) updates.mobileLogoUrl = sanitizeBrandAssetUrl(mobileLogoUrl);
+    if (dewskillLogoUrl !== undefined) updates.dewskillLogoUrl = sanitizeBrandAssetUrl(dewskillLogoUrl);
+    if (dewskillMobileLogoUrl !== undefined) updates.dewskillMobileLogoUrl = sanitizeBrandAssetUrl(dewskillMobileLogoUrl);
+    if (faviconUrl !== undefined) updates.faviconUrl = sanitizeBrandAssetUrl(faviconUrl);
+    if (faviconAdminUrl !== undefined) updates.faviconAdminUrl = sanitizeBrandAssetUrl(faviconAdminUrl);
+    if (dewskillFaviconUrl !== undefined) updates.dewskillFaviconUrl = sanitizeBrandAssetUrl(dewskillFaviconUrl);
     if (loadingStyle !== undefined) updates.loadingStyle = Math.max(1, Math.min(4, Number(loadingStyle) || 1));
 
     if (staffPopup) {
@@ -427,6 +453,7 @@ router.put('/web', authMiddleware, ...settingsGuard('system_write'), async (req,
     }
 
     const settings = await updateMainSettings({ $set: updates });
+    emitWebBrandingUpdated(req, settings);
 
     return res.json({ success: true, data: await settingsResponseFor(req, settings), message: 'Đã lưu cấu hình Web' });
   } catch (err) {
@@ -1313,23 +1340,57 @@ router.post('/upload-exam-warning-sound', authMiddleware, ...settingsGuard('stud
   });
 });
 
-// ── POST /api/settings/upload-logo ── Upload logo thương hiệu ────────────────
+// ── POST /api/settings/upload-logo ── Upload logo thương hiệu (Trung tâm / DewSkill × Web / Mobile) ──
 const logoDir = path.join(__dirname, '..', 'uploads', 'logo');
-const uploadLogo = createSafeImageUpload(logoDir, 'logo', 5 * 1024 * 1024);
+if (!fs.existsSync(logoDir)) fs.mkdirSync(logoDir, { recursive: true });
+const logoStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, logoDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (!ALLOWED_IMAGE_EXT.has(ext)) {
+      return cb(new Error('Chỉ cho phép ảnh PNG, JPG, JPEG, WEBP hoặc GIF'));
+    }
+    const target = normalizeLogoTarget(req.query?.target || req.body?.target);
+    const prefix = LOGO_UPLOAD_TARGETS[target].prefix;
+    return cb(null, `${prefix}_${Date.now()}${ext}`);
+  },
+});
+const uploadLogo = multer({
+  storage: logoStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const mime = String(file.mimetype || '').toLowerCase();
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    if (ALLOWED_IMAGE_MIMES.has(mime) && ALLOWED_IMAGE_EXT.has(ext)) {
+      return cb(null, true);
+    }
+    return cb(new Error('Chỉ cho phép ảnh PNG, JPG, JPEG, WEBP hoặc GIF'));
+  },
+});
 
 router.post('/upload-logo', authMiddleware, ...settingsGuard('system_write'), uploadLogo.single('logo'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'Không có file ảnh' });
     normalizeMulterFile(req.file);
-    const logoUrl = `/uploads/logo/${req.file.filename}`;
-    await updateMainSettings({ $set: { logoUrl } });
-    return res.json({ success: true, logoUrl, message: 'Upload logo thành công' });
+    const target = normalizeLogoTarget(req.query?.target || req.body?.target);
+    const meta = LOGO_UPLOAD_TARGETS[target];
+    const uploadedUrl = `/uploads/logo/${req.file.filename}`;
+    const settings = await updateMainSettings({ $set: { [meta.field]: uploadedUrl } });
+    emitWebBrandingUpdated(req, settings);
+    return res.json({
+      success: true,
+      target,
+      field: meta.field,
+      logoUrl: uploadedUrl,
+      [meta.field]: uploadedUrl,
+      message: `Upload ${meta.label} thành công`,
+    });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
   }
 });
 
-// ── POST /api/settings/upload-favicon ── Upload favicon (public | admin) ─────
+// ── POST /api/settings/upload-favicon ── Upload favicon (public | admin | dewskill) ──
 const faviconDir = path.join(__dirname, '..', 'uploads', 'favicon');
 if (!fs.existsSync(faviconDir)) fs.mkdirSync(faviconDir, { recursive: true });
 
@@ -1343,7 +1404,7 @@ const faviconStorage = multer.diskStorage({
     if (!ALLOWED_FAVICON_EXT.has(ext)) {
       return cb(new Error('Chỉ cho phép file ảnh (PNG, ICO, WEBP, JPG, GIF)'));
     }
-    const kind = String(req.query?.kind || 'public').toLowerCase() === 'admin' ? 'admin' : 'public';
+    const kind = normalizeFaviconKind(req.query?.kind || req.body?.kind);
     cb(null, `favicon_${kind}_${Date.now()}${ext}`);
   },
 });
@@ -1362,16 +1423,18 @@ router.post('/upload-favicon', authMiddleware, ...settingsGuard('system_write'),
   try {
     if (!req.file) return res.status(400).json({ success: false, message: 'Không có file ảnh' });
     normalizeMulterFile(req.file);
-    const kind = String(req.query?.kind || req.body?.kind || 'public').toLowerCase() === 'admin' ? 'admin' : 'public';
+    const kind = normalizeFaviconKind(req.query?.kind || req.body?.kind);
+    const meta = FAVICON_UPLOAD_KINDS[kind];
     const faviconPath = `/uploads/favicon/${req.file.filename}`;
-    const field = kind === 'admin' ? 'faviconAdminUrl' : 'faviconUrl';
-    await updateMainSettings({ $set: { [field]: faviconPath } });
+    const settings = await updateMainSettings({ $set: { [meta.field]: faviconPath } });
+    emitWebBrandingUpdated(req, settings);
     return res.json({
       success: true,
       kind,
+      field: meta.field,
       faviconUrl: faviconPath,
-      [field]: faviconPath,
-      message: kind === 'admin' ? 'Upload favicon Admin thành công' : 'Upload favicon thành công',
+      [meta.field]: faviconPath,
+      message: `Upload ${meta.label} thành công`,
     });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });

@@ -7,6 +7,7 @@
 
 const mongoose = require('mongoose');
 const Evaluation = require('../models/Evaluation');
+const { getVnParts, vnMonthKey } = require('../utils/vnTimezone');
 
 const MIN_STUDENTS = 5;
 const MIN_STARS = 5;
@@ -26,10 +27,15 @@ function resolveBonusAmount(teacher) {
   return BONUS_PER_MONTH;
 }
 
+function vnMonthRangeUtc(year, month) {
+  return {
+    start: new Date(Date.UTC(year, month - 1, 1, -7, 0, 0, 0)),
+    end: new Date(Date.UTC(year, month, 1, -7, 0, 0, 0)),
+  };
+}
+
 function monthKey(d) {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  return `${y}-${m}`;
+  return vnMonthKey(d);
 }
 
 function parseMonthKey(ym) {
@@ -37,16 +43,23 @@ function parseMonthKey(ym) {
   const y = Number(ys);
   const m = Number(ms);
   if (!y || !m || m < 1 || m > 12) return null;
-  return { year: y, month: m, start: new Date(y, m - 1, 1), end: new Date(y, m, 1) };
+  const { start, end } = vnMonthRangeUtc(y, m);
+  return { year: y, month: m, start, end };
 }
 
 function listMonthKeysInclusive(fromDate, toDate) {
+  const startParts = getVnParts(fromDate);
+  const endParts = getVnParts(toDate);
   const keys = [];
-  const cur = new Date(fromDate.getFullYear(), fromDate.getMonth(), 1);
-  const end = new Date(toDate.getFullYear(), toDate.getMonth(), 1);
-  while (cur <= end) {
-    keys.push(monthKey(cur));
-    cur.setMonth(cur.getMonth() + 1);
+  let y = startParts.year;
+  let m = startParts.month;
+  while (y < endParts.year || (y === endParts.year && m <= endParts.month)) {
+    keys.push(`${y}-${String(m).padStart(2, '0')}`);
+    m += 1;
+    if (m > 12) {
+      m = 1;
+      y += 1;
+    }
   }
   return keys;
 }
@@ -85,8 +98,7 @@ async function getCumulativeRating(teacherId) {
 async function countFiveStarStudentsInMonth(teacherId, year, month) {
   const oid = toObjectId(teacherId);
   if (!oid) return 0;
-  const start = new Date(year, month - 1, 1);
-  const end = new Date(year, month, 1);
+  const { start, end } = vnMonthRangeUtc(year, month);
 
   const rows = await Evaluation.aggregate([
     {
@@ -132,10 +144,11 @@ async function resolveLookbackStart(teacherId, teacher) {
     start = first?.createdAt ? new Date(first.createdAt) : fallback;
   }
 
-  const minStart = new Date();
-  minStart.setMonth(minStart.getMonth() - (MAX_LOOKBACK_MONTHS - 1));
-  minStart.setDate(1);
-  minStart.setHours(0, 0, 0, 0);
+  const vnNow = getVnParts(new Date());
+  const minTotalMonths = (vnNow.year * 12 + (vnNow.month - 1)) - (MAX_LOOKBACK_MONTHS - 1);
+  const minYear = Math.floor(minTotalMonths / 12);
+  const minMonth = (minTotalMonths % 12) + 1;
+  const minStart = new Date(Date.UTC(minYear, minMonth - 1, 1, -7, 0, 0, 0));
   if (start < minStart) start = minStart;
   return start;
 }

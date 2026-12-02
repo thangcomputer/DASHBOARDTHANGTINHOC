@@ -145,10 +145,13 @@ export async function endAiSupportConversation(conversationId: string) {
   return payload.data?.session?.status || AI_SUPPORT_STATUS.CLOSED;
 }
 
+import type { AiPlanSummary } from '../data/aiPackagesData';
+
 export type AiQuestionQuota = {
   applies: boolean;
   mode?: 'percent';
   unit?: 'percent';
+  isUnlimited?: boolean;
   used: number;
   remaining: number | null;
   limit: number;
@@ -159,6 +162,8 @@ export type AiQuestionQuota = {
   resetInMs?: number;
   resetsAt?: string;
   date?: string;
+  aiPlan?: AiPlanSummary | null;
+  planModelQuota?: Record<string, unknown> | null;
 };
 
 export type AiImageQuota = {
@@ -181,9 +186,13 @@ export type AiImageQuota = {
 export type AiDailyQuota = {
   questionQuota?: AiQuestionQuota;
   imageQuota?: AiImageQuota;
+  aiPlan?: AiPlanSummary | null;
+  planModelQuota?: Record<string, unknown> | null;
 };
 
 export const AI_QUOTA_UPDATED_EVENT = 'cms:ai-quota-updated';
+export const AI_PLAN_UPDATED_EVENT = 'cms:ai-plan-updated';
+export const OPEN_AI_PACKAGES_EVENT = 'cms:open-ai-packages';
 
 export type AiQuotaUpdateEvent = Partial<AiDailyQuota> & { _origin?: string };
 
@@ -192,10 +201,68 @@ export function emitAiQuotaUpdated(patch?: AiQuotaUpdateEvent | null) {
   DeviceEventEmitter.emit(AI_QUOTA_UPDATED_EVENT, patch);
 }
 
+export function emitAiPlanUpdated(aiPlan?: AiPlanSummary | null) {
+  DeviceEventEmitter.emit(AI_PLAN_UPDATED_EVENT, { aiPlan: aiPlan || null });
+}
+
+export function openAiPackagesModal(group: 'day' | 'standard' | 'longterm' | null = null) {
+  DeviceEventEmitter.emit(OPEN_AI_PACKAGES_EVENT, { group });
+}
+
+export type AiPlanTierPolicy = {
+  allow38Fallback?: boolean;
+  standardDailyLimit?: number;
+  imageDailyLimit?: number;
+  fileProDailyLimit?: number;
+  fileFlashDailyLimit?: number;
+};
+
+export type AiPackagesResponse = {
+  packages?: Record<string, unknown>;
+  aiPlan?: AiPlanSummary | null;
+  questionQuota?: AiQuestionQuota;
+  aiQuotaPercent?: number;
+  planModelPolicy?: Record<string, AiPlanTierPolicy>;
+  planModelQuota?: Record<string, unknown> | null;
+};
+
+export type AiPackageCheckoutResponse = {
+  sessionId: string;
+  ref: string;
+  amount: number;
+  basePrice?: number;
+  referralDiscountVnd?: number;
+  plan?: string;
+  qrUrl?: string | null;
+  bankInfo?: {
+    bankCode?: string;
+    bankName?: string;
+    accountNumber?: string;
+    accountName?: string;
+  };
+};
+
+export type AiPackageSessionResponse = {
+  sessionId?: string;
+  paid?: boolean;
+  status?: string;
+  aiPlan?: AiPlanSummary | null;
+  qrUrl?: string | null;
+  ref?: string;
+  amount?: number;
+  bankInfo?: {
+    bankCode?: string;
+    bankName?: string;
+    accountNumber?: string;
+    accountName?: string;
+  };
+};
+
 export type AiSupportStatusResponse = {
   enabled: boolean;
   configured: boolean;
   dailyQuota?: AiDailyQuota | null;
+  aiPlan?: AiPlanSummary | null;
 };
 
 export async function fetchAiSupportStatus(): Promise<AiSupportStatusResponse> {
@@ -206,7 +273,42 @@ export async function fetchAiSupportStatus(): Promise<AiSupportStatusResponse> {
     enabled: Boolean(payload?.data?.enabled),
     configured: Boolean(payload?.data?.configured),
     dailyQuota: payload?.data?.dailyQuota || null,
+    aiPlan: payload?.data?.aiPlan || payload?.data?.dailyQuota?.aiPlan || null,
   };
+}
+
+export async function fetchAiPackages(): Promise<AiPackagesResponse> {
+  const payload = await mobileApiRequest<{ data?: AiPackagesResponse }>('/ai-support/packages', {
+    method: 'GET',
+  });
+  return payload?.data || {};
+}
+
+export async function checkoutAiPackage(planId: string): Promise<AiPackageCheckoutResponse> {
+  const payload = await mobileApiRequest<{ data?: AiPackageCheckoutResponse }>('/ai-support/packages/checkout', {
+    method: 'POST',
+    body: JSON.stringify({ planId }),
+  });
+  if (!payload?.data?.sessionId) {
+    throw new Error('Không tạo được mã chuyển khoản gói Hỏi AI');
+  }
+  return payload.data;
+}
+
+export async function getAiPackageSession(sessionId: string): Promise<AiPackageSessionResponse> {
+  const payload = await mobileApiRequest<{ data?: AiPackageSessionResponse }>(
+    `/ai-support/packages/session/${encodeURIComponent(sessionId)}`,
+    { method: 'GET' },
+  );
+  return payload?.data || {};
+}
+
+export async function simulateAiPackagePaid(sessionId: string): Promise<AiPackageSessionResponse> {
+  const payload = await mobileApiRequest<{ data?: AiPackageSessionResponse }>('/ai-support/packages/simulate-paid', {
+    method: 'POST',
+    body: JSON.stringify({ sessionId }),
+  });
+  return payload?.data || {};
 }
 
 export type QuickAiAction = {

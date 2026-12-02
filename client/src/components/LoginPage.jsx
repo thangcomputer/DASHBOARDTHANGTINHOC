@@ -179,7 +179,7 @@ const LoginPage = ({ onLogin }) => {
   };
 
   return (
-    <div className="cms-login-bg relative min-h-[100dvh] md:h-[100dvh] md:max-h-[100dvh] flex items-center justify-center p-0 font-sans overflow-x-hidden md:overflow-hidden">
+    <div data-theme="dewskill" className="cms-login-bg relative min-h-[100dvh] md:h-[100dvh] md:max-h-[100dvh] flex items-center justify-center p-0 font-sans overflow-x-hidden md:overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="cms-login-aura cms-login-aura--red" />
         <div className="cms-login-aura cms-login-aura--blue" />
@@ -369,7 +369,7 @@ const LoginPage = ({ onLogin }) => {
                 <button
                   type="submit"
                   disabled={loading || lockSecondsLeft > 0}
-                  className="cms-login-btn-sheen relative overflow-hidden mx-auto min-w-[200px] px-8 min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600 text-white text-sm font-black shadow-[0_5px_0_#065f46,0_12px_26px_rgba(16,185,129,0.4),inset_0_1.5px_1px_rgba(255,255,255,0.45)] hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_7px_0_#065f46,0_16px_32px_rgba(16,185,129,0.5),inset_0_1.5px_1px_rgba(255,255,255,0.5)] active:translate-y-[4px] active:shadow-[0_1px_0_#065f46,0_4px_12px_rgba(16,185,129,0.35),inset_0_1px_1px_rgba(255,255,255,0.35)] transition-all duration-150 disabled:opacity-60 cursor-pointer"
+                  className="dew-btn-droplet-primary dew-btn-primary cms-login-btn-sheen relative overflow-hidden mx-auto min-w-[200px] px-8 min-h-[44px] flex items-center justify-center gap-2 rounded-full text-white text-sm font-black transition-all duration-150 disabled:opacity-60 cursor-pointer"
                 >
                   {loading
                     ? <div className="w-5 h-5 border-3 border-white/30 border-t-white rounded-full animate-spin" aria-hidden="true" />

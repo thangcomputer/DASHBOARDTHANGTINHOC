@@ -11,6 +11,7 @@ const PRESERVED_KEYS = new Set([
   'cms_sidebar_pinned',
   'cms_sidebar_groups',
   'thvp_muted',
+  'dewskill_sound_muted',
   'lms_player_volume_v2',
   'lms_player_muted_v2',
   'cms_fm_win_size',
@@ -49,4 +50,30 @@ export function clearStorageKeepingPreferences() {
       if (value != null) localStorage.setItem(key, value);
     } catch { /* ignore */ }
   });
+}
+
+/**
+ * Xóa sạch cache tin nhắn / nhóm / danh bạ / floating messenger khi đổi hoặc đá tài khoản
+ * để tránh rò rỉ dữ liệu giữa các phiên đăng nhập khác nhau trên cùng trình duyệt.
+ */
+export function clearMessagingClientState() {
+  try {
+    ['thvp_messages', 'thvp_groups', 'thvp_staffs', 'cms_floating_messenger_v2'].forEach((k) => {
+      localStorage.removeItem(k);
+    });
+    for (let i = localStorage.length - 1; i >= 0; i -= 1) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('cms_fm_draft_v1_')) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch { /* ignore */ }
+  try {
+    for (let i = sessionStorage.length - 1; i >= 0; i -= 1) {
+      const k = sessionStorage.key(i);
+      if (k && (k.startsWith('cms_inbox_draft_v1:') || k.startsWith('cms_ai_hist_reset_'))) {
+        sessionStorage.removeItem(k);
+      }
+    }
+  } catch { /* ignore */ }
 }

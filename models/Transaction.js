@@ -86,6 +86,29 @@ const transactionSchema = new mongoose.Schema({
   // Idempotency (tránh double-pay khi retry)
   idempotencyKey: { type: String, default: null },
 
+  // Kiểm soát nội bộ & liên kết Bảng lương tháng GV (P4)
+  payrollStatementId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'TeacherPayrollStatement',
+    default: null,
+  },
+  approvedById: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
+  paidById: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null,
+  },
+  paymentMethod: {
+    type: String,
+    enum: ['', 'bank_transfer', 'cash', 'vietqr', 'other'],
+    default: '',
+  },
+  proofUrl: { type: String, default: '' },
+
   // Chi nhánh
   branchId: {
     type: mongoose.Schema.Types.ObjectId,

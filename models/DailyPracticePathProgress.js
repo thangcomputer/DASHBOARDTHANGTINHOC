@@ -13,6 +13,8 @@ const dailyPracticePathProgressSchema = new mongoose.Schema({
   passedVideoChecks: { type: [String], default: [] },
   /** Đề bài tập tự nhập đã vượt qua: `${nodeKey}:${exerciseId}`. */
   passedExercises: { type: [String], default: [] },
+  /** Đề bài tập tự nhập học viên chọn bỏ qua để qua chặng (vẫn có thể quay lại làm sau): `${nodeKey}:${exerciseId}`. */
+  skippedExercises: { type: [String], default: [] },
   /** Qua bài kiểm tra chặng (hoặc kiểm tra vượt) → mở chặng kế tiếp. */
   completedAt: { type: Date, default: null },
   /** Đã nhận thưởng rương chặng (+UNIT_CHEST_REWARD_XP). */

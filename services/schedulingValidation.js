@@ -14,6 +14,7 @@ const mongoose = require('mongoose');
 const Schedule = require('../models/Schedule');
 const Student = require('../models/Student');
 const { getEnrollmentsFromStudent, normCourseName } = require('./enrollmentService');
+const { vnDateKey, vnStartOfDay, addCalendarDaysVn } = require('../utils/vnTimezone');
 
 /** Hard limit: mỗi học viên tối đa 1 ca / ngày */
 const MAX_STUDENT_SESSIONS_PER_DAY = 1;
@@ -112,6 +113,14 @@ function dayRange(dateInput) {
   return { start, end };
 }
 
+function vnDayRange(dateInput) {
+  const d = new Date(dateInput);
+  const start = vnStartOfDay(d);
+  const nextStart = addCalendarDaysVn(d, 1);
+  const end = new Date(nextStart.getTime() - 1);
+  return { start, end, dateKey: vnDateKey(d) };
+}
+
 function resolveEnrollmentForCourse(studentDoc, courseName, enrollmentId = null) {
   const list = getEnrollmentsFromStudent(studentDoc);
   if (!list.length) return null;
@@ -200,11 +209,14 @@ async function getEnrollmentSessionUsage({
 }
 
 async function countStudentSessionsOnDate({ studentId, date, excludeScheduleId } = {}) {
-  const { start, end } = dayRange(date);
+  const { start, end, dateKey } = vnDayRange(date);
   const filter = {
     studentId,
-    date: { $gte: start, $lte: end },
     status: { $in: SLOT_OCCUPYING_STATUSES },
+    $or: [
+      { vnDateKey: dateKey },
+      { date: { $gte: start, $lte: end } },
+    ],
   };
   if (excludeScheduleId) filter._id = { $ne: excludeScheduleId };
   return Schedule.countDocuments(filter);
@@ -213,11 +225,14 @@ async function countStudentSessionsOnDate({ studentId, date, excludeScheduleId }
 async function findTeacherScheduleClash({
   teacherId, date, startTime, endTime, excludeScheduleId,
 } = {}) {
-  const { start, end } = dayRange(date);
+  const { start, end, dateKey } = vnDayRange(date);
   const filter = {
     teacherId,
-    date: { $gte: start, $lte: end },
     status: { $in: SLOT_OCCUPYING_STATUSES },
+    $or: [
+      { vnDateKey: dateKey },
+      { date: { $gte: start, $lte: end } },
+    ],
   };
   if (excludeScheduleId) filter._id = { $ne: excludeScheduleId };
   const existing = await Schedule.find(filter)
@@ -352,11 +367,10 @@ async function assertTeacherNoConflict({
   return null;
 }
 
-/** Không cho xếp/sửa lịch về ngày trước hôm nay (local). */
+/** Không cho xếp/sửa lịch về ngày trước hôm nay (Asia/Ho_Chi_Minh). */
 function assertScheduleDateNotPast(dateInput) {
-  const { start } = dayRange(dateInput);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const start = vnStartOfDay(dateInput);
+  const today = vnStartOfDay(new Date());
   if (start.getTime() < today.getTime()) {
     throw schedulingError(
       ERROR_CODES.SCHEDULE_DATE_PAST,
@@ -455,6 +469,7 @@ module.exports = {
   ERROR_CODES,
   schedulingError,
   dayRange,
+  vnDayRange,
   normalizeTimeInput,
   addMinutesToTimeHHmm,
   endTimeFromStartOrDefault,

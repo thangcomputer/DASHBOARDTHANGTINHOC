@@ -16,6 +16,7 @@ import {
   summarizeFinanceEnrollmentRows,
 } from '../../../utils/enrollments';
 import PayoutSessionDetailPanel from '../shared/PayoutSessionDetailPanel';
+import AdminPayrollReconciliationPanel from '../shared/AdminPayrollReconciliationPanel';
 import api from '../../../services/api';
 import { useBranch } from '../../../context/BranchContext';
 
@@ -563,6 +564,11 @@ export default function AdminFinanceTab() {
           )}
         </div>
       </div>
+
+      <AdminPayrollReconciliationPanel
+        branchId={branchKey}
+        canManage={canManageTeacherPayoutUi}
+      />
     </div>
   );
 }

@@ -19,7 +19,7 @@ test('mobile group management uses the existing authenticated group APIs', () =>
   assert.ok(routes.includes("router.post('/groups/:groupId/members'"));
   assert.ok(routes.includes("router.post('/groups/:groupId/leave'"));
   assert.ok(routes.includes("router.delete('/groups/:groupId'"));
-  assert.ok(routes.includes('Chỉ người tạo nhóm mới có quyền thêm thành viên'));
+  assert.ok(routes.includes('Chỉ người tạo nhóm hoặc quản trị/giảng viên lớp mới có quyền thêm thành viên'));
   assert.ok(routes.includes('Chỉ người tạo nhóm hoặc Super Admin mới có quyền xóa nhóm'));
   assert.ok(service.includes('async addGroupMembers('));
   assert.ok(service.includes('async leaveGroup('));
@@ -55,10 +55,15 @@ test('mobile group messages use the actual sender avatar and role', () => {
   const types = read('thang-tin-hoc-mobile/src/types/index.ts');
 
   assert.ok(api.includes('senderAvatarUri: resolveMobilePublicUrl'));
-  assert.ok(api.includes('senderRole: text(raw.senderRole || raw.sender?.role)'));
+  assert.ok(
+    api.includes('senderRole: text(raw.sender?.role || raw.senderRole)')
+    || api.includes('senderRole: text(raw.senderRole || raw.sender?.role)')
+  );
   assert.ok(types.includes('senderAvatarUri?: string'));
-  assert.ok(screen.includes('source={(isGroupConversation || isAiSupportConversation)'));
+  assert.ok(screen.includes('resolvedSenderAvatarUri'));
   assert.ok(screen.includes('message.senderAvatarUri'));
+  assert.ok(screen.includes('groupSenderHeader'));
+  assert.ok(screen.includes('resolvedSenderName'));
 });
 
 test('mobile group header subtitle shows only the member count', () => {

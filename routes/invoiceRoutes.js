@@ -4,6 +4,7 @@ const Invoice = require('../models/Invoice');
 const Student = require('../models/Student');
 const { generateInvoicePDF } = require('../modules/pdfInvoice');
 const { authMiddleware, checkPermission, branchFilter } = require('../middleware/auth');
+const { canAccessBranch, resolveStrictBranchFilter } = require('../middleware/branchAccessHelper');
 const { PERMISSIONS } = require('../constants/permissions');
 const { policyShadowFinance } = require('../middleware/policyShadowFinance');
 const { sanitizeRegex } = require('../middleware/sanitizeRegex');
@@ -19,11 +20,21 @@ const cqrsInvoiceController = require('../modules/invoice/controllers/InvoiceCon
 router.get('/', [authMiddleware, branchFilter, policyShadowFinance('inv_list'), checkPermission(PERMISSIONS.MANAGE_FINANCE)], async (req, res) => {
   try {
     const { studentId, search, branchId: queryBranch, paymentMethod, from, to } = req.query;
-    const filter = { ...req.branchFilter }; // {} for admin, {branchId:...} for staff
+    const { denied, filter: strictFilter } = resolveStrictBranchFilter(req);
+    const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limitNum = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    if (denied) {
+      return res.json({ success: true, count: 0, total: 0, page: pageNum, limit: limitNum, data: [] });
+    }
 
-    // Admin có thể lọc thêm theo chi nhánh cụ thể qua query param
-    if (queryBranch && queryBranch !== 'all' && !req.branchFilter?.branchId) {
-      filter.branchId = queryBranch;
+    const filter = { ...strictFilter };
+
+    // Admin có thể lọc thêm theo chi nhánh cụ thể qua query param (fail-closed)
+    if (queryBranch && queryBranch !== 'all') {
+      if (!canAccessBranch(req, queryBranch)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem hóa đơn chi nhánh khác' });
+      }
+      if (!filter.branchId) filter.branchId = queryBranch;
     }
     if (studentId) filter.hocVien = studentId;
     if (paymentMethod) filter.paymentMethod = paymentMethod;
@@ -41,8 +52,6 @@ router.get('/', [authMiddleware, branchFilter, policyShadowFinance('inv_list'), 
       ];
     }
 
-    const pageNum = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limitNum = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 50));
     const skip = (pageNum - 1) * limitNum;
 
     const [invoices, total] = await Promise.all([
@@ -70,11 +79,18 @@ router.get('/', [authMiddleware, branchFilter, policyShadowFinance('inv_list'), 
 // ─── GET /api/invoices/stats (branch-aware, timezone-safe) ────────────────────
 router.get('/stats', [authMiddleware, branchFilter, policyShadowFinance('inv_stats'), checkPermission(PERMISSIONS.MANAGE_FINANCE)], async (req, res) => {
   try {
-    // ⭐ Fix: branch-aware filter
-    const bf = { ...req.branchFilter };
-    // Admin có thể override bằng query param
-    if (req.query.branch_id && req.query.branch_id !== 'all' && !req.userBranchId) {
-      bf.branchId = req.query.branch_id;
+    const { denied, filter: strictBf } = resolveStrictBranchFilter(req);
+    if (denied) {
+      return res.json({ success: true, data: { total: 0, totalRevenue: 0, thisMonthRevenue: 0 } });
+    }
+    const bf = { ...strictBf, status: 'issued', docType: { $ne: 'credit' } };
+    if (req.query.branch_id && req.query.branch_id !== 'all') {
+      if (!canAccessBranch(req, req.query.branch_id)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem thống kê hóa đơn chi nhánh khác' });
+      }
+      if (!req.userBranchId && !bf.branchId) {
+        bf.branchId = req.query.branch_id;
+      }
     }
 
     const total = await Invoice.countDocuments(bf);
@@ -100,18 +116,26 @@ router.get('/stats', [authMiddleware, branchFilter, policyShadowFinance('inv_sta
 });
 
 // ─── GET /api/invoices/:id ─────────────────────────────────────────────────────
-router.get('/:id', authMiddleware, policyShadowFinance('inv_get'), async (req, res) => {
+router.get('/:id', authMiddleware, branchFilter, policyShadowFinance('inv_get'), async (req, res) => {
   try {
     const invoice = await Invoice.findById(req.params.id)
-      .populate('hocVien', 'name course phone zalo address');
+      .populate('hocVien', 'name course phone zalo address branchId');
 
     if (!invoice) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy hóa đơn' });
     }
 
-    // Bảo vệ: Chỉ Admin hoặc chính Student sở hữu hóa đơn mới được xem
-    if (req.user.role !== 'admin' && req.user.id !== invoice.hocVien?._id?.toString()) {
-      return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hóa đơn này' });
+    const isStudentOwner = req.user.role === 'student'
+      && String(req.user.id) === String(invoice.hocVien?._id || invoice.hocVien);
+    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff';
+    if (!isStudentOwner) {
+      if (!isAdminOrStaff || req.user.adminRole === 'SUPPORT') {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền xem hóa đơn này' });
+      }
+      const invBranchId = invoice.branchId || invoice.hocVien?.branchId || null;
+      if (!canAccessBranch(req, invBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem hóa đơn chi nhánh khác' });
+      }
     }
     res.json({ success: true, data: invoice });
   } catch (error) {
@@ -122,7 +146,7 @@ router.get('/:id', authMiddleware, policyShadowFinance('inv_get'), async (req, r
 // ─── POST /api/invoices ────────────────────────────────────────────────────────
 // Tạo hóa đơn thủ công (Admin) - dùng field names từ Student schema mới
 // Strangler Facade: route to CQRS controller when ENABLE_CQRS_INVOICE=true
-router.post('/', authMiddleware, policyShadowFinance('inv_create'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res, next) => {
+router.post('/', authMiddleware, branchFilter, policyShadowFinance('inv_create'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res, next) => {
   // CQRS path: InvoiceController -> CommandBus -> Post_rootHandler -> Repository -> Outbox
   if (process.env.ENABLE_CQRS_INVOICE === 'true') {
     return cqrsInvoiceController.post_root(req, res, next);
@@ -134,6 +158,9 @@ router.post('/', authMiddleware, policyShadowFinance('inv_create'), checkPermiss
     const student = await Student.findById(hocVienId);
     if (!student) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+    }
+    if (!canAccessBranch(req, student.branchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xuất hóa đơn cho học viên chi nhánh khác' });
     }
 
     // Tạo mã hóa đơn
@@ -148,6 +175,7 @@ router.post('/', authMiddleware, policyShadowFinance('inv_create'), checkPermiss
       khoaHoc: student.course,   // Student schema: course (không phải khoaHoc)
       hocPhi: student.price,    // Student schema: price (không phải hocPhi)
       ghiChu: ghiChu || '',
+      branchId: student.branchId || req.userBranchId || null,
       status: 'issued',
     });
 
@@ -169,17 +197,26 @@ router.post('/', authMiddleware, policyShadowFinance('inv_create'), checkPermiss
 
 // ─── GET /api/invoices/:id/pdf ─────────────────────────────────────────────────
 // Xuất hóa đơn PDF (đồng bộ - tải ngay)
-router.get('/:id/pdf', authMiddleware, policyShadowFinance('inv_pdf'), async (req, res) => {
+router.get('/:id/pdf', authMiddleware, branchFilter, policyShadowFinance('inv_pdf'), async (req, res) => {
   try {
     const invoice = await Invoice.findById(req.params.id)
-      .populate('hocVien', 'name course phone address');
+      .populate('hocVien', 'name course phone address branchId');
 
     if (!invoice) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy hóa đơn' });
     }
 
-    if (req.user.role !== 'admin' && req.user.id !== invoice.hocVien?._id?.toString()) {
-      return res.status(403).json({ success: false, message: 'Bạn không có quyền xuất hóa đơn này' });
+    const isStudentOwner = req.user.role === 'student'
+      && String(req.user.id) === String(invoice.hocVien?._id || invoice.hocVien);
+    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff';
+    if (!isStudentOwner) {
+      if (!isAdminOrStaff || req.user.adminRole === 'SUPPORT') {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền xuất hóa đơn này' });
+      }
+      const invBranchId = invoice.branchId || invoice.hocVien?.branchId || null;
+      if (!canAccessBranch(req, invBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xuất hóa đơn chi nhánh khác' });
+      }
     }
 
     const pdfBuffer = generateInvoicePDF({
@@ -200,11 +237,16 @@ router.get('/:id/pdf', authMiddleware, policyShadowFinance('inv_pdf'), async (re
 });
 
 // ─── POST /api/invoices/:id/pdf/queue ── Sinh PDF nền (lưu uploads/invoices) ──
-router.post('/:id/pdf/queue', authMiddleware, policyShadowFinance('inv_pdf_queue'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.post('/:id/pdf/queue', authMiddleware, branchFilter, policyShadowFinance('inv_pdf_queue'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
-    const invoice = await Invoice.findById(req.params.id).select('_id maHoaDon');
+    const invoice = await Invoice.findById(req.params.id)
+      .populate('hocVien', 'branchId')
+      .select('_id maHoaDon branchId hocVien');
     if (!invoice) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy hóa đơn' });
+    }
+    if (!canAccessBranch(req, invoice.branchId || invoice.hocVien?.branchId || null)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền thao tác hóa đơn chi nhánh khác' });
     }
     const job = await enqueueInvoicePdf({ invoiceId: invoice._id.toString() });
     return res.json({
@@ -219,12 +261,15 @@ router.post('/:id/pdf/queue', authMiddleware, policyShadowFinance('inv_pdf_queue
 });
 
 // ─── POST /api/invoices/:id/email ── Gửi PDF hóa đơn qua email (queue) ───────
-router.post('/:id/email', authMiddleware, policyShadowFinance('inv_email'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.post('/:id/email', authMiddleware, branchFilter, policyShadowFinance('inv_email'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
     const invoice = await Invoice.findById(req.params.id)
-      .populate('hocVien', 'email name');
+      .populate('hocVien', 'email name branchId');
     if (!invoice) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy hóa đơn' });
+    }
+    if (!canAccessBranch(req, invoice.branchId || invoice.hocVien?.branchId || null)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền gửi hóa đơn chi nhánh khác' });
     }
 
     const email = (req.body?.email || invoice.hocVien?.email || '').trim();
@@ -253,12 +298,15 @@ router.post('/:id/email', authMiddleware, policyShadowFinance('inv_email'), chec
 
 // ─── DELETE /api/invoices/:id ──────────────────────────────────────────────────
 // P3: cấm hard-delete HĐ - chỉ void (status=void) trừ khi FINANCE_ALLOW_HARD_DELETE=true
-router.delete('/:id', authMiddleware, policyShadowFinance('inv_delete'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.delete('/:id', authMiddleware, branchFilter, policyShadowFinance('inv_delete'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
     const { allowHardDeleteFinance } = require('../utils/financeFlags');
-    const invoice = await Invoice.findById(req.params.id);
+    const invoice = await Invoice.findById(req.params.id).populate('hocVien', 'branchId');
     if (!invoice) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy hóa đơn' });
+    }
+    if (!canAccessBranch(req, invoice.branchId || invoice.hocVien?.branchId || null)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền hủy hóa đơn chi nhánh khác' });
     }
     if (!allowHardDeleteFinance()) {
       invoice.status = 'void';

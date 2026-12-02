@@ -1,12 +1,16 @@
 /**
- * Chặn STAFF thao tác giảng viên thuộc chi nhánh khác (sau branchFilter).
- * Yêu cầu route có param :id là teacherId.
- * Trusted scope: req.userBranchId từ JWT/DB - không tin branchId client.
+ * Guard fail-closed khi thao tác với một Teacher theo `:id` (sau `branchFilter`).
+ * Ngăn STAFF/SUPPORT/HIGH_ADMIN truy cập giảng viên khác chi nhánh, ngoài tenant,
+ * hoặc giảng viên chưa gán `branchId`.
+ * Teacher đi qua đây sẽ được kiểm tra ownership ở route handler.
  */
 const Teacher = require('../models/Teacher');
+const { canAccessBranch } = require('./branchAccessHelper');
 
 const assertTeacherBranchAccess = async (req, res, next) => {
-  if (!req.userBranchId) return next();
+  if (req.user?.role && req.user.role !== 'admin' && req.user.role !== 'staff') {
+    return next();
+  }
 
   try {
     const teacher = await Teacher.findById(req.params.id).select('branchId').lean();
@@ -14,11 +18,10 @@ const assertTeacherBranchAccess = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
     }
 
-    const teacherBranch = teacher.branchId ? String(teacher.branchId) : null;
-    if (teacherBranch && teacherBranch !== String(req.userBranchId)) {
+    if (!canAccessBranch(req, teacher.branchId)) {
       return res.status(403).json({
         success: false,
-        message: 'Không có quyền thao tác giảng viên chi nhánh khác',
+        message: 'Không có quyền thao tác giảng viên chi nhánh khác hoặc ngoài phạm vi',
       });
     }
 

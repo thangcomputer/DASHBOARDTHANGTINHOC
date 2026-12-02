@@ -1,6 +1,9 @@
 'use strict';
 
-const TYPES = ['mcq', 'truefalse', 'order', 'match', 'fill', 'sort'];
+const ribbonPresets = require('../shared/dailyPractice/ribbonPresets.json');
+const xpShopCatalog = require('../shared/dailyPractice/xpShopCatalog.json');
+
+const TYPES = ['mcq', 'truefalse', 'order', 'match', 'fill', 'sort', 'ribbon_sim'];
 const DIFFICULTIES = ['easy', 'medium', 'hard'];
 const XP_BY_DIFFICULTY = { easy: 10, medium: 15, hard: 20 };
 /** Mỗi lần nộp đáp án ở mốc video: trừ XP luyện khi chưa hoàn thành bài/video. */
@@ -136,6 +139,11 @@ function validateQuestion(input = {}) {
     text: undefined,
     distractors: undefined,
     groups: undefined,
+    app: undefined,
+    tabs: undefined,
+    correctTabId: undefined,
+    correctCommandId: undefined,
+    xpReward: undefined,
   };
 
   if (type === 'mcq') {
@@ -181,8 +189,60 @@ function validateQuestion(input = {}) {
     assertUnique(groups.map((group) => group.name), 'Tên nhóm');
     assertUnique(allItems, 'Các mục phân loại');
     doc.groups = groups;
+  } else if (type === 'ribbon_sim') {
+    const appKey = String(input.app || 'word').trim().toLowerCase();
+    const app = ['word', 'excel', 'powerpoint'].includes(appKey) ? appKey : 'word';
+    const rawTabs = Array.isArray(input.tabs) && input.tabs.length > 0
+      ? input.tabs
+      : (ribbonPresets[app]?.tabs || ribbonPresets.word.tabs);
+    const tabs = rawTabs
+      .map((tab) => ({
+        id: clean(tab?.id, 40).toLowerCase(),
+        label: clean(tab?.label, 40),
+        commands: (Array.isArray(tab?.commands) ? tab.commands : [])
+          .map((cmd) => ({
+            id: clean(cmd?.id, 60).toLowerCase(),
+            label: clean(cmd?.label, 60),
+            icon: clean(cmd?.icon || 'sparkles', 40) || 'sparkles',
+          }))
+          .filter((cmd) => cmd.id && cmd.label)
+          .slice(0, 12),
+      }))
+      .filter((tab) => tab.id && tab.label && tab.commands.length > 0)
+      .slice(0, 10);
+    if (tabs.length < 2) throw httpError(400, 'Thanh Ribbon cần ít nhất 2 thẻ (tab) hợp lệ');
+    const correctTabId = clean(input.correctTabId, 40).toLowerCase();
+    const matchedTab = tabs.find((t) => t.id === correctTabId);
+    if (!matchedTab) throw httpError(400, 'Chưa chọn thẻ (tab) đúng hợp lệ cho câu hỏi Ribbon');
+    const correctCommandId = clean(input.correctCommandId, 60).toLowerCase();
+    const matchedCmd = matchedTab.commands.find((c) => c.id === correctCommandId);
+    if (!matchedCmd) throw httpError(400, 'Chưa chọn nút lệnh đúng hợp lệ trong thẻ Ribbon');
+    const xpRewardRaw = Number(input.xpReward);
+    const xpReward = Number.isFinite(xpRewardRaw) && xpRewardRaw > 0
+      ? Math.min(50, Math.max(1, Math.round(xpRewardRaw)))
+      : 10;
+    doc.app = app;
+    doc.tabs = tabs;
+    doc.correctTabId = correctTabId;
+    doc.correctCommandId = correctCommandId;
+    doc.xpReward = xpReward;
   }
   return doc;
+}
+
+function findRibbonTabAndCmd(q) {
+  const appKey = ['word', 'excel', 'powerpoint'].includes(String(q?.app || '').toLowerCase())
+    ? String(q.app).toLowerCase()
+    : 'word';
+  const tabs = Array.isArray(q?.tabs) && q.tabs.length > 0
+    ? q.tabs
+    : (ribbonPresets[appKey]?.tabs || ribbonPresets.word.tabs);
+  const tab = tabs.find((t) => norm(t.id) === norm(q?.correctTabId));
+  const cmd = tab?.commands?.find((c) => norm(c.id) === norm(q?.correctCommandId));
+  return {
+    tabLabel: tab?.label || String(q?.correctTabId || ''),
+    commandLabel: cmd?.label || String(q?.correctCommandId || ''),
+  };
 }
 
 const EXPLANATION_MIN_LEN = 10;
@@ -227,6 +287,16 @@ function publicQuestion(q, rng = Math.random) {
   if (q.type === 'sort') {
     view.groups = q.groups.map((group) => group.name);
     view.items = shuffle(q.groups.flatMap((group) => group.items), rng);
+  }
+  if (q.type === 'ribbon_sim') {
+    const appKey = ['word', 'excel', 'powerpoint'].includes(String(q.app || '').toLowerCase())
+      ? String(q.app).toLowerCase()
+      : 'word';
+    const fallbackTabs = ribbonPresets[appKey]?.tabs || ribbonPresets.word.tabs;
+    view.app = appKey;
+    view.tabs = Array.isArray(q.tabs) && q.tabs.length > 0 ? q.tabs : fallbackTabs;
+    view.xpReward = Number(q.xpReward) > 0 ? Number(q.xpReward) : 10;
+    view.rewardXp = view.xpReward;
   }
   return view;
 }
@@ -280,6 +350,14 @@ function gradeAnswer(q, answer = {}) {
       return matched === group;
     });
   }
+  if (q.type === 'ribbon_sim') {
+    return Boolean(
+      q.correctTabId
+      && q.correctCommandId
+      && norm(answer.tabId) === norm(q.correctTabId)
+      && norm(answer.commandId) === norm(q.correctCommandId),
+    );
+  }
   return false;
 }
 
@@ -296,6 +374,16 @@ function correctAnswerView(q) {
   if (q.type === 'sort') {
     return { groups: q.groups, text: q.groups.map((group) => `${group.name}: ${group.items.join(', ')}`).join(' · ') };
   }
+  if (q.type === 'ribbon_sim') {
+    const { tabLabel, commandLabel } = findRibbonTabAndCmd(q);
+    return {
+      tabId: q.correctTabId,
+      commandId: q.correctCommandId,
+      tabLabel,
+      commandLabel,
+      text: `Vào thẻ ${tabLabel} → chọn ${commandLabel}`,
+    };
+  }
   return { text: '' };
 }
 
@@ -311,6 +399,13 @@ function hintReveal(q, rng = Math.random) {
   if (q.type === 'match') return { hint, reveal: { pair: q.pairs[0] } };
   if (q.type === 'fill') return { hint, reveal: { blank: { index: 0, word: parseFill(q.text).answers[0] } } };
   if (q.type === 'sort') return { hint, reveal: { item: { name: q.groups[0].items[0], group: q.groups[0].name } } };
+  if (q.type === 'ribbon_sim') {
+    const { tabLabel } = findRibbonTabAndCmd(q);
+    return {
+      hint: q.hint || `Mở thẻ ${tabLabel} trên thanh công cụ để tìm đúng nút lệnh nhé!`,
+      reveal: { tabId: q.correctTabId, tabLabel },
+    };
+  }
   return { hint, reveal: {} };
 }
 
@@ -360,19 +455,43 @@ function previousDayKey(dayKey) {
   return date.toISOString().slice(0, 10);
 }
 
+function canUseStreakFreeze(profile, day) {
+  if (!profile || !day) return false;
+  const streak = Number(profile.streak) || 0;
+  if (streak <= 0) return false;
+  const yesterday = previousDayKey(day);
+  const twoDaysAgo = previousDayKey(yesterday);
+  if (String(profile.lastPlayedDay || '') !== twoDaysAgo) return false;
+  return (Number(profile.streakFreezeCount) || 0) > 0 || String(profile.lastFreezeUsedDay || '') === yesterday;
+}
+
+function canRecoverBrokenStreak(profile, day) {
+  if (!profile || !day) return false;
+  const streak = Number(profile.streak) || 0;
+  if (streak <= 0) return false;
+  const yesterday = previousDayKey(day);
+  const twoDaysAgo = previousDayKey(yesterday);
+  if (String(profile.lastPlayedDay || '') !== twoDaysAgo) return false;
+  if (String(profile.lastStreakRecoveredDay || '') === String(day)) return false;
+  if (String(profile.lastFreezeUsedDay || '') === yesterday) return false;
+  return true;
+}
+
 /** Chuỗi ngày sau khi hoàn thành một lượt trong ngày `day`. */
 function nextStreak(profile, day) {
   const last = profile?.lastPlayedDay || '';
   const current = profile?.streak || 0;
   if (last === day) return current || 1;
   if (last && last === previousDayKey(day)) return current + 1;
+  if (canUseStreakFreeze(profile, day)) return current + 1;
   return 1;
 }
 
-/** Chuỗi đang hiển thị: chỉ còn giữ nếu đã chơi hôm nay hoặc hôm qua. */
+/** Chuỗi đang hiển thị: chỉ còn giữ nếu đã chơi hôm nay, hôm qua, hoặc có Khiên Giọt Băng bảo vệ 1 ngày bận. */
 function liveStreak(profile, today) {
   const last = profile?.lastPlayedDay || '';
   if (last === today || last === previousDayKey(today)) return profile?.streak || 0;
+  if (canUseStreakFreeze(profile, today)) return profile?.streak || 0;
   return 0;
 }
 
@@ -553,7 +672,71 @@ function streakStatus(profile, today) {
   if (last === today) return { state: 'active', lostStreak: 0, missedDays: 0 };
   const missedDays = Math.max(0, dayDiff(last, today) - 1);
   if (missedDays === 0) return { state: 'at_risk', lostStreak: 0, missedDays: 0 };
-  return { state: 'lost', lostStreak: streak, missedDays };
+  if (missedDays === 1 && canUseStreakFreeze(profile, today)) {
+    return { state: 'at_risk', lostStreak: 0, missedDays: 0, freezeProtected: true };
+  }
+  return {
+    state: 'lost',
+    lostStreak: streak,
+    missedDays,
+    canRecover: canRecoverBrokenStreak(profile, today),
+  };
+}
+
+const DEFAULT_MASCOT_ID = 'graduation';
+const LEGACY_MASCOT_ID_MAP = Object.freeze({
+  dev_glasses: 'coder',
+  astronaut_helmet: 'astronaut',
+  'mos-crown': 'mos_crown',
+});
+const VALID_MASCOT_IDS = new Set(
+  (Array.isArray(xpShopCatalog) ? xpShopCatalog : [])
+    .filter((item) => item?.category === 'accessory')
+    .map((item) => item.id),
+);
+
+function normalizeMascotId(id) {
+  const raw = String(id || '').trim();
+  if (!raw) return DEFAULT_MASCOT_ID;
+  const mapped = LEGACY_MASCOT_ID_MAP[raw] || raw;
+  return VALID_MASCOT_IDS.has(mapped) ? mapped : DEFAULT_MASCOT_ID;
+}
+
+function normalizeOwnedMascotIds(list = []) {
+  const result = [DEFAULT_MASCOT_ID];
+  const seen = new Set(result);
+  for (const entry of Array.isArray(list) ? list : []) {
+    const normalized = normalizeMascotId(entry);
+    if (!seen.has(normalized)) {
+      seen.add(normalized);
+      result.push(normalized);
+    }
+  }
+  return result;
+}
+
+function legacyAliasesForMascot(mascotId) {
+  const target = normalizeMascotId(mascotId);
+  const aliases = [target];
+  for (const [legacy, mapped] of Object.entries(LEGACY_MASCOT_ID_MAP)) {
+    if (mapped === target) aliases.push(legacy);
+  }
+  return aliases;
+}
+
+/** Chi tiêu XP trong Cửa hàng Đổi XP chỉ trừ trên studyXpTotal (không chạm ví ngày hay gói AI). */
+function applyStudyXpSpend(profile, cost) {
+  const studyBefore = clampXp(profile?.studyXpTotal);
+  const price = Math.max(0, Math.round(Number(cost) || 0));
+  if (studyBefore < price) {
+    throw httpError(400, `Không đủ XP tích lũy (cần ${price} XP, hiện có ${studyBefore} XP)`);
+  }
+  return {
+    studyXpTotal: studyBefore - price,
+    dailyXp: clampXp(profile?.dailyXp),
+    purchasedXp: clampXp(profile?.purchasedXp),
+    xpTotal: clampXp(profile?.xpTotal),
+  };
 }
 
 function answerXpLoss(session = {}) {
@@ -661,6 +844,16 @@ module.exports = {
   starsFor,
   bonusFor,
   previousDayKey,
+  canUseStreakFreeze,
+  canRecoverBrokenStreak,
+  applyStudyXpSpend,
+  DEFAULT_MASCOT_ID,
+  LEGACY_MASCOT_ID_MAP,
+  normalizeMascotId,
+  normalizeOwnedMascotIds,
+  legacyAliasesForMascot,
+  xpShopCatalog,
+  ribbonPresets,
   nextStreak,
   liveStreak,
   streakStatus,

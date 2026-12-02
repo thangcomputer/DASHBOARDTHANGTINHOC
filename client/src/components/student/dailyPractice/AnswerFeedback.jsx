@@ -41,7 +41,7 @@ export function QuizActionButtons({
       >
         {busy ? <Loader2 size={15} className="animate-spin" /> : null}
         <span>Tiếp tục</span>
-        <ChevronRight size={16} strokeWidth={2.5} aria-hidden="true" />
+        <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );

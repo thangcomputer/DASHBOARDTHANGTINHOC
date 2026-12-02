@@ -1,5 +1,10 @@
+import { useMemo } from 'react';
 import { BookOpen, Crown, Play } from 'lucide-react';
 import { unitStageCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
+import { useData } from '../../../context/DataContext';
+import { useLanguage } from '../../../context/LanguageContext';
+import { getStageCoachLine } from '../../../utils/dewMascotVoice';
+import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../../dewskill/DewMascotCoach';
 
 function darken(hex, amount = 0.28) {
   const value = String(hex || '#047857').replace('#', '');
@@ -160,63 +165,126 @@ export function UnitStageHeader({
 
   const isDewdrop = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student');
   const ctaLabel = unitStageCtaLabel(unit, { isNextUnit });
+  const { currentUser, students } = useData() || {};
+  const learnerProfile = useMemo(() => {
+    const uid = String(currentUser?.id || currentUser?._id || '').trim();
+    const matchedStudent = uid && Array.isArray(students)
+      ? students.find((s) => String(s?.id || s?._id || '') === uid)
+      : null;
+    if (!matchedStudent) return currentUser;
+    return { ...currentUser, ...matchedStudent, profile: matchedStudent, user: currentUser };
+  }, [currentUser, students]);
+  const { language: appLanguage } = useLanguage();
+  const coachLang = appLanguage === 'en' ? 'en' : 'vi';
+  const progressPct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : Math.round(progress * 100);
+  const showStageCoach = Boolean(isDewdrop && !locked);
+  const stageCoachLine = useMemo(() => {
+    if (!showStageCoach) return '';
+    return getStageCoachLine({
+      user: learnerProfile,
+      stageTitle: unit.title,
+      progressPct,
+      done,
+      lang: coachLang,
+    });
+  }, [showStageCoach, learnerProfile, unit.title, progressPct, done, coachLang]);
+  const stageCoach = useDewMascotCoach({
+    message: stageCoachLine,
+    lang: coachLang,
+    autoSpeak: Boolean(showStageCoach && !done && isNextUnit),
+    speakKey: `stage-banner:${unit.id || unit.index}`,
+  });
 
   if (isDewdrop) {
     return (
       <div className="w-full">
         <div
-          className={`relative flex flex-col gap-3 overflow-hidden rounded-[22px] border border-white/40 p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4 ${
-            locked
-              ? 'bg-gradient-to-r from-slate-400 via-slate-500 to-slate-600 shadow-[0_12px_26px_-10px_rgba(71,85,105,0.35),inset_0_2px_3px_rgba(255,255,255,0.4)]'
-              : 'bg-gradient-to-r from-[#0F766E] via-[#10B981] to-[#059669] shadow-[0_14px_30px_-10px_rgba(16,185,129,0.4),inset_0_2px_3px_rgba(255,255,255,0.45)] cursor-pointer hover:brightness-[1.03] transition'
-          }`}
+          className={`rounded-[24px] p-5 text-white shadow-[0_14px_30px_-10px_rgba(5,150,105,0.36)] relative overflow-visible ${!locked && !isColored ? 'cursor-pointer hover:brightness-[1.03] transition' : ''}`}
+          style={{
+            background: locked
+              ? 'linear-gradient(180deg, #94A3B8 0%, #64748B 100%)'
+              : 'var(--dew-primary-grad)',
+          }}
           onClick={!locked && !isColored && onStartUnit ? onStartUnit : undefined}
         >
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/15 blur-xl"
-          />
-          <div className="relative z-10 min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/85">
-              Chặng {unit.index}
-              {statusLabel ? ` · ${statusLabel}` : ''}
-            </p>
-            <h3 className="mt-0.5 truncate text-lg font-black leading-tight sm:text-xl">{unit.title}</h3>
-            {unit.description ? (
-              <p className="mt-0.5 line-clamp-1 text-xs font-medium text-white/85">{unit.description}</p>
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]" aria-hidden="true">
+            <span className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-xl" />
+          </div>
+          <div className="relative z-10 flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <span className="inline-flex rounded-full border border-white/25 bg-white/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white whitespace-nowrap">
+                Chặng {unit.index}{statusLabel ? ` · ${statusLabel}` : ''}
+              </span>
+              <h3 className="mt-2 text-[19px] sm:text-xl font-black leading-snug text-white">{unit.title}</h3>
+              {unit.description ? (
+                <p className="mt-1 line-clamp-1 text-xs font-medium text-white/85">{unit.description}</p>
+              ) : null}
+            </div>
+            {!locked ? (
+              <div className="relative z-30 flex shrink-0 items-center">
+                {stageCoach.typedText ? (
+                  <DewMascotCoachBubble
+                    text={stageCoach.typedText}
+                    isTyping={stageCoach.isTyping}
+                    isSpeaking={stageCoach.isSpeaking}
+                    isVisible={stageCoach.isBubbleVisible}
+                    isFadingOut={stageCoach.isFadingOut}
+                    floating
+                    onSpeak={() => stageCoach.speakNow(true)}
+                    onBubbleClick={stageCoach.revealOrReplay}
+                  />
+                ) : null}
+                <DewMascotCoachAvatar
+                  size={76}
+                  isTalking={stageCoach.isTalking}
+                  framed
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    stageCoach.summonCoach();
+                  }}
+                />
+              </div>
             ) : null}
           </div>
-          <div className="relative z-10 flex shrink-0 items-center justify-end gap-2.5">
-            <span className="text-sm font-bold tabular-nums text-white/95">
-              {doneSteps}/{totalSteps}
-            </span>
-            {ctaLabel && onStageAction ? (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onStageAction();
-                }}
-                className="dew-btn-white inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-extrabold cursor-pointer"
-              >
-                <Play size={13} fill="currentColor" aria-hidden="true" />
-                <span>{ctaLabel}</span>
-              </button>
-            ) : null}
-            {hasRoadmap && onRoadmap ? (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onRoadmap();
-                }}
-                title="Lộ trình mốc trong chặng"
-                aria-label="Lộ trình mốc trong chặng — mốc đã mở và đang khóa"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/45 bg-white/20 text-white backdrop-blur-md transition hover:bg-white/30 cursor-pointer"
-              >
-                <BookOpen size={17} strokeWidth={2.2} aria-hidden="true" />
-              </button>
-            ) : null}
+
+          <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+                <div className="h-full rounded-full bg-white transition-all duration-500" style={{ width: `${progressPct}%` }} />
+              </div>
+              <span className="whitespace-nowrap text-[11px] font-bold tabular-nums text-emerald-50">
+                {doneSteps}/{totalSteps} bài · {progressPct}%
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {ctaLabel && onStageAction ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onStageAction();
+                  }}
+                  className="dew-btn-white inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                >
+                  <Play size={12} fill="currentColor" aria-hidden="true" />
+                  <span>{ctaLabel}</span>
+                </button>
+              ) : null}
+              {hasRoadmap && onRoadmap ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onRoadmap();
+                  }}
+                  title="Lộ trình mốc trong chặng"
+                  aria-label="Lộ trình mốc trong chặng - mốc đã mở và đang khóa"
+                  className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-white/45 bg-white/20 text-white backdrop-blur-md transition hover:bg-white/30 cursor-pointer"
+                >
+                  <BookOpen size={17} strokeWidth={2.2} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
         {locked && unit.requiresSubscription && onUpgrade ? (
@@ -224,7 +292,7 @@ export function UnitStageHeader({
             <button
               type="button"
               onClick={onUpgrade}
-              className="dew-btn-gold inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold cursor-pointer"
+              className="dew-btn-amber inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
             >
               <Crown size={13} aria-hidden="true" />
               <span>Đăng ký gói để mở Chặng {unit.index}</span>
@@ -238,7 +306,7 @@ export function UnitStageHeader({
   return (
     <div className="w-full">
       <div
-        className={`duo-stage-banner relative flex items-stretch overflow-hidden rounded-2xl text-white shadow-[0_3px_0_rgba(15,23,42,0.12)] ${!locked && !isColored ? 'cursor-pointer hover:brightness-105 transition-all' : ''}`}
+        className={`duo-stage-banner relative flex items-stretch overflow-hidden rounded-2xl text-white shadow-[0_6px_18px_rgba(21,128,61,0.16)] ${!locked && !isColored ? 'cursor-pointer hover:brightness-105 transition-all' : ''}`}
         style={{ background: `linear-gradient(180deg, ${barBg} 0%, ${barDeep} 100%)` }}
         onClick={!locked && !isColored && onStartUnit ? onStartUnit : undefined}
       >
@@ -283,7 +351,7 @@ export function UnitStageHeader({
                 onRoadmap();
               }}
               title="Lộ trình mốc trong chặng"
-              aria-label="Lộ trình mốc trong chặng — mốc đã mở và đang khóa"
+              aria-label="Lộ trình mốc trong chặng - mốc đã mở và đang khóa"
               className="duo-stage-roadmap-btn flex h-11 w-11 items-center justify-center self-center rounded-xl text-emerald-800"
             >
               <BookOpen size={22} strokeWidth={2.4} aria-hidden="true" />

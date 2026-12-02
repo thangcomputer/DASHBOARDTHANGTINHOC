@@ -1,0 +1,246 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '../..');
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+test('Single Source of Truth dewskill-tokens.css defines all CSS variables & shared classes scoped strictly to [data-theme="dewskill"]', () => {
+  const tokensCss = read('client/src/styles/dewskill-tokens.css');
+  const mainJsx = read('client/src/main.jsx');
+
+  assert.ok(mainJsx.includes("./styles/dewskill-tokens.css"), 'main.jsx must import dewskill-tokens.css');
+
+  // Strict scope check: every non-comment rule selector must be anchored under [data-theme="dewskill"]
+  const stripped = tokensCss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@media\s*\([^)]+\)\s*\{/g, '');
+  const selectorMatches = stripped.match(/^[^{\n}]+(?=\{)/gm) || [];
+  for (const sel of selectorMatches) {
+    assert.match(sel, /\[data-theme="dewskill"\]/, `Selector "${sel.trim()}" must stay scoped to [data-theme="dewskill"]`);
+  }
+
+  for (const cssVar of [
+    '--dew-bg-canvas:',
+    '--dew-surface-card:',
+    '--dew-surface-solid:',
+    '--dew-surface-soft:',
+    '--dew-surface-sky:',
+    '--dew-lime-400:',
+    '--dew-lime-500:',
+    '--dew-primary-400:',
+    '--dew-primary-500:',
+    '--dew-primary-600:',
+    '--dew-primary-700:',
+    '--dew-primary-soft:',
+    '--dew-primary-tint:',
+    '--dew-primary-grad:',
+    '--dew-banner-grad:',
+    '--dew-blue-400:',
+    '--dew-blue-500:',
+    '--dew-blue-600:',
+    '--dew-blue-soft:',
+    '--dew-blue-grad:',
+    '--dew-amber-400:',
+    '--dew-amber-500:',
+    '--dew-amber-600:',
+    '--dew-amber-soft:',
+    '--dew-amber-grad:',
+    '--dew-danger-500:',
+    '--dew-danger-600:',
+    '--dew-danger-soft:',
+    '--dew-danger-grad:',
+    '--dew-text-1:',
+    '--dew-text-2:',
+    '--dew-text-3:',
+    '--dew-border:',
+    '--dew-border-strong:',
+    '--dew-shadow-card:',
+    '--dew-shadow-btn-primary:',
+    '--dew-shadow-btn-blue:',
+    '--dew-shadow-btn-amber:',
+  ]) {
+    assert.ok(tokensCss.includes(cssVar), `Missing CSS variable ${cssVar}`);
+  }
+
+  for (const cls of [
+    '.dew-page-bg',
+    '.dew-card',
+    '.dew-btn-primary',
+    '.dew-btn-blue',
+    '.dew-btn-amber',
+    '.dew-btn-danger',
+    '.dew-btn-white',
+    '.dew-badge-emerald',
+    '.dew-badge-blue',
+    '.dew-badge-amber',
+    '.dew-badge-danger',
+  ]) {
+    assert.ok(tokensCss.includes(cls), `Missing shared class ${cls}`);
+  }
+});
+
+test('Web dewskill-tokens.css and Mobile dewskillTokens.ts share 100% identical hex values', () => {
+  const tokensCss = read('client/src/styles/dewskill-tokens.css').toUpperCase();
+  const mobileTokens = read('thang-tin-hoc-mobile/src/theme/dewskillTokens.ts').toUpperCase();
+  const backdropSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewScreenBackdrop.tsx');
+  const cardSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewCard.tsx');
+  const btnSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
+
+  for (const hex of [
+    '#F7FEE7', '#F0FDF4', '#F8FFFA', '#FFFFFF', '#F0F9FF',
+    '#65E01B', '#58CC02', '#4ADE80', '#22C55E', '#16A34A', '#15803D', '#ECFCCB',
+    '#38BDF8', '#0EA5E9', '#0284C7', '#E0F2FE',
+    '#FACC15', '#F59E0B', '#D97706', '#FEF9C3',
+    '#EF4444', '#DC2626', '#FEF2F2',
+    '#0F172A', '#475569', '#64748B',
+  ]) {
+    assert.ok(tokensCss.includes(hex), `Web tokens missing ${hex}`);
+    assert.ok(mobileTokens.includes(hex), `Mobile tokens missing ${hex}`);
+  }
+
+  assert.match(backdropSrc, /direction="vertical"/);
+  assert.ok(backdropSrc.includes('#F7FEE7') && backdropSrc.includes('#F0FDF4') && backdropSrc.includes('#F8FFFA'), 'DewScreenBackdrop must use Leaf-Green pastel canvas gradient');
+  assert.match(cardSrc, /height:\s*3\b/);
+  assert.match(cardSrc, /'danger'/);
+  assert.match(btnSrc, /'amber'/);
+  assert.match(btnSrc, /'danger'/);
+});
+
+test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bright locked card, and blue Placement Test card', () => {
+  const webPage = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
+  const webStepper = read('client/src/components/student/dailyPractice/DewdropStageStepper.jsx');
+  const webPath = read('client/src/components/student/dailyPractice/PathView.jsx');
+  const webStageHeader = read('client/src/components/student/dailyPractice/PathUnitStageHeader.jsx');
+
+  const mobilePage = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
+  const mobileStepper = read('thang-tin-hoc-mobile/src/components/dailyPractice/DewdropStageStepper.tsx');
+  const mobileSideCards = read('thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeSideCards.tsx');
+
+  // Top status bar badges & grid
+  assert.match(webPage, /dew-badge-amber/);
+  assert.match(webPage, /dew-badge-emerald/);
+  assert.match(webPage, /dew-badge-blue/);
+  assert.match(webPage, /lg:grid-cols-\[minmax\(0,1fr\)_340px\]/);
+  assert.match(webPage, /dew-card-accent-blue/);
+  assert.match(webPage, /<DailyPracticeGoalPanel practiceStats=\{stats\} canSetGoal dewdropStyle \/>/);
+  assert.doesNotMatch(webPage, /hidden md:block dew-app-card dew-app-card--emerald/, 'Placement card must use unified blue card on Web Desktop');
+
+  assert.match(mobilePage, /dewBadges\.amber/);
+  assert.match(mobilePage, /dewBadges\.emerald/);
+  assert.match(mobilePage, /dewBadges\.blue/);
+  assert.match(mobileSideCards, /<DewCard accent="blue">/, 'Mobile wide Placement card must use blue top accent');
+
+  // Locked stage card bright glass on all widths (no dark slate Desktop override)
+  assert.doesNotMatch(webPath, /dew-card p-5 mb-3 md:hidden/);
+  assert.match(mobilePage, /const isLockedAccordion = Boolean\(freePortal && locked\)/);
+  assert.match(webStageHeader, /var\(--dew-primary-grad\)/);
+
+  // 5-teardrop path rail & 3-dot tier colors (#22C55E, #F59E0B, #EF4444)
+  assert.match(webStepper, /border-solid border-\[#22C55E\]/);
+  assert.match(webStepper, /border-dashed border-\[#CBD5E1\]/);
+  assert.match(webStepper, /#22C55E/);
+  assert.match(webStepper, /#F59E0B/);
+  assert.match(webStepper, /#EF4444/);
+
+  assert.match(mobileStepper, /borderStyle: prevDone \? 'solid' : 'dashed'/);
+  assert.ok(mobileStepper.includes("['#22C55E', '#F59E0B', '#EF4444']"));
+});
+
+test('Navigation (Web Sidebar & Mobile Bottom Bars) uses soft mint active state, primary FAB, and zero black focus borders', () => {
+  const studentThemeCss = read('client/src/styles/dewdropStudentTheme.css');
+  const sidebarJsx = read('client/src/components/AppSidebar.jsx');
+  const rootNavTsx = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
+
+  assert.match(studentThemeCss, /background: var\(--dew-primary-soft\)/);
+  assert.match(studentThemeCss, /color: var\(--dew-primary-600\)/);
+  assert.match(sidebarJsx, /dew-bottom-dock/);
+  assert.match(sidebarJsx, /dew-dock-droplet/);
+  assert.doesNotMatch(sidebarJsx, /border-black|ring-black|outline-black/);
+
+  assert.match(rootNavTsx, /studentCapsuleBarDew/);
+  assert.match(rootNavTsx, /studentDewDroplet/);
+  assert.match(rootNavTsx, /navItemDewActive: \{ backgroundColor: dewColors\.primarySoft/);
+  assert.match(rootNavTsx, /navLabelDewActive: \{ color: dewColors\.primary600/);
+});
+
+test('Swept DewSkill-only token/theme/core files contain zero cold teal/emerald hexes (#059669, #047857, #0d9488, #0f766e, #00b894) and Center :root tokens remain untouched', () => {
+  const coldPattern = /#(?:059669|047857|0d9488|0f766e|00b894|1e40af)\b/i;
+  for (const rel of [
+    'client/src/styles/dewskill-dewdrop.css',
+    'client/src/styles/dewdropStudentTheme.css',
+    'client/src/components/student/courses/CatalogFilterBar.jsx',
+    'client/src/components/student/courses/CoursePreviewModal.jsx',
+    'client/src/components/student/dailyPractice/DewdropStageStepper.jsx',
+    'thang-tin-hoc-mobile/src/theme/dewskillTokens.ts',
+    'thang-tin-hoc-mobile/src/components/dewskill/DewCard.tsx',
+    'thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx',
+    'thang-tin-hoc-mobile/src/components/dewskill/DewScreenBackdrop.tsx',
+    'thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeHero.tsx',
+    'thang-tin-hoc-mobile/src/components/dailyPractice/DewdropStageStepper.tsx',
+  ]) {
+    const content = read(rel);
+    assert.equal(coldPattern.test(content), false, `Cold emerald/teal hex found in ${rel}`);
+  }
+
+  // Center account root tokens must remain strictly untouched (original #059669 / #047857)
+  const indexCss = read('client/src/index.css');
+  assert.ok(indexCss.includes('--brand-600: #059669;'), 'Center :root --brand-600 must remain #059669');
+  assert.ok(indexCss.includes('--brand-700: #047857;'), 'Center :root --brand-700 must remain #047857');
+  const mobileCenterTokens = read('thang-tin-hoc-mobile/src/theme/tokens.ts');
+  assert.ok(mobileCenterTokens.includes('#059669') || mobileCenterTokens.includes('#047857'), 'Mobile Center tokens.ts must remain untouched');
+});
+
+test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro font-weight bridge, and zero mobile chrome emojis', () => {
+  const tokensCss = read('client/src/styles/dewskill-tokens.css');
+  for (const needle of [
+    '--dew-radius-card: 16px',
+    '--dew-radius-modal: 20px',
+    '--dew-radius-nested: 12px',
+    '--dew-space-2: 8px',
+    '--dew-space-4: 16px',
+    ':focus-visible',
+    'button:disabled:not(.dew-orb-node)',
+  ]) {
+    assert.ok(tokensCss.includes(needle), `dewskill-tokens.css missing P2 rule: ${needle}`);
+  }
+
+  const studentThemeCss = read('client/src/styles/dewdropStudentTheme.css');
+  assert.doesNotMatch(studentThemeCss, /outline:\s*none\s*!important/i, 'dewdropStudentTheme.css must not suppress focus outlines with !important');
+
+  const indexHtml = read('client/index.html');
+  const indexCss = read('client/src/index.css');
+  const tailwindCfg = read('client/tailwind.config.js');
+  assert.ok(indexHtml.includes('Be+Vietnam+Pro:wght@400;500;600;700'), 'index.html must load Be Vietnam Pro 400..700');
+  assert.ok(!indexHtml.includes('600;700;800'), 'index.html must not request unrendered weight 800');
+  assert.ok(!indexHtml.includes("'Inter'") && !indexCss.includes("'Inter'") && !tailwindCfg.includes('"Inter"'), 'Web font stack must not depend on unhosted Inter');
+
+  const mobileTokens = read('thang-tin-hoc-mobile/src/theme/dewskillTokens.ts');
+  for (const needle of ['export const dewRadius', 'card: 16', 'inner: 12', 'modal: 20', 'export const dewSpacing', 'export const dewType', 'export const dewFontFamily']) {
+    assert.ok(mobileTokens.includes(needle), `dewskillTokens.ts missing ${needle}`);
+  }
+
+  const typeBridge = read('thang-tin-hoc-mobile/src/components/dewskill/DewSkillTypeBridge.tsx');
+  assert.ok(typeBridge.includes('resolveNativeWeightFamily'), 'DewSkillTypeBridge must map numeric weights to native BeVietnamPro font files');
+  assert.ok(typeBridge.includes('clampWebWeight'), 'DewSkillTypeBridge must clamp web font weights 800/900 to 700');
+
+  const pathVideoPanels = read('thang-tin-hoc-mobile/src/components/dailyPractice/PathVideoPanels.tsx');
+  const noteQuickTagsBlock = pathVideoPanels.slice(
+    pathVideoPanels.indexOf('NOTE_QUICK_TAGS'),
+    pathVideoPanels.indexOf('] as const', pathVideoPanels.indexOf('NOTE_QUICK_TAGS')),
+  );
+  const certPrep = read('thang-tin-hoc-mobile/src/screens/CertPrepScreens.tsx');
+  const dpApi = read('thang-tin-hoc-mobile/src/services/dailyPracticeApi.ts');
+  for (const emoji of ['📌', '💡', '❓', '⌨️']) {
+    assert.ok(!noteQuickTagsBlock.includes(emoji), `PathVideoPanels NOTE_QUICK_TAGS must not contain chrome emoji ${emoji}`);
+  }
+  assert.ok(!certPrep.includes('✅ Đạt yêu cầu') && !certPrep.includes('❌ Chưa đạt'), 'CertPrepScreens.tsx must not use ✅/❌ chrome emojis');
+  assert.ok(!dpApi.includes('🔥 '), 'dailyPracticeApi.ts reminderCopy must not contain 🔥 chrome emoji');
+
+  // 3D glossy water-droplet buttons synced between Web & Mobile (Vibrant Leaf-Green & Lime)
+  assert.ok(tokensCss.includes('linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)'), 'Web tokens must use Leaf-Green 3D droplet gradient on primary buttons');
+  assert.ok(tokensCss.includes('inset 0 1.5px 0 rgba(255, 255, 255, 0.45)'), 'Web tokens must keep 3D glossy inset highlight on droplet buttons');
+  assert.ok(mobileTokens.includes("['#4ADE80', '#22C55E', '#16A34A']"), 'Mobile dewGradients.primary must match Web Leaf-Green 3D gradient');
+  const dewBtnSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
+  assert.ok(dewBtnSrc.includes('glossyHighlight = true'), 'Mobile DewButton must enable glossyHighlight by default');
+  assert.ok(dewBtnSrc.includes('hasGloss: true'), 'Mobile DewButton variants must restore 3D glossy highlight');
+});

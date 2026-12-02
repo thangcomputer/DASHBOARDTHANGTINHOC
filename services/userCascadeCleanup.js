@@ -10,6 +10,10 @@ const Message = require('../models/Message');
 const Group = require('../models/Group');
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
+const Invoice = require('../models/Invoice');
+const LedgerEntry = require('../models/LedgerEntry');
+const Transaction = require('../models/Transaction');
+const TeacherAssignmentSegment = require('../models/TeacherAssignmentSegment');
 const ConversationVisibility = require('../models/ConversationVisibility');
 const logger = require('../config/logger');
 
@@ -18,63 +22,142 @@ function asIdString(id) {
   return String(id);
 }
 
-async function purgeStudentSideEffects(studentId, { studentName } = {}) {
+async function hasStudentFinancialOrAttendanceHistory(studentId) {
+  const id = asIdString(studentId);
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) return false;
+  const oid = new mongoose.Types.ObjectId(id);
+  const [schedCount, invCount, ledgerCount] = await Promise.all([
+    Schedule.countDocuments({
+      studentId: oid,
+      $or: [{ status: 'completed' }, { is_paid_to_teacher: true }],
+    }),
+    Invoice.countDocuments({ hocVien: oid }),
+    LedgerEntry.countDocuments({ studentId: oid, status: 'posted' }),
+  ]);
+  return (schedCount + invCount + ledgerCount) > 0;
+}
+
+async function hasTeacherFinancialOrAttendanceHistory(teacherId) {
+  const id = asIdString(teacherId);
+  if (!id || !mongoose.Types.ObjectId.isValid(id)) return false;
+  const oid = new mongoose.Types.ObjectId(id);
+  const [schedCount, txCount, ledgerCount] = await Promise.all([
+    Schedule.countDocuments({
+      teacherId: oid,
+      $or: [{ status: 'completed' }, { is_paid_to_teacher: true }],
+    }),
+    Transaction.countDocuments({ teacherId: oid }),
+    LedgerEntry.countDocuments({ teacherId: oid, status: 'posted' }),
+  ]);
+  return (schedCount + txCount + ledgerCount) > 0;
+}
+
+async function purgeStudentSideEffects(studentId, { studentName, preserveHistory = false } = {}) {
   const id = asIdString(studentId);
   if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-    return { schedules: 0, messages: 0, teachersUpdated: 0 };
+    return { schedules: 0, schedulesCancelled: 0, messages: 0, teachersUpdated: 0, segmentsClosed: 0 };
   }
 
-  const [schedRes, msgRes, teacherRes] = await Promise.all([
-    Schedule.deleteMany({ studentId: id }),
-    Message.deleteMany({
-      $or: [{ senderId: id }, { receiverId: id }],
-    }),
+  const nowTs = new Date();
+  let schedDeleted = 0;
+  let schedCancelled = 0;
+  let msgDeleted = 0;
+
+  if (preserveHistory) {
+    const cancelRes = await Schedule.updateMany(
+      { studentId: id, status: 'scheduled', is_paid_to_teacher: { $ne: true } },
+      { $set: { status: 'cancelled', cancelledAt: nowTs, note: 'Tài khoản học viên đã lưu trữ' } },
+    );
+    schedCancelled = cancelRes?.modifiedCount || 0;
+  } else {
+    // Tuyệt đối không xóa cứng buổi completed hoặc đã chi lương GV
+    const [schedRes, msgRes] = await Promise.all([
+      Schedule.deleteMany({ studentId: id, status: { $ne: 'completed' }, is_paid_to_teacher: { $ne: true } }),
+      Message.deleteMany({ $or: [{ senderId: id }, { receiverId: id }] }),
+    ]);
+    schedDeleted = schedRes?.deletedCount || 0;
+    msgDeleted = msgRes?.deletedCount || 0;
+  }
+
+  const [teacherRes, segRes] = await Promise.all([
     Teacher.updateMany(
       { assignedStudents: id },
       { $pull: { assignedStudents: id } },
     ),
+    TeacherAssignmentSegment.updateMany(
+      { studentId: id, endedAt: null },
+      { $set: { endedAt: nowTs } },
+    ).catch(() => ({ modifiedCount: 0 })),
   ]);
 
   // Visibility records mentioning this user
-  try {
-    await ConversationVisibility.updateMany(
-      { hiddenByUsers: id },
-      { $pull: { hiddenByUsers: id } },
-    );
-  } catch (err) {
-    logger.warn('[CASCADE] ConversationVisibility cleanup:', err.message);
+  if (!preserveHistory) {
+    try {
+      await ConversationVisibility.updateMany(
+        { hiddenByUsers: id },
+        { $pull: { hiddenByUsers: id } },
+      );
+    } catch (err) {
+      logger.warn('[CASCADE] ConversationVisibility cleanup:', err.message);
+    }
   }
 
   logger.info('[CASCADE] student purge', {
     studentId: id,
     studentName: studentName || '',
-    schedules: schedRes.deletedCount || 0,
-    messages: msgRes.deletedCount || 0,
+    preserveHistory,
+    schedules: schedDeleted,
+    schedulesCancelled: schedCancelled,
+    messages: msgDeleted,
     teachersUpdated: teacherRes.modifiedCount || 0,
+    segmentsClosed: segRes?.modifiedCount || 0,
   });
 
   return {
-    schedules: schedRes.deletedCount || 0,
-    messages: msgRes.deletedCount || 0,
+    schedules: schedDeleted,
+    schedulesCancelled: schedCancelled,
+    messages: msgDeleted,
     teachersUpdated: teacherRes.modifiedCount || 0,
+    segmentsClosed: segRes?.modifiedCount || 0,
   };
 }
 
-async function purgeTeacherSideEffects(teacherId, { teacherName } = {}) {
+async function purgeTeacherSideEffects(teacherId, { teacherName, preserveHistory = false } = {}) {
   const id = asIdString(teacherId);
   if (!id || !mongoose.Types.ObjectId.isValid(id)) {
-    return { schedules: 0, messages: 0, studentsUnassigned: 0 };
+    return { schedules: 0, schedulesCancelled: 0, messages: 0, studentsUnassigned: 0, segmentsClosed: 0 };
   }
 
-  const [schedRes, msgRes, studentRes] = await Promise.all([
-    Schedule.deleteMany({ teacherId: id }),
-    Message.deleteMany({
-      $or: [{ senderId: id }, { receiverId: id }],
-    }),
+  const nowTs = new Date();
+  let schedDeleted = 0;
+  let schedCancelled = 0;
+  let msgDeleted = 0;
+
+  if (preserveHistory) {
+    const cancelRes = await Schedule.updateMany(
+      { teacherId: id, status: 'scheduled', is_paid_to_teacher: { $ne: true } },
+      { $set: { status: 'cancelled', cancelledAt: nowTs, note: 'Tài khoản giảng viên đã lưu trữ' } },
+    );
+    schedCancelled = cancelRes?.modifiedCount || 0;
+  } else {
+    // Tuyệt đối không xóa cứng buổi completed hoặc đã chi lương GV
+    const [schedRes, msgRes] = await Promise.all([
+      Schedule.deleteMany({ teacherId: id, status: { $ne: 'completed' }, is_paid_to_teacher: { $ne: true } }),
+      Message.deleteMany({ $or: [{ senderId: id }, { receiverId: id }] }),
+    ]);
+    schedDeleted = schedRes?.deletedCount || 0;
+    msgDeleted = msgRes?.deletedCount || 0;
+  }
+
+  const [studentRes, segRes] = await Promise.all([
     Student.updateMany(
       { teacherId: id },
       { $unset: { teacherId: 1 } },
     ),
+    TeacherAssignmentSegment.updateMany(
+      { teacherId: id, endedAt: null },
+      { $set: { endedAt: nowTs } },
+    ).catch(() => ({ modifiedCount: 0 })),
   ]);
 
   // Clear enrollment.teacherId refs
@@ -88,27 +171,34 @@ async function purgeTeacherSideEffects(teacherId, { teacherName } = {}) {
     logger.warn('[CASCADE] enrollment teacherId cleanup:', err.message);
   }
 
-  try {
-    await ConversationVisibility.updateMany(
-      { hiddenByUsers: id },
-      { $pull: { hiddenByUsers: id } },
-    );
-  } catch (err) {
-    logger.warn('[CASCADE] ConversationVisibility cleanup:', err.message);
+  if (!preserveHistory) {
+    try {
+      await ConversationVisibility.updateMany(
+        { hiddenByUsers: id },
+        { $pull: { hiddenByUsers: id } },
+      );
+    } catch (err) {
+      logger.warn('[CASCADE] ConversationVisibility cleanup:', err.message);
+    }
   }
 
   logger.info('[CASCADE] teacher purge', {
     teacherId: id,
     teacherName: teacherName || '',
-    schedules: schedRes.deletedCount || 0,
-    messages: msgRes.deletedCount || 0,
+    preserveHistory,
+    schedules: schedDeleted,
+    schedulesCancelled: schedCancelled,
+    messages: msgDeleted,
     studentsUnassigned: studentRes.modifiedCount || 0,
+    segmentsClosed: segRes?.modifiedCount || 0,
   });
 
   return {
-    schedules: schedRes.deletedCount || 0,
-    messages: msgRes.deletedCount || 0,
+    schedules: schedDeleted,
+    schedulesCancelled: schedCancelled,
+    messages: msgDeleted,
     studentsUnassigned: studentRes.modifiedCount || 0,
+    segmentsClosed: segRes?.modifiedCount || 0,
   };
 }
 
@@ -233,6 +323,8 @@ async function purgeOrphanMessages() {
 }
 
 module.exports = {
+  hasStudentFinancialOrAttendanceHistory,
+  hasTeacherFinancialOrAttendanceHistory,
   purgeStudentSideEffects,
   purgeTeacherSideEffects,
   purgeCancelledOnlyStudents,

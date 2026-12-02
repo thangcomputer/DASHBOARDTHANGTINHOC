@@ -113,19 +113,17 @@ export function LearningGoalCard() {
         <Pressable
           onPress={openGoal}
           style={({ pressed }) => ({
-            paddingHorizontal: 10,
-            paddingVertical: 4,
-            borderRadius: 10,
-            borderWidth: 1.5,
-            borderColor: '#A7F3D0',
-            borderBottomWidth: pressed ? 1.5 : 3.5,
-            borderBottomColor: '#34D399',
-            backgroundColor: pressed ? '#ECFDF5' : '#FFFFFF',
-            transform: [{ translateY: pressed ? 2 : 0 }],
+            paddingHorizontal: 12,
+            paddingVertical: 5,
+            borderRadius: 9999,
+            borderWidth: 1,
+            borderColor: 'rgba(22, 163, 74, 0.34)',
+            backgroundColor: pressed ? '#DCFCE7' : '#FFFFFF',
+            transform: [{ translateY: pressed ? 1 : 0 }],
           })}
           accessibilityRole="button"
         >
-          <Text style={{ fontSize: 12, fontWeight: '800', color: '#059669' }}>{goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D' }}>{goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}</Text>
         </Pressable>
       </View>
 

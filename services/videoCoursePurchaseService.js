@@ -6,6 +6,7 @@ const VideoCoursePurchase = require('../models/VideoCoursePurchase');
 const Student = require('../models/Student');
 const logger = require('../config/logger');
 const NotificationService = require('./NotificationService');
+const { settlePayment } = require('./ledgerService');
 const { coursePriceOf, studentOwnsVideoCourse } = require('../utils/videoCourseAccess');
 
 function makeRef(studentCode) {
@@ -176,6 +177,35 @@ async function fulfillVideoCoursePurchase({ session, amount, io }) {
   const orderLabel = String(title || 'Khóa video').trim();
   const amountText = paidAmount.toLocaleString('vi-VN');
   const courseIdForLink = String(purchase?.courseId || '');
+  if (paidAmount > 0) {
+    try {
+      await settlePayment({
+        student: {
+          _id: sid || purchase?.studentId || null,
+          branchId: session.branchId || purchase?.branchId || null,
+        },
+        amount: paidAmount,
+        courseName: orderLabel,
+        source: 'video_course',
+        sourceRef: orderRef || session.sessionId,
+        ecosystem: 'dewskill',
+        businessLine: 'video_course',
+        isSimulated: Boolean(session.metadata?.simulated || session.source === 'dev_simulate'),
+        idempotencyKey: `payment:video_course:${session.sessionId}`,
+        actor: { id: 'sepay', role: 'system' },
+        note: `Mua khóa video: ${orderLabel}`,
+        metadata: {
+          sessionId: session.sessionId,
+          purchaseId: String(purchase?._id || ''),
+          courseId: courseIdForLink,
+          ref: orderRef,
+        },
+        reqMeta: { branchId: session.branchId || purchase?.branchId || null },
+      });
+    } catch (ledgerErr) {
+      logger.error('[VIDEO-COURSE] settlePayment FAILED session=%s: %s', session.sessionId, ledgerErr.message);
+    }
+  }
   try {
     if (io && studentId) {
       await NotificationService.send(io, {

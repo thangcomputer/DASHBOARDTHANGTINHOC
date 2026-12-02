@@ -47,7 +47,7 @@ export const CRY_MASCOT = '/cam-xuc-animation/kh%C3%B3c.webp';
 
 export function FireworkBurst() {
   const sparks = useMemo(() => {
-    const colors = ['#F97316', '#FBBF24', '#EF4444', '#22C55E', '#38BDF8', '#F472B6'];
+    const colors = ['#F97316', '#FBBF24', '#EF4444', '#10B981', '#38BDF8', '#F472B6'];
     const bursts = [
       { ox: '50%', oy: '38%' },
       { ox: '24%', oy: '46%' },

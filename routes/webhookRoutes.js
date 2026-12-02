@@ -12,7 +12,8 @@ const router = express.Router();
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Student = require('../models/Student');
-const { authMiddleware, checkPermission } = require('../middleware/auth');
+const { authMiddleware, checkPermission, branchFilter } = require('../middleware/auth');
+const { canAccessBranch } = require('../middleware/branchAccessHelper');
 const { PERMISSIONS } = require('../constants/permissions');
 const { policyShadowFinance } = require('../middleware/policyShadowFinance');
 const { policyShadowWebhook } = require('../middleware/policyShadowWebhook');
@@ -75,13 +76,36 @@ const SESSION_TTL_MS = 15 * 60 * 1000; // 15 phút
 // ── POST /api/webhooks/payment-session & /api/webhooks/create-session ──
 const handleCreateSession = async (req, res) => {
   try {
-    const {
+    let {
       ref, content, amount, studentName, courseName, courseId, branchId,
       branchCode, studentId, kind, teacherId, totalSessions, teacherAlert,
     } = req.body;
     const sessionKind = String(kind || 'tuition');
+    if (req.user?.role === 'student') {
+      if (sessionKind === 'admin_enrollment') {
+        return res.status(403).json({ success: false, message: 'Học viên không thể tạo phiên admin_enrollment' });
+      }
+      studentId = req.user.id;
+    } else if ((req.user?.role === 'admin' || req.user?.role === 'staff') && req.user?.adminRole === 'SUPPORT') {
+      return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không có quyền tạo phiên thanh toán' });
+    }
     let resolvedBranchId = branchId || null;
     let resolvedBranchCode = branchCode || '';
+    if ((req.user?.role === 'admin' || req.user?.role === 'staff') && sessionKind !== 'admin_enrollment') {
+      if (studentId && mongoose.Types.ObjectId.isValid(studentId)) {
+        const stu = await Student.findById(studentId).select('branchId branchCode').lean();
+        if (!stu) {
+          return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+        }
+        if (!canAccessBranch(req, stu.branchId)) {
+          return res.status(403).json({ success: false, message: 'Không có quyền tạo phiên thanh toán cho học viên chi nhánh khác' });
+        }
+        resolvedBranchId = stu.branchId || resolvedBranchId;
+        resolvedBranchCode = stu.branchCode || resolvedBranchCode;
+      } else if (resolvedBranchId && !canAccessBranch(req, resolvedBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền tạo phiên thanh toán chi nhánh khác' });
+      }
+    }
     let finalRef = sessionKind === 'admin_enrollment'
       ? ''
       : String(ref || content || '').toLowerCase().trim();
@@ -127,11 +151,7 @@ const handleCreateSession = async (req, res) => {
       if (!finalRef) {
         throw new Error('Không tạo được nội dung chuyển khoản duy nhất');
       }
-      if (
-        req.userBranchId
-        && student.branchId
-        && String(req.userBranchId) !== String(student.branchId)
-      ) {
+      if (!canAccessBranch(req, student.branchId)) {
         return res.status(403).json({ success: false, message: 'Không có quyền thao tác học viên chi nhánh khác' });
       }
       resolvedBranchId = student.branchId || req.userBranchId || null;
@@ -184,6 +204,7 @@ const handleCreateSession = async (req, res) => {
 router.post(
   '/payment-session',
   authMiddleware,
+  branchFilter,
   (req, res, next) => req.body?.kind === 'admin_enrollment'
     ? checkPermission(PERMISSIONS.MANAGE_STUDENTS)(req, res, next)
     : next(),
@@ -193,6 +214,7 @@ router.post(
 router.post(
   '/create-session',
   authMiddleware,
+  branchFilter,
   (req, res, next) => req.body?.kind === 'admin_enrollment'
     ? checkPermission(PERMISSIONS.MANAGE_STUDENTS)(req, res, next)
     : next(),
@@ -200,10 +222,21 @@ router.post(
   handleCreateSession,
 );
 
-router.post('/cancel-session', authMiddleware, checkPermission(PERMISSIONS.MANAGE_STUDENTS), policyShadowFinance('wh_payment_session'), async (req, res) => {
+router.post('/cancel-session', authMiddleware, branchFilter, checkPermission(PERMISSIONS.MANAGE_STUDENTS), policyShadowFinance('wh_payment_session'), async (req, res) => {
   try {
     const sessionId = String(req.body?.sessionId || '').trim();
     if (!sessionId) return res.status(400).json({ success: false, message: 'Thiếu sessionId' });
+    const existingSession = await PaymentSession.findOne({ sessionId }).select('branchId studentId status').lean();
+    if (existingSession) {
+      let sesBranchId = existingSession.branchId || null;
+      if (!sesBranchId && existingSession.studentId) {
+        const stu = await Student.findById(existingSession.studentId).select('branchId').lean();
+        sesBranchId = stu?.branchId || null;
+      }
+      if (!canAccessBranch(req, sesBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền hủy phiên thanh toán chi nhánh khác' });
+      }
+    }
     const cancelled = await PaymentSession.findOneAndUpdate(
       { sessionId, kind: 'admin_enrollment', status: 'pending' },
       { $set: { status: 'expired' } },
@@ -240,6 +273,27 @@ const handleCheckSession = async (req, res) => {
       return res.json({ success: true, status: 'not_found', paid: false });
     }
 
+    const role = String(req.user?.role || '').toLowerCase();
+    if (role === 'student') {
+      if (session.studentId && String(session.studentId) !== String(req.user.id)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem phiên thanh toán của học viên khác' });
+      }
+    } else if (role === 'admin' || role === 'staff') {
+      if (req.user?.adminRole === 'SUPPORT') {
+        return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không có quyền xem phiên thanh toán' });
+      }
+      let sesBranchId = session.branchId || null;
+      if (!sesBranchId && session.studentId) {
+        const stu = await Student.findById(session.studentId).select('branchId').lean();
+        sesBranchId = stu?.branchId || null;
+      }
+      if (!canAccessBranch(req, sesBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem phiên thanh toán chi nhánh khác' });
+      }
+    } else {
+      return res.status(403).json({ success: false, message: 'Không có quyền truy cập phiên thanh toán' });
+    }
+
     const elapsed = Date.now() - session.createdAt.getTime();
     const remaining = Math.max(0, Math.floor((SESSION_TTL_MS - elapsed) / 1000));
 
@@ -266,8 +320,8 @@ const handleCheckSession = async (req, res) => {
   }
 };
 
-router.get('/payment-session/:id', authMiddleware, policyShadowFinance('wh_payment_session'), handleCheckSession);
-router.get('/payment-status', authMiddleware, policyShadowFinance('wh_payment_session'), handleCheckSession);
+router.get('/payment-session/:id', authMiddleware, branchFilter, policyShadowFinance('wh_payment_session'), handleCheckSession);
+router.get('/payment-status', authMiddleware, branchFilter, policyShadowFinance('wh_payment_session'), handleCheckSession);
 
 
 // ── POST /api/webhooks/sepay ── SePay Webhook (HMAC verified) ──────────────────
@@ -495,30 +549,8 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
               `[SEPAY] Admin enrollment session ${claimed.sessionId} - student ${claimed.studentId} enrollment ${enrollment._id} - ${amount}đ`,
             );
           } else {
-            const { settlePayment } = require('../services/ledgerService');
-            await settlePayment({
-              student: claimed.studentId
-                ? { _id: claimed.studentId, branchId: claimed.branchId || null }
-                : { _id: null, branchId: claimed.branchId || null },
-              amount,
-              courseName: claimed.courseName || '',
-              source: 'sepay_session',
-              sourceRef: claimed.sessionId,
-              idempotencyKey: `payment:sepay:session:${claimed.sessionId}`,
-              actor: { id: 'sepay', role: 'system' },
-              note: String(body.content || '').slice(0, 300),
-              metadata: {
-                sessionId: claimed.sessionId,
-                ref: claimed.ref,
-                studentName: claimed.studentName || '',
-              },
-              reqMeta: { ip: req.ip, userAgent: 'sepay-webhook', branchId: claimed.branchId || null },
-            });
-            matched = true;
-            matchedRef = claimed.ref;
-            logger.info(`[SEPAY] Session ${claimed.sessionId} khớp ref="${claimed.ref}" - ${amount}đ (+Ledger)`);
-
-            // Update student if studentId is present (re-enroll sau hoàn → enrollment mới sạch)
+            let linkedEnrollmentId = '';
+            // Update student BEFORE settlePayment để gắn đúng enrollmentId, tránh double-count khi heal orphans
             if (claimed.studentId) {
               try {
                 const Student = require('../models/Student');
@@ -544,12 +576,41 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
                   });
                   studentDoc.paidNote = String(body.content || '').slice(0, 300);
                   await studentDoc.save({ validateModifiedOnly: true });
-                  logger.info(`[SEPAY] Re-enrolled student ${claimed.studentId} with fresh enrollment (${totalSessions} buổi)`);
+                  const savedEnr = Array.isArray(studentDoc.enrollments)
+                    ? studentDoc.enrollments[studentDoc.enrollments.length - 1]
+                    : null;
+                  if (savedEnr?._id) linkedEnrollmentId = String(savedEnr._id);
+                  logger.info(`[SEPAY] Re-enrolled student ${claimed.studentId} with fresh enrollment (${totalSessions} buổi, enr=${linkedEnrollmentId})`);
                 }
               } catch (stuErr) {
                 logger.error(`[SEPAY] Failed to update student ${claimed.studentId} from session: %s`, stuErr.message);
               }
             }
+
+            const { settlePayment } = require('../services/ledgerService');
+            await settlePayment({
+              student: claimed.studentId
+                ? { _id: claimed.studentId, branchId: claimed.branchId || null }
+                : { _id: null, branchId: claimed.branchId || null },
+              amount,
+              enrollmentId: linkedEnrollmentId,
+              courseName: claimed.courseName || '',
+              source: 'sepay_session',
+              sourceRef: claimed.sessionId,
+              idempotencyKey: `payment:sepay:session:${claimed.sessionId}`,
+              actor: { id: 'sepay', role: 'system' },
+              note: String(body.content || '').slice(0, 300),
+              metadata: {
+                sessionId: claimed.sessionId,
+                ref: claimed.ref,
+                studentName: claimed.studentName || '',
+                ...(linkedEnrollmentId ? { enrollmentId: linkedEnrollmentId } : {}),
+              },
+              reqMeta: { ip: req.ip, userAgent: 'sepay-webhook', branchId: claimed.branchId || null },
+            });
+            matched = true;
+            matchedRef = claimed.ref;
+            logger.info(`[SEPAY] Session ${claimed.sessionId} khớp ref="${claimed.ref}" - ${amount}đ (+Ledger)`);
 
             const io = req.app.get('io');
             if (io) {
@@ -834,7 +895,7 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
 });
 
 // ── GET /api/webhooks/payment-status/:studentId ── Polling HV đã có tài khoản ─
-router.get('/payment-status/:studentId', authMiddleware, policyShadowFinance('wh_payment_status_student'), async (req, res) => {
+router.get('/payment-status/:studentId', authMiddleware, branchFilter, policyShadowFinance('wh_payment_status_student'), async (req, res) => {
   try {
     const sid = String(req.params.studentId);
     const isSelf = req.user.role === 'student' && String(req.user.id) === sid;
@@ -842,9 +903,15 @@ router.get('/payment-status/:studentId', authMiddleware, policyShadowFinance('wh
     if (!isSelf && !isStaff) {
       return res.status(403).json({ success: false, message: 'Không có quyền xem trạng thái thanh toán' });
     }
+    if (isStaff && req.user.adminRole === 'SUPPORT') {
+      return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không có quyền xem trạng thái thanh toán' });
+    }
 
-    const student = await Student.findById(sid).select('paid paidAmount paidAt').lean();
+    const student = await Student.findById(sid).select('paid paidAmount paidAt branchId').lean();
     if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+    if (isStaff && !canAccessBranch(req, student.branchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xem trạng thái thanh toán học viên chi nhánh khác' });
+    }
     return res.json({
       success: true,
       paid: student.paid === true,

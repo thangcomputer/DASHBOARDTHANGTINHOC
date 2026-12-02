@@ -8,6 +8,11 @@
 const Teacher = require('../models/Teacher');
 const Student = require('../models/Student');
 const Branch = require('../models/Branch');
+
+function isDewskillStudentDoc(doc) {
+  if (!doc) return false;
+  return String(doc.accountType || '').toLowerCase() === 'dewskill' || doc.freePortal === true;
+}
 const {
   canDiscoverContacts,
   resolveAuthoritativeTenantId,
@@ -17,7 +22,7 @@ const {
 } = require('./messagingPolicy');
 
 const CONTACT_SELECT = [
-  'name adminRole gender phone branchId branchCode avatar role status address',
+  'name adminRole gender phone branchId branchCode avatar role status address accountType freePortal',
   'age course totalSessions remainingSessions completedSessions notes enrollments',
   'specialty averageRating ratingCount voiceRegion startDate bio experience experienceYears',
 ].join(' ');
@@ -313,27 +318,36 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
   } else if (adminRole === 'STAFF') {
     const staffUser = await Teacher.findById(userId).select('branchId').lean();
     const staffBranchId = staffUser?.branchId ? String(staffUser.branchId) : null;
-    const teacherQ = staffBranchId
-      ? { role: 'teacher', status: { $in: ['Active', 'active'] }, branchId: staffBranchId }
-      : { role: 'teacher', status: { $in: ['Active', 'active'] } };
-    const studentQ = staffBranchId ? { branchId: staffBranchId } : {};
-    const supportQ = staffBranchId
-      ? { adminRole: 'SUPPORT', $or: [{ branchId: staffBranchId }, { branchId: null }, { branchId: { $exists: false } }] }
-      : { adminRole: 'SUPPORT' };
-    const [highs, supportDocs, teacherDocs, studentDocs] = await Promise.all([
-      loadHighAdminDocs(),
-      Teacher.find(supportQ, CONTACT_SELECT).lean(),
-      Teacher.find(teacherQ, CONTACT_SELECT).lean(),
-      Student.find(studentQ, CONTACT_SELECT).lean(),
-    ]);
-    pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
-    pushTeachers(supportDocs);
-    pushTeachers(teacherDocs);
-    pushStudents(studentDocs);
+    if (!staffBranchId) {
+      const [highs, supportDocs] = await Promise.all([
+        loadHighAdminDocs(),
+        Teacher.find({ adminRole: 'SUPPORT', $or: [{ branchId: null }, { branchId: { $exists: false } }] }, CONTACT_SELECT).lean(),
+      ]);
+      pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
+      pushTeachers(supportDocs);
+    } else {
+      const teacherQ = { role: 'teacher', status: { $in: ['Active', 'active'] }, branchId: staffBranchId };
+      const studentQ = { branchId: staffBranchId };
+      const supportQ = { adminRole: 'SUPPORT', $or: [{ branchId: staffBranchId }, { branchId: null }, { branchId: { $exists: false } }] };
+      const [highs, supportDocs, teacherDocs, studentDocs] = await Promise.all([
+        loadHighAdminDocs(),
+        Teacher.find(supportQ, CONTACT_SELECT).lean(),
+        Teacher.find(teacherQ, CONTACT_SELECT).lean(),
+        Student.find(studentQ, CONTACT_SELECT).lean(),
+      ]);
+      pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
+      pushTeachers(supportDocs);
+      pushTeachers(teacherDocs);
+      pushStudents((studentDocs || []).filter((s) => !isDewskillStudentDoc(s)));
+    }
   } else if (userRole === 'teacher') {
-    const teacher = await Teacher.findById(userId).select('branchId assignedStudents').lean();
+    const { studentMatchesTeacher } = require('./enrollmentService');
+    const [teacher, highs] = await Promise.all([
+      Teacher.findById(userId).select('branchId assignedStudents').lean(),
+      loadHighAdminDocs(),
+    ]);
     const teacherBranchId = teacher?.branchId ? String(teacher.branchId) : null;
-    const assignedIds = (teacher?.assignedStudents || []).filter(Boolean);
+    const assignedIds = (teacher?.assignedStudents || []).filter(Boolean).map(String);
     const studentQuery = {
       $or: [
         { teacherId: userId },
@@ -346,29 +360,36 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
         adminRole: { $in: ['STAFF', 'SUPPORT'] },
         $or: [{ branchId: teacherBranchId }, { branchId: null }, { branchId: { $exists: false } }],
       }
-      : { adminRole: { $in: ['STAFF', 'SUPPORT'] } };
-    const [highs, staffDocs, studentDocs] = await Promise.all([
-      loadHighAdminDocs(),
+      : { adminRole: 'SUPPORT' };
+    const [staffDocs, studentDocs] = await Promise.all([
       Teacher.find(staffQuery, CONTACT_SELECT).lean(),
       Student.find(studentQuery, CONTACT_SELECT).lean(),
     ]);
+    const activeAssignedStudents = (studentDocs || []).filter((s) => studentMatchesTeacher(s, userId));
     pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
     pushTeachers(staffDocs);
-    pushStudents(studentDocs, { assigned: true });
+    pushStudents(activeAssignedStudents, { assigned: true });
   } else if (userRole === 'student') {
     const student = await Student.findById(userId)
-      .select('branchId teacherId enrollments.teacherId')
+      .select('branchId teacherId enrollments.teacherId enrollments.status accountType freePortal')
       .lean();
+    const isDewskillStudent = isDewskillStudentDoc(student);
     const studentBranchId = student?.branchId ? String(student.branchId) : null;
+    const enrollments = Array.isArray(student?.enrollments) ? student.enrollments : [];
     const myTeacherIds = new Set();
-    if (student?.teacherId) myTeacherIds.add(String(student.teacherId));
-    (student?.enrollments || []).forEach((e) => {
-      if (e?.teacherId) myTeacherIds.add(String(e.teacherId));
-    });
+    if (enrollments.length > 0) {
+      enrollments.forEach((e) => {
+        if (e?.teacherId && e.status !== 'cancelled' && e.status !== 'refunded') {
+          myTeacherIds.add(String(e.teacherId));
+        }
+      });
+    } else if (student?.teacherId) {
+      myTeacherIds.add(String(student.teacherId));
+    }
     const teacherIdList = [...myTeacherIds].filter(Boolean);
     const staffOnlyQuery = studentBranchId
       ? { adminRole: 'STAFF', branchId: studentBranchId }
-      : { adminRole: 'STAFF' };
+      : { adminRole: 'STAFF', $or: [{ branchId: null }, { branchId: { $exists: false } }] };
     const supportQuery = studentBranchId
       ? {
         adminRole: 'SUPPORT',
@@ -376,10 +397,12 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
       }
       : { adminRole: 'SUPPORT' };
     const [staffDocs, supportDocs, teacherDocs] = await Promise.all([
-      Teacher.find(staffOnlyQuery, CONTACT_SELECT).lean(),
+      isDewskillStudent || !studentBranchId
+        ? Promise.resolve([])
+        : Teacher.find(staffOnlyQuery, CONTACT_SELECT).lean(),
       Teacher.find(supportQuery, CONTACT_SELECT).lean(),
       teacherIdList.length
-        ? Teacher.find({ _id: { $in: teacherIdList }, role: 'teacher' }, CONTACT_SELECT).lean()
+        ? Teacher.find({ _id: { $in: teacherIdList }, role: 'teacher', status: { $in: ['Active', 'active'] } }, CONTACT_SELECT).lean()
         : Promise.resolve([]),
     ]);
     pushTeachers(staffDocs);

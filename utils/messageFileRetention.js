@@ -21,9 +21,17 @@ function resolveDiskPath(fileUrl) {
       return null;
     }
   }
-  const normalized = p.replace(/\\/g, '/');
-  if (!normalized.startsWith('/uploads/messages/')) return null;
-  return path.join(process.cwd(), normalized.replace(/^\//, ''));
+  const normalized = p.replace(/\\/g, '/').split('?')[0];
+  const match = normalized.match(/^\/uploads\/messages\/([^/]+)$/);
+  if (!match) return null;
+  const filename = match[1];
+  if (!filename || filename === '.' || filename === '..' || filename.includes('..') || filename.includes('\0')) {
+    return null;
+  }
+  const messagesRoot = path.resolve(process.cwd(), 'uploads', 'messages');
+  const resolved = path.resolve(messagesRoot, filename);
+  if (!resolved.startsWith(messagesRoot + path.sep)) return null;
+  return resolved;
 }
 
 function isAttachmentMessage(msg) {

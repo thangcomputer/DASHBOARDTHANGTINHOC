@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import { X, AlertCircle, CheckCircle, Info, HelpCircle } from 'lucide-react';
 import StandardModal from '../components/ui/StandardModal.jsx';
+import { getDewSkillThemeAttr, isDewSkillAccount } from './dewskillTheme';
 
 export { StandardModal };
 
@@ -179,6 +180,7 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
     '3xl': 'cms-sheet--invoice',
   })[modal.size] || '';
   const showFooter = Boolean(modal.cancelText || modal.confirmText);
+  const isDangerConfirm = modal.type === 'error' || /bg-red|bg-rose/.test(String(modal.confirmButtonClass || ''));
   const submitCurrent = () => {
     onConfirm(modal.prompt ? promptValue : undefined);
   };
@@ -244,9 +246,10 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
         role="dialog"
         aria-modal="true"
         data-app-modal
+        data-theme="dewskill"
         aria-label={modal.title || 'Thông báo'}
         tabIndex={-1}
-        className={`cms-sheet w-full ${sizeClass}`.trim()}
+        className={`cms-sheet w-full ${sizeClass} dew-modal dew-modal-in`.trim()}
       >
         <div className="cms-sheet-handle md:hidden" aria-hidden="true" />
         <div className="cms-sheet-header">
@@ -293,7 +296,11 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
         {showFooter ? (
           <div className="cms-sheet-footer">
             {modal.cancelText ? (
-              <button type="button" onClick={onCancel} className="cms-btn cms-btn-outline">
+              <button
+                type="button"
+                onClick={onCancel}
+                className="dew-btn-white px-5 py-2.5 text-sm font-bold cursor-pointer"
+              >
                 {modal.cancelText}
               </button>
             ) : null}
@@ -301,7 +308,7 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
               <button
                 type="button"
                 onClick={submitCurrent}
-                className={modal.confirmButtonClass ? `cms-btn ${modal.confirmButtonClass}` : 'cms-btn cms-btn-primary'}
+                className={`${isDangerConfirm ? 'dew-btn-red' : 'dew-btn-primary'} px-5 py-2.5 text-sm font-extrabold cursor-pointer`}
               >
                 {modal.confirmText}
               </button>

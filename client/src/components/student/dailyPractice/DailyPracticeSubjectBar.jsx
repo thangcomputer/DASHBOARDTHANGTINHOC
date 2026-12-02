@@ -63,7 +63,7 @@ function normalizeTopics(topics, variant) {
   });
 }
 
-/** Hàng môn cố định trên cùng — lộ trình hoặc luyện tự do, vuốt ngang + mũi tên. */
+/** Hàng môn cố định trên cùng - lộ trình hoặc luyện tự do, vuốt ngang + mũi tên. */
 export default function DailyPracticeSubjectBar({
   topics = [],
   activeTopicId = '',
@@ -122,8 +122,8 @@ export default function DailyPracticeSubjectBar({
 
   const overflow = canScrollLeft || canScrollRight;
   const listLabel = variant === 'free'
-    ? 'Chủ đề luyện tự do — vuốt ngang hoặc dùng mũi tên'
-    : 'Chủ đề lộ trình — vuốt ngang hoặc dùng mũi tên';
+    ? 'Chủ đề luyện tự do - vuốt ngang hoặc dùng mũi tên'
+    : 'Chủ đề lộ trình - vuốt ngang hoặc dùng mũi tên';
 
   return (
     <div className={`dp-dew-subject-carousel ${className}`.trim()} data-has-overflow={overflow ? 'true' : 'false'}>
@@ -134,7 +134,7 @@ export default function DailyPracticeSubjectBar({
         disabled={!canScrollLeft}
         onClick={() => nudge(-1)}
       >
-        <ChevronLeft size={20} strokeWidth={2.5} aria-hidden="true" />
+        <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" />
       </button>
 
       <div ref={stripRef} className="dp-dew-subject-strip" role="list" aria-label={listLabel}>
@@ -154,15 +154,14 @@ export default function DailyPracticeSubjectBar({
                 gameSounds.tap();
                 onSelect?.(item.id);
               }}
-              className={`dp-dew-subject-chip flex items-center gap-2 sm:gap-2.5 px-2.5 py-2 sm:px-3.5 sm:py-3 text-left !shadow-none cursor-pointer ${
-                dewPathActive
-                  ? 'dp-dew-subject-chip--dew-active rounded-2xl border border-white/60 text-white'
-                  : dewPathIdle
-                    ? 'rounded-2xl border border-white bg-white/85 backdrop-blur-md !shadow-[0_6px_16px_-8px_rgba(15,23,42,0.12),inset_0_1.5px_0_#fff] hover:border-emerald-200'
-                    : (active ? 'dp-dew-subject-chip--active' : '')
-              }`}
+              className={`dp-dew-subject-chip flex items-center gap-2 sm:gap-2.5 px-2.5 py-2 sm:px-3.5 sm:py-3 text-left !shadow-none cursor-pointer ${dewPathActive
+                ? 'dp-dew-subject-chip--dew-active rounded-2xl border border-white/60 text-white'
+                : dewPathIdle
+                  ? 'rounded-2xl border border-white bg-white/85 backdrop-blur-md !shadow-[0_6px_16px_-8px_rgba(15,23,42,0.12),inset_0_1.5px_0_#fff] hover:border-emerald-200'
+                  : (active ? 'dp-dew-subject-chip--active' : '')
+                }`}
               style={dewPathActive
-                ? { background: 'linear-gradient(90deg, #0284C7 0%, #0D9488 55%, #10B981 100%)', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.72)' }
+                ? { background: 'var(--dew-blue-grad, linear-gradient(180deg, #38BDF8 0%, #0EA5E9 55%, #0284C7 100%))', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.72)' }
                 : dewPathIdle
                   ? undefined
                   : { borderColor: active ? tone.to : '#E2E8F0', background: active ? tone.soft : '#FFFFFF' }}
@@ -196,7 +195,7 @@ export default function DailyPracticeSubjectBar({
         disabled={!canScrollRight}
         onClick={() => nudge(1)}
       >
-        <ChevronRight size={20} strokeWidth={2.5} aria-hidden="true" />
+        <ChevronRight size={20} strokeWidth={2} aria-hidden="true" />
       </button>
     </div>
   );

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BookOpen, Check, ChevronDown, X } from 'lucide-react-native';
 import { colors, spacing } from '../theme/tokens';
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
   optionActive: { backgroundColor: '#EFF6FF', borderColor: '#93C5FD' },
   optionName: { color: colors.ink, fontSize: 14, fontWeight: '800' },
-  optionNameActive: { color: '#1E40AF' },
+  optionNameActive: { color: '#0284C7' },
   optionTeacher: { color: '#94A3B8', fontSize: 11, marginTop: 2 },
   checkSpace: { width: 18 },
 });

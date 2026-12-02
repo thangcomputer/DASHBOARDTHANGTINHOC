@@ -18,7 +18,7 @@ interface DuoHeaderBarProps {
   onPressStreak?: () => void;
   onPressXp?: () => void;
   onPressSubscription?: () => void;
-  /** Logo đã có trên BrandingTopBar — chỉ hiển thị pill streak/XP/gói. */
+  /** Logo đã có trên BrandingTopBar - chỉ hiển thị pill streak/XP/gói. */
   showBrand?: boolean;
 }
 
@@ -133,12 +133,12 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 20,
-    borderBottomWidth: 2,
+    borderRadius: 9999,
+    borderWidth: 1,
   },
   pillPressed: {
     transform: [{ translateY: 1 }],
-    borderBottomWidth: 1,
+    opacity: 0.9,
   },
   streakPill: {
     backgroundColor: '#FFF7ED',

@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Loader2, Send, X } from 'lucide-react';
-import { messagesAPI } from '../../services/api';
+import { attendanceMakeupAPI, messagesAPI } from '../../services/api';
 import { useToast } from '../../utils/useToast';
 import {
   buildAttendanceMakeupDraft,
@@ -51,6 +51,17 @@ export default function AttendanceMakeupRequestModal({
         schedule,
         teacherName,
       });
+      const scheduleId = String(schedule?._id || schedule?.id || '').trim();
+      if (scheduleId) {
+        const created = await attendanceMakeupAPI.create({
+          scheduleId,
+          requestType: 'makeup',
+          reason: draft,
+        });
+        if (created && created.success === false && created.code !== 'MAKEUP_REQUEST_ALREADY_PENDING') {
+          throw new Error(created.message || 'Không lưu được yêu cầu điểm danh bù');
+        }
+      }
       let peer = { id: 'admin', name: 'Admin', role: 'admin', adminRole: 'SUPER_ADMIN' };
       try {
         const res = await messagesAPI.getContacts();
@@ -165,7 +176,7 @@ export default function AttendanceMakeupRequestModal({
             type="button"
             onClick={() => onClose?.()}
             disabled={sending}
-            className="flex-1 py-3 bg-white border border-slate-200 border-b-4 border-b-slate-300 rounded-2xl font-black text-slate-600 hover:bg-slate-50 active:translate-y-[2px] active:border-b-2 transition-all disabled:opacity-50 cursor-pointer"
+            className="dew-btn-white flex-1 py-3 font-black text-slate-600 disabled:opacity-50 cursor-pointer"
           >
             Hủy
           </button>
@@ -173,7 +184,7 @@ export default function AttendanceMakeupRequestModal({
             type="button"
             onClick={handleSend}
             disabled={sending || alreadyPending}
-            className="flex-[1.4] py-3 bg-amber-500 border border-amber-400 border-b-4 border-b-amber-700 hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white rounded-2xl font-black shadow-md shadow-amber-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="dew-btn-amber flex-[1.4] py-3 text-white font-black flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
           >
             {sending ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
             {alreadyPending ? 'Đã gửi Admin' : 'Gửi'}

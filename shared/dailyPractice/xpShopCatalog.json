@@ -1,0 +1,102 @@
+[
+  {
+    "id": "ice_shield",
+    "category": "boost",
+    "name": "Khiên Giọt Băng",
+    "price": 150,
+    "accent": "ice",
+    "description": "Bảo vệ chuỗi học 1 ngày bận",
+    "effectLabel": "Tự động giữ chuỗi khi lỡ nghỉ 1 ngày"
+  },
+  {
+    "id": "double_xp_15m",
+    "category": "boost",
+    "name": "Nhân đôi XP (15 phút)",
+    "price": 120,
+    "accent": "amber",
+    "durationMinutes": 15,
+    "description": "Tăng tốc tích điểm khi luyện tập",
+    "effectLabel": "Nhân ×2 toàn bộ XP kiếm được trong 15 phút"
+  },
+  {
+    "id": "streak_recovery",
+    "category": "boost",
+    "name": "Khôi phục chuỗi ngày",
+    "price": 250,
+    "accent": "emerald",
+    "description": "Cứu chuỗi vừa lỡ trong 24 giờ",
+    "effectLabel": "Khôi phục lại chuỗi ngày vừa bị gián đoạn hôm qua"
+  },
+  {
+    "id": "graduation",
+    "category": "accessory",
+    "name": "Mũ Tốt nghiệp",
+    "price": 0,
+    "xpCost": 0,
+    "accent": "emerald",
+    "image": "/assets/mascots/mascot-graduation.png",
+    "isDefault": true,
+    "description": "Trang phục giọt nước mặc định cho Mascot DewSkill",
+    "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
+  },
+  {
+    "id": "coder",
+    "category": "accessory",
+    "name": "Kính Lập trình viên",
+    "price": 150,
+    "xpCost": 150,
+    "accent": "ice",
+    "image": "/assets/mascots/mascot-coder.png",
+    "isDefault": false,
+    "description": "Phụ kiện kính tri thức cho Mascot DewSkill",
+    "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
+  },
+  {
+    "id": "astronaut",
+    "category": "accessory",
+    "name": "Mũ Phi hành gia",
+    "price": 200,
+    "xpCost": 200,
+    "accent": "ice",
+    "image": "/assets/mascots/mascot-astronaut.png",
+    "isDefault": false,
+    "description": "Mũ du hành vũ trụ trong suốt cho Mascot",
+    "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
+  },
+  {
+    "id": "gaming",
+    "category": "accessory",
+    "name": "Tai nghe Gaming",
+    "price": 250,
+    "xpCost": 250,
+    "accent": "emerald",
+    "image": "/assets/mascots/mascot-gaming.png",
+    "isDefault": false,
+    "description": "Tai nghe xanh năng động cho Mascot DewSkill",
+    "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
+  },
+  {
+    "id": "superhero",
+    "category": "accessory",
+    "name": "Áo choàng Siêu anh hùng",
+    "price": 350,
+    "xpCost": 350,
+    "accent": "ice",
+    "image": "/assets/mascots/mascot-superhero.png",
+    "isDefault": false,
+    "description": "Mặt nạ và áo choàng xanh mạnh mẽ cho Mascot",
+    "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
+  },
+  {
+    "id": "mos_crown",
+    "category": "accessory",
+    "name": "Vương miện Cao thủ MOS",
+    "price": 400,
+    "xpCost": 400,
+    "accent": "amber",
+    "image": "/assets/mascots/mascot-mos-crown.png",
+    "isDefault": false,
+    "description": "Vương miện vàng danh giá bậc thầy Tin học",
+    "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
+  }
+]

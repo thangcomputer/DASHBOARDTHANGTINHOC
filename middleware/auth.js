@@ -174,17 +174,22 @@ const authMiddleware = async (req, res, next) => {
     if (decoded.id && decoded.id !== 'admin') {
       let dbUser = null;
       if (decoded.role === 'student') {
-        dbUser = await Student.findById(decoded.id).select('tokenVersion status branchId branchCode accountLocked subscription aiPlan phone zalo studentCode freePortal freeUnlocked enrollments.courseName enrollments.status enrollments.learningAccess enrollments.completedSessions enrollments.totalSessions avatar gender').lean();
+        dbUser = await Student.findById(decoded.id).select('tokenVersion status branchId branchCode accountLocked subscription aiPlan phone zalo studentCode accountType freePortal freeUnlocked enrollments.courseName enrollments.status enrollments.learningAccess enrollments.completedSessions enrollments.totalSessions avatar gender').lean();
       } else {
         dbUser = await Teacher.findById(decoded.id).select('tokenVersion status role permissions adminRole createdAt branchId branchCode avatar gender').lean();
       }
 
       if (dbUser) {
         req.user.permissions = dbUser.permissions || decoded.permissions || [];
-        req.user.adminRole = dbUser.adminRole || decoded.adminRole;
+        if (decoded.role !== 'student') {
+          req.user.adminRole = dbUser.adminRole ?? null;
+          if (dbUser.role) req.user.role = dbUser.role;
+        } else {
+          req.user.adminRole = dbUser.adminRole || decoded.adminRole;
+        }
         if (dbUser.createdAt) req.user.createdAt = dbUser.createdAt;
-        if (dbUser.branchId) req.user.branchId = dbUser.branchId;
-        if (dbUser.branchCode) req.user.branchCode = dbUser.branchCode;
+        req.user.branchId = dbUser.branchId ?? null;
+        req.user.branchCode = dbUser.branchCode ?? '';
         if (dbUser.avatar !== undefined) req.user.avatar = dbUser.avatar || '';
         if (dbUser.gender !== undefined) req.user.gender = dbUser.gender || '';
         if (decoded.role === 'student') {
@@ -207,6 +212,7 @@ const authMiddleware = async (req, res, next) => {
               unlockFreePortal(dbUser._id).catch(() => {});
             }
           }
+          req.user.accountType = dbUser.accountType || (dbUser.freePortal ? 'dewskill' : 'center');
           req.user.freePortal = dbUser.freePortal === true;
           req.user.freeUnlocked = dbUser.freeUnlocked === true;
           req.user.subscription = dbUser.subscription || null;
@@ -261,17 +267,15 @@ const authMiddleware = async (req, res, next) => {
       }
 
       const sStatus = String(dbUser.status || '').toLowerCase();
-      if (decoded.role === 'teacher' || decoded.role === 'student') {
-        if (sStatus === 'suspended' || sStatus === 'inactive') {
-          return res.status(403).json({
-            success: false,
-            code: 'ACCOUNT_DISABLED',
-            isBan: true,
-            message: sStatus === 'inactive'
-              ? 'Tài khoản chưa được cấp quyền đăng nhập.'
-              : 'Tài khoản đã bị vô hiệu hóa.',
-          });
-        }
+      if (sStatus === 'suspended' || sStatus === 'inactive') {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_DISABLED',
+          isBan: true,
+          message: sStatus === 'inactive'
+            ? 'Tài khoản chưa được cấp quyền đăng nhập.'
+            : 'Tài khoản đã bị vô hiệu hóa.',
+        });
       }
     }
 

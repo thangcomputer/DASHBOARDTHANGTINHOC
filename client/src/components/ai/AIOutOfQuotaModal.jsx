@@ -4,6 +4,7 @@ import { ArrowRight, BatteryLow, Sparkles, X } from 'lucide-react';
 import { AI_QUICK_CHIPS } from '../../data/aiPackagesData';
 import { formatAiResetCountdown } from '../ui/AiUsageIndicator';
 import { getDewSkillThemeAttr, isDewSkillAccount } from '../../utils/dewskillTheme';
+import { dewSound } from '../../utils/dewSound';
 import { useData } from '../../context/DataContext';
 
 /**
@@ -26,6 +27,7 @@ export default function AIOutOfQuotaModal({
 
   useEffect(() => {
     if (!open) return undefined;
+    dewSound.popup();
     const onKeyDown = (e) => {
       if (e.key === 'Escape') onClose?.();
     };
@@ -40,7 +42,7 @@ export default function AIOutOfQuotaModal({
   const modal = (
     <div
       data-theme={themeAttr}
-      className="fixed inset-0 z-[10150] flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-sm"
+      className="dew-backdrop-in fixed inset-0 z-[10150] flex items-center justify-center bg-slate-900/50 p-3 sm:p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="ai-out-of-quota-title"
@@ -62,7 +64,7 @@ export default function AIOutOfQuotaModal({
           </>
         ) : null}
 
-        <div className="dew-modal relative max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-2xl sm:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_26px_60px_-14px_rgba(15,23,42,0.28),inset_0_2px_0_#fff] backdrop-blur-2xl">
+        <div className="dew-modal dew-modal-in relative max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-2xl sm:rounded-[24px] border border-white/90 bg-white/95 shadow-[0_26px_60px_-14px_rgba(15,23,42,0.28),inset_0_2px_0_#fff] backdrop-blur-2xl">
           {/* Thanh nhấn cam-đỏ san hô */}
           <div className="h-1.5 w-full bg-gradient-to-r from-[#EF4444] via-[#F97316] to-[#F59E0B]" />
 
@@ -95,7 +97,7 @@ export default function AIOutOfQuotaModal({
               </div>
 
               {isDewSkill ? (
-                <div className="relative flex h-18 w-18 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl border border-rose-100 bg-gradient-to-b from-amber-50/90 to-emerald-50/70 p-1.5 shadow-inner">
+                <div className="relative flex h-[72px] w-[72px] sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl border border-rose-100 bg-gradient-to-b from-amber-50/90 to-emerald-50/70 p-1.5 shadow-inner">
                   <img
                     src="/mascot/nang-dong.gif"
                     alt="Mascot DewSkill pin yếu"

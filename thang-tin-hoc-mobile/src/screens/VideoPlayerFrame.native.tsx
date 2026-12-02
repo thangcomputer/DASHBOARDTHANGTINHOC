@@ -179,17 +179,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
     }
     return base;
   }
-  /** Crop + chặn tương tác — mobile WebView (shared/lmsBrandedVideoPlayer). */
+  /** Đẩy thanh tiêu đề, avatar, Chia sẻ, Video khác và logo YouTube ra ngoài khung overflow:hidden mà không cắt video 16:9. */
   function applyYouTubeBrandedChrome(iframe){
     if(!iframe||!brandedChrome)return;
     ytIframe=iframe;
     iframe.style.position='absolute';
-    iframe.style.top='50%';
-    iframe.style.left='50%';
-    iframe.style.width=ytCropSize+'%';
-    iframe.style.height=ytCropSize+'%';
-    iframe.style.transform='translate(-50%,'+ytTranslateY+'%) scale('+ytCropScale+')';
-    iframe.style.transformOrigin='center center';
+    iframe.style.left='0';
+    iframe.style.top='-160px';
+    iframe.style.width='100%';
+    iframe.style.height='calc(100% + 320px)';
+    iframe.style.transform='none';
     iframe.style.pointerEvents='none';
     iframe.style.border='0';
     ['yt-edge-top','yt-top-veil','yt-bottom-veil'].forEach(function(id){
@@ -456,7 +455,7 @@ export function VideoPlayerFrame({
   brandedChrome?: boolean;
   /** Giống web StudentVideoPlayer appearance="window" (popup lộ trình). */
   appearance?: 'default' | 'window';
-  /** Nền vùng video (popup #23262E) — veil khớp màu, không lộ viền YT. */
+  /** Nền vùng video (popup #23262E) - veil khớp màu, không lộ viền YT. */
   chromeBg?: string;
   chromeRightSlot?: React.ReactNode;
   initialAtSec?: number;

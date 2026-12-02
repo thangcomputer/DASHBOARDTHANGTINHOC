@@ -301,7 +301,7 @@ export default function MonitoringPage({ session }) {
                       </div>
                       <p className="text-[10px] text-gray-500 flex justify-between">
                         <span>{v.count || 0} mẫu</span>
-                        <span>{v.count ? `${goodPct}% Tốt` : '—'}</span>
+                        <span>{v.count ? `${goodPct}% Tốt` : '-'}</span>
                       </p>
                     </div>
                   </div>
@@ -329,11 +329,11 @@ export default function MonitoringPage({ session }) {
                           <td className="px-3 py-2 font-mono font-bold text-gray-800 truncate max-w-[240px]">{r.route}</td>
                           <td className="px-3 py-2">
                             <span className={`inline-block text-[10px] font-black px-2 py-0.5 rounded-full border ${b.cls}`}>
-                              {r.p75Lcp === null ? '—' : `${r.p75Lcp} ms`}
+                              {r.p75Lcp === null ? '-' : `${r.p75Lcp} ms`}
                             </span>
                           </td>
-                          <td className="px-3 py-2 font-bold text-gray-700">{r.p75Inp === null ? '—' : `${r.p75Inp} ms`}</td>
-                          <td className="px-3 py-2 font-bold text-gray-700">{r.avgCls === null ? '—' : r.avgCls}</td>
+                          <td className="px-3 py-2 font-bold text-gray-700">{r.p75Inp === null ? '-' : `${r.p75Inp} ms`}</td>
+                          <td className="px-3 py-2 font-bold text-gray-700">{r.avgCls === null ? '-' : r.avgCls}</td>
                           <td className="px-3 py-2 text-right font-bold text-gray-500">{r.samples}</td>
                         </tr>
                       );

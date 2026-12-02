@@ -647,9 +647,9 @@ export const StudentCard = ({
         ? 'Đã điểm danh - không thể hủy sau khi hết thời gian chờ'
         : 'Hủy ca lịch học hôm nay';
   const cancelButtonClassActive =
-    'bg-red-600 hover:bg-red-700 text-white border border-red-500 border-b-4 border-b-red-800 active:translate-y-[2px] active:border-b-2 font-extrabold cursor-pointer shadow-xs';
+    'dew-btn-danger font-extrabold cursor-pointer';
   const cancelButtonClassDisabled =
-    'bg-slate-100 text-slate-400 border border-slate-200 border-b-2 border-b-slate-300 cursor-not-allowed opacity-60 font-semibold';
+    'bg-slate-100 text-slate-400 border border-slate-200 rounded-full cursor-not-allowed opacity-60 font-semibold';
 
   const canUndoAttendance = isPendingConfirm && !isCommittingAttendance;
   const leftAttendanceLocked = alreadyAttendedToday || isCommittingAttendance || makeupPending;
@@ -1212,18 +1212,18 @@ export const StudentCard = ({
                         : makeupPending
                           ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60 pointer-events-none select-none border border-slate-200'
                           : canUndoAttendance
-                            ? 'bg-red-600 border border-red-500 border-b-4 border-b-red-800 text-white font-extrabold hover:bg-red-700 active:translate-y-[2px] active:border-b-2 shadow-xs cursor-pointer'
+                            ? 'dew-btn-danger text-white font-extrabold cursor-pointer'
                             : isOverdueMakeup
-                            ? 'bg-amber-500 border border-amber-400 border-b-4 border-b-amber-700 text-white font-extrabold hover:brightness-105 active:translate-y-[2px] active:border-b-2 shadow-xs cursor-pointer'
+                            ? 'dew-btn-amber text-white font-extrabold cursor-pointer'
                             : attendanceDisputed
-                              ? 'bg-amber-100 text-amber-800 cursor-not-allowed opacity-90 pointer-events-none select-none border border-amber-200'
+                              ? 'bg-amber-100 text-amber-800 cursor-not-allowed opacity-90 pointer-events-none select-none border border-amber-200 rounded-full'
                               : awaitingStudentConfirm
-                                ? 'bg-blue-100 text-blue-800 cursor-not-allowed opacity-90 pointer-events-none select-none border border-blue-200'
+                                ? 'bg-blue-100 text-blue-800 cursor-not-allowed opacity-90 pointer-events-none select-none border border-blue-200 rounded-full'
                                 : leftAttendanceLocked
-                                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60 pointer-events-none select-none border border-slate-200'
+                                  ? 'bg-slate-100 text-slate-400 cursor-not-allowed opacity-60 pointer-events-none select-none border border-slate-200 rounded-full'
                                   : waitingAttendanceUnlock
-                                    ? 'bg-slate-100 text-slate-600 cursor-not-allowed opacity-60 border border-slate-200'
-                                    : 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white font-extrabold hover:brightness-105 active:translate-y-[2px] active:border-b-2 shadow-xs cursor-pointer'
+                                    ? 'bg-slate-100 text-slate-600 cursor-not-allowed opacity-60 border border-slate-200 rounded-full'
+                                    : 'dew-btn-primary text-white font-extrabold cursor-pointer'
                       }`}
                   >
                     <CheckCircle size={14} className="shrink-0" aria-hidden="true" />
@@ -1978,18 +1978,18 @@ export const StudentCard = ({
                         : makeupPending
                           ? 'bg-slate-50 text-slate-400 cursor-not-allowed pointer-events-none select-none border border-slate-200 opacity-60'
                           : canUndoAttendance
-                            ? 'bg-red-600 border border-red-500 border-b-4 border-b-red-800 text-white font-extrabold hover:bg-red-700 active:translate-y-[2px] active:border-b-2 shadow-xs cursor-pointer'
+                            ? 'dew-btn-danger text-white font-extrabold cursor-pointer'
                             : isOverdueMakeup
-                            ? 'bg-amber-500 border border-amber-400 border-b-4 border-b-amber-700 text-white font-extrabold hover:brightness-105 active:translate-y-[2px] active:border-b-2 shadow-xs cursor-pointer'
+                            ? 'dew-btn-amber text-white font-extrabold cursor-pointer'
                             : attendanceDisputed
-                              ? 'bg-amber-100 text-amber-800 cursor-not-allowed pointer-events-none select-none border border-amber-200'
+                              ? 'bg-amber-100 text-amber-800 cursor-not-allowed pointer-events-none select-none border border-amber-200 rounded-full'
                               : awaitingStudentConfirm
-                                ? 'bg-blue-100 text-blue-800 cursor-not-allowed pointer-events-none select-none border border-blue-200'
+                                ? 'bg-blue-100 text-blue-800 cursor-not-allowed pointer-events-none select-none border border-blue-200 rounded-full'
                                 : leftAttendanceLocked
-                                  ? 'bg-slate-50 text-slate-400 cursor-not-allowed pointer-events-none select-none border border-slate-200 opacity-60'
+                                  ? 'bg-slate-50 text-slate-400 cursor-not-allowed pointer-events-none select-none border border-slate-200 rounded-full opacity-60'
                                   : waitingAttendanceUnlock
-                                    ? 'bg-slate-100 text-slate-600 cursor-not-allowed opacity-60 border border-slate-200'
-                                    : 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white font-extrabold hover:brightness-105 active:translate-y-[2px] active:border-b-2 shadow-xs cursor-pointer'
+                                    ? 'bg-slate-100 text-slate-600 cursor-not-allowed opacity-60 border border-slate-200 rounded-full'
+                                    : 'dew-btn-primary text-white font-extrabold cursor-pointer'
                       }`}>
                     <CheckCircle size={18} />
                     <span className="text-xs text-center leading-tight">

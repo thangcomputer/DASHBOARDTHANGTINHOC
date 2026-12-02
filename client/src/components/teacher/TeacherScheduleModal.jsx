@@ -323,7 +323,7 @@ export const ScheduleModal = ({ schedule, students = [], allSchedules, onClose, 
             </div>
           </div>
           <p className="text-[11px] text-slate-500 font-medium -mt-2">
-            Mặc định gợi ý <span className="font-bold text-slate-700">1 giờ 30 phút</span> khi chọn giờ bắt đầu — giảng viên có thể tự chỉnh giờ kết thúc.
+            Mặc định gợi ý <span className="font-bold text-slate-700">1 giờ 30 phút</span> khi chọn giờ bắt đầu - giảng viên có thể tự chỉnh giờ kết thúc.
           </p>
           <div>
             <label className="text-xs font-bold text-gray-400  block mb-1">Chủ đề buổi học</label>
@@ -344,7 +344,7 @@ export const ScheduleModal = ({ schedule, students = [], allSchedules, onClose, 
             type="button"
             onClick={handleSubmit}
             disabled={lockedPast || (!gate.canSchedule && !isEdit)}
-            className="w-full py-3.5 bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 rounded-2xl text-white font-black shadow-md shadow-emerald-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="dew-btn-primary w-full py-3.5 text-white font-black disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {(schedule?.id || schedule?._id) ? 'Cập nhật lịch' : 'Xếp lịch ngay'}
           </button>

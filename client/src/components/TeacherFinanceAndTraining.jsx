@@ -13,12 +13,13 @@ import { useModal } from '../utils/Modal.jsx';
 import api, { getRolePrefix } from '../services/api';
 import {
   getSyntheticPendingCommissionAmount,
+  getVnMonthKey,
   sortFinanceMonths,
 } from '../utils/teacherFinance';
 
-const isPaidTxStatus = (status) => ['completed', 'paid', 'confirmed'].includes(String(status || ''));
+const isPaidTxStatus = (status) => ['completed', 'paid', 'confirmed'].includes(String(status || '').toLowerCase());
 const isCancelledTxStatus = (status) => String(status || '').toLowerCase() === 'cancelled';
-const isPendingTxStatus = (status) => !isPaidTxStatus(status);
+const isPendingTxStatus = (status) => String(status || '').toLowerCase() === 'pending';
 
 function paymentDateLabel(p) {
   if (p?.date) return String(p.date);
@@ -70,7 +71,7 @@ const TeacherFinanceAndTraining = () => {
 
   const [myPayments, setMyPayments] = useState([]);
   const [financeStats, setFinanceStats] = useState({
-    totalSessions: 0, unpaidAmount: 0, paidAmount: 0, salaryPerSession: 0
+    totalSessions: 0, unpaidAmount: 0, paidAmount: 0, salaryPerSession: 0, pendingSessionsCount: 0, starBonusUnpaidAmount: 0
   });
   const [financeLoadError, setFinanceLoadError] = useState('');
   const [financeReloadKey, setFinanceReloadKey] = useState(0);
@@ -152,20 +153,26 @@ const TeacherFinanceAndTraining = () => {
       }
 
       const now = new Date();
-      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      const monthTitle = `Tháng ${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+      const monthKey = getVnMonthKey(new Date());
+      const [vnYear, vnMonth] = monthKey.split('-');
+      const monthTitle = `Tháng ${vnMonth}/${vnYear}`;
       const completedSessions = response.data
         .filter((session) => session.status === 'completed')
         .sort((left, right) => (
           `${left.date || ''} ${left.startTime || ''}`.localeCompare(`${right.date || ''} ${right.startTime || ''}`)
         ));
-      const sessionsThisMonth = completedSessions.filter((session) => String(session.date || '').slice(0, 7) === monthKey);
-      const paidAmounts = new Map();
-      (myPayments || []).forEach((payment) => {
-        (payment.paymentSessionDetails || []).forEach((detail) => {
-          if (detail.sessionId) paidAmounts.set(String(detail.sessionId), Number(detail.allocatedAmount) || 0);
-        });
+      const sessionsThisMonth = completedSessions.filter((session) => {
+        const sKey = session.date ? getVnMonthKey(session.date) : '';
+        return sKey ? sKey === monthKey : String(session.date || '').slice(0, 7) === monthKey;
       });
+      const paidAmounts = new Map();
+      (myPayments || [])
+        .filter((payment) => isPaidTxStatus(payment.status))
+        .forEach((payment) => {
+          (payment.paymentSessionDetails || []).forEach((detail) => {
+            if (detail.sessionId) paidAmounts.set(String(detail.sessionId), Number(detail.allocatedAmount) || 0);
+          });
+        });
       const sessionNumbers = new Map();
       const counters = new Map();
       completedSessions.forEach((session) => {
@@ -185,7 +192,10 @@ const TeacherFinanceAndTraining = () => {
         const key = String(studentId || studentName);
         const student = studentRows.get(key) || { name: studentName, sessions: [], total: 0 };
         const scheduleId = String(session._id || session.id);
-        const amount = paidAmounts.get(scheduleId) ?? (Number(financeStats.salaryPerSession) || 0);
+        const snapRate = session.salaryRateSnapshot != null && Number.isFinite(Number(session.salaryRateSnapshot))
+          ? Number(session.salaryRateSnapshot)
+          : null;
+        const amount = paidAmounts.get(scheduleId) ?? snapRate ?? (Number(financeStats.salaryPerSession) || 0);
         student.sessions.push({
           course: session.courseName || session.course || session.subject || '',
           date: session.date || '',
@@ -239,7 +249,7 @@ const TeacherFinanceAndTraining = () => {
       const downloadUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
       anchor.href = downloadUrl;
-      anchor.download = `Bang_ke_thu_nhap_Thang_${String(now.getMonth() + 1).padStart(2, '0')}_${now.getFullYear()}.xlsx`;
+      anchor.download = `Bang_ke_thu_nhap_Thang_${vnMonth}_${vnYear}.xlsx`;
       anchor.rel = 'noopener noreferrer';
       anchor.style.display = 'none';
       document.body.appendChild(anchor);
@@ -268,7 +278,9 @@ const TeacherFinanceAndTraining = () => {
     const unpaid = getSyntheticPendingCommissionAmount(financeStats.unpaidAmount, list);
     if (unpaid > 0) {
       const rate = Number(financeStats.salaryPerSession) || 0;
-      const sessions = rate > 0 ? Math.round(unpaid / rate) : 0;
+      const sessions = Number(financeStats.pendingSessionsCount) > 0
+        ? Number(financeStats.pendingSessionsCount)
+        : (rate > 0 ? Math.round(unpaid / rate) : 0);
       list.unshift({
         id: 'synthetic-pending-commission',
         amount: unpaid,
@@ -284,7 +296,7 @@ const TeacherFinanceAndTraining = () => {
       });
     }
     return list;
-  }, [teacherId, myPayments, financeStats.unpaidAmount, financeStats.salaryPerSession]);
+  }, [teacherId, myPayments, financeStats.unpaidAmount, financeStats.salaryPerSession, financeStats.pendingSessionsCount]);
 
   const filteredPayments = useMemo(() => {
     if (filterStatus === 'all') return displayPayments;
@@ -358,7 +370,11 @@ const TeacherFinanceAndTraining = () => {
                 <p className="text-xl sm:text-3xl font-black mt-1 text-amber-500 tabular-nums">{totalPending.toLocaleString('vi-VN')}đ</p>
                 <div className="flex items-center gap-1.5 mt-2 text-slate-400">
                   <AlertCircle size={12} aria-hidden="true" />
-                  <span className="text-[11px] sm:text-xs">Đang chờ Admin chuyển</span>
+                  <span className="text-[11px] sm:text-xs">
+                    {Number(financeStats.starBonusUnpaidAmount) > 0
+                      ? `+ ${Number(financeStats.starBonusUnpaidAmount).toLocaleString('vi-VN')}đ thưởng sao chờ chi`
+                      : 'Đang chờ Admin chuyển'}
+                  </span>
                 </div>
               </div>
               <div className="bg-white shadow-sm border border-slate-100 rounded-2xl p-4">

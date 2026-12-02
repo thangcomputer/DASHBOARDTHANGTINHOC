@@ -17,7 +17,7 @@ test('All reported login, free-portal, lockout, textarea, and notification strin
     ['📋 Admin đã điểm danh bù', '📋 Admin Makeup Credited'],
     [
       'Admin (ADMIN HIGHT) đã điểm danh bù buổi thứ 4/10 cho NGUYỄN THỊ TUYẾT NHUNG - TIN HỌC VĂN PHÒNG NC (1 KÈM 1), ngày 19/11/2026. Buổi học được tính vào tiến độ và lương buổi.',
-      'Admin (ADMIN HIGHT) marked makeup attendance (Session 4/10) for NGUYỄN THỊ TUYẾT NHUNG — TIN HỌC VĂN PHÒNG NC (1 KÈM 1) on 19/11/2026. Session counts toward progress and session pay.',
+      'Admin (ADMIN HIGHT) marked makeup attendance (Session 4/10) for NGUYỄN THỊ TUYẾT NHUNG - TIN HỌC VĂN PHÒNG NC (1 KÈM 1) on 19/11/2026. Session counts toward progress and session pay.',
     ],
     [
       'Học viên BÙI THỊ DUNG (KHÓA HỌC EXCEL (1 KÈM 1)) đã được giao cho bạn.',
@@ -25,11 +25,11 @@ test('All reported login, free-portal, lockout, textarea, and notification strin
     ],
     [
       'HV VÕ THỊ NGỌC PHƯƠNG đồng ý buổi 7 - buổi đã được tính.',
-      'Student VÕ THỊ NGỌC PHƯƠNG confirmed Session 7 — session credited.',
+      'Student VÕ THỊ NGỌC PHƯƠNG confirmed Session 7 - session credited.',
     ],
     [
       'Admin (ADMIN HIGHT) không tính buổi điểm danh bù của LƯU THỊ KIỀU LINH - TIN HỌC VĂN PHÒNG CB (1 KÈM 1), ngày 19/11/2026 (buổi 2). Buổi này không tính tiến độ/lương. Bạn được xếp thêm 1 ca cho học viên.',
-      'Admin (ADMIN HIGHT) declined makeup attendance for LƯU THỊ KIỀU LINH — TIN HỌC VĂN PHÒNG CB (1 KÈM 1) on 19/11/2026 (Session 2). Not counted toward progress/pay; you may schedule 1 extra session.',
+      'Admin (ADMIN HIGHT) declined makeup attendance for LƯU THỊ KIỀU LINH - TIN HỌC VĂN PHÒNG CB (1 KÈM 1) on 19/11/2026 (Session 2). Not counted toward progress/pay; you may schedule 1 extra session.',
     ],
     // Screenshots 2 & 3 - Textarea placeholders
     ['Nhận xét cá nhân, ghi nhận đặc biệt về học viên này...', 'Private notes or observations on this student...'],
@@ -56,13 +56,13 @@ test('All reported login, free-portal, lockout, textarea, and notification strin
     ['Mật khẩu không đúng.', 'Incorrect password.'],
     ['Sai mật khẩu quá 5 lần.', 'Too many wrong password attempts (5).'],
     ['Còn 2/5 lần thử (khóa 900 giây).', '2/5 attempts left (900s lock).'],
-    ['Tạm khóa 900 giây — thử lại sau 845s.', 'Locked 900s — retry in 845s.'],
+    ['Tạm khóa 900 giây - thử lại sau 845s.', 'Locked 900s - retry in 845s.'],
     ['Còn 2/5 lần thử nữa sẽ bị tạm khóa 900 giây.', '2/5 attempts remaining before a 900-second temporary lock.'],
-    ['Đang tạm khóa đăng nhập — còn 845 giây (thời gian khóa 900 giây).', 'Login temporarily locked — 845s remaining (900s lock).'],
+    ['Đang tạm khóa đăng nhập - còn 845 giây (thời gian khóa 900 giây).', 'Login temporarily locked - 845s remaining (900s lock).'],
     ['Thử lại sau 845s', 'Retry in 845s'],
     [
       'Bạn đã nhập sai mật khẩu quá 5 lần. Tài khoản tạm khóa 900 giây, vui lòng thử lại sau 900 giây.',
-      'Too many wrong password attempts (5). Temporarily locked for 900s — please try again in 900s.',
+      'Too many wrong password attempts (5). Temporarily locked for 900s - please try again in 900s.',
     ],
     ['Quá nhiều yêu cầu từ địa chỉ này. Vui lòng thử lại sau một lúc.', 'Too many requests from this address. Please try again shortly.'],
     ['Phiên thiết bị đã bị đăng xuất từ xa. Vui lòng đăng nhập lại.', 'This device session was signed out remotely. Please sign in again.'],

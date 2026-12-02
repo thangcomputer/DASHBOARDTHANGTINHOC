@@ -4,17 +4,15 @@ import {
   ArrowRight,
   Check,
   Compass,
-  GraduationCap,
-  Layers,
   Lightbulb,
   MessageCircleQuestion,
-  Rocket,
   ShieldCheck,
+  Smile,
   Sparkles,
-  Sprout,
   Users,
 } from 'lucide-react';
 import api from '../../services/api';
+import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
 
 export const SURVEY_SOURCE_LABELS = {
   google: 'Google',
@@ -43,7 +41,7 @@ const FEAR_NOTES = {
   no_guidance: 'Phần luyện tập luôn mở sẵn. Khi đăng ký khóa chính thức, giảng viên sẽ đồng hành hướng dẫn sát sao.',
   not_understand: 'Mỗi video đều có điểm dừng tương tác, bài tập thực hành và gợi ý từng bước khi bạn làm chưa đúng.',
   no_support: 'Bạn luôn có Trợ lý AI hỗ trợ trong bài học, và có thể đăng ký lớp 1 kèm 1 bất cứ lúc nào cần.',
-  none: 'Tuyệt vời! Chúc bạn có những giờ học thật hứng khởi — khi nào cần người kèm riêng, tụi mình luôn sẵn sàng.',
+  none: 'Tuyệt vời! Chúc bạn có những giờ học thật hứng khởi - khi nào cần người kèm riêng, tụi mình luôn sẵn sàng.',
 };
 
 function GoogleIcon() {
@@ -75,35 +73,50 @@ function TikTokIcon() {
   );
 }
 
+function LevelBarsIcon({ bars = 1, active = false }) {
+  return (
+    <span className="inline-flex items-end gap-0.5 h-4" aria-hidden="true">
+      {[1, 2, 3].map((n) => (
+        <span
+          key={n}
+          className={`w-1.5 rounded-full transition-colors ${
+            n <= bars
+              ? active ? 'bg-emerald-600' : 'bg-emerald-500'
+              : 'bg-slate-300'
+          }`}
+          style={{ height: n === 1 ? 7 : n === 2 ? 11 : 16 }}
+        />
+      ))}
+    </span>
+  );
+}
+
 const SOURCES = [
   { id: 'google', label: 'Tìm kiếm Google', hint: 'Qua tìm kiếm trên mạng', icon: <GoogleIcon /> },
   { id: 'tiktok', label: 'TikTok', hint: 'Qua video ngắn & chia sẻ mẹo hay', icon: <TikTokIcon /> },
   { id: 'facebook', label: 'Facebook', hint: 'Qua fanpage, bài viết hoặc nhóm', icon: <FacebookIcon /> },
   { id: 'referral', label: 'Bạn bè / Người thân', hint: 'Được người quen giới thiệu', icon: <Users size={18} className="text-amber-600" aria-hidden="true" /> },
-  { id: 'other', label: 'Nguồn khác', hint: 'YouTube, hội thảo, diễn đàn...', icon: <Sparkles size={18} className="text-emerald-600" aria-hidden="true" />, fullWidth: true },
+  { id: 'other', label: 'Nguồn khác', hint: 'YouTube, hội thảo, diễn đàn...', icon: <Sparkles size={18} className="text-emerald-600" aria-hidden="true" /> },
 ];
 
 const LEVELS = [
   {
     id: 'beginner',
     label: 'Mới bắt đầu từ con số 0',
-    desc: 'Chưa quen thao tác máy tính, muốn được hướng dẫn bài bản từng bước.',
-    icon: <Sprout size={20} className="text-emerald-600" aria-hidden="true" />,
-    tone: 'bg-emerald-50 text-emerald-700',
+    desc: 'Chưa quen thao tác máy tính, muốn được hướng dẫn từng bước.',
+    bars: 1,
   },
   {
     id: 'some',
     label: 'Đã biết cơ bản, muốn học cho vững',
-    desc: 'Dùng được Word/Excel sơ sơ nhưng vẫn hay lúng túng khi áp dụng thực tế.',
-    icon: <Layers size={20} className="text-sky-600" aria-hidden="true" />,
-    tone: 'bg-sky-50 text-sky-700',
+    desc: 'Dùng được Word/Excel sơ sơ nhưng hay lúng túng khi làm thực tế.',
+    bars: 2,
   },
   {
     id: 'advanced',
     label: 'Đã có nền tảng, muốn luyện nâng cao',
-    desc: 'Muốn tăng tốc độ làm việc, nắm mẹo hay và chuẩn hóa kỹ năng văn phòng.',
-    icon: <GraduationCap size={20} className="text-amber-600" aria-hidden="true" />,
-    tone: 'bg-amber-50 text-amber-700',
+    desc: 'Muốn tăng tốc độ làm việc và chuẩn hóa kỹ năng văn phòng.',
+    bars: 3,
   },
 ];
 
@@ -130,55 +143,52 @@ const FEARS = [
   },
   {
     id: 'none',
-    label: 'Mình rất hào hứng, chỉ muốn học thử ngay!',
-    icon: <Rocket size={18} className="text-rose-500" aria-hidden="true" />,
-    fullWidth: true,
+    label: 'Mình rất hào hứng, muốn học thử ngay!',
+    icon: <Smile size={18} className="text-emerald-600" aria-hidden="true" />,
   },
 ];
 
-function ChoiceCard({ selected, onClick, icon, label, hint, className = '' }) {
+function ChoiceCard({ selected, onClick, icon, label, hint, isLevel = false }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`group flex w-full items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all cursor-pointer ${
+      className={`group w-full text-left px-3.5 py-3 rounded-2xl border transition-all flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer ${
         selected
-          ? 'border-emerald-500 bg-emerald-50/75 shadow-sm ring-2 ring-emerald-500/20'
-          : 'border-slate-200/90 bg-white hover:border-emerald-300 hover:bg-slate-50/70'
-      } ${className}`}
+          ? 'bg-emerald-50/85 border-emerald-500 ring-2 ring-emerald-500/15 text-slate-900 shadow-xs'
+          : 'bg-white/80 border-slate-200/85 hover:bg-white hover:border-emerald-300 text-slate-800'
+      }`}
     >
       <div className="flex min-w-0 items-center gap-3">
-        {icon && (
+        {icon ? (
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-              selected
-                ? 'border-emerald-200 bg-white shadow-xs'
-                : 'border-slate-100 bg-slate-50 group-hover:bg-white'
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+              isLevel
+                ? selected ? 'bg-emerald-100/80 text-emerald-700' : 'bg-slate-100/90 text-slate-600'
+                : selected ? 'bg-white border border-emerald-200/80 shadow-xs' : 'bg-slate-100/80 group-hover:bg-white'
             }`}
           >
             {icon}
           </span>
-        )}
+        ) : null}
         <div className="min-w-0">
-          <p className={`text-sm font-bold leading-snug ${selected ? 'text-emerald-950' : 'text-slate-800'}`}>
+          <p className={`text-sm font-semibold leading-snug ${selected ? 'text-slate-900' : 'text-slate-800'}`}>
             {label}
           </p>
-          {hint && (
-            <p className={`mt-0.5 text-xs leading-snug ${selected ? 'text-emerald-700/90' : 'text-slate-500'}`}>
-              {hint}
-            </p>
-          )}
+          {hint ? (
+            <p className="mt-0.5 text-xs text-slate-500 leading-snug">{hint}</p>
+          ) : null}
         </div>
       </div>
       <span
-        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${
+        className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center transition-all ${
           selected
-            ? 'border-emerald-600 bg-emerald-600 text-white'
+            ? 'bg-emerald-600 border-emerald-600 text-white'
             : 'border-slate-300 bg-white group-hover:border-emerald-400'
         }`}
         aria-hidden="true"
       >
-        {selected && <Check size={12} strokeWidth={3} />}
+        {selected ? <Check size={12} strokeWidth={3} /> : null}
       </span>
     </button>
   );
@@ -195,7 +205,11 @@ export default function FreeSurveyModal({ open, onDone }) {
 
   if (!open) return null;
 
-  const progressPct = Math.round(((step + 1) / 3) * 100);
+  const canAdvance = step === 0
+    ? Boolean(source) && (source !== 'other' || sourceNote.trim().length >= 2)
+    : step === 1
+      ? Boolean(level)
+      : Boolean(fear);
 
   const goNext = () => {
     if (step === 0) {
@@ -250,63 +264,56 @@ export default function FreeSurveyModal({ open, onDone }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[10050] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-3 sm:p-5 backdrop-blur-xs">
+    <div
+      className="fixed inset-0 z-[10050] bg-slate-900/35 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      data-theme="dewskill"
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Cá nhân hóa lộ trình học"
-        className="w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-900/10 animate-in fade-in zoom-in-95 duration-200 my-auto"
+        className="dew-login-glass-card w-full max-w-[440px] rounded-[28px] overflow-hidden my-auto"
       >
-        <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-emerald-950 to-teal-950 px-5 sm:px-7 py-5 text-white">
-          <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-500/20 blur-2xl" aria-hidden="true" />
-          <div className="relative flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30">
-                <Sparkles size={20} aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300/90">
-                  Cá nhân hóa lộ trình · 30 giây
-                </p>
-                <h2 className="mt-0.5 text-base sm:text-lg font-black tracking-tight text-white">
-                  Cùng DewSkill thiết kế lộ trình dành riêng cho bạn
-                </h2>
-              </div>
-            </div>
-            <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-emerald-200 ring-1 ring-white/15">
-              Bước {step + 1} / 3
-            </span>
+        {/* ── Phần đầu sáng giọt nước (thay header đen cũ) ── */}
+        <div className="px-5 pt-4 pb-3.5 bg-white/55 border-b border-white/80">
+          <div className="grid grid-cols-3 gap-2 mb-3.5" aria-hidden="true">
+            {[0, 1, 2].map((idx) => (
+              <span
+                key={idx}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  idx <= step
+                    ? 'bg-gradient-to-r from-emerald-400 to-emerald-600'
+                    : 'bg-slate-200/80'
+                }`}
+              />
+            ))}
           </div>
-          <div className="relative mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/15" aria-hidden="true">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300 ease-out"
-              style={{ width: `${progressPct}%` }}
-            />
+          <div className="flex items-center gap-3">
+            <div className="dew-mascot-orb w-11 h-11 p-1.5 shrink-0 flex items-center justify-center">
+              <DewSkillMascotAvatar size="sm" className="w-full h-full object-contain" />
+            </div>
+            <h2 className="text-base font-bold text-slate-900 leading-tight">
+              Cá nhân hóa lộ trình · {step + 1}/3
+            </h2>
           </div>
         </div>
 
-        <div className="px-5 sm:px-7 py-5 sm:py-6">
+        {/* ── Thân modal & lựa chọn ── */}
+        <div className="p-5 space-y-2.5">
           {step === 0 && (
-            <section>
-              <h3 className="text-base sm:text-lg font-black text-slate-900">
+            <>
+              <h3 className="text-[15px] font-bold text-slate-900 mb-3 leading-snug">
                 Cơ duyên nào đưa bạn đến với Thắng Tin Học?
               </h3>
-              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
-                Chia sẻ nhanh để tụi mình biết kênh nào đang giúp được nhiều học viên nhất nhé.
-              </p>
-              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="space-y-2.5">
                 {SOURCES.map((item) => (
                   <ChoiceCard
                     key={item.id}
                     selected={source === item.id}
-                    onClick={() => {
-                      setSource(item.id);
-                      setError('');
-                    }}
+                    onClick={() => { setSource(item.id); setError(''); }}
                     icon={item.icon}
                     label={item.label}
                     hint={item.hint}
-                    className={item.fullWidth ? 'sm:col-span-2' : ''}
                   />
                 ))}
               </div>
@@ -314,115 +321,109 @@ export default function FreeSurveyModal({ open, onDone }) {
                 <input
                   value={sourceNote}
                   maxLength={80}
-                  onChange={(event) => {
-                    setSourceNote(event.target.value);
-                    if (error) setError('');
-                  }}
+                  onChange={(event) => { setSourceNote(event.target.value); if (error) setError(''); }}
                   placeholder="Ví dụ: YouTube, nhóm học tập, hội thảo..."
-                  className="mt-3 w-full rounded-2xl border border-emerald-200 bg-emerald-50/30 px-4 py-2.5 text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition"
+                  className="mt-2.5 w-full rounded-2xl border border-emerald-200 bg-white/85 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition"
                 />
               )}
-            </section>
+            </>
           )}
 
           {step === 1 && (
-            <section>
-              <h3 className="text-base sm:text-lg font-black text-slate-900">
-                Hiện tại, kỹ năng Tin học của bạn đang ở mức nào?
+            <>
+              <h3 className="text-[15px] font-bold text-slate-900 mb-3 leading-snug">
+                Kỹ năng Tin học của bạn đang ở mức nào?
               </h3>
-              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
-                Chọn mức gần nhất với bạn — hệ thống sẽ gợi ý bài tập vừa sức ngay từ đầu.
-              </p>
-              <div className="mt-4 flex flex-col gap-2.5">
+              <div className="space-y-2.5">
                 {LEVELS.map((item) => (
                   <ChoiceCard
                     key={item.id}
                     selected={level === item.id}
-                    onClick={() => {
-                      setLevel(item.id);
-                      setError('');
-                    }}
-                    icon={item.icon}
+                    onClick={() => { setLevel(item.id); setError(''); }}
+                    icon={<LevelBarsIcon bars={item.bars} active={level === item.id} />}
                     label={item.label}
                     hint={item.desc}
+                    isLevel
                   />
                 ))}
               </div>
-            </section>
+            </>
           )}
 
           {step === 2 && (
-            <section>
-              <h3 className="text-base sm:text-lg font-black text-slate-900">
-                Điều gì khiến bạn còn băn khoăn nhất khi học online?
+            <>
+              <h3 className="text-[15px] font-bold text-slate-900 mb-3 leading-snug">
+                Điều gì khiến bạn băn khoăn nhất khi học online?
               </h3>
-              <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500">
-                Cứ chia sẻ thật lòng — tụi mình muốn giải tỏa đúng nỗi lo của bạn ngay hôm nay.
-              </p>
-              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="space-y-2.5">
                 {FEARS.map((item) => (
                   <ChoiceCard
                     key={item.id}
                     selected={fear === item.id}
-                    onClick={() => {
-                      setFear(item.id);
-                      setError('');
-                    }}
+                    onClick={() => { setFear(item.id); setError(''); }}
                     icon={item.icon}
                     label={item.label}
-                    className={item.fullWidth ? 'sm:col-span-2' : ''}
                   />
                 ))}
               </div>
               {fear && (
-                <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-900">
-                  <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
+                  <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
                   <p className="leading-relaxed">{FEAR_NOTES[fear]}</p>
                 </div>
               )}
-            </section>
+            </>
           )}
 
           {error && (
-            <p className="mt-3.5 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs sm:text-sm font-semibold text-rose-700">
+            <p className="mt-2.5 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-700">
               {error}
             </p>
           )}
+        </div>
 
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        {/* ── Hàng nút chân modal (không có nút đóng / bỏ qua) ── */}
+        <div className="px-5 pb-5 pt-1 flex items-center gap-2.5">
+          {step > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setError('');
-                setStep((current) => Math.max(0, current - 1));
-              }}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer ${
-                step === 0 ? 'invisible pointer-events-none' : ''
+              onClick={() => { setError(''); setStep((current) => Math.max(0, current - 1)); }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 h-11 rounded-full bg-white/85 hover:bg-white border border-slate-200/90 text-slate-700 text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer"
+            >
+              <ArrowLeft size={15} aria-hidden="true" />
+              <span>Quay lại</span>
+            </button>
+          )}
+
+          {step < 2 ? (
+            <button
+              type="button"
+              onClick={goNext}
+              disabled={!canAdvance}
+              className={`flex-1 h-11 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition ${
+                canAdvance
+                  ? 'dew-btn-droplet-primary text-white active:scale-[0.99] cursor-pointer'
+                  : 'bg-emerald-600/45 text-white/90 cursor-not-allowed'
               }`}
             >
-              <ArrowLeft size={16} /> Quay lại
+              <span>Tiếp tục</span>
+              <ArrowRight size={15} aria-hidden="true" />
             </button>
-
-            {step < 2 ? (
-              <button
-                type="button"
-                onClick={goNext}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 px-6 py-2.5 text-sm font-black text-white shadow-md shadow-emerald-600/20 transition cursor-pointer"
-              >
-                Tiếp tục <ArrowRight size={16} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={submit}
-                disabled={saving}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 px-6 py-2.5 text-sm font-black text-white shadow-md shadow-emerald-600/20 transition cursor-pointer disabled:opacity-60"
-              >
-                {saving ? 'Đang thiết lập...' : 'Bắt đầu học ngay'}
-                {!saving && <Rocket size={16} />}
-              </button>
-            )}
-          </div>
+          ) : (
+            <button
+              type="button"
+              onClick={submit}
+              disabled={saving || !canAdvance}
+              className={`flex-1 h-11 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition ${
+                !saving && canAdvance
+                  ? 'dew-btn-droplet-primary text-white active:scale-[0.99] cursor-pointer'
+                  : 'bg-emerald-600/45 text-white/90 cursor-not-allowed'
+              }`}
+            >
+              <span>{saving ? 'Đang thiết lập...' : 'Bắt đầu học ngay'}</span>
+              {!saving && <ArrowRight size={15} aria-hidden="true" />}
+            </button>
+          )}
         </div>
       </div>
     </div>

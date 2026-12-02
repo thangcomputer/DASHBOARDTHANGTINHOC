@@ -39,7 +39,7 @@ const AdminDashboard = () => {
     <AdminTabProvider value={adminTabValue}>
       <div className="bg-transparent h-full min-h-0">
         <div className="min-w-0 h-full min-h-0">
-          <div className="px-0 py-1 sm:px-0 sm:py-2 md:px-0 lg:px-0 h-full min-h-0">
+          <div className="px-0 py-1 sm:px-0 sm:py-2 md:px-0 lg:px-0 lg:py-0 h-full min-h-0">
             {activeTab === 'dashboard' && (
               <AdminLazyOverviewTab
                 session={(() => {

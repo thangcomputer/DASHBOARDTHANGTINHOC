@@ -11,6 +11,7 @@ import { subscriptionApi, type StudentSubscription, type SubscriptionOverview } 
 import type { DemoUser, UserRole } from '../types';
 import { themeState } from '../theme/tokens';
 import { isFreePortalMenu } from '../utils/freePortalHelper';
+import { clearConversationDrafts } from '../screens/MessageScreens';
 
 type AuthContextValue = {
   user: DemoUser | null;
@@ -52,7 +53,23 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     }
     try {
       lastSubRefreshAtRef.current = Date.now();
-      setSubscription(await subscriptionApi.overview());
+      const overview = await subscriptionApi.overview();
+      setSubscription(overview);
+      const subOwned = overview?.subscription?.hasOwnedClass === true || overview?.subscription?.state === 'course';
+      const latestUser = userRef.current;
+      if (subOwned && latestUser && latestUser.role === 'student' && latestUser.hasOwnedClass !== true) {
+        const updatedUser: DemoUser = {
+          ...latestUser,
+          hasOwnedClass: true,
+          subscription: overview.subscription,
+        };
+        userRef.current = updatedUser;
+        setUser(updatedUser);
+        const tokens = getMobileApiTokens();
+        if (tokens) {
+          await saveMobileSession({ user: updatedUser, tokens }).catch(() => { });
+        }
+      }
     } catch {
       // Lỗi mạng: giữ trạng thái cũ.
     }
@@ -80,10 +97,16 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       lastUserRefreshAtRef.current = Date.now();
       const me = await mobileApiRequest<{
         data?: {
+          name?: string;
+          email?: string;
           status?: string;
           learningAccess?: boolean;
           freePortal?: boolean;
           freeUnlocked?: boolean;
+          hasRealCourseEnrollment?: boolean;
+          hasOwnedClass?: boolean;
+          accountType?: string;
+          aiPlan?: DemoUser['aiPlan'];
           needsFreeSurvey?: boolean;
           isFirstLogin?: boolean;
           mustChangePassword?: boolean;
@@ -107,31 +130,67 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
         return;
       }
       if (me.data) {
+        const nextName = typeof me.data.name === 'string' && me.data.name.trim()
+          ? me.data.name.trim()
+          : sessionUser.name;
+        const nextEmail = typeof me.data.email === 'string' && me.data.email.trim()
+          ? me.data.email.trim()
+          : sessionUser.email;
+        const nextAvatar = typeof me.data.avatar === 'string' && me.data.avatar
+          ? me.data.avatar
+          : sessionUser.avatar;
         const nextMustChangePassword = me.data.mustChangePassword === true;
         const nextIsFirstLogin = me.data.isFirstLogin === true;
         const nextFreePortal = sessionUser.role === 'student' ? me.data.freePortal === true : sessionUser.freePortal;
         const nextFreeUnlocked = sessionUser.role === 'student' ? me.data.freeUnlocked === true : sessionUser.freeUnlocked;
+        const nextHasRealCourseEnrollment = sessionUser.role === 'student' && typeof me.data.hasRealCourseEnrollment === 'boolean'
+          ? me.data.hasRealCourseEnrollment
+          : sessionUser.hasRealCourseEnrollment;
+        const nextHasOwnedClass = sessionUser.role === 'student' && typeof me.data.hasOwnedClass === 'boolean'
+          ? me.data.hasOwnedClass
+          : sessionUser.hasOwnedClass;
+        const nextAccountType = sessionUser.role === 'student'
+          ? (me.data.accountType || (nextFreePortal ? 'dewskill' : sessionUser.accountType))
+          : sessionUser.accountType;
+        const nextAiPlan = sessionUser.role === 'student' && me.data.aiPlan !== undefined
+          ? me.data.aiPlan
+          : sessionUser.aiPlan;
         const nextNeedsFreeSurvey = sessionUser.role === 'student' ? me.data.needsFreeSurvey === true : sessionUser.needsFreeSurvey;
         const nextCourse = sessionUser.role === 'student' && typeof me.data.course === 'string' && me.data.course
           ? me.data.course
           : sessionUser.course;
         if (
-          Boolean(sessionUser.mustChangePassword) !== nextMustChangePassword
+          sessionUser.name !== nextName
+          || sessionUser.email !== nextEmail
+          || sessionUser.avatar !== nextAvatar
+          || Boolean(sessionUser.mustChangePassword) !== nextMustChangePassword
           || Boolean(sessionUser.isFirstLogin) !== nextIsFirstLogin
           || sessionUser.freePortal !== nextFreePortal
           || sessionUser.freeUnlocked !== nextFreeUnlocked
+          || sessionUser.hasRealCourseEnrollment !== nextHasRealCourseEnrollment
+          || sessionUser.hasOwnedClass !== nextHasOwnedClass
+          || sessionUser.accountType !== nextAccountType
+          || JSON.stringify(sessionUser.aiPlan || null) !== JSON.stringify(nextAiPlan || null)
           || sessionUser.needsFreeSurvey !== nextNeedsFreeSurvey
           || sessionUser.course !== nextCourse
         ) {
           const updatedUser: DemoUser = {
             ...sessionUser,
+            name: nextName,
+            email: nextEmail,
+            avatar: nextAvatar,
             mustChangePassword: nextMustChangePassword,
             isFirstLogin: nextIsFirstLogin,
             freePortal: nextFreePortal,
             freeUnlocked: nextFreeUnlocked,
+            hasRealCourseEnrollment: nextHasRealCourseEnrollment,
+            hasOwnedClass: nextHasOwnedClass,
+            accountType: nextAccountType,
+            aiPlan: nextAiPlan,
             needsFreeSurvey: nextNeedsFreeSurvey,
             course: nextCourse,
           };
+          userRef.current = updatedUser;
           const tokens = getMobileApiTokens();
           if (tokens) {
             await saveMobileSession({ user: updatedUser, tokens }).catch(() => { });
@@ -194,12 +253,55 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     const socketSubUpdatedListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.SUBSCRIPTION_UPDATED, (payload) => {
       applyRealtimeSubscriptionState(payload?.freeUnlocked, payload);
     });
+    const socketAiPaidListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.AI_PACKAGE_PAID, (payload?: { aiPlan?: DemoUser['aiPlan'] }) => {
+      if (payload?.aiPlan && userRef.current) {
+        const nextUser: DemoUser = { ...userRef.current, aiPlan: payload.aiPlan };
+        userRef.current = nextUser;
+        setUser(nextUser);
+      }
+      void refreshUser();
+      void refreshSubscription();
+    });
+    const socketDewClassPaidListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, () => {
+      applyRealtimeSubscriptionState(true, { freeUnlocked: true });
+    });
+    const socketDewClassExpiredListener = DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, () => {
+      void refreshUser();
+      void refreshSubscription();
+    });
+    const profileUpdatedListener = DeviceEventEmitter.addListener(
+      'mobile:user-profile-updated',
+      (payload?: { name?: string; email?: string; zalo?: string; address?: string }) => {
+        const activeUser = userRef.current;
+        if (!activeUser || !payload) return;
+        const nextName = typeof payload.name === 'string' && payload.name.trim()
+          ? payload.name.trim()
+          : activeUser.name;
+        const nextUser: DemoUser = {
+          ...activeUser,
+          name: nextName,
+          ...(typeof payload.email === 'string' ? { email: payload.email } : {}),
+          ...(typeof payload.zalo === 'string' ? { zalo: payload.zalo } : {}),
+          ...(typeof payload.address === 'string' ? { address: payload.address } : {}),
+        };
+        userRef.current = nextUser;
+        setUser(nextUser);
+        const tokens = getMobileApiTokens();
+        if (tokens) {
+          void saveMobileSession({ user: nextUser, tokens }).catch(() => { });
+        }
+      },
+    );
     return () => {
       subscription.remove();
       freeUnlockedListener.remove();
       socketUnlockedListener.remove();
       socketLockedListener.remove();
       socketSubUpdatedListener.remove();
+      socketAiPaidListener.remove();
+      socketDewClassPaidListener.remove();
+      socketDewClassExpiredListener.remove();
+      profileUpdatedListener.remove();
     };
   }, [user?.id, user?.role, user?.previewMode, refreshUser, refreshSubscription]);
 
@@ -236,6 +338,8 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     let active = true;
     let sessionReplaced = false;
     const subscription = DeviceEventEmitter.addListener('mobile:session-expired', () => {
+      clearConversationDrafts();
+      disconnectSocket();
       setUser(null);
       setAuthError('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
     });
@@ -249,6 +353,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
         } catch (error) {
           setAuthError(error instanceof Error ? error.message : 'Không thể xóa phiên đăng nhập đã bị thay thế.');
         }
+        clearConversationDrafts();
         disconnectSocket();
         setUser(null);
         setAuthError('Tài khoản đã đăng nhập trên thiết bị khác. Vui lòng đăng nhập lại.');
@@ -349,6 +454,8 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       setUser(updatedUser);
     },
     async signOut() {
+      clearConversationDrafts();
+      disconnectSocket();
       try {
         try {
           await unregisterMobilePushNotifications();

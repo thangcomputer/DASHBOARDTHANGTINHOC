@@ -8,6 +8,8 @@ const Transaction = require('../models/Transaction');
 const Teacher = require('../models/Teacher');
 const Schedule = require('../models/Schedule');
 const { authMiddleware, checkPermission, isTeacher, branchFilter } = require('../middleware/auth');
+const { canAccessBranch, resolveStrictBranchFilter } = require('../middleware/branchAccessHelper');
+const cache = require('../utils/cache');
 const { PERMISSIONS } = require('../constants/permissions');
 const { policyShadowFinance } = require('../middleware/policyShadowFinance');
 const { sanitizeRegex } = require('../middleware/sanitizeRegex');
@@ -22,11 +24,27 @@ const { allowHardDeleteFinance } = require('../utils/financeFlags');
 const { emitFinanceEvent, emitDataRefresh } = require('../utils/realtimeEmit');
 const { notifyTeacherPaymentReceived, teacherPaymentNotice } = require('../services/teacherPaymentNotice');
 
+async function resolveTransactionBranchId(tx) {
+  if (tx?.branchId) return tx.branchId;
+  const tid = tx?.teacherId?._id || tx?.teacherId;
+  if (!tid) return null;
+  const t = await Teacher.findById(tid).select('branchId').lean();
+  return t?.branchId || null;
+}
+
 function buildTransactionFilter(req) {
   const { status, teacherId, month, branchId: queryBranch, branch_id, from, to } = req.query || {};
-  const filter = { ...req.branchFilter };
+  const { filter: strictFilter, denied } = resolveStrictBranchFilter(req);
+  if (denied) return { _id: { $in: [] } };
+
+  const filter = { ...strictFilter };
   const branchParam = queryBranch || branch_id;
-  if (branchParam && branchParam !== 'all' && !filter.branchId) filter.branchId = branchParam;
+  if (branchParam && branchParam !== 'all' && !filter.branchId) {
+    if (!canAccessBranch(req, branchParam)) {
+      return { _id: { $in: [] } };
+    }
+    filter.branchId = branchParam;
+  }
   if (status) filter.status = status;
   if (teacherId) filter.teacherId = teacherId;
   if (month) {
@@ -149,11 +167,24 @@ router.get('/stats', [authMiddleware, branchFilter, policyShadowFinance('tx_stat
 
 // ─── GET /api/transactions/teacher/:teacherId ──────────────────────────────────
 // Giảng viên xem lịch sử nhận lương
-router.get('/teacher/:teacherId', authMiddleware, policyShadowFinance('tx_teacher_history'), async (req, res) => {
+router.get('/teacher/:teacherId', authMiddleware, branchFilter, policyShadowFinance('tx_teacher_history'), async (req, res) => {
   try {
-    // Chỉ Admin hoặc chính Teacher đó mới được xem
-    if (req.user.role !== 'admin' && req.user.role !== 'staff' && req.user.id !== req.params.teacherId) {
-      return res.status(403).json({ success: false, message: 'Bạn không có quyền xem thông tin này' });
+    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff';
+    if (!isAdminOrStaff) {
+      if (req.user.role !== 'teacher' || req.user.id !== req.params.teacherId) {
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền xem thông tin này' });
+      }
+    } else {
+      if (req.user.adminRole === 'SUPPORT') {
+        return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không có quyền xem dữ liệu lương giảng viên' });
+      }
+      const targetTeacher = await Teacher.findById(req.params.teacherId).select('branchId').lean();
+      if (!targetTeacher) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
+      }
+      if (!canAccessBranch(req, targetTeacher.branchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem giao dịch giảng viên chi nhánh khác' });
+      }
     }
     const transactions = await Transaction.find({ teacherId: req.params.teacherId })
       .sort({ createdAt: -1 });
@@ -201,13 +232,17 @@ router.put('/:id/payment-notice-seen', authMiddleware, policyShadowFinance('tx_p
 
 // ─── POST /api/transactions/calculate ─────────────────────────────────────────
 // Tính lương tự động theo buổi dạy đã hoàn thành trong tháng
-router.post('/calculate', authMiddleware, policyShadowFinance('tx_calculate'), isTeacher, async (req, res) => {
+router.post('/calculate', authMiddleware, branchFilter, policyShadowFinance('tx_calculate'), isTeacher, async (req, res) => {
   try {
     const { teacherId, month } = req.body;
+    const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff';
 
-    // Nếu không phải Admin, chỉ được tự tính lương của chính mình
-    if (req.user.role !== 'admin' && req.user.role !== 'staff' && req.user.id !== teacherId) {
+    // Nếu không phải Admin/Staff, chỉ được tự tính lương của chính mình
+    if (!isAdminOrStaff && String(req.user.id) !== String(teacherId)) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền thực hiện thao tác này' });
+    }
+    if (isAdminOrStaff && req.user.adminRole === 'SUPPORT') {
+      return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không có quyền tính lương giảng viên' });
     }
     // month: "YYYY-MM"
     if (!teacherId || !month) {
@@ -218,20 +253,34 @@ router.post('/calculate', authMiddleware, policyShadowFinance('tx_calculate'), i
     if (!teacher) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
     }
+    if (isAdminOrStaff && !canAccessBranch(req, teacher.branchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền tính lương giảng viên chi nhánh khác' });
+    }
 
-    const [year, m] = month.split('-').map(Number);
-    const startDate = new Date(year, m - 1, 1);
-    const endDate = new Date(year, m, 1);
+    const [year, m] = String(month).split('-').map(Number);
+    if (!Number.isInteger(year) || !Number.isInteger(m) || m < 1 || m > 12) {
+      return res.status(400).json({ success: false, message: 'Định dạng tháng không hợp lệ (YYYY-MM)' });
+    }
+    const { sumSessionAmounts, PAYABLE_CONFIRM_FILTER } = require('../services/teacherPayrollSummaryService');
+    const startDate = new Date(Date.UTC(year, m - 1, 1, -7, 0, 0, 0));
+    const endDate = new Date(Date.UTC(year, m, 1, -7, 0, 0, 0));
 
-    // Đếm số buổi đã hoàn thành
-    const completedSessions = await Schedule.countDocuments({
+    // Lấy toàn bộ buổi completed đủ điều kiện trong tháng (múi giờ VN) để phân tách đã trả vs chưa trả
+    const eligibleSessions = await Schedule.find({
       teacherId,
       status: 'completed',
+      studentConfirmStatus: PAYABLE_CONFIRM_FILTER,
       date: { $gte: startDate, $lt: endDate },
-    });
+    })
+      .select('salaryRateSnapshot is_paid_to_teacher')
+      .lean();
 
+    const unpaidSessions = eligibleSessions.filter((s) => !s.is_paid_to_teacher);
+    const completedSessions = unpaidSessions.length;
+    const totalSessionsInMonth = eligibleSessions.length;
     const salaryPerSession = teacher.baseSalaryPerSession || 0;
-    const totalAmount = completedSessions * salaryPerSession;
+    const totalAmount = sumSessionAmounts(unpaidSessions, teacher);
+    const grossEarnedAmount = sumSessionAmounts(eligibleSessions, teacher);
     const monthLabel = `Tháng ${m}/${year}`;
 
     res.json({
@@ -241,8 +290,12 @@ router.post('/calculate', authMiddleware, policyShadowFinance('tx_calculate'), i
         teacherName: teacher.name,
         month: monthLabel,
         completedSessions,
+        totalSessionsInMonth,
+        unpaidSessionsCount: completedSessions,
+        alreadyPaidSessionsCount: totalSessionsInMonth - completedSessions,
         salaryPerSession,
         totalAmount,
+        grossEarnedAmount,
         bankAccount: teacher.bankAccount,
       },
     });
@@ -253,24 +306,28 @@ router.post('/calculate', authMiddleware, policyShadowFinance('tx_calculate'), i
 
 // ─── POST /api/transactions ────────────────────────────────────────────────────
 // Admin tạo phiếu chi lương cho giảng viên
-router.post('/', authMiddleware, policyShadowFinance('tx_create'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.post('/', authMiddleware, branchFilter, policyShadowFinance('tx_create'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
     const { teacherId, amount, description, month, note } = req.body;
 
-    if (!teacherId || !amount) {
-      return res.status(400).json({ success: false, message: 'Thiếu teacherId hoặc amount' });
+    if (!teacherId || !(Number(amount) > 0)) {
+      return res.status(400).json({ success: false, message: 'Thiếu teacherId hoặc amount không hợp lệ' });
     }
 
     const teacher = await Teacher.findById(teacherId);
     if (!teacher) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giảng viên' });
     }
+    if (!canAccessBranch(req, teacher.branchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền tạo phiếu chi cho giảng viên chi nhánh khác' });
+    }
 
+    const numAmount = Number(amount);
     const transaction = await Transaction.create({
       teacherId,
       teacherName: teacher.name,
       teacherPhone: teacher.phone || '',
-      amount,
+      amount: numAmount,
       description: description || `Thù lao giảng dạy ${month || ''}`,
       month: month || '',
       note: note || '',
@@ -289,7 +346,7 @@ router.post('/', authMiddleware, policyShadowFinance('tx_create'), checkPermissi
       await NotificationService.send(io, {
         type: 'FINANCE',
         title: '💵 Phiếu chi lương mới',
-        content: `Admin đã tạo phiếu chi ${amount.toLocaleString('vi-VN')}đ cho tháng ${month || ''}`,
+        content: `Admin đã tạo phiếu chi ${numAmount.toLocaleString('vi-VN')}đ cho tháng ${month || ''}`,
         receivers: teacherId.toString(),
         payload: { transactionId: transaction._id },
         link: '/teacher/finance'
@@ -310,26 +367,48 @@ router.post('/', authMiddleware, policyShadowFinance('tx_create'), checkPermissi
 
 // ─── PUT /api/transactions/:id/confirm ────────────────────────────────────────
 // Admin xác nhận đã thanh toán lương
-router.put('/:id/confirm', authMiddleware, policyShadowFinance('tx_confirm'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.put('/:id/confirm', authMiddleware, branchFilter, policyShadowFinance('tx_confirm'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
-    const { confirmedBy = 'Admin' } = req.body;
+    const previous = await Transaction.findById(req.params.id).lean();
+    if (!previous) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch' });
+    }
 
-    const previous = await Transaction.findById(req.params.id).select('status').lean();
-    const firstConfirm = Boolean(previous) && previous.status !== 'confirmed';
+    const txBranchId = await resolveTransactionBranchId(previous);
+    if (!canAccessBranch(req, txBranchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xác nhận giao dịch chi nhánh khác' });
+    }
 
-    const transaction = await Transaction.findByIdAndUpdate(
-      req.params.id,
+    if (previous.status === 'cancelled') {
+      return res.status(409).json({ success: false, message: 'Không thể xác nhận phiếu chi đã hủy' });
+    }
+    if (previous.status === 'confirmed') {
+      return res.json({ success: true, data: previous, idempotent: true });
+    }
+
+    // Luôn lấy người xác nhận từ tài khoản đã xác thực, không tin req.body.confirmedBy
+    const confirmedBy = req.user?.name || req.user?.id || 'Admin';
+
+    const transaction = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, status: 'pending' },
       {
-        status: 'confirmed',
-        confirmedBy,
-        confirmedAt: new Date(),
-        ...(firstConfirm ? { teacherPaymentNoticePending: true } : {}),
+        $set: {
+          status: 'confirmed',
+          confirmedBy,
+          confirmedAt: new Date(),
+          teacherPaymentNoticePending: true,
+          ...(previous.branchId ? {} : { branchId: txBranchId || null }),
+        },
       },
       { returnDocument: 'after' }
-    ).populate('teacherId', 'name phone');
+    ).populate('teacherId', 'name phone branchId branchCode');
 
     if (!transaction) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch' });
+      const latest = await Transaction.findById(req.params.id).lean();
+      if (latest?.status === 'confirmed') {
+        return res.json({ success: true, data: latest, idempotent: true });
+      }
+      return res.status(409).json({ success: false, message: 'Trạng thái phiếu chi đã thay đổi' });
     }
 
     try {
@@ -364,6 +443,8 @@ router.put('/:id/confirm', authMiddleware, policyShadowFinance('tx_confirm'), ch
       });
     }
 
+    await cache.delByPrefix('bi:overview').catch(() => {});
+
     // Thông báo real-time cho giảng viên
     const io = req.app.get('io');
     if (io) {
@@ -388,7 +469,7 @@ router.put('/:id/confirm', authMiddleware, policyShadowFinance('tx_confirm'), ch
         branchId,
         userIds: teacherUid ? [teacherUid] : [],
       });
-      if (firstConfirm) notifyTeacherPaymentReceived(io, transaction);
+      notifyTeacherPaymentReceived(io, transaction);
     }
 
     res.json({ success: true, data: transaction });
@@ -398,21 +479,29 @@ router.put('/:id/confirm', authMiddleware, policyShadowFinance('tx_confirm'), ch
 });
 
 // ─── PUT /api/transactions/:id/cancel ─────────────────────────────────────────
-router.put('/:id/cancel', authMiddleware, policyShadowFinance('tx_cancel'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.put('/:id/cancel', authMiddleware, branchFilter, policyShadowFinance('tx_cancel'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
     const prev = await Transaction.findById(req.params.id);
     if (!prev) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch' });
     }
+    const txBranchId = await resolveTransactionBranchId(prev);
+    if (!canAccessBranch(req, txBranchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền hủy giao dịch chi nhánh khác' });
+    }
     if (prev.status === 'cancelled') {
-      return res.json({ success: true, data: prev });
+      return res.json({ success: true, data: prev, idempotent: true });
     }
 
-    const transaction = await Transaction.findByIdAndUpdate(
-      req.params.id,
-      { status: 'cancelled', teacherPaymentNoticePending: false },
+    const transaction = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, status: { $ne: 'cancelled' } },
+      { $set: { status: 'cancelled', teacherPaymentNoticePending: false } },
       { returnDocument: 'after' }
     );
+    if (!transaction) {
+      const latest = await Transaction.findById(req.params.id).lean();
+      return res.json({ success: true, data: latest || prev, idempotent: true });
+    }
 
     // H8: hủy phiếu confirmed → void SALARY ledger
     if (prev.status === 'confirmed') {
@@ -440,6 +529,34 @@ router.put('/:id/cancel', authMiddleware, policyShadowFinance('tx_cancel'), chec
       }
     }
 
+    // Giải phóng các buổi dạy & thưởng sao đã khóa bởi phiếu chi này để tránh mất quyền nhận lương
+    if (Array.isArray(prev.paymentSessionIds) && prev.paymentSessionIds.length > 0) {
+      await Schedule.updateMany(
+        { _id: { $in: prev.paymentSessionIds }, is_paid_to_teacher: true },
+        { $set: { is_paid_to_teacher: false, paymentStatus: 'pending' } },
+      ).catch((rbErr) => logger.error('[TRANSACTIONS] release sessions on cancel failed: %s', rbErr.message));
+    }
+    if (Array.isArray(prev.starBonusMonths) && prev.starBonusMonths.length > 0 && prev.teacherId) {
+      await Teacher.findByIdAndUpdate(prev.teacherId, {
+        $pull: { starBonusPaidMonths: { $in: prev.starBonusMonths } },
+      }).catch((rbErr) => logger.error('[TRANSACTIONS] release starBonusPaidMonths on cancel failed: %s', rbErr.message));
+    }
+
+    await cache.delByPrefix('bi:overview').catch(() => {});
+
+    const io = req.app.get('io');
+    if (io) {
+      const teacherUid = prev.teacherId?._id || prev.teacherId;
+      emitFinanceEvent(io, { branchId: txBranchId, userIds: teacherUid ? [teacherUid] : [] }, 'teacher:financeUpdated', {
+        teacherId: String(teacherUid || ''),
+        message: 'Một phiếu chi lương đã bị hủy; các buổi học được mở lại để quyết toán.',
+      });
+      emitDataRefresh(io, { type: 'transaction', id: prev._id }, {
+        branchId: txBranchId,
+        userIds: teacherUid ? [teacherUid] : [],
+      });
+    }
+
     res.json({ success: true, data: transaction });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -448,11 +565,15 @@ router.put('/:id/cancel', authMiddleware, policyShadowFinance('tx_cancel'), chec
 
 // ─── DELETE /api/transactions/:id ────────────────────────────────────────────
 // P3: cấm hard-delete phiếu đã confirmed; chỉ cho phép khi FINANCE_ALLOW_HARD_DELETE=true
-router.delete('/:id', authMiddleware, policyShadowFinance('tx_delete'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
+router.delete('/:id', authMiddleware, branchFilter, policyShadowFinance('tx_delete'), checkPermission(PERMISSIONS.MANAGE_FINANCE), async (req, res) => {
   try {
     const transaction = await Transaction.findById(req.params.id);
     if (!transaction) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch' });
+    }
+    const txBranchId = await resolveTransactionBranchId(transaction);
+    if (!canAccessBranch(req, txBranchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xóa giao dịch chi nhánh khác' });
     }
     if (transaction.status === 'confirmed' && !allowHardDeleteFinance()) {
       return res.status(405).json({

@@ -8,8 +8,11 @@
 const mongoose = require('mongoose');
 const Schedule = require('../models/Schedule');
 const Student = require('../models/Student');
+const Teacher = require('../models/Teacher');
+const ScheduleHistory = require('../models/ScheduleHistory');
 const Notification = require('../models/Notification');
 const logger = require('../config/logger');
+const { writeAudit } = require('./auditLogService');
 const {
   applyEnrollmentStats,
   recordAttendanceGrade,
@@ -292,6 +295,7 @@ function completedRootNeedsBump(student, prevCompleted) {
  */
 async function maybeNotifyOverdueAttendance(io, schedule) {
   if (!schedule || String(schedule.status) !== 'scheduled') return { sent: false };
+  if (schedule.overdueNotifiedAt) return { sent: false, deduped: true };
   const state = resolveAttendanceState(schedule);
   if (state.state !== 'OVERDUE_ATTENDANCE') return { sent: false };
 
@@ -328,14 +332,14 @@ async function maybeNotifyOverdueAttendance(io, schedule) {
     link,
   );
 
-  // Soft mark so cron/list scanners skip quickly (field already on Schedule)
+  // Tách cờ quá hạn điểm danh khỏi reminderSent (nhắc vào lớp)
   try {
     await Schedule.updateOne(
-      { _id: scheduleId, reminderSent: { $ne: true } },
-      { $set: { reminderSent: true, reminderSentAt: new Date() } },
+      { _id: scheduleId, overdueNotifiedAt: null },
+      { $set: { overdueNotifiedAt: new Date() } },
     );
   } catch (e) {
-    logger.warn('[attendance] reminderSent mark:', e.message);
+    logger.warn('[attendance] overdueNotifiedAt mark:', e.message);
   }
 
   return { sent: true };
@@ -390,7 +394,72 @@ async function maybeEscalateUnconfirmedAttendance(io, schedule) {
     link,
   );
 
+  await Schedule.updateOne(
+    { _id: scheduleId, confirmExpiredNotifiedAt: null },
+    { $set: { confirmExpiredNotifiedAt: new Date() } },
+  ).catch(() => {});
+
   return { sent: true, escalated: true };
+}
+
+/**
+ * Quét định kỳ lịch quá hạn điểm danh & hết hạn HV xác nhận 1h (dùng cho cron 5 phút).
+ */
+async function scanOverdueAndExpiredAttendance(io, { limit = 200 } = {}) {
+  const rows = await Schedule.find({
+    status: 'scheduled',
+    $or: [
+      { studentConfirmStatus: 'pending' },
+      { studentConfirmStatus: 'confirm_expired', confirmExpiredNotifiedAt: null },
+      { overdueNotifiedAt: null },
+    ],
+  })
+    .sort({ date: 1 })
+    .limit(limit)
+    .lean();
+
+  let overdueNotified = 0;
+  let confirmEscalated = 0;
+  for (const row of rows) {
+    const state = resolveAttendanceState(row).state;
+    if (state === 'STUDENT_CONFIRM_EXPIRED' && !row.confirmExpiredNotifiedAt) {
+      const r = await maybeEscalateUnconfirmedAttendance(io, row).catch(() => ({ sent: false }));
+      if (r?.sent) confirmEscalated += 1;
+    } else if (state === 'OVERDUE_ATTENDANCE' && !row.overdueNotifiedAt) {
+      const r = await maybeNotifyOverdueAttendance(io, row).catch(() => ({ sent: false }));
+      if (r?.sent) overdueNotified += 1;
+    }
+  }
+  return { scanned: rows.length, overdueNotified, confirmEscalated };
+}
+
+function resolveAttendancePolicyFlags(attendanceStatus = 'present', sessionType = 'regular') {
+  const st = String(attendanceStatus || 'present').toLowerCase();
+  if (st === 'absent_excused') {
+    return {
+      attendanceStatus: 'absent_excused',
+      sessionType: sessionType || 'regular',
+      countsForStudent: false,
+      countsForTeacherPayroll: false,
+    };
+  }
+  if (st === 'absent_unexcused') {
+    return {
+      attendanceStatus: 'absent_unexcused',
+      sessionType: sessionType || 'regular',
+      countsForStudent: true,
+      countsForTeacherPayroll: false,
+    };
+  }
+  const safeStatus = ['present', 'late', 'makeup', 'substitute'].includes(st) ? st : 'present';
+  const resolvedType = sessionType
+    || (safeStatus === 'makeup' ? 'makeup' : safeStatus === 'substitute' ? 'substitute' : 'regular');
+  return {
+    attendanceStatus: safeStatus,
+    sessionType: resolvedType,
+    countsForStudent: true,
+    countsForTeacherPayroll: true,
+  };
 }
 
 /**
@@ -407,6 +476,10 @@ async function completeScheduleAttendance({
   /** Kết thúc sau khi HV đồng ý / Admin duyệt tranh chấp - bỏ qua cửa sổ giờ. */
   forceFinalizeConfirm = false,
   confirmOutcome = null, // 'accepted' | 'admin_approved'
+  attendanceStatus = null,
+  sessionType = null,
+  substituteTeacherId = null,
+  makeupForScheduleId = null,
 }) {
   if (!schedule) {
     throw attendanceError('Không tìm thấy lịch học', 'ATTENDANCE_NOT_FOUND', 404);
@@ -514,14 +587,46 @@ async function completeScheduleAttendance({
 
   const confirmFinal = forceFinalizeConfirm
     ? (confirmOutcome === 'admin_approved' ? 'admin_approved' : 'accepted')
-    : (attendanceMethod === 'admin_makeup' || attendanceMethod === 'admin' ? 'accepted' : 'accepted');
+    : (attendanceMethod === 'admin_makeup' ? 'admin_approved' : 'accepted');
 
   const scheduleId = schedule._id || schedule.id;
+  const teacherRawId = schedule.teacherId?._id || schedule.teacherId;
+  let resolvedRateSnapshot = schedule.salaryRateSnapshot;
+  if (resolvedRateSnapshot == null && teacherRawId) {
+    try {
+      const teacherDoc = await Teacher.findById(teacherRawId).select('baseSalaryPerSession').lean();
+      if (teacherDoc && Number.isFinite(Number(teacherDoc.baseSalaryPerSession))) {
+        resolvedRateSnapshot = Number(teacherDoc.baseSalaryPerSession);
+      }
+    } catch {}
+  }
+
+  const nowAt = new Date();
+  const actorNameInitial = String(actor?.name || '').trim() || (admin ? 'Admin' : 'Giảng viên');
+  const inferredAttendanceStatus = attendanceStatus
+    || (substituteTeacherId ? 'substitute' : (attendanceMethod === 'admin_makeup' ? 'makeup' : (lateReason ? 'late' : 'present')));
+  const policyFlags = resolveAttendancePolicyFlags(inferredAttendanceStatus, sessionType);
   const setDoc = {
     status: 'completed',
     note: nextNote,
     studentConfirmStatus: confirmFinal,
-    studentConfirmedAt: new Date(),
+    studentConfirmedAt: nowAt,
+    attendedBy: actorNameInitial,
+    attendedByRole: role || (admin ? 'admin' : 'teacher'),
+    attendedAt: nowAt,
+    attendanceMethod: attendanceMethod || (admin ? 'admin' : 'teacher'),
+    attendanceStatus: policyFlags.attendanceStatus,
+    sessionType: policyFlags.sessionType,
+    countsForStudent: policyFlags.countsForStudent,
+    countsForTeacherPayroll: policyFlags.countsForTeacherPayroll,
+    ...(substituteTeacherId
+      ? {
+        substituteTeacherId,
+        originalTeacherId: schedule.originalTeacherId || schedule.teacherId || null,
+      }
+      : {}),
+    ...(makeupForScheduleId ? { makeupForScheduleId } : {}),
+    ...(resolvedRateSnapshot != null ? { salaryRateSnapshot: Number(resolvedRateSnapshot) } : {}),
     ...(schedule.enrollmentId ? { enrollmentId: schedule.enrollmentId } : {}),
   };
   if (forceFinalizeConfirm && confirmOutcome === 'admin_approved') {
@@ -625,6 +730,46 @@ async function completeScheduleAttendance({
     updated.sessionOrdinalPreview = finalDone;
     updated.sessionTotalPreview = finalTotal;
   }
+
+  const rawActorId = actor?.id || actor?._id;
+  if (mongoose.Types.ObjectId.isValid(rawActorId)) {
+    await ScheduleHistory.create({
+      scheduleId,
+      actorId: new mongoose.Types.ObjectId(String(rawActorId)),
+      actorName,
+      actorRole: ['teacher', 'admin', 'staff', 'system'].includes(role) ? role : (admin ? 'admin' : 'teacher'),
+      action: 'COMPLETED',
+      reason: String(lateReason || '').trim(),
+      oldValue: { status: schedule.status || 'scheduled', studentConfirmStatus: schedule.studentConfirmStatus || 'none' },
+      newValue: {
+        status: 'completed',
+        studentConfirmStatus: confirmFinal,
+        attendanceMethod,
+        salaryRateSnapshot: updated.salaryRateSnapshot ?? resolvedRateSnapshot ?? null,
+      },
+      studentName: updated.studentId?.name || '',
+      teacherName: updated.teacherId?.name || '',
+      scheduledDate: updated.date || schedule.date || null,
+    }).catch(() => {});
+  }
+
+  await writeAudit({
+    action: 'attendance.completed',
+    actorUserId: String(rawActorId || ''),
+    actorRole: role || (admin ? 'admin' : 'teacher'),
+    branchId: updated.branchId || schedule.branchId || null,
+    entityType: 'Schedule',
+    entityId: String(scheduleId),
+    studentId: updated.studentId?._id || schedule.studentId || null,
+    teacherId: updated.teacherId?._id || schedule.teacherId || null,
+    oldValue: { status: schedule.status || 'scheduled' },
+    newValue: {
+      status: 'completed',
+      attendanceMethod,
+      confirmOutcome: confirmFinal,
+      salaryRateSnapshot: updated.salaryRateSnapshot ?? resolvedRateSnapshot ?? null,
+    },
+  }).catch(() => {});
 
   return {
     schedule: updated,
@@ -775,7 +920,25 @@ async function respondStudentAttendanceConfirm({ schedule, actor, decision }) {
   if (!sid || sid !== actorId) {
     throw attendanceError('Bạn chỉ xác nhận được lịch của mình', 'ATTENDANCE_FORBIDDEN', 403);
   }
-  if (String(schedule.status) !== 'scheduled' || !['pending', 'confirm_expired'].includes(String(schedule.studentConfirmStatus))) {
+  const currentConfirmStatus = String(schedule.studentConfirmStatus || '');
+  const state = resolveAttendanceState(schedule);
+  if (currentConfirmStatus === 'confirm_expired' || state.state === 'STUDENT_CONFIRM_EXPIRED') {
+    if (currentConfirmStatus === 'pending') {
+      const sidKey = schedule._id || schedule.id;
+      if (sidKey) {
+        await Schedule.updateOne(
+          { _id: sidKey, status: 'scheduled', studentConfirmStatus: 'pending' },
+          { $set: { studentConfirmStatus: 'confirm_expired', studentConfirmExpiredAt: new Date() } },
+        ).catch(() => {});
+      }
+    }
+    throw attendanceError(
+      'Đã quá hạn 1 giờ để xác nhận điểm danh. Vui lòng liên hệ Admin điểm danh bù.',
+      'ATTENDANCE_CONFIRM_EXPIRED',
+      409,
+    );
+  }
+  if (String(schedule.status) !== 'scheduled' || currentConfirmStatus !== 'pending') {
     throw attendanceError('Không còn yêu cầu xác nhận điểm danh.', 'ATTENDANCE_CONFIRM_INVALID', 409);
   }
 
@@ -792,7 +955,7 @@ async function respondStudentAttendanceConfirm({ schedule, actor, decision }) {
   if (dec === 'dispute' || dec === 'reject' || dec === 'khong_dong_y') {
     const scheduleId = schedule._id || schedule.id;
     const updated = await Schedule.findOneAndUpdate(
-      { _id: scheduleId, status: 'scheduled', studentConfirmStatus: { $in: ['pending', 'confirm_expired'] } },
+      { _id: scheduleId, status: 'scheduled', studentConfirmStatus: 'pending' },
       {
         $set: {
           studentConfirmStatus: 'disputed',
@@ -884,10 +1047,12 @@ async function resolveAttendanceDispute({ schedule, actor, decision }) {
 
 module.exports = {
   pickAttendanceEnrollment,
+  resolveAttendancePolicyFlags,
   enrollmentIsClosed,
   syncEnrollmentProgressAfterAttendance,
   maybeNotifyOverdueAttendance,
   maybeEscalateUnconfirmedAttendance,
+  scanOverdueAndExpiredAttendance,
   completeScheduleAttendance,
   requestStudentAttendanceConfirm,
   respondStudentAttendanceConfirm,

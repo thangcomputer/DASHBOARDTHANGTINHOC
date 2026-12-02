@@ -4,7 +4,7 @@ function cx(...parts) {
   return parts.filter(Boolean).join(' ');
 }
 
-/** Nút 3D đồng bộ mobile — bevel + nhấn translateY. */
+/** Nút 3D đồng bộ mobile - bevel + nhấn translateY. */
 export function DuoButton({
   children,
   text,

@@ -391,7 +391,7 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
     await student.save();
 
     const accessDocs = await StudentDewskillClassAccess.find({ studentId: student._id, isActive: true })
-      .populate('classId', 'title code levelGroup subject isActive')
+      .populate('classId', 'name code tier grade track isActive')
       .lean();
 
     const classes = accessDocs
@@ -399,10 +399,12 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
       .map((acc) => ({
         accessId: acc._id,
         classId: acc.classId._id,
-        title: acc.classId.title,
+        title: acc.classId.name,
+        name: acc.classId.name,
         code: acc.classId.code,
-        levelGroup: acc.classId.levelGroup,
-        subject: acc.classId.subject,
+        tier: acc.classId.tier,
+        grade: acc.classId.grade,
+        track: acc.classId.track,
         isActive: acc.classId.isActive,
       }));
 

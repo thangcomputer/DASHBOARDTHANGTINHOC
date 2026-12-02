@@ -34,11 +34,12 @@ const employeeSchema = new mongoose.Schema({
   employeeCode: { type: String, default: '' },
   phone: { type: String, trim: true, default: '' },
   position: { type: String, enum: POSITIONS, default: 'KHAC' },
-  branchId: { type: String, default: '' },
+  branchId: { type: String, default: '', set: (v) => (v == null ? '' : String(v).trim()) },
   branchCode: { type: String, default: '' },
   baseSalary: { type: Number, default: 0 },           // VNĐ/tháng
   startDate: { type: Date, default: Date.now },       // Ngày vào làm
   status: { type: String, enum: ['active', 'inactive', 'resigned'], default: 'active' },
+  deletedAt: { type: Date, default: null },
   note: { type: String, default: '' },
   // Thông tin ngân hàng (VietQR)
   bankAccount: {

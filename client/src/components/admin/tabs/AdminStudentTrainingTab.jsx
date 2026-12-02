@@ -1336,10 +1336,10 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                             {item.linkUrl}
                                           </a>
                                         ) : (
-                                          <span className="text-slate-400">—</span>
+                                          <span className="text-slate-400">-</span>
                                         )
                                       ) : (
-                                        <span>{item.fileSize || '—'}</span>
+                                        <span>{item.fileSize || '-'}</span>
                                       )}
                                     </td>
                                     <td className="px-4 py-3 text-right">

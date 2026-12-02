@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Delete } from 'lucide-react-native';
 import { colors, droplet } from '../../theme/tokens';
 import { PIN_LENGTH } from '../../services/pinLock';
@@ -31,11 +31,11 @@ export function PinPad({
     if (!error) return;
     setValue('');
     Animated.sequence([
-      Animated.timing(shake, { toValue: -10, duration: 60, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 10, duration: 60, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: -8, duration: 60, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 8, duration: 60, useNativeDriver: true }),
-      Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: true }),
+      Animated.timing(shake, { toValue: -10, duration: 60, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(shake, { toValue: 10, duration: 60, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(shake, { toValue: -8, duration: 60, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(shake, { toValue: 8, duration: 60, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(shake, { toValue: 0, duration: 60, useNativeDriver: Platform.OS !== 'web' }),
     ]).start();
   }, [error, resetKey, shake]);
 

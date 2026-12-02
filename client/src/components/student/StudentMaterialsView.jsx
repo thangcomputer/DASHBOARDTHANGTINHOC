@@ -3,8 +3,10 @@ import { PlayCircle, FileText, BookOpen, HelpCircle, Download, Lock, Search, Che
 import { htmlToPlainText } from '../../utils/htmlContent';
 import StudentQuizList from './StudentQuizList';
 import { buildMediaDownloadUrl } from '../../services/api';
+import { isDewSkillAccount } from '../../utils/dewskillTheme';
 
 export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignment }) => {
+  const isDewSkill = isDewSkillAccount();
   const [activeTab, setActiveTab] = useState(() => {
     return sessionStorage.getItem('pending_quiz_start') ? 'quizzes' : 'videos';
   });
@@ -48,28 +50,34 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
       {/* Tiêu đề & Tổng số */}
       <div className="flex items-center justify-between px-2">
         <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-          <BookOpen className="text-purple-600" size={24} /> Tài liệu khóa học
+          <BookOpen className={isDewSkill ? 'text-emerald-600' : 'text-purple-600'} size={24} /> Tài liệu khóa học
         </h2>
-        <span className="text-sm font-medium text-slate-400">
+        <span className="text-sm font-medium text-slate-400 tabular-nums">
           {filtered.length} tài liệu
         </span>
       </div>
 
       <div className="flex flex-col md:flex-row gap-4 items-center">
         {/* Tab bar */}
-        <div className="cms-table-wrap rounded-[20px] p-2 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 flex-1 w-full relative z-10">
+        <div className={isDewSkill ? 'dew-card rounded-2xl p-2 flex-1 w-full relative z-10' : 'cms-table-wrap rounded-[20px] p-2 shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] border border-slate-100 flex-1 w-full relative z-10'}>
           <div className="flex gap-2 min-w-max w-full">
             {tabs.map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
+              const activeCls = isDewSkill
+                ? 'border-emerald-600 bg-emerald-50 text-emerald-700 shadow-sm'
+                : `border-black bg-purple-50 ${tab.color} shadow-sm`;
+              const iconCls = isActive ? (isDewSkill ? 'text-emerald-600' : tab.color) : 'text-slate-400';
+              const badgeCls = isActive
+                ? (isDewSkill ? 'bg-white text-emerald-700' : 'bg-white ' + tab.color)
+                : 'bg-slate-100 text-slate-400';
               return (
                 <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                  className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-2xl text-[13px] font-bold transition-all border-2 ${isActive ? `border-black bg-purple-50 ${tab.color} shadow-sm` : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[13px] font-bold transition-all border-2 ${isActive ? activeCls : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
                     }`}>
-                  <Icon size={16} className={isActive ? tab.color : 'text-slate-400'} />
+                  <Icon size={16} className={iconCls} />
                   {tab.label}
-                  <span className={`text-xs px-2 py-0.5 rounded-full font-black ml-1 ${isActive ? 'bg-white ' + tab.color : 'bg-slate-100 text-slate-400'
-                    }`}>{
+                  <span className={`text-xs px-2 py-0.5 rounded-full tabular-nums ml-1 ${isDewSkill ? 'font-bold' : 'font-black'} ${badgeCls}`}>{
                       tab.key === 'questions'
                         ? (studentQuestions?.length || 0)
                         : (trainingData?.[tab.key]?.length || 0)
@@ -82,7 +90,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
 
         {/* Search */}
         <div className="md:w-72 w-full relative z-10">
-          <div className="absolute left-4 top-1/2 -translate-y-1/2 text-blue-500">
+          <div className={`absolute left-4 top-1/2 -translate-y-1/2 ${isDewSkill ? 'text-emerald-600' : 'text-blue-500'}`}>
             <Search size={18} />
           </div>
           <input
@@ -90,7 +98,9 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={`Tìm ${tabs.find(t => t.key === activeTab)?.label.toLowerCase()}...`}
-            className="w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-100 rounded-[20px] shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100 font-medium text-[13px] transition-all"
+            className={isDewSkill
+              ? 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-200 rounded-2xl shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 font-medium text-[13px] transition-all'
+              : 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-100 rounded-[20px] shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100 font-medium text-[13px] transition-all'}
           />
         </div>
       </div>

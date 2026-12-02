@@ -97,29 +97,29 @@ export default function ComboLightningOverlay({ combo = 3, onDone }) {
       <div className="relative z-20 flex flex-col items-center text-center px-4 animate-combo-pop">
         {/* Vòng hào quang năng lượng điện */}
         <div className="relative flex items-center justify-center">
-          <div className="absolute -inset-4 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-emerald-600 opacity-75 blur-xl animate-spin [animation-duration:3s]" />
+          <div className="absolute -inset-3 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-emerald-500 opacity-45 blur-lg animate-spin [animation-duration:4s]" />
           
           {/* Biểu tượng tia sét 3D lớn */}
-          <div className="relative flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-3xl bg-gradient-to-tr from-amber-400 via-orange-500 to-emerald-600 shadow-[0_0_40px_rgba(245,158,11,0.8),inset_0_2px_4px_rgba(255,255,255,0.6)] border-2 border-amber-200">
-            <Zap size={48} className="text-white fill-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.5)] animate-bounce" />
+          <div className="relative flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-gradient-to-tr from-amber-400 via-orange-500 to-emerald-600 shadow-lg border border-amber-200">
+            <Zap size={44} strokeWidth={2} className="text-white fill-white drop-shadow-sm animate-bounce" />
           </div>
         </div>
 
         {/* Huy hiệu tia chớp bùng nổ */}
-        <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 px-3.5 py-1 text-xs font-black uppercase tracking-widest text-white shadow-lg border border-amber-200/50">
-          <Flame size={14} className="text-amber-200 animate-pulse" />
+        <div className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-3.5 py-1 text-xs font-bold uppercase tracking-widest text-white shadow-sm border border-amber-300/60">
+          <Flame size={14} strokeWidth={2} className="text-amber-200 animate-pulse" />
           <span>TIA CHỚP BÙNG NỔ</span>
-          <Flame size={14} className="text-amber-200 animate-pulse" />
+          <Flame size={14} strokeWidth={2} className="text-amber-200 animate-pulse" />
         </div>
 
         {/* Chữ Combo X3 rực rỡ */}
-        <h1 className="mt-2 text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_20px_rgba(239,68,68,0.8)]">
-          COMBO <span className="bg-gradient-to-r from-yellow-300 via-amber-300 to-orange-400 bg-clip-text text-transparent">X{combo}!</span>
+        <h1 className="mt-2 text-4xl sm:text-5xl font-bold tabular-nums tracking-tight text-white drop-shadow-sm">
+          COMBO <span className="text-amber-300">X{combo}!</span>
         </h1>
 
         {/* Lời cổ vũ tạo động lực */}
-        <p className="mt-1 text-sm sm:text-base font-extrabold text-amber-200 drop-shadow-md">
-          {combo === 3 ? '⚡ 3 CÂU ĐÚNG LIÊN TIẾP – QUÁ XUẤT SẮC! ⚡' : `⚡ ${combo} CÂU ĐÚNG LIÊN TIẾP – KHÔNG THỂ CẢN PHÁ! ⚡`}
+        <p className="mt-1 text-sm sm:text-base font-semibold tabular-nums text-amber-200 drop-shadow-xs">
+          {combo === 3 ? '3 câu đúng liên tiếp - xuất sắc!' : `${combo} câu đúng liên tiếp - không thể cản phá!`}
         </p>
 
         {/* Các hạt tia lửa điện trang trí xung quanh */}

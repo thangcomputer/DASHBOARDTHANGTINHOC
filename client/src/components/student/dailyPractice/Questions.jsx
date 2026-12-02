@@ -4,9 +4,11 @@ import { ArrowDown, ArrowUp, Check, GripVertical, Lock, X } from 'lucide-react';
 import { gameSounds } from '../../../utils/sound';
 import { dewClass, getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 import CategorySortQuestion from './CategorySortQuestion';
+import { DewRippleRing, DewSplashParticles, DewXpDeltaBadge } from './DewFeedbackFx';
 import FillBlankQuestionCard from './FillBlankQuestionCard';
 import MatchingQuestionCard from './MatchingQuestionCard';
 import MultipleChoiceCard, { DewOptionCard } from './MultipleChoiceCard';
+import RibbonSimulatorQuestion from './RibbonSimulatorQuestion';
 
 function ResultMark({ ok }) {
   return ok
@@ -26,20 +28,22 @@ export function QuizAnswerOption(props) {
 }
 
 // ── Trắc nghiệm ──────────────────────────────────────────────────────────────
-export function McqQuestion({ question, reveal, result, chosen, onSubmit }) {
+export function McqQuestion({ question, reveal, result, chosen, xpDelta = 0, wrongPenaltyXp = 0, onSubmit }) {
   return (
     <MultipleChoiceCard
       question={question}
       reveal={reveal}
       result={result}
       chosen={chosen}
+      xpDelta={xpDelta}
+      wrongPenaltyXp={wrongPenaltyXp}
       onSubmit={onSubmit}
     />
   );
 }
 
 // ── Đúng / Sai ───────────────────────────────────────────────────────────────
-export function TrueFalseQuestion({ result, chosen, onSubmit }) {
+export function TrueFalseQuestion({ result, chosen, xpDelta = 0, wrongPenaltyXp = 0, onSubmit }) {
   const locked = Boolean(result);
   const options = [
     { value: true, label: 'Đúng', icon: Check, tone: 'emerald' },
@@ -51,15 +55,16 @@ export function TrueFalseQuestion({ result, chosen, onSubmit }) {
       {options.map(({ value, label, icon: Icon, tone }) => {
         const isCorrect = locked && result.correctAnswer?.answerBool === value;
         const isWrongPick = locked && chosen === value && !isCorrect;
+        const isChosenCorrect = isCorrect && chosen === value;
 
         let cardClass =
           'border-white bg-white/90 text-slate-800 shadow-[0_12px_28px_-8px_rgba(15,23,42,0.12),inset_0_2px_0_#fff] hover:-translate-y-0.5 hover:border-emerald-300 hover:ring-4 hover:ring-emerald-100/70';
         if (isCorrect) {
           cardClass =
-            'dp-pop border-emerald-400 ring-4 ring-emerald-100 bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5]/70 text-emerald-900 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.28),inset_0_2px_0_#fff]';
+            'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900 shadow-[0_12px_26px_-8px_rgba(16,185,129,0.28),inset_0_2px_0_#fff]';
         } else if (isWrongPick) {
           cardClass =
-            'dp-shake border-rose-300 ring-4 ring-rose-100 bg-rose-50/90 text-rose-900 shadow-[0_10px_22px_-8px_rgba(244,63,94,0.22),inset_0_2px_0_#fff]';
+            'dew-animate-shake border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-900 shadow-[0_10px_22px_-8px_rgba(244,63,94,0.22),inset_0_2px_0_#fff]';
         }
 
         const badgeClass = tone === 'emerald'
@@ -78,6 +83,14 @@ export function TrueFalseQuestion({ result, chosen, onSubmit }) {
             data-option-state={isCorrect ? 'correct' : isWrongPick ? 'wrong' : 'idle'}
             className={`relative flex flex-col items-center gap-2.5 rounded-[26px] border-2 px-4 py-6 text-lg font-extrabold transition duration-200 cursor-pointer disabled:cursor-default ${cardClass}`}
           >
+            {isChosenCorrect ? <DewRippleRing active /> : null}
+            {isChosenCorrect ? <DewSplashParticles active className="right-6 top-6" /> : null}
+            {isChosenCorrect && xpDelta > 0 ? (
+              <DewXpDeltaBadge delta={xpDelta} kind="gain" className="absolute -top-3 right-4 z-20" />
+            ) : null}
+            {isWrongPick && wrongPenaltyXp > 0 ? (
+              <DewXpDeltaBadge delta={wrongPenaltyXp} kind="loss" className="absolute -bottom-2.5 right-4 z-20" />
+            ) : null}
             {isCorrect ? (
               <span
                 className="dp-pop absolute right-3.5 top-3.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs"
@@ -86,10 +99,10 @@ export function TrueFalseQuestion({ result, chosen, onSubmit }) {
                 <Check size={14} strokeWidth={3.2} />
               </span>
             ) : null}
-            <span className={`flex h-12 w-12 items-center justify-center rounded-full text-white ${badgeClass}`}>
+            <span className={`relative z-[1] flex h-12 w-12 items-center justify-center rounded-full text-white ${badgeClass}`}>
               <Icon size={26} strokeWidth={3} aria-hidden="true" />
             </span>
-            <span>{label}</span>
+            <span className="relative z-[1]">{label}</span>
           </button>
         );
       })}
@@ -226,8 +239,8 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
           'border-white bg-gradient-to-b from-white to-[#F8FAFC] text-slate-800 shadow-[0_8px_20px_-6px_rgba(15,23,42,0.12),inset_0_2px_0_#fff] hover:border-emerald-300';
         if (locked) {
           cardClass = ok
-            ? 'border-emerald-400 bg-gradient-to-b from-[#ECFDF5] to-[#D1FAE5]/70 text-emerald-900'
-            : 'border-rose-300 bg-rose-50/90 text-rose-900';
+            ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 text-emerald-900'
+            : 'dew-animate-shake border-rose-400 bg-rose-50/90 ring-4 ring-rose-100 text-rose-900';
         } else if (isLocked) {
           cardClass = 'border-amber-300 bg-amber-50/95 text-amber-900';
         } else if (isDropHovered) {
@@ -346,3 +359,5 @@ export function SortQuestion({ question, reveal, result, onChange }) {
     />
   );
 }
+
+export { RibbonSimulatorQuestion };

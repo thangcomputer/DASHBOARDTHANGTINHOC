@@ -1,6 +1,7 @@
 /**
  * Chỉ báo hạn mức DewSkill AI theo % còn lại + vòng tròn tiến trình + đếm ngược reset 00:00 GMT+7.
  */
+import CtaArrowBadge from './CtaArrowBadge';
 export const AI_QUOTA_UPDATED_EVENT = 'cms:ai-quota-updated';
 
 export function emitAiQuotaUpdated(dailyQuota) {
@@ -176,11 +177,14 @@ export default function AiUsageIndicator({
         <button
           type="button"
           onClick={() => onUpgradeOrBuyXp(xpSuggestedAction)}
-          className="ml-1 inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 hover:bg-amber-500/25 dark:text-amber-300 cursor-pointer"
+          className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 hover:bg-amber-500/25 dark:text-amber-300 cursor-pointer"
         >
-          {xpSuggestedAction === 'register_course'
-            ? 'Đăng ký khóa học →'
-            : 'Nâng cấp gói Hỗ trợ AI →'}
+          <span>
+            {xpSuggestedAction === 'register_course'
+              ? 'Đăng ký khóa học'
+              : 'Nâng cấp gói Hỗ trợ AI'}
+          </span>
+          <CtaArrowBadge size="xs" tone="amber-soft" />
         </button>
       ) : null}
     </div>

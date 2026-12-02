@@ -1,0 +1,2119 @@
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  DeviceEventEmitter,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import Svg, {
+  Circle as SvgCircle,
+  Defs,
+  Ellipse,
+  LinearGradient,
+  Path as SvgPath,
+  RadialGradient,
+  Stop,
+} from 'react-native-svg';
+import {
+  ArrowLeft,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Clapperboard,
+  Download,
+  FilePenLine,
+  HelpCircle,
+  Lock,
+  Play,
+  RotateCcw,
+  Sparkles,
+  UserRound,
+} from 'lucide-react-native';
+import {
+  DAILY_PRACTICE_STATS_EVENT,
+  dailyPracticeApi,
+  emitDailyPracticeStats,
+  type DpDifficulty,
+  type DpLevelFile,
+  type DpLevelSectionConfig,
+  type DpPathNode,
+  type DpPathStep,
+  type DpPathUnit,
+  type DpPathVideo,
+  type DpSectionKey,
+  type DpSectionLockMode,
+  type DpUnitVideos,
+} from '../../services/dailyPracticeApi';
+import { resolveMobilePublicUrl } from '../../services/apiClient';
+import { embeddedVideoUrl, playableVideoUrl } from '../../utils/videoSource';
+import { saveLastStudySession } from '../../utils/resumeLearning';
+import { noteStudyMediaProgress } from '../../services/studyActivity';
+import { VideoPlayerFrame, type VideoPlayerApi, type VideoPlayerProgress } from '../../screens/VideoPlayerFrame';
+import type { VideoCheckpointPin } from './MobileLmsPlayerChrome';
+import { DropletExercisesPanel } from './DropletExercisesPanel';
+import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
+import { DewButton } from '../dewskill/DewButton';
+import { DewCard } from '../dewskill/DewCard';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { DewWaterOrb } from '../dewskill/DewWaterOrb';
+import type { GameSound } from './useGameSounds';
+import {
+  findTriggeredVideoCheck,
+  sortVideoChecksAsc,
+  videoCheckKey,
+} from '../../../../shared/dailyPractice/videoCheckpointPlayback.mjs';
+
+const VIDEO_CHECK_ANSWER_XP = 5;
+const FALLBACK_DEMO_DURATION = 23;
+const DEFAULT_SECTION_ORDER: DpSectionKey[] = ['content', 'file', 'video', 'practice'];
+const DIFFICULTY_LABELS: Array<{ key: DpDifficulty; label: string }> = [
+  { key: 'easy', label: 'Dễ' },
+  { key: 'medium', label: 'Vừa' },
+  { key: 'hard', label: 'Khó' },
+];
+const FALLBACK_DEFAULT_STEPS = [
+  'Mở menu Start bằng cách bấm biểu tượng Windows ở góc dưới màn hình.',
+  'Nhấp đúp chuột trái vào biểu tượng để mở ứng dụng hoặc thư mục.',
+];
+
+type WorkspaceCheckpoint = {
+  id: string;
+  atSec: number;
+  kind: string;
+  prompt: string;
+  choices: string[];
+  correctIndex?: number;
+  reviewChoiceIndex?: number;
+  hint?: string;
+  passed?: boolean;
+  isLocalFallback?: boolean;
+};
+
+function buildProgressStorageKey(userId: string, unitId: string, nodeKey: string) {
+  return `dew_video_lesson_progress:${userId || 'guest'}:${unitId}:${nodeKey || 'study'}`;
+}
+
+function formatClock(sec: number) {
+  const safe = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function buildMediaDownloadUrl(rawUrl: string, displayName?: string) {
+  const base = resolveMobilePublicUrl(rawUrl);
+  if (!base) return '';
+  const params: string[] = [];
+  if (base.includes('/uploads/')) params.push('download=1');
+  const cleanName = String(displayName || '').trim();
+  if (cleanName) params.push(`downloadAs=${encodeURIComponent(cleanName)}`);
+  if (!params.length) return base;
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}${params.join('&')}`;
+}
+
+function normalizeSectionLocks(raw?: Partial<Record<DpSectionKey, DpSectionLockMode>> | null): Record<DpSectionKey, DpSectionLockMode> {
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const out = {} as Record<DpSectionKey, DpSectionLockMode>;
+  for (const key of DEFAULT_SECTION_ORDER) {
+    const val = String(src[key] || '').trim();
+    out[key] = (val === 'auto' || val === 'unlocked' || val === 'locked') ? val : 'auto';
+  }
+  return out;
+}
+
+function normalizeConfig(node: DpPathNode | null, diff: DpDifficulty): DpLevelSectionConfig {
+  const cfg = node?.levelConfigs?.[diff];
+  if (cfg) {
+    const order = (Array.isArray(cfg.sectionOrder) ? cfg.sectionOrder : DEFAULT_SECTION_ORDER)
+      .filter((k): k is DpSectionKey => DEFAULT_SECTION_ORDER.includes(k));
+    for (const k of DEFAULT_SECTION_ORDER) {
+      if (!order.includes(k)) order.push(k);
+    }
+    return {
+      sectionOrder: order,
+      hiddenSections: Array.isArray(cfg.hiddenSections) ? cfg.hiddenSections : [],
+      sequentialSections: cfg.sequentialSections !== false,
+      sectionLocks: normalizeSectionLocks(cfg.sectionLocks),
+      content: cfg.content || { title: '', description: '', body: '' },
+      files: Array.isArray(cfg.files) ? cfg.files : [],
+      video: cfg.video || { title: '', url: '', antiSeek: true, checks: [] },
+      practice: cfg.practice || { title: '', description: '', video: { title: '', url: '', antiSeek: true, checks: [] } },
+    };
+  }
+  const legacy = (diff === 'easy' ? node?.levels?.[0] : null) as (DpPathStep & { fileUrl?: string; fileName?: string }) | null;
+  const legacyVid = (legacy?.videos?.[0] ?? null) as (DpPathVideo & { fileUrl?: string; fileName?: string }) | null;
+  const legacyFileUrl = legacy?.fileUrl || legacyVid?.fileUrl || '';
+  const legacyFileName = legacy?.fileName || legacyVid?.fileName || 'Tài liệu đính kèm';
+  return {
+    sectionOrder: [...DEFAULT_SECTION_ORDER],
+    hiddenSections: [],
+    sequentialSections: true,
+    sectionLocks: normalizeSectionLocks(null),
+    content: { title: legacy?.title || '', description: '', body: legacy?.content || legacyVid?.content || '' },
+    files: legacyFileUrl
+      ? [{ id: 'legacy-file', title: legacyFileName, url: legacyFileUrl, name: legacyFileName }]
+      : [],
+    video: {
+      id: legacyVid?.id || '',
+      title: legacyVid?.title || '',
+      url: legacyVid?.url || '',
+      antiSeek: legacyVid?.antiSeek !== false,
+      checks: legacyVid?.checks || [],
+    },
+    practice: { title: '', description: '' },
+  };
+}
+
+function parseQuickSteps(rawBody?: string): string[] {
+  const text = String(rawBody || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|li|div|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .trim();
+
+  if (!text) return FALLBACK_DEFAULT_STEPS;
+
+  const lines = text
+    .split(/\n+/)
+    .map((line) => line.replace(/^\s*(?:\d+[.)]|[-•*])\s*/, '').trim())
+    .filter(Boolean);
+
+  return lines.length > 0 ? lines : FALLBACK_DEFAULT_STEPS;
+}
+
+function buildFallbackCheckpoints(durationSec: number): WorkspaceCheckpoint[] {
+  const dur = Math.max(FALLBACK_DEMO_DURATION, Math.round(Number(durationSec) || FALLBACK_DEMO_DURATION));
+  const at1 = dur <= 30 ? 6 : Math.max(6, Math.round(dur * 0.25));
+  const at2 = dur <= 30 ? 15 : Math.max(at1 + 5, Math.round(dur * 0.65));
+  const at3 = dur <= 30 ? 21 : Math.max(at2 + 5, Math.round(dur * 0.9));
+
+  return [
+    {
+      id: 'local-check-1',
+      atSec: at1,
+      kind: 'choice',
+      prompt: 'Để mở menu Start nhanh trên Windows, em nhấn hoặc bấm vào đâu?',
+      choices: [
+        'Biểu tượng Windows ở góc dưới thanh Taskbar',
+        'Nhấp chuột phải vào màn hình Desktop',
+        'Nhấn nút nguồn trên màn hình',
+        'Kéo thả vào thùng rác Recycle Bin',
+      ],
+      correctIndex: 0,
+      hint: 'Biểu tượng 4 ô vuông xanh ở thanh Taskbar dưới cùng chính là nút Start.',
+      isLocalFallback: true,
+    },
+    {
+      id: 'local-check-2',
+      atSec: at2,
+      kind: 'choice',
+      prompt: 'Thao tác nào dùng để mở một ứng dụng hoặc thư mục trên Desktop?',
+      choices: [
+        'Nhấp đơn chuột phải vào biểu tượng',
+        'Nhấp đúp chuột trái (2 lần liên tiếp) vào biểu tượng',
+        'Di chuột ngang qua biểu tượng',
+        'Nhấn giữ phím Space trên bàn phím',
+      ],
+      correctIndex: 1,
+      hint: 'Trên Desktop Windows, em cần nhấp đúp chuột trái (double-click) để mở nhanh.',
+      isLocalFallback: true,
+    },
+    {
+      id: 'local-check-3',
+      atSec: at3,
+      kind: 'choice',
+      prompt: 'Sau khi hoàn tất xem bài giảng và thử thao tác mẫu, bước tiếp theo tốt nhất là gì?',
+      choices: [
+        'Tắt máy tính ngay lập tức',
+        'Xóa toàn bộ thư mục trên màn hình',
+        'Chuyển sang Vòng 2: Luyện tập để thực hành ghi nhớ',
+        'Không làm gì thêm',
+      ],
+      correctIndex: 2,
+      hint: 'Hoàn thành Vòng 1 sẽ mở khóa Vòng 2: Luyện tập giúp em củng cố kiến thức.',
+      isLocalFallback: true,
+    },
+  ];
+}
+
+function CrystalPadlockSvg() {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const shackleId = `dewLockShackle_${uid}`;
+  const bodyId = `dewLockBody_${uid}`;
+  const glossId = `dewLockGloss_${uid}`;
+  const holeId = `dewLockHole_${uid}`;
+  return (
+    <Svg width={72} height={80} viewBox="0 0 96 108" fill="none" pointerEvents="none">
+      <Defs>
+        <LinearGradient id={shackleId} x1="28" y1="10" x2="68" y2="50" gradientUnits="userSpaceOnUse">
+          <Stop offset="0%" stopColor="#F8FAFC" />
+          <Stop offset="50%" stopColor="#CBD5E1" />
+          <Stop offset="100%" stopColor="#E2E8F0" />
+        </LinearGradient>
+        <LinearGradient id={bodyId} x1="18" y1="38" x2="78" y2="96" gradientUnits="userSpaceOnUse">
+          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.96} />
+          <Stop offset="45%" stopColor="#D1FAE5" stopOpacity={0.88} />
+          <Stop offset="100%" stopColor="#A7F3D0" stopOpacity={0.92} />
+        </LinearGradient>
+        <RadialGradient id={glossId} cx="35%" cy="28%" r="55%">
+          <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.95} />
+          <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+        </RadialGradient>
+        <LinearGradient id={holeId} x1="48" y1="54" x2="48" y2="79" gradientUnits="userSpaceOnUse">
+          <Stop offset="0%" stopColor="#065F46" />
+          <Stop offset="100%" stopColor="#047857" />
+        </LinearGradient>
+      </Defs>
+      <SvgPath
+        d="M31 44V30C31 19.5066 38.6112 11 48 11C57.3888 11 65 19.5066 65 30V44"
+        stroke={`url(#${shackleId})`}
+        strokeWidth={9.5}
+        strokeLinecap="round"
+      />
+      <SvgPath
+        d="M33 42V30C33 20.8 39.7 13.5 48 13.5C56.3 13.5 63 20.8 63 30V42"
+        stroke="#FFFFFF"
+        strokeOpacity={0.72}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+      />
+      <SvgCircle cx="48" cy="65" r="28" fill={`url(#${bodyId})`} stroke="#FFFFFF" strokeWidth={3} />
+      <SvgCircle cx="48" cy="65" r="27" fill={`url(#${glossId})`} />
+      <SvgCircle cx="48" cy="61" r="6" fill={`url(#${holeId})`} />
+      <SvgPath d="M44.6 64.5H51.4L53 76.5C53 77.6 52.1 78.5 51 78.5H45C43.9 78.5 43 77.6 43 76.5L44.6 64.5Z" fill={`url(#${holeId})`} />
+      <Ellipse cx="36" cy="51" rx="7" ry="4" transform="rotate(-28 36 51)" fill="#FFFFFF" fillOpacity={0.78} />
+    </Svg>
+  );
+}
+
+export type VideoLessonWorkspaceProps = {
+  visible: boolean;
+  topicName?: string;
+  topicId?: string;
+  userId?: string;
+  unit: DpPathUnit | null;
+  node: DpPathNode | null;
+  initialDifficulty?: DpDifficulty | null;
+  xpTotal?: number | null;
+  play?: (s: GameSound) => void;
+  onClose: () => void;
+  onProgressChanged?: () => void | Promise<void>;
+  onStartNextStage?: () => void | Promise<void>;
+  onBuyXp?: () => void;
+};
+
+/**
+ * Màn hình học bài Giọt Nước 3D (đồng bộ 100% Web VideoLessonWorkspace.jsx):
+ * Header tiến độ + XP, Video hướng dẫn gắn mốc câu hỏi, Tóm tắt thao tác nhanh + Tải file bài tập,
+ * Câu hỏi kiểm tra nhanh (+5 XP/câu) và DropletExercisesPanel cho bài tập tự nhập.
+ */
+export function VideoLessonWorkspace({
+  visible,
+  topicName = '',
+  topicId = '',
+  userId = '',
+  unit,
+  node,
+  initialDifficulty = null,
+  xpTotal = null,
+  play,
+  onClose,
+  onProgressChanged,
+  onStartNextStage,
+  onBuyXp,
+}: VideoLessonWorkspaceProps) {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 920;
+
+  const [completedSections, setCompletedSections] = useState<string[]>(() => unit?.completedSections || []);
+  const [passedExercises, setPassedExercises] = useState<string[]>(() => unit?.passedExercises || []);
+  const [skippedExercises, setSkippedExercises] = useState<string[]>(() => unit?.skippedExercises || []);
+  const completedSet = useMemo(() => new Set(completedSections), [completedSections]);
+  const onProgressChangedRef = useRef(onProgressChanged);
+  onProgressChangedRef.current = onProgressChanged;
+
+  useEffect(() => {
+    const next = unit?.completedSections || [];
+    setCompletedSections((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next));
+  }, [unit?.completedSections]);
+
+  useEffect(() => {
+    const next = unit?.passedExercises || [];
+    setPassedExercises((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next));
+  }, [unit?.passedExercises]);
+
+  useEffect(() => {
+    const next = unit?.skippedExercises || [];
+    setSkippedExercises((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next));
+  }, [unit?.skippedExercises]);
+
+  const isDiffConfigured = useCallback((diff: DpDifficulty) => {
+    const c = normalizeConfig(node, diff);
+    return Boolean(c.video?.url || c.content?.body || c.files?.length);
+  }, [node]);
+
+  const availableDiffs = useMemo(() => {
+    const list = DIFFICULTY_LABELS.filter((item) => isDiffConfigured(item.key));
+    return list.length > 0 ? list : [DIFFICULTY_LABELS[0]];
+  }, [isDiffConfigured]);
+  const availableDiffsRef = useRef(availableDiffs);
+  availableDiffsRef.current = availableDiffs;
+
+  const [activeDiff, setActiveDiff] = useState<DpDifficulty>(() => {
+    if (initialDifficulty && DIFFICULTY_LABELS.some((d) => d.key === initialDifficulty)) {
+      return initialDifficulty;
+    }
+    return availableDiffs[0]?.key || 'easy';
+  });
+
+  useEffect(() => {
+    if (!visible) return;
+    if (initialDifficulty && DIFFICULTY_LABELS.some((d) => d.key === initialDifficulty)) {
+      setActiveDiff(initialDifficulty);
+    } else {
+      setActiveDiff(availableDiffsRef.current[0]?.key || 'easy');
+    }
+  }, [visible, initialDifficulty, unit?.id, node?.key]);
+
+  const cfg = useMemo(() => normalizeConfig(node, activeDiff), [node, activeDiff]);
+  const exercisesList = useMemo(() => (Array.isArray(node?.exercises) ? node.exercises : []), [node?.exercises]);
+  const hasOwnVideo = Boolean(String(cfg.video?.url || '').trim());
+  const hasOwnContentOrFiles = Boolean(String(cfg.content?.body || '').trim() || (cfg.files && cfg.files.length > 0));
+  const isExerciseOnlyNode = exercisesList.length > 0 && !hasOwnVideo && !hasOwnContentOrFiles;
+  const showSummaryCard = hasOwnContentOrFiles || (exercisesList.length === 0 && node?.icon !== 'clipboard');
+
+  const [userXP, setUserXP] = useState<number>(typeof xpTotal === 'number' ? xpTotal : 0);
+  const [unitVideosData, setUnitVideosData] = useState<DpUnitVideos | null>(null);
+  const [passedIds, setPassedIds] = useState<Set<string>>(() => new Set());
+  const [selectedQuestionIdx, setSelectedQuestionIdx] = useState(0);
+  const autoPickedInitialTabRef = useRef(false);
+  const [unlockedByTimeIds, setUnlockedByTimeIds] = useState<Set<string>>(() => new Set());
+  const [pickedChoice, setPickedChoice] = useState<number | null>(null);
+  const [answerText, setAnswerText] = useState('');
+  const [grading, setGrading] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(FALLBACK_DEMO_DURATION);
+  const playerApiRef = useRef<VideoPlayerApi | null>(null);
+  const syncedSectionsRef = useRef<Set<string>>(new Set());
+  const videoMarkedRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof xpTotal === 'number') setUserXP(xpTotal);
+  }, [xpTotal]);
+
+  // Tải XP hiện tại & lắng nghe cập nhật XP
+  useEffect(() => {
+    if (!visible) return undefined;
+    let alive = true;
+    void dailyPracticeApi.overview()
+      .then((res) => {
+        if (alive && typeof res?.stats?.xpTotal === 'number') {
+          setUserXP(res.stats.xpTotal);
+        }
+      })
+      .catch(() => { });
+    const sub = DeviceEventEmitter.addListener(
+      DAILY_PRACTICE_STATS_EVENT,
+      (detail?: { xpTotal?: number; stats?: { xpTotal?: number } }) => {
+        if (typeof detail?.xpTotal === 'number') setUserXP(detail.xpTotal);
+        else if (typeof detail?.stats?.xpTotal === 'number') setUserXP(detail.stats.xpTotal);
+      },
+    );
+    return () => {
+      alive = false;
+      sub.remove();
+    };
+  }, [visible]);
+
+  // Tải danh sách video & câu hỏi mốc thực tế từ server
+  useEffect(() => {
+    if (!visible || !unit?.id || isExerciseOnlyNode) return undefined;
+    let alive = true;
+    void dailyPracticeApi.unitVideos(unit.id)
+      .then((res) => {
+        if (alive) setUnitVideosData(res);
+      })
+      .catch(() => { });
+    return () => { alive = false; };
+  }, [visible, unit?.id, isExerciseOnlyNode]);
+
+  // Khôi phục tiến độ cục bộ theo chặng
+  useEffect(() => {
+    if (!visible || !unit?.id || !node?.key) return;
+    autoPickedInitialTabRef.current = false;
+    syncedSectionsRef.current = new Set();
+    videoMarkedRef.current = false;
+    let alive = true;
+    void AsyncStorage.getItem(buildProgressStorageKey(userId, unit.id, node.key))
+      .then((raw) => {
+        if (!alive || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed?.passedIds)) {
+          setPassedIds(new Set(parsed.passedIds.map(String)));
+        }
+      })
+      .catch(() => { });
+    return () => { alive = false; };
+  }, [visible, userId, unit?.id, node?.key]);
+
+  // Chọn bản ghi video khớp với node/difficulty hiện tại
+  const matchedServerVideo = useMemo(() => {
+    if (!hasOwnVideo && (exercisesList.length > 0 || node?.icon === 'clipboard' || hasOwnContentOrFiles)) {
+      return null;
+    }
+    const list: Array<DpPathVideo & { nodeKey?: string }> = [
+      ...(unitVideosData?.videos || []),
+      ...((unitVideosData?.lesson as { videos?: DpPathVideo[] } | undefined)?.videos || []),
+    ];
+    if (!list.length) return null;
+    const expectedId = cfg.video?.id || `${node?.key || 'study'}:level:${activeDiff}`;
+    return (
+      list.find((v) => v.id === expectedId)
+      || list.find((v) => cfg.video?.url && v.url === cfg.video.url)
+      || list.find((v) => node?.key && v.nodeKey === node.key)
+      || (node?.key === 'study' ? list[0] : null)
+    );
+  }, [unitVideosData, cfg.video?.id, cfg.video?.url, node?.key, node?.icon, activeDiff, exercisesList.length, hasOwnVideo, hasOwnContentOrFiles]);
+
+  const rawVideoUrl = matchedServerVideo?.url || cfg.video?.url || '';
+
+  // Danh sách câu hỏi mốc (ưu tiên server -> config -> 3 câu mẫu mặc định)
+  const checkpoints = useMemo<WorkspaceCheckpoint[]>(() => {
+    const serverChecks = Array.isArray(matchedServerVideo?.checks) ? matchedServerVideo.checks : [];
+    const configChecks = Array.isArray(cfg.video?.checks) ? cfg.video.checks : [];
+    const sourceChecks = serverChecks.length > 0 ? serverChecks : configChecks;
+    if (sourceChecks.length > 0) {
+      return (sortVideoChecksAsc(sourceChecks) as Array<Record<string, unknown>>).map((c, idx) => ({
+        id: videoCheckKey(c) || `check-${idx + 1}`,
+        atSec: Math.max(1, Number(c?.atSec) || (idx + 1) * 6),
+        kind: String(c?.kind || 'choice'),
+        choices: Array.isArray(c?.choices)
+          ? (c.choices as string[])
+          : Array.isArray(c?.options)
+            ? (c.options as string[])
+            : [],
+        prompt: String(c?.prompt || `Câu hỏi kiểm tra nhanh số ${idx + 1}`),
+        correctIndex: typeof c?.correctIndex === 'number' ? c.correctIndex : undefined,
+        reviewChoiceIndex: typeof c?.reviewChoiceIndex === 'number' ? c.reviewChoiceIndex : undefined,
+        hint: typeof c?.hint === 'string' ? c.hint : undefined,
+        passed: Boolean(c?.passed),
+        isLocalFallback: !serverChecks.length || !videoCheckKey(c),
+      }));
+    }
+    return buildFallbackCheckpoints(duration);
+  }, [matchedServerVideo?.checks, cfg.video?.checks, duration]);
+
+  // Đồng bộ câu đã qua từ server (passedCheckIds / check.passed)
+  useEffect(() => {
+    const next = new Set<string>();
+    const serverPassed = new Set(unitVideosData?.passedCheckIds || []);
+    const vidId = matchedServerVideo?.id || '';
+    const isServerCompleted = matchedServerVideo?.state === 'completed';
+
+    checkpoints.forEach((chk) => {
+      if (chk.isLocalFallback) return;
+      const cid = chk.id;
+      if (isServerCompleted || chk.passed || serverPassed.has(cid) || (vidId && serverPassed.has(`${vidId}:${cid}`))) {
+        next.add(cid);
+      }
+    });
+
+    if (next.size > 0) {
+      setPassedIds((prev) => {
+        let changed = false;
+        const merged = new Set(prev);
+        next.forEach((id) => {
+          if (!merged.has(id)) {
+            merged.add(id);
+            changed = true;
+          }
+        });
+        return changed ? merged : prev;
+      });
+    }
+  }, [unitVideosData?.passedCheckIds, matchedServerVideo?.id, matchedServerVideo?.state, checkpoints]);
+
+  useEffect(() => {
+    setPickedChoice(null);
+    setAnswerText('');
+    setFeedback(null);
+  }, [selectedQuestionIdx, activeDiff]);
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(FALLBACK_DEMO_DURATION);
+    setUnlockedByTimeIds(new Set());
+  }, [activeDiff, unit?.id, node?.key]);
+
+  useEffect(() => {
+    if (autoPickedInitialTabRef.current || !checkpoints.length) return;
+    const firstPending = checkpoints.findIndex((c) => !passedIds.has(c.id));
+    setSelectedQuestionIdx(firstPending >= 0 ? firstPending : 0);
+    autoPickedInitialTabRef.current = true;
+  }, [checkpoints, passedIds]);
+
+  // Lưu trạng thái học gần nhất cho ResumeLearning
+  useEffect(() => {
+    if (!visible || !unit?.id || !node?.key) return;
+    void saveLastStudySession({
+      kind: 'daily_practice',
+      topicId,
+      unitId: String(unit.id),
+      unitTitle: unit.title || '',
+      nodeKey: node.key,
+      lessonId: String(matchedServerVideo?.id || node.key),
+      lessonTitle: node.label || unit.title || 'Bài 1: Học bài',
+      sectionLabel: `Chặng ${unit.index || 1} · Học bài`,
+      atSec: Math.floor(currentTime),
+    });
+  }, [visible, topicId, unit?.id, unit?.index, unit?.title, node?.key, node?.label, matchedServerVideo?.id, currentTime]);
+
+  const answeredCount = useMemo(
+    () => checkpoints.filter((chk) => passedIds.has(chk.id)).length,
+    [checkpoints, passedIds],
+  );
+  const totalQuestions = checkpoints.length;
+  const exercisesDoneCount = useMemo(() => {
+    const pSet = new Set(Array.isArray(passedExercises) ? passedExercises : []);
+    return exercisesList.filter((ex) => ex.passed || (node?.key && pSet.has(`${node.key}:${ex.id}`))).length;
+  }, [exercisesList, passedExercises, node?.key]);
+  const hasRealMediaOrNoCustomOnly = Boolean(rawVideoUrl) || (!cfg.content?.body && !cfg.files?.length && !exercisesList.length);
+  const allExercisesDone = exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length;
+  const allQuestionsDone = hasRealMediaOrNoCustomOnly
+    ? (totalQuestions > 0 && answeredCount >= totalQuestions)
+    : allExercisesDone;
+  const lessonPct = hasRealMediaOrNoCustomOnly
+    ? (totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0)
+    : (exercisesList.length > 0 ? Math.round((exercisesDoneCount / exercisesList.length) * 100) : 0);
+
+  // Lưu tiến độ cục bộ
+  useEffect(() => {
+    if (!visible || !unit?.id || !node?.key) return;
+    if (hasRealMediaOrNoCustomOnly && answeredCount > 0) {
+      void AsyncStorage.setItem(
+        buildProgressStorageKey(userId, unit.id, node.key),
+        JSON.stringify({ answeredCount, totalQuestions, passedIds: Array.from(passedIds), pct: lessonPct }),
+      ).catch(() => { });
+    }
+  }, [visible, userId, unit?.id, node?.key, hasRealMediaOrNoCustomOnly, answeredCount, totalQuestions, passedIds, lessonPct]);
+
+  // Khi hoàn thành đủ tất cả câu hỏi -> đồng bộ server + cập nhật % Giọt nước 1
+  useEffect(() => {
+    if (!visible || !allQuestionsDone || !unit?.id || !node?.key) return undefined;
+    if (!hasRealMediaOrNoCustomOnly && !hasOwnContentOrFiles) {
+      return undefined;
+    }
+    let cancelled = false;
+
+    const syncCompletion = async () => {
+      let didSyncAny = false;
+      if (matchedServerVideo?.id && matchedServerVideo?.state !== 'completed' && !videoMarkedRef.current) {
+        videoMarkedRef.current = true;
+        try {
+          await dailyPracticeApi.videoWatched(unit.id, matchedServerVideo.id);
+          didSyncAny = true;
+        } catch {
+          videoMarkedRef.current = false;
+        }
+      }
+      const diffsToSync = Array.from(new Set<DpDifficulty>([activeDiff, ...availableDiffsRef.current.map((d) => d.key)]));
+      const sections: DpSectionKey[] = ['content', 'file', 'video', 'practice'];
+      for (const diffKey of diffsToSync) {
+        for (const secKey of sections) {
+          const fullKey = `${node.key}:${diffKey}:${secKey}`;
+          if (completedSet.has(fullKey) || syncedSectionsRef.current.has(fullKey)) continue;
+          syncedSectionsRef.current.add(fullKey);
+          try {
+            const res = await dailyPracticeApi.completeSection(unit.id, {
+              nodeKey: node.key,
+              difficulty: diffKey,
+              sectionKey: secKey,
+              completed: true,
+            });
+            didSyncAny = true;
+            if (!cancelled && Array.isArray(res?.completedSections)) {
+              const nextSecs = res.completedSections;
+              setCompletedSections((prev) => (prev.length === nextSecs.length && prev.every((v, i) => v === nextSecs[i]) ? prev : nextSecs));
+            }
+          } catch {
+            syncedSectionsRef.current.delete(fullKey);
+          }
+        }
+      }
+      if (!cancelled && didSyncAny) {
+        onProgressChangedRef.current?.();
+      }
+    };
+
+    void syncCompletion();
+    return () => { cancelled = true; };
+  }, [visible, allQuestionsDone, unit?.id, node?.key, activeDiff, matchedServerVideo?.id, matchedServerVideo?.state, completedSet, hasRealMediaOrNoCustomOnly, hasOwnContentOrFiles]);
+
+  const passedIdsRef = useRef(passedIds);
+  passedIdsRef.current = passedIds;
+  const currentTimeRef = useRef(currentTime);
+  currentTimeRef.current = currentTime;
+  const durationRef = useRef(duration);
+  durationRef.current = duration;
+  const autoResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const nextQuestionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearAutoResumeTimers = useCallback(() => {
+    if (autoResumeTimerRef.current !== null) {
+      clearTimeout(autoResumeTimerRef.current);
+      autoResumeTimerRef.current = null;
+    }
+    if (nextQuestionTimerRef.current !== null) {
+      clearTimeout(nextQuestionTimerRef.current);
+      nextQuestionTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!visible) clearAutoResumeTimers();
+    return clearAutoResumeTimers;
+  }, [visible, clearAutoResumeTimers]);
+
+  // Xử lý tiến trình phát video & chạm mốc câu hỏi
+  const handleTimeAdvance = useCallback((nextTime: number, nextDuration?: number, playingNow?: boolean) => {
+    const t = Math.max(0, Number(nextTime) || 0);
+    currentTimeRef.current = t;
+    setCurrentTime((prev) => (Math.abs(prev - t) >= 0.2 ? t : prev));
+    if (typeof nextDuration === 'number' && nextDuration > 0) {
+      durationRef.current = nextDuration;
+      setDuration((prev) => (Math.abs(prev - nextDuration) >= 0.5 ? nextDuration : prev));
+    }
+    if (typeof playingNow === 'boolean') {
+      setIsPlaying((prev) => (prev === playingNow ? prev : playingNow));
+      noteStudyMediaProgress(playingNow);
+    }
+
+    const newlyUnlocked = checkpoints.filter((chk) => t >= chk.atSec);
+    if (newlyUnlocked.length > 0) {
+      setUnlockedByTimeIds((prev) => {
+        let changed = false;
+        const copy = new Set(prev);
+        newlyUnlocked.forEach((c) => {
+          if (!copy.has(c.id)) {
+            copy.add(c.id);
+            changed = true;
+          }
+        });
+        return changed ? copy : prev;
+      });
+    }
+
+    const pendingChecks = checkpoints.filter((chk) => !passedIdsRef.current.has(chk.id));
+    const triggered = findTriggeredVideoCheck(pendingChecks, t) as WorkspaceCheckpoint | null;
+    if (triggered) {
+      clearAutoResumeTimers();
+      setIsPlaying(false);
+      playerApiRef.current?.pause?.();
+      const idx = checkpoints.findIndex((c) => c.id === triggered.id);
+      if (idx >= 0) setSelectedQuestionIdx(idx);
+      const triggerAt = Number(triggered.atSec) || 0;
+      if (t > triggerAt + 0.8) {
+        playerApiRef.current?.seekTo?.(triggerAt);
+        currentTimeRef.current = triggerAt;
+        setCurrentTime(triggerAt);
+      }
+    }
+  }, [checkpoints, clearAutoResumeTimers, unit?.id, activeDiff]);
+
+  // Chế độ demo timer khi video chưa có URL thực
+  useEffect(() => {
+    if (!visible || !isPlaying || rawVideoUrl) return undefined;
+    const timer = setInterval(() => {
+      setCurrentTime((prev) => {
+        const next = Math.min(duration, Number((prev + 0.25).toFixed(2)));
+        setTimeout(() => handleTimeAdvance(next, duration, next < duration), 0);
+        if (next >= duration) setIsPlaying(false);
+        return next;
+      });
+    }, 250);
+    return () => clearInterval(timer);
+  }, [visible, isPlaying, rawVideoUrl, duration, handleTimeAdvance]);
+
+  const handlePlayVideo = useCallback(() => {
+    if (rawVideoUrl) {
+      playerApiRef.current?.play?.();
+    }
+    setIsPlaying(true);
+  }, [rawVideoUrl]);
+
+  const handleRestartVideo = useCallback(() => {
+    setCurrentTime(0);
+    if (rawVideoUrl) {
+      playerApiRef.current?.seekTo?.(0);
+      playerApiRef.current?.play?.();
+    }
+    setIsPlaying(true);
+  }, [rawVideoUrl]);
+
+  const activeQuestion = checkpoints[selectedQuestionIdx] || checkpoints[0];
+  const isActivePassed = activeQuestion ? passedIds.has(activeQuestion.id) : false;
+  const isActiveTimeUnlocked = activeQuestion
+    ? (isActivePassed || unlockedByTimeIds.has(activeQuestion.id) || currentTime >= activeQuestion.atSec)
+    : false;
+
+  const handleCorrectAnswerResume = useCallback((questionId: string) => {
+    const nextPassed = new Set(passedIdsRef.current);
+    nextPassed.add(questionId);
+    passedIdsRef.current = nextPassed;
+    setPassedIds(nextPassed);
+
+    const hasRemainingFootage = durationRef.current <= 0 || currentTimeRef.current < durationRef.current - 0.4;
+    setFeedback({
+      type: 'success',
+      text: hasRemainingFootage
+        ? `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP · Đang tiếp tục phát video...`
+        : `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP.`,
+    });
+
+    clearAutoResumeTimers();
+    if (hasRemainingFootage) {
+      autoResumeTimerRef.current = setTimeout(() => {
+        autoResumeTimerRef.current = null;
+        handlePlayVideo();
+      }, 450);
+    }
+
+    const nextPendingIdx = checkpoints.findIndex((c) => !nextPassed.has(c.id));
+    if (nextPendingIdx >= 0) {
+      nextQuestionTimerRef.current = setTimeout(() => {
+        nextQuestionTimerRef.current = null;
+        setSelectedQuestionIdx(nextPendingIdx);
+      }, 950);
+    }
+  }, [checkpoints, clearAutoResumeTimers, handlePlayVideo]);
+
+  const handleSubmitQuestion = async (choiceOverride: number | null = null) => {
+    if (!activeQuestion || grading || isActivePassed || !unit) return;
+    const isChoice = activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0);
+    const chosenIndex = choiceOverride !== null ? choiceOverride : pickedChoice;
+    if (isChoice && chosenIndex == null) return;
+    if (!isChoice && !answerText.trim()) return;
+
+    if (isChoice && choiceOverride !== null) {
+      setPickedChoice(choiceOverride);
+    }
+
+    setGrading(true);
+    setFeedback(null);
+
+    try {
+      if (!activeQuestion.isLocalFallback && matchedServerVideo?.id) {
+        const res = await dailyPracticeApi.answerVideoCheck(
+          unit.id,
+          matchedServerVideo.id,
+          selectedQuestionIdx,
+          chosenIndex ?? 0,
+          { checkId: activeQuestion.id, text: answerText },
+        );
+        if (typeof res?.profileXp === 'number') {
+          setUserXP(res.profileXp);
+          emitDailyPracticeStats({ xpTotal: res.profileXp });
+        }
+        if (res?.correct) {
+          play?.('win');
+          handleCorrectAnswerResume(activeQuestion.id);
+        } else {
+          play?.('wrong');
+          setPickedChoice(null);
+          setFeedback({ type: 'error', text: res?.hint || 'Đáp án chưa chính xác, em thử chọn lại nhé!' });
+        }
+        return;
+      }
+
+      const isCorrect = isChoice
+        ? chosenIndex === (Number(activeQuestion.correctIndex) || 0)
+        : answerText.trim().length > 0;
+      if (isCorrect) {
+        play?.('win');
+        setUserXP((prev) => prev + VIDEO_CHECK_ANSWER_XP);
+        handleCorrectAnswerResume(activeQuestion.id);
+      } else {
+        play?.('wrong');
+        setPickedChoice(null);
+        setFeedback({ type: 'error', text: activeQuestion.hint || 'Chưa đúng rồi, em xem lại nội dung và chọn đáp án khác nhé!' });
+      }
+    } catch (err: unknown) {
+      const apiErr = err as { status?: number; message?: string };
+      if (apiErr?.status === 402) {
+        onBuyXp?.();
+      }
+      setFeedback({ type: 'error', text: apiErr?.message || 'Chưa chấm được câu trả lời, thử lại nhé.' });
+    } finally {
+      setGrading(false);
+    }
+  };
+
+  const triggerDownloadUrl = (file: DpLevelFile) => {
+    const dlUrl = buildMediaDownloadUrl(file.url, file.name || file.title || 'bai-tap');
+    if (!dlUrl) return;
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.setAttribute('download', file.name || file.title || 'bai-tap');
+      a.rel = 'noopener noreferrer';
+      a.target = '_blank';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return;
+    }
+    void Linking.openURL(dlUrl);
+  };
+
+  const handleDownloadPracticeFile = async () => {
+    play?.('tap');
+    const primaryFile = cfg.files?.[0];
+    if (primaryFile?.url) {
+      triggerDownloadUrl(primaryFile);
+    } else if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof Blob !== 'undefined') {
+      const contentText = [
+        `DEWSKILL - BAI TAP THUC HANH CHANG ${unit?.index || 1}`,
+        `Chu de: ${topicName || 'Hoc may tinh co ban'}`,
+        `Bai hoc: ${cfg.content?.title || node?.label || 'Bai 1'}`,
+        '',
+        'CAC BUOC THUC HANH NHANH:',
+        ...parseQuickSteps(cfg.content?.body).map((s, idx) => `${idx + 1}. ${s}`),
+      ].join('\n');
+      const blob = new Blob([contentText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `DewSkill-Bai-tap-Chang-${unit?.index || 1}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    if (unit?.id && node?.key) {
+      const fullKey = `${node.key}:${activeDiff}:file`;
+      if (!completedSet.has(fullKey)) {
+        try {
+          const res = await dailyPracticeApi.completeSection(unit.id, {
+            nodeKey: node.key,
+            difficulty: activeDiff,
+            sectionKey: 'file',
+            completed: true,
+          });
+          if (Array.isArray(res?.completedSections)) {
+            setCompletedSections(res.completedSections);
+          }
+          onProgressChanged?.();
+        } catch { /* ignore */ }
+      }
+    }
+  };
+
+  const checkpointPins = useMemo<VideoCheckpointPin[]>(() => {
+    const firstPendingIdx = checkpoints.findIndex((c) => !passedIds.has(c.id));
+    return checkpoints.map((chk, idx) => {
+      const done = passedIds.has(chk.id);
+      const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
+      return {
+        id: chk.id,
+        atSec: chk.atSec,
+        label: `Câu ${idx + 1}`,
+        unlocked,
+        completed: done,
+        active: idx === selectedQuestionIdx || idx === firstPendingIdx,
+      };
+    });
+  }, [checkpoints, passedIds, unlockedByTimeIds, currentTime, selectedQuestionIdx]);
+
+  const firstPendingCheckpoint = useMemo(
+    () => checkpoints.find((chk) => !passedIds.has(chk.id)) || null,
+    [checkpoints, passedIds],
+  );
+  const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
+  const maxCheckpointSec = antiSeekActive && firstPendingCheckpoint ? Number(firstPendingCheckpoint.atSec) || 0 : null;
+
+  const quickSteps = useMemo(() => parseQuickSteps(cfg.content?.body), [cfg.content?.body]);
+  const headerTotal = hasRealMediaOrNoCustomOnly ? totalQuestions : Math.max(exercisesList.length, 1);
+  const headerDone = hasRealMediaOrNoCustomOnly
+    ? answeredCount
+    : (exercisesList.length > 0 ? exercisesDoneCount : (completedSet.has(`${node?.key}:${activeDiff}:content`) ? 1 : 0));
+  const headerProgressPct = headerTotal > 0 ? Math.round((headerDone / headerTotal) * 100) : 0;
+  const unlockTargetSec = activeQuestion?.atSec || 1;
+  const unlockProgressPct = Math.max(0, Math.min(100, Math.round((Math.min(currentTime, unlockTargetSec) / unlockTargetSec) * 100)));
+
+  if (!visible || !unit || !node) return null;
+
+  const lessonHeading = node.label && !/^học bài$/i.test(node.label)
+    ? `${node.label}: Chặng ${unit.index || 1}`
+    : `Bài ${unit.index || 1}: Chặng ${unit.index || 1}`;
+
+  const videoCardNode = hasRealMediaOrNoCustomOnly ? (
+    <DewCard accent="emerald" contentStyle={styles.cardPad}>
+      <View style={styles.cardHeaderRow}>
+        <View style={styles.cardTitleGroup}>
+          <Clapperboard size={18} color="#059669" strokeWidth={2} />
+          <Text numberOfLines={2} style={styles.cardTitle}>
+            {cfg.video?.title || matchedServerVideo?.title || 'Video bài giảng'}
+          </Text>
+        </View>
+        {availableDiffs.length > 1 ? (
+          <View style={styles.diffPillRow}>
+            {availableDiffs.map((tab) => {
+              const active = activeDiff === tab.key;
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => setActiveDiff(tab.key)}
+                  style={[styles.diffPillBtn, active && styles.diffPillBtnActive]}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.diffPillText, active && styles.diffPillTextActive]}>{tab.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.playerFrame}>
+        {rawVideoUrl ? (
+          <VideoPlayerFrame
+            videoUrl={playableVideoUrl(rawVideoUrl)}
+            embeddedUrl={embeddedVideoUrl(rawVideoUrl)}
+            title={cfg.video?.title || matchedServerVideo?.title || 'Video bài giảng'}
+            lessonId={`dp-${userId || 'anon'}-${unit.id}-${matchedServerVideo?.id || node.key}`}
+            antiSeekEnabled={antiSeekActive}
+            done={allQuestionsDone}
+            brandedChrome
+            playerApiRef={playerApiRef}
+            checkpoints={checkpointPins}
+            maxCheckpointSec={maxCheckpointSec}
+            onSelectCheckpoint={(cp) => {
+              const idx = checkpoints.findIndex((c) => c.id === cp.id);
+              if (idx >= 0) {
+                setSelectedQuestionIdx(idx);
+                if (cp.unlocked) playerApiRef.current?.seekTo?.(cp.atSec);
+              }
+            }}
+            onProgress={(prog: VideoPlayerProgress) => {
+              handleTimeAdvance(prog.currentTime, prog.duration, prog.playing);
+            }}
+            onWatched={async () => {
+              if (matchedServerVideo?.id && !videoMarkedRef.current) {
+                videoMarkedRef.current = true;
+                try {
+                  await dailyPracticeApi.videoWatched(unit.id, matchedServerVideo.id);
+                  onProgressChanged?.();
+                } catch {
+                  videoMarkedRef.current = false;
+                }
+              }
+              return true;
+            }}
+          />
+        ) : (
+          <Pressable
+            onPress={() => setIsPlaying((p) => !p)}
+            style={styles.demoStage}
+            accessibilityRole="button"
+            accessibilityLabel={isPlaying ? 'Tạm dừng video minh họa' : 'Phát video minh họa'}
+          >
+            <DewGradientFill colors={['#0284C7', '#0EA5E9', '#1D4ED8']} direction="diagonal" borderRadius={14} />
+            <View style={styles.demoCenter}>
+              <View style={styles.demoPlayCircle}>
+                <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
+              </View>
+              <Text style={styles.demoTitle}>
+                {isPlaying ? 'Đang phát bài giảng minh họa...' : 'Chạm để xem bài giảng minh họa'}
+              </Text>
+              <Text style={styles.demoClock}>{`${formatClock(currentTime)} / ${formatClock(duration)}`}</Text>
+            </View>
+          </Pressable>
+        )}
+      </View>
+    </DewCard>
+  ) : null;
+
+  const summaryCardNode = showSummaryCard ? (
+    <DewCard accent="emerald" contentStyle={styles.cardPad}>
+      <View style={styles.cardHeaderRow}>
+        <Pressable
+          onPress={() => setSummaryExpanded((prev) => !prev)}
+          style={styles.cardTitleGroup}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: summaryExpanded }}
+        >
+          <FilePenLine size={18} color="#059669" strokeWidth={2} />
+          <Text style={styles.cardTitle}>Tóm tắt thao tác nhanh</Text>
+        </Pressable>
+        <View style={styles.summaryActionsRow}>
+          <Pressable
+            onPress={() => setSummaryExpanded((prev) => !prev)}
+            style={styles.summaryToggleBtn}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: summaryExpanded }}
+          >
+            <Text style={styles.summaryToggleText}>{summaryExpanded ? 'Thu gọn' : 'Xem thêm'}</Text>
+            {summaryExpanded ? (
+              <ChevronUp size={14} color="#047857" strokeWidth={2.2} />
+            ) : (
+              <ChevronDown size={14} color="#047857" strokeWidth={2.2} />
+            )}
+          </Pressable>
+          <DewButton
+            variant="white"
+            size="xs"
+            label="Tải file bài tập"
+            icon={<Download size={13} color="#047857" strokeWidth={2} />}
+            onPress={() => { void handleDownloadPracticeFile(); }}
+          />
+        </View>
+      </View>
+
+      {summaryExpanded ? (
+        <View style={styles.summaryInnerBox}>
+          <Text style={styles.summaryHeading}>{cfg.content?.title || 'Nội dung 1'}</Text>
+          {cfg.content?.description ? (
+            <Text style={styles.summaryDesc}>{cfg.content.description}</Text>
+          ) : null}
+          <View style={styles.stepsList}>
+            {quickSteps.map((step, index) => (
+              <View key={index} style={styles.stepRow}>
+                <View style={styles.stepIndexCircle}>
+                  <Text style={styles.stepIndexText}>{index + 1}</Text>
+                </View>
+                <Text style={styles.stepBodyText}>{step}</Text>
+              </View>
+            ))}
+          </View>
+
+          {cfg.files && cfg.files.length > 1 ? (
+            <View style={styles.extraFilesRow}>
+              {cfg.files.slice(1).map((f, idx) => (
+                <Pressable
+                  key={f.id || idx}
+                  onPress={() => triggerDownloadUrl(f)}
+                  style={styles.extraFileChip}
+                  accessibilityRole="button"
+                >
+                  <Download size={11} color="#065F46" strokeWidth={2} />
+                  <Text numberOfLines={1} style={styles.extraFileChipText}>{f.title || f.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </DewCard>
+  ) : null;
+
+  const quizCardNode = hasRealMediaOrNoCustomOnly ? (
+    <DewCard accent="emerald" contentStyle={styles.cardPad}>
+      <View style={styles.cardHeaderRow}>
+        <View style={styles.cardTitleGroup}>
+          <HelpCircle size={16} color="#059669" strokeWidth={2} />
+          <Text style={styles.cardTitle}>Câu hỏi kiểm tra nhanh</Text>
+        </View>
+
+        {/* Hàng tab các mốc câu hỏi nằm gọn chung hàng tiêu đề */}
+        <View style={styles.qTabRow}>
+          {checkpoints.map((chk, idx) => {
+            const done = passedIds.has(chk.id);
+            const selected = idx === selectedQuestionIdx;
+            const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
+            return (
+              <Pressable
+                key={chk.id}
+                onPress={() => setSelectedQuestionIdx(idx)}
+                accessibilityRole="button"
+                style={[
+                  styles.qTabPill,
+                  done
+                    ? (selected ? styles.qTabPillSelected : styles.qTabPillDone)
+                    : selected
+                      ? styles.qTabPillSelected
+                      : unlocked
+                        ? styles.qTabPillUnlocked
+                        : styles.qTabPillLocked,
+                ]}
+              >
+                {done ? (
+                  <Check size={11} color={selected ? '#FFFFFF' : '#047857'} strokeWidth={2.4} />
+                ) : selected ? (
+                  <UserRound size={11} color="#FFFFFF" strokeWidth={2} />
+                ) : !unlocked ? (
+                  <Lock size={10} color="#64748B" strokeWidth={2} />
+                ) : null}
+                <Text
+                  style={[
+                    styles.qTabText,
+                    selected
+                      ? { color: '#FFFFFF' }
+                      : done
+                        ? { color: '#047857' }
+                        : unlocked
+                          ? { color: '#075985' }
+                          : { color: '#64748B' },
+                  ]}
+                >
+                  {`Câu ${idx + 1}`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Nội dung câu hỏi */}
+      {activeQuestion && !isActiveTimeUnlocked ? (
+        <View style={styles.lockedQuizBox}>
+          <CrystalPadlockSvg />
+          <Text style={styles.lockedQuizTitle}>
+            {`Xem video đến mốc ${formatClock(unlockTargetSec)} để mở Câu ${selectedQuestionIdx + 1}`}
+          </Text>
+          <Text style={styles.lockedQuizSub}>
+            {`Đã xem ${formatClock(Math.min(currentTime, unlockTargetSec))} / ${formatClock(unlockTargetSec)} - xem tới đâu câu trắc nghiệm mở tới đó.`}
+          </Text>
+          <View style={styles.lockedQuizTrack}>
+            <View style={[styles.lockedQuizFill, { width: `${Math.max(unlockProgressPct, 4)}%` }]} />
+          </View>
+          <DewButton
+            variant="primary"
+            size="md"
+            fullWidth
+            icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
+            label={isPlaying ? 'Đang phát video...' : 'Tiếp tục xem video'}
+            onPress={handlePlayVideo}
+          />
+        </View>
+      ) : activeQuestion ? (
+        <View style={styles.unlockedQuizBox}>
+          <View style={styles.quizMetaRow}>
+            <View style={styles.quizTimeBadge}>
+              <Text style={styles.quizTimeBadgeText}>{`Mốc ${formatClock(activeQuestion.atSec)}`}</Text>
+            </View>
+            {isActivePassed ? (
+              <View style={styles.quizPassedBadge}>
+                <CheckCircle2 size={12} color="#FFFFFF" strokeWidth={2.2} />
+                <Text style={styles.quizPassedBadgeText}>Đã trả lời đúng</Text>
+              </View>
+            ) : (
+              <View style={styles.quizXpBadge}>
+                <Sparkles size={11} color="#B45309" strokeWidth={2} />
+                <Text style={styles.quizXpBadgeText}>{`+${VIDEO_CHECK_ANSWER_XP} XP`}</Text>
+              </View>
+            )}
+          </View>
+
+          <Text style={styles.quizPrompt}>{activeQuestion.prompt}</Text>
+
+          {activeQuestion.kind === 'text' ? (
+            <TextInput
+              editable={!isActivePassed && !grading}
+              value={answerText}
+              onChangeText={setAnswerText}
+              placeholder="Nhập câu trả lời của em..."
+              placeholderTextColor="#94A3B8"
+              style={styles.textInput}
+            />
+          ) : (
+            <View style={styles.choicesList}>
+              {(activeQuestion.choices || []).map((choice, cIdx) => {
+                const expectedIdx = activeQuestion.reviewChoiceIndex ?? activeQuestion.correctIndex;
+                const isCorrectOption = isActivePassed && expectedIdx != null && cIdx === Number(expectedIdx);
+                const isPicked = pickedChoice === cIdx || isCorrectOption;
+                return (
+                  <Pressable
+                    key={cIdx}
+                    disabled={isActivePassed || grading}
+                    onPress={() => { void handleSubmitQuestion(cIdx); }}
+                    accessibilityRole="button"
+                    style={({ pressed }) => [
+                      styles.choiceBtn,
+                      isPicked && styles.choiceBtnPicked,
+                      pressed && !isActivePassed && !grading && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                    ]}
+                  >
+                    <View style={[styles.choiceLetter, isPicked && styles.choiceLetterPicked]}>
+                      <Text style={[styles.choiceLetterText, isPicked && { color: '#FFFFFF' }]}>
+                        {String.fromCharCode(65 + cIdx)}
+                      </Text>
+                    </View>
+                    <Text style={[styles.choiceLabel, isPicked && styles.choiceLabelPicked]}>{choice}</Text>
+                    {(isCorrectOption || (isActivePassed && pickedChoice === cIdx)) ? (
+                      <View style={styles.choiceCheckCircle}>
+                        <Check size={13} color="#FFFFFF" strokeWidth={2.4} />
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          )}
+
+          {feedback ? (
+            <View style={[styles.feedbackBox, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]}>
+              <Text style={[styles.feedbackText, { color: feedback.type === 'success' ? '#065F46' : '#BE123C' }]}>
+                {feedback.text}
+              </Text>
+            </View>
+          ) : null}
+
+          {!isActivePassed ? (
+            activeQuestion.kind === 'text' ? (
+              <DewButton
+                variant="primary"
+                size="md"
+                fullWidth
+                disabled={grading || !answerText.trim()}
+                icon={grading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <CheckCircle2 size={15} color="#FFFFFF" />}
+                label={grading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}
+                onPress={() => { void handleSubmitQuestion(); }}
+              />
+            ) : (
+              <Text style={styles.quizTapHint}>
+                {grading ? 'Đang chấm đáp án...' : `Chạm chọn trực tiếp 1 đáp án ở trên để nhận +${VIDEO_CHECK_ANSWER_XP} XP`}
+              </Text>
+            )
+          ) : allQuestionsDone ? (
+            <View style={styles.doneActionRow}>
+              <DewButton
+                variant="white"
+                size="sm"
+                icon={<RotateCcw size={13} color="#047857" />}
+                label="Xem lại video"
+                onPress={handleRestartVideo}
+              />
+              {onStartNextStage ? (
+                <View style={{ flex: 1 }}>
+                  <DewButton
+                    variant="primary"
+                    size="sm"
+                    fullWidth
+                    label="Sang Vòng 2: Luyện tập"
+                    onPress={() => {
+                      clearAutoResumeTimers();
+                      setIsPlaying(false);
+                      playerApiRef.current?.pause?.();
+                      onStartNextStage();
+                    }}
+                  />
+                </View>
+              ) : null}
+            </View>
+          ) : (
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
+              label="Tiếp tục xem video"
+              onPress={() => {
+                const nextIdx = checkpoints.findIndex((c) => !passedIds.has(c.id));
+                if (nextIdx >= 0) setSelectedQuestionIdx(nextIdx);
+                handlePlayVideo();
+              }}
+            />
+          )}
+        </View>
+      ) : null}
+
+      {/* Chân card phải */}
+      <View style={styles.quizFooter}>
+        <DewSkillMascotAvatar size={32} />
+        <Text style={styles.quizFooterText}>
+          {allQuestionsDone
+            ? 'Tuyệt vời! Bạn đã đạt 100% Vòng 1 · Giọt nước 1 đã xanh hoàn chỉnh.'
+            : `Hoàn thành đủ ${totalQuestions} câu để đạt 100% Vòng 1`}
+        </Text>
+      </View>
+    </DewCard>
+  ) : null;
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.root}>
+        <DewGradientFill colors={['#E0F2FE', '#ECFEFF', '#ECFDF5']} direction="diagonal" />
+        <DewWaterOrb size={56} opacity={0.55} style={styles.orbLeft} />
+        <DewWaterOrb size={44} opacity={0.5} style={styles.orbRight} />
+
+        {/* 1. Thanh Header kính nổi */}
+        <View style={styles.headerOuter}>
+          <View style={styles.headerPill}>
+            <View style={styles.headerLeft}>
+              <Pressable
+                onPress={() => {
+                  clearAutoResumeTimers();
+                  setIsPlaying(false);
+                  playerApiRef.current?.pause?.();
+                  onClose();
+                }}
+                style={styles.backBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Quay về lộ trình 5 giọt nước"
+              >
+                <ArrowLeft size={17} color="#475569" strokeWidth={2.2} />
+              </Pressable>
+              <View style={styles.headerCopy}>
+                <Text numberOfLines={1} style={styles.headerTopic}>
+                  {topicName || 'HỌC MÁY TÍNH CƠ BẢN'}
+                </Text>
+                <Text numberOfLines={1} style={styles.headerTitle}>
+                  {lessonHeading}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.headerRight}>
+              <View style={styles.headerProgressGroup}>
+                {isWide ? (
+                  <View style={styles.headerTrack}>
+                    <View
+                      style={[
+                        styles.headerFill,
+                        { width: `${Math.max(headerProgressPct, headerDone > 0 ? 14 : 6)}%` },
+                      ]}
+                    />
+                  </View>
+                ) : null}
+                <Text numberOfLines={1} style={styles.headerProgressText}>
+                  {hasRealMediaOrNoCustomOnly
+                    ? (isWide ? `${headerDone}/${headerTotal} câu hỏi` : `${headerDone}/${headerTotal}`)
+                    : exercisesList.length > 0
+                      ? (isWide ? `${headerDone}/${headerTotal} bài tập` : `${headerDone}/${headerTotal}`)
+                      : 'Bài đọc'}
+                </Text>
+              </View>
+
+              {isWide && !isExerciseOnlyNode ? (
+                <View style={styles.xpPerCheckPill}>
+                  <Text style={styles.xpPerCheckText}>{`+${VIDEO_CHECK_ANSWER_XP} XP`}</Text>
+                </View>
+              ) : null}
+
+              <View style={styles.totalXpPill}>
+                <Text numberOfLines={1} style={styles.totalXpText}>{`+${userXP} XP`}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* 2. Nội dung cuộn */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={[styles.scrollContent, isWide && styles.scrollContentWide]}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={[styles.mainGrid, isWide && styles.mainGridWide]}>
+            <View style={[styles.leftCol, isWide && hasRealMediaOrNoCustomOnly && styles.leftColWide]}>
+              {videoCardNode}
+              {!isWide && hasRealMediaOrNoCustomOnly ? quizCardNode : null}
+              {summaryCardNode}
+
+              {exercisesList.length > 0 ? (
+                <DropletExercisesPanel
+                  unitId={unit.id}
+                  nodeKey={node.key}
+                  exercises={exercisesList}
+                  passedExercises={passedExercises}
+                  skippedExercises={skippedExercises}
+                  onExercisePassed={(res: unknown) => {
+                    const payload = res as { passedExercises?: string[]; skippedExercises?: string[] } | undefined;
+                    if (Array.isArray(payload?.passedExercises)) {
+                      setPassedExercises(payload.passedExercises);
+                    }
+                    if (Array.isArray(payload?.skippedExercises)) {
+                      setSkippedExercises(payload.skippedExercises);
+                    }
+                    onProgressChanged?.();
+                  }}
+                  onAdvanceStage={onStartNextStage ? () => {
+                    clearAutoResumeTimers();
+                    setIsPlaying(false);
+                    playerApiRef.current?.pause?.();
+                    return onStartNextStage();
+                  } : undefined}
+                  onCloseWorkspace={() => {
+                    clearAutoResumeTimers();
+                    setIsPlaying(false);
+                    playerApiRef.current?.pause?.();
+                    onClose();
+                  }}
+                  advanceStageLabel="Qua chặng"
+                  play={play}
+                />
+              ) : null}
+
+              {!hasRealMediaOrNoCustomOnly && allExercisesDone && exercisesList.length === 0 ? (
+                <View style={styles.exerciseDoneBanner}>
+                  <View style={styles.exerciseDoneLeft}>
+                    <DewSkillMascotAvatar size={36} />
+                    <Text style={styles.exerciseDoneText}>
+                      Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.
+                    </Text>
+                  </View>
+                  <View style={styles.exerciseDoneActions}>
+                    <DewButton variant="white" size="xs" label="Quay lại lộ trình" onPress={onClose} />
+                    {onStartNextStage ? (
+                      <DewButton variant="primary" size="xs" label="Tiếp tục vòng tiếp theo" onPress={onStartNextStage} />
+                    ) : null}
+                  </View>
+                </View>
+              ) : null}
+            </View>
+
+            {isWide && hasRealMediaOrNoCustomOnly ? (
+              <View style={[styles.rightCol, styles.rightColWide]}>
+                {quizCardNode}
+              </View>
+            ) : null}
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    position: 'relative',
+    backgroundColor: '#ECFEFF',
+  },
+  orbLeft: {
+    position: 'absolute',
+    top: 84,
+    left: -18,
+  },
+  orbRight: {
+    position: 'absolute',
+    top: 64,
+    right: 14,
+  },
+  headerOuter: {
+    paddingHorizontal: 10,
+    paddingTop: Platform.OS === 'android' ? 6 : 4,
+    paddingBottom: 4,
+    zIndex: 10,
+  },
+  headerPill: {
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    shadowColor: '#10B981',
+    shadowOpacity: 0.14,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+    minWidth: 0,
+  },
+  backBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  headerCopy: {
+    minWidth: 0,
+    flex: 1,
+  },
+  headerTopic: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#059669',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  headerTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  headerRight: {
+    flexDirection: 'row',
+    flexWrap: 'nowrap',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  headerProgressGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerTrack: {
+    width: 78,
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#E2E8F0',
+    overflow: 'hidden',
+  },
+  headerFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#059669',
+  },
+  headerProgressText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  xpPerCheckPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  xpPerCheckText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#047857',
+  },
+  totalXpPill: {
+    borderRadius: 999,
+    backgroundColor: '#059669',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  totalXpText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 22,
+  },
+  scrollContentWide: {
+    maxWidth: 1200,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: 20,
+  },
+  mainGrid: {
+    gap: 10,
+  },
+  mainGridWide: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  leftCol: {
+    gap: 10,
+  },
+  leftColWide: {
+    flex: 7,
+  },
+  rightCol: {
+    gap: 10,
+  },
+  rightColWide: {
+    flex: 5,
+  },
+  cardPad: {
+    padding: 11,
+    gap: 8,
+  },
+  cardHeaderRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  cardTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+    flexShrink: 1,
+  },
+  diffPillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    backgroundColor: '#ECFDF5',
+    padding: 3,
+  },
+  diffPillBtn: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  diffPillBtnActive: {
+    backgroundColor: '#059669',
+  },
+  diffPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  diffPillTextActive: {
+    color: '#FFFFFF',
+  },
+  playerFrame: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    minHeight: 210,
+    borderRadius: 14,
+    overflow: 'hidden',
+    backgroundColor: '#0F172A',
+  },
+  demoStage: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  demoCenter: {
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  demoPlayCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: 'rgba(16, 185, 129, 0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  demoTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    textAlign: 'center',
+  },
+  demoClock: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: 'rgba(255, 255, 255, 0.9)',
+  },
+  summaryActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  summaryToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+  },
+  summaryToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  summaryInnerBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    backgroundColor: 'rgba(236, 253, 245, 0.45)',
+    padding: 14,
+    gap: 8,
+  },
+  summaryHeading: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  summaryDesc: {
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: '#065F46',
+    lineHeight: 18,
+  },
+  stepsList: {
+    gap: 8,
+    marginTop: 2,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+  },
+  stepIndexCircle: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#D1FAE5',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    flexShrink: 0,
+  },
+  stepIndexText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#047857',
+  },
+  stepBodyText: {
+    flex: 1,
+    fontSize: 13.5,
+    fontWeight: '500',
+    color: '#334155',
+    lineHeight: 20,
+  },
+  extraFilesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 6,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#D1FAE5',
+  },
+  extraFileChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  extraFileChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#065F46',
+    maxWidth: 180,
+  },
+  qTabRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+  },
+  qTabPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  qTabPillSelected: {
+    borderColor: '#059669',
+    backgroundColor: '#059669',
+  },
+  qTabPillDone: {
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+  },
+  qTabPillUnlocked: {
+    borderColor: '#BAE6FD',
+    backgroundColor: '#F0F9FF',
+  },
+  qTabPillLocked: {
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
+  },
+  qTabText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  lockedQuizBox: {
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    backgroundColor: 'rgba(236, 253, 245, 0.6)',
+    padding: 20,
+    alignItems: 'center',
+    gap: 10,
+  },
+  lockedQuizTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0F172A',
+    textAlign: 'center',
+  },
+  lockedQuizSub: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    color: '#64748B',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  lockedQuizTrack: {
+    width: '100%',
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: '#FFFFFF',
+    overflow: 'hidden',
+    padding: 1,
+  },
+  lockedQuizFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#059669',
+  },
+  unlockedQuizBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#D1FAE5',
+    backgroundColor: 'rgba(236, 253, 245, 0.45)',
+    padding: 10,
+    gap: 8,
+  },
+  quizMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  quizTimeBadge: {
+    borderRadius: 999,
+    backgroundColor: '#D1FAE5',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  quizTimeBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#065F46',
+  },
+  quizPassedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    backgroundColor: '#059669',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  quizPassedBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  quizXpBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  quizXpBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  quizPrompt: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 19,
+  },
+  textInput: {
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  choicesList: {
+    gap: 6,
+  },
+  choiceBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  choiceBtnPicked: {
+    borderColor: '#10B981',
+    backgroundColor: '#ECFDF5',
+  },
+  choiceLetter: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  choiceLetterPicked: {
+    backgroundColor: '#059669',
+  },
+  choiceLetterText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  choiceLabel: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#334155',
+    lineHeight: 18,
+  },
+  choiceLabelPicked: {
+    color: '#064E3B',
+    fontWeight: '700',
+  },
+  choiceCheckCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  feedbackBox: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  feedbackSuccess: {
+    borderColor: '#A7F3D0',
+    backgroundColor: '#D1FAE5',
+  },
+  feedbackError: {
+    borderColor: '#FECDD3',
+    backgroundColor: '#FFF1F2',
+  },
+  feedbackText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  quizTapHint: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: '#047857',
+    textAlign: 'center',
+  },
+  doneActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 2,
+  },
+  quizFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 12,
+  },
+  quizFooterText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  exerciseDoneBanner: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    padding: 14,
+    gap: 12,
+  },
+  exerciseDoneLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  exerciseDoneText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#065F46',
+  },
+  exerciseDoneActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+});
+
+export default VideoLessonWorkspace;

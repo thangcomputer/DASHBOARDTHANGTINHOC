@@ -1,0 +1,110 @@
+import React, { useEffect, useMemo } from 'react';
+import { Search } from 'lucide-react';
+
+function detectMacPlatform() {
+  if (typeof navigator === 'undefined') return false;
+  const platform = String(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '');
+  return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
+/**
+ * Cụm Tìm kiếm + AI dùng chung trên Header Web App (áp dụng cho cả Trung tâm & DewSkill):
+ * - Mobile (< 1024px): Mẫu 2 - Viên thuốc gọn 1 khối ([🔍 | AI])
+ * - Desktop (>= 1024px): Mẫu 3 - Thanh Tìm kiếm AI ([🔍 Tìm bài học, khóa học hoặc hỏi AI... | Hỏi AI | Ctrl K])
+ */
+export default function DewHeaderSearchAI({
+  onOpenSearch,
+  onOpenAI,
+  enableShortcut = false,
+  compact = false,
+  className = '',
+}) {
+  const isMac = useMemo(() => detectMacPlatform(), []);
+  const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
+
+  useEffect(() => {
+    if (!enableShortcut) return undefined;
+    const onKeyDown = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || String(e.key || '').toLowerCase() !== 'k') return;
+      const target = e.target;
+      const tag = String(target?.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return;
+      e.preventDefault();
+      onOpenSearch?.();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [enableShortcut, onOpenSearch]);
+
+  const handleOpenSearch = () => {
+    onOpenSearch?.();
+  };
+
+  const handleOpenAI = (e) => {
+    e?.stopPropagation?.();
+    if (onOpenAI) {
+      onOpenAI();
+      return;
+    }
+    onOpenSearch?.();
+  };
+
+  return (
+    <div className={`inline-flex items-center shrink-0 ${className}`.trim()}>
+      {/* ── MOBILE (< 1024px) - MẪU 2: VIÊN THUỐC GỌN 1 KHỐI ── */}
+      <div className="lg:hidden inline-flex items-center h-9 p-1 rounded-full bg-white dark:bg-slate-800/95 border border-emerald-200/80 dark:border-emerald-700/60 shadow-xs">
+        <button
+          type="button"
+          onClick={handleOpenSearch}
+          aria-label="Tìm kiếm"
+          title={`Tìm kiếm (${shortcutLabel})`}
+          className="w-8 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
+        >
+          <Search size={17} strokeWidth={2.2} aria-hidden="true" />
+        </button>
+
+        <span className="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-1 shrink-0" aria-hidden="true" />
+
+        <button
+          type="button"
+          onClick={handleOpenAI}
+          aria-label="Mở Trợ lý AI DewSkill"
+          title="Mở Trợ lý AI"
+          className="h-7 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
+        >
+          AI
+        </button>
+      </div>
+
+      {/* ── DESKTOP (>= 1024px) - MẪU 3: THANH TÌM KIẾM AI ── */}
+      <div className={`hidden lg:flex items-center justify-between ${compact ? 'w-[220px] xl:w-[270px] 2xl:w-[340px] max-w-[340px]' : 'w-[300px] xl:w-[380px] 2xl:w-[440px] max-w-[440px]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-600 shadow-xs transition`}>
+        <button
+          type="button"
+          onClick={handleOpenSearch}
+          aria-label="Tìm bài học, khóa học hoặc hỏi AI"
+          title={`Tìm bài học, khóa học hoặc hỏi AI (${shortcutLabel})`}
+          className="flex items-center gap-2.5 flex-1 min-w-0 h-full text-left cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+        >
+          <Search size={17} strokeWidth={2.2} className="text-slate-400 shrink-0" aria-hidden="true" />
+          <span className="text-sm text-slate-400 dark:text-slate-400 truncate">
+            Tìm bài học, khóa học hoặc hỏi AI...
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0 ml-2">
+          <button
+            type="button"
+            onClick={handleOpenAI}
+            aria-label="Hỏi AI"
+            className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+          >
+            Hỏi AI
+          </button>
+          <kbd className={`${compact ? 'hidden 2xl:inline-flex' : 'hidden xl:inline-flex'} items-center px-1.5 py-0.5 text-[11px] font-medium text-slate-400 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-md select-none`}>
+            {shortcutLabel}
+          </kbd>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -12,6 +12,7 @@ import {
 } from '../../utils/learningGoal';
 import { useFreePortalMenu } from './dailyPractice/FreeFeatureLock';
 import { isFreePortalAccount } from './dailyPractice/FreeMeetPlanModal';
+import { dewClass } from '../../utils/dewskillTheme';
 
 /** Nhiệm vụ mỗi ngày: một lượt luyện tập (10 câu) và ít nhất một video. */
 const MISSION_QUESTIONS = 10;
@@ -39,7 +40,7 @@ export default function LearningGoalCard() {
   };
 
   const load = useCallback(() => {
-    lessonPracticeApi.student.learningGoal().then((res) => setData(res?.data || null)).catch(() => {});
+    lessonPracticeApi.student.learningGoal().then((res) => setData(res?.data || null)).catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -125,7 +126,7 @@ export default function LearningGoalCard() {
         <button
           type="button"
           onClick={openLearningGoal}
-          className="shrink-0 rounded-[12px] border-[1.5px] border-b-4 bg-white px-2.5 py-1 text-xs font-extrabold active:translate-y-[2px] active:border-b-[1.5px] transition-all cursor-pointer !shadow-none border-[#A7F3D0] border-b-[#34D399] text-[#059669] hover:bg-[#ECFDF5]"
+          className="dew-btn-white shrink-0 cursor-pointer px-3 py-1.5 text-xs font-bold"
         >
           {goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}
         </button>
@@ -147,9 +148,8 @@ export default function LearningGoalCard() {
         </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${
-              todayDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-400 to-emerald-500'
-            }`}
+            className={`h-full rounded-full transition-all duration-500 ${todayDone ? 'bg-emerald-500' : 'bg-gradient-to-r from-amber-400 to-emerald-500'
+              }`}
             style={{ width: `${todayPct}%` }}
           />
         </div>
@@ -172,22 +172,19 @@ export default function LearningGoalCard() {
           <button
             type="button"
             onClick={() => navigate('/student/daily-practice')}
-            className={`flex items-center gap-2 rounded-xl border p-2 text-left transition active:scale-98 ${
-              questionsDone
-                ? 'border-emerald-200 bg-emerald-50/60'
-                : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
-            }`}
+            className={`flex items-center gap-2 rounded-xl border p-2 text-left transition active:scale-98 ${questionsDone
+              ? 'border-emerald-200 bg-emerald-50/60'
+              : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
+              }`}
           >
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-              questionsDone ? 'bg-emerald-500 text-white' : 'bg-sky-100 text-sky-600'
-            }`}>
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${questionsDone ? 'bg-emerald-500 text-white' : 'bg-sky-100 text-sky-600'
+              }`}>
               {questionsDone ? <Check size={14} strokeWidth={3} /> : <Gamepad2 size={15} />}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-black text-slate-900 truncate">Luyện tập</p>
-              <p className={`text-[11px] font-bold truncate ${
-                questionsDone ? 'text-emerald-700' : 'text-slate-500'
-              }`}>
+              <p className={`text-[11px] font-bold truncate ${questionsDone ? 'text-emerald-700' : 'text-slate-500'
+                }`}>
                 {progress.todayQuestions || 0}/{MISSION_QUESTIONS} câu
               </p>
             </div>
@@ -197,22 +194,19 @@ export default function LearningGoalCard() {
           <button
             type="button"
             onClick={openVideoMission}
-            className={`flex items-center gap-2 rounded-xl border p-2 text-left transition active:scale-98 ${
-              videosDone
-                ? 'border-emerald-200 bg-emerald-50/60'
-                : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
-            }`}
+            className={`flex items-center gap-2 rounded-xl border p-2 text-left transition active:scale-98 ${videosDone
+              ? 'border-emerald-200 bg-emerald-50/60'
+              : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
+              }`}
           >
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-              videosDone ? 'bg-emerald-500 text-white' : 'bg-purple-100 text-purple-600'
-            }`}>
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${videosDone ? 'bg-emerald-500 text-white' : 'bg-purple-100 text-purple-600'
+              }`}>
               {videosDone ? <Check size={14} strokeWidth={3} /> : <PlayCircle size={15} />}
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-black text-slate-900 truncate">Xem video</p>
-              <p className={`text-[11px] font-bold truncate ${
-                videosDone ? 'text-emerald-700' : 'text-slate-500'
-              }`}>
+              <p className={`text-[11px] font-bold truncate ${videosDone ? 'text-emerald-700' : 'text-slate-500'
+                }`}>
                 {progress.todayVideos || 0}/{MISSION_VIDEOS} video
               </p>
             </div>

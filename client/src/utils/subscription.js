@@ -88,6 +88,7 @@ export function hasMeetAccessClient(subscription) {
  */
 export function hasFeedPostAccess({ role, session, subscription }) {
   if (role !== 'student') return true;
+  if (session?.hasOwnedClass === true || session?.hasRealCourseEnrollment === true) return true;
   const sub = subscription || session?.subscription;
   if (!sub) {
     if (session?.freePortal === true) return false;

@@ -152,7 +152,8 @@ function StudentRowActions({
         setCoords((prev) => (prev == null ? prev : null));
         return;
       }
-      const menuW = Math.min(260, window.innerWidth - 16);
+      const measuredW = menuRef.current?.offsetWidth || 268;
+      const menuW = Math.min(Math.max(260, measuredW), window.innerWidth - 16);
       const approxH = menuRef.current?.offsetHeight || 450;
       const gap = 6;
       const spaceBelow = window.innerHeight - r.bottom - 12;
@@ -167,7 +168,6 @@ function StudentRowActions({
       const next = {
         left: Math.round(left),
         top: Math.round(top),
-        width: menuW,
         maxH: Math.round(maxH),
         openUp,
       };
@@ -176,7 +176,6 @@ function StudentRowActions({
           prev
           && prev.left === next.left
           && prev.top === next.top
-          && prev.width === next.width
           && prev.maxH === next.maxH
           && prev.openUp === next.openUp
         ) {
@@ -198,18 +197,17 @@ function StudentRowActions({
   }, [open, align]);
 
   const itemCls =
-    'w-full flex items-center gap-2.5 px-3 py-2 min-h-10 text-[13px] font-semibold text-left whitespace-nowrap transition-colors';
+    'w-full flex items-center gap-2.5 px-3.5 py-2 min-h-10 text-[13px] font-semibold text-left whitespace-nowrap transition-colors';
 
   const menu = open && coords
     ? createPortal(
       <div
         ref={menuRef}
         role="menu"
-        className="fixed z-[10060] bg-white border border-slate-200 rounded-2xl shadow-[0_16px_48px_rgba(15,23,42,0.18)] py-1 w-[min(92vw,260px)] animate-in fade-in zoom-in-95 duration-150 overflow-y-auto overscroll-contain"
+        className="fixed z-[10060] bg-white border border-slate-200 rounded-2xl shadow-[0_16px_48px_rgba(15,23,42,0.18)] py-1.5 min-w-[260px] w-max max-w-[min(92vw,340px)] animate-in fade-in zoom-in-95 duration-150 overflow-y-auto overscroll-contain"
         style={{
           left: coords.left,
           top: coords.top,
-          width: coords.width,
           maxHeight: coords.maxH,
         }}
         onClick={(e) => e.stopPropagation()}
@@ -826,11 +824,11 @@ export default function AdminStudentsTab() {
 
   return (
     <div className="cms-students-module cms-viewport-module bg-white rounded-2xl lg:rounded-[28px] border border-slate-100 shadow-[0_4px_24px_rgba(15,23,42,0.04)] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500">
-      {/* Title + search + filters + actions */}
-      <div className="px-3 pt-3 pb-2.5 sm:px-4 lg:px-5 lg:py-3.5 shrink-0 border-b border-slate-100/80">
-        <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap xl:flex-nowrap lg:items-center lg:gap-1.5 2xl:gap-2 min-w-0">
-          <div className="flex items-center justify-between gap-2 min-w-0 lg:shrink-0">
-            <h2 className="text-sm 2xl:text-base font-semibold text-slate-900 flex items-center gap-2 min-w-0">
+      {/* Title + actions (row 1) & search + filters (row 2) */}
+      <div className="px-3 pt-3 pb-2.5 sm:px-4 lg:px-6 lg:py-4 shrink-0 border-b border-slate-100/80 space-y-3">
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between min-w-0">
+          <div className="flex items-center justify-between gap-2 min-w-0 shrink-0">
+            <h2 className="text-base font-semibold text-slate-900 flex items-center gap-2 min-w-0">
               <span className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center flex-shrink-0">
                 <BookOpen size={17} aria-hidden="true" />
               </span>
@@ -841,8 +839,58 @@ export default function AdminStudentsTab() {
             </h2>
           </div>
 
+          {/* Action buttons */}
+          <div className="grid grid-cols-2 gap-2 min-w-0 sm:flex sm:flex-wrap sm:items-center md:justify-end sm:gap-2">
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              disabled={isExportingExcel}
+              className="cms-students-btn-outline !h-10 !px-3 !text-xs whitespace-nowrap min-w-0"
+              title="Xuất Excel"
+            >
+              {isExportingExcel
+                ? <Loader2 size={14} className="animate-spin shrink-0" />
+                : <Download size={14} className="shrink-0" />}
+              <span>Xuất</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              className="cms-students-btn-outline !h-10 !px-3 !text-xs whitespace-nowrap min-w-0"
+              title="Import Excel"
+            >
+              <FileSpreadsheet size={14} className="shrink-0" />
+              <span>Excel</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePurgeCancelledStudents}
+              disabled={purgingCancelled}
+              className="cms-students-btn-outline col-span-2 sm:col-auto !h-10 !px-3 !text-xs whitespace-nowrap min-w-0 text-rose-700 border-rose-200 hover:bg-rose-50"
+              title="Xóa vĩnh viễn HV chỉ còn khóa đã hủy/hoàn (ghost)"
+            >
+              {purgingCancelled
+                ? <Loader2 size={14} className="animate-spin shrink-0" />
+                : <Trash2 size={14} className="shrink-0" />}
+              <span>
+                Dọn HV hủy khóa{ghostCancelledCount > 0 ? ` (${ghostCancelledCount})` : ''}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="cms-students-btn-primary col-span-2 sm:col-auto sm:ml-auto md:ml-0 !h-10 !px-3.5 !text-xs whitespace-nowrap shrink-0"
+            >
+              <Plus size={14} className="shrink-0" />
+              Thêm học viên
+            </button>
+          </div>
+        </div>
+
+        {/* Search + filters */}
+        <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-2.5 min-w-0">
           {/* Sticky search */}
-          <div className="cms-students-search-sticky -mx-3 px-3 py-1.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 lg:static lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:py-0 lg:flex-1 lg:min-w-[180px] 2xl:min-w-[220px]">
+          <div className="cms-students-search-sticky -mx-3 px-3 py-1.5 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 lg:static lg:bg-transparent lg:backdrop-blur-none lg:border-0 lg:py-0 lg:flex-1 min-w-0">
             <div className="relative w-full">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
               <input
@@ -889,15 +937,15 @@ export default function AdminStudentsTab() {
             </div>
           </div>
 
-          {/* Branch + Status (+ Course) */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center lg:gap-1.5 2xl:gap-2 lg:shrink-0 min-w-0">
+          {/* Branch (mobile) + Course + Status */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:items-center lg:gap-2.5 lg:shrink-0 min-w-0">
             <div className="sm:col-span-2 lg:hidden">
               <BranchFilterDropdown fullWidth />
             </div>
             <CmsSelect
               value={filterCourse}
               onChange={(e) => setFilterCourse(e.target.value)}
-              wrapperClassName="w-full lg:w-[150px] 2xl:w-[175px]"
+              wrapperClassName="w-full lg:w-[210px]"
               className={selectFilterClass}
             >
               <option value="all">Tất cả khóa học</option>
@@ -908,7 +956,7 @@ export default function AdminStudentsTab() {
             <CmsSelect
               value={filterPaid}
               onChange={(e) => setFilterPaid(e.target.value)}
-              wrapperClassName="w-full lg:w-[140px] 2xl:w-[160px]"
+              wrapperClassName="w-full lg:w-[180px]"
               className={selectFilterClass}
             >
               <option value="all">Tất cả trạng thái</option>
@@ -916,53 +964,6 @@ export default function AdminStudentsTab() {
               <option value="unpaid">Chưa nộp phí</option>
               <option value="refunded">Hoàn học phí</option>
             </CmsSelect>
-          </div>
-
-          {/* Action buttons */}
-          <div className="grid grid-cols-2 gap-2 min-w-0 sm:flex sm:flex-wrap sm:items-center lg:flex-nowrap lg:gap-1.5 2xl:gap-2 lg:shrink-0">
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              disabled={isExportingExcel}
-              className="cms-students-btn-outline !h-10 !px-2.5 !text-xs whitespace-nowrap min-w-0"
-              title="Xuất Excel"
-            >
-              {isExportingExcel
-                ? <Loader2 size={14} className="animate-spin shrink-0" />
-                : <Download size={14} className="shrink-0" />}
-              <span>Xuất</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowImportModal(true)}
-              className="cms-students-btn-outline !h-10 !px-2.5 !text-xs whitespace-nowrap min-w-0"
-              title="Import Excel"
-            >
-              <FileSpreadsheet size={14} className="shrink-0" />
-              <span>Excel</span>
-            </button>
-            <button
-              type="button"
-              onClick={handlePurgeCancelledStudents}
-              disabled={purgingCancelled}
-              className="cms-students-btn-outline col-span-2 sm:col-auto !h-10 !px-2.5 !text-xs whitespace-nowrap min-w-0 text-rose-700 border-rose-200 hover:bg-rose-50"
-              title="Xóa vĩnh viễn HV chỉ còn khóa đã hủy/hoàn (ghost)"
-            >
-              {purgingCancelled
-                ? <Loader2 size={14} className="animate-spin shrink-0" />
-                : <Trash2 size={14} className="shrink-0" />}
-              <span>
-                Dọn HV hủy khóa{ghostCancelledCount > 0 ? ` (${ghostCancelledCount})` : ''}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="cms-students-btn-primary col-span-2 sm:col-auto sm:ml-auto lg:ml-0 !h-10 !px-3 !text-xs whitespace-nowrap shrink-0"
-            >
-              <Plus size={14} className="shrink-0" />
-              Thêm học viên
-            </button>
           </div>
         </div>
       </div>

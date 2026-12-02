@@ -15,7 +15,7 @@ const SIZE_CLASS = {
 };
 
 /**
- * StandardModal — 1 mẫu Popup / Bottom Sheet dùng chung toàn hệ thống DewSkill:
+ * StandardModal - 1 mẫu Popup / Bottom Sheet dùng chung toàn hệ thống DewSkill:
  * - Mobile: Bottom Sheet có thanh kéo + bo tròn đỉnh.
  * - Desktop: Hộp thoại căn giữa bo góc 20px, Header cố định → Body cuộn mượt → Footer (Hủy trái, CTA phải).
  */

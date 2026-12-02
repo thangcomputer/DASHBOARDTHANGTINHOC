@@ -88,7 +88,7 @@ export default function LevelUnlockEffect({
 
       <div className="relative flex items-center gap-3.5">
         {/* Biểu tượng khóa biến mất & thay bằng mở khóa phát sáng */}
-        <div className="dp-unlock-icon-pop relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white shadow-[0_4px_0_#047857] ring-2 ring-emerald-200">
+        <div className="dp-unlock-icon-pop relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#16A34A] text-white shadow-[0_6px_16px_rgba(22,163,74,0.3)] ring-2 ring-emerald-200">
           <LockOpen size={22} strokeWidth={2.5} aria-hidden="true" />
           <Sparkles
             size={14}
@@ -106,7 +106,7 @@ export default function LevelUnlockEffect({
             {unlockedUnit?.title || 'Chặng tiếp theo đã sẵn sàng!'}
           </p>
           <p className="text-xs font-semibold text-emerald-700">
-            Đường dẫn tới chặng mới đã bừng sáng — tiếp tục chinh phục nhé!
+            Đường dẫn tới chặng mới đã bừng sáng - tiếp tục chinh phục nhé!
           </p>
         </div>
 

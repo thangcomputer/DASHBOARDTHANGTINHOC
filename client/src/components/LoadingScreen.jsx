@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import KineticDotsLoader from './ui/kinetic-dots-loader';
 import { TabContentSkeleton } from './ui/Skeleton';
+import { isDewSkillAccount } from '../utils/dewskillTheme';
 
 const API = import.meta.env.VITE_API_URL || '';
 
@@ -13,25 +14,53 @@ const API = import.meta.env.VITE_API_URL || '';
 let _cachedSettings = null;
 let _settingsFetchPromise = null;
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('web-settings-changed', () => {
+    _cachedSettings = null;
+  });
+}
+
+function isDewSkillLoadingContext() {
+  if (typeof window === 'undefined') return false;
+  const p = String(window.location.pathname || '');
+  if (p === '/DANGNHAPMIENPHI' || p.startsWith('/DANGNHAPMIENPHI/')) return true;
+  if (p.startsWith('/student')) {
+    try {
+      const u = JSON.parse(localStorage.getItem('student_user') || 'null');
+      return isDewSkillAccount(u);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 async function getCachedWebSettings() {
   if (_cachedSettings) return _cachedSettings;
   if (_settingsFetchPromise) return _settingsFetchPromise;
 
   _settingsFetchPromise = (async () => {
+    const isDew = isDewSkillLoadingContext();
     try {
       const r = await fetch(`${API}/api/settings/web`);
       const res = await r.json();
       if (res?.success && res?.data) {
+        const raw = isDew
+          ? (res.data.dewskillLogoUrl || '/brand/logo.webp')
+          : (res.data.logoUrl || '/logo-thang-tin-hoc.svg');
         _cachedSettings = {
           loadingStyle: Number(res.data.loadingStyle) || 1,
-          logoUrl: res.data.logoUrl || '/brand/logo.webp',
+          logoUrl: raw,
         };
         return _cachedSettings;
       }
     } catch {
       // Fallback mặc định
     }
-    _cachedSettings = { loadingStyle: 1, logoUrl: '/brand/logo.webp' };
+    _cachedSettings = {
+      loadingStyle: 1,
+      logoUrl: isDew ? '/brand/logo.webp' : '/logo-thang-tin-hoc.svg',
+    };
     return _cachedSettings;
   })();
 

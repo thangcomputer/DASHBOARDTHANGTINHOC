@@ -19,6 +19,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowUp,
+  ArrowUpRight,
   BookOpen,
   CalendarDays,
   Check,
@@ -30,6 +31,8 @@ import {
   Headphones,
   History,
   House,
+  Infinity as InfinityIcon,
+  LayoutGrid,
   Lock,
   Maximize2,
   MessageCircle,
@@ -37,12 +40,14 @@ import {
   Plus,
   Radio,
   RefreshCw,
+  Search,
   Sparkles,
   Target,
   ThumbsDown,
   ThumbsUp,
   UserRound,
   Users,
+  Video,
   Volume2,
   VolumeX,
   X,
@@ -54,9 +59,11 @@ import { useLanguage } from '../i18n/LanguageContext';
 import type { AppStackParamList, MainTabsParamList } from '../navigation/types';
 import { navigationRef } from '../navigation/navigationRef';
 import {
+  AI_PLAN_UPDATED_EVENT,
   AI_QUOTA_UPDATED_EVENT,
   emitAiQuotaUpdated,
   fetchAiSupportStatus,
+  openAiPackagesModal,
   quickAskAi,
   reportQuickAskClientError,
   submitQuickAskFeedback,
@@ -64,7 +71,12 @@ import {
   type QuickAiAction,
   type QuickAiAttachment,
 } from '../services/aiSupportApi';
-import Svg, { Circle } from 'react-native-svg';
+import { SOCKET_EVENTS } from '../services/socketService';
+import { DewButton } from './dewskill/DewButton';
+import { DewGradientFill } from './dewskill/DewGradientFill';
+import { deriveSidebarAiPlan, formatAiPlanExpiry } from '../data/aiPackagesData';
+import { useAiQuota } from '../hooks/useAiQuota';
+import { readLastStudySession, type LastStudySession } from '../utils/resumeLearning';
 import { MobileApiError } from '../services/apiClient';
 import { OPEN_LEARNING_GOAL_EVENT } from '../services/learningGoalApi';
 import {
@@ -224,16 +236,22 @@ async function processWebBlobToAttachment(blob: Blob, rawName = 'pasted-image.pn
 
 const STARTER_PROMPTS: Record<'student' | 'teacher', string[]> = {
   student: [
-    'Hàm VLOOKUP dùng thế nào?',
-    'Cách tạo mục lục tự động Word',
-    'Bộ phím tắt Excel hay dùng nhất',
+    'Excel: SUMIFS nhiều điều kiện thế nào?',
+    'Word: tạo mục lục tự động từng bước',
+    'LMS: xem lịch học và nộp bài trắc nghiệm',
   ],
   teacher: [
-    'Hướng dẫn tạo lịch dạy cho học viên',
-    'Hàm SUMIFS khác gì SUMIF?',
-    'Cách dùng Slide Master nhanh',
+    'Excel: SUMIFS khác SUMIF như thế nào?',
+    'PowerPoint: chỉnh Slide Master nhanh',
+    'LMS: xem lịch dạy và điểm danh',
   ],
 };
+
+const DEW_QUICK_CHIPS = [
+  { label: 'Hàm VLOOKUP', prompt: 'Hướng dẫn cách dùng hàm VLOOKUP trong Excel dễ hiểu kèm ví dụ' },
+  { label: 'Tạo mục lục Word', prompt: 'Cách tạo mục lục tự động trong Word chi tiết từng bước' },
+  { label: 'Mẹo thi MOS', prompt: 'Chia sẻ các mẹo làm bài thi chứng chỉ MOS đạt điểm cao' },
+];
 
 function DewSkillAiOrb({ size = 54 }: { size?: number }) {
   return (
@@ -619,6 +637,8 @@ export function QuickAiPopupModal({
   const [activeSessionId, setActiveSessionId] = useState('');
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [aiDailyQuota, setAiDailyQuota] = useState<AiDailyQuota | null>(null);
+  const [lastStudy, setLastStudy] = useState<LastStudySession | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
 
   const inputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
@@ -634,8 +654,15 @@ export function QuickAiPopupModal({
     void loadQuickAskSessionArchive(recentScopeId).then((archive) => {
       if (active) setSessionArchive(archive);
     });
+    if (role === 'student') {
+      void readLastStudySession(user?.id).then((session) => {
+        if (active) setLastStudy(session);
+      });
+    } else {
+      setLastStudy(null);
+    }
     return () => { active = false; };
-  }, [recentScopeId]);
+  }, [recentScopeId, role, user?.id]);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener(
@@ -656,16 +683,37 @@ export function QuickAiPopupModal({
   useEffect(() => {
     if (role !== 'student' && role !== 'teacher') return undefined;
     let active = true;
-    void fetchAiSupportStatus()
-      .then((res) => {
-        if (active && res?.dailyQuota) {
-          setAiDailyQuota(res.dailyQuota);
-        }
-      })
-      .catch(() => {});
-    return () => { active = false; };
+    const syncQuotaStatus = () => {
+      void fetchAiSupportStatus()
+        .then((res) => {
+          if (active && res?.dailyQuota) {
+            setAiDailyQuota(res.dailyQuota);
+          }
+        })
+        .catch(() => {});
+    };
+    syncQuotaStatus();
+    const subPlan = DeviceEventEmitter.addListener(AI_PLAN_UPDATED_EVENT, syncQuotaStatus);
+    const subSocket = DeviceEventEmitter.addListener(SOCKET_EVENTS.AI_PACKAGE_PAID, syncQuotaStatus);
+    return () => {
+      active = false;
+      subPlan.remove();
+      subSocket.remove();
+    };
   }, [role, recentScopeId]);
 
+  const isDewStudent = role === 'student' && freeMenu;
+  const aiQuota = useAiQuota();
+  const aiPlanCard = useMemo(
+    () =>
+      deriveSidebarAiPlan({
+        aiQuotaPercent: aiQuota.aiQuotaPercent,
+        aiPlan: aiQuota.aiPlan,
+        isPaidUnlimited: aiQuota.isPaidUnlimited,
+      }),
+    [aiQuota.aiPlan, aiQuota.aiQuotaPercent, aiQuota.isPaidUnlimited],
+  );
+  const isDewSubscribed = isDewStudent && aiPlanCard.isSubscribed;
   const freeLocked = role === 'student' && isFreePortalLocked(user);
   const isFreeTierStudent = role === 'student' && freeLocked;
   const questionQuotaApplies = Boolean(
@@ -889,7 +937,21 @@ export function QuickAiPopupModal({
         { id: 'nav-profile', label: 'Hồ sơ cá nhân', subtitle: 'Thông tin & cài đặt', keywords: 'ho so profile cai dat', icon: UserRound, onSelect: () => navigateTab('Profile') },
       ]
       : [
-        { id: 'nav-home', label: 'Tổng quan', subtitle: 'Tiến độ & lịch học hôm nay', keywords: 'tong quan home dashboard', icon: House, onSelect: () => navigateTab('Home') },
+        ...(lastStudy ? [{
+          id: 'nav-resume-last',
+          label: `Học tiếp: ${lastStudy.lessonTitle || lastStudy.unitTitle || lastStudy.courseTitle || 'Học bài'}`,
+          subtitle: lastStudy.courseTitle || lastStudy.subjectName || 'Quay lại đúng vị trí đang học',
+          keywords: 'hoc tiep resume tiep tuc bai hoc video',
+          icon: Video,
+          onSelect: () => {
+            if (lastStudy.href) {
+              navigateActionPath(lastStudy.href);
+            } else {
+              navigateTab('DailyPractice');
+            }
+          },
+        }] : []),
+        { id: 'nav-home', label: 'Trang chủ học tập', subtitle: 'Tiến độ & lịch học hôm nay', keywords: 'tong quan trang chu home dashboard', icon: LayoutGrid, onSelect: () => navigateTab('Home') },
         { id: 'nav-dp', label: 'Luyện tập hằng ngày', subtitle: 'Lộ trình XP & câu hỏi ngắn', keywords: 'luyen tap daily practice xp lo trinh', icon: Gamepad2, onSelect: () => navigateTab('DailyPractice') },
         ...(!freeMenu ? [
           { id: 'nav-videos', label: 'Bài giảng', subtitle: 'Video & thực hành bài học', keywords: 'bai giang video thuc hanh course', icon: BookOpen, onSelect: () => navigateTab('DailyPractice') },
@@ -916,7 +978,7 @@ export function QuickAiPopupModal({
         },
         { id: 'nav-profile', label: 'Hồ sơ cá nhân', subtitle: 'Tài khoản & khóa thiết bị', keywords: 'ho so profile cai dat', icon: UserRound, onSelect: () => navigateTab('Profile') },
       ]
-  ), [freeLocked, freeMenu, navigateTab, onClose, role]);
+  ), [freeLocked, freeMenu, lastStudy, navigateActionPath, navigateTab, onClose, role]);
 
   const normalizedQuery = normalizeQuickQuery(query);
   const matchesEntry = (entry: CommandEntry) => {
@@ -1067,8 +1129,8 @@ export function QuickAiPopupModal({
     if (questionQuotaBlocked) {
       setAttachError(
         isEn
-          ? 'You have used 100% of your daily AI quota (0% left) — resets at 00:00.'
-          : 'Bạn đã dùng hết 100% hạn mức AI hôm nay (còn 0%) — tự động reset lúc 00:00.',
+          ? 'You have used 100% of your daily AI quota (0% left) - resets at 00:00.'
+          : 'Bạn đã dùng hết 100% hạn mức AI hôm nay (còn 0%) - tự động reset lúc 00:00.',
       );
       return;
     }
@@ -1078,8 +1140,8 @@ export function QuickAiPopupModal({
         imageUploadDisallowed
           ? freeStudentImageBlockMsg
           : (isEn
-            ? 'You have used 100% of your daily AI quota (0% left) — resets at 00:00.'
-            : 'Bạn đã dùng hết 100% hạn mức AI hôm nay (còn 0%) — tự động reset lúc 00:00.'),
+            ? 'You have used 100% of your daily AI quota (0% left) - resets at 00:00.'
+            : 'Bạn đã dùng hết 100% hạn mức AI hôm nay (còn 0%) - tự động reset lúc 00:00.'),
       );
       return;
     }
@@ -1323,6 +1385,221 @@ export function QuickAiPopupModal({
     setTimeout(() => inputRef.current?.focus(), 40);
   };
 
+  const expiryText = useMemo(() => formatAiPlanExpiry(aiQuota.aiPlan?.expiresAt), [aiQuota.aiPlan?.expiresAt]);
+  const initialPlaceholder = isEn
+    ? 'What is this function used for, and how do I use it?'
+    : 'VD: Hàm này để làm gì và cách sử dụng';
+  const continuePlaceholder = isEn
+    ? 'Follow up: name the app (Word/Excel/PPT) and the step you’re stuck on…'
+    : 'Hỏi tiếp: nêu phần mềm (Word/Excel/PPT) và bước bạn đang kẹt…';
+  const attachPlaceholder = isEn
+    ? 'Describe the error or task in the image (e.g. Excel #N/A)…'
+    : 'Mô tả lỗi hoặc đề trên ảnh (VD: Excel #N/A, Word lệch lề)…';
+  const attachHintText = imageUploadDisallowed
+    ? (isEn ? 'Attach text files (free plan excludes images)' : 'Đính kèm tệp văn bản (tài khoản miễn phí không gửi ảnh)')
+    : Platform.OS === 'web'
+      ? (isEn ? 'Paste image | File (Tap + or CTRL + V)' : 'Dán ảnh | Tệp tin (Bấm dấu cộng hoặc CTRL + V)')
+      : (isEn ? 'Attach image | File (Tap +)' : 'Đính kèm ảnh | Tệp tin (Bấm dấu cộng)');
+
+  const renderQuotaMeter = () => {
+    if (aiQuota.isPaidUnlimited || isDewSubscribed) {
+      return (
+        <View style={styles.quotaUnlimitedBanner}>
+          <View style={styles.quotaUnlimitedLeft}>
+            <View style={styles.quotaUnlimitedIcon}>
+              <InfinityIcon size={13} color="#FFFFFF" strokeWidth={2.5} />
+            </View>
+            <Text style={styles.quotaUnlimitedText} numberOfLines={1}>
+              {`${isEn ? 'Unlimited AI' : 'Không giới hạn'}${expiryText ? ` · ${isEn ? 'Until' : 'Hạn đến'} ${expiryText}` : ''}`}
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              onClose();
+              openAiPackagesModal(null);
+            }}
+            style={({ pressed }) => [styles.quotaRenewBtn, pressed && styles.rowPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.quotaRenewText}>{isEn ? 'Renew' : 'Gia hạn'}</Text>
+            <ArrowUpRight size={11} color="#047857" />
+          </Pressable>
+        </View>
+      );
+    }
+
+    if (!((role === 'student' || role === 'teacher') && questionQuotaApplies && !isDewSubscribed)) {
+      return null;
+    }
+
+    const clampedPct = Math.max(0, Math.min(100, Math.round(Number(questionQuotaLeft) || 0)));
+    const isEmpty = clampedPct <= 0;
+    const isLow = clampedPct > 0 && clampedPct <= 20;
+    const fillColors = isLow
+      ? (['#EA580C', '#F59E0B', '#FBBF24'] as const)
+      : (['#047857', '#10B981', '#34D399'] as const);
+
+    return (
+      <View style={styles.quotaMeterWrap}>
+        <View style={styles.quotaMeterTopRow}>
+          <View style={styles.quotaMeterLeftText}>
+            <Text style={[styles.quotaMeterPercentText, isEmpty && { color: '#E11D48' }]} numberOfLines={1}>
+              {isEn ? `AI quota: ${clampedPct}%` : `Dung lượng hỏi AI: ${clampedPct}%`}
+            </Text>
+            <Text style={styles.quotaMeterResetText} numberOfLines={1}>
+              {isEn ? `· Resets in ${resetCountdownText}` : `· Reset sau ${resetCountdownText}`}
+            </Text>
+          </View>
+
+          {isEmpty || isLow ? (
+            <Pressable
+              onPress={() => {
+                onClose();
+                openAiPackagesModal(null);
+              }}
+              style={({ pressed }) => [styles.quotaStatusPillWrap, pressed && { opacity: 0.9 }]}
+              accessibilityRole="button"
+            >
+              <DewGradientFill
+                colors={isEmpty ? ['#EF4444', '#F97316'] : ['#F59E0B', '#EA580C']}
+                direction="horizontal"
+                borderRadius={999}
+              />
+              <Text style={styles.quotaStatusPillText}>
+                {isEmpty ? (isEn ? 'Empty · Upgrade' : 'Đã hết · Nâng cấp') : (isEn ? 'Low · Top up' : 'Sắp hết · Mua thêm')}
+              </Text>
+            </Pressable>
+          ) : (
+            <View style={styles.quotaStatusPillWrap}>
+              <DewGradientFill colors={['#059669', '#10B981']} direction="horizontal" borderRadius={999} />
+              <Text style={styles.quotaStatusPillText}>{isEn ? 'Ready' : 'Sẵn sàng'}</Text>
+            </View>
+          )}
+        </View>
+
+        <View style={[styles.quotaProgressTrack, isEmpty && styles.quotaProgressTrackEmpty]}>
+          {clampedPct > 0 ? (
+            <View style={[styles.quotaProgressFill, { width: `${Math.max(4, clampedPct)}%` }]}>
+              <DewGradientFill colors={fillColors} direction="horizontal" borderRadius={999} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+
+  const renderComposerCard = (placeholderText: string) => (
+    <View style={styles.composerSectionWrap}>
+      <View style={[styles.composerCard, inputFocused && styles.composerCardFocused]}>
+        {attachment ? (
+          <View style={styles.attachPreviewBar}>
+            <View style={styles.attachPreviewInfo}>
+              {attachment.isImage && attachment.previewUrl ? (
+                <Image source={{ uri: attachment.previewUrl }} style={styles.attachThumb} />
+              ) : (
+                <View style={styles.attachFileIconBox}>
+                  <FileText size={16} color="#059669" />
+                </View>
+              )}
+              <View style={styles.rowTextWrap}>
+                <Text style={styles.attachNameText} numberOfLines={1}>
+                  {attachment.name || 'Ảnh đính kèm'}
+                </Text>
+                <Text style={styles.attachMetaText} numberOfLines={1}>
+                  {[attachment.isImage ? 'Hình ảnh' : 'Tệp đính kèm', formatMobileFileSize(attachment.size)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => {
+                setAttachment(null);
+                setAttachError('');
+              }}
+              style={styles.attachRemoveBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Gỡ tệp đính kèm"
+            >
+              <X size={14} color="#64748B" />
+            </Pressable>
+          </View>
+        ) : null}
+
+        {attachError ? (
+          <View style={styles.attachErrorRow}>
+            <Text style={styles.attachErrorText}>{attachError}</Text>
+            {questionQuotaBlocked ? (
+              <DewButton
+                variant="primary"
+                size="xs"
+                label={isEn ? 'Upgrade Unlimited' : 'Nâng cấp Không giới hạn'}
+                onPress={() => {
+                  onClose();
+                  openAiPackagesModal(null);
+                }}
+              />
+            ) : null}
+          </View>
+        ) : null}
+
+        {attachment?.isImage && !attachError ? (
+          <Text style={styles.attachTipText}>
+            Mẹo: chụp rõ màn hình + một câu mô tả - mỗi lần gửi có ảnh tính 1 lượt AI và 1 lần gửi ảnh.
+          </Text>
+        ) : null}
+
+        <View style={styles.composerInputRow}>
+          <Search size={17} color="#94A3B8" />
+          <TextInput
+            ref={inputRef}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
+            placeholder={attachment ? attachPlaceholder : placeholderText}
+            placeholderTextColor="#94A3B8"
+            style={styles.composerInput}
+            returnKeyType="send"
+            onSubmitEditing={handleSubmit}
+            accessibilityLabel={isEn ? 'Ask DewSkill AI about Office or LMS' : 'Hỏi DewSkill AI về Office hoặc LMS'}
+          />
+        </View>
+
+        <View style={styles.composerFooterRow}>
+          <Pressable
+            onPress={() => void handlePickAttachment()}
+            style={styles.composerFooterAttachWrap}
+            accessibilityRole="button"
+            accessibilityLabel="Đính kèm ảnh hoặc tệp"
+          >
+            <View style={styles.composerPlusBtn}>
+              <Plus size={15} color="#475569" />
+            </View>
+            <Text style={styles.composerAttachHint} numberOfLines={1}>
+              {attachHintText}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            disabled={!canSend}
+            onPress={() => void askAiQuestion(trimmedQuery, attachment)}
+            style={[
+              styles.composerSendBtn,
+              canSend ? styles.composerSendBtnActive : styles.composerSendBtnIdle,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Gửi câu hỏi cho AI"
+          >
+            <ArrowUp size={16} color={canSend ? '#FFFFFF' : '#34D399'} strokeWidth={2.5} />
+          </Pressable>
+        </View>
+      </View>
+
+      {renderQuotaMeter()}
+    </View>
+  );
+
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -1340,151 +1617,153 @@ export function QuickAiPopupModal({
           style={[
             styles.sheet,
             isWideWeb && styles.sheetWideWeb,
-            { maxHeight: sheetMaxHeight, paddingBottom: Math.max(insets.bottom, 10) },
+            { maxHeight: sheetMaxHeight, paddingBottom: Math.max(insets.bottom, 12) },
           ]}
         >
-          <View style={styles.grabberRow}>
-            <View style={styles.grabber} />
-          </View>
-
-          <View style={styles.headerRow}>
-            {isChatMode ? (
-              <View style={styles.headerSideGroup}>
-                <Pressable
-                  onPress={handleResetToExplore}
-                  style={styles.headerSideBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel={isEn ? 'History' : 'Lịch sử'}
-                >
-                  <History size={16} color="#475569" />
-                </Pressable>
-                <Pressable
-                  onPress={handleStartNewChat}
-                  style={[styles.headerSideBtn, styles.headerNewBtn]}
-                  accessibilityRole="button"
-                  accessibilityLabel={isEn ? 'New chat' : 'Chat mới'}
-                >
-                  <Plus size={16} color="#047857" />
-                </Pressable>
-              </View>
-            ) : (
-              <View style={styles.headerSideSpacer} />
-            )}
-
-            <View style={styles.headerCenter}>
-              <Text style={styles.headerTitle}>DewSkill AI</Text>
-              <View style={styles.verifiedBadge}>
-                <Check size={10} color="#FFFFFF" strokeWidth={3} />
-              </View>
-            </View>
-
-            <Pressable
-              onPress={onClose}
-              style={styles.headerSideBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Đóng"
-            >
-              <X size={18} color="#475569" />
-            </Pressable>
-          </View>
-
           {isChatMode ? (
-            <ScrollView
-              ref={scrollRef}
-              style={styles.scrollArea}
-              contentContainerStyle={styles.chatContent}
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-            >
-              {messages.map((msg) => (
-                msg.role === 'user' ? (
-                  <View key={msg.id} style={styles.userBubbleWrap}>
-                    <View style={styles.userBubble}>
-                      {msg.attachment ? (
-                        msg.attachment.isImage && msg.attachment.previewUrl ? (
-                          <Image
-                            source={{ uri: msg.attachment.previewUrl }}
-                            style={[styles.userBubbleImage, msg.text ? styles.userBubbleMediaMargin : null]}
-                            resizeMode="contain"
-                          />
-                        ) : (
-                          <View style={[styles.userBubbleFileChip, msg.text ? styles.userBubbleMediaMargin : null]}>
-                            <FileText size={14} color="#FFFFFF" />
-                            <Text style={styles.userBubbleFileName} numberOfLines={1}>
-                              {msg.attachment.name || 'Tệp đính kèm'}
-                            </Text>
-                          </View>
-                        )
-                      ) : null}
-                      {msg.text ? <Text style={styles.userBubbleText}>{msg.text}</Text> : null}
+            <>
+              <View style={styles.chatHeaderRow}>
+                <View style={styles.chatHeaderBrand}>
+                  <DewSkillAiOrb size={28} />
+                  <View style={styles.headerCenter}>
+                    <Text style={styles.headerTitle}>DewSkill AI</Text>
+                    <View style={styles.verifiedBadge}>
+                      <Check size={10} color="#FFFFFF" strokeWidth={3} />
                     </View>
-                  </View>
-                ) : (
-                  <View key={msg.id} style={styles.aiBubbleWrap}>
-                    <View style={styles.aiBubble}>
-                      <View style={[styles.sourceChip, msg.source === 'memory' ? styles.sourceChipMemory : styles.sourceChipAi]}>
-                        {msg.source === 'memory' ? (
-                          <Zap size={10} color="#047857" />
-                        ) : (
-                          <Sparkles size={10} color="#0369A1" />
-                        )}
-                        <Text style={[styles.sourceChipText, msg.source === 'memory' ? styles.sourceChipMemoryText : styles.sourceChipAiText]}>
-                          {msg.source === 'memory' ? 'Bộ nhớ nhanh' : 'DewSkill AI'}
-                        </Text>
-                      </View>
-                      <AiMarkdownBlock text={msg.text} />
-                      {Array.isArray(msg.actions) && msg.actions.length > 0 ? (
-                        <View style={styles.actionLinksRow}>
-                          {msg.actions.map((act) => {
-                            const actionTarget = (act as { path?: string; href?: string }).path
-                              || (act as { path?: string; href?: string }).href
-                              || '';
-                            return (
-                              <Pressable
-                                key={`${actionTarget}-${act.label}`}
-                                onPress={() => { if (actionTarget) navigateActionPath(actionTarget); }}
-                                style={({ pressed }) => [styles.actionLinkBtn, pressed && styles.rowPressed]}
-                                accessibilityRole="button"
-                              >
-                                <Text style={styles.actionLinkBtnText}>{act.label}</Text>
-                              </Pressable>
-                            );
-                          })}
-                        </View>
-                      ) : null}
-                      {msg.source === 'fallback' && (msg.retryQuestion || msg.retryAttachment) ? (
-                        <Pressable
-                          disabled={asking}
-                          onPress={() => void askAiQuestion(msg.retryQuestion || '', msg.retryAttachment || null)}
-                          style={({ pressed }) => [styles.retryBtn, pressed && styles.rowPressed]}
-                          accessibilityRole="button"
-                          accessibilityLabel={language === 'en' ? 'Retry' : 'Thử lại'}
-                        >
-                          <RefreshCw size={12} color="#047857" />
-                          <Text style={styles.retryBtnText}>{language === 'en' ? 'Retry' : 'Thử lại'}</Text>
-                        </Pressable>
-                      ) : null}
-                      {msg.source !== 'fallback' ? (
-                        <MobileQuickAiFeedbackBar
-                          msg={msg}
-                          language={language}
-                          onExpandReasonBox={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 90)}
-                        />
-                      ) : null}
-                    </View>
-                  </View>
-                )
-              ))}
-
-              {asking ? (
-                <View style={styles.aiBubbleWrap}>
-                  <View style={styles.thinkingPill}>
-                    <ActivityIndicator size="small" color="#059669" />
-                    <Text style={styles.thinkingText}>DewSkill AI đang suy nghĩ…</Text>
                   </View>
                 </View>
-              ) : null}
-            </ScrollView>
+
+                <View style={styles.headerSideGroup}>
+                  <Pressable
+                    onPress={handleResetToExplore}
+                    style={styles.headerPillBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={isEn ? 'History' : 'Lịch sử'}
+                  >
+                    <History size={12} color="#475569" />
+                    <Text style={styles.headerPillText}>{isEn ? 'History' : 'Lịch sử'}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={handleStartNewChat}
+                    style={[styles.headerPillBtn, styles.headerNewPillBtn]}
+                    accessibilityRole="button"
+                    accessibilityLabel={isEn ? 'New chat' : 'Chat mới'}
+                  >
+                    <Plus size={12} color="#047857" />
+                    <Text style={styles.headerNewPillText}>{isEn ? 'New chat' : 'Chat mới'}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={onClose}
+                    style={styles.headerCloseBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel="Đóng"
+                  >
+                    <X size={17} color="#64748B" />
+                  </Pressable>
+                </View>
+              </View>
+
+              <ScrollView
+                ref={scrollRef}
+                style={styles.scrollArea}
+                contentContainerStyle={styles.chatContent}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {messages.map((msg) => (
+                  msg.role === 'user' ? (
+                    <View key={msg.id} style={styles.userBubbleWrap}>
+                      <View style={styles.userBubble}>
+                        {msg.attachment ? (
+                          msg.attachment.isImage && msg.attachment.previewUrl ? (
+                            <Image
+                              source={{ uri: msg.attachment.previewUrl }}
+                              style={[styles.userBubbleImage, msg.text ? styles.userBubbleMediaMargin : null]}
+                              resizeMode="contain"
+                            />
+                          ) : (
+                            <View style={[styles.userBubbleFileChip, msg.text ? styles.userBubbleMediaMargin : null]}>
+                              <FileText size={14} color="#FFFFFF" />
+                              <Text style={styles.userBubbleFileName} numberOfLines={1}>
+                                {msg.attachment.name || 'Tệp đính kèm'}
+                              </Text>
+                            </View>
+                          )
+                        ) : null}
+                        {msg.text ? <Text style={styles.userBubbleText}>{msg.text}</Text> : null}
+                      </View>
+                    </View>
+                  ) : (
+                    <View key={msg.id} style={styles.aiBubbleWrap}>
+                      <View style={styles.aiBubble}>
+                        <View style={[styles.sourceChip, msg.source === 'memory' ? styles.sourceChipMemory : styles.sourceChipAi]}>
+                          {msg.source === 'memory' ? (
+                            <Zap size={10} color="#047857" />
+                          ) : (
+                            <Sparkles size={10} color="#0369A1" />
+                          )}
+                          <Text style={[styles.sourceChipText, msg.source === 'memory' ? styles.sourceChipMemoryText : styles.sourceChipAiText]}>
+                            {msg.source === 'memory' ? 'Bộ nhớ nhanh' : 'DewSkill AI'}
+                          </Text>
+                        </View>
+                        <AiMarkdownBlock text={msg.text} />
+                        {Array.isArray(msg.actions) && msg.actions.length > 0 ? (
+                          <View style={styles.actionLinksRow}>
+                            {msg.actions.map((act) => {
+                              const actionTarget = (act as { path?: string; href?: string }).path
+                                || (act as { path?: string; href?: string }).href
+                                || '';
+                              return (
+                                <Pressable
+                                  key={`${actionTarget}-${act.label}`}
+                                  onPress={() => { if (actionTarget) navigateActionPath(actionTarget); }}
+                                  style={({ pressed }) => [styles.actionLinkBtn, pressed && styles.rowPressed]}
+                                  accessibilityRole="button"
+                                >
+                                  <Text style={styles.actionLinkBtnText}>{act.label}</Text>
+                                </Pressable>
+                              );
+                            })}
+                          </View>
+                        ) : null}
+                        {msg.source === 'fallback' && (msg.retryQuestion || msg.retryAttachment) ? (
+                          <Pressable
+                            disabled={asking}
+                            onPress={() => void askAiQuestion(msg.retryQuestion || '', msg.retryAttachment || null)}
+                            style={({ pressed }) => [styles.retryBtn, pressed && styles.rowPressed]}
+                            accessibilityRole="button"
+                            accessibilityLabel={language === 'en' ? 'Retry' : 'Thử lại'}
+                          >
+                            <RefreshCw size={12} color="#047857" />
+                            <Text style={styles.retryBtnText}>{language === 'en' ? 'Retry' : 'Thử lại'}</Text>
+                          </Pressable>
+                        ) : null}
+                        {msg.source !== 'fallback' ? (
+                          <MobileQuickAiFeedbackBar
+                            msg={msg}
+                            language={language}
+                            onExpandReasonBox={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 90)}
+                          />
+                        ) : null}
+                      </View>
+                    </View>
+                  )
+                ))}
+
+                {asking ? (
+                  <View style={styles.aiBubbleWrap}>
+                    <View style={styles.thinkingPill}>
+                      <ActivityIndicator size="small" color="#059669" />
+                      <Text style={styles.thinkingText}>DewSkill AI đang suy nghĩ…</Text>
+                    </View>
+                  </View>
+                ) : null}
+              </ScrollView>
+
+              <View style={styles.chatComposerFooter}>
+                {renderComposerCard(continuePlaceholder)}
+              </View>
+            </>
           ) : (
             <ScrollView
               ref={scrollRef}
@@ -1493,14 +1772,29 @@ export function QuickAiPopupModal({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              {!trimmedQuery && !attachment ? (
-                <View style={styles.heroWrap}>
-                  <DewSkillAiOrb size={56} />
-                  <Text style={styles.heroSubtext}>
-                    {isEn ? 'Personal IT & LMS assistant · 30-day history' : 'Trợ lý cá nhân · lịch sử lưu 30 ngày'}
-                  </Text>
+              <View style={styles.exploreTopHeader}>
+                <View style={styles.exploreBrandRow}>
+                  <DewSkillAiOrb size={38} />
+                  <View style={styles.exploreBrandCopy}>
+                    <Text style={styles.exploreBrandTitle}>DewSkill AI</Text>
+                    <Text style={styles.exploreBrandSub} numberOfLines={1}>
+                      {isEn ? 'Personal assistant · 30-day history' : 'Trợ lý cá nhân · lịch sử lưu 30 ngày'}
+                    </Text>
+                  </View>
                 </View>
-              ) : (
+                <Pressable
+                  onPress={onClose}
+                  style={styles.headerCloseBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng"
+                >
+                  <X size={17} color="#64748B" />
+                </Pressable>
+              </View>
+
+              {renderComposerCard(initialPlaceholder)}
+
+              {trimmedQuery || attachment ? (
                 <Pressable
                   onPress={() => void askAiQuestion(trimmedQuery, attachment)}
                   style={({ pressed }) => [styles.askDirectCard, pressed && styles.rowPressed]}
@@ -1518,17 +1812,123 @@ export function QuickAiPopupModal({
                     <Text style={styles.askDirectSub} numberOfLines={1}>
                       {attachment
                         ? (attachment.name || 'Ảnh đính kèm')
-                        : 'Tìm trong bộ nhớ nhanh trước, nếu chưa có AI sẽ trả lời'}
+                        : (isEn ? 'Quick memory, then AI' : 'Bộ nhớ nhanh, rồi AI')}
                     </Text>
                   </View>
                 </Pressable>
-              )}
+              ) : null}
+
+              {!trimmedQuery && !attachment && sessionList.totalCount === 0 ? (
+                <View style={styles.sectionBlock}>
+                  <Text style={styles.sectionHeadingUpper}>
+                    {isEn ? 'EXAMPLE PROMPTS' : 'GỢI Ý CÂU HỎI MẪU'}
+                  </Text>
+                  <View style={styles.starterChipsWrap}>
+                    {starterList.map((promptText) => (
+                      <Pressable
+                        key={promptText}
+                        onPress={() => void askAiQuestion(promptText, null)}
+                        style={({ pressed }) => [styles.starterPillChip, pressed && styles.rowPressed]}
+                        accessibilityRole="button"
+                      >
+                        <Sparkles size={13} color="#059669" />
+                        <Text style={styles.starterPillText}>{promptText}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              {isDewStudent ? (!trimmedQuery && !attachment && sessionList.totalCount > 0 ? (
+                <View style={styles.sectionBlock}>
+                  <Text style={styles.sectionHeadingUpper}>
+                    {isEn ? 'EXAMPLE PROMPTS' : 'GỢI Ý CÂU HỎI MẪU'}
+                  </Text>
+                  <View style={styles.starterChipsWrap}>
+                    {DEW_QUICK_CHIPS.map((chip) => (
+                      <Pressable
+                        key={chip.label}
+                        onPress={() => {
+                          triggerMobileHaptic('light');
+                          void askAiQuestion(chip.prompt, null);
+                        }}
+                        style={({ pressed }) => [styles.starterPillChip, pressed && styles.rowPressed]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Hỏi nhanh: ${chip.label}`}
+                      >
+                        <Sparkles size={13} color="#059669" />
+                        <Text style={styles.starterPillText}>{chip.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null) : null}
+
+              {trimmedQuery && filteredActions.length > 0 ? (
+                <View style={styles.sectionBlock}>
+                  <Text style={styles.sectionHeadingUpper}>
+                    {isEn ? 'QUICK ACTIONS' : 'TÁC VỤ NHANH'}
+                  </Text>
+                  <View style={styles.cardsListWrap}>
+                    {filteredActions.map((entry) => {
+                      const Icon = entry.icon;
+                      return (
+                        <Pressable
+                          key={entry.id}
+                          onPress={entry.onSelect}
+                          style={({ pressed }) => [
+                            styles.whiteNavCard,
+                            entry.active && styles.whiteNavCardActive,
+                            pressed && styles.rowPressed,
+                          ]}
+                          accessibilityRole="button"
+                        >
+                          <View style={[styles.navCardIconBox, entry.active && styles.navCardIconBoxActive]}>
+                            <Icon size={16} color={entry.active ? '#FFFFFF' : '#059669'} />
+                          </View>
+                          <View style={styles.rowTextWrap}>
+                            <Text style={styles.whiteNavCardTitle} numberOfLines={1}>{entry.label}</Text>
+                            {entry.subtitle ? (
+                              <Text style={styles.whiteNavCardSub} numberOfLines={1}>{entry.subtitle}</Text>
+                            ) : null}
+                          </View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
+
+              {visibleDestinations.length > 0 ? (
+                <View style={styles.sectionBlock}>
+                  <Text style={styles.sectionHeadingUpper}>
+                    {isEn ? 'QUICK NAVIGATION' : 'ĐIỀU HƯỚNG NHANH'}
+                  </Text>
+                  <View style={styles.cardsListWrap}>
+                    {visibleDestinations.map((entry) => {
+                      const Icon = entry.icon;
+                      return (
+                        <Pressable
+                          key={entry.id}
+                          onPress={entry.onSelect}
+                          style={({ pressed }) => [styles.whiteNavCard, pressed && styles.rowPressed]}
+                          accessibilityRole="button"
+                        >
+                          <Icon size={16} color="#059669" />
+                          <Text style={styles.whiteNavCardTitle} numberOfLines={1}>{entry.label}</Text>
+                          {entry.locked ? <Lock size={14} color="#D97706" /> : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              ) : null}
 
               {!trimmedQuery && !attachment && sessionList.totalCount > 0 ? (
                 <View style={styles.sectionBlock}>
                   <View style={styles.sectionHeaderRow}>
-                    <Text style={styles.sectionTitle}>
-                      {isEn ? 'Recent chats' : 'Lịch sử gần đây'}
+                    <Text style={styles.sectionHeadingUpper}>
+                      {isEn ? 'RECENT CHATS' : 'LỊCH SỬ GẦN ĐÂY'}
                     </Text>
                     {showAllHistory ? (
                       <Text style={styles.sectionBadgeText}>
@@ -1536,26 +1936,20 @@ export function QuickAiPopupModal({
                       </Text>
                     ) : null}
                   </View>
-                  <View style={styles.groupedBox}>
-                    {sessionList.items.map((session, idx) => (
+                  <View style={styles.cardsListWrap}>
+                    {sessionList.items.map((session) => (
                       <Pressable
                         key={session.id}
                         onPress={() => openSavedSession(session)}
-                        style={({ pressed }) => [
-                          styles.groupRow,
-                          idx < sessionList.items.length - 1 && styles.groupRowDivider,
-                          pressed && styles.rowPressed,
-                        ]}
+                        style={({ pressed }) => [styles.whiteNavCard, pressed && styles.rowPressed]}
                         accessibilityRole="button"
                       >
-                        <View style={styles.groupIconCircle}>
-                          <History size={14} color="#64748B" />
-                        </View>
+                        <History size={15} color="#64748B" />
                         <View style={styles.rowTextWrap}>
-                          <Text style={styles.groupRowTitle} numberOfLines={1}>
+                          <Text style={styles.whiteNavCardTitle} numberOfLines={1}>
                             {session.preview}
                           </Text>
-                          <Text style={styles.groupRowSub} numberOfLines={1}>
+                          <Text style={styles.whiteNavCardSub} numberOfLines={1}>
                             {`${isEn ? `${session.messages.length} msgs` : `${session.messages.length} tin`} · ${formatSessionRelativeTime(session.updatedAt, language)}`}
                           </Text>
                         </View>
@@ -1584,235 +1978,8 @@ export function QuickAiPopupModal({
                   ) : null}
                 </View>
               ) : null}
-
-              {!trimmedQuery && !attachment && sessionList.totalCount === 0 ? (
-                <View style={styles.sectionBlock}>
-                  <Text style={styles.sectionTitle}>{isEn ? 'Example prompts' : 'Gợi ý hỏi AI'}</Text>
-                  <View style={styles.groupedBox}>
-                    {starterList.map((promptText, idx) => (
-                      <Pressable
-                        key={promptText}
-                        onPress={() => void askAiQuestion(promptText)}
-                        style={({ pressed }) => [
-                          styles.groupRow,
-                          idx < starterList.length - 1 && styles.groupRowDivider,
-                          pressed && styles.rowPressed,
-                        ]}
-                        accessibilityRole="button"
-                      >
-                        <View style={styles.groupIconCircle}>
-                          <Sparkles size={14} color="#059669" />
-                        </View>
-                        <Text style={styles.groupRowTitle}>{promptText}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-              ) : null}
-
-              {trimmedQuery && filteredActions.length > 0 ? (
-                <View style={styles.sectionBlock}>
-                  <Text style={styles.sectionTitle}>{isEn ? 'Quick actions' : 'Tác vụ nhanh'}</Text>
-                  <View style={styles.groupedBox}>
-                    {filteredActions.map((entry, idx) => {
-                      const Icon = entry.icon;
-                      return (
-                        <Pressable
-                          key={entry.id}
-                          onPress={entry.onSelect}
-                          style={({ pressed }) => [
-                            styles.groupRow,
-                            idx < filteredActions.length - 1 && styles.groupRowDivider,
-                            entry.active && styles.groupRowActive,
-                            pressed && styles.rowPressed,
-                          ]}
-                          accessibilityRole="button"
-                        >
-                          <View style={[styles.groupIconCircle, entry.active && styles.groupIconCircleActive]}>
-                            <Icon size={15} color={entry.active ? '#FFFFFF' : '#059669'} />
-                          </View>
-                          <View style={styles.rowTextWrap}>
-                            <Text style={styles.groupRowTitle} numberOfLines={1}>{entry.label}</Text>
-                            <Text style={styles.groupRowSub} numberOfLines={1}>{entry.subtitle}</Text>
-                          </View>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
-
-              {visibleDestinations.length > 0 ? (
-                <View style={styles.sectionBlock}>
-                  <Text style={styles.sectionTitle}>{isEn ? 'Quick navigation' : 'Đi tới nhanh'}</Text>
-                  <View style={styles.groupedBox}>
-                    {visibleDestinations.map((entry, idx) => {
-                      const Icon = entry.icon;
-                      return (
-                        <Pressable
-                          key={entry.id}
-                          onPress={entry.onSelect}
-                          style={({ pressed }) => [
-                            styles.groupRow,
-                            idx < visibleDestinations.length - 1 && styles.groupRowDivider,
-                            pressed && styles.rowPressed,
-                          ]}
-                          accessibilityRole="button"
-                        >
-                          <View style={styles.groupIconCircle}>
-                            <Icon size={15} color="#059669" />
-                          </View>
-                          <View style={styles.rowTextWrap}>
-                            <Text style={styles.groupRowTitle} numberOfLines={1}>{entry.label}</Text>
-                            <Text style={styles.groupRowSub} numberOfLines={1}>{entry.subtitle}</Text>
-                          </View>
-                          {entry.locked ? <Lock size={14} color="#D97706" /> : null}
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ) : null}
             </ScrollView>
           )}
-
-          <View style={styles.composerOuter}>
-            {attachment ? (
-              <View style={styles.attachPreviewBar}>
-                <View style={styles.attachPreviewInfo}>
-                  {attachment.isImage && attachment.previewUrl ? (
-                    <Image source={{ uri: attachment.previewUrl }} style={styles.attachThumb} />
-                  ) : (
-                    <View style={styles.attachFileIconBox}>
-                      <FileText size={16} color="#059669" />
-                    </View>
-                  )}
-                  <View style={styles.rowTextWrap}>
-                    <Text style={styles.attachNameText} numberOfLines={1}>
-                      {attachment.name || 'Ảnh đính kèm'}
-                    </Text>
-                    <Text style={styles.attachMetaText} numberOfLines={1}>
-                      {[attachment.isImage ? 'Hình ảnh' : 'Tệp đính kèm', formatMobileFileSize(attachment.size)]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Text>
-                  </View>
-                </View>
-                <Pressable
-                  onPress={() => {
-                    setAttachment(null);
-                    setAttachError('');
-                  }}
-                  style={styles.attachRemoveBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel="Gỡ tệp đính kèm"
-                >
-                  <X size={14} color="#64748B" />
-                </Pressable>
-              </View>
-            ) : null}
-            {attachError ? (
-              <Text style={styles.attachErrorText}>{attachError}</Text>
-            ) : null}
-            <View style={styles.composerPill}>
-              <Pressable
-                onPress={() => void handlePickAttachment()}
-                style={styles.composerPlusBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Đính kèm ảnh hoặc tệp"
-              >
-                <Plus size={18} color="#334155" />
-              </Pressable>
-              <TextInput
-                ref={inputRef}
-                value={query}
-                onChangeText={setQuery}
-                placeholder={
-                  attachment
-                    ? (isEn
-                      ? 'Describe the error or task in the image…'
-                      : 'Mô tả lỗi/đề trên ảnh (VD: Excel #N/A)…')
-                    : (isEn
-                      ? 'E.g. Excel—SUMIFS; Word—TOC; LMS—schedule…'
-                      : 'VD: Excel—SUMIFS; Word—mục lục; LMS—lịch học…')
-                }
-                placeholderTextColor="#94A3B8"
-                style={styles.composerInput}
-                returnKeyType="send"
-                onSubmitEditing={handleSubmit}
-                accessibilityLabel={isEn ? 'Ask DewSkill AI about Office or LMS' : 'Hỏi DewSkill AI về Office hoặc LMS'}
-              />
-              <Pressable
-                disabled={!canSend}
-                onPress={() => void askAiQuestion(trimmedQuery, attachment)}
-                style={[
-                  styles.composerSendBtn,
-                  canSend ? styles.composerSendBtnActive : styles.composerSendBtnIdle,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Gửi câu hỏi cho AI"
-              >
-                {canSend || asking ? (
-                  <ArrowUp size={16} color={asking ? '#059669' : '#FFFFFF'} strokeWidth={2.5} />
-                ) : (
-                  <Sparkles size={15} color="#059669" />
-                )}
-              </Pressable>
-            </View>
-            {(role === 'student' || role === 'teacher') && questionQuotaApplies ? (() => {
-              const radius = 5;
-              const circumference = 2 * Math.PI * radius;
-              const clampedPct = Math.max(0, Math.min(100, Number(questionQuotaLeft) || 0));
-              const strokeDashoffset = circumference * (1 - clampedPct / 100);
-              const ringColor = questionQuotaBlocked ? '#EF4444' : (clampedPct <= 20 ? '#F59E0B' : '#10B981');
-              const statusText = questionQuotaBlocked
-                ? (isFreeTierStudent || imageUploadDisallowed
-                  ? (isEn
-                    ? `0% left · Resets in ${resetCountdownText} · Upgrade for more & images`
-                    : `0% còn lại · Reset sau ${resetCountdownText} · Nâng cấp để dùng thêm & gửi ảnh`)
-                  : (isEn
-                    ? `0% left · Resets in ${resetCountdownText}`
-                    : `0% còn lại · Reset sau ${resetCountdownText}`))
-                : (isEn
-                  ? `${clampedPct}% left · Resets in ${resetCountdownText}${imageUploadDisallowed ? ' · No images' : ''}`
-                  : `${clampedPct}% còn lại · Reset sau ${resetCountdownText}${imageUploadDisallowed ? ' · Không gửi ảnh' : ''}`);
-              return (
-                <View style={styles.quotaBarRow}>
-                  <View style={styles.quotaRingWrap}>
-                    <Svg width={13} height={13} viewBox="0 0 14 14">
-                      <Circle
-                        cx={7}
-                        cy={7}
-                        r={radius}
-                        fill="none"
-                        stroke="#CBD5E1"
-                        strokeWidth={2}
-                      />
-                      {clampedPct > 0 ? (
-                        <Circle
-                          cx={7}
-                          cy={7}
-                          r={radius}
-                          fill="none"
-                          stroke={ringColor}
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeDasharray={`${circumference} ${circumference}`}
-                          strokeDashoffset={strokeDashoffset}
-                          rotation={-90}
-                          originX={7}
-                          originY={7}
-                        />
-                      ) : null}
-                    </Svg>
-                  </View>
-                  <Text style={[styles.quotaBarText, questionQuotaBlocked && styles.quotaBarTextWarn]}>
-                    {statusText}
-                  </Text>
-                </View>
-              );
-            })() : null}
-          </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -1913,8 +2080,155 @@ const styles = StyleSheet.create({
   exploreContent: {
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 16,
-    gap: 16,
+    paddingBottom: 18,
+    gap: 14,
+  },
+  exploreTopHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingTop: 2,
+  },
+  exploreBrandRow: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  exploreBrandCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  exploreBrandTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0F172A',
+    lineHeight: 20,
+  },
+  exploreBrandSub: {
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: '#64748B',
+    marginTop: 1,
+  },
+  headerCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  chatHeaderBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+  },
+  headerPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  headerNewPillBtn: {
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+  },
+  headerNewPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  sectionHeadingUpper: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.7,
+    color: '#94A3B8',
+    paddingHorizontal: 2,
+  },
+  starterChipsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  starterPillChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  starterPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#047857',
+    flexShrink: 1,
+  },
+  cardsListWrap: {
+    gap: 7,
+  },
+  whiteNavCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+  },
+  whiteNavCardActive: {
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+  },
+  navCardIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#ECFDF5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navCardIconBoxActive: {
+    backgroundColor: '#059669',
+  },
+  whiteNavCardTitle: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+  whiteNavCardSub: {
+    fontSize: 11.5,
+    fontWeight: '500',
+    color: '#64748B',
+    marginTop: 1,
   },
   heroWrap: {
     alignItems: 'center',
@@ -2288,6 +2602,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     marginTop: 5,
   },
+  quotaBarRowDew: {
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  quotaBarInfo: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   quotaRingWrap: {
     width: 13,
     height: 13,
@@ -2316,11 +2641,188 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  composerPlusBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  chatComposerFooter: {
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  composerSectionWrap: {
+    gap: 8,
+  },
+  composerCard: {
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: '#34D399',
     backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 8,
+    shadowColor: '#059669',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
+  composerCardFocused: {
+    borderColor: '#10B981',
+    shadowOpacity: 0.14,
+  },
+  composerInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  composerFooterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  composerFooterAttachWrap: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  composerAttachHint: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#94A3B8',
+  },
+  attachErrorRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 12,
+    backgroundColor: '#FFF1F2',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  attachTipText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#047857',
+  },
+  quotaUnlimitedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  quotaUnlimitedLeft: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  quotaUnlimitedIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#059669',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quotaUnlimitedText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#065F46',
+  },
+  quotaRenewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#6EE7B7',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  quotaRenewText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#047857',
+  },
+  quotaMeterWrap: {
+    gap: 5,
+    paddingHorizontal: 2,
+  },
+  quotaMeterTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  quotaMeterLeftText: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexWrap: 'wrap',
+  },
+  quotaMeterPercentText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#0F172A',
+  },
+  quotaMeterResetText: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#64748B',
+  },
+  quotaStatusPillWrap: {
+    overflow: 'hidden',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quotaStatusPillText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  quotaProgressTrack: {
+    width: '100%',
+    height: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
+    overflow: 'hidden',
+  },
+  quotaProgressTrackEmpty: {
+    borderColor: '#FDA4AF',
+    backgroundColor: '#FFF1F2',
+  },
+  quotaProgressFill: {
+    height: '100%',
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  composerPlusBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2330,7 +2832,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
     color: '#0F172A',
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   composerSendBtn: {
     width: 34,
@@ -2343,7 +2845,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#059669',
   },
   composerSendBtnIdle: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   mdHeading: {
     fontSize: 14.5,
@@ -2534,5 +3036,40 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#BE123C',
     textDecorationLine: 'underline',
+  },
+  dewPlanBadgeGold: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  dewPlanBadgeGoldText: {
+    fontSize: 11.5,
+    fontWeight: '900',
+    color: '#B45309',
+  },
+  dewQuickChipsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingBottom: 2,
+  },
+  dewQuickChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  dewQuickChipText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#047857',
   },
 });

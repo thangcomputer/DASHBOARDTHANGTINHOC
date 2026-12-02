@@ -76,13 +76,18 @@ export default function TeacherStudentsTab({
 
   const resolveStudentStatus = (student) => {
     const enrollmentStatus = String(student?.enrollmentStatus || '').toLowerCase();
+    const displayStatus = String(student?.status || '').trim().toLowerCase();
     if (Boolean(student?.interactionLocked)
       || ['cancelled', 'refunded'].includes(enrollmentStatus)
-      || String(student?.status || '') === 'Thôi học') {
+      || displayStatus === 'thôi học') {
       return 'dropped';
     }
+    if (enrollmentStatus === 'paused' || enrollmentStatus === 'pending_payment' || displayStatus === 'tạm dừng') {
+      return 'paused';
+    }
     if (enrollmentStatus === 'completed'
-      || String(student?.status || '').toLowerCase() === 'completed'
+      || displayStatus === 'completed'
+      || displayStatus === 'hoàn thành'
       || (Number(student?.remainingSessions) <= 0 && Number(student?.totalSessions) > 0)) {
       return 'completed';
     }

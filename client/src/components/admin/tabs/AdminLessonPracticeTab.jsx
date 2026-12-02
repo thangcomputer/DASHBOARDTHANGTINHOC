@@ -947,7 +947,7 @@ export default function AdminLessonPracticeTab() {
                                           <div className="flex flex-wrap items-center gap-2">
                                             {!hasUrl && (
                                               <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
-                                                Chưa có link — trắc nghiệm vẫn mở làm ngay
+                                                Chưa có link - trắc nghiệm vẫn mở làm ngay
                                               </span>
                                             )}
                                             <button
@@ -1003,7 +1003,7 @@ export default function AdminLessonPracticeTab() {
                                     <span className="text-[11px] font-semibold text-emerald-700">
                                       {unitVideosList.some((v) => String(v.url || '').trim())
                                         ? 'Chọn từng video bên dưới để thêm/lọc mốc cho riêng video đó. Video chưa đặt link hoặc "Không gắn video" vẫn mở trắc nghiệm cho học viên làm ngay.'
-                                        : 'Bài chưa đặt link video — toàn bộ câu hỏi trắc nghiệm sẽ mở cho học viên làm ngay.'}
+                                        : 'Bài chưa đặt link video - toàn bộ câu hỏi trắc nghiệm sẽ mở cho học viên làm ngay.'}
                                     </span>
                                   </div>
 

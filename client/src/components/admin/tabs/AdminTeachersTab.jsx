@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import CmsSelect from '../../ui/CmsSelect';
 import { useAdminTab } from '../AdminTabContext';
 import {
@@ -25,11 +26,11 @@ const PROCESS_STEPS = [
 ];
 
 function StatusBadge({ active, pending, locked, suspended }) {
-  if (active) return <span className="cms-students-badge-success">Đã cấp quyền</span>;
-  if (pending) return <span className="cms-students-badge-neutral" style={{ background: '#fffbeb', color: '#b45309' }}>Chờ duyệt</span>;
-  if (suspended) return <span className="cms-students-badge-primary" style={{ background: '#fff7ed', color: '#c2410c' }}>Tạm ngưng</span>;
-  if (locked) return <span className="cms-students-badge-primary">Đã khóa</span>;
-  return <span className="cms-students-badge-neutral">Chưa cấp quyền</span>;
+  if (active) return <span className="cms-students-badge-success whitespace-nowrap">Đã cấp quyền</span>;
+  if (pending) return <span className="cms-students-badge-neutral whitespace-nowrap" style={{ background: '#fffbeb', color: '#b45309' }}>Chờ duyệt</span>;
+  if (suspended) return <span className="cms-students-badge-primary whitespace-nowrap" style={{ background: '#fff7ed', color: '#c2410c' }}>Tạm ngưng</span>;
+  if (locked) return <span className="cms-students-badge-primary whitespace-nowrap">Đã khóa</span>;
+  return <span className="cms-students-badge-neutral whitespace-nowrap">Chưa cấp quyền</span>;
 }
 
 function TeacherActionMenu({
@@ -38,6 +39,7 @@ function TeacherActionMenu({
   setOpenId,
   canManageTeacherActions,
   align = 'right',
+  buttonClassName = 'w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700',
   setReviewModal,
   setGrantModal,
   setApproveModal,
@@ -46,7 +48,77 @@ function TeacherActionMenu({
   handlePayTeacher,
   removeTeacher,
 }) {
-  if (openId !== t.id) return null;
+  const open = openId === t.id;
+  const btnRef = useRef(null);
+  const menuRef = useRef(null);
+  const [coords, setCoords] = useState(null);
+
+  useLayoutEffect(() => {
+    if (!open || !btnRef.current) {
+      setCoords((prev) => (prev == null ? prev : null));
+      return undefined;
+    }
+    const place = () => {
+      if (!btnRef.current) return;
+      const r = btnRef.current.getBoundingClientRect();
+      // Mobile card + desktop table both mount; skip hidden trigger with zero rect.
+      if (r.width < 1 || r.height < 1) {
+        setCoords((prev) => (prev == null ? prev : null));
+        return;
+      }
+      const measuredW = menuRef.current?.offsetWidth || 284;
+      const menuW = Math.min(Math.max(276, measuredW), window.innerWidth - 16);
+      const approxH = menuRef.current?.offsetHeight || 280;
+      const gap = 6;
+      const spaceBelow = window.innerHeight - r.bottom - 12;
+      const spaceAbove = r.top - 12;
+      const openUp = spaceBelow < Math.min(approxH, 240) && spaceAbove > spaceBelow;
+      let left = align === 'left' ? r.left : r.right - menuW;
+      left = Math.max(8, Math.min(left, window.innerWidth - menuW - 8));
+      const maxH = Math.max(160, openUp ? spaceAbove : spaceBelow);
+      const top = openUp
+        ? Math.max(8, r.top - gap - Math.min(approxH, maxH))
+        : r.bottom + gap;
+      const next = {
+        left: Math.round(left),
+        top: Math.round(top),
+        maxH: Math.round(maxH),
+      };
+      setCoords((prev) => (
+        prev && prev.left === next.left && prev.top === next.top && prev.maxH === next.maxH
+          ? prev
+          : next
+      ));
+    };
+    place();
+    const timer = window.setTimeout(place, 0);
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, align]);
+
+  useEffect(() => {
+    if (!open || !coords) return undefined;
+    const onPointerDown = (e) => {
+      if (btnRef.current?.contains(e.target) || menuRef.current?.contains(e.target)) return;
+      setOpenId(null);
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setOpenId(null);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, coords, setOpenId]);
 
   const score = t.testScore;
   const active = ['Active', 'active'].includes(t.status);
@@ -56,16 +128,23 @@ function TeacherActionMenu({
   const canApprove = pending && (score || 0) >= 80 && t.practicalStatus === 'reviewed';
 
   const itemCls =
-    'w-full flex items-center gap-3 px-3.5 py-2.5 min-h-10 text-[13px] font-semibold text-left whitespace-nowrap transition-colors';
+    'w-full flex items-center gap-3 px-4 py-2.5 min-h-10 text-[13px] font-semibold text-left whitespace-nowrap transition-colors';
 
   const close = () => setOpenId(null);
 
-  return (
-    <div
-      className={`absolute ${align === 'left' ? 'left-0' : 'right-0'} top-full mt-1.5 z-50 bg-white border border-slate-200 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12)] py-1.5 w-[min(92vw,260px)] animate-in fade-in zoom-in-95 duration-150`}
-      onClick={(e) => e.stopPropagation()}
-      role="menu"
-    >
+  const menu = open && coords
+    ? createPortal(
+      <div
+        ref={menuRef}
+        className="fixed z-[10060] bg-white border border-slate-200 rounded-2xl shadow-[0_16px_48px_rgba(15,23,42,0.18)] py-1.5 min-w-[276px] w-max max-w-[min(92vw,340px)] animate-in fade-in zoom-in-95 duration-150 overflow-y-auto overscroll-contain"
+        style={{
+          left: coords.left,
+          top: coords.top,
+          maxHeight: coords.maxH,
+        }}
+        onClick={(e) => e.stopPropagation()}
+        role="menu"
+      >
       {canManageTeacherActions && active && (
         <button type="button" role="menuitem" onClick={() => { handlePayTeacher(t); close(); }}
           className={`${itemCls} text-emerald-700 hover:bg-emerald-50`}>
@@ -149,8 +228,30 @@ function TeacherActionMenu({
         </>
       )}
       {!canManageTeacherActions && (
-        <p className="px-3.5 py-2 text-[12px] text-slate-400">Chỉ Super / High Admin thao tác được</p>
+        <p className="px-4 py-2 text-[12px] text-slate-400">Chỉ Super / High Admin thao tác được</p>
       )}
+    </div>,
+      document.body,
+    )
+    : null;
+
+  return (
+    <div className="relative inline-flex shrink-0">
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpenId(open ? null : t.id);
+        }}
+        className={buttonClassName}
+        aria-label="Thao tác"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        <MoreHorizontal size={16} />
+      </button>
+      {menu}
     </div>
   );
 }
@@ -169,16 +270,6 @@ export default function AdminTeachersTab() {
   const [menuId, setMenuId] = useState(null);
   const [submittingAction, setSubmittingAction] = useState(null);
   const [accessModal, setAccessModal] = useState(null);
-  const menuRootRef = useRef(null);
-
-  useEffect(() => {
-    if (!menuId) return undefined;
-    const onDoc = (e) => {
-      if (menuRootRef.current && !menuRootRef.current.contains(e.target)) setMenuId(null);
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, [menuId]);
 
   const pendingCount = safeTeachers.filter((t) => isTeacherPending(t.status)).length;
   const filePending = safeTeachers.filter((t) => t.practicalFile && t.practicalStatus === 'submitted').length;
@@ -215,7 +306,7 @@ export default function AdminTeachersTab() {
 
   return (
     <>
-      <div className="cms-students-module cms-viewport-module bg-white rounded-2xl lg:rounded-[28px] border border-slate-100 shadow-[0_4px_24px_rgba(15,23,42,0.04)] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500" ref={menuRootRef}>
+      <div className="cms-students-module cms-viewport-module bg-white rounded-2xl lg:rounded-[28px] border border-slate-100 shadow-[0_4px_24px_rgba(15,23,42,0.04)] overflow-hidden animate-in fade-in slide-in-from-bottom-2 duration-500">
         <div className="px-3 pt-3 pb-2 sm:px-4 lg:px-6 lg:pt-4 space-y-3 shrink-0">
           <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
             <h2 className="text-base font-semibold text-slate-900 flex items-start gap-2 min-w-0">
@@ -322,17 +413,12 @@ export default function AdminTeachersTab() {
                           {t.branchCode ? ` · ${t.branchCode}` : ''}
                         </p>
                       </div>
-                      <div className="relative flex-shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setMenuId(menuId === t.id ? null : t.id); }}
-                          className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                          aria-label="Thao tác"
-                        >
-                          <MoreHorizontal size={16} />
-                        </button>
-                        <TeacherActionMenu t={t} {...menuProps} align="right" />
-                      </div>
+                      <TeacherActionMenu
+                        t={t}
+                        {...menuProps}
+                        align="right"
+                        buttonClassName="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                      />
                     </div>
 
                     {t.specialty && (
@@ -513,26 +599,21 @@ export default function AdminTeachersTab() {
                         </p>
                       )}
                     </td>
-                    <td className="px-4 py-3.5 text-center">
+                    <td className="px-4 py-3.5 text-center whitespace-nowrap">
                       <div className="inline-flex flex-col items-center gap-1">
-                        <StatusBadge active={active} pending={pending} locked={locked} />
+                        <StatusBadge active={active} pending={pending} locked={locked} suspended={String(t.status).toLowerCase() === 'suspended'} />
                         {locked && t.lockReason && (
-                          <span className="text-[10px] text-red-500 max-w-[120px] line-clamp-2">{t.lockReason}</span>
+                          <span className="text-[10px] text-red-500 max-w-[120px] line-clamp-2 whitespace-normal">{t.lockReason}</span>
                         )}
                       </div>
                     </td>
                     <td className="px-3 py-3.5 text-center">
-                      <div className="relative inline-block">
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); setMenuId(menuId === t.id ? null : t.id); }}
-                          className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                          aria-label="Thao tác"
-                        >
-                          <MoreHorizontal size={16} />
-                        </button>
-                        <TeacherActionMenu t={t} {...menuProps} align="right" />
-                      </div>
+                      <TeacherActionMenu
+                        t={t}
+                        {...menuProps}
+                        align="right"
+                        buttonClassName="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      />
                     </td>
                   </tr>
                 );

@@ -48,7 +48,22 @@ export function isFreePortalAccount() {
   }
 }
 
-export default function FreeMeetPlanModal({ open, onClose, onPaid, notice = '' }) {
+/**
+ * Đã tắt hoàn toàn popup "Học tin học cùng giảng viên qua Google Meet" theo yêu cầu.
+ */
+export default function FreeMeetPlanModal({ open, onClose }) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (open) onCloseRef.current?.();
+  }, [open]);
+
+  return null;
+}
+
+// Legacy implementation removed intentionally - kept minimal shell so existing imports stay safe.
+function _disabledFreeMeetPlanModalLegacy({ open, onClose, onPaid, notice = '' }) {
   const [overview, setOverview] = useState(null);
   const [selectedId, setSelectedId] = useState('3m');
   const [busy, setBusy] = useState(false);
@@ -211,7 +226,7 @@ export default function FreeMeetPlanModal({ open, onClose, onPaid, notice = '' }
       : 'Học tin học cùng giảng viên qua Google Meet';
   const headerSubtitle = paid || order
     ? 'Hệ thống tự động kích hoạt gói hỗ trợ AI ngay sau khi xác nhận'
-    : 'Nâng cấp gói hỗ trợ AI — Học tập & hỏi đáp AI không giới hạn';
+    : 'Nâng cấp gói hỗ trợ AI - Học tập & hỏi đáp AI không giới hạn';
 
   return createPortal(
     <div

@@ -1,6 +1,8 @@
 import { VI_EN_EXACT } from './viEnDict.mjs';
 import { VI_EN_EXTRA } from './viEnExtraDict.mjs';
 import { VI_EN_TEACHER_SHARED } from './viEnTeacherSharedDict.mjs';
+import { VI_EN_AUDIT } from './viEnAuditDict.mjs';
+import { VI_EN_CURRICULUM } from './viEnCurriculumDict.mjs';
 
 export const DEFAULT_LANGUAGE = 'vi';
 export const SUPPORTED_LANGUAGES = ['vi', 'en'];
@@ -33,7 +35,7 @@ const VI_EN_EXTENDED = {
   'Ngại đăng ký xong lại phải tự học một mình': 'Worried about self-studying alone',
   'Sợ học online xem video xong không hiểu bài': 'Worried video lessons may feel unclear',
   'Sợ gặp chỗ khó không có người giải đáp ngay': 'Concerned no one helps when stuck',
-  'Mình rất hào hứng, chỉ muốn học thử ngay!': 'Super excited — ready to try now!',
+  'Mình rất hào hứng, chỉ muốn học thử ngay!': 'Super excited - ready to try now!',
   'Đã hiểu, bắt đầu học': 'Got it, start learning',
   'Cách mở các mục đang khóa': 'How to unlock locked items',
   'Tài khoản miễn phí có sẵn Luyện tập': 'Free accounts include Daily Practice',
@@ -96,13 +98,13 @@ const VI_EN_EXTENDED = {
   'Mình cùng xem lại câu hỏi rồi thử tiếp nhé.': 'Let’s review the question and try again.',
   'Tương đối tốt!': 'Nice work!',
   'Rất tốt!': 'Very good!',
-  'Chỉ sai vài câu - xem lại phần giải thích để nhớ lâu hơn.': 'Only a few misses — review explanations to retain more.',
+  'Chỉ sai vài câu - xem lại phần giải thích để nhớ lâu hơn.': 'Only a few misses - review explanations to retain more.',
   'Cố lên!': 'Keep going!',
   'Bạn đang tiến bộ. Ôn lại các câu sai rồi chơi lại nhé.': 'You’re improving! Review missed questions and retry.',
   'Đừng nản nhé!': 'Don’t give up!',
   'Ai cũng bắt đầu từ đây. Thử độ khó Dễ để làm quen trước.': 'Everyone starts here. Try Easy mode first to build confidence.',
   'Lâu rồi bạn chưa luyện tập!': 'It’s been a while since your last practice!',
-  'Hôm nay bạn chưa luyện tập - chuỗi sẽ về 0 lúc nửa đêm. Làm ngay 10 câu để giữ lửa!': 'You haven’t practiced today — keep your streak alive before midnight!',
+  'Hôm nay bạn chưa luyện tập - chuỗi sẽ về 0 lúc nửa đêm. Làm ngay 10 câu để giữ lửa!': 'You haven’t practiced today - keep your streak alive before midnight!',
   'Bạn nắm chủ đề này rất chắc. Thử độ khó cao hơn nhé!': 'You know this topic well. Try a higher difficulty!',
   'Ôn tập ngắt quãng': 'Spaced Review',
   'Kiếm 50 XP trong ngày': 'Earn 50 XP today',
@@ -288,7 +290,7 @@ const VI_EN_EXTENDED = {
   'Nhập mã 6 số từ Google Authenticator / Authy': 'Enter the 6-digit code from Google Authenticator / Authy',
   'Máy chủ trả về dữ liệu không hợp lệ (kiểm tra API đang chạy và proxy vite)': 'Server returned invalid response (check API server & proxy)',
   'Lỗi kết nối hệ thống bảo mật': 'Security system connection error',
-  'Không kết nối được máy chủ - chạy backend (port 5000) và npm run dev client': 'Cannot connect to server — ensure backend and frontend are running',
+  'Không kết nối được máy chủ - chạy backend (port 5000) và npm run dev client': 'Cannot connect to server - ensure backend and frontend are running',
   'Mã bảo vệ hết hạn. Vui lòng làm mới.': 'Security code expired. Please refresh.',
   'Mã bảo vệ đã hết hạn. Vui lòng làm mới.': 'Security code expired. Please refresh.',
   'Mã bảo vệ không đúng. Vui lòng thử lại.': 'Incorrect security code. Please try again.',
@@ -499,7 +501,7 @@ const VI_EN_EXTENDED = {
   'Chỉ Super Admin mới có quyền thao tác tài khoản quản trị': 'Only Super Admin can manage admin accounts',
   'Người dùng chưa có số điện thoại': 'User does not have a phone number',
   'OTP đã được đưa vào hàng đợi gửi (Zalo/email). Không hiển thị mã trên giao diện.': 'OTP queued for delivery (Zalo/email). Code is not displayed on screen.',
-  'OTP đã tạo. Hệ thống chưa gửi được qua kênh tự động - yêu cầu người dùng dùng Quên mật khẩu sau khi Admin kích hoạt gửi tay ngoài hệ thống, hoặc thử lại.': 'OTP created. Automatic delivery failed — ask the user to use Forgot Password after Admin sends it manually, or retry.',
+  'OTP đã tạo. Hệ thống chưa gửi được qua kênh tự động - yêu cầu người dùng dùng Quên mật khẩu sau khi Admin kích hoạt gửi tay ngoài hệ thống, hoặc thử lại.': 'OTP created. Automatic delivery failed - ask the user to use Forgot Password after Admin sends it manually, or retry.',
   'Phương thức này đã bị gỡ bỏ vì lý do bảo mật. Vui lòng dùng luồng Quên mật khẩu chính thức.': 'This method was removed for security. Please use the official Forgot Password flow.',
   'Không có quyền thực hiện': 'Permission denied',
   'Thiếu userId hoặc mật khẩu mới': 'Missing userId or new password',
@@ -529,13 +531,54 @@ const VI_EN_EXTENDED = {
   'Đăng nhập vượt quá 3 thiết bị cho phép ở vị trí/thiết bị khác': 'Signed in beyond 3 allowed devices across different locations/devices',
   'Tự động khóa tài khoản học viên (đăng nhập bất thường)': 'Auto-locked student account (suspicious sign-in)',
   'Học viên đăng nhập đủ 3 thiết bị': 'Student signed in on 3 devices',
+
+  // Login, Forgot Password, Header Search AI, Weekly Leaderboard & Gamification
+  'Đăng nhập ngay': 'Sign in now',
+  'Học thử miễn phí': 'Start free trial',
+  'Chưa có tài khoản?': "Don't have an account?",
+  'Đã có tài khoản?': 'Already have an account?',
+  'Giảng viên mới?': 'New teacher?',
+  'Liên hệ cấp tài khoản': 'Contact for account',
+  'Tiếp tục lộ trình Tin học & MOS của bạn.': 'Continue your IT & MOS learning path.',
+  'Đăng ký 30 giây để học thử Tin học & MOS miễn phí.': 'Sign up in 30 seconds for a free IT & MOS trial.',
+  'Quản lý lịch dạy, điểm danh và lớp học của bạn.': 'Manage your teaching schedule, attendance, and classes.',
+  'Cần hỗ trợ?': 'Need help?',
+  'Chat Zalo': 'Chat on Zalo',
+  'Chat Zalo Admin': 'Chat with Admin on Zalo',
+  'Hệ thống sẽ gửi mã 6 số về Gmail hoặc SĐT đã đăng ký để bạn đặt lại mật khẩu mới.': 'We will send a 6-digit code to your registered Gmail or phone to reset your password.',
+  'Tìm bài học, khóa học hoặc hỏi AI...': 'Search lessons, courses, or ask AI...',
+  'Hỏi AI': 'Ask AI',
+  'Cửa hàng': 'Shop',
+  'Tuần mới': 'New week',
+  'Hạng tối đa': 'Max tier',
+  'Vị trí Top 1 tuần này đang trống': 'Top 1 spot this week is open',
+  'Hoàn thành 1 bài học để trở thành người dẫn đầu tuần này.': 'Complete 1 lesson to become this week’s leader.',
+  'Học ngay 1 bài để trở thành người dẫn đầu tuần này.': 'Complete 1 lesson now to lead this week.',
+  'Bạn đang dẫn đầu tuần này - giữ vững phong độ nhé!': 'You are leading this week - keep up the great pace!',
+  'Đặt mục tiêu học tập để ghi nhận thứ hạng tuần này.': 'Set a study goal to appear on this week’s leaderboard.',
+  'Hoàn thành 1 bài học để góp mặt trên bảng xếp hạng tuần này.': 'Complete 1 lesson to join this week’s leaderboard.',
+  'Giữ vững chuỗi ngày!': 'Streak kept alive!',
+  'Tuyệt vời! Bạn đã giữ vững thói quen tự học hôm nay.': 'Awesome! You kept your daily self-study habit today.',
+  'Tiếp tục chinh phục': 'Keep conquering',
+  'Tiếp tục hành trình': 'Continue journey',
+  'Vào Chặng mới': 'Enter new stage',
+  'Chia sẻ thành tích': 'Share achievement',
+  'Nhập mã xác nhận': 'Enter verification code',
+  'Mã 6 số đã được gửi đến': 'A 6-digit code has been sent to',
+  'Xác nhận & Bắt đầu học': 'Verify & Start learning',
+  'Chưa nhận được mã?': "Didn't receive a code?",
+  'Gửi lại mã ngay': 'Resend code now',
+  'Đổi email hoặc số điện thoại': 'Change email or phone number',
 };
 
-const ALL_EXACT = { ...VI_EN_EXACT, ...VI_EN_EXTRA, ...VI_EN_TEACHER_SHARED, ...VI_EN_EXTENDED };
+const ALL_EXACT = { ...VI_EN_EXACT, ...VI_EN_EXTRA, ...VI_EN_TEACHER_SHARED, ...VI_EN_EXTENDED, ...VI_EN_AUDIT, ...VI_EN_CURRICULUM };
 const ALL_EXACT_LOWER = {};
 for (const [k, v] of Object.entries(ALL_EXACT)) {
   const low = k.toLowerCase();
   if (!(low in ALL_EXACT_LOWER)) ALL_EXACT_LOWER[low] = v;
+}
+for (const [k, v] of Object.entries(VI_EN_AUDIT)) {
+  ALL_EXACT_LOWER[k.toLowerCase()] = v;
 }
 
 const PREFIX_VERBS = [
@@ -587,7 +630,8 @@ const PATTERN_RULES = [
   [/^(Thứ\s*(?:Hai|Ba|Tư|Năm|Sáu|Bảy|[2-7])|Chủ\s*nhật|CN)\s+(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)$/i, (_, wd, d) => `${VI_WEEKDAY_MAP[wd.replace(/\s+/g, ' ').trim().toLowerCase()] || wd} ${d}`],
   [/^(?:ngày\s+)?(\d{1,2})\s+(?:tháng|thg)\s+(\d{1,2})(?:,?\s+năm|\s*,)?\s+(\d{4})$/i, '$1/$2/$3'],
   [/^tháng\s+(\d{1,2})\s+năm\s+(\d{4})$/i, 'Month $1, $2'],
-  [/^Truy cập\s+(.+)$/i, 'Last seen $1'],
+  [/^Truy cập(?:\s+lần cuối)?\s*:\s*(.+)$/i, (_, rest) => `Last seen: ${translateCore(rest, 1)}`],
+  [/^Truy cập\s+(.+)$/i, (_, rest) => `Last seen ${translateCore(rest, 1)}`],
 
   // ─ Thời lượng & Ngày giờ ─
   [/^(\d+)\s*ngày\s+(\d+)\s*giờ\s+(\d+)\s*phút\s+(\d+)\s*s$/i, '$1d $2h $3m $4s'],
@@ -609,7 +653,7 @@ const PATTERN_RULES = [
   [/^Hôm nay đã đạt\s+(\d+)\s*XP$/i, '$1 XP earned today'],
   [/^Hôm nay:\s*(\d+)\s*XP$/i, 'Today: $1 XP'],
   [/^Vào lúc\s+(.+)$/i, 'At $1'],
-  [/^Hôm nay\s+(.+)$/i, 'Today $1'],
+  [/^Hôm nay\s+(\d.+|\S+)$/i, (_, rest) => `Today ${translateCore(rest, 1)}`],
   [/^Sắp tới\s+(.+)$/i, (_, rest) => `Next: ${translateCore(rest, 1)}`],
   [/^Ca\s+([0-9:–\-\s]+)\s*·\s*(.+)$/i, (_, c, r) => `Slot ${c.trim()} · ${translateCore(r, 1)}`],
   [/^(\d+)\s*tháng(?:\s+học)?$/i, '$1 mo'],
@@ -626,7 +670,7 @@ const PATTERN_RULES = [
   [/^Thử lại sau\s+(\d+)\s*giây$/i, 'Retry in $1s'],
   [/^Gửi lại(?:\s+sau)?\s*\((\d+)s\)$/i, 'Resend ($1s)'],
   [/^Hủy điểm danh\s*\((\d+)s\)$/i, 'Undo attendance ($1s)'],
-  [/^Hủy điểm danh trong\s+(\d+)s\s*-\s*buổi chưa tính$/i, 'Cancel within $1s — session not counted'],
+  [/^Hủy điểm danh trong\s+(\d+)s\s*-\s*buổi chưa tính$/i, 'Cancel within $1s - session not counted'],
   [/^Đang tự động kiểm tra(?:\s+thanh toán)?(\.{3}|…)\s*\((\d+)s\)$/i, 'Checking payment... ($2s)'],
 
   // ─ Bảng xếp hạng, Mục tiêu, Giới thiệu & Tổng quan ─
@@ -649,7 +693,8 @@ const PATTERN_RULES = [
   [/^(\d+)\s*bạn$/i, '$1 friends'],
   [/^Mã của bạn là\s+(.+)$/i, 'Your code is $1'],
   [/^Đã nhận\s*\+(\d+)\s*XP\s+cho cả bạn và\s+(.+)!?$/i, 'Claimed +$1 XP for you and $2!'],
-  [/^Đã áp dụng mã giới thiệu\s*(.*)\.?$/i, 'Applied referral code $1.'],
+  [/^Đã áp dụng mã giới thiệu\s+từ\s+(.+?)!?$/i, 'Applied referral code from $1!'],
+  [/^Đã áp dụng mã giới thiệu\s*(.*)\.?$/i, (_, rest) => (rest ? `Applied referral code ${rest}.` : 'Applied referral code.')],
   [/^Học thêm\s+(.+?)\s+để vượt\s+#(\d+)$/i, (_, dur, r) => `Study ${translateCore(dur, 1)} more to pass #${r}`],
   [/^Đạt thêm\s+(\d+)\s*ngày mục tiêu để vượt\s+#(\d+)$/i, 'Hit goal $1 more days to pass #$2'],
   [/^Cơ sở\s+(.+)$/i, 'Branch $1'],
@@ -685,6 +730,7 @@ const PATTERN_RULES = [
   [/^(\d+)\s*\/\s*(\d+)\s*lần$/i, '$1/$2 attempts'],
   [/^(\d+)\s*\/\s*(\d+)\s*đã\s+(?:làm|trả lời)$/i, '$1/$2 answered'],
   [/^(\d+)\s*\/\s*(\d+)\s*thiết bị\s+được phép$/i, '$1/$2 authorized devices'],
+  [/^Hoàn thành\s+([^\s·]+)\s*·\s*Rương thưởng$/i, 'Completed $1 · Reward Chest'],
   [/^Đã hoàn thành\s+(\d+)\s*\/\s*(\d+)(.*)$/i, (_, a, b, tail) => `Completed ${a}/${b}${tail ? ` ${translateCore(tail.trim(), 1)}` : ''}`],
   [/^Hoàn thành\s+(\d+)\s*\/\s*(\d+)(.*)$/i, (_, a, b, tail) => `Completed ${a}/${b}${tail ? ` ${translateCore(tail.trim(), 1)}` : ''}`],
   [/^Hoàn tất\s+(\d+)\s*\/\s*(\d+)$/i, 'Completed $1/$2'],
@@ -741,7 +787,8 @@ const PATTERN_RULES = [
   [/^(\d+)\s*đánh giá$/i, '$1 reviews'],
   [/^(\d+)\s*bình luận$/i, '$1 comments'],
   [/^(\d+)\s*kết quả$/i, '$1 results'],
-  [/^(\d+)\s*giao dịch$/i, '$1 transactions'],
+  [/^(\d+)\s*giao dịch$/i, (_, n) => (Number(n) === 1 ? '1 transaction' : `${n} transactions`)],
+  [/^(\d+)\s*nội dung$/i, (_, n) => (Number(n) === 1 ? '1 item' : `${n} items`)],
   [/^(\d+)\s*mục\s+ưu\s+tiên$/i, '$1 priority items'],
   [/^(\d+)\s*mục\s+đang\s+có$/i, '$1 items available'],
   [/^(\d+)\s*tin\s+(?:chưa đọc|nhắn\s+mới\s+chưa đọc|nhắn\s+trả lời)$/i, '$1 unread'],
@@ -762,7 +809,7 @@ const PATTERN_RULES = [
   [/^Đúng lần đầu \+(\d+)\s*XP và xem tiếp\.\s*Sai mất (\d+)\s*XP rồi chọn lại\.?$/i, 'First try +$1 XP and continue. Wrong deducts $2 XP before choosing again.'],
   [/^Đúng lần đầu \+(\d+)\s*XP và xem tiếp\.\s*Sai mất (\d+)\s*XP rồi nhập lại\.?$/i, 'First try +$1 XP and continue. Wrong deducts $2 XP before entering again.'],
   [/^(Gia hạn|Nâng cấp|Đổi gói|Đăng ký|Renew|Upgrade|Change Plan|Subscribe)\s+tài khoản(?:\s+(.+))?$/i, (_, act, rest) => `${translateCore(act, 1)} Account${rest ? ` (${translateCore(rest.trim(), 1)})` : ''}`],
-  [/^Gói tài khoản của\s+(.+?)\s+đã hết hạn ngày\s+([^.]+)\.\s*Gia hạn để tiếp tục học - tiến độ học vẫn được giữ nguyên\.?$/i, (_, name, dt) => `${name}'s account plan expired on ${dt.trim()}. Renew to continue learning — all your progress is saved.`],
+  [/^Gói tài khoản của\s+(.+?)\s+đã hết hạn ngày\s+([^.]+)\.\s*Gia hạn để tiếp tục học - tiến độ học vẫn được giữ nguyên\.?$/i, (_, name, dt) => `${name}'s account plan expired on ${dt.trim()}. Renew to continue learning - all your progress is saved.`],
   [/^Đăng ký khóa\s+"([^"]+)"\s+với giá\s+([\d.,]+)\s*đ\??$/i, 'Enroll in "$1" for $2 VND?'],
   [/^Nội dung trọng tâm của\s+"([^"]+)"\s+là gì\??$/i, 'What is the key focus of "$1"?'],
   [/^Nội dung trọng tâm của\s+(.+?)\.\s*Hãy nắm vững lý thuyết trước khi sang các bài luyện tập trắc nghiệm\.?$/i, (_, u) => `Key focus of ${translateCore(u.trim(), 1)}. Master the theory before moving on to the practice quizzes.`],
@@ -792,7 +839,7 @@ const PATTERN_RULES = [
   [/^Gửi tin nhắn SĐT:\s*(.+)$/i, 'Send SMS to phone: $1'],
   [/^Tích lũy\s+([\d.,]+)\s*XP,\s*bấm để mua thêm XP$/i, 'Total $1 XP accumulated, tap to buy more XP'],
   [/^Lưu bảng kê\s+(.+)$/i, (_, m) => `Save statement ${translateCore(m.trim(), 1)}`],
-  [/^BẢNG KÊ THU NHẬP\s+(.+)$/i, (_, m) => `INCOME STATEMENT — ${translateCore(m.trim(), 1).toUpperCase()}`],
+  [/^BẢNG KÊ THU NHẬP\s+(.+)$/i, (_, m) => `INCOME STATEMENT - ${translateCore(m.trim(), 1).toUpperCase()}`],
   [/^Tổng\s+(\d+)\s*buổi$/i, 'Total $1 sessions'],
   [/^Lưu\s+(.+\.[a-z0-9]{2,6})$/i, 'Save $1'],
   [/^Chứng chỉ Thắng Tin Học\s*·\s*Học viên:\s*(.+?)\s*·\s*Khóa:\s*(.+?)\s*·\s*Mã xác thực:\s*(.+?)\s*·\s*Link:\s*(.+)$/i, 'Thang Tin Hoc Certificate · Student: $1 · Course: $2 · Verification Code: $3 · Link: $4'],
@@ -827,16 +874,105 @@ const PATTERN_RULES = [
   [/^Lên cấp\s+(\d+):\s*(.+)$/i, (_, lv, t) => `Level Up ${lv}: ${translateCore(t, 1)}`],
   [/^Phần\s+(\d+)$/i, 'Part $1'],
 
-  // ─ Gói học, Thanh toán, Nhãn Key:Value ─
+  // ─ XP Shop & đổi thưởng (ưu tiên trước split ' · ' và rule 'Đổi') ─
+  [/^Đổi\s*·\s*([\d.,]+)\s*XP$/i, 'Redeem · $1 XP'],
+  [/^Mở\s+khóa\s*·\s*([\d.,]+)\s*XP$/i, 'Unlock · $1 XP'],
+  [/^Xác\s+nhận\s*·\s*([\d.,]+)\s*XP$/i, 'Confirm · $1 XP'],
+  [/^([\d.,]+)\s*XP\s+hiện\s+có$/i, '$1 XP available'],
+  [/^Đã\s+mở\s+(\d+)\/(\d+)\s*mẫu$/i, 'Unlocked $1/$2 items'],
+  [/^(\d+)\/(\d+)\s*mẫu$/i, '$1/$2 items'],
+  [/^(\d+)\s*Khiên$/i, (_, n) => `${n} ${Number(n) === 1 ? 'Shield' : 'Shields'}`],
+  [/^Đang\s+giữ:\s*(\d+)\s*khiên$/i, (_, n) => `Owned: ${n} ${Number(n) === 1 ? 'shield' : 'shields'}`],
+  [/^Cần\s+thêm\s+([\d.,]+)\s*XP\s+để\s+mở\s+khóa$/i, 'Need $1 more XP to unlock'],
+  [/^Cần\s+thêm\s+([\d.,]+)\s*XP$/i, 'Need $1 more XP'],
+  [/^Còn\s+lại\s+sau\s+khi\s+đổi:\s*([\d.,]+)\s*XP$/i, 'Balance after redeeming: $1 XP'],
+  [/^Dùng\s+([\d.,]+)\s*XP\s+để\s+mở\s+khóa\s+"([^"]+)"\s+và\s+trang\s+bị\s+ngay\s+cho\s+Mascot\?$/i, (_, xp, name) => `Spend ${xp} XP to unlock "${translateCore(name, 1)}" and equip it on your Mascot now?`],
+  [/^Đã\s+trang\s+bị\s+(.+?)\s+cho\s+Mascot!?$/i, (_, name) => `Equipped ${translateCore(name, 1)} on your Mascot!`],
+  [/^Đã\s+trang\s+bị\s+(.+)$/i, (_, name) => `Equipped ${translateCore(name, 1)}`],
+  [/^Đã\s+mở\s+khóa\s+thành\s+công\s+(.+?)!?$/i, (_, name) => `Successfully unlocked ${translateCore(name, 1)}!`],
+  [/^Đã\s+mở\s+khóa\s+(.+)$/i, (_, name) => `Unlocked ${translateCore(name, 1)}`],
+  [/^Cứu\s+ngay\s+chuỗi\s+(\d+)\s*ngày\s+vừa\s+đứt$/i, 'Restore your $1-day broken streak now'],
+  [/^Đang\s+bật\s*·\s*còn\s+(.+)$/i, 'Active · $1 left'],
+
+  // ─ Gói học, Thanh toán, Thông báo kích hoạt & Nhãn Key:Value ─
+  [/^\/\s*(\d+)\s*giờ$/i, (_, n) => `/ ${n} ${Number(n) === 1 ? 'hour' : 'hours'}`],
+  [/^\/\s*(\d+)\s*ngày$/i, (_, n) => `/ ${n} ${Number(n) === 1 ? 'day' : 'days'}`],
+  [/^\/\s*(\d+)\s*tháng$/i, (_, n) => `/ ${n} ${Number(n) === 1 ? 'month' : 'months'}`],
+  [/^\/\s*(\d+)\s*tuần$/i, (_, n) => `/ ${n} ${Number(n) === 1 ? 'week' : 'weeks'}`],
+  [/^\/\s*(\d+)\s*năm$/i, (_, n) => `/ ${n} ${Number(n) === 1 ? 'year' : 'years'}`],
+  [/^([\d.,]+)\s*đ\s*\/\s*(\d+)\s*(giờ|ngày|tháng|tuần|năm)$/i, (_, p, n, u) => {
+    const unitMap = { giờ: 'hr', ngày: 'days', tháng: 'mo', tuần: 'wk', năm: 'yr' };
+    return `${p}₫ / ${n} ${unitMap[u.toLowerCase()] || u}`;
+  }],
+  [/^Bạn đang sử dụng\s+(.+?)(?:\s*\(hạn đến\s+([^)]+)\))?(\.?)(?:\s+Bạn có thể nâng cấp lên gói dài hạn hơn bất kỳ lúc nào\.?)?$/i, (m, plan, exp, dot) => {
+    const hasUpgradeTail = /nâng cấp lên gói dài hạn hơn/i.test(m);
+    const planEn = translateCore(plan.trim(), 1);
+    const expPart = exp ? ` (Valid until ${exp.trim()})` : '';
+    const tail = hasUpgradeTail ? ' You can upgrade to a longer plan anytime.' : '';
+    return `You are currently on ${planEn}${expPart}${dot || '.'}${tail}`;
+  }],
+  [/^Hỏi văn bản không giới hạn mỗi ngày\s*\((.+)\)$/i, (_, m) => `Unlimited daily text Q&A (${translateCore(m.trim(), 1)})`],
+  [/^(\d+)\s*lượt câu khó & đọc ảnh(?:\/ngày)?\s*\(tối đa\s*(\d+)\s*ảnh\)\s*·\s*(.+)$/i, '$1 hard Q&A & image reads/day (up to $2 images) · $3'],
+  [/^(\d+)\s*lượt giải file chuyên sâu Gemini Pro\s*(?:\(tư duy sâu\)\s*)?\+\s*(\d+)\s*lượt(?:\s+giải)?\s*file\s*Flash\/ngày$/i, '$1 deep Gemini Pro file solutions + $2 Flash/day'],
+  [/^(\d+)\s*lượt giải file bài tập\/ngày\s*·\s*Tự hạ model nhanh khi hết lượt$/i, '$1 homework file solutions/day · Auto-switches to Fast Model when out'],
+  [/^(?:Đã\s+)?kích hoạt thành công(?:\s+gói)?\s+(.+?)([!.]?)$/i, (_, rest, p) => `Successfully activated ${translateCore(rest.trim(), 1)}${p || ''}`],
+  [/^Đăng ký thành công\s+(.+?)([!.]?)$/i, (_, rest, p) => `Successfully enrolled in ${translateCore(rest.trim(), 1)}${p || ''}`],
+  [/^Hiển thị thêm\s+(\d+)\s*khóa học$/i, (_, n) => (Number(n) === 1 ? 'Show 1 more course' : `Show ${n} more courses`)],
+  [/^Bạn đang học thử\s*\((\d+)\s*chủ đề đầu miễn phí\)$/i, (_, n) => `You are on a free trial (first ${n} ${Number(n) === 1 ? 'topic' : 'topics'} free)`],
+  [/^Đăng ký gói\s+(\d+)\s*tháng\s+để mở toàn bộ bài học,\s*phòng thi chứng chỉ(\s*&\s*học Meet cùng giảng viên)?(\s*·\s*Học phí:\s*(.+?))?\.\s*Hết hạn sẽ khóa\s*&\s*đặt lại về ban đầu\.?$/i, (_, m, meet, _feeWrap, fee) => {
+    const meetPart = meet ? ' & live Meet with instructor' : '';
+    const feePart = fee ? ` · Tuition: ${fee.trim().replace(/đ$/i, '₫')}` : '';
+    return `Subscribe ${m} mo to unlock all lessons, exam room${meetPart}${feePart}. Access locks & resets upon expiry.`;
+  }],
+  [/^để mở toàn bộ bài học,\s*phòng thi chứng chỉ(\s*&\s*học Meet cùng giảng viên)?(\s*·\s*Học phí:\s*(.+?))?\.\s*Hết hạn sẽ khóa\s*&\s*đặt lại về ban đầu\.?$/i, (_, meet, _feeWrap, fee) => {
+    const meetPart = meet ? ' & live Meet with instructor' : '';
+    const feePart = fee ? ` · Tuition: ${fee.trim().replace(/đ$/i, '₫')}` : '';
+    return `to unlock all lessons, exam room${meetPart}${feePart}. Access locks & resets upon expiry.`;
+  }],
+  [/^Thời hạn học\s+(\d+)\s*tháng:\s*(.+)$/i, (_, m, rest) => `Course duration ${m} mo: ${translateCore(rest.trim(), 1)}`],
+  [/^Video hướng dẫn:\s*(.+)$/i, (_, rest) => `Tutorial Video: ${translateCore(rest.trim(), 1)}`],
+  [/^Bài tập tự nhập\s*:\s*(.+)$/i, (_, rest) => `Typed Exercises: ${translateCore(rest.trim(), 1)}`],
+  [/^Tin học Lớp\s+(\d+[–-]\d+)$/i, 'Grades $1 Informatics'],
+  [/^Tin học Lớp\s+(\d+)$/i, 'Grade $1 Informatics'],
+  [/^Hỏi\s+AI\s+Dài\s+Hạn$/i, 'Long-Term AI Plan'],
+  [/^Hỏi\s+AI\s+Tiêu\s+Chuẩn$/i, 'Standard AI Plan'],
+  [/^Hỏi\s+AI\s+1\s*Ngày$/i, '1-Day AI Plan'],
+  [/^Sản phẩm:\s*(.+)$/i, (_, rest) => `Product: ${translateCore(rest.trim(), 1)}`],
+  [/^Thời gian mua:\s*(.+)$/i, (_, rest) => `Purchased at: ${translateCore(rest.trim(), 1)}`],
+  [/^Số tiền:\s*(.+)$/i, (_, rest) => `Amount: ${translateCore(rest.trim(), 1)}`],
+  [/^Hạn sử dụng:\s*(.+)$/i, (_, rest) => `Validity: ${translateCore(rest.trim(), 1)}`],
+  [/^Nội dung CK:\s*(.+)$/i, 'Transfer Note: $1'],
+  [/^Mã kích hoạt:\s*(.+)$/i, 'Activation Code: $1'],
+  [/^Tham chiếu:\s*(.+)$/i, 'Reference: $1'],
+  [/^Quyền lợi:\s*(.+)$/i, (_, rest) => `Benefits: ${translateCore(rest.trim(), 1)}`],
+  [/^Bao gồm học Google Meet cùng giảng viên\.\s*Lưu ý:\s*Khi hết hạn,\s*khóa học sẽ bị khóa & đặt lại về ban đầu\.?$/i, 'Includes live Google Meet classes with teachers. Note: When expired, the course will lock and reset.'],
+  [/^~(\d+)\s*tháng$/i, '~$1 mo'],
+  [/^Còn\s+(\d+)\s*ngày\s*\(~(\d+)\s*tháng\)$/i, '$1 days left (~$2 mo)'],
+  [/^Còn\s+(\d+)\s*ngày\s+sử\s+dụng$/i, (_, d) => (Number(d) === 1 ? '1 day remaining' : `${d} days remaining`)],
+  [/^trả lời đúng\s*\+?(\d+)\s*XP\s*·\s*sai\s*[-−–](\d+)\s*XP$/i, 'Correct +$1 XP · Wrong −$2 XP'],
+  [/^trả lời đúng\s*\+?(\d+)\s*XP$/i, 'Correct +$1 XP'],
+  [/^sai\s*[-−–](\d+)\s*XP$/i, 'Wrong −$1 XP'],
+  [/^Lesson\s+(\d+):\s*(.+)$/i, (_, n, rest) => `Lesson ${n}: ${translateCore(rest.trim(), 1)}`],
+  [/^Gói\s+AI\s+(\d+)\s*ngày$/i, '$1-Day AI Plan'],
+  [/^Gói\s+AI\s+(\d+)\s*tháng$/i, '$1-Month AI Plan'],
+  [/^Gói\s+AI\s+(\d+)\s*năm$/i, '$1-Year AI Plan'],
+  [/^Gói\s+hỗ\s+trợ\s+AI\s+([^·•|]+)$/i, (_, p) => `AI Support Plan (${translateCore(p.trim(), 1)})`],
+  [/^Gói\s+Hỏi\s+AI\s+([^·•|]+)$/i, (_, p) => {
+    const tr = translateCore(p.trim(), 1);
+    return /Plan$/i.test(tr) ? tr : `${tr} AI Plan`;
+  }],
   [/^Gói\s+(\d+)\s*tháng$/i, '$1-Month Plan'],
   [/^Gói\s+(\d+)\s*năm$/i, '$1-Year Plan'],
   [/^Gói\s+(\d+)\s*tuần$/i, '$1-Week Plan'],
-  [/^Gói\s+Meet\s+(.+)$/i, (_, p) => `Meet Plan ${translateCore(p, 1)}`],
-  [/^Gói\s+(.+)$/i, (_, g) => {
+  [/^Gói\s+(\d+)\s*ngày$/i, '$1-Day Plan'],
+  [/^Gói\s+(\d+)\s*giờ$/i, '$1-Hour Plan'],
+  [/^Gói\s+Meet\s+([^·•|]+)$/i, (_, p) => `Meet Plan ${translateCore(p, 1)}`],
+  [/^Gói\s+([^·•|.!?]+)$/i, (_, g) => {
     const low = g.trim().toLowerCase();
     if (low.includes('khóa học')) return 'Course Plan';
     if (low.includes('vĩnh viễn')) return 'Lifetime Plan';
-    return `${translateCore(g, 1)} Plan`;
+    const tr = translateCore(g.trim(), 1);
+    return /\bPlan$/i.test(tr) ? tr : `${tr} Plan`;
   }],
   [/^(\d+(?:[–-]\d+)?)\s*XP\s+mỗi\s+ngày$/i, '$1 XP/day'],
   [/^(\d+(?:[–-]\d+)?)\s*XP\s+mỗi\s+tháng$/i, '$1 XP/month'],
@@ -848,14 +984,22 @@ const PATTERN_RULES = [
   [/^nhận\s+(.+?)\s*XP\s+tặng\s+kèm$/i, 'get $1 bonus XP'],
   [/^Thanh toán hoặc nhập mã đều kích hoạt gói Meet\..*$/i, 'Pay or redeem a code to activate your Meet Plan. Time stacks onto your current expiry, and purchased XP is always kept.'],
   [/^([\d.,]+)\s*TB$/i, '$1 Avg'],
+  [/^Mua:\s*(.+)$/i, 'Purchased: $1'],
   [/^Mua gói\s+(.+)$/i, (_, g) => `Get ${translateCore(g, 1)}`],
   [/^Gia hạn(?:\s+gói)?\s+(.+)$/i, (_, g) => `Renew ${translateCore(g, 1)}`],
   [/^Thanh toán gói\s+(.+)$/i, (_, g) => `Pay for ${translateCore(g, 1)}`],
-  [/^Đăng ký gói\s+(.+)$/i, (_, g) => `Subscribe to ${translateCore(g, 1)}`],
+  [/^Chọn gói\s+(\d+)\s*ngày(\s*→)?$/i, 'Choose $1-Day Plan$2'],
+  [/^Đăng ký gói\s+(\d+)\s*tháng(\s*→)?$/i, 'Subscribe $1-Month Plan$2'],
+  [/^Đăng ký gói\s+([^·•|.!?]+)$/i, (_, g) => `Subscribe to ${translateCore(g, 1)}`],
+  [/^Nâng cấp gói\s+(.+)$/i, (_, g) => `Upgrade ${translateCore(g, 1)}`],
+  [/^Tiết kiệm\s+(\d+)%$/i, 'Save $1%'],
   [/^Hạn:\s*(.+?)\s*·\s*còn\s*(\d+)\s*ngày$/i, 'Expires: $1 · $2 days left'],
   [/^Hạn(?:\s+(?:đến|nộp|chót|hiện tại))?\s*:\s*(.+)$/i, 'Due: $1'],
-  [/^Đã hết hạn\s+(.+)$/i, 'Expired on $1'],
-  [/^Hết hạn\s+(.+)$/i, 'Expired $1'],
+  [/^Hạn dùng đến\s+(.+)$/i, 'Valid until $1'],
+  [/^Thời hạn học\s+(\d+)\s*tháng\s*·\s*(.+)$/i, (_, m, rest) => `${m}-month access · ${translateCore(rest, 1)}`],
+  [/^Thời hạn\s+(\d+)\s*tháng$/i, '$1-month validity'],
+  [/^Đã hết hạn\s+(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}|.+)$/i, (m, rest) => (/^mức\b/i.test(rest.trim()) ? m : `Expired on ${rest}`)],
+  [/^Hết hạn\s+(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})$/i, 'Expires $1'],
   [/^Mở sau:\s*(.+)$/i, 'Opens in: $1'],
   [/^Hết hạn sau:\s*(.+)$/i, 'Closes in: $1'],
   [/^Chủ đề\s*[:·]\s*(.+)$/i, (_, rest) => `Topic: ${translateCore(rest, 1)}`],
@@ -969,7 +1113,7 @@ const PATTERN_RULES = [
   [/^Phiên hỗ trợ với Trợ lý AI đã kết thúc\.?$/i, 'AI Assistant support session has ended.'],
   [/^Phiên trả lời với Trợ lý AI đã kết thúc\.?$/i, 'AI Assistant session has ended'],
   [/^Xin chào, hẹn gặp lại bạn\.?$/i, 'Goodbye! See you next time.'],
-  [/^Đã chuyển yêu cầu tới nhân viên hỗ trợ\..*$/i, 'Your request has been transferred to a support agent. You can continue messaging here — our staff will review the conversation.'],
+  [/^Đã chuyển yêu cầu tới nhân viên hỗ trợ\..*$/i, 'Your request has been transferred to a support agent. You can continue messaging here - our staff will review the conversation.'],
   [/^Nhân viên hỗ trợ\s+(.+?)\s+đã tiếp nhận yêu cầu\.?$/i, 'Support agent $1 has joined the conversation.'],
   [/^Vấn đề đã được xử lý\.\s*Bạn có thể tiếp tục dùng Trợ lý AI nếu cần\.?$/i, 'Your request has been resolved. You can continue using the AI Assistant anytime.'],
   [/^\*\*Bước\s+(\d+):\*\*\s*(.+)$/i, (_, n, rest) => `**Step ${n}:** ${translateCore(rest, 1)}`],
@@ -977,12 +1121,12 @@ const PATTERN_RULES = [
 
   // ─ Bổ sung toàn bộ Template Học viên, Giảng viên, Tin nhắn, LMS & Luyện tập ─
   [/^Sắp đến giờ vào lớp! \(Còn (\d+) phút\)$/i, 'Class starts soon! ($1 min left)'],
-  [/^CÒN (\d+) PHÚT - Vào lớp ngay!$/i, '$1 MIN LEFT — Join Class Now!'],
+  [/^CÒN (\d+) PHÚT - Vào lớp ngay!$/i, '$1 MIN LEFT - Join Class Now!'],
   [/^Có bài viết mới:\s*['"“]?(.+?)['"”]?$/i, 'New feed post: "$1"'],
-  [/^Tranh chấp điểm danh:\s*(.+?)\s*-\s*buổi\s*(.+?)\.?\s*(.*)$/i, 'Attendance dispute: $1 — Session $2. $3'],
+  [/^Tranh chấp điểm danh:\s*(.+?)\s*-\s*buổi\s*(.+?)\.?\s*(.*)$/i, 'Attendance dispute: $1 - Session $2. $3'],
   [/^Lớp tới:\s*(.+)$/i, (_, rest) => `Next class: ${translateCore(rest, 1)}`],
-  [/^Còn (\d+) lần,\s*lần sau bài thi sẽ bị hủy\.?$/i, '$1 warnings left — next time cancels exam.'],
-  [/^- còn (\d+) lần,\s*lần sau bài thi sẽ bị hủy\.?$/i, '— $1 warnings left before exam cancellation.'],
+  [/^Còn (\d+) lần,\s*lần sau bài thi sẽ bị hủy\.?$/i, '$1 warnings left - next time cancels exam.'],
+  [/^- còn (\d+) lần,\s*lần sau bài thi sẽ bị hủy\.?$/i, '- $1 warnings left before exam cancellation.'],
   [/^Đã dán (\d+) ảnh xem trước\.?$/i, 'Pasted $1 preview image(s).'],
   [/^Đã chỉnh sửa lúc\s+(.+)$/i, 'Edited at $1'],
   [/^Đã chỉnh sửa$/i, 'Edited'],
@@ -990,7 +1134,7 @@ const PATTERN_RULES = [
   [/^Bạn đã hết (\d+) lượt hỏi và (\d+) lượt gửi ảnh hôm nay\.?$/i, 'Daily limit reached ($1 AI queries & $2 photos used).'],
   [/^Bạn đã hết (\d+) lượt hỏi AI hôm nay\.?$/i, 'Reached today’s limit of $1 AI questions.'],
   [/^Bạn đã hết (\d+) lượt gửi ảnh hôm nay\.?$/i, 'Reached today’s limit of $1 photos.'],
-  [/^Hết (\d+) ảnh hôm nay\s*-\s*ngày mai gửi tiếp$/i, 'Used all $1 photos today — try again tomorrow'],
+  [/^Hết (\d+) ảnh hôm nay\s*-\s*ngày mai gửi tiếp$/i, 'Used all $1 photos today - try again tomorrow'],
   [/^Hết (\d+) lượt hỏi AI hôm nay$/i, 'Used all $1 AI questions today'],
   [/^Mã xác thực đã được gửi tới\s+(.+)$/i, 'Verification code sent to $1'],
   [/^Đã gửi lại mã mới tới\s+(.+)$/i, 'Resent new code to $1'],
@@ -1027,7 +1171,7 @@ const PATTERN_RULES = [
   [/^Chinh phục thành công\s+(.+?)!?$/i, 'Successfully conquered $1!'],
   [/^Xuất sắc! Bạn đã mở khóa Chặng\s*(\d+):\s*(.+?)\.?$/i, 'Awesome! Unlocked Unit $1: $2.'],
   [/^Đã mở khóa Chặng\s*(\d+):\s*(.+)$/i, 'Unlocked Unit $1: $2'],
-  [/^(\d+) CÂU ĐÚNG LIÊN TIẾP\s*[–-]\s*KHÔNG THỂ CẢN PHÁ!.*$/i, '$1 CORRECT IN A ROW — UNSTOPPABLE! ⚡'],
+  [/^(\d+) CÂU ĐÚNG LIÊN TIẾP\s*[–-]\s*KHÔNG THỂ CẢN PHÁ!.*$/i, '$1 CORRECT IN A ROW - UNSTOPPABLE! ⚡'],
   [/^mục tiêu\s+([\d.,]+)\s*giờ\/ngày$/i, 'goal $1h/day'],
   [/^còn\s+(\d+)\s*ngày$/i, '$1 days left'],
   [/^(.+?):\s*Đã hoàn thành\s*\(Chuỗi (\d+) ngày\)$/i, '$1: Completed ($2-day streak)'],
@@ -1035,10 +1179,10 @@ const PATTERN_RULES = [
   [/^Bạn có (\d+) câu từng làm sai đã tới lịch nhắc lại hôm nay\s*\(tổng (\d+) câu đang theo dõi\)\.?$/i, 'You have $1 missed questions due for review today ($2 tracked total).'],
   [/^Chưa có câu đến hạn hôm nay\s*\((\d+) câu sẽ nhắc lại(.*?)\)\.?\s*Bạn vẫn có thể ôn sớm ngay!?$/i, 'None due today ($1 upcoming$2). Review early anytime!'],
   [/^Ôn tập ngay\s*\((\d+) câu\)$/i, 'Review Now ($1 questions)'],
-  [/^Đây là lượt bắt buộc\.\s*Thoát bây giờ bạn mất thêm XP còn lại\s*\(tối đa [−-](\d+) XP cho các câu chưa làm\)\.?$/i, 'Mandatory round. Exiting now loses up to −$1 XP on remaining questions.'],
+  [/^(?:Đây là lượt bắt buộc\.\s*)?Thoát bây giờ bạn mất thêm XP còn lại\s*\(tối đa [−-](\d+) XP cho các câu chưa làm\)\.?$/i, 'Exiting now loses up to −$1 XP on remaining questions.'],
   [/^Thoát bây giờ bạn mất thêm XP\s*\(tối đa [−-](\d+) XP\)\.?$/i, 'Exiting now deducts extra XP (up to −$1 XP).'],
   [/^Thoát và mất tối đa (\d+) XP$/i, 'Exit & Lose up to $1 XP'],
-  [/^Đây là lượt bắt buộc\.\s*Tải lại trang lúc này sẽ hủy lượt luyện tập và mất thêm XP còn lại\s*\(tối đa [−-](\d+) XP cho các câu chưa làm\)\.?$/i, 'Mandatory round. Reloading now cancels the session and loses up to −$1 XP on remaining questions.'],
+  [/^(?:Đây là lượt bắt buộc\.\s*)?Tải lại trang lúc này sẽ hủy lượt luyện tập và mất thêm XP còn lại\s*\(tối đa [−-](\d+) XP cho các câu chưa làm\)\.?$/i, 'Reloading now cancels the session and loses up to −$1 XP on remaining questions.'],
   [/^Tải lại trang lúc này sẽ hủy lượt luyện tập và mất thêm XP\s*\(tối đa [−-](\d+) XP\)\.?$/i, 'Reloading now cancels the session and deducts up to −$1 XP.'],
   [/^Lượt luyện tập vẫn đang mở\.\s*Nếu hủy lượt lúc này,\s*bạn sẽ mất tối đa [−-](\d+) XP cho các câu chưa làm\.\s*Chọn "Tiếp tục làm bài" để làm tiếp mà không mất thêm XP\.?$/i, 'Your practice session is still open. Canceling now loses up to −$1 XP on remaining questions. Select "Continue Practice" to resume without losing XP.'],
   [/^Tải lại trang và mất tối đa (\d+) XP$/i, 'Reload & Lose up to $1 XP'],
@@ -1070,9 +1214,9 @@ const PATTERN_RULES = [
   [/^Cảnh báo mất (\d+) XP$/i, 'Warning: Lose $1 XP'],
   [/^Bỏ qua câu hỏi mốc video này sẽ bị trừ (\d+) XP để tiếp tục xem\.\s*Bạn có chắc muốn bỏ qua\?$/i, 'Skipping this video checkpoint costs $1 XP. Are you sure?'],
   [/^Bỏ qua\s*\([−-](\d+) XP\)$/i, 'Skip (−$1 XP)'],
-  [/^AI chưa chấp nhận\.?(.*)$/i, (_, rest) => `Not accepted by AI.${rest ? ` ${translateCore(rest, 1)}` : ''}`],
-  [/^Chưa đúng ý\.?(.*)$/i, (_, rest) => `Not quite right.${rest ? ` ${translateCore(rest, 1)}` : ''}`],
-  [/^Chưa đúng\.?(.*)$/i, (_, rest) => `Incorrect.${rest ? ` ${translateCore(rest, 1)}` : ''}`],
+  [/^AI chưa chấp nhận(?:\.|\s*\([^)]+\)\.?)?\s*(.*)$/i, (_, rest) => `Not accepted by AI.${rest ? ` ${translateCore(rest, 1)}` : ''}`],
+  [/^Chưa đúng ý(?:\.|\s*\([^)]+\)\.?)?\s*(.*)$/i, (_, rest) => `Not quite right.${rest ? ` ${translateCore(rest, 1)}` : ''}`],
+  [/^Chưa đúng(?:\.|!|\s*\([^)]+\)\.?)\s*(.*)$/i, (_, rest) => `Incorrect.${rest ? ` ${translateCore(rest, 1)}` : ''}`],
   [/^Đúng lần đầu \+(\d+) XP(?: và xem tiếp|\s*·\s*Sai [−-](\d+) XP rồi (.+))\.?$/i, 'First try +$1 XP! Wrong deducts XP before retry.'],
   [/^Video luyện tập\s*·\s*(.+)$/i, 'Practice Video · $1'],
   [/^(\d+)\/(\d+) mốc đã mở(.*)$/i, '$1/$2 milestones unlocked'],
@@ -1084,9 +1228,9 @@ const PATTERN_RULES = [
   [/^Đạt thì được (\d+) XP và vượt chặng\.\s*Không đạt hoặc thoát thì mất (\d+) XP\.?$/i, 'Pass to win $1 XP & unlock unit. Fail/exit forfeits $2 XP.'],
   [/^(\d+) XP\/câu\s*·\s*Đạt % yêu cầu nhận \+(\d+) XP\/câu đúng.*$/i, '$1 XP/q · Pass target earns +$2 XP/correct (free review).'],
   [/^(\d+)\/câu$/i, '$1/question'],
-  [/^Cúp Vàng Danh Dự\s*-\s*(.+)$/i, 'Honor Gold Trophy — $1'],
+  [/^Cúp Vàng Danh Dự\s*-\s*(.+)$/i, 'Honor Gold Trophy - $1'],
   [/^Chưa qua\s+(.+)$/i, 'Did not pass $1'],
-  [/^Bạn đạt (\d+)%\s*\(cần (\d+)%\)\.\s*Mất (\d+) XP\..*$/i, 'Scored $1% (need $2%). Lost $3 XP — review and retry!'],
+  [/^Bạn đạt (\d+)%\s*\(cần (\d+)%\)\.\s*Mất (\d+) XP\..*$/i, 'Scored $1% (need $2%). Lost $3 XP - review and retry!'],
   [/^Bạn đạt (\d+)%,\s*cần từ (\d+)%\.\s*Sai [−-](\d+)\/câu.*$/i, 'Scored $1% (need ≥$2%). Missed −$3/q. Try again!'],
   [/^Đã hoàn thành đến chặng ["“](.+)["”]\.\s*Bạn được \+(\d+) XP\.?$/i, 'Completed up to "$1"! Earned +$2 XP.'],
   [/^Hoàn thành chặng ["“](.+)["”]!$/i, 'Completed Unit "$1"!'],
@@ -1124,7 +1268,7 @@ const PATTERN_RULES = [
   [/^Combo (\d+) câu đúng liên tiếp$/i, '$1-answer streak combo'],
   [/^\+(\d+) XP nếu ≥70%$/i, '+$1 XP if ≥70%'],
   [/^Mất tối đa [−-](\d+) XP nếu thoát$/i, 'Up to −$1 XP penalty if exiting'],
-  [/^Đã làm (\d+)\/(\d+) câu\s*-\s*chỉ còn (\d+) câu nữa thôi!?$/i, 'Completed $1/$2 — only $3 left!'],
+  [/^Đã làm (\d+)\/(\d+) câu\s*-\s*chỉ còn (\d+) câu nữa thôi!?$/i, 'Completed $1/$2 - only $3 left!'],
   [/^Bạn đã hoàn thành (\d+)\/(\d+) câu\.\s*(.*)$/i, (_, a, b, rest) => `Completed ${a}/${b} questions. ${translateCore(rest, 1)}`],
   [/^Bạn mới hoàn thành (\d+)\/(\d+) câu\.\s*(.*)$/i, (_, a, b, rest) => `Completed ${a}/${b} questions so far. ${translateCore(rest, 1)}`],
   [/^Bạn chưa trả lời câu nào\s*\((\d+)\/(\d+)\)\..*$/i, 'Unanswered ($1/$2). Submit anyway?'],
@@ -1161,14 +1305,14 @@ const PATTERN_RULES = [
   [/^ĐĂNG KÝ GÓI\s+(.+?)\s*\((.+)\)$/i, (_, p, d) => `SUBSCRIBE ${translateCore(p, 1).toUpperCase()} (${translateCore(d, 1)})`],
   [/^(\d+) ngày đạt\s*·\s*(.+)$/i, (_, n, dur) => `${n} goal days · ${translateCore(dur, 1)}`],
   [/^Quét QR \/ Meet$/i, 'QR / Meet'],
-  [/^Còn (\d+) lần thanh toán khác.*$/i, '$1 more payout notice(s) waiting — close to view next.'],
+  [/^Còn (\d+) lần thanh toán khác.*$/i, '$1 more payout notice(s) waiting - close to view next.'],
   [/^Admin đã chuyển tiền hoa hồng cho bạn(.*)$/i, 'Admin transferred your commission payout$1.'],
   [/^Cần thêm (\d+) HV đánh giá 5★$/i, 'Need $1 more 5★ student reviews'],
   [/^Không xếp lịch trước ngày hôm nay\s*\((.+)\)\.?$/i, 'Cannot schedule before today ($1).'],
   [/^Đã xuất (\d+) ca sắp tới\s*\(\.ics\).*$/i, 'Exported $1 upcoming slots (.ics) from today onward.'],
   [/^Đã mở (\d+) ca sắp tới trên Google Calendar.*$/i, 'Opened $1 upcoming slots in Google Calendar.'],
   [/^Đang có (\d+) ca sắp tới sẵn sàng.*$/i, '$1 upcoming slots ready to sync & scan QR.'],
-  [/^Đã ghi nhận - còn (\d+) giây để hủy điểm danh.*$/i, 'Recorded — $1s remaining to undo before counting.'],
+  [/^Đã ghi nhận - còn (\d+) giây để hủy điểm danh.*$/i, 'Recorded - $1s remaining to undo before counting.'],
   [/^Đã điểm danh\.\s*Mở khóa sau (\d+) tiếng\.?$/i, 'Attended. Next check-in unlocks in $1h.'],
   [/^Chọn khóa học,\s*hiện tại\s+(.+)$/i, 'Select course (current: $1)'],
   [/^Chọn sắp xếp lịch theo giờ\s+(.+)$/i, 'Sort schedule by time ($1)'],
@@ -1193,7 +1337,58 @@ const PATTERN_RULES = [
   [/^Chặng\s+(\d+)\s*·\s*(.+)$/i, (_, n, rest) => `Unit ${n} · ${translateCore(rest, 1)}`],
   [/^Chặng\s+(\d+)$/i, 'Unit $1'],
   [/^Đăng ký gói(?:\s+để mở)?\s+(.+)$/i, (_, rest) => `Subscribe ${translateCore(rest, 1)}`],
-  [/^Kích hoạt thành công gói\s+(.+?)!?$/i, 'Successfully activated $1!'],
+  // ─ Hero Streak Taglines & Daily Practice / Center Student dynamic strings ─
+  [/^Xuất sắc!\s*Bạn đã đạt chuỗi\s*(\d+)\s*ngày liên tiếp\s*[-–]\s*giữ vững phong độ nhé!?$/i, 'Outstanding! You hit a $1-day streak — keep up the great momentum!'],
+  [/^Bạn đã hoàn thành chuỗi hôm nay\s*\((\d+)\s*ngày\)!\s*Chỉ còn 1 ngày nữa đạt mốc 7 ngày\s*\(\+100 XP\)\.?$/i, 'You completed today’s streak ($1 days)! Just 1 more day to hit the 7-day milestone (+100 XP).'],
+  [/^Tuyệt vời!\s*Bạn đã hoàn thành chuỗi hôm nay\s*\((\d+)\s*ngày\)\s*[-–]\s*còn\s*(\d+)\s*ngày nữa nhận \+100 XP\.?$/i, 'Awesome! You completed today’s streak ($1 days) — $2 days left to earn +100 XP.'],
+  [/^Tuyệt vời!\s*Bạn đã hoàn thành chuỗi hôm nay\s*\((\d+)\s*ngày liên tiếp\),\s*tiếp tục bứt phá nhé!?$/i, 'Awesome! You completed today’s streak ($1 days in a row) — keep pushing forward!'],
+  [/^Cố gắng hoàn thành chuỗi hôm nay để chạm mốc\s*(\d+)\s*ngày liên tiếp và nhận ngay \+100 XP!?$/i, 'Complete today’s streak to hit $1 days in a row and earn +100 XP!'],
+  [/^Cố gắng hoàn thành chuỗi hôm nay để giữ vững\s*(\d+)\s*ngày liên tiếp nhé!?$/i, 'Complete today’s streak to keep your $1-day streak alive!'],
+  [/^Bạn đã bỏ lỡ\s*(\d+)\s*ngày và đánh rơi chuỗi\s*(\d+)\s*ngày\s*[-–]\s*cố gắng hoàn thành chuỗi hôm nay để lấy lại phong độ nhé!?$/i, 'You missed $1 day(s) and lost your $2-day streak — complete today’s session to bounce back!'],
+  [/^Bạn đã bỏ lỡ\s*(\d+)\s*ngày rồi\s*[-–]\s*cố gắng hoàn thành chuỗi hôm nay để lấy lại nhịp học nhé!?$/i, 'You missed $1 day(s) — complete today’s session to get back into your study rhythm!'],
+  [/^trả lời đúng\s*\+?(\d+)\s*XP\s*·\s*sai\s*[-−–](\d+)\s*XP$/i, 'Correct +$1 XP · Wrong −$2 XP'],
+  [/^trả lời đúng\s*\+?(\d+)\s*XP$/i, 'Correct +$1 XP'],
+  [/^sai\s*[-−–](\d+)\s*XP$/i, 'Wrong −$1 XP'],
+  [/^Học hôm nay:\s*\+?(\d+)\s*XP$/i, 'Studied today: +$1 XP'],
+  [/^(\d+)\s*\/\s*(\d+)\s*bài hoàn thành$/i, '$1/$2 lessons completed'],
+  [/^Chặng?\s+(\d+)$/i, 'Unit $1'],
+  [/^Chặng?\s+(\d+)\s*[:·-]\s*(.+)$/i, (_, n, t) => `Unit ${n}: ${translateCore(t, 1)}`],
+  [/^Lịch học giảng viên xếp\s*\((.+)\)$/i, 'Teacher-scheduled class ($1)'],
+  [/^Quá hạn điểm danh\.\s*Chờ quản trị viên điểm danh bù\s*\((.+)\)$/i, 'Attendance overdue. Awaiting admin makeup check-in ($1)'],
+  [/^Chưa điểm danh\.\s*Buổi đã kết thúc\s*\((.+)\)$/i, 'Attendance pending. Session ended ($1)'],
+  [/^Bạn đã làm:\s*(\d+)\s*\/\s*(\d+)\s*lần$/i, 'Attempts used: $1 / $2'],
+  [/^Yes,\s*nhận định\s*(.+)$/i, 'Yes, statement $1'],
+  [/^No\s*[-–]\s*nhận định\s*(.+)$/i, 'No, statement $1'],
+  [/^Mục tiêu:\s*([\d.,]+)\s*g\/ngày$/i, 'Goal: $1h/day'],
+  [/^Mục tiêu:\s*(.+?)\s*\/\s*(.+?)\s*giờ\s*·\s*Còn\s*(\d+)\s*ngày$/i, 'Goal: $1 / $2 hr · $3 days left'],
+  [/^mục tiêu\s*([\d.,]+)\s*giờ\/ngày$/i, 'goal $1 hr/day'],
+  [/^([\d.,]+)\s*giờ\/ngày$/i, '$1 hr/day'],
+  [/^([\d.,]+)\s*giờ mỗi ngày,\s*(.+)$/i, (_, h, r) => `${h} hr/day, ${translateCore(r, 1)}`],
+  [/^Trò chuyện với\s+(.+)$/i, 'Chat with $1'],
+  [/^Chuyển đến slide\s+(\d+)$/i, 'Go to slide $1'],
+  [/^Đã áp mã từ\s+(.+?)!\s*Bạn nhận ngay ưu đãi giảm\s+([\d.,]+)\s*đ\s*khi đăng ký khóa học\.?$/i, 'Applied referral code from $1! You get $2₫ off course enrollment.'],
+  [/^Còn ưu đãi giảm\s+([\d.,]+)\s*đ\s*\(tự động trừ khi đăng ký khóa học\)\.?$/i, 'Discount available: $1₫ off (auto-applied at checkout).'],
+  [/^Đang có\s*-([\d.,]+)\s*đ$/i, 'Available: -$1₫'],
+  [/^khóa từ\s+([\d.,]+)\s*đ$/i, 'courses from $1₫'],
+  [/^từ\s+([\d.,]+)\s*đ$/i, 'from $1₫'],
+  [/^Xem video bài giảng\s*\((\d+)\s*câu hỏi\)$/i, 'Watch Lecture Video ($1 questions)'],
+  [/^với\s+(\d+)\s*lượt trả lời sai\.?$/i, 'with $1 wrong attempts.'],
+  [/^(\d+)\s*câu đúng liên tiếp\s*[-–]\s*không thể cản phá!?$/i, '$1 correct in a row — unstoppable!'],
+  [/^(\d+)\s*XP cược$/i, '$1 XP stake'],
+  [/^Vòng\s+(\d+):\s*(.+)$/i, (_, n, r) => `Round ${n}: ${translateCore(r, 1)}`],
+  [/^Gợi ý\s*[-−](\d+.*)$/i, 'Hint -$1'],
+  [/^Bạn đang trên chặng đường rước Cúp\s*\((\d+\/\d+)\s*chặng đã xong\)\.\s*Cố gắng hoàn thành nốt các chặng còn lại nhé!?$/i, 'You are on your way to the Trophy ($1 units completed). Keep going to finish the rest!'],
+  [/^Âm lượng:\s*(\d+)%$/i, 'Volume: $1%'],
+  [/^Câu hỏi kiểm tra nhanh số\s*(\d+)$/i, 'Quick check question #$1'],
+  [/^Câu\s+(\d+)\s*\(([^)]+)\)$/i, (_, n, r) => `Question ${n} (${translateCore(r, 1)})`],
+  [/^Hạng của bạn:\s*#(\d+)\s*\((\d+)\s*ngày đạt\s*·\s*([^)]+)\)(.*)$/i, (_, rank, days, hrs, tail) => `Your rank: #${rank} (${days} goal days · ${translateCore(hrs, 1)})${tail ? translateCore(tail, 1) : ''}`],
+  [/^Nếu bạn\s+(.+?),\s*đồng nghĩa với việc HỦY BÀI THI và bạn sẽ bị đánh rớt môn này bắt buộc\.\s*Bạn có chắc chắn muốn thoát\?$/i, 'If you $1, your EXAM WILL BE CANCELLED and marked as FAILED. Are you sure you want to exit?'],
+  [/^(\d+)\s*câu chưa trả lời\.\s*Vẫn quyết định nộp bài\?$/i, '$1 unanswered questions. Submit anyway?'],
+  [/^Bạn còn\s+(.+)$/i, (_, r) => `You have ${translateCore(r, 1)} remaining`],
+  [/^Đề\s+(\d+)$/i, 'Set $1'],
+  [/^(\d+)\s*học viên chưa thu$/i, '$1 unpaid students'],
+  [/^(\d+)\s*chưa thu$/i, '$1 unpaid'],
+
   [/^Phiên bản\s+([^\s•]+)\s*•\s*Kênh\s+(.+)$/i, 'Version $1 • Channel $2'],
   [/^Phiên bản\s+(.+)$/i, 'Version $1'],
   [/^Thành lập\s+(.+)$/i, 'Founded $1'],
@@ -1213,20 +1408,20 @@ const PATTERN_RULES = [
   [/^Chúc mừng!?\s*Bạn lên Cấp\s*(\d+):?\s*(.*)$/i, (_, lvl, name) => `Congrats! Reached Level ${lvl}${name ? `: ${translateCore(name, 1)}` : ''}`],
   [/^Bạn đã trả lời\s*(\d+)\s*\/\s*(\d+)\s*câu\.?$/i, 'You answered $1/$2 questions.'],
   [/^Còn\s*(\d+)\s*câu chưa trả lời\.?$/i, '$1 unanswered questions left.'],
-  [/^Đã làm\s*(\d+)\/(\d+)\s*câu,\s*còn\s*(\d+)\s*câu nữa thôi!?$/i, 'Completed $1/$2 — $3 left!'],
+  [/^Đã làm\s*(\d+)\/(\d+)\s*câu,\s*còn\s*(\d+)\s*câu nữa thôi!?$/i, 'Completed $1/$2 - $3 left!'],
   [/^Khóa học gồm\s*(\d+)\s*môn:?$/i, 'Course includes $1 subjects:'],
   [/^Cần học ít nhất\s*(\d+)\/(\d+)\s*buổi\s*\(hiện\s*(\d+)\/(\d+)\)\.?$/i, 'Requires at least $1/$2 sessions (currently $3/$4).'],
-  [/^Hoàn thành số buổi chưa đủ\s*[—-]\s*cần thi đạt tất cả\s*(\d+)\s*môn để nhận chứng nhận\.?$/i, 'More sessions needed — pass all $1 subjects to earn your certificate.'],
+  [/^Hoàn thành số buổi chưa đủ\s*[--]\s*cần thi đạt tất cả\s*(\d+)\s*môn để nhận chứng nhận\.?$/i, 'More sessions needed - pass all $1 subjects to earn your certificate.'],
   [/^(\d+)\/(\d+)\s*thiết bị được phép\s*•\s*Bảo vệ tài khoản$/i, '$1/$2 authorized devices • Account protection'],
   [/^Hệ thống tự động ghi nhớ tối đa\s*(\d+)\s*thiết bị quen thuộc\s*\((\d+\/\d+)\s*đang dùng\)$/i, 'Tracks up to $1 trusted devices ($2 active)'],
-  [/^Đang dùng\s*(.+)$/i, 'Active: $1'],
+  [/^Đang dùng\s+(.+)$/i, (m, rest) => (/^giọng\b/i.test(rest.trim()) ? m : `Active: ${rest}`)],
   [/^Khóa học đang xem\s*·\s*(\d+)\s*khóa$/i, 'Viewing course · $1 courses'],
   [/^(\d+)\s*khóa đang học$/i, '$1 active courses'],
   [/^(\d+)\s*khóa học\s*·\s*(\d+)\s*kết quả$/i, '$1 courses · $2 results'],
   [/^Tiến độ(?:\s+hiện tại)?:\s*(\d+)\/(\d+)\s*buổi$/i, 'Progress: $1/$2 sessions'],
   [/^Tiến độ khóa đang chọn:\s*(\d+)%\s*·\s*(.+)$/i, (_, p, r) => `Course progress: ${p}% · ${translateCore(r, 1)}`],
   [/^(\d+)\s*buổi ghi nhận trước$/i, '$1 prior logged sessions'],
-  [/^(\d+)\s*lần thanh toán khác\s*-\s*đóng để xem tiếp\.?$/i, '$1 more payout notice(s) — close to view next.'],
+  [/^(\d+)\s*lần thanh toán khác\s*-\s*đóng để xem tiếp\.?$/i, '$1 more payout notice(s) - close to view next.'],
   [/^Kết quả làm bài của học viên\s*\((\d+)\s*bài\)$/i, 'Student quiz submissions ($1)'],
   [/^Chỉ đồng bộ các ca từ hôm nay trở đi\s*\((\d+)\s*ngày\),\s*bỏ qua các ngày đã qua\.?$/i, 'Syncs upcoming slots ($1 days) from today, skipping past dates.'],
   [/^Sắp lịch tuần trực tiếp cho học viên\s*\((\d+)\s*khóa đang học\)$/i, 'Schedule weekly slots for student ($1 active courses)'],
@@ -1237,7 +1432,7 @@ const PATTERN_RULES = [
   [/^Bạn đã vượt qua toàn bộ\s*(\d+)\/(\d+)\s*câu hỏi liên tiếp.*$/i, 'You aced all $1/$2 questions in a row! Top form!'],
   [/^Bạn đã kiên trì vượt qua toàn bộ\s*(\d+)\/(\d+)\s*chặng học.*$/i, 'You conquered all $1/$2 stages! This Gold Trophy celebrates your dedication!'],
   [/^Hoàn thành đủ\s*(\d+)\s*chặng để thắp sáng Cúp Vàng Vinh Danh\s*\((\d+)\/(\d+)\s*chặng\)!?$/i, 'Complete all $1 units to unlock the Honor Gold Trophy ($2/$3)!'],
-  [/^(\d+)\s*học viên đã luyện tập hôm nay.*$/i, '$1 students practiced today — don’t fall behind!'],
+  [/^(\d+)\s*học viên đã luyện tập hôm nay.*$/i, '$1 students practiced today - don’t fall behind!'],
   [/^Bạn đã lỡ chuỗi\s*(?:🔥\s*)?(\d+)\s*ngày!?$/i, 'You missed your $1-day streak!'],
   [/^Chuỗi\s*(?:🔥\s*)?(\d+)\s*ngày sắp mất!?$/i, 'Your $1-day streak is about to expire!'],
   [/^Hạn:\s*(.+?)\s*·\s*còn\s*(\d+)\s*ngày$/i, 'Expires: $1 · $2 days left'],
@@ -1253,8 +1448,8 @@ const PATTERN_RULES = [
   [/^Lớp:\s*(.+)$/i, 'Class: $1'],
   [/^Mã:\s*(.+)$/i, 'Code: $1'],
   [/^Lý do:\s*(.+)$/i, 'Reason: $1'],
-  [/^Hạn(?:\s+nộp)?:\s*(.+)$/i, 'Due: $1'],
-  [/^Hạn đến\s+(.+)$/i, 'Valid until $1'],
+  [/^Hạn(?:\s+nộp)?:\s*(.+)$/i, (_, rest) => `Due: ${translateCore(rest, 1)}`],
+  [/^Hạn đến\s+([^·•|]+)(?:\s*·\s*(.+))?$/i, (_, dt, rest) => `Valid until ${dt.trim()}${rest ? ` · ${translateCore(rest.trim(), 1)}` : ''}`],
   [/^Nộp lúc:\s*(.+)$/i, 'Submitted: $1'],
   [/^Nộp:\s*(.+)$/i, 'Submitted: $1'],
   [/^Giao bởi:\s*(.+)$/i, 'Assigned by: $1'],
@@ -1267,7 +1462,7 @@ const PATTERN_RULES = [
   [/^Lo nhất:\s*(.+)$/i, (_, r) => `Main concern: ${translateCore(r, 1)}`],
   [/^Đăng ký:\s*(.+)$/i, 'Registered: $1'],
   [/^Phòng thi:\s*(.+)$/i, 'Exam Room: $1'],
-  [/^Kết quả\s*-\s*(.+)$/i, 'Result — $1'],
+  [/^Kết quả\s*-\s*(.+)$/i, 'Result - $1'],
   [/^Đáp án:\s*(.+)$/i, (_, r) => `Answer: ${translateCore(r, 1)}`],
   [/^Hướng dẫn:\s*(.+)$/i, (_, r) => `Guide: ${translateCore(r, 1)}`],
   [/^Bài tập của khóa\s+(.+)$/i, 'Assignments for $1'],
@@ -1286,14 +1481,14 @@ const PATTERN_RULES = [
   [/^Buổi\s+(\d+):\s*(.+)$/i, (_, n, r) => `Session ${n}: ${translateCore(r, 1)}`],
   [/^Buổi:\s*(\d+)\/(\d+)$/i, 'Session: $1/$2'],
   [/^Điểm danh\s+(.+)$/i, 'Check in $1'],
-  [/^Chờ xác nhận\s*-\s*còn\s*(\d+)s\s*để hủy$/i, 'Pending — $1s left to undo'],
-  [/^Đang chờ xác nhận\s*-\s*còn\s*(\d+)s\s*để hủy$/i, 'Pending confirmation — $1s left to undo'],
+  [/^Chờ xác nhận\s*-\s*còn\s*(\d+)s\s*để hủy$/i, 'Pending - $1s left to undo'],
+  [/^Đang chờ xác nhận\s*-\s*còn\s*(\d+)s\s*để hủy$/i, 'Pending confirmation - $1s left to undo'],
   [/^Admin điểm danh bù(.*)$/i, 'Admin makeup attendance$1'],
   [/^Điểm danh bù\s+bởi\s+(.+?)\s+lúc\s+(.+)$/i, 'Makeup attendance by $1 at $2'],
   [/^Hủy điểm danh buổi\s+(\d+)(.*)$/i, 'Cancelled attendance for session $1$2'],
   [/^Hủy ca ngày\s+(.+)$/i, 'Cancelled slot on $1'],
   [/^Trắc nghiệm:\s*(.+?)\s*\((\d+\/\d+)\s*câu\)$/i, 'Quiz: $1 ($2 questions)'],
-  [/^Trắc nghiệm:\s*(.+?)\s*-\s*Rớt\s*\(thoát giữa giờ\)$/i, 'Quiz: $1 — Failed (left mid-exam)'],
+  [/^Trắc nghiệm:\s*(.+?)\s*-\s*Rớt\s*\(thoát giữa giờ\)$/i, 'Quiz: $1 - Failed (left mid-exam)'],
   [/^Trắc nghiệm:\s*(.+)$/i, (_, r) => `Quiz: ${translateCore(r, 1)}`],
   [/^Tự luận:\s*(.+)$/i, (_, r) => `Practical: ${translateCore(r, 1)}`],
   [/^Chấm điểm:\s*(.+)$/i, 'Graded: $1'],
@@ -1329,13 +1524,13 @@ const PATTERN_RULES = [
   [/^DANH SÁCH VIDEO\s*\((\d+)\)$/i, 'VIDEO LIST ($1)'],
   [/^Xem\s+(\d+)\s*câu trả lời$/i, 'View $1 replies'],
   [/^Thêm ảnh vào bình luận\s*\((\d+\/\d+)\)$/i, 'Add photo to comment ($1)'],
-  [/^Tích lũy\s*(\d+)\s*XP,\s*bấm để mua thêm XP$/i, 'Earned $1 XP — tap to top up XP'],
+  [/^Tích lũy\s*(\d+)\s*XP,\s*bấm để mua thêm XP$/i, 'Earned $1 XP - tap to top up XP'],
   [/^Mua\s*\+(\d+)\s*XP luyện tập$/i, 'Buy +$1 Practice XP'],
   [/^Gói:\s*\+(\d+)\s*XP\s*·\s*(.+?)đ$/i, 'Pack: +$1 XP · $2₫'],
   [/^Ngân hàng:\s*(.+?)\s*·\s*STK:\s*(.+)$/i, 'Bank: $1 · Account: $2'],
   [/^Phục hồi\s*·\s*không cược\s*·\s*nhận\s*\+(\d+)\s*XP$/i, 'Recovery · no stake · earn +$1 XP'],
-  [/^Yes,\s*nhận định\s*(\d+)$/i, 'Yes — Statement $1'],
-  [/^No\s*-\s*nhận định\s*(\d+)$/i, 'No — Statement $1'],
+  [/^Yes,\s*nhận định\s*(\d+)$/i, 'Yes - Statement $1'],
+  [/^No\s*-\s*nhận định\s*(\d+)$/i, 'No - Statement $1'],
   [/^Thời điểm bắt đầu:\s*(.+)$/i, 'Start time: $1'],
   [/^Xóa câu hỏi\s*(\d+)$/i, 'Delete question $1'],
   [/^Đánh dấu phương án\s*([^\s]+)\s*câu\s*(\d+)\s*là đáp án đúng$/i, 'Mark option $1 on Q$2 as correct'],
@@ -1346,8 +1541,8 @@ const PATTERN_RULES = [
   [/^Mở khóa thi lại$/i, 'Unlock Retake'],
 
   // ─ Bổ sung toàn diện Mobile Template Literals ─
-  [/^(\d+)\s+Tháng\s+(\d+),\s*(\d+)\s*buổi$/i, '$1/$2 — $3 sessions'],
-  [/^(\d+)\s+Tháng\s+(\d+),\s*không có lịch$/i, '$1/$2 — no classes'],
+  [/^(\d+)\s+Tháng\s+(\d+),\s*(\d+)\s*buổi$/i, '$1/$2 - $3 sessions'],
+  [/^(\d+)\s+Tháng\s+(\d+),\s*không có lịch$/i, '$1/$2 - no classes'],
   [/^(\d+)\s+Tháng\s+(\d+)\s+năm\s+(\d+)$/i, '$1/$2/$3'],
   [/^(\d+)\s+Tháng\s+(\d+)$/i, 'Day $1, Month $2'],
   [/^Thứ\s+(\d+)$/i, (_, d) => (Number(d) === 8 ? 'Sunday' : ({ 2: 'Monday', 3: 'Tuesday', 4: 'Wednesday', 5: 'Thursday', 6: 'Friday', 7: 'Saturday' }[Number(d)] || `Day ${d}`))],
@@ -1394,13 +1589,22 @@ const PATTERN_RULES = [
   [/^Tài khoản đã được gia hạn gói\s+(.+?)\.?$/i, (_, p) => `Account renewed with ${translateCore(p, 1)}.`],
   [/^(Gia hạn|Nâng cấp|Mở khóa|Đăng ký)\s+tài khoản(?:\s+(.+))?$/i, (_, act, rest) => `${translateCore(act, 1)} account${rest ? ` ${translateCore(rest, 1)}` : ''}`],
   [/^[\s\S]*Hết hạn thì tài khoản Dew[sS]kill về\s*([\d.,]+)\s*XP\s+(.+?)\.\s*XP đã mua vẫn được giữ\.?$/i, ' After expiry, free accounts revert to $1 XP $2. Purchased XP is always kept.'],
-  [/^Gói tài khoản của\s+(.+?)\s+đã hết hạn ngày\s+(.+?)\.\s*Gia hạn để tiếp tục học\s*-\s*tiến độ học vẫn được giữ nguyên\.?$/i, '$1’s plan expired on $2. Renew to keep learning — your progress is always saved.'],
+  [/^Gói tài khoản của\s+(.+?)\s+đã hết hạn ngày\s+(.+?)\.\s*Gia hạn để tiếp tục học\s*-\s*tiến độ học vẫn được giữ nguyên\.?$/i, '$1’s plan expired on $2. Renew to keep learning - your progress is always saved.'],
   [/^Nhập mã giới thiệu\s+(\S+)\s+trên DewSkill để nhận ngay\s+\+(\d+)\s*XP!$/i, 'Enter referral code $1 on DewSkill to get +$2 XP!'],
   [/^·?\s*([\d.,]+)\/([\d.,]+)\s+tới\s+(.+)$/i, '· $1/$2 to $3'],
   [/^Xin chào\s+(.+?)\s*·\s*(?:Xác thực OTP thành công|OTP Verified)$/i, 'Hello $1 · OTP Verified'],
   [/^Xác thực đăng ký\s*·\s*(.+)$/i, 'Verify registration · $1'],
   [/^Mã thử nghiệm \(Dev\):\s*(\S+)\s*·\s*Nhấn để điền$/i, 'Dev test OTP: $1 · Tap to fill'],
-  [/^Đăng nhập(?: nhanh bằng)?\s+(.+)$/i, (_, m) => `Sign in with ${translateCore(m, 1)}`],
+  [/^Đăng nhập(?: nhanh)? bằng\s+(.+)$/i, (_, m) => `Sign in with ${translateCore(m, 1)}`],
+  [/^Lên\s+(Đồng|Bạc|Vàng|Bạch kim|Kim cương):\s*([\d.,]+)\/([\d.,]+)p$/i, (_, tier, cur, target) => `To ${translateCore(tier, 1)}: ${cur}/${target}m`],
+  [/^Mở khóa\s+(.+?)\s*&\s*Huy hiệu!$/i, (_, stage) => `Unlocked ${translateCore(stage, 1)} & Badge!`],
+  [/^Vượt\s+(.+?)\s+thành công!$/i, (_, stage) => `Completed ${translateCore(stage, 1)}!`],
+  [/^Vào\s+thẻ\s+(.+?)\s*→\s*chọn\s+(.+)$/i, 'Go to tab $1 → select $2'],
+  [/^Vào\s+(Chặng\s+\d+|.+?)$/i, (_, stage) => `Enter ${translateCore(stage, 1)}`],
+  [/^Chỉ còn\s+(\d+)\s+câu nữa là hoàn thành lượt học!$/i, 'Only $1 question(s) left to finish this session!'],
+  [/^(\d+)\s+ngày liên tiếp!$/i, '$1 days in a row!'],
+  [/^Combo\s*×(\d+)\s*·\s*Chuỗi đúng liên tiếp!$/i, 'Combo ×$1 · Correct streak!'],
+  [/^Gửi lại sau\s+(\d+)s$/i, 'Resend in $1s'],
   [/^Đang bật cho\s+(.+?)\s*•\s*Chạm để quản lý$/i, 'Enabled for $1 • Tap to manage'],
   [/^Đang lưu đăng nhập nhanh cho\s+(.+?)\.?$/i, 'Quick sign-in saved for $1.'],
   [/^Đổi ảnh đại diện cho\s+(.+)$/i, 'Change avatar for $1'],
@@ -1420,7 +1624,7 @@ const PATTERN_RULES = [
   [/^Câu hỏi\s*(\d+)\s*chưa có phương án trả lời hợp lệ\.?$/i, 'Question $1 has no valid answer options.'],
   [/^Đáp án đúng của câu\s*(\d+)\s*không hợp lệ\.?$/i, 'Correct answer for question $1 is invalid.'],
   [/^Dòng\s*(\d+):\s*cần đủ 4 phương án và đáp án đúng A-D hoặc 1-4\.?$/i, 'Row $1: requires 4 options and correct answer A–D or 1–4.'],
-  [/^Hoa hồng\s*(\d+)\s*buổi dạy đã hoàn thành\s*-\s*chờ Admin chuyển$/i, 'Commission for $1 completed sessions — awaiting Admin payout'],
+  [/^Hoa hồng\s*(\d+)\s*buổi dạy đã hoàn thành\s*-\s*chờ Admin chuyển$/i, 'Commission for $1 completed sessions - awaiting Admin payout'],
   [/^Mặc định:\s*cả lớp\s*\((\d+)\s*HV\)$/i, 'Default: whole class ($1 students)'],
   [/^(.+?)\s*\(Bản sao\)$/i, '$1 (Copy)'],
   [/^Loại kỳ thi:\s*(.+)$/i, 'Exam type: $1'],
@@ -1465,7 +1669,203 @@ const PATTERN_RULES = [
   [/^Tóm tắt nội dung bản tin demo\s+(\d+)\.?$/i, 'Summary of demo news article $1.'],
   [/^Danh sách\s+(.+?)\s+từ máy chủ không hợp lệ\.?$/i, 'Invalid $1 list from server.'],
   [/^(\d+)\s*buổi(?:\s*học)?$/i, '$1 sessions'],
-  [/^(.+?)\s+với\s+(.+?),\s*(.+)$/i, (_, a, b, c) => `${translateCore(a, 1)} with ${b}, ${translateCore(c, 1)}`],
+  // ─ Dynamic patterns bổ sung sau rà soát toàn bộ Web & Mobile ─
+  [/^Còn\s+(\d+)\s*ngày\s+sử\s+dụng$/i, '$1 days remaining'],
+  [/^Còn\s+(\d+)%\s*dung\s+lượng\s+(?:hỏi\s+)?AI\s+hôm\s+nay$/i, '$1% AI quota left today'],
+  [/^Còn\s+(\d+)%\s*hôm\s+nay$/i, '$1% left today'],
+  [/^(\d+)%\s*còn\s+lại$/i, '$1% left'],
+  [/^(\d+)%\s*còn\s+lại\s*·\s*Reset\s+sau\s+([^·]+)(?:\s*·\s*(.+))?$/i, (_, pct, t, tail) => `${pct}% left · Resets in ${t.trim()}${tail ? ` · ${translateCore(tail.trim(), 1)}` : ''}`],
+  [/^Dung\s+lượng\s+hỏi\s+AI:\s*(\d+)%$/i, 'AI Quota: $1%'],
+  [/^Dung\s+lượng\s+hỏi\s+AI\s+còn\s+(\d+)%$/i, 'AI quota remaining: $1%'],
+  [/^Chỉ\s+còn\s+(\d+)%\s+lượt\s+hỗ\s+trợ\s+AI\.\s*Nâng\s+cấp\s+gói\s+AI\s+để\s+luyện\s+tập\s*&\s*chấm\s+bài\s+không\s+gián\s+đoạn\.?$/i, 'Only $1% AI quota left. Upgrade your AI plan for uninterrupted practice & grading.'],
+  [/^Dung\s+lượng\s+Hỗ\s+trợ\s+AI\s+hôm\s+nay\s+chỉ\s+còn\s+(\d+)%\s*\(XP\s+Học\s+tập\s+tích\s+lũy\s+vẫn\s+giữ\s+nguyên\)\.\s*Nâng\s+cấp\s+gói\s+Hỗ\s+trợ\s+AI\s+Không\s+Giới\s+Hạn\s+ngay!?$/i, 'Only $1% AI quota left today (your Learning XP stays untouched). Upgrade to Unlimited AI Plan now!'],
+  [/^Giải\s+file:\s*(\d+)\/(\d+)$/i, 'File solver: $1/$2'],
+  [/^Hỏi\s+văn\s+bản\s+không\s+giới\s+hạn\s+mỗi\s+ngày\s*\(([^)]+)\)$/i, (_, mode) => `Unlimited daily text Q&A (${translateCore(mode, 1)})`],
+  [/^(\d+)\s*lượt\s+câu\s+khó\s*&\s*đọc\s+ảnh(?:\/ngày)?\s*\(tối\s+đa\s+(\d+)\s*ảnh\)\s*·\s*(.+)$/i, '$1 hard Q&A & image reads/day (up to $2 images) · $3'],
+  [/^(\d+)\s*lượt\s+giải\s+file\s+chuyên\s+sâu\s+Gemini\s+Pro\s*(?:\(tư\s+duy\s+sâu\)\s*)?\+\s*(\d+)\s*lượt\s*(?:giải\s+)?(?:file\s+)?Flash\/ngày$/i, '$1 deep Gemini Pro file solutions + $2 Flash/day'],
+  [/^(\d+)\s*lượt\s+giải\s+file\s+bài\s+tập\/ngày\s*·\s*Tự\s+hạ\s+model\s+nhanh\s+khi\s+hết\s+lượt$/i, '$1 homework file solutions/day · Auto-switches to Fast Model when out'],
+  [/^(\d+)\s*lượt\s+giải\s+file\s+bài\s+tập\s+nhanh\s*\(([^)]+)\)$/i, '$1 quick homework file solutions ($2)'],
+  [/^Bạn\s+đang\s+sử\s+dụng\s+(.+?)\.\s*Bạn\s+có\s+thể\s+nâng\s+cấp\s+lên\s+gói\s+dài\s+hạn\s+hơn\s+bất\s+kỳ\s+lúc\s+nào\.?$/i, (_, plan) => `You are currently on ${translateCore(plan, 1)}. You can upgrade to a longer plan anytime.`],
+  [/^Nghe\s+thử\s+(.+)$/i, (_, name) => `Preview ${translateCore(name, 1)}`],
+  [/^(.+?)\s*\(~(\d+)\s*tháng\)$/i, (_, rem, m) => `${translateCore(rem.trim(), 1)} (~${m} mo)`],
+  [/^Đã\s+kích\s+hoạt\s+(.+?)\s+thành\s+công!?$/i, (_, name) => `Successfully activated ${translateCore(name, 1)}!`],
+  [/^Khóa\s+học\s+(.+?)\s+đã\s+được\s+thêm\s+vào\s+danh\s+sách\s+khóa\s+học\s+của\s+bạn\s+và\s+sẵn\s+sàng\s+học\s+ngay\s+trên\s+Web\s*&\s*Mobile\.?$/i, (_, name) => `Course "${translateCore(name, 1)}" has been added to your courses and is ready on Web & Mobile.`],
+  [/^Ưu\s+đãi\s+giới\s+thiệu\s*-([\d.,]+)đ$/i, 'Referral discount -$1₫'],
+  [/^Đang\s+có\s*-([\d.,]+)đ$/i, 'Available -$1₫'],
+  [/^Giới\s+thiệu\s+bạn\s+bè\s*·\s*Giảm\s+(.+)$/i, 'Refer Friends · Save $1'],
+  [/^Người\s+giới\s+thiệu\s+nhận\s+giảm\s+(.+)$/i, 'Referrer gets $1 off'],
+  [/^Nhận\s+giảm\s+(.+?)\s+từ\s+mã\s+giới\s+thiệu$/i, 'Get $1 off with referral code'],
+  [/^Nhận\s+giảm\s+(.+)$/i, 'Save $1'],
+  [/^khóa\s+từ\s+(.+)$/i, 'courses from $1'],
+  [/^từ\s+([\d.,]+đ?)$/i, (_, v) => `from ${translateCore(v, 1)}`],
+  [/^Còn\s+ưu\s+đãi\s+giảm\s+([\d.,]+)đ\s*\(tự\s+động\s+trừ\s+khi\s+đăng\s+ký\s+khóa\s+học\)\.?$/i, '$1₫ discount available (auto-applied at course checkout).'],
+  [/^Đã\s+áp\s+mã\s+từ\s+(.+?)!\s*Bạn\s+nhận\s+ngay\s+ưu\s+đãi\s+giảm\s+([\d.,]+)đ\s+khi\s+đăng\s+ký\s+khóa\s+học\.?$/i, 'Applied code from $1! You unlocked $2₫ off your course enrollment.'],
+  [/^Đã\s+áp\s+dụng\s+mã\s+giới\s+thiệu\s+từ\s+(.+?)!?$/i, 'Applied referral code from $1!'],
+  [/^Nhập\s+mã\s+giới\s+thiệu\s+(\S+)\s+trên\s+DewSkill\s+để\s+được\s+giảm\s+([\d.,]+)đ\s+khi\s+đăng\s+ký\s+khóa\s+học!?$/i, 'Enter referral code $1 on DewSkill to save $2₫ on course enrollment!'],
+  [/^Nhập\s+mã\s+giới\s+thiệu\s+(\S+)\s+trên\s+DewSkill\s+để\s+cùng\s+học\s+nhé!?$/i, 'Enter referral code $1 on DewSkill and learn together!'],
+  [/^Hoàn\s+thành\s+([^\s·]+)\s*·\s*Rương\s+thưởng$/i, 'Completed $1 · Reward Chest'],
+  [/^Đã\s+nhận\s+\+(\d+)\s*XP\s*\(([^)]+)\)$/i, 'Claimed +$1 XP ($2)'],
+  [/^Rương\s+thưởng\s*\(([^)]+)\)\s*·\s*\+(\d+)\s*XP$/i, 'Reward Chest ($1) · +$2 XP'],
+  [/^Mở\s+rương\s+thành\s+công,\s*nhận\s+(\d+)\s*XP$/i, 'Chest opened! Claimed $1 XP'],
+  [/^Bạn\s+đã\s+chinh\s+phục\s+trọn\s+vẹn\s+(.+?)!?$/i, (_, s) => `You conquered all of ${translateCore(s, 1)}!`],
+  [/^(\d+)\s*XP\s+đã\s+được\s+cộng\s+vào\s+ví\s+của\s+bạn!?$/i, '$1 XP has been added to your wallet'],
+  [/^Vòng\s+(\d+):\s*(.+)$/i, (_, n, rest) => `Round ${n}: ${translateCore(rest, 1)}`],
+  [/^Vòng\s+(\d+)$/i, 'Round $1'],
+  [/^Sang\s+Vòng\s+(\d+)$/i, 'Go to Round $1'],
+  [/^Quay\s+lại\s+Vòng\s+(\d+)$/i, 'Back to Round $1'],
+  [/^Hoàn\s+thành\s+(\d+)\s*vòng\s+trước$/i, 'Complete $1 previous rounds'],
+  [/^Hoàn\s+thành\s+ít\s+nhất\s+(\d+)%\s+ở\s+Vòng\s+(\d+)\s*\(([^)]+)\)\s+để\s+mở\s+khóa\s+vòng\s+này\.?$/i, (_, pct, n, t) => `Complete at least ${pct}% in Round ${n} (${translateCore(t, 1)}) to unlock this round.`],
+  [/^Đang\s+học\s+(\d+)%$/i, 'In progress $1%'],
+  [/^Đã\s+đạt\s+(\d+)%$/i, 'Achieved $1%'],
+  [/^(\d+)\/(\d+)\s*bài\s+tập$/i, '$1/$2 exercises'],
+  [/^(\d+)\/(\d+)\s*bài\s+đạt$/i, '$1/$2 passed'],
+  [/^(\d+)\/(\d+)\s*bài\s+hoàn\s+thành$/i, '$1/$2 lessons completed'],
+  [/^(\d+)\s*đề\s+bài\s+tập$/i, '$1 exercises'],
+  [/^Bài\s+tập\s+(\d+)$/i, 'Exercise $1'],
+  [/^Sang\s+Bài\s+(\d+)$/i, 'Next: Exercise $1'],
+  [/^Đã\s+làm\s+(\d+)\/(\d+)\s*câu\s*·\s*Bấm\s+để\s+làm\s+tiếp$/i, 'Completed $1/$2 · Tap to continue'],
+  [/^Đã\s+đạt\s+(\d+)\/(\d+)\s*bài\s*·\s*Còn\s+(\d+)\s*câu\s+chưa\s+làm\s+xong\s*\((?:bạn\s+)?vẫn\s+có\s+thể\s+qua\s+chặng\)\.?$/i, 'Passed $1/$2 · $3 unfinished (you can still advance).'],
+  [/^Bạn\s+còn\s+(\d+)\s*câu\s+chưa\s+làm\s+được$/i, 'You have $1 unfinished exercise(s)'],
+  [/^Còn\s+(\d+)\/(\d+)\s*bài\s+chưa\s+hoàn\s+thành\s*\(([^)]+)\)\.\s*Bạn\s+muốn\s+quay\s+lại\s+làm\s+tiếp\s+để\s+nhận\s+đủ\s+XP\s+hay\s+bỏ\s+qua\s+để\s+đến\s+phần\s+mới\?$/i, '$1/$2 incomplete ($3). Return to finish for full XP, or skip ahead?'],
+  [/^AI\s+chấm\s*\((\d+)%\)$/i, 'AI Graded ($1%)'],
+  [/^Đề\s+bài\s+tập\s+tự\s+nhập\s*\(([^)]+)\)$/i, (_, inner) => `Type-in exercises (${translateCore(inner, 1)})`],
+  [/^Câu\s+hỏi\s+kiểm\s+tra\s+nhanh\s*\(([^)]+)\)$/i, (_, inner) => `Quick check questions (${translateCore(inner, 1)})`],
+  [/^Câu\s+hỏi\s+kiểm\s+tra\s+nhanh\s+số\s+(\d+)$/i, 'Quick check question #$1'],
+  [/^Video,\s*Nội\s+dung\s*&\s*Đề\s+bài\s+tập\s*\(([^)]+)\)$/i, 'Video, Notes & Exercises ($1)'],
+  [/^(.+?)\s*·\s*(\d+)\s*nấc\s+chinh\s+phục$/i, (_, t, n) => `${translateCore(t, 1)} · ${n} mastery tiers`],
+  [/^(\d+)\/(\d+)\s*nấc\s*\((\d+)%\)$/i, '$1/$2 tiers ($3%)'],
+  [/^Ôn\s+lại\s+Nấc\s+(\d+)\s+(.+)$/i, (_, n, l) => `Review Tier ${n} ${translateCore(l, 1)}`],
+  [/^Làm\s+ngay\s+Nấc\s+(\d+)\s+(.+)$/i, (_, n, l) => `Start Tier ${n} ${translateCore(l, 1)}`],
+  [/^Hoàn\s+thành\s+nấc\s+trước\s*·\s*Cần\s+đúng\s+(\d+)%$/i, 'Complete previous tier · Pass ≥ $1%'],
+  [/^Cần\s+đúng\s+(\d+)%\s*·\s*\+(\d+)\s*XP\/câu$/i, 'Pass ≥ $1% · +$2 XP/q'],
+  [/^Cần\s+tối\s+thiểu\s+(\d+)\/(\d+)\s*câu\s*·\s*Không\s+tính\s+XP$/i, 'Need at least $1/$2 · 0 XP mode'],
+  [/^Cần\s+tối\s+thiểu\s+(\d+)\/(\d+)\s*câu$/i, 'Need at least $1/$2 questions'],
+  [/^Chưa\s+đạt\s*\(cần\s*≥\s*(\d+)%\)\s*·\s*Không\s+tính\s+XP$/i, 'Not passed (need ≥ $1%) · 0 XP mode'],
+  [/^Chưa\s+đạt\s*\(cần\s*≥\s*(\d+)%\)$/i, 'Not passed (need ≥ $1%)'],
+  [/^Tự\s+động\s+bắt\s+đầu\s+sau\s+(\d+)\s*giây\.{3}$/i, 'Auto-starting in $1s...'],
+  [/^Tối\s+đa\s+\+(\d+)\s*XP$/i, 'Up to +$1 XP'],
+  [/^Mất\s+tối\s+đa\s+[−-](\d+)\s*XP$/i, 'Up to −$1 XP penalty'],
+  [/^Đã\s+trừ\s+(\d+)\s*XP$/i, 'Deducted $1 XP'],
+  [/^Tiến\s+độ\s+(\d+)\s+trên\s+(\d+)\s+câu$/i, 'Progress: $1 of $2 questions'],
+  [/^Hoàn\s+thành\s+đạt\s+yêu\s+cầu\s+để\s+nhận\s+thưởng\s+\+(\d+)\s*XP\/câu\s+đúng\s+vào\s+XP\s+Học\s+tập\s*&\s*Chuỗi\s+học\.?$/i, 'Meet the passing score to earn +$1 XP/correct toward Learning XP & Streak.'],
+  [/^Chính\s+xác!\s*Bạn\s+vừa\s+nhận\s+\+(\d+)\s*XP\s*·\s*Đang\s+tiếp\s+tục\s+phát\s+video\.{3}$/i, 'Correct! Earned +$1 XP · Resuming video...'],
+  [/^Chính\s+xác!\s*Bạn\s+vừa\s+nhận\s+\+(\d+)\s*XP\.?$/i, 'Correct! Earned +$1 XP.'],
+  [/^Chạm\s+chọn\s+trực\s+tiếp\s+1\s+đáp\s+án\s+ở\s+trên\s+để\s+nhận\s+\+(\d+)\s*XP$/i, 'Tap an answer above to earn +$1 XP'],
+  [/^Hoàn\s+thành\s+đủ\s+(\d+)\s*câu\s+để\s+đạt\s+100%\s+Vòng\s+1$/i, 'Complete all $1 questions to reach 100% of Round 1'],
+  [/^Âm\s+lượng:\s*(\d+)%$/i, 'Volume: $1%'],
+  [/^Mốc\s+(\d{1,2}:\d{2})$/i, 'At $1'],
+  [/^Giây\s+(\d+)$/i, 'At $1s'],
+  [/^Câu\s+hỏi\s+đã\s+qua\s*·\s*Đáp\s+án\s+đã\s+ghi\s+nhớ\s*\(([^)]+)\)$/i, 'Passed questions · Saved answers ($1)'],
+  [/^Xem\s+video\s+đến\s+mốc\s+(.+?)\s+để\s+mở\s+Câu\s+(\d+)$/i, 'Watch video to $1 to unlock Q$2'],
+  [/^Đã\s+xem\s+(.+?)\s*\/\s*(.+?)\s*-\s*xem\s+tới\s+đâu\s+câu\s+trắc\s+nghiệm\s+mở\s+tới\s+đó\.?$/i, 'Watched $1 / $2 — quiz questions unlock as you watch.'],
+  [/^Đang\s+tải\s+offline:\s*(\d+)%$/i, 'Downloading offline: $1%'],
+  [/^Đã\s+lưu\s+offline\s*\(([^)]+)\)$/i, 'Saved offline ($1)'],
+  [/^(\d+)\s*nội\s+dung$/i, '$1 items'],
+  [/^Chuyển\s+sang\s+(.+)$/i, (_, r) => `Switch to ${translateCore(r, 1)}`],
+  [/^Đợi\s+(\d+)s\s+để\s+chọn\s+lại$/i, 'Wait $1s to retry'],
+  [/^MÔN\s+ĐÃ\s+HOÀN\s+THÀNH\s*\((\d+)\)$/i, 'COMPLETED SUBJECTS ($1)'],
+  [/^CÂU\s+CẦN\s+XEM\s+LẠI\s*\((\d+)\)$/i, 'QUESTIONS TO REVIEW ($1)'],
+  [/^Nộp\s+bài\s*&\s*AI\s+đánh\s+giá\s*\((\d+\/\d+)\)$/i, 'Submit & AI Evaluate ($1)'],
+  [/^Môn\s+(?!học\b|đã\b)(.+)$/i, 'Subject: $1'],
+  [/^Gợi\s+ý:\s*(.+)$/i, 'Hint: $1'],
+  [/^Gợi\s+ý\s*-\s*(\d+)$/i, 'Hint -$1'],
+  [/^Gợi\s+ý,\s*trừ\s+(\d+)\s*XP$/i, 'Hint (−$1 XP)'],
+  [/^Đề:\s*(.+)$/i, (_, r) => `Prompt: ${translateCore(r, 1)}`],
+  [/^Đã\s+nộp:\s*(.+)$/i, (_, r) => `Submitted: ${translateCore(r, 1)}`],
+  [/^File\s+"([^"]+)"\s+đã\s+được\s+tải\s+lên\s+thành\s+công\.?$/i, 'File "$1" uploaded successfully.'],
+  [/^Mở\s+khóa\s+Chặng\s+(\d+)(\s*→)?$/i, 'Unlock Unit $1$2'],
+  [/^\+(\d+)\s*XP\s*·\s*Mở\s+khóa\s+(.+)$/i, (_, xp, r) => `+${xp} XP · Unlocked ${translateCore(r, 1)}`],
+  [/^\+(\d+)\s*XP\s*·\s*Hoàn\s+thành\s+xuất\s+sắc$/i, '+$1 XP · Excellent completion'],
+  [/^Mở\s+khóa\s+(.+)$/i, (_, r) => `Unlock ${translateCore(r, 1)}`],
+  [/^Giữ\s+vững\s+chuỗi\s+(\d+)\s*ngày\s+liên\s+tiếp!?$/i, 'Keep your $1-day streak going!'],
+  [/^Vinh\s+danh\s+chuỗi\s+(\d+)\s*ngày$/i, '$1-Day Streak Honor'],
+  [/^Vừa\s+hoàn\s+thành\s+chuỗi\s+(\d+)\s*ngày\s+học\s+liên\s+tiếp!?$/i, 'Just completed a $1-day learning streak!'],
+  [/^(\d+)\s*môn\s+đã\s+hoàn\s+thành\s*·\s*AI\s+đánh\s+giá$/i, '$1 subjects completed · AI evaluation'],
+  [/^Đánh\s+giá\s+kiến\s+thức\s+qua\s+những\s+môn\s+đã\s+học\s*\((\d+)\s*môn\s+đã\s+hoàn\s+thành\)$/i, 'Assess learned skills ($1 subjects completed)'],
+  [/^(\d+)\s*môn\s+xong$/i, '$1 completed'],
+  [/^MÔN\s+ĐÃ\s+HOÀN\s+THÀNH\s*\((\d+)\)$/i, 'COMPLETED SUBJECTS ($1)'],
+  [/^CÂU\s+CẦN\s+XEM\s+LẠI\s*\((\d+)\)$/i, 'QUESTIONS TO REVIEW ($1)'],
+  [/^Nộp\s+bài\s*&\s*AI\s+đánh\s+giá\s*\((\d+\/\d+)\)$/i, 'Submit & AI Evaluate ($1)'],
+  [/^Chu\s+kỳ\s+1[–-]3[–-]7\s*ngày\s*·\s*\+(\d+)\s*XP$/i, '1–3–7 day review · +$1 XP'],
+  [/^Bạn\s+đang\s+trên\s+chặng\s+đường\s+rước\s+Cúp\s*\((\d+\/\d+)\s*chặng\s+đã\s+xong\)\.\s*Cố\s+gắng\s+hoàn\s+thành\s+nốt\s+các\s+chặng\s+còn\s+lại\s+nhé!?$/i, 'You’re on track for the Trophy ($1 units done). Finish the remaining units!'],
+  [/^(\d+)\s*câu\s+hỏi\s+video$/i, '$1 video questions'],
+  [/^Mục\s+tiêu:\s*(.+?)\s*\/\s*([\d.,]+)\s*giờ\s*·\s*Chu\s+kỳ\s+kết\s+thúc$/i, (_, a, b) => `Goal: ${translateCore(a.trim(), 1)} / ${b} hr · Cycle ended`],
+  [/^Mục\s+tiêu:\s*(.+?)\s*\/\s*([\d.,]+)\s*giờ\s*·\s*Còn\s+(\d+)\s*ngày$/i, (_, a, b, d) => `Goal: ${translateCore(a.trim(), 1)} / ${b} hr · ${d} days left`],
+  [/^Mục\s+tiêu:\s*(.+?)\s+hôm\s+nay$/i, (_, a) => `Goal: ${translateCore(a.trim(), 1)} today`],
+  [/^Hạng\s+của\s+bạn:\s*#(\d+)\s*\(([^)]+)\)(.*)$/i, (_, r, inner, tail) => `Your rank: #${r} (${translateCore(inner, 1)})${tail ? translateCore(tail, 1) : ''}`],
+  [/^\+(\d+)\s*XP\s+hôm\s+nay$/i, '+$1 XP today'],
+  [/^Học\s+hôm\s+nay:\s*\+(\d+)\s*XP$/i, 'Studied today: +$1 XP'],
+  [/^Đã\s+học\s+(\d+)\/(\d+)\s*buổi$/i, 'Completed $1/$2 sessions'],
+  [/^Chào\s+(.+?),\s*đang\s+mở\s+trang\s+học\.{3}$/i, 'Hi $1, opening your learning space...'],
+  [/^Xem\s+thêm\s+(\d+)\s*khóa\s+học$/i, 'View $1 more courses'],
+  [/^Xem\s+thêm\s*\((\d+)\s*trong\s+(\d+)\s*ngày\)$/i, 'View more ($1 in last $2 days)'],
+  [/^Đang\s+học\s+thử\s*\((\d+)\s*chủ\s+đề\s+đầu\)$/i, 'Free trial (first $1 topics)'],
+  [/^AI\s+đang\s+chờ\s*·\s*AI\s+sẽ\s+trả\s+lời\s+sau\s+(\d{1,2}:\d{2})$/i, 'AI standby · Auto-replying in $1'],
+  [/^Ẩn\s+trò\s+chuyện\s+với\s+(.+)$/i, 'Hide conversation with $1'],
+  [/^Hỏi\s+nhanh:\s*(.+)$/i, (_, r) => `Quick ask: ${translateCore(r, 1)}`],
+  [/^Tìm\s+kiếm\s*\(([^)]+)\)$/i, 'Search ($1)'],
+  [/^Tìm\s+bài\s+học,\s*khóa\s+học\s+hoặc\s+hỏi\s+AI\s*\(([^)]+)\)$/i, 'Search lessons, courses, or ask AI ($1)'],
+  [/^\[Đính\s+kèm:\s*([^\]]+)\]$/i, '[Attachment: $1]'],
+  [/^Chuyên\s+viên\s+phụ\s+trách:\s*(.+)$/i, 'Assigned specialist: $1'],
+  [/^Hỗ\s+trợ\s+viên\s*&\s*Quản\s+trị\s*\((\d+)\)$/i, 'Support & Admins ($1)'],
+  [/^Gọi\s+hotline\s+(.+)$/i, 'Call hotline $1'],
+  [/^Nhắn\s+Zalo\s+hoặc\s+gọi\s+hotline\s+(.+)$/i, 'Message Zalo or call hotline $1'],
+  [/^Chọn\s+lớp\s+học:\s*(.+)$/i, (_, r) => `Select class: ${translateCore(r, 1)}`],
+  [/^Chuyển\s+đến\s+slide\s+(\d+)$/i, 'Go to slide $1'],
+  [/^Ô\s+mã\s+xác\s+nhận\s+số\s+(\d+)$/i, 'Verification code digit $1'],
+  [/^Cá\s+nhân\s+hóa\s+lộ\s+trình\s*·\s*(\d+\/\d+)$/i, 'Personalize your path · $1'],
+  [/^Chiến\s+binh\s+(.+)$/i, '$1 Warrior'],
+  [/^Chinh\s+phục\s+(.+)$/i, 'Master $1'],
+  [/^Đường\s+dẫn\s+đúng:\s*(.+)$/i, 'Correct path: $1'],
+  [/^Mở\s+thẻ\s+(.+)$/i, 'Open tab $1'],
+  [/^Vào\s+thẻ\s+(.+?)\s*→\s*chọn\s+(.+)$/i, 'Go to tab $1 → select $2'],
+  [/^Thanh\s+công\s+cụ\s+(.+)$/i, '$1 Ribbon'],
+  [/^Thay\s+bằng\s+"([^"]+)"$/i, 'Replace with "$1"'],
+  [/^Thả\s+"([^"]+)"\s+vào\s+đây$/i, 'Drop "$1" here'],
+  [/^Thả\s+"([^"]+)"\s+vào\s+(.+)$/i, 'Drop "$1" into $2'],
+  [/^Trả\s+thẻ\s+(.+?)\s+về\s+khay$/i, 'Return "$1" to tray'],
+  [/^Gỡ\s+(.+?)\s+khỏi\s+(.+)$/i, 'Remove $1 from $2'],
+  [/^Gỡ\s+từ\s+(.+)$/i, 'Remove "$1"'],
+  [/^Bấm\s+để\s+đặt\s+"([^"]+)"\s+vào\s+đây$/i, 'Tap to place "$1" here'],
+  [/^Phím\s+tắt:\s*(.+?)\s+hoặc\s+(.+)$/i, 'Shortcut: $1 or $2'],
+  [/^Tự\s+chọn\s+giờ:\s*(.+)$/i, 'Custom time: $1'],
+  [/^Lớp\s+Meet\s*·\s*(.+)$/i, 'Meet Class · $1'],
+  [/^Mã\s+QR\s+xác\s+thực\s+(.+)$/i, 'Verification QR Code $1'],
+  [/^Chứng\s+nhận\s+Thắng\s+Tin\s+Học\s*·\s*(.+)$/i, (_, r) => `Thang Tin Hoc Certificate · ${translateCore(r, 1)}`],
+  [/^Chuyển\s+sang\s+chế\s+độ\s+(lưới|danh sách)$/i, (_, m) => `Switch to ${m.toLowerCase() === 'lưới' ? 'grid' : 'list'} view`],
+  [/^(\d+)\s*giờ\s+mỗi\s+ngày,\s*(.+)$/i, (_, h, t) => `${h} hr per day, ${translateCore(t, 1)}`],
+  [/^Hành\s+động\s+này\s+sẽ\s+KHOÁ\s+TRUY\s+CẬP\s+PHÒNG\s+THI\s+của\s+(.+?)\s+ngay\s+lập\s+tức\.?$/i, 'This will IMMEDIATELY LOCK Exam Room access for $1.'],
+  [/^Đã\s+ghi\s+nhận\.\s*Còn\s+(\d+)\s*giây\s+để\s+hủy\s+trên\s+nút\s+Điểm\s+danh\.?$/i, 'Recorded. $1 seconds left to undo on the Check-in button.'],
+  [/^Học\s+viên\s+đã\s+có\s+ca\s+khóa\s+khác\s+trong\s+ngày\s*\(([^)]+)\)\.?$/i, 'Student already has another course slot today ($1).'],
+  [/^Chỉ\s+còn\s+(\d+)\s*buổi\s*-\s*đang\s+chọn\s+thêm\s+(\d+)\s*ca\.?$/i, 'Only $1 sessions remaining — selecting $2 more slots.'],
+  [/^Không\s+xếp\s+được\s+ca\s+ngày\s+(.+)$/i, 'Unable to schedule slot on $1'],
+  [/^Vi\s+phạm\s+giám\s+sát\s+camera\s+đủ\s+(\d+)\s*lần\s*\(cộng\s+dồn\)\.\s*Bài\s+thi\s+bị\s+hủy\s+tự\s+động!?$/i, 'Reached $1 cumulative camera proctoring violations. Exam canceled automatically!'],
+  [/^Đã\s+đủ\s+(\d+)\s*lần\s+vi\s+phạm\s+giám\s+sát\s*\(cộng\s+dồn\)\.\s*Bài\s+thi\s+bị\s+hủy!?$/i, 'Reached $1 cumulative proctoring violations. Exam canceled!'],
+  [/^Bỏ\s+vật\s+cản\s+trước\s+ống\s+kính\.\s*Lỗi\s+cộng\s+dồn\s*-\s*đủ\s+(\d+)\s*lần\s+sẽ\s+hủy\s+bài\.?$/i, 'Remove lens obstruction. Cumulative — $1 violations will cancel the exam.'],
+  [/^Chỉ\s+một\s+người\s+trong\s+khung\s+hình\.\s*Lỗi\s+cộng\s+dồn\s*-\s*đủ\s+(\d+)\s*lần\s+sẽ\s+hủy\s+bài\.?$/i, 'Only one person allowed in frame. Cumulative — $1 violations will cancel the exam.'],
+  [/^Đưa\s+mặt\s+vào\s+giữa\s+vòng\s+oval\.\s*Mất\s+mặt\s*>\s*(\d+)s\.?$/i, 'Center your face in the oval. Face missing > $1s.'],
+  [/^Không\s+có\s+chuyển\s+động\s+trong\s+(\d+)s\.\s*Có\s+thể\s+rời\s+chỗ\s+hoặc\s+dùng\s+ảnh\s+tĩnh\.?$/i, 'No motion detected for $1s. Possible absence or static image.'],
+  [/^Chuyển\s+tab\s+hoặc\s+rời\s+khỏi\s+màn\s+hình\s+thi\s+quá\s+(\d+)\s*lần\.\s*Bài\s+thi\s+bị\s+hủy\s+tự\s+động!?$/i, 'Switched tabs or left exam screen more than $1 times. Exam canceled automatically!'],
+  [/^Gói\s+tự\s+học\s+đã\s+hết\s+hạn\s+ngày\s+([^.]+)\.\s*Gia\s+hạn\s+để\s+luyện\s+tập,\s*xem\s+video\s+và\s+nhờ\s+giáo\s+viên\s+hỗ\s+trợ\.\s*Tiến\s+độ\s+học\s+vẫn\s+giữ\.\s*Lịch\s+học,\s*chat\s+và\s+link\s+lớp\s+vẫn\s+dùng\s+được\.?$/i, 'Your self-study plan expired on $1. Renew to keep practicing, watching videos & getting teacher help. Your progress is saved, and schedule, chat & class links remain available.'],
+  [/^(.+?)\s+khi\s+gói\s+còn\s+hạn$/i, (_, a) => `${translateCore(a, 1)} while plan is active`],
+  [/^trả\s+lời\s+đúng\s+\+(\d+)\s*XP\s*·\s*sai\s*[−-](\d+)\s*XP$/i, '+$1 XP right · −$2 XP wrong'],
+  [/^(.+?):\s*Chặng\s+(\d+)$/i, (_, l, n) => `${translateCore(l, 1)}: Unit ${n}`],
+  [/^(.+?):\s*đã\s+hoàn\s+thành$/i, (_, d) => `${translateCore(d, 1)}: completed`],
+  [/^(.+?):\s*chưa\s+học$/i, (_, d) => `${translateCore(d, 1)}: not studied`],
+  [/^(\d+)\s*chủ\s+đề\s+đầu$/i, 'first $1 topics'],
+  [/^Ví\s+dụ:\s*(.+)$/i, 'Example: $1'],
+  [/^với\s+(\d+)\s*lượt\s+trả\s+lời\s+sai\.?$/i, 'with $1 incorrect attempts.'],
+  [/^Kéo\s+bước\s+(\d+)\s+(.+)$/i, 'Drag step $1 $2'],
+  [/^(.+?)\.\s*Bài\s+1,\s*Bài\s+2(\.{3}|…)?$/i, (_, l) => `${translateCore(l, 1)}. Lesson 1, Lesson 2…`],
+  [/^(.+?)\.\s*3\s*cấp\s+Dễ,\s*Vừa,\s*Khó$/i, (_, l) => `${translateCore(l, 1)}. 3 levels: Easy, Medium, Hard`],
+  [/^Mã\s+([A-Z0-9_-]{3,})$/i, 'Code $1'],
+  [/^Đăng\s+nhập\s+(Face ID|Touch ID|Vân tay \/ Face ID|Sinh trắc học|Vân tay)$/i, (_, b) => `Sign in with ${translateCore(b, 1)}`],
+  [/^Nhóm\s+(.+)$/i, (_, r) => `${translateCore(r, 1)} Group`],
+  [/^(.+?)\s+với\s+(.+?),\s*(.+)$/i, (m, a, b, c) => {
+    const ta = translateCore(a, 1);
+    const tc = translateCore(c, 1);
+    return (!VI_DIACRITIC_RE.test(ta) && !VI_DIACRITIC_RE.test(tc)) ? `${ta} with ${b}, ${tc}` : m;
+  }],
   [/^Thêm\s+(.+)$/i, (_, r) => `Add ${translateCore(r, 1)}`],
 
   [/^Mở\s+(.+)$/i, 'Open $1'],
@@ -1478,13 +1878,13 @@ const PATTERN_RULES = [
   [/^Note:\s*(.+)$/i, (m, rest) => (VI_DIACRITIC_RE.test(rest) ? `Note: ${translateCore(rest.trim(), 1)}` : m)],
   [/^Nhập sai mật khẩu quá (\d+) lần sẽ tạm khóa đăng nhập (\d+) giây \((\d+) phút\)\.?$/i, 'Entering the wrong password $1 times will temporarily lock login for $2 seconds ($3 minutes).'],
   [/^Còn (\d+)\/(\d+) lần thử \(khóa (\d+) giây\)\.?$/i, '$1/$2 attempts left ($3s lock).'],
-  [/^Tạm khóa (\d+) giây\s*[—-]\s*thử lại sau (\d+)s\.?$/i, 'Locked $1s — retry in $2s.'],
+  [/^Tạm khóa (\d+) giây\s*[--]\s*thử lại sau (\d+)s\.?$/i, 'Locked $1s - retry in $2s.'],
   [/^Sai mật khẩu quá (\d+) lần\.?$/i, 'Too many wrong password attempts ($1).'],
   [/^Mật khẩu không đúng\.?$/i, 'Incorrect password.'],
   [/^Còn (\d+)\/(\d+) lần thử nữa sẽ bị tạm khóa (\d+) giây\.?$/i, '$1/$2 attempts remaining before a $3-second temporary lock.'],
-  [/^Đang tạm khóa đăng nhập\s*[—-]\s*còn (\d+) giây \(thời gian khóa (\d+) giây\)\.?$/i, 'Login temporarily locked — $1s remaining ($2s lock).'],
+  [/^Đang tạm khóa đăng nhập\s*[--]\s*còn (\d+) giây \(thời gian khóa (\d+) giây\)\.?$/i, 'Login temporarily locked - $1s remaining ($2s lock).'],
   [/^Thử lại sau\s+(\d+)s$/i, 'Retry in $1s'],
-  [/^Bạn đã nhập sai mật khẩu quá (\d+) lần\.\s*Tài khoản tạm khóa (\d+) giây,\s*vui lòng thử lại sau (\d+) giây\.?$/i, 'Too many wrong password attempts ($1). Temporarily locked for $2s — please try again in $3s.'],
+  [/^Bạn đã nhập sai mật khẩu quá (\d+) lần\.\s*Tài khoản tạm khóa (\d+) giây,\s*vui lòng thử lại sau (\d+) giây\.?$/i, 'Too many wrong password attempts ($1). Temporarily locked for $2s - please try again in $3s.'],
   [/^(.+?)\s+Còn (\d+) lần thử nữa tài khoản sẽ tạm khóa (\d+) giây\.?$/i, (_, base, rem, sec) => `${translateCore(base.trim(), 1)} (${rem} attempts left before a ${sec}s lock.)`],
   [/^(.+?)\s+\(Thử lại sau (\d+) giây \/ khóa tối đa (\d+) giây\)\.?$/i, (_, base, rem, maxSec) => `${translateCore(base.trim(), 1)} (Retry in ${rem}s / max lock ${maxSec}s.)`],
   [/^Tài khoản học viên đã bị khóa:\s*(.+?)\.\s*Vui lòng liên hệ trung tâm\.?$/i, 'Student account locked: $1. Please contact the center.'],
@@ -1495,7 +1895,7 @@ const PATTERN_RULES = [
   [/^Gửi qua Gmail:\s*(.+)$/i, 'Sent via Gmail: $1'],
   [/^Gửi qua tin nhắn SĐT:\s*(.+)$/i, 'Sent via SMS phone: $1'],
   [/^Hệ thống đã sẵn sàng,\s*chào mừng\s+(.+?)!?$/i, 'System ready, welcome $1!'],
-  [/^Chào mừng\s+(.+?)\s*-\s*(Quản trị viên|Nhân viên)$/i, (_, name, role) => `Welcome ${name} — ${role === 'Quản trị viên' ? 'Admin' : 'Staff'}`],
+  [/^Chào mừng\s+(.+?)\s*-\s*(Quản trị viên|Nhân viên)$/i, (_, name, role) => `Welcome ${name} - ${role === 'Quản trị viên' ? 'Admin' : 'Staff'}`],
   [/^Đăng nhập thành công!\s*Chào\s+(.+)$/i, 'Signed in successfully! Welcome $1'],
   [/^Vui lòng chờ (\d+) giây trước khi gửi lại mã\.?$/i, 'Please wait $1 seconds before resending the code.'],
   [/^Mã xác thực 6 chữ số đã được gửi tới\s+(.+)$/i, 'A 6-digit verification code has been sent to $1'],
@@ -1509,32 +1909,32 @@ const PATTERN_RULES = [
   [/^(.+?)\s+đã đăng nhập đủ\s+(\d+)\s+thiết bị\s*\(([^)]+)\)\.\s*Nếu phát hiện thiết bị khác ở vị trí khác tiếp theo,\s*hệ thống sẽ tự động khóa tài khoản\.?$/i, '$1 has signed in on $2 devices ($3). Another unrecognized device/location next time will automatically lock the account.'],
 
   // ─ Thông báo Hệ thống & Trung tâm thông báo (Backend NotificationService) ─
-  [/^Admin(?:\s*\(([^)]+)\))?\s+đã điểm danh bù(?:\s+buổi thứ\s+(\d+(?:\/\d+)?))?\s+cho\s+(.+?)\s*-\s*(.+?),\s*ngày\s+([^.]+)\.\s*Buổi học được tính vào tiến độ và lương(?:\s+buổi)?(\.{3}|…|\.)?$/i, (_, actor, buoi, stu, course, dt, tail = '.') => `Admin${actor ? ` (${actor})` : ''} marked makeup attendance${buoi ? ` (Session ${buoi})` : ''} for ${stu} — ${course} on ${dt}. Session counts toward progress and session pay${tail || '.'}`],
-  [/^Admin(?:\s*\(([^)]+)\))?\s+không tính buổi điểm danh bù của\s+(.+?)\s*-\s*(.+?),\s*ngày\s+([^.(]+?)(?:\s*\(buổi\s*(\d+)\))?\.\s*Buổi này không tính tiến độ\/lương\.\s*(?:Bạn được xếp thêm 1 ca cho học viên\.?|.+)$/i, (_, actor, stu, course, dt, sn) => `Admin${actor ? ` (${actor})` : ''} declined makeup attendance for ${stu} — ${course} on ${dt.trim()}${sn ? ` (Session ${sn})` : ''}. Not counted toward progress/pay; you may schedule 1 extra session.`],
+  [/^Admin(?:\s*\(([^)]+)\))?\s+đã điểm danh bù(?:\s+buổi thứ\s+(\d+(?:\/\d+)?))?\s+cho\s+(.+?)\s*-\s*(.+?),\s*ngày\s+([^.]+)\.\s*Buổi học được tính vào tiến độ và lương(?:\s+buổi)?(\.{3}|…|\.)?$/i, (_, actor, buoi, stu, course, dt, tail = '.') => `Admin${actor ? ` (${actor})` : ''} marked makeup attendance${buoi ? ` (Session ${buoi})` : ''} for ${stu} - ${course} on ${dt}. Session counts toward progress and session pay${tail || '.'}`],
+  [/^Admin(?:\s*\(([^)]+)\))?\s+không tính buổi điểm danh bù của\s+(.+?)\s*-\s*(.+?),\s*ngày\s+([^.(]+?)(?:\s*\(buổi\s*(\d+)\))?\.\s*Buổi này không tính tiến độ\/lương\.\s*(?:Bạn được xếp thêm 1 ca cho học viên\.?|.+)$/i, (_, actor, stu, course, dt, sn) => `Admin${actor ? ` (${actor})` : ''} declined makeup attendance for ${stu} - ${course} on ${dt.trim()}${sn ? ` (Session ${sn})` : ''}. Not counted toward progress/pay; you may schedule 1 extra session.`],
   [/^Admin không tính buổi điểm danh bù ngày\s+([^.]+)\.\s*Buổi học không được cộng vào tiến độ hoặc lương\.?$/i, 'Admin declined makeup attendance on $1. Session was not credited to progress or pay.'],
   [/^Học viên\s+(.+?)\s+\((.+)\)\s+đã được giao cho bạn\.?$/i, 'Student $1 ($2) has been assigned to you.'],
-  [/^HV\s+(.+?)\s+đồng ý buổi\s+(\S+)\s*-\s*buổi đã được tính\.?$/i, 'Student $1 confirmed Session $2 — session credited.'],
+  [/^HV\s+(.+?)\s+đồng ý buổi\s+(\S+)\s*-\s*buổi đã được tính\.?$/i, 'Student $1 confirmed Session $2 - session credited.'],
   [/^Bạn được phân công tiếp khóa\s+"([^"]+)"\s+của\s+(.+?)\s+\(từ buổi\s+(\d+)\)\.?$/i, 'You are assigned to take over "$1" for $2 (from Session $3).'],
   [/^Bạn đã được phân công Giảng viên\s+(.+?)\s+phụ trách khóa\s+"([^"]+)"\.?$/i, 'Instructor $1 has been assigned to your course "$2".'],
   [/^Khóa\s+"([^"]+)"\s+chuyển sang GV\s+(.+?)\.\s*Tiến độ đã học:\s*(\d+)\s*buổi\s*\(không mất lịch\)\.?$/i, 'Course "$1" transferred to Instructor $2. Completed progress: $3 sessions (schedule kept).'],
   [/^Học viên\s+(.+?)\s+đã đăng ký khóa học\s+(.+?)\.?$/i, 'Student $1 enrolled in course $2.'],
   [/^(.+?)\s+đã điểm danh bạn ngày\s+([^\s(]+)\s*\((.+?)\s*·\s*buổi\s+([^)]+)\)\.?$/i, '$1 marked your attendance on $2 ($3 · Session $4).'],
-  [/^GV\s+(.+?)\s+điểm danh HV\s+(.+?)\s+-\s+(.+?):\s*buổi\s+([^.]+)\.?$/i, 'Instructor $1 marked Student $2 — $3: Session $4.'],
+  [/^GV\s+(.+?)\s+điểm danh HV\s+(.+?)\s+-\s+(.+?):\s*buổi\s+([^.]+)\.?$/i, 'Instructor $1 marked Student $2 - $3: Session $4.'],
   [/^Chúc mừng!\s*Bạn đã hoàn thành khóa\s+(.+?)\s+\(([^)]+)\s*buổi\)\.?$/i, 'Congratulations! You completed course $1 ($2 sessions).'],
   [/^HV\s+(.+?)\s+đã hoàn thành khóa\s+(.+?)\s+\(([^)]+)\s*buổi\)\.?$/i, 'Student $1 completed course $2 ($3 sessions).'],
   [/^Chúc mừng!\s*Bạn đã hoàn thành (\d+) buổi học\.\s*Phòng thi đã được mở khóa!?$/i, 'Congratulations! You completed $1 sessions. Exam Room unlocked!'],
   [/^Bạn đã hoàn thành đủ buổi học của khóa\.\s*Phòng thi khóa học đó đã được mở khóa!?$/i, 'You completed the required course sessions. The course Exam Room is unlocked!'],
   [/^Lịch học mới vào ngày\s+([^\s]+)\s+lúc\s+([^\s]+)\s+đã được thêm\.?$/i, 'New class scheduled on $1 at $2.'],
-  [/^(.+?)\s+đã điểm danh buổi\s+(\S+)\s*-\s*vui lòng xác nhận Đồng ý \/ Không đồng ý\.?$/i, '$1 marked Session $2 — please confirm Agree / Dispute.'],
+  [/^(.+?)\s+đã điểm danh buổi\s+(\S+)\s*-\s*vui lòng xác nhận Đồng ý \/ Không đồng ý\.?$/i, '$1 marked Session $2 - please confirm Agree / Dispute.'],
   [/^Lịch học đã cập nhật thành:\s*(.+?)\s+ngày\s+([^.]+)\.?$/i, 'Class rescheduled to $1 on $2.'],
   [/^Lịch học ngày\s+(.+?)\s+đã bị hủy\.\s*Lý do:\s*(.+)$/i, 'Class on $1 was cancelled. Reason: $2'],
   [/^Lịch học ngày\s+(.+?)\s+đã bị hủy\.?$/i, 'Class on $1 was cancelled.'],
   [/^Học viên\s+(.+?)\s+vừa để lại ghi chú trên lịch học ngày\s+([^.]+)\.?$/i, 'Student $1 left a note on the schedule for $2.'],
-  [/^HV\s+(.+?)\s+không đồng ý điểm danh buổi\s+(\S+)\s*-\s*GV\s+(.+?)\s*·\s*(.+)$/i, 'Student $1 disputed Session $2 — Instructor $3 · $4'],
-  [/^HV\s+(.+?)\s+không xác nhận buổi\s+(\S+)\s*-\s*đang giải quyết\s*\(chờ Admin\)\.?$/i, 'Student $1 did not confirm Session $2 — pending Admin review.'],
+  [/^HV\s+(.+?)\s+không đồng ý điểm danh buổi\s+(\S+)\s*-\s*GV\s+(.+?)\s*·\s*(.+)$/i, 'Student $1 disputed Session $2 - Instructor $3 · $4'],
+  [/^HV\s+(.+?)\s+không xác nhận buổi\s+(\S+)\s*-\s*đang giải quyết\s*\(chờ Admin\)\.?$/i, 'Student $1 did not confirm Session $2 - pending Admin review.'],
   [/^Buổi\s+(\S+)\s+đang được Admin giải quyết\.\s*Chưa tính vào tiến độ\.?$/i, 'Session $1 is under Admin review. Not counted toward progress yet.'],
   [/^HV\s+(.+?)\s+chưa xác nhận điểm danh trong 1 giờ\.\s*GV\s+(.+?)\s*·\s*(.+?)\s*·\s*([^.]+)\.\s*Cần điểm danh bù\.?$/i, 'Student $1 did not confirm within 1h. Instructor $2 · $3 · $4. Makeup attendance needed.'],
-  [/^HV\s+(.+?)\s*·\s*GV\s+(.+?)\s*·\s*(.+?)\s*·\s*([^-]+)\s*-\s*Quá hạn điểm danh\.?$/i, 'Student $1 · Instructor $2 · $3 · $4 — Attendance overdue.'],
+  [/^HV\s+(.+?)\s*·\s*GV\s+(.+?)\s*·\s*(.+?)\s*·\s*([^-]+)\s*-\s*Quá hạn điểm danh\.?$/i, 'Student $1 · Instructor $2 · $3 · $4 - Attendance overdue.'],
   [/^Admin đã mở khóa để bạn thi lại\s+(.+?)\.\s*Bạn có thể vào phòng thi để làm lại\.?$/i, 'Admin unlocked retake for $1. You may re-enter the Exam Room.'],
   [/^Link học khóa\s+"([^"]+)"\s+đã được cập nhật\.\s*Bấm thông báo để vào lớp\.?\s*([\s\S]*)$/i, (_, c, rest) => `Class link for "${c}" updated. Tap to join.${rest ? `\n${rest}` : ''}`],
   [/^Link học khóa\s+"([^"]+)"\s+đã được gỡ\.?$/i, 'Class link for "$1" has been removed.'],
@@ -1561,8 +1961,8 @@ const PATTERN_RULES = [
   [/^Admin đã cập nhật hồ sơ của bạn:\s*(.+)$/i, 'Admin updated your profile: $1'],
   [/^Admin đã cập nhật:\s*(.+)$/i, 'Admin updated: $1'],
   [/^Bạn đã đủ điều kiện thưởng sao\s+tháng\s+(\d+\/\d+)\s*\(([^)]+)\)\.\s*Mức\s+(.+?)\s+sẽ được cộng khi Admin chi lương tháng đó\.?$/i, 'You qualified for Star Bonus (month $1, $2). Amount $3 will be added to that month\'s payroll.'],
-  [/^Đã thanh toán đơn mua\s*«([^»]+)»\s*-\s*([^\s·]+)(?:\s*·\s*Mã CK:\s*([^.]+))?\.\s*Bấm để vào học ngay\.?$/i, (_, o, amt, ref) => `Paid order "${o}" — ${amt}${ref ? ` · Ref: ${ref}` : ''}. Tap to start learning.`],
-  [/^(.+?)\s+đã thanh toán đơn\s*«([^»]+)»\s*-\s*(.+)$/i, '$1 paid order "$2" — $3'],
+  [/^Đã thanh toán đơn mua\s*«([^»]+)»\s*-\s*([^\s·]+)(?:\s*·\s*Mã CK:\s*([^.]+))?\.\s*Bấm để vào học ngay\.?$/i, (_, o, amt, ref) => `Paid order "${o}" - ${amt}${ref ? ` · Ref: ${ref}` : ''}. Tap to start learning.`],
+  [/^(.+?)\s+đã thanh toán đơn\s*«([^»]+)»\s*-\s*(.+)$/i, '$1 paid order "$2" - $3'],
   [/^(.+?)\s+đã trả lời:\s*"([^"]+)"$/i, '$1 replied: "$2"'],
   [/^(.+?)\s+cần gặp nhân viên\s*\(sau AI\)\.?$/i, '$1 requested a live support agent (after AI).'],
   [/^(.+?)\s+đánh giá khóa học$/i, '$1 reviewed the course'],
@@ -1674,6 +2074,21 @@ function translateCore(core, depth = 0) {
   if (Object.prototype.hasOwnProperty.call(ALL_EXACT_LOWER, low)) {
     return preserveCase(trimmed, ALL_EXACT_LOWER[low]);
   }
+  if (!trimmed.endsWith('.') && Object.prototype.hasOwnProperty.call(ALL_EXACT, `${trimmed}.`)) {
+    return ALL_EXACT[`${trimmed}.`].replace(/\.$/, '');
+  }
+  if (!trimmed.endsWith('.') && Object.prototype.hasOwnProperty.call(ALL_EXACT_LOWER, `${low}.`)) {
+    return preserveCase(trimmed, ALL_EXACT_LOWER[`${low}.`]).replace(/\.$/, '');
+  }
+
+  // Multi-step arrow sequences ("Bước 1 → Bước 2 → Bước 3"): split before greedy single-verb regexes (e.g. /^Mở /)
+  if (trimmed.includes(' → ') && !/^Vào\s+thẻ\s+/i.test(trimmed) && !/^Hoàn thành lần lượt Dễ/i.test(trimmed)) {
+    const arrowParts = trimmed.split(' → ');
+    const trArrowParts = arrowParts.map((p) => translateCore(p, depth + 1));
+    if (trArrowParts.some((tp, i) => tp !== arrowParts[i].trim())) {
+      return trArrowParts.join(' → ');
+    }
+  }
 
   for (const [re, rep] of PATTERN_RULES) {
     if (re.test(trimmed)) {
@@ -1681,9 +2096,18 @@ function translateCore(core, depth = 0) {
     }
   }
 
-  // Strip leading visual badge/icon prefix cleanly (gồm cả dấu · / — / – / , và emoji thông báo)
+  // Multi-line messages (notifications, alerts, banners with \n): translate each line before separator/punctuation splits
+  if (trimmed.includes('\n')) {
+    const lines = trimmed.split('\n');
+    const trLines = lines.map((ln) => translateCore(ln, depth + 1));
+    if (trLines.some((tl, idx) => tl !== lines[idx].trim())) {
+      return trLines.join('\n');
+    }
+  }
+
+  // Strip leading visual badge/icon prefix cleanly (gồm cả dấu +, ·, -, –, , và emoji thông báo)
   const leadSym = trimmed.match(
-    /^((?:👨‍🏫|⚠️|ℹ️|↩️|🛡️|[✓✗✕•·★⚡●←→▶🔴🟢🟡🔵🔒🔓🎉📋📅📢✨📝↳⏰⚠✅❌📚🆕💰💵↩🔗🔄🎓📁⭐⏳🔑🛡🪪🧾💬🤖🎁🏆🔥🚀—–,-])\uFE0F?\s*)(.+)$/u,
+    /^((?:👨‍🏫|⚠️|ℹ️|↩️|🛡️|[+✓✗✕•·★⚡●←→▶🔴🟢🟡🔵🔒🔓🎉📋📅📢✨📝↳⏰⚠✅❌📚🆕💰💵↩🔗🔄🎓📁⭐⏳🔑🛡🪪🧾💬🤖🎁🏆🔥🚀\u2014–,-])\uFE0F?\s*)(.+)$/u,
   );
   if (leadSym) {
     const restTr = translateCore(leadSym[2], depth + 1);
@@ -1692,8 +2116,19 @@ function translateCore(core, depth = 0) {
     }
   }
 
-  // Strip trailing sentence punctuation (..., …, ., :, !, ?, ›) and recurse across rules
-  const punctMatch = trimmed.match(/^(.+?)(\s*(?:\.{3}|…|[.:!?›]))$/);
+  // Strip trailing inline metadata separator ("0/2 ngày · " before an adjacent <strong>/<span>)
+  const trailSepMatch = trimmed.match(/^(.+?)(\s*[·•|–—-])$/);
+  if (trailSepMatch) {
+    const base = trailSepMatch[1].trim();
+    const sepTail = trailSepMatch[2];
+    const baseTr = translateCore(base, depth + 1);
+    if (baseTr !== base) {
+      return `${baseTr}${sepTail}`;
+    }
+  }
+
+  // Strip trailing sentence punctuation or UI arrows/checkmarks (..., …, ., :, !, ?, ›, →, ✓, ▾, ▴) and recurse across rules
+  const punctMatch = trimmed.match(/^(.+?)(\s*(?:\.{3}|…|[.:!?›→✓▾▴]))$/);
   if (punctMatch) {
     const base = punctMatch[1].trim();
     const tail = punctMatch[2];
@@ -1725,8 +2160,8 @@ function translateCore(core, depth = 0) {
     }
   }
 
-  // Split compound metadata phrases ("A · B", "A • B", "A | B", "A — B", "A - B", "A → B")
-  for (const sep of [' · ', ' • ', ' | ', ' — ', ' – ', ' - ', ' → ']) {
+  // Split compound metadata phrases ("A · B", "A • B", "A | B", "A — B", "A – B", "A - B", "A → B")
+  for (const sep of [' · ', ' • ', ' | ', ' \u2014 ', ' – ', ' - ', ' → ']) {
     if (trimmed.includes(sep)) {
       const parts = trimmed.split(sep);
       const translatedParts = parts.map((p) => translateCore(p, depth + 1));
@@ -1749,15 +2184,6 @@ function translateCore(core, depth = 0) {
       if (mappedRest) {
         return `${enPrefix}${mappedRest}${trailPunct}`;
       }
-    }
-  }
-
-  // Fallback ghép nhiều dòng (Alert / Banner có \n)
-  if (trimmed.includes('\n')) {
-    const lines = trimmed.split('\n');
-    const trLines = lines.map((ln) => translateCore(ln, depth + 1));
-    if (trLines.some((tl, idx) => tl !== lines[idx].trim())) {
-      return trLines.join('\n');
     }
   }
 

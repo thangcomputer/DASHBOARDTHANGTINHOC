@@ -26,7 +26,7 @@ export function buildHeroStreakTagline(stats, { mode = 'free' } = {}) {
 
   if (playedToday) {
     if (streak >= 7 && streak % 7 === 0) {
-      return `Xuất sắc! Bạn đã đạt chuỗi ${streak} ngày liên tiếp — giữ vững phong độ nhé!`;
+      return `Xuất sắc! Bạn đã đạt chuỗi ${streak} ngày liên tiếp - giữ vững phong độ nhé!`;
     }
     if (streak > 0) {
       if (isFree) {
@@ -34,11 +34,11 @@ export function buildHeroStreakTagline(stats, { mode = 'free' } = {}) {
         if (daysToSeven === 1) {
           return `Bạn đã hoàn thành chuỗi hôm nay (${streak} ngày)! Chỉ còn 1 ngày nữa đạt mốc 7 ngày (+100 XP).`;
         }
-        return `Tuyệt vời! Bạn đã hoàn thành chuỗi hôm nay (${streak} ngày) — còn ${daysToSeven} ngày nữa nhận +100 XP.`;
+        return `Tuyệt vời! Bạn đã hoàn thành chuỗi hôm nay (${streak} ngày) - còn ${daysToSeven} ngày nữa nhận +100 XP.`;
       }
       return `Tuyệt vời! Bạn đã hoàn thành chuỗi hôm nay (${streak} ngày liên tiếp), tiếp tục bứt phá nhé!`;
     }
-    return 'Tuyệt vời! Bạn đã hoàn thành lượt học hôm nay — tiếp tục tích lũy XP nhé!';
+    return 'Tuyệt vời! Bạn đã hoàn thành lượt học hôm nay - tiếp tục tích lũy XP nhé!';
   }
 
   if (streakState === 'at_risk' && streak > 0) {
@@ -50,16 +50,16 @@ export function buildHeroStreakTagline(stats, { mode = 'free' } = {}) {
 
   if (streakState === 'lost') {
     if (missedDays > 0 && lostStreak >= 2) {
-      return `Bạn đã bỏ lỡ ${missedDays} ngày và đánh rơi chuỗi ${lostStreak} ngày — cố gắng hoàn thành chuỗi hôm nay để lấy lại phong độ nhé!`;
+      return `Bạn đã bỏ lỡ ${missedDays} ngày và đánh rơi chuỗi ${lostStreak} ngày - cố gắng hoàn thành chuỗi hôm nay để lấy lại phong độ nhé!`;
     }
     if (missedDays > 0) {
-      return `Bạn đã bỏ lỡ ${missedDays} ngày rồi — cố gắng hoàn thành chuỗi hôm nay để lấy lại nhịp học nhé!`;
+      return `Bạn đã bỏ lỡ ${missedDays} ngày rồi - cố gắng hoàn thành chuỗi hôm nay để lấy lại nhịp học nhé!`;
     }
-    return 'Lâu rồi bạn chưa quay lại — cố gắng hoàn thành chuỗi học hôm nay nhé!';
+    return 'Lâu rồi bạn chưa quay lại - cố gắng hoàn thành chuỗi học hôm nay nhé!';
   }
 
   if (isFree) {
-    return 'Cố gắng hoàn thành chuỗi ngày đầu tiên hôm nay — duy trì 7 ngày liên tiếp để nhận +100 XP!';
+    return 'Cố gắng hoàn thành chuỗi ngày đầu tiên hôm nay - duy trì 7 ngày liên tiếp để nhận +100 XP!';
   }
   return 'Cố gắng hoàn thành chuỗi học hôm nay để bắt đầu hành trình chinh phục Tin học nhé!';
 }

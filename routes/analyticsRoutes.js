@@ -9,6 +9,7 @@ const Student = require('../models/Student');
 const Schedule = require('../models/Schedule');
 const Branch = require('../models/Branch');
 const { authMiddleware, branchFilter } = require('../middleware/auth');
+const { canAccessBranch, resolveStrictBranchFilter } = require('../middleware/branchAccessHelper');
 const { policyShadowAnalytics } = require('../middleware/policyShadowAnalytics');
 const { analyticsCutoverGate } = require('../middleware/analyticsCutoverGate');
 const logger = require('../config/logger');
@@ -67,11 +68,26 @@ function generateTimeSeries(docs, startDate, endDate, field = 'paidAt', valueFie
 }
 
 function buildBaseFilter(req, queryBranch) {
-  const baseFilter = { ...req.branchFilter };
-  if (queryBranch && queryBranch !== 'all' && !baseFilter.branchId) {
-    baseFilter.branchId = queryBranch;
+  if (req.user?.adminRole === 'SUPPORT') {
+    return { denied: true, forbidden: true, filter: { _id: { $in: [] } }, branchId: null };
   }
-  return baseFilter;
+  const { denied, filter: strictFilter } = resolveStrictBranchFilter(req);
+  if (denied) {
+    return { denied: true, forbidden: false, filter: { _id: { $in: [] } }, branchId: null };
+  }
+  const baseFilter = { ...strictFilter };
+  if (queryBranch && queryBranch !== 'all') {
+    if (!canAccessBranch(req, queryBranch)) {
+      return { denied: true, forbidden: true, filter: { _id: { $in: [] } }, branchId: null };
+    }
+    if (!baseFilter.branchId) {
+      baseFilter.branchId = queryBranch;
+    }
+  }
+  const resolvedBranchId = baseFilter.branchId && typeof baseFilter.branchId !== 'object'
+    ? String(baseFilter.branchId)
+    : null;
+  return { denied: false, forbidden: false, filter: baseFilter, branchId: resolvedBranchId };
 }
 
 // GET /api/analytics/revenue?period=1m&branchId=all
@@ -79,15 +95,50 @@ router.get('/revenue', guard('revenue'), async (req, res) => {
   try {
     const { period = '1m', branchId: queryBranch } = req.query;
     const { start, end, prevStart, prevEnd, timezone } = getAnalyticsPeriodRange(period);
-    const baseFilter = buildBaseFilter(req, queryBranch);
-    const branchId = baseFilter.branchId || null;
+    const scope = buildBaseFilter(req, queryBranch);
+    if (scope.forbidden) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xem thống kê doanh thu chi nhánh này' });
+    }
+    if (scope.denied) {
+      return res.json({
+        success: true,
+        data: {
+          period,
+          dateRange: { from: start, to: end },
+          prevDateRange: { from: prevStart, to: prevEnd },
+          timezone,
+          source: 'ledger',
+          revenueDefinition: 'net',
+          totalRevenue: 0,
+          grossRevenue: 0,
+          refunds: 0,
+          prevRevenue: 0,
+          growthPct: null,
+          allTimeRevenue: 0,
+          newStudentsCount: 0,
+          paidStudentsCount: 0,
+          paymentCount: 0,
+          refundCount: 0,
+          byBranch: [],
+          timeSeries: [],
+          timeSeriesSum: 0,
+        },
+      });
+    }
+    const ecosystem = req.query.ecosystem || 'center';
+    const includeSimulated = req.query.includeSimulated === 'true';
+    const includeDewskill = req.query.includeDewskill === 'true' || ecosystem === 'dewskill' || ecosystem === 'all';
+    const baseFilter = includeDewskill
+      ? { ...scope.filter }
+      : { ...scope.filter, appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
+    const branchId = scope.branchId;
 
     const [current, previous, allTime, timeSeries, byBranchRaw, newStudents] = await Promise.all([
-      sumFinancialRevenue({ branchId, from: start, to: end }),
-      sumFinancialRevenue({ branchId, from: prevStart, to: prevEnd }),
-      sumFinancialRevenue({ branchId }),
-      aggregateNetRevenueTimeSeries({ branchId, from: start, to: end }),
-      sumFinancialRevenueByBranch({ branchId, from: start, to: end }),
+      sumFinancialRevenue({ branchId, from: start, to: end, ecosystem, includeSimulated }),
+      sumFinancialRevenue({ branchId, from: prevStart, to: prevEnd, ecosystem, includeSimulated }),
+      sumFinancialRevenue({ branchId, ecosystem, includeSimulated }),
+      aggregateNetRevenueTimeSeries({ branchId, from: start, to: end, ecosystem, includeSimulated }),
+      sumFinancialRevenueByBranch({ branchId, from: start, to: end, ecosystem, includeSimulated }),
       Student.countDocuments({
         ...baseFilter,
         createdAt: { $gte: start, $lte: end },
@@ -158,7 +209,30 @@ router.get('/enrollment', guard('enrollment'), async (req, res) => {
   try {
     const { period = '1m', branchId: queryBranch } = req.query;
     const { start, end } = getPeriodRange(period);
-    const baseFilter = buildBaseFilter(req, queryBranch);
+    const scope = buildBaseFilter(req, queryBranch);
+    if (scope.forbidden) {
+      return res.status(403).json({ success: false, message: 'Không có quyền xem thống kê tuyển sinh chi nhánh này' });
+    }
+    if (scope.denied) {
+      return res.json({
+        success: true,
+        data: {
+          period,
+          dateRange: { from: start, to: end },
+          source: 'enrollment_ops',
+          total: 0,
+          paid: 0,
+          totalFee: 0,
+          byBranch: [],
+          byCourse: [],
+          timeSeries: [],
+        },
+      });
+    }
+    const includeDewskill = req.query.includeDewskill === 'true';
+    const baseFilter = includeDewskill
+      ? { ...scope.filter }
+      : { ...scope.filter, appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
 
     const students = await Student.find({
       ...baseFilter,
@@ -256,13 +330,31 @@ router.get('/enrollment', guard('enrollment'), async (req, res) => {
 // GET /api/analytics/branches - Tổng quan từng chi nhánh (all-time)
 router.get('/branches', guard('branches'), async (req, res) => {
   try {
-    const branches = await Branch.find({ isActive: { $ne: false } }).lean();
+    if (req.user?.adminRole === 'SUPPORT') {
+      return res.status(403).json({ success: false, message: 'Tài khoản Hỗ trợ không có quyền xem doanh thu chi nhánh' });
+    }
+    const { denied, branchIds } = resolveStrictBranchFilter(req);
+    if (denied) {
+      return res.json({ success: true, data: [], period: 'all-time', source: 'ledger' });
+    }
+    const branchQuery = { isActive: { $ne: false } };
+    if (Array.isArray(branchIds)) {
+      branchQuery._id = { $in: branchIds };
+    } else if (req.tenantScope?.branchIds) {
+      branchQuery._id = { $in: req.tenantScope.branchIds };
+    }
+    const allBranches = await Branch.find(branchQuery).lean();
+    const branches = allBranches.filter((br) => canAccessBranch(req, br._id));
+
+    const ecosystem = req.query.ecosystem || 'center';
+    const includeSimulated = req.query.includeSimulated === 'true';
+    const centerStudentScope = { appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
 
     const result = await Promise.all(branches.map(async (br) => {
       const [studentCount, paidCount, revenueRes, scheduleCount] = await Promise.all([
-        Student.countDocuments({ branchId: br._id }),
-        Student.countDocuments({ branchId: br._id, paid: true }),
-        sumFinancialRevenue({ branchId: br._id }),
+        Student.countDocuments({ branchId: br._id, ...centerStudentScope }),
+        Student.countDocuments({ branchId: br._id, paid: true, ...centerStudentScope }),
+        sumFinancialRevenue({ branchId: br._id, ecosystem, includeSimulated }),
         Schedule.countDocuments({ branchId: br._id }),
       ]);
       return {

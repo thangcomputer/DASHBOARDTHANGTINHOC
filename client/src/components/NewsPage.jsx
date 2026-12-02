@@ -1020,8 +1020,8 @@ export default function NewsPage({ session, role = 'admin' }) {
             onClick={() => setQ(qInput.trim())}
             className={
               role === 'teacher'
-                ? "px-5 py-2.5 rounded-2xl bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white text-xs font-extrabold shrink-0 transition-all cursor-pointer shadow-xs"
-                : "px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors"
+                ? "dew-btn-primary px-5 py-2.5 text-xs font-extrabold shrink-0 cursor-pointer"
+                : "px-4 py-2.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors"
             }
           >
             Tìm

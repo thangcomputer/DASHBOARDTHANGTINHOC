@@ -57,7 +57,7 @@ function checkId(check: VideoCheck) {
 }
 
 /**
- * Popup video chặng — đồng bộ web PathVideoModal (header, trình phát, danh sách, câu hỏi giữa video).
+ * Popup video chặng - đồng bộ web PathVideoModal (header, trình phát, danh sách, câu hỏi giữa video).
  */
 const DEFAULT_VIDEO_COLOR = { from: '#10B981', to: '#059669' };
 
@@ -1077,14 +1077,12 @@ const styles = StyleSheet.create({
     maxHeight: '94%',
     borderRadius: 24,
     overflow: 'hidden',
-    backgroundColor: '#FFFBF2',
-    borderWidth: 2,
-    borderColor: '#6EE7B7',
-    borderBottomWidth: 5,
-    borderBottomColor: '#34D399',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.22)',
     shadowColor: '#064E3B',
     shadowOffset: { width: 0, height: 18 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.22,
     shadowRadius: 30,
     elevation: 16,
   },
@@ -1100,11 +1098,9 @@ const styles = StyleSheet.create({
     width: '100%',
     borderRadius: 18,
     overflow: 'hidden',
-    backgroundColor: '#FFFBF2',
-    borderWidth: 2,
-    borderColor: '#E2E8F0',
-    borderBottomWidth: 5,
-    borderBottomColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.18)',
   },
   embeddedEyebrow: {
     color: '#059669',
@@ -1236,16 +1232,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#E2E8F0',
-    borderBottomWidth: 4,
-    borderBottomColor: '#CBD5E1',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.18)',
     backgroundColor: '#FFFFFF',
   },
   itemActive: {
     backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
-    borderBottomColor: '#059669',
+    borderColor: '#16A34A',
   },
   itemIndex: { width: 30, height: 30, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   itemIndexActive: { backgroundColor: '#10B981' },
@@ -1262,8 +1255,8 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    borderTopWidth: 2,
-    borderTopColor: '#E2E8F0',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(22, 163, 74, 0.14)',
     backgroundColor: '#FFFFFF',
   },
   markWatchedBtn: {
@@ -1273,10 +1266,10 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 999,
-    borderBottomWidth: 3,
-    borderBottomColor: '#047857',
-    backgroundColor: '#10B981',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
+    backgroundColor: '#16A34A',
   },
   markWatchedText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   watchLockedPill: {

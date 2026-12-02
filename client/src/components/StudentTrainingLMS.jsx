@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import CtaArrowBadge from './ui/CtaArrowBadge';
 import {
   Play, CheckCircle, Lock, ChevronRight, Clock, Award, BookOpen,
   ArrowLeft, Shield, Users, BarChart2, RefreshCw, GraduationCap,
   PlayCircle, ChevronDown, ChevronUp, Star, AlertCircle, CheckCircle2,
   FileBox, Video, Download, FileText, Timer, FileUp, UploadCloud, Link as LinkIcon, X, Crown, Gift, ExternalLink, PenLine, Plus,
 } from 'lucide-react';
+import Mascot from './student/dailyPractice/Mascot';
 
 import { useData } from '../context/DataContext';
 import { useActiveCourse } from '../context/ActiveCourseContext';
@@ -320,6 +323,7 @@ function sortFreePortalItems(list = []) {
 }
 
 const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, hideTabBar = true, focusAssignmentId = '' }) => {
+  const navigate = useNavigate();
   const toast = useToast();
   const trainingData = trainingDataProp || { videos: [], guides: [], files: [] };
   const [courses, setCourses] = useState([]);
@@ -377,6 +381,13 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
   useEffect(() => {
     if (activePortalCourseId) setFpCourseFilter(activePortalCourseId);
   }, [activePortalCourseId]);
+
+  useEffect(() => {
+    if (!isFreePortalOnly || mainTab !== 'software') return;
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setMainTab('files');
+    }
+  }, [isFreePortalOnly, mainTab]);
 
   const selectedFilterCourse = useMemo(
     () => (fpCourseFilter === 'all' ? null : enrolledPortalCourses.find((c) => c.id === fpCourseFilter) || null),
@@ -1431,7 +1442,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
           )}
           {hideTabBar && ['files', 'software', 'assignments'].includes(mainTab) && (
             isFreePortalOnly ? (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-5 lg:mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div
                   className="inline-flex max-w-full flex-wrap gap-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-white p-1.5 shadow-[0_8px_24px_-10px_rgba(16,185,129,0.18)]"
                   role="tablist"
@@ -1449,7 +1460,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                         role="tab"
                         aria-selected={active}
                         onClick={() => setMainTab(t.key)}
-                        className={`flex items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                        className={`${t.key === 'software' ? 'hidden md:flex' : 'flex'} items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                           active
                             ? 'dew-btn-primary text-white shadow-sm'
                             : 'text-slate-600 hover:bg-white/80 hover:text-emerald-700'
@@ -1471,43 +1482,66 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                 </div>
 
                 {enrolledPortalCourses.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-xl border border-white px-2.5 py-1.5 shadow-[0_6px_20px_-10px_rgba(15,23,42,0.12)]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFpCourseFilter('all');
-                        setFpTopicFilter('all');
-                      }}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
-                        fpCourseFilter === 'all'
-                          ? 'dew-btn-primary text-white'
-                          : 'dew-btn-white text-slate-600'
-                      }`}
-                    >
-                      Tất cả khóa
-                    </button>
-                    {enrolledPortalCourses.map((c) => {
-                      const active = fpCourseFilter === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => {
-                            setFpCourseFilter(c.id);
-                            setActivePortalCourseId(c.id);
-                            setFpTopicFilter('all');
-                          }}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
-                            active
-                              ? 'dew-btn-primary text-white'
-                              : 'dew-btn-white text-slate-700'
-                          }`}
-                        >
-                          {c.shortTitle || c.title}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <>
+                    <div className="relative md:hidden inline-flex items-center">
+                      <select
+                        aria-label="Chọn lớp học"
+                        value={fpCourseFilter}
+                        onChange={(e) => {
+                          const nextId = e.target.value;
+                          setFpCourseFilter(nextId);
+                          if (nextId !== 'all') setActivePortalCourseId(nextId);
+                          setFpTopicFilter('all');
+                        }}
+                        className="appearance-none rounded-full bg-white/90 backdrop-blur-xl border border-white pl-3.5 pr-8 py-2 text-xs font-extrabold text-slate-800 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.16)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                      >
+                        <option value="all">Tất cả khóa</option>
+                        {enrolledPortalCourses.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.shortTitle || c.title}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown size={14} className="pointer-events-none absolute right-2.5 text-slate-600" aria-hidden="true" />
+                    </div>
+                    <div className="hidden md:flex flex-wrap items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-xl border border-white px-2.5 py-1.5 shadow-[0_6px_20px_-10px_rgba(15,23,42,0.12)]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFpCourseFilter('all');
+                          setFpTopicFilter('all');
+                        }}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                          fpCourseFilter === 'all'
+                            ? 'dew-btn-primary text-white'
+                            : 'dew-btn-white text-slate-600'
+                        }`}
+                      >
+                        Tất cả khóa
+                      </button>
+                      {enrolledPortalCourses.map((c) => {
+                        const active = fpCourseFilter === c.id;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => {
+                              setFpCourseFilter(c.id);
+                              setActivePortalCourseId(c.id);
+                              setFpTopicFilter('all');
+                            }}
+                            className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
+                              active
+                                ? 'dew-btn-primary text-white'
+                                : 'dew-btn-white text-slate-700'
+                            }`}
+                          >
+                            {c.shortTitle || c.title}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
                 )}
               </div>
             ) : (
@@ -1590,7 +1624,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                 )}
               </div>
               {loading ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                   {[1, 2, 3, 4].map(i => (
                     <div key={i} className="bg-gray-100 animate-pulse rounded-[32px] h-64" />
                   ))}
@@ -1608,7 +1642,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   <p className="text-xs mt-1">Thử đổi trạng thái, học phí hoặc môn học.</p>
                 </div>
               ) : (
-                <div className="space-y-8">
+                <div className="space-y-6 lg:space-y-6">
                   {freeFilteredCourses.length > 0 && (
                     <section>
                       <div className="flex items-center gap-2 mb-3">
@@ -1616,7 +1650,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                         <h2 className="text-sm font-black  tracking-wide text-slate-700">Khóa miễn phí</h2>
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full tabular-nums">{freeFilteredCourses.length}</span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                         {freeFilteredCourses.map((course, idx) => renderVideoCourseCard(course, idx))}
                       </div>
                     </section>
@@ -1628,7 +1662,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                         <h2 className="text-sm font-black  tracking-wide text-slate-700">Khóa có phí</h2>
                         <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full tabular-nums">{paidFilteredCourses.length}</span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                         {paidFilteredCourses.map((course, idx) => renderVideoCourseCard(course, idx))}
                       </div>
                     </section>
@@ -1646,7 +1680,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   <Download className="text-emerald-600" />
                   <span>
                     {isFreePortalOnly
-                      ? `Tài liệu luyện tập${selectedFilterCourse ? ` — ${selectedFilterCourse.shortTitle || selectedFilterCourse.title}` : ''}`
+                      ? `Tài liệu luyện tập${selectedFilterCourse ? ` - ${selectedFilterCourse.shortTitle || selectedFilterCourse.title}` : ''}`
                       : 'Tài liệu Khóa học'}
                   </span>
                 </h2>
@@ -1679,10 +1713,31 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
               )}
               {isFreePortalOnly ? (
                 visibleFiles.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400">
-                    <FileBox size={40} className="mx-auto mb-3 opacity-40" />
-                    <p className="font-bold text-slate-700">Chưa có tài liệu</p>
-                    <p className="text-xs mt-1">Chưa có tài liệu cho lớp hoặc môn học đang chọn.</p>
+                  <div className="dew-card p-6 sm:p-8 flex flex-col items-center text-center gap-3">
+                    <div className="relative flex items-end justify-center w-44 h-28 select-none" aria-hidden="true">
+                      <div className="relative z-10 -mr-4">
+                        <Mascot mood="studying" size={96} />
+                      </div>
+                      <svg width="112" height="94" viewBox="0 0 126 106" className="drop-shadow-md">
+                        <rect x="16" y="18" width="96" height="72" rx="14" fill="#F59E0B" />
+                        <path d="M18 28 C18 19 23 14 32 14 L52 14 L60 22 L102 22 C108 22 112 26 112 32 L112 40 L18 40 Z" fill="#FBBF24" />
+                        <rect x="34" y="6" width="38" height="48" rx="6" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" transform="rotate(-8 53 30)" />
+                        <rect x="56" y="10" width="38" height="48" rx="6" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" transform="rotate(7 75 34)" />
+                        <path d="M14 40 C14 34 19 30 25 30 L105 30 C111 30 115 34 114 40 L108 82 C107 88 102 92 96 92 L24 92 C18 92 14 88 14 82 Z" fill="#FCD34D" />
+                      </svg>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-black text-slate-900">Chưa có tài liệu cho lớp này</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-xs leading-relaxed">
+                      Tài liệu PDF và file mẫu sẽ xuất hiện tại đây khi bạn mở bài học mới.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/student/daily-practice')}
+                      className="dew-btn-primary mt-1 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold text-white cursor-pointer"
+                    >
+                      <span>Vào Luyện tập ngay</span>
+                      <CtaArrowBadge size="md" />
+                    </button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -1984,7 +2039,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   <BookOpen className="text-emerald-600" />
                   <span>
                     {isFreePortalOnly
-                      ? `Bài tập thực hành${selectedFilterCourse ? ` — ${selectedFilterCourse.shortTitle || selectedFilterCourse.title}` : ''}`
+                      ? `Bài tập thực hành${selectedFilterCourse ? ` - ${selectedFilterCourse.shortTitle || selectedFilterCourse.title}` : ''}`
                       : 'Bài tập được giao'}
                   </span>
                 </h2>
@@ -2038,9 +2093,31 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
               )}
               {isFreePortalOnly ? (
                 visibleAssignments.length === 0 ? (
-                  <div className="py-12 text-center text-slate-400">
-                    <CheckCircle2 size={32} className="mx-auto mb-2 text-slate-200" />
-                    <p className="text-sm font-bold text-slate-700">Chưa có bài tập phù hợp với bộ lọc hiện tại.</p>
+                  <div className="dew-card p-6 sm:p-8 flex flex-col items-center text-center gap-3">
+                    <div className="relative flex items-end justify-center w-44 h-28 select-none" aria-hidden="true">
+                      <div className="relative z-10 -mr-4">
+                        <Mascot mood="studying" size={96} />
+                      </div>
+                      <svg width="112" height="94" viewBox="0 0 126 106" className="drop-shadow-md">
+                        <rect x="16" y="18" width="96" height="72" rx="14" fill="#F59E0B" />
+                        <path d="M18 28 C18 19 23 14 32 14 L52 14 L60 22 L102 22 C108 22 112 26 112 32 L112 40 L18 40 Z" fill="#FBBF24" />
+                        <rect x="34" y="6" width="38" height="48" rx="6" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.2" transform="rotate(-8 53 30)" />
+                        <rect x="56" y="10" width="38" height="48" rx="6" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.2" transform="rotate(7 75 34)" />
+                        <path d="M14 40 C14 34 19 30 25 30 L105 30 C111 30 115 34 114 40 L108 82 C107 88 102 92 96 92 L24 92 C18 92 14 88 14 82 Z" fill="#FCD34D" />
+                      </svg>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-black text-slate-900">Chưa có bài tập cho lớp này</h3>
+                    <p className="text-xs sm:text-sm text-slate-500 max-w-xs leading-relaxed">
+                      Bài tập thực hành sẽ xuất hiện tại đây khi bạn mở bài học mới.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/student/daily-practice')}
+                      className="dew-btn-primary mt-1 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-extrabold text-white cursor-pointer"
+                    >
+                      <span>Vào Luyện tập ngay</span>
+                      <CtaArrowBadge size="md" />
+                    </button>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

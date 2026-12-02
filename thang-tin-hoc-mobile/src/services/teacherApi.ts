@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   DemoSoftwareLink,
   DemoTeacherTrainingOverview,
   DemoTrainingCourse,
@@ -60,6 +60,9 @@ export type TeacherFinanceOverview = {
   totalSessions: number;
   paidAmount: number;
   unpaidAmount: number;
+  unpaidSessionAmount?: number;
+  starBonusUnpaidAmount?: number;
+  unpaidTotalWithBonus?: number;
   salaryPerSession: number;
   pendingSessionsCount: number;
   transactions: Array<{
@@ -159,13 +162,23 @@ export async function getTeacherDashboardMetrics(user: DemoUser): Promise<Teache
     throw new Error('Máy chủ trả về dữ liệu tổng quan giảng viên không hợp lệ.');
   }
 
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
+  const vnMonthKeyMobile = (d: Date) => {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+    });
+    const parts = fmt.formatToParts(d);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    return y && m ? `${y}-${m}` : '';
+  };
+  const currentVnMonthKey = vnMonthKeyMobile(new Date());
   const monthlyIncome = transactionsResponse.data.reduce((total, entry) => {
     const transaction = asRecord(entry);
-    const date = dateValue(transaction.date || transaction.createdAt);
-    if (!date || date.getFullYear() !== year || date.getMonth() !== month) return total;
+    if (String(transaction.status || '').toLowerCase() !== 'confirmed') return total;
+    const date = dateValue(transaction.confirmedAt || transaction.paidAt || transaction.createdAt || transaction.date);
+    if (!date || vnMonthKeyMobile(date) !== currentVnMonthKey) return total;
     return total + asNumber(transaction.amount);
   }, 0);
 
@@ -184,14 +197,11 @@ export async function getTeacherDashboardMetrics(user: DemoUser): Promise<Teache
   const ratingAverage = ratings.length
     ? Math.round((ratings.reduce((sum, rating) => sum + rating.stars, 0) / ratings.length) * 10) / 10
     : 0;
-  const monthStart = new Date(year, month, 1).getTime();
-  const nextMonthStart = new Date(year, month + 1, 1).getTime();
   const fiveStarStudentCount = new Set(ratings.filter((rating) => {
     const date = dateValue(rating.createdAt);
     return rating.stars >= 5
       && date != null
-      && date.getTime() >= monthStart
-      && date.getTime() < nextMonthStart;
+      && vnMonthKeyMobile(date) === currentVnMonthKey;
   }).map((rating) => rating.studentId).filter(Boolean)).size;
 
   return {
@@ -408,12 +418,25 @@ export async function getTeacherFinanceOverview(user: DemoUser): Promise<Teacher
   }
   const salaryPerSession = asNumber(summary.salaryPerSession);
   const unpaidAmount = asNumber(summary.unpaidAmount);
+  const unpaidSessionAmount = summary.unpaidSessionAmount != null
+    ? asNumber(summary.unpaidSessionAmount)
+    : unpaidAmount;
+  const starBonusUnpaidAmount = asNumber(summary.starBonusUnpaidAmount);
+  const unpaidTotalWithBonus = summary.unpaidTotalWithBonus != null
+    ? asNumber(summary.unpaidTotalWithBonus)
+    : unpaidSessionAmount + starBonusUnpaidAmount;
+  const pendingSessionsCount = summary.pendingSessionsCount != null
+    ? asNumber(summary.pendingSessionsCount)
+    : (salaryPerSession > 0 ? Math.round(unpaidAmount / salaryPerSession) : 0);
   return {
     totalSessions: asNumber(summary.totalSessions),
     paidAmount: asNumber(summary.paidAmount),
     unpaidAmount,
+    unpaidSessionAmount,
+    starBonusUnpaidAmount,
+    unpaidTotalWithBonus,
     salaryPerSession,
-    pendingSessionsCount: salaryPerSession > 0 ? Math.round(unpaidAmount / salaryPerSession) : 0,
+    pendingSessionsCount,
     transactions: transactionsResponse.data.map((entry) => {
       const transaction = asRecord(entry);
       const id = asText(transaction.id || transaction._id);

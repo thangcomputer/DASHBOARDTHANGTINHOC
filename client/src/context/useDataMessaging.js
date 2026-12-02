@@ -30,7 +30,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
   const [groups, setGroups] = useState(() => loadState('thvp_groups', []));
 
   const {
-    onGroupNew, onGroupDelete, onRecallReceive, onMessageDeleted, onReactionReceive, onMessageReceive, onMessageSent, onReadAck, onMessagePinned,
+    onGroupNew, onGroupDelete, onRecallReceive, onMessageDeleted, onReactionReceive, onMessageReceive, onMessageSent, onReadAck, onMessagePinned, onContactListUpdated,
     emitMessageRead,
   } = useSocket();
 
@@ -146,7 +146,10 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
         const newGroupId = String(newGroup?._id || newGroup?.id || '');
         if (!newGroupId) return;
         setGroups((prev) => {
-          if (prev.some((g) => String(g?._id || g?.id || '') === newGroupId)) return prev;
+          const exists = prev.some((g) => String(g?._id || g?.id || '') === newGroupId);
+          if (exists) {
+            return prev.map((g) => (String(g?._id || g?.id || '') === newGroupId ? { ...g, ...newGroup, id: newGroupId } : g));
+          }
           return [{ ...newGroup, id: newGroupId }, ...prev];
         });
       });
@@ -227,9 +230,24 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
       });
     }
 
+    let unsubContact;
+    if (onContactListUpdated && (currentUser?.id || currentUser?._id)) {
+      const uid = String(currentUser.id || currentUser._id);
+      unsubContact = onContactListUpdated(() => {
+        api.messages.getGroups(uid)
+          .then((res) => {
+            if (res?.success && Array.isArray(res.data)) {
+              setGroups(res.data.map((g) => ({ ...g, id: String(g._id || g.id) })));
+            }
+          })
+          .catch(() => {});
+      });
+    }
+
     return () => {
       if (unsubGroup) unsubGroup();
       if (unsubGroupDelete) unsubGroupDelete();
+      if (unsubContact) unsubContact();
       if (unsubRecall) unsubRecall();
       if (unsubDelete) unsubDelete();
       if (unsubReaction) unsubReaction();
@@ -238,7 +256,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
       if (unsubRead) unsubRead();
       if (unsubPinned) unsubPinned();
     };
-  }, [onGroupNew, onGroupDelete, onRecallReceive, onMessageDeleted, onMessageReceive, onMessageSent, onReactionReceive, onReadAck, onMessagePinned, upsertServerMessage, currentUser]);
+  }, [onGroupNew, onGroupDelete, onContactListUpdated, onRecallReceive, onMessageDeleted, onMessageReceive, onMessageSent, onReactionReceive, onReadAck, onMessagePinned, upsertServerMessage, currentUser]);
 
   useEffect(() => {
     try {
@@ -511,8 +529,8 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
   }, []);
 
   // ── Group Chat Actions ──
-  const createChatGroup = useCallback(async (name, participants) => {
-    const res = await api.messages.createGroup(name, participants);
+  const createChatGroup = useCallback(async (name, participants, options = {}) => {
+    const res = await api.messages.createGroup(name, participants, options);
     if (res.success && res.data) {
       const createdId = String(res.data._id || res.data.id || '');
       setGroups(prev => [
@@ -685,7 +703,11 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
           convMap[convId] = {
             id: convId,
             isGroup: true,
-            user: { id: gid, name: g.name, role: 'group', avatar: 'GN', online: true },
+            groupType: g.groupType || (g.dewskillClassId ? 'dewskill_class' : 'general'),
+            dewskillClassId: g.dewskillClassId ? String(g.dewskillClassId) : null,
+            dewskillClassName: g.dewskillClassName || '',
+            participants: Array.isArray(g.participants) ? g.participants : [],
+            user: { id: gid, name: g.name, role: 'group', avatar: g.avatar || '', online: true },
             lastMessage: lastMsg ? lastMsg.content : 'Bắt đầu cuộc trò chuyện nhóm',
             lastTime: lastMsg?.time
               || g.lastMessage?.sentAt

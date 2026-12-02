@@ -58,6 +58,24 @@ export function FloatingMessengerProvider({ children, currentUserId, currentUser
   const [activeTabId, setActiveTabId] = useState(initial.activeTabId);
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
+  const prevUserIdRef = useRef(currentUserId);
+
+  useEffect(() => {
+    const prevId = String(prevUserIdRef.current || '');
+    const nextId = String(currentUserId || '');
+    if (prevId === nextId) return;
+    prevUserIdRef.current = currentUserId;
+    if (!nextId) {
+      setSupportOpen(false);
+      setTabs([]);
+      setActiveTabId(null);
+      return;
+    }
+    const reloaded = loadPersisted(nextId);
+    setSupportOpen(reloaded.supportOpen);
+    setTabs(reloaded.tabs);
+    setActiveTabId(reloaded.activeTabId);
+  }, [currentUserId]);
 
   useEffect(() => {
     try {

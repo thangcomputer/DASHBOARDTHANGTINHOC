@@ -8,6 +8,15 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-marketplac
   box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.9);
 }
 
+@media (min-width: 1024px) {
+  html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-marketplace-canvas {
+    overflow: visible;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-hover:hover {
   transform: translateY(-3px);
   border-color: rgba(167, 243, 208, 0.95);

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -6,6 +6,8 @@ import {
   View,
 } from 'react-native';
 import { Check, Flame, Gift, Target, Video, Zap } from 'lucide-react-native';
+import { DewCard } from '../dewskill/DewCard';
+import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 
 export type QuestItem = {
   id: string;
@@ -24,6 +26,7 @@ interface DuoDailyQuestsCardProps {
   todayXp?: number;
   onOpenPractice?: () => void;
   isBrandStudent?: boolean;
+  dewdropStyle?: boolean;
 }
 
 export function DuoDailyQuestsCard({
@@ -33,6 +36,7 @@ export function DuoDailyQuestsCard({
   todayXp = 0,
   onOpenPractice,
   isBrandStudent = false,
+  dewdropStyle = false,
 }: DuoDailyQuestsCardProps) {
   const resolvedQuests: QuestItem[] = quests || [
     {
@@ -65,9 +69,21 @@ export function DuoDailyQuestsCard({
   ];
 
   const completedCount = resolvedQuests.filter((q) => q.current >= q.target).length;
+  const prevCompletedCountRef = useRef<number | null>(null);
 
-  return (
-    <View style={styles.card}>
+  useEffect(() => {
+    if (!dewdropStyle) {
+      prevCompletedCountRef.current = null;
+      return;
+    }
+    if (prevCompletedCountRef.current !== null && completedCount > prevCompletedCountRef.current) {
+      void playDewNotificationSound();
+    }
+    prevCompletedCountRef.current = completedCount;
+  }, [completedCount, dewdropStyle]);
+
+  const content = (
+    <>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <View style={[styles.targetIconBox, isBrandStudent && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
@@ -75,8 +91,8 @@ export function DuoDailyQuestsCard({
           </View>
           <Text style={styles.cardTitle}>Nhiệm vụ hôm nay</Text>
         </View>
-        <View style={[styles.statusBadge, isBrandStudent && { backgroundColor: '#ECFDF5' }]}>
-          <Text style={[styles.statusText, isBrandStudent && { color: '#059669' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
+        <View style={[styles.statusBadge, (isBrandStudent || dewdropStyle) && { backgroundColor: '#ECFDF5' }]}>
+          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#059669' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
         </View>
       </View>
 
@@ -89,10 +105,14 @@ export function DuoDailyQuestsCard({
             <Pressable
               key={quest.id}
               onPress={onOpenPractice}
-              style={[styles.questRow, isDone && (isBrandStudent ? { backgroundColor: '#ECFDF5', borderColor: '#D1FAE5' } : styles.questRowDone)]}
+              style={[
+                styles.questRow,
+                styles.dewQuestRow,
+                isDone && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+              ]}
               accessibilityRole="button"
             >
-              <View style={[styles.questIconBox, isDone ? (isBrandStudent ? { backgroundColor: '#059669' } : styles.iconBoxDone) : styles.iconBoxNormal]}>
+              <View style={[styles.questIconBox, isDone ? { backgroundColor: '#059669' } : styles.iconBoxNormal]}>
                 {isDone ? (
                   <Check size={16} color="#FFFFFF" strokeWidth={3} />
                 ) : quest.icon === 'lightning' ? (
@@ -106,7 +126,7 @@ export function DuoDailyQuestsCard({
 
               <View style={styles.questContentCol}>
                 <View style={styles.questTitleRow}>
-                  <Text style={[styles.questTitle, isDone && (isBrandStudent ? { color: '#065F46' } : styles.questTitleDone)]} numberOfLines={1}>
+                  <Text style={[styles.questTitle, isDone && { color: '#065F46' }]} numberOfLines={1}>
                     {quest.title}
                   </Text>
                   <Text style={styles.questCountText}>{`${Math.min(quest.current, quest.target)}/${quest.target}`}</Text>
@@ -114,15 +134,15 @@ export function DuoDailyQuestsCard({
 
                 {/* Progress bar */}
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, isDone ? (isBrandStudent ? { backgroundColor: '#059669' } : styles.barFillDone) : (isBrandStudent ? { backgroundColor: '#10B981' } : styles.barFillActive), { width: `${pct}%` }]} />
+                  <View style={[styles.barFill, isDone ? { backgroundColor: '#059669' } : { backgroundColor: '#10B981' }, { width: `${pct}%` }]} />
                 </View>
               </View>
 
               {/* Reward pill */}
-              <View style={[styles.rewardPill, isDone && (isBrandStudent ? { backgroundColor: '#D1FAE5' } : styles.rewardPillDone)]}>
-                <Gift size={13} color={isDone ? (isBrandStudent ? '#059669' : '#047857') : '#D97706'} />
+              <View style={[styles.rewardPill, isDone && { backgroundColor: '#D1FAE5' }]}>
+                <Gift size={13} color={isDone ? '#059669' : '#D97706'} />
                 {quest.rewardXp ? (
-                  <Text style={[styles.rewardText, isDone && (isBrandStudent ? { color: '#059669' } : styles.rewardTextDone)]}>
+                  <Text style={[styles.rewardText, isDone && { color: '#059669' }]}>
                     {`+${quest.rewardXp}`}
                   </Text>
                 ) : null}
@@ -131,8 +151,10 @@ export function DuoDailyQuestsCard({
           );
         })}
       </View>
-    </View>
+    </>
   );
+
+  return <DewCard accent="emerald">{content}</DewCard>;
 }
 
 const styles = StyleSheet.create({
@@ -274,5 +296,10 @@ const styles = StyleSheet.create({
   },
   rewardTextDone: {
     color: '#065F46',
+  },
+  dewQuestRow: {
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    borderColor: 'rgba(226, 232, 240, 0.9)',
   },
 });

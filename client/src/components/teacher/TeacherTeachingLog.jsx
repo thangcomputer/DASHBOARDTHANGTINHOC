@@ -538,7 +538,7 @@ export default function TeacherTeachingLog({
                               {actionLabel}
                             </button>
                           ) : (
-                            <span className="text-xs text-slate-300">—</span>
+                            <span className="text-xs text-slate-300">-</span>
                           )}
                         </td>
                       </tr>
@@ -583,9 +583,9 @@ export default function TeacherTeachingLog({
               key={item.id}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`px-3.5 h-9 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${tab === item.id
-                ? 'bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] text-white'
-                : 'bg-white text-slate-600 border border-slate-200 border-b-4 border-b-slate-300 hover:bg-slate-50 active:translate-y-[2px] active:border-b-2'
+              className={`px-3.5 h-9 text-xs font-extrabold cursor-pointer ${tab === item.id
+                ? 'dew-btn-primary text-white'
+                : 'dew-btn-white text-slate-600'
                 }`}
             >
               {item.label}
@@ -720,7 +720,7 @@ export default function TeacherTeachingLog({
                           }
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-xl bg-[#10B981] border border-[#34D399] border-b-4 border-b-[#059669] hover:brightness-105 active:translate-y-[2px] active:border-b-2 text-white text-xs font-black transition-all cursor-pointer"
+                          className="dew-btn-primary inline-flex items-center gap-1.5 h-8 px-3 text-white text-xs font-black cursor-pointer"
                         >
                           <Video size={13} /> Vào lớp
                         </a>
@@ -728,7 +728,7 @@ export default function TeacherTeachingLog({
                       <button
                         type="button"
                         onClick={() => onOpenSession(sch)}
-                        className="h-8 px-3 rounded-xl bg-white border border-slate-200 border-b-4 border-b-slate-300 text-slate-700 hover:bg-slate-50 active:translate-y-[2px] active:border-b-2 text-xs font-extrabold transition-all cursor-pointer"
+                        className="dew-btn-white h-8 px-3 text-slate-700 text-xs font-extrabold cursor-pointer"
                       >
                         Ghi chú / Đổi lịch
                       </button>

@@ -10,6 +10,7 @@ import {
   Layers,
   LayoutGrid,
   Loader2,
+  MessageSquareText,
   Palette,
   Pencil,
   Plus,
@@ -28,6 +29,7 @@ import { useToast } from '../../../utils/useToast';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
 import { CATALOG_LEVEL_FILTERS, resolveCourseLevel } from '../../../utils/courseCatalogFilter';
 import DewskillClassFormModal from '../dewskillClasses/DewskillClassFormModal';
+import DewskillClassGroupModal from '../dewskillClasses/DewskillClassGroupModal';
 import DewskillClassAccessManager from '../dewskillClasses/DewskillClassAccessManager';
 import DewskillCatalogUiEditor from '../dewskillClasses/DewskillCatalogUiEditor';
 import AdminReferralConfigPanel from '../subscription/AdminReferralConfigPanel';
@@ -73,6 +75,7 @@ export default function AdminDewskillClassesTab() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingClass, setEditingClass] = useState(null);
+  const [groupModalClass, setGroupModalClass] = useState(null);
   const [savingClass, setSavingClass] = useState(false);
   const [seeding, setSeeding] = useState(false);
   const [busyQuickId, setBusyQuickId] = useState('');
@@ -704,6 +707,16 @@ export default function AdminDewskillClassesTab() {
                     <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
                       <button
                         type="button"
+                        onClick={() => setGroupModalClass(cls)}
+                        title="Tạo & quản lý nhóm chat theo lớp cho tài khoản DewSkill"
+                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/90 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
+                      >
+                        <MessageSquareText size={13} />
+                        <span>Nhóm lớp</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => jumpToAccessForClass(cls)}
                         title="Cấp quyền hiển thị theo từng học viên"
                         className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1.5 text-xs font-bold text-amber-900 transition hover:bg-amber-100"
@@ -763,6 +776,14 @@ export default function AdminDewskillClassesTab() {
           setEditingClass(null);
         }}
         onSubmit={handleSaveClass}
+      />
+
+      <DewskillClassGroupModal
+        open={Boolean(groupModalClass)}
+        dewClass={groupModalClass}
+        onClose={() => setGroupModalClass(null)}
+        onChanged={loadClasses}
+        toast={toast}
       />
     </div>
   );

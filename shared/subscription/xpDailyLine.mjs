@@ -5,7 +5,7 @@ export function formatDailyXpProgressLine(earned, cap) {
   return `${used}/${limit} XP`;
 }
 
-/** Ví luyện tập: đang có / trần refill ngày — khớp «đang có 52» trên popup luyện. */
+/** Ví luyện tập: đang có / trần refill ngày - khớp «đang có 52» trên popup luyện. */
 export function formatDailyXpWalletLine(balance, cap) {
   const limit = Math.max(1, Number(cap) || 60);
   const current = Math.max(0, Number(balance) || 0);

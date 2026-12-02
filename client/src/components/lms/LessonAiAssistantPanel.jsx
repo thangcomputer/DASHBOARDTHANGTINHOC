@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bot, Calculator, Check, CheckSquare, Copy, FileText, Loader2, MessageSquare, Send, Sparkles } from 'lucide-react';
+import CtaArrowBadge from '../ui/CtaArrowBadge';
 import dailyPracticeApi from '../../services/dailyPracticeApi';
 import { emitAiQuotaUpdated } from '../ui/AiUsageIndicator';
 import useAIQuota, { dispatchOpenAiPackagesModal } from '../../hooks/useAIQuota';
@@ -52,7 +53,7 @@ function buildContextualReply(query, { lessonTitle, unitTitle, courseTitle }) {
   if (q.includes('vlookup') || q.includes('#n/a') || q.includes('tra cứu')) {
     return {
       title: 'Gợi ý xử lý VLOOKUP & lỗi #N/A',
-      body: '1) Kiểm tra giá trị tìm và cột đầu tiên của bảng dò có cùng kiểu chữ/số hay không (dễ dính khoảng trắng thừa — thử bọc TRIM()).\n2) Đảm bảo bảng tra cứu đã cố định F4 ($A$2:$E$100).\n3) Luôn đặt tham số cuối là 0 (FALSE) để dò chính xác.',
+      body: '1) Kiểm tra giá trị tìm và cột đầu tiên của bảng dò có cùng kiểu chữ/số hay không (dễ dính khoảng trắng thừa - thử bọc TRIM()).\n2) Đảm bảo bảng tra cứu đã cố định F4 ($A$2:$E$100).\n3) Luôn đặt tham số cuối là 0 (FALSE) để dò chính xác.',
       formula: '=IFERROR(VLOOKUP(A2, $E$2:$G$50, 2, 0), "Không tìm thấy")',
     };
   }
@@ -623,7 +624,8 @@ export default function LessonAiAssistantPanel({ lessonTitle = '', unitTitle = '
                   onClick={() => dispatchOpenAiPackagesModal()}
                   className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#34D399] to-[#059669] px-3.5 py-1.5 text-[11px] font-extrabold text-white shadow-xs hover:brightness-105 cursor-pointer"
                 >
-                  Nâng cấp gói Không giới hạn →
+                  <span>Nâng cấp gói Không giới hạn</span>
+                  <CtaArrowBadge size="xs" tone="solid" />
                 </button>
               )}
             </div>
@@ -645,7 +647,7 @@ export default function LessonAiAssistantPanel({ lessonTitle = '', unitTitle = '
             onChange={(e) => setQuestion(e.target.value)}
             placeholder={
               questionQuotaBlocked
-                ? 'Đã hết 0% dung lượng — bấm Hỏi để xem gói không giới hạn'
+                ? 'Đã hết 0% dung lượng - bấm Hỏi để xem gói không giới hạn'
                 : 'Hỏi AI (VD: lỗi #N/A vlookup, hàm IF, căn lề Word...)'
             }
             className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"

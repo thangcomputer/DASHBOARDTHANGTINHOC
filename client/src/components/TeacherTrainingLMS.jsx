@@ -619,6 +619,8 @@ const YouTubePlayerSecure = ({
     );
   }
 
+  const yId = extractYouTubeId(videoId);
+
   return (
     <div className="flex flex-col w-full h-full min-h-0">
       <div
@@ -626,11 +628,39 @@ const YouTubePlayerSecure = ({
         className={`relative w-full h-full min-h-0 overflow-hidden bg-black shadow-lg group ${isFullscreen ? 'rounded-none' : 'lg:rounded-2xl'}`}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <div
-          id={`yt-player-${lessonId}`}
-          className="absolute inset-0 w-full h-full"
-          style={{ pointerEvents: 'none' }}
-        />
+        <div className="lms-yt-crop absolute inset-0 overflow-hidden" style={{ pointerEvents: 'none' }}>
+          <div
+            id={`yt-player-${lessonId}`}
+            className="w-full h-full"
+          />
+        </div>
+
+        {/* Lớp phủ poster che hoàn toàn giao diện thừa của YouTube khi chưa phát, tạm dừng hoặc kết thúc */}
+        {yId ? (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity duration-300 ${
+              !isPlaying || overlayVisible || hasEnded ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <img
+              src={`https://i.ytimg.com/vi/${encodeURIComponent(yId)}/maxresdefault.jpg`}
+              alt=""
+              onLoad={(e) => {
+                if (e.currentTarget.naturalWidth <= 120 && e.currentTarget.src.includes('maxresdefault.jpg')) {
+                  e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(yId)}/hqdefault.jpg`;
+                }
+              }}
+              onError={(e) => {
+                if (e.currentTarget.src.includes('maxresdefault.jpg')) {
+                  e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(yId)}/hqdefault.jpg`;
+                }
+              }}
+              className="h-full w-full object-cover opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/45" />
+          </div>
+        ) : null}
 
         <LmsBrandedPlayerChrome
           overlayVisible={overlayVisible}

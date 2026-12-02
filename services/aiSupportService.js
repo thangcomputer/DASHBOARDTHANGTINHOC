@@ -2518,7 +2518,8 @@ async function replyToUserMessage({
 
   const hasLiveDb = Boolean(mongoose.connection && mongoose.connection.readyState === 1 && mongoose.connection.db);
   const aiXpBillingService = hasLiveDb ? require('./aiXpBillingService') : null;
-  const useXpBilling = Boolean(aiXpBillingService?.isStudentXpBillingAvailable(quotaSender));
+  // Đã chuyển sang cơ chế dung lượng Hỏi AI theo % + Gói AI Không Giới Hạn (không trừ XP khi hỏi AI)
+  const useXpBilling = false;
   let xpCharge = null;
   let q = { applies: false, blocked: false, consumedBp: 0 };
 
@@ -3169,6 +3170,11 @@ async function claimHandoff({ conversationId, agent, io }) {
     throw err;
   }
   const alreadyClaimedBySelf = status === AI_SUPPORT_STATUS.SUPPORT_ACTIVE && session.claimedBy === agentId;
+  if (!alreadyClaimedBySelf && status !== AI_SUPPORT_STATUS.WAITING_FOR_SUPPORT) {
+    const err = new Error('Phiên chưa được người dùng yêu cầu chuyển nhân viên hỗ trợ');
+    err.status = 403;
+    throw err;
+  }
   session.status = AI_SUPPORT_STATUS.SUPPORT_ACTIVE;
   session.escalated = true;
   session.claimedBy = agentId;

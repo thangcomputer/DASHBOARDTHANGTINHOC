@@ -6,6 +6,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { mobileApiRequest } from '../services/apiClient';
 import { isMeetEnded, isMeetLiveNow, isMeetJoinWindow, meetLessonName, vnScheduleClock } from '../utils/meetJoin';
 import { getMobileSoundEnabled } from '../services/soundPreferences';
+import { playDewNotificationSound } from '../utils/dewNotificationSounds';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { DuoButton } from './duo/DuoButton';
 import { useAuth } from '../app/AuthContext';
@@ -443,6 +444,17 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
       void player.seekTo(0).catch(() => {});
       return undefined;
     }
+    if (isFreePortal) {
+      player.pause();
+      void player.seekTo(0).catch(() => {});
+      void playDewNotificationSound();
+      const dewReminderTimer = setInterval(() => {
+        void playDewNotificationSound();
+      }, 3500);
+      return () => {
+        clearInterval(dewReminderTimer);
+      };
+    }
     let stopped = false;
     player.loop = true;
     getMobileSoundEnabled()
@@ -458,7 +470,7 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
       player.pause();
       void player.seekTo(0).catch(() => {});
     };
-  }, [item?.id, player]);
+  }, [item?.id, isFreePortal, player]);
 
   const handleClose = (durationMs: number) => {
     if (item) rememberDismissed(item, durationMs);

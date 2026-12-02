@@ -1,16 +1,21 @@
 import { mobileApiRequest } from './apiClient';
+import { hasRealCourseEnrollment } from '../utils/freePortalHelper';
 
 export type SubscriptionPlanId = '1m' | '3m' | '6m' | '12m' | 'lifetime';
 
 export type StudentSubscription = {
-  plan: SubscriptionPlanId | 'free';
+  plan: SubscriptionPlanId | 'free' | 'course';
   planLabel: string;
   expiresAt: string | null;
-  state: 'lifetime' | 'active' | 'expiring' | 'expired' | 'free';
+  state: 'lifetime' | 'active' | 'expiring' | 'expired' | 'free' | 'course';
   daysLeft: number | null;
   activated: boolean;
   meetLifetime?: boolean;
   freeTier?: boolean;
+  hasOwnedClass?: boolean;
+  hasCourseMeetAccess?: boolean;
+  ownedClassCount?: number;
+  ownedClassName?: string;
 };
 
 export type SubscriptionPlan = { id: SubscriptionPlanId; label: string; months: number | null; price: number };
@@ -114,14 +119,28 @@ export function subscriptionShortLabel(subscription: StudentSubscription | null 
 /** Khớp server `hasMeetAccess` và web client. */
 export function hasMeetAccessClient(subscription: StudentSubscription | null | undefined) {
   if (!subscription) return false;
+  if (subscription.state === 'course' || subscription.hasOwnedClass) {
+    return subscription.hasCourseMeetAccess !== false;
+  }
   if (subscription.state === 'expired' || subscription.freeTier || subscription.state === 'free') return false;
   return Boolean(subscription.meetLifetime || subscription.state === 'active' || subscription.state === 'expiring');
 }
 
+/** Mở toàn bộ tính năng khi học viên đã đăng ký khóa học còn hiệu lực. */
+export function hasOwnedCourseAccess(
+  user?: any,
+  subscription?: StudentSubscription | null,
+): boolean {
+  const sub = subscription || user?.subscription;
+  if (sub?.state === 'course' || Boolean(sub?.hasOwnedClass)) return true;
+  if (user?.hasOwnedClass === true || user?.hasRealCourseEnrollment === true) return true;
+  return hasRealCourseEnrollment(user);
+}
+
 /**
  * Quyền đăng bảng tin trên mobile:
- * - Đã mua gói và còn hạn (active, expiring, lifetime): MỞ (true)
- * - Chưa đăng ký gói (free, freeTier) hoặc hết hạn (expired): KHÓA (false)
+ * - Đã đăng ký khóa học còn hiệu lực (course, hasOwnedClass) hoặc mua gói còn hạn: MỞ (true)
+ * - Chưa đăng ký khóa học / gói (free, freeTier) hoặc hết hạn (expired): KHÓA (false)
  */
 export function hasFeedPostAccess({
   role,
@@ -133,6 +152,7 @@ export function hasFeedPostAccess({
   subscription?: StudentSubscription | null;
 }) {
   if (role !== 'student') return true;
+  if (hasOwnedCourseAccess(user, subscription)) return true;
   const sub = subscription || user?.subscription;
   if (!sub) {
     if (user?.freePortal === true) return false;

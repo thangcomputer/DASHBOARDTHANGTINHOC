@@ -446,8 +446,76 @@ async function askLessonAssistant({
 
 const PLACEMENT_LEVELS = new Set(['beginner', 'some', 'advanced']);
 
-/** AI phân tích kết quả bài kiểm tra đầu vào và gợi ý lộ trình cá nhân hóa. */
+function buildLocalKnowledgeFallback({ score, total, skills, selectedSubjectNames, wrong }) {
+  const pct = Math.round((score / Math.max(1, total)) * 100);
+  const subjectText = selectedSubjectNames.length ? selectedSubjectNames.join(', ') : 'các môn đã học';
+  const sortedStrong = [...skills].sort((a, b) => (b.correct / b.total) - (a.correct / a.total));
+  const sortedWeak = [...skills].sort((a, b) => (a.correct / a.total) - (b.correct / b.total));
+
+  let levelLabel = 'Cần ôn tập';
+  let summary = `Bạn đạt ${score}/${total} câu (${pct}%) ở bài đánh giá kiến thức ${subjectText}. Hãy dành thêm thời gian ôn lại các phần còn nhầm lẫn để nắm vững kiến thức nhé.`;
+  if (pct >= 90) {
+    levelLabel = 'Xuất sắc';
+    summary = `Rất ấn tượng! Bạn đạt ${score}/${total} câu (${pct}%) và làm chủ vững vàng kiến thức môn ${subjectText}.`;
+  } else if (pct >= 75) {
+    levelLabel = 'Vững kiến thức';
+    summary = `Kết quả tốt! Bạn đạt ${score}/${total} câu (${pct}%) ở môn ${subjectText}, đã nắm chắc phần lớn kiến thức trọng tâm.`;
+  } else if (pct >= 55) {
+    levelLabel = 'Khá';
+    summary = `Bạn đạt ${score}/${total} câu (${pct}%) ở môn ${subjectText}. Nền tảng đã khá ổn, chỉ cần củng cố thêm một số chi tiết nhỏ để đạt mức thành thạo.`;
+  }
+
+  const strengths = sortedStrong
+    .filter((s) => s.correct / Math.max(1, s.total) >= 0.7)
+    .slice(0, 3)
+    .map((s) => `Nắm tốt phần ${s.skill} (${s.correct}/${s.total} câu đúng).`);
+  if (!strengths.length) {
+    strengths.push(`Đã hoàn thành trọn vẹn lộ trình ${subjectText} và sẵn sàng kiểm tra củng cố.`);
+  }
+
+  const focus = sortedWeak
+    .filter((s) => s.correct < s.total)
+    .slice(0, 3)
+    .map((s) => `Ôn lại phần ${s.skill} (${s.correct}/${s.total} câu đúng).`);
+  if (!focus.length) {
+    focus.push('Duy trì luyện tập đều đặn và thử sức ở môn nâng cao tiếp theo.');
+  }
+
+  const weakFirst = sortedWeak[0];
+  const plan = [
+    {
+      title: weakFirst && weakFirst.correct < weakFirst.total
+        ? `Bước 1: Ôn trọng tâm "${weakFirst.skill}"`
+        : 'Bước 1: Hệ thống lại các mẹo thực hành nhanh',
+      detail: wrong.length
+        ? 'Xem lại giải thích các câu làm sai ngay bên dưới để tránh lặp lỗi.'
+        : 'Bạn đã làm đúng toàn bộ, có thể chuyển sang thực hành tình huống nâng cao.',
+    },
+    {
+      title: 'Bước 2: Luyện tập ngắt quãng trong 10 phút',
+      detail: 'Làm lại các bài tập thực hành nhanh để ghi nhớ lâu dài.',
+    },
+    {
+      title: 'Bước 3: Chinh phục môn học tiếp theo',
+      detail: 'Mở rộng lộ trình sang các kỹ năng nâng cao hơn trên DewSkill.',
+    },
+  ];
+
+  return {
+    levelLabel,
+    summary,
+    strengths,
+    focus,
+    plan,
+    recommendedTopic: selectedSubjectNames[0] || weakFirst?.skill || '',
+    model: 'local-competency-analyzer',
+  };
+}
+
+/** AI phân tích kết quả bài đánh giá kiến thức đã học (hoặc kiểm tra đầu vào) và đánh giá năng lực cá nhân hóa. */
 async function placementAdvice({
+  mode = 'placement',
+  selectedSubjects = [],
   score = 0,
   total = 10,
   bySkill = [],
@@ -455,10 +523,11 @@ async function placementAdvice({
   surveyLevel = '',
   topics = [],
 } = {}) {
+  const isKnowledgeMode = String(mode || '').trim() === 'knowledge_assessment';
   const safeTotal = Math.min(50, Math.max(1, Math.floor(Number(total) || 10)));
   const safeScore = Math.min(safeTotal, Math.max(0, Math.floor(Number(score) || 0)));
   const skills = (Array.isArray(bySkill) ? bySkill : []).slice(0, 8).map((row) => ({
-    skill: String(row?.skill || '').trim().slice(0, 60),
+    skill: String(row?.skill || '').trim().slice(0, 80),
     correct: Math.max(0, Math.floor(Number(row?.correct) || 0)),
     total: Math.max(1, Math.floor(Number(row?.total) || 1)),
   })).filter((row) => row.skill);
@@ -470,41 +539,65 @@ async function placementAdvice({
     .slice(0, 12)
     .map((t) => String(t || '').trim().slice(0, 80))
     .filter(Boolean);
+  const selectedSubjectNames = (Array.isArray(selectedSubjects) ? selectedSubjects : [])
+    .slice(0, 8)
+    .map((t) => String(t || '').trim().slice(0, 80))
+    .filter(Boolean);
   const level = PLACEMENT_LEVELS.has(String(surveyLevel)) ? String(surveyLevel) : '';
 
-  const placementCacheKey = `placement_ai:v1:${crypto.createHash('sha256').update(JSON.stringify({
-    score: safeScore,
-    total: safeTotal,
-    skills,
-    wrong,
-    level,
-    topicNames,
-  })).digest('hex').slice(0, 32)}`;
+  const cachePayload = isKnowledgeMode
+    ? { mode: 'knowledge_assessment', selectedSubjectNames, score: safeScore, total: safeTotal, skills, wrong }
+    : { score: safeScore, total: safeTotal, skills, wrong, level, topicNames };
+
+  const placementCacheKey = `placement_ai:${isKnowledgeMode ? 'ka1' : 'v1'}:${crypto.createHash('sha256').update(JSON.stringify(cachePayload)).digest('hex').slice(0, 32)}`;
 
   try {
     const cached = await cache.get(placementCacheKey);
     if (cached && cached.summary) return cached;
   } catch { /* fallback to LLM */ }
 
-  if (!isAiConfigured()) throw httpError(503, 'Trợ lý AI chưa được cấu hình API key trên máy chủ');
+  if (!isAiConfigured()) {
+    if (isKnowledgeMode) {
+      return buildLocalKnowledgeFallback({ score: safeScore, total: safeTotal, skills, selectedSubjectNames, wrong });
+    }
+    throw httpError(503, 'Trợ lý AI chưa được cấu hình API key trên máy chủ');
+  }
 
-  const systemPrompt = [
-    'Bạn là cố vấn học tập DewSkill AI (trung tâm Thắng Tin Học).',
-    'Nhiệm vụ: phân tích kết quả bài kiểm tra đầu vào Tin học văn phòng và gợi ý lộ trình cá nhân hóa.',
-    'Chỉ trả về JSON đúng dạng:',
-    '{"levelLabel":"Cơ bản|Trung cấp|Nâng cao","summary":"1-2 câu nhận xét động viên","strengths":["..."],"focus":["..."],"plan":[{"title":"Tuần 1: ...","detail":"..."}],"recommendedTopic":"tên chủ đề nên học trước, ưu tiên chọn đúng 1 tên trong danh sách chủ đề có sẵn"}',
-    'Quy tắc: tiếng Việt có dấu, xưng "bạn", giọng thân thiện chuyên nghiệp, ngắn gọn.',
-    'strengths và focus mỗi mảng 1-3 ý ngắn; plan gồm 3 bước (3 tuần), mỗi detail tối đa 25 từ.',
-    'Không bịa thêm điểm số, không thêm văn bản ngoài JSON.',
-  ].join('\n');
+  const systemPrompt = isKnowledgeMode
+    ? [
+      'Bạn là cố vấn học tập DewSkill AI (trung tâm Thắng Tin Học).',
+      'Nhiệm vụ: đánh giá năng lực nắm vững kiến thức của học viên sau khi làm bài Đánh giá kiến thức cho các môn học đã hoàn thành.',
+      'Chỉ trả về JSON đúng dạng:',
+      '{"levelLabel":"Xuất sắc|Vững kiến thức|Khá|Cần ôn tập","summary":"2 câu nhận xét trực diện về mức độ nắm vững kiến thức đã học và lời động viên","strengths":["..."],"focus":["..."],"plan":[{"title":"Bước 1: ...","detail":"..."}],"recommendedTopic":"tên môn hoặc chặng nên ôn củng cố hoặc học tiếp"}',
+      'Quy tắc: tiếng Việt có dấu, xưng "bạn", giọng thân thiện chuyên nghiệp, ngắn gọn, bám sát đúng kết quả điểm và các câu làm sai.',
+      'strengths và focus mỗi mảng 1-3 ý ngắn; plan gồm 3 bước ôn tập/nâng cao, mỗi detail tối đa 25 từ.',
+      'Không bịa thêm điểm số, không thêm văn bản ngoài JSON.',
+    ].join('\n')
+    : [
+      'Bạn là cố vấn học tập DewSkill AI (trung tâm Thắng Tin Học).',
+      'Nhiệm vụ: phân tích kết quả bài kiểm tra đầu vào Tin học văn phòng và gợi ý lộ trình cá nhân hóa.',
+      'Chỉ trả về JSON đúng dạng:',
+      '{"levelLabel":"Cơ bản|Trung cấp|Nâng cao","summary":"1-2 câu nhận xét động viên","strengths":["..."],"focus":["..."],"plan":[{"title":"Tuần 1: ...","detail":"..."}],"recommendedTopic":"tên chủ đề nên học trước, ưu tiên chọn đúng 1 tên trong danh sách chủ đề có sẵn"}',
+      'Quy tắc: tiếng Việt có dấu, xưng "bạn", giọng thân thiện chuyên nghiệp, ngắn gọn.',
+      'strengths và focus mỗi mảng 1-3 ý ngắn; plan gồm 3 bước (3 tuần), mỗi detail tối đa 25 từ.',
+      'Không bịa thêm điểm số, không thêm văn bản ngoài JSON.',
+    ].join('\n');
 
-  const userContent = [
-    `Điểm: ${safeScore}/${safeTotal}`,
-    skills.length ? `Theo kỹ năng: ${skills.map((s) => `${s.skill} ${s.correct}/${s.total}`).join('; ')}` : '',
-    wrong.length ? `Các câu làm sai:\n- ${wrong.join('\n- ')}` : 'Không sai câu nào.',
-    level ? `Học viên tự đánh giá: ${level === 'beginner' ? 'mới bắt đầu' : level === 'some' ? 'biết cơ bản' : 'đã có nền tảng'}` : '',
-    topicNames.length ? `Danh sách chủ đề có sẵn: ${topicNames.join(', ')}` : '',
-  ].filter(Boolean).join('\n');
+  const userContent = isKnowledgeMode
+    ? [
+      selectedSubjectNames.length ? `Môn đã hoàn thành được kiểm tra: ${selectedSubjectNames.join(', ')}` : '',
+      `Kết quả: ${safeScore}/${safeTotal} câu đúng (${Math.round((safeScore / Math.max(1, safeTotal)) * 100)}%)`,
+      skills.length ? `Mức độ nắm vững từng phần: ${skills.map((s) => `${s.skill} ${s.correct}/${s.total}`).join('; ')}` : '',
+      wrong.length ? `Các câu làm sai cần ôn lại:\n- ${wrong.join('\n- ')}` : 'Làm đúng 100%, không sai câu nào.',
+      topicNames.length ? `Các môn đã hoàn thành khác: ${topicNames.join(', ')}` : '',
+    ].filter(Boolean).join('\n')
+    : [
+      `Điểm: ${safeScore}/${safeTotal}`,
+      skills.length ? `Theo kỹ năng: ${skills.map((s) => `${s.skill} ${s.correct}/${s.total}`).join('; ')}` : '',
+      wrong.length ? `Các câu làm sai:\n- ${wrong.join('\n- ')}` : 'Không sai câu nào.',
+      level ? `Học viên tự đánh giá: ${level === 'beginner' ? 'mới bắt đầu' : level === 'some' ? 'biết cơ bản' : 'đã có nền tảng'}` : '',
+      topicNames.length ? `Danh sách chủ đề có sẵn: ${topicNames.join(', ')}` : '',
+    ].filter(Boolean).join('\n');
 
   const profile = getModelProfile('placement_advice');
   let lastErr = null;
@@ -552,6 +645,9 @@ async function placementAdvice({
     }
   }
   logger.warn({ err: lastErr?.message }, '[DAILY_PRACTICE] placement AI exhausted fallbacks');
+  if (isKnowledgeMode) {
+    return buildLocalKnowledgeFallback({ score: safeScore, total: safeTotal, skills, selectedSubjectNames, wrong });
+  }
   throw httpError(503, 'AI đang bận, chưa phân tích được kết quả. Bạn thử lại sau ít giây nhé.');
 }
 

@@ -129,22 +129,23 @@ async function enrichActorIdentity(actor = {}) {
   const role = String(actor.role || '').toLowerCase();
   try {
     if (role === 'student') {
-      const s = await Student.findById(id).select('branchId branchCode').lean();
+      const s = await Student.findById(id).select('branchId branchCode accountType freePortal').lean();
       if (!s) return actor;
       return {
         ...actor,
-        branchId: actor.branchId || s.branchId || null,
-        branchCode: actor.branchCode || s.branchCode || '',
+        branchId: s.branchId !== undefined ? s.branchId : (actor.branchId || null),
+        branchCode: s.branchCode !== undefined ? s.branchCode : (actor.branchCode || ''),
+        accountType: s.accountType || (s.freePortal ? 'dewskill' : 'center'),
       };
     }
     const t = await Teacher.findById(id).select('branchId branchCode adminRole role').lean();
     if (!t) return actor;
     return {
       ...actor,
-      role: actor.role || t.role,
-      adminRole: actor.adminRole || t.adminRole || null,
-      branchId: actor.branchId || t.branchId || null,
-      branchCode: actor.branchCode || t.branchCode || '',
+      role: t.role || actor.role,
+      adminRole: t.adminRole !== undefined ? (t.adminRole || null) : (actor.adminRole || null),
+      branchId: t.branchId !== undefined ? t.branchId : (actor.branchId || null),
+      branchCode: t.branchCode !== undefined ? t.branchCode : (actor.branchCode || ''),
     };
   } catch {
     return actor;
@@ -387,7 +388,13 @@ function canDiscoverContacts(actor, target, context = {}) {
   }
 
   // Phase 5.1: tenant before product discover (fail-closed; uses identity tenantId only - no Branch I/O here)
-  const alignedDiscover = alignMessagingTenants(a.tenantId, t.tenantId, a.productRole, t.productRole);
+  let alignedDiscover = alignMessagingTenants(a.tenantId, t.tenantId, a.productRole, t.productRole);
+  if (
+    (context.assigned === true || context.allowUnknownBranch === true)
+    && shouldSoftAlignScopedTenants(a.productRole, t.productRole, a, t)
+  ) {
+    alignedDiscover = softAlignScopedTenants(alignedDiscover.actorTenantId, alignedDiscover.recipientTenantId);
+  }
   const tenantGate = assertTenantIsolation(
     alignedDiscover.actorTenantId,
     alignedDiscover.recipientTenantId,
@@ -866,7 +873,7 @@ async function canSendMessage(actor, recipientIdOrUser, clientReceiverRoleHint =
   if (
     !resolved.isBroadcast
     && resolved.recipient?.productRole === PRODUCT_ROLES.SUPER_ADMIN
-    && ![PRODUCT_ROLES.SUPER_ADMIN, PRODUCT_ROLES.HIGH_ADMIN, PRODUCT_ROLES.STAFF].includes(actorN.productRole)
+    && ![PRODUCT_ROLES.SUPER_ADMIN, PRODUCT_ROLES.HIGH_ADMIN].includes(actorN.productRole)
   ) {
     return decision({
       allowed: false,

@@ -119,7 +119,7 @@ export function MobilePerfectStreakOverlay({
             </View>
 
             {/* Tiêu đề */}
-            <Text style={styles.title}>XUẤT SẮC TUYỆT ĐỐI! 🎯</Text>
+            <Text style={styles.title}>Xuất sắc tuyệt đối</Text>
 
             {/* Trạng thái chuỗi đúng hết */}
             <Text style={styles.streakNotice}>

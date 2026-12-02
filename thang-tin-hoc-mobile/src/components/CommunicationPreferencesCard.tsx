@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Switch, Text, View } from 'react-native';
 import { Card, SectionHeading } from './ui';
 import { colors, spacing, typography, theme } from '../theme/tokens';
+import { useAppTheme } from '../theme/ThemeContext';
 import {
   getCommunicationPreferences,
   updateCommunicationPreferences,
@@ -12,17 +13,22 @@ const callPreference = {
   key: 'rejectCalls',
   title: 'Từ chối cuộc gọi',
   description: 'Khi bật, học viên và giảng viên khác không thể gọi cho bạn.',
+  inlineDescription: 'Chặn cuộc gọi đến từ người này',
 } as const;
 const messagePreferenceByRole = {
   student: {
     key: 'rejectMessagesFromTeachers',
     title: 'Từ chối tin nhắn từ giảng viên',
+    inlineTitle: 'Từ chối tin nhắn',
     description: 'Người gửi sẽ được báo rằng bạn từ chối tin nhắn.',
+    inlineDescription: 'Ẩn tin nhắn mới từ giảng viên',
   },
   teacher: {
     key: 'rejectMessagesFromStudents',
     title: 'Từ chối tin nhắn từ học viên',
+    inlineTitle: 'Từ chối tin nhắn',
     description: 'Người gửi sẽ được báo rằng bạn từ chối tin nhắn.',
+    inlineDescription: 'Ẩn tin nhắn mới từ học viên',
   },
 } as const;
 
@@ -32,7 +38,14 @@ const defaultPreferences: CommunicationPreferences = {
   rejectMessagesFromTeachers: false,
 };
 
-export function CommunicationPreferencesCard({ role }: { role: 'student' | 'teacher' }) {
+export function CommunicationPreferencesCard({
+  role,
+  variant = 'card',
+}: {
+  role: 'student' | 'teacher';
+  variant?: 'card' | 'inline';
+}) {
+  const { isDark } = useAppTheme();
   const preferenceRows = [callPreference, messagePreferenceByRole[role]];
   const [preferences, setPreferences] = useState<CommunicationPreferences>(defaultPreferences);
   const [loading, setLoading] = useState(true);
@@ -65,6 +78,78 @@ export function CommunicationPreferencesCard({ role }: { role: 'student' | 'teac
       setSavingKey(null);
     }
   };
+
+  if (variant === 'inline') {
+    return (
+      <View
+        style={{
+          marginTop: 16,
+          paddingTop: 14,
+          borderTopWidth: 1,
+          borderTopColor: isDark ? '#1E293B' : '#F1F5F9',
+          gap: 12,
+        }}
+      >
+        <Text
+          style={{
+            color: isDark ? '#F1F5F9' : '#0F172A',
+            fontSize: 14,
+            fontWeight: '700',
+          }}
+        >
+          Quyền riêng tư liên lạc
+        </Text>
+        {preferenceRows.map((row) => {
+          const title = 'inlineTitle' in row ? row.inlineTitle : row.title;
+          const description = row.inlineDescription;
+          return (
+            <View
+              key={row.key}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+              }}
+            >
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text
+                  style={{
+                    color: isDark ? '#E2E8F0' : '#1E293B',
+                    fontSize: 13,
+                    fontWeight: '600',
+                  }}
+                >
+                  {title}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: isDark ? '#94A3B8' : '#64748B',
+                    fontSize: 11,
+                  }}
+                >
+                  {description}
+                </Text>
+              </View>
+              <Switch
+                value={preferences[row.key]}
+                onValueChange={(value) => { void togglePreference(row.key, value); }}
+                disabled={savingKey !== null || loading}
+                trackColor={{ false: isDark ? '#334155' : '#CBD5E1', true: theme.brand }}
+                accessibilityLabel={title}
+              />
+            </View>
+          );
+        })}
+        {error ? (
+          <Text accessibilityRole="alert" style={{ color: colors.red, fontSize: typography.micro }}>
+            {error}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <Card style={{ gap: spacing.sm }}>

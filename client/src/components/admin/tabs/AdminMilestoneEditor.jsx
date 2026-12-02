@@ -1302,7 +1302,7 @@ export default function AdminMilestoneEditor({
               <p className="text-xs text-slate-500">
                 {nodeOwnQuestions.length > 0
                   ? `Hạt nước "${title}" đang dùng ${nodeOwnQuestions.length} câu hỏi riêng.`
-                  : `Chưa có câu riêng — học viên sẽ luyện theo bộ câu hỏi chung của chặng (${unitQuestions.length} câu).`}
+                  : `Chưa có câu riêng - học viên sẽ luyện theo bộ câu hỏi chung của chặng (${unitQuestions.length} câu).`}
               </p>
             </div>
           </div>
@@ -1602,7 +1602,7 @@ export default function AdminMilestoneEditor({
           <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs font-medium text-amber-950">
             <p className="font-black">✦ Đang dùng chế độ tự động (khuyên dùng cho chặng nhanh)</p>
             <p className="mt-1 text-amber-900/85">
-              Chưa có câu vượt chặng riêng — hệ thống sẽ tự lấy ngẫu nhiên tối đa <b>10 câu đã xuất bản</b> từ các hạt trước trong chặng. Nếu muốn ra đề riêng, bấm <b>Thêm câu hỏi vượt chặng</b> hoặc <b>AI tạo vượt chặng</b> ở trên.
+              Chưa có câu vượt chặng riêng - hệ thống sẽ tự lấy ngẫu nhiên tối đa <b>10 câu đã xuất bản</b> từ các hạt trước trong chặng. Nếu muốn ra đề riêng, bấm <b>Thêm câu hỏi vượt chặng</b> hoặc <b>AI tạo vượt chặng</b> ở trên.
             </p>
           </div>
         ) : (
@@ -1722,7 +1722,7 @@ export default function AdminMilestoneEditor({
         </div>
       </header>
 
-      {/* Main Workspace — tập trung đúng 1 khối chính + Thành phần bổ trợ tuỳ chọn */}
+      {/* Main Workspace - tập trung đúng 1 khối chính + Thành phần bổ trợ tuỳ chọn */}
       <main className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
         <div className="mx-auto max-w-4xl space-y-5">
           {/* 1. Khối nội dung chính theo đúng Loại hạt nước */}

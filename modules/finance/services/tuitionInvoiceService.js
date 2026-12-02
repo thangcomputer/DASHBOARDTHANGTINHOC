@@ -20,7 +20,14 @@ async function nextInvoiceCode() {
   return `${prefix}${String(seq).padStart(4, '0')}`;
 }
 
-async function createTuitionInvoice({ student, courseName, amount, note = '' }) {
+async function createTuitionInvoice({
+  student,
+  courseName,
+  amount,
+  note = '',
+  enrollmentId = '',
+  branchId = null,
+}) {
   const hocPhi = Number(amount) || 0;
   if (!student?._id || hocPhi <= 0) return null;
 
@@ -35,6 +42,8 @@ async function createTuitionInvoice({ student, courseName, amount, note = '' }) 
           khoaHoc: courseName || student.course || 'Học phí',
           hocPhi,
           ghiChu: note || `Thanh toán khóa ${courseName || student.course || ''}`.trim(),
+          branchId: branchId || student.branchId || null,
+          enrollmentId: String(enrollmentId || ''),
         });
       } catch (err) {
         if (err?.code !== 11000) throw err;

@@ -28,6 +28,7 @@ import {
   PlayCircle,
 } from 'lucide-react-native';
 import { saveLastStudySession } from '../../utils/resumeLearning';
+import { DropletExercisesPanel } from './DropletExercisesPanel';
 import { PathVideoModal } from './PathVideoModal';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../ShareAchievementModal';
 import { buildMilestoneShareData } from '../../../../shared/dailyPractice/shareAchievement.mjs';
@@ -548,6 +549,17 @@ export default function MilestoneHubModal({
     .split(/\n+/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const exercisesList = Array.isArray(node?.exercises) ? node.exercises : [];
+  const hasOwnStudyMaterial = Boolean(
+    paragraphs.length > 0
+    || String(cfg.content?.title || '').trim()
+    || String(cfg.content?.description || '').trim()
+    || (Array.isArray(cfg.files) && cfg.files.length > 0)
+    || String(cfg.video?.url || '').trim(),
+  );
+  const isExerciseOnlyNode = (exercisesList.length > 0 || node?.icon === 'clipboard') && !hasOwnStudyMaterial;
+  const passedExSet = new Set(Array.isArray(unit?.passedExercises) ? unit.passedExercises : []);
+  const exercisesDoneCount = exercisesList.filter((ex) => ex.passed || passedExSet.has(`${node.key}:${ex.id}`)).length;
   const activeSectionCompleted = Boolean(
     activeSection && (
       isSectionDone(activeSection)
@@ -626,16 +638,22 @@ export default function MilestoneHubModal({
               </Text>
               {!activeSection && (
                 <View style={styles.subtitleRow}>
-                  <View style={[styles.levelCountBadge, allThreeDone && styles.lessonDoneBadge]}>
-                    {allThreeDone ? <CheckCircle2 size={11} color="#065F46" /> : null}
-                    <Text style={[styles.levelCountBadgeText, allThreeDone && styles.lessonDoneBadgeText]}>
-                      {allThreeDone ? 'Hoàn thành 3/3 mức' : `${completedDiffCount}/3 mức`}
+                  <View style={[styles.levelCountBadge, (isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) && styles.lessonDoneBadge]}>
+                    {(isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) ? <CheckCircle2 size={11} color="#065F46" /> : null}
+                    <Text style={[styles.levelCountBadgeText, (isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) && styles.lessonDoneBadgeText]}>
+                      {isExerciseOnlyNode
+                        ? `${exercisesDoneCount}/${exercisesList.length} bài tập`
+                        : allThreeDone
+                          ? 'Hoàn thành 3/3 mức'
+                          : `${completedDiffCount}/3 mức`}
                     </Text>
                   </View>
                   <Text style={styles.subtitle}>
-                    {allThreeDone
-                      ? 'Đã xong Dễ · Vừa · Khó'
-                      : 'Hoàn thành lần lượt Dễ → Vừa → Khó'}
+                    {isExerciseOnlyNode
+                      ? 'Nhập đáp án để vượt qua từng bài tập'
+                      : allThreeDone
+                        ? 'Đã xong Dễ · Vừa · Khó'
+                        : 'Hoàn thành lần lượt Dễ → Vừa → Khó'}
                   </Text>
                 </View>
               )}
@@ -646,8 +664,10 @@ export default function MilestoneHubModal({
         {/* Body */}
         {!activeSection ? (
           <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-            {/* Segmented Level Tabs */}
-            <View style={styles.tabRow}>
+            {!isExerciseOnlyNode ? (
+              <>
+                {/* Segmented Level Tabs */}
+                <View style={styles.tabRow}>
               {DIFFICULTY_TABS.map((tab) => {
                 const selected = activeDiff === tab.key;
                 const unlocked = isDiffUnlocked(tab.key);
@@ -746,6 +766,24 @@ export default function MilestoneHubModal({
                 );
               })}
             </View>
+              </>
+            ) : null}
+            {exercisesList.length > 0 ? (
+              <DropletExercisesPanel
+                unitId={unit.id}
+                nodeKey={node.key}
+                exercises={exercisesList}
+                passedExercises={unit.passedExercises}
+                onExercisePassed={() => {
+                  onProgressChanged?.();
+                }}
+                play={play}
+              />
+            ) : isExerciseOnlyNode ? (
+              <View style={styles.emptyBox}>
+                <Text style={styles.emptyText}>Chưa có đề bài tập tự nhập trong chặng này.</Text>
+              </View>
+            ) : null}
           </ScrollView>
         ) : (
           <ScrollView
@@ -870,6 +908,7 @@ export default function MilestoneHubModal({
 
         {/* Footer */}
         {!activeSection ? (
+          isExerciseOnlyNode ? null : (
           <View style={styles.footer}>
             <View style={styles.progressHeader}>
               <Text style={styles.progressLabel}>Tiến độ học tập ({currentTab.label})</Text>
@@ -922,6 +961,7 @@ export default function MilestoneHubModal({
               )
             )}
           </View>
+          )
         ) : (
           <View style={styles.subFooter}>
             <Pressable onPress={() => setActiveSection(null)} style={styles.subBackBtn} accessibilityRole="button">
@@ -1296,18 +1336,16 @@ const styles = StyleSheet.create({
     gap: 7,
     paddingHorizontal: 14,
     paddingVertical: 11,
-    borderRadius: 14,
-    backgroundColor: '#10B981',
-    borderBottomWidth: 3,
-    borderBottomColor: '#047857',
+    borderRadius: 9999,
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
   },
   practiceFooterBtnText: { fontSize: 13, fontWeight: '900', color: '#FFFFFF' },
   practiceFooterBtnLocked: {
     backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
   },
   practiceFooterBtnTextLocked: { color: '#94A3B8' },
   footer: {
@@ -1328,20 +1366,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#10B981',
-    borderBottomWidth: 4,
-    borderBottomColor: '#047857',
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
     paddingVertical: 14,
-    borderRadius: 16,
-    shadowColor: '#059669',
+    borderRadius: 9999,
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.28,
+    shadowOpacity: 0.24,
     shadowRadius: 8,
     elevation: 4,
   },
   ctaBtnPressed: {
-    transform: [{ translateY: 2 }],
-    borderBottomWidth: 2,
+    transform: [{ translateY: 1 }],
+    opacity: 0.92,
   },
   ctaText: { fontSize: 15, fontWeight: '800', color: '#FFFFFF' },
   subFooter: {

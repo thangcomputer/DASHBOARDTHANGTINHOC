@@ -10,6 +10,10 @@ const learningGoalService = require('../services/learningGoalService');
 const { authMiddleware, checkPermission, branchFilter, userHasPermission } = require('../middleware/auth');
 const { PERMISSIONS } = require('../constants/permissions');
 const { assertStudentBranchAccess } = require('../middleware/studentBranchGuard');
+const { canAccessBranch, resolveStrictBranchFilter, isPlatformSuperOrHighAdmin } = require('../middleware/branchAccessHelper');
+const { scheduleBounds } = require('../services/attendanceWindow');
+const { findTeacherScheduleClash } = require('../services/schedulingValidation');
+const { vnStartOfDay, addCalendarDaysVn, getVnParts } = require('../utils/vnTimezone');
 const { policyShadowStudentRead } = require('../middleware/policyShadowStudentRead');
 const { policyShadowStudentMutation } = require('../middleware/policyShadowStudentMutation');
 const { dataScopeObserve } = require('../middleware/dataScopeObserve');
@@ -26,6 +30,18 @@ const { resetAccountDeviceSessions } = require('../services/deviceSessionService
 function requireManageStudentsUnlessTeacher(req, res, next) {
   if (req.user?.role === 'teacher') return next();
   return checkPermission(PERMISSIONS.MANAGE_STUDENTS)(req, res, next);
+}
+
+async function superAdminOnlyTeacher(req, res, next) {
+  if (!req.user) return res.status(401).json({ success: false, message: 'Chưa xác thực' });
+  if (req.user.id === 'admin' || isPlatformSuperOrHighAdmin(req)) return next();
+  const TeacherModel = require('../models/Teacher');
+  const user = await TeacherModel.findById(req.user.id).select('adminRole').lean();
+  if (user?.adminRole === 'SUPER_ADMIN' || user?.adminRole === 'HIGH_ADMIN') return next();
+  return res.status(403).json({
+    success: false,
+    message: '403 Forbidden - Bạn không có quyền thực hiện thao tác này. Chỉ Super Admin hoặc High Admin mới được thêm/sửa/xóa / trả lương giảng viên.',
+  });
 }
 const { sanitizeRegex } = require('../middleware/sanitizeRegex');
 const logger = require('../config/logger');
@@ -93,6 +109,7 @@ const {
 const { claimStudentAttempt, claimStudentOpenAttempt } = require('../services/examAttemptStore');
 const {
   purgeStudentSideEffects,
+  hasStudentFinancialOrAttendanceHistory,
   purgeCancelledOnlyStudents,
   purgeOrphanMessages,
 } = require('../services/userCascadeCleanup');
@@ -269,6 +286,10 @@ router.get('/', [authMiddleware, branchFilter, policyShadowStudentRead('list'), 
     const { teacherId, paid, status, course, search, page, limit, branch_id } = req.query;
     const andConditions = [];
 
+    if (req.query.includeDeleted !== 'true') {
+      andConditions.push({ deletedAt: null });
+    }
+
     if (req.query.includeDewskill !== 'true' && req.query.accountType !== 'all') {
       andConditions.push({
         accountType: { $ne: 'dewskill' },
@@ -339,14 +360,34 @@ router.get('/', [authMiddleware, branchFilter, policyShadowStudentRead('list'), 
     // ⚡ FIX N+1: Thay vì chạy 3 query/học-viên, dùng 1 lần aggregate tổng hợp toàn bộ
     const studentIds = students.map(s => s._id);
 
-    // 1. Đếm số buổi hoàn thành + số buổi chưa trả lương (gom theo học viên)
+    // 1. Đếm số buổi hoàn thành + số buổi chưa trả lương đủ điều kiện (gom theo học viên)
     const sessionAgg = await Schedule.aggregate([
       { $match: { studentId: { $in: studentIds }, status: 'completed' } },
       {
         $group: {
           _id: '$studentId',
           completed: { $sum: 1 },
-          pendingPayment: { $sum: { $cond: [{ $eq: ['$is_paid_to_teacher', false] }, 1, 0] } },
+          pendingPayment: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $ne: ['$is_paid_to_teacher', true] },
+                    {
+                      $not: {
+                        $in: [
+                          { $ifNull: ['$studentConfirmStatus', 'none'] },
+                          ['pending', 'disputed', 'confirm_expired', 'admin_rejected'],
+                        ],
+                      },
+                    },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
         }
       },
     ]);
@@ -455,15 +496,23 @@ router.get('/', [authMiddleware, branchFilter, policyShadowStudentRead('list'), 
 // ─── GET /api/students/stats (branch-aware, timezone-safe) ────────────────────
 router.get('/stats', [authMiddleware, branchFilter, policyShadowStudentRead('stats'), requireManageStudentsUnlessTeacher], async (req, res) => {
   try {
-    // branchFilter đã gán req.branchFilter: {} cho SUPER_ADMIN, {branchId:...} cho STAFF
-    const bf = { ...req.branchFilter };
-    // Admin có thể override bằng ?branch_id query
+    if (req.user?.role === 'teacher') {
+      return res.status(403).json({
+        success: false,
+        message: 'Giảng viên không có quyền xem thống kê tổng quan học viên và doanh thu',
+      });
+    }
+    const { denied, filter: strictBf } = resolveStrictBranchFilter(req);
+    const bf = denied ? { _id: { $in: [] } } : { ...strictBf };
     const { branch_id } = req.query;
-    if (branch_id && branch_id !== 'all' && !req.userBranchId) {
-      bf.branchId = branch_id;
+    if (!denied && branch_id && branch_id !== 'all') {
+      if (!canAccessBranch(req, branch_id)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xem thống kê chi nhánh khác' });
+      }
+      if (!req.userBranchId) bf.branchId = branch_id;
     }
 
-    const isFailClosed = Boolean(bf._id && !bf.branchId);
+    const isFailClosed = denied || Boolean(bf._id && !bf.branchId);
     const teacherBranchFilter = isFailClosed
       ? { _id: { $in: [] } }
       : (req.userBranchId
@@ -496,17 +545,17 @@ router.get('/:id', [authMiddleware, branchFilter, policyShadowStudentRead('get_o
 
     if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
 
-    // ⭐ 403 guard: STAFF chỉ được xem HV của chi nhánh mình
-    if (req.userBranchId) {
-      const studentBranch = student.branchId ? String(student.branchId._id || student.branchId) : null;
-      if (studentBranch && studentBranch !== String(req.userBranchId)) {
-        return res.status(403).json({ success: false, message: 'Không có quyền truy cập học viên này' });
-      }
-    }
-
     const isSelf = req.user.role === 'student' && req.user.id === student._id.toString();
     const isMyTeacher = req.user.role === 'teacher' && studentMatchesTeacher(student, req.user.id);
     const isAdminOrStaff = req.user.role === 'admin' || req.user.role === 'staff';
+
+    // ⭐ Fail-closed branch guard: Admin/Staff chỉ xem học viên thuộc phạm vi chi nhánh/tenant hợp lệ
+    if (isAdminOrStaff) {
+      const targetBranchId = student.branchId?._id || student.branchId || null;
+      if (!canAccessBranch(req, targetBranchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền truy cập học viên này' });
+      }
+    }
 
     if (!isAdminOrStaff && !isSelf && !isMyTeacher) {
       return res.status(403).json({ success: false, message: 'Bạn không có quyền xem thông tin này' });
@@ -593,37 +642,7 @@ router.get('/:id/full-detail', [authMiddleware, branchFilter, policyShadowStuden
     const studentDoc = student.toObject();
     studentDoc.requireWebcam = studentDoc.requireWebcam === true;
     await applyEnrollmentStats(studentDoc, req.params.id, Schedule);
-
-    // Heal: nếu số lịch completed > số buổi lưu (điểm danh bù cũ bị kẹt) → ghi DB cho khớp mọi màn hình
-    try {
-      const { normCourseName } = require('../services/enrollmentService');
-      let needsPersist = false;
-      const dbEnrs = Array.isArray(student.enrollments) ? student.enrollments : [];
-      const docEnrs = Array.isArray(studentDoc.enrollments) ? studentDoc.enrollments : [];
-      docEnrs.forEach((de) => {
-        const key = normCourseName(de.courseName || de.course);
-        const dbEnr = dbEnrs.find((e) => normCourseName(e.courseName || e.course) === key);
-        const nextDone = Number(de.completedSessions) || 0;
-        const prevDone = Number(dbEnr?.completedSessions ?? student.completedSessions) || 0;
-        if (nextDone > prevDone) needsPersist = true;
-      });
-      if (needsPersist && (isAdminOrStaff || isMyTeacher)) {
-        student.enrollments = docEnrs;
-        student.courses = studentDoc.courses;
-        student.completedSessions = studentDoc.completedSessions;
-        student.remainingSessions = studentDoc.remainingSessions;
-        student.totalSessions = studentDoc.totalSessions;
-        if (studentDoc.course) student.course = studentDoc.course;
-        student.markModified('enrollments');
-        await student.save();
-      }
-    } catch (healErr) {
-      // Không chặn đọc hồ sơ nếu heal lỗi
-      try {
-        const logger = require('../config/logger');
-        logger.warn('[students/full-detail] progress heal:', healErr.message);
-      } catch (_) { /* ignore */ }
-    }
+    // GET read-only: applyEnrollmentStats đã đồng bộ số liệu trên DTO trả về, không ghi DB khi GET.
 
     res.json({
       success: true,
@@ -768,6 +787,8 @@ router.post('/import', [authMiddleware, branchFilter, policyShadowStudentMutatio
       const hashedPassword = await bcrypt.hash(plainPassword, 10);
       const studentCode = await generateStudentCode();
 
+      const courseFinal = String(s.course || '').trim() || 'CHƯA XÁC ĐỊNH';
+      const paidAtVal = paid ? new Date() : undefined;
       studentsToInsert.push({
         ...safe,
         name,
@@ -777,11 +798,27 @@ router.post('/import', [authMiddleware, branchFilter, policyShadowStudentMutatio
         ...(Number.isFinite(ageNum) && ageNum >= 10 && ageNum <= 80
           ? { age: ageNum, ageAsOf: getTodayAgeReferenceDate() }
           : {}),
-        course: String(s.course || '').trim() || 'CHƯA XÁC ĐỊNH',
+        course: courseFinal,
         price,
         totalSessions,
         remainingSessions: totalSessions,
         paid,
+        paidAmount: paid ? price : 0,
+        ...(paidAtVal ? { paidAt: paidAtVal } : {}),
+        enrollments: [{
+          courseName: courseFinal,
+          price,
+          paid: !!paid,
+          ...(paidAtVal ? { paidAt: paidAtVal } : {}),
+          totalSessions,
+          remainingSessions: totalSessions,
+          completedSessions: 0,
+          status: paid ? 'active' : 'pending_payment',
+          learningAccess: !!paid,
+          isPrimary: true,
+          registeredAt: new Date(),
+          ...(teacherId ? { teacherId } : {}),
+        }],
         learningMode,
         branchId: branchId || null,
         branchCode: branchCode || '',
@@ -797,7 +834,54 @@ router.post('/import', [authMiddleware, branchFilter, policyShadowStudentMutatio
       return res.status(400).json({ success: false, message: 'Không có bản ghi nào hợp lệ để nhập (Thiếu Tên hoặc SĐT/Zalo).' });
     }
 
+    const hasPaidImport = studentsToInsert.some((row) => row.paid === true && Number(row.price) > 0);
+    if (hasPaidImport) {
+      const canFinance = await userHasPermission(req.user, PERMISSIONS.MANAGE_FINANCE);
+      if (!canFinance) {
+        return res.status(403).json({
+          success: false,
+          message: 'Cần quyền Tài chính (MANAGE_FINANCE) để nhập danh sách học viên đã đóng học phí',
+        });
+      }
+    }
+
+    const recordImportedStudentFinance = async (rows) => {
+      let recorded = 0;
+      for (const row of rows) {
+        if (!row?._id || row.paid !== true || !(Number(row.price) > 0)) continue;
+        const primaryEnr = Array.isArray(row.enrollments) ? row.enrollments[0] : null;
+        const enrIdStr = primaryEnr?._id ? String(primaryEnr._id) : '';
+        const inv = await createTuitionInvoice({
+          student: row,
+          courseName: row.course,
+          amount: Number(row.paidAmount) > 0 ? row.paidAmount : row.price,
+          note: `Thanh toán khi nhập học viên - ${row.course}`,
+          enrollmentId: enrIdStr,
+          branchId: row.branchId || null,
+        });
+        await settlePayment({
+          student: row,
+          amount: Number(row.paidAmount) > 0 ? row.paidAmount : row.price,
+          invoice: inv,
+          enrollmentId: enrIdStr,
+          courseName: row.course,
+          source: 'student_import_paid',
+          sourceRef: inv?.maHoaDon || `import:${row._id}`,
+          ecosystem: 'center',
+          businessLine: 'tuition',
+          idempotencyKey: `payment:import:${row._id}`,
+          actor: financeActor(req),
+          note: 'Thanh toán khi nhập học viên',
+          reqMeta: financeReqMeta(req, row),
+        });
+        recorded += 1;
+      }
+      if (recorded > 0) bustFinanceCaches();
+    };
+
     const result = await Student.insertMany(studentsToInsert, { ordered: false });
+
+    await recordImportedStudentFinance(result);
 
     for (const row of result) {
       await syncCertPrepFromEnrollment(row, req);
@@ -817,7 +901,40 @@ router.post('/import', [authMiddleware, branchFilter, policyShadowStudentMutatio
     if (err.name === 'BulkWriteError' || err.code === 11000) {
       const inserted = err.result?.nInserted || 0;
       const docs = err.insertedDocs || [];
+      let recordedBulkFinance = 0;
       for (const row of docs) {
+        if (row?._id && row.paid === true && Number(row.price) > 0) {
+          try {
+            const primaryEnr = Array.isArray(row.enrollments) ? row.enrollments[0] : null;
+            const enrIdStr = primaryEnr?._id ? String(primaryEnr._id) : '';
+            const inv = await createTuitionInvoice({
+              student: row,
+              courseName: row.course,
+              amount: Number(row.paidAmount) > 0 ? row.paidAmount : row.price,
+              note: `Thanh toán khi nhập học viên - ${row.course}`,
+              enrollmentId: enrIdStr,
+              branchId: row.branchId || null,
+            });
+            await settlePayment({
+              student: row,
+              amount: Number(row.paidAmount) > 0 ? row.paidAmount : row.price,
+              invoice: inv,
+              enrollmentId: enrIdStr,
+              courseName: row.course,
+              source: 'student_import_paid',
+              sourceRef: inv?.maHoaDon || `import:${row._id}`,
+              ecosystem: 'center',
+              businessLine: 'tuition',
+              idempotencyKey: `payment:import:${row._id}`,
+              actor: financeActor(req),
+              note: 'Thanh toán khi nhập học viên',
+              reqMeta: financeReqMeta(req, row),
+            });
+            recordedBulkFinance += 1;
+          } catch (finErr) {
+            logger.warn('[STUDENTS] import partial settlePayment failed student=%s: %s', row._id, finErr.message);
+          }
+        }
         await syncCertPrepFromEnrollment(row, req);
         if (row?._id) {
           try {
@@ -874,17 +991,36 @@ router.post('/', [authMiddleware, branchFilter, policyShadowStudentMutation('cre
     req.body.isFirstLogin = true;
     req.body.accountType = 'center';
 
-    // Strangler: CQRS when flag/replica resolves on; otherwise LIVE legacy (never hard-503).
-    let useCqrs = false;
-    try {
-      const { isStudentCreateCqrs } = require('../shared/cqrs/flags');
-      useCqrs = isStudentCreateCqrs();
-    } catch {
-      useCqrs = process.env.ENABLE_CQRS_STUDENT_CREATE === 'true';
-    }
+    // CQRS chỉ bật khi env ENABLE_CQRS_STUDENT_CREATE được cấu hình tường minh (không tự bật theo replicaSet)
+    const useCqrs = process.env.ENABLE_CQRS_STUDENT_CREATE === 'true'
+      || process.env.ENABLE_CQRS_STUDENT_CREATE === '1';
     if (useCqrs) {
+      const wantPaidCreate = req.body.paid === true || req.body.paid === 'true' || req.body.paid === 1 || Number(req.body.paidAmount) > 0;
+      if (wantPaidCreate) {
+        const canFinance = await userHasPermission(req.user, PERMISSIONS.MANAGE_FINANCE);
+        if (!canFinance) {
+          return res.status(403).json({
+            success: false,
+            message: 'Cần quyền Tài chính (MANAGE_FINANCE) để đánh dấu đã thu tiền khi tạo học viên',
+          });
+        }
+      }
       const CQRSStudentController = require('../modules/student/controllers/CQRSStudentController');
       return await CQRSStudentController.create(req, res, next);
+    }
+
+    const wantPaidOnCreate = req.body.paid === true
+      || req.body.paid === 'true'
+      || req.body.paid === 1
+      || Number(req.body.paidAmount) > 0;
+    if (wantPaidOnCreate) {
+      const canFinance = await userHasPermission(req.user, PERMISSIONS.MANAGE_FINANCE);
+      if (!canFinance) {
+        return res.status(403).json({
+          success: false,
+          message: 'Cần quyền Tài chính (MANAGE_FINANCE) để đánh dấu đã thu tiền khi tạo học viên',
+        });
+      }
     }
 
     // Bảo mật: STAFF chỉ được tạo HV thuộc chi nhánh của mình
@@ -1021,17 +1157,49 @@ router.post('/', [authMiddleware, branchFilter, policyShadowStudentMutation('cre
 
     await student.save();
 
+    // Đồng bộ Teacher.assignedStudents và TeacherAssignmentSegment ngay từ lúc tạo nếu có teacherId
+    if (student.teacherId) {
+      try {
+        const Teacher = require('../models/Teacher');
+        const TeacherAssignmentSegment = require('../models/TeacherAssignmentSegment');
+        const primaryEnr = student.enrollments?.[0];
+        await Promise.all([
+          Teacher.updateOne(
+            { _id: student.teacherId },
+            { $addToSet: { assignedStudents: student._id } },
+          ),
+          TeacherAssignmentSegment.create({
+            studentId: student._id,
+            enrollmentId: primaryEnr?._id ? String(primaryEnr._id) : '',
+            courseName: primaryEnr?.courseName || courseName,
+            teacherId: student.teacherId,
+            teacherName: student.teacherName || teacherName || '',
+            startedAt: new Date(),
+            endedAt: null,
+            completedSessionsAtStart: 0,
+            actorId: String(req.user?.id || ''),
+            actorRole: String(req.user?.role || ''),
+            reason: 'initial_assign_on_create',
+          }),
+        ]);
+      } catch (assignSyncErr) {
+        logger.warn('[STUDENTS] sync teacher segment on create skipped: %s', assignSyncErr.message);
+      }
+    }
+
     // Tạo hóa đơn + ledger ngay khi thêm HV đã thanh toán (fail-closed: Ledger bắt buộc)
     let createdInvoice = null;
     if (isPaidOnCreate && price > 0) {
+      const primaryEnr = student.enrollments?.[0];
       createdInvoice = await createTuitionInvoice({
         student,
         courseName,
         amount: Number(student.paidAmount) > 0 ? student.paidAmount : price,
         note: `Thanh toán khi thêm học viên - ${courseName}`,
+        enrollmentId: primaryEnr?._id ? String(primaryEnr._id) : '',
+        branchId: student.branchId || null,
       });
       try {
-        const primaryEnr = student.enrollments?.[0];
         await settlePayment({
           student,
           amount: Number(student.paidAmount) > 0 ? student.paidAmount : price,
@@ -1176,12 +1344,17 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
     }
 
     const safeBody = { ...req.body };
-    // H12: cấm set paid/paidAmount/paymentMethod qua PUT generic - phải qua /pay hoặc /refund
+    // H12 + P0 integrity: cấm sửa trực tiếp tài chính, số buổi và enrollments qua PUT generic
     delete safeBody.paid;
     delete safeBody.paidAmount;
     delete safeBody.paidAt;
     delete safeBody.paymentMethod;
     delete safeBody.paidNote;
+    delete safeBody.price;
+    delete safeBody.completedSessions;
+    delete safeBody.remainingSessions;
+    delete safeBody.enrollments;
+    delete safeBody.teacher_payment_status;
     delete safeBody.knownDevices;
     delete safeBody.knownDeviceCount;
     delete safeBody.knownDeviceSummary;
@@ -1199,9 +1372,22 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
     const before = await Student.findById(req.params.id)
       .select(
         'studentExamUnlocked examApproved name examProgress phone email course status price age '
-        + 'totalSessions completedSessions remainingSessions teacherId teacherName linkHoc address',
+        + 'totalSessions completedSessions remainingSessions teacherId teacherName enrollments linkHoc address '
+        + 'branchId branchCode accountType freePortal',
       )
       .lean();
+    if (!before) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+    }
+
+    if ((req.user.role === 'admin' || req.user.role === 'staff') && safeBody.branchId !== undefined) {
+      if (safeBody.branchId && !canAccessBranch(req, safeBody.branchId)) {
+        return res.status(403).json({ success: false, message: 'Không có quyền chuyển học viên sang chi nhánh khác ngoài phạm vi' });
+      }
+      if (req.userBranchId && String(safeBody.branchId || '') !== String(req.userBranchId)) {
+        return res.status(403).json({ success: false, message: 'Nhân viên chi nhánh không được đổi chi nhánh của học viên' });
+      }
+    }
 
     if (Object.prototype.hasOwnProperty.call(safeBody, 'age')) {
       const nextAge = safeBody.age === '' || safeBody.age == null ? null : Number(safeBody.age);
@@ -1215,12 +1401,18 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
       }
     }
 
-    // Nếu là Teacher, chỉ cho phép cập nhật thông tin điểm danh, thành tích
+    // Nếu là Teacher, chỉ cho phép sửa học viên do mình phụ trách và chỉ được cập nhật thành tích / link học (cấm sửa số buổi)
     const enrollmentCourse = safeBody.courseName;
     delete safeBody.courseName;
 
     if (req.user.role === 'teacher') {
-      const allowedKeys = ['completedSessions', 'remainingSessions', 'lastGrade', 'avgGrade', 'grades', 'status', 'notes', 'linkHoc', 'nextClass', 'nextClassTime'];
+      if (!studentMatchesTeacher(before, req.user.id)) {
+        return res.status(403).json({
+          success: false,
+          message: 'Bạn không có quyền chỉnh sửa học viên chưa được phân công cho bạn',
+        });
+      }
+      const allowedKeys = ['lastGrade', 'avgGrade', 'grades', 'status', 'notes', 'linkHoc', 'nextClass', 'nextClassTime'];
       Object.keys(safeBody).forEach(key => {
         if (!allowedKeys.includes(key)) {
           delete safeBody[key];
@@ -1233,7 +1425,7 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
           const idx = doc.enrollments.findIndex((e) => e.courseName === enrollmentCourse);
           if (idx >= 0) {
             const { mapEnrollmentStatusToRoot } = require('../utils/studentStatusMap');
-            const patchKeys = ['completedSessions', 'remainingSessions', 'lastGrade', 'avgGrade', 'grades', 'status', 'notes', 'linkHoc', 'nextClass', 'nextClassTime'];
+            const patchKeys = ['lastGrade', 'avgGrade', 'grades', 'status', 'notes', 'linkHoc', 'nextClass', 'nextClassTime'];
             const prevLinkHoc = Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc')
               ? String(doc.enrollments[idx].linkHoc || '').trim()
               : null;
@@ -1320,13 +1512,37 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
       if (req.user.id !== req.params.id) {
         return res.status(403).json({ success: false, message: 'Bạn chỉ có thể cập nhật hồ sơ của chính mình' });
       }
+      const isDewSkillSelf = before?.accountType === 'dewskill' || before?.freePortal === true;
       // examProgress: dùng PUT /:id/exam-progress (state machine server-side)
-      const allowedKeys = ['email', 'zalo', 'address', 'password', 'avatar', 'gender'];
+      // Tài khoản DewSkill tự đăng ký được phép tự cập nhật họ tên hiển thị; tài khoản Trung tâm giữ nguyên khóa tên.
+      const allowedKeys = isDewSkillSelf
+        ? ['name', 'email', 'zalo', 'address', 'password', 'avatar', 'gender']
+        : ['email', 'zalo', 'address', 'password', 'avatar', 'gender'];
       Object.keys(safeBody).forEach(key => {
         if (!allowedKeys.includes(key)) {
           delete safeBody[key];
         }
       });
+      if (isDewSkillSelf && Object.prototype.hasOwnProperty.call(safeBody, 'name')) {
+        const nextName = String(safeBody.name || '').replace(/\s+/g, ' ').trim();
+        const prevName = String(before?.name || '').replace(/\s+/g, ' ').trim();
+        if (!nextName || nextName.toLowerCase() === prevName.toLowerCase()) {
+          delete safeBody.name;
+        } else if (
+          nextName.length < 2
+          || nextName.length > 80
+          || nextName.includes('@')
+          || /^[\d\s+\-()._]+$/.test(nextName)
+          || !/\p{L}/u.test(nextName)
+        ) {
+          return res.status(400).json({
+            success: false,
+            message: 'Vui lòng nhập họ tên thật hợp lệ (2-80 ký tự, không dùng số điện thoại hoặc email).',
+          });
+        } else {
+          safeBody.name = nextName;
+        }
+      }
       if (Object.prototype.hasOwnProperty.call(safeBody, 'gender')) {
         const g = String(safeBody.gender || '').trim().toLowerCase();
         if (g === 'female' || g === 'nữ' || g === 'nu') safeBody.gender = 'female';
@@ -2459,6 +2675,7 @@ router.put('/:id/refund', [authMiddleware, branchFilter, policyShadowStudentMuta
     const note = String(req.body?.note || 'Hoàn tiền / hủy xác nhận thanh toán').slice(0, 300);
     const result = await refundStudentTuition({
       studentId: req.params.id,
+      enrollmentId: req.body?.enrollmentId || null,
       amount: req.body?.amount,
       note,
       refundId: String(req.body?.refundId || req.headers['idempotency-key'] || '').trim(),
@@ -2490,6 +2707,12 @@ router.put('/:id/refund', [authMiddleware, branchFilter, policyShadowStudentMuta
       }).catch(() => { });
       studentDataRefresh(io, student, { type: 'student', id: student._id });
       studentRealtime(io, student, 'revenue:updated', { amount: -refundAmt, studentName: student.name });
+      if (Array.isArray(result.revokedTeacherIds) && result.revokedTeacherIds.length) {
+        io.to(String(student._id)).emit('CONTACT_LIST_UPDATED', { reason: 'tuition_refunded', studentId: String(student._id) });
+        result.revokedTeacherIds.forEach((tid) => {
+          io.to(String(tid)).emit('CONTACT_LIST_UPDATED', { reason: 'tuition_refunded', studentId: String(student._id) });
+        });
+      }
     }
     const o = student.toObject ? student.toObject() : student;
     delete o.password;
@@ -3466,6 +3689,16 @@ router.delete('/:id/enrollments/:enrollmentId', [authMiddleware, branchFilter, p
     const doc = student.toObject();
     await applyEnrollmentStats(doc, student._id, Schedule);
     await revokeCertPrepAfterEnrollmentCancel(student, list[idx]);
+
+    // Đồng bộ Teacher.assignedStudents & CONTACT_LIST_UPDATED nếu GV không còn dạy khóa nào khác của HV này
+    const cancelledTeacherId = list[idx]?.teacherId ? String(list[idx].teacherId) : '';
+    if (cancelledTeacherId && !studentMatchesTeacher(student, cancelledTeacherId)) {
+      await Teacher.updateOne({ _id: cancelledTeacherId }, { $pull: { assignedStudents: student._id } }).catch(() => {});
+      if (io) {
+        io.to(String(student._id)).emit('CONTACT_LIST_UPDATED', { reason: 'enrollment_cancelled', studentId: String(student._id) });
+        io.to(cancelledTeacherId).emit('CONTACT_LIST_UPDATED', { reason: 'enrollment_cancelled', studentId: String(student._id) });
+      }
+    }
     return res.json({
       success: true,
       message: `Đã hủy khóa "${courseName}".${refundMsg}`,
@@ -3663,6 +3896,69 @@ router.put('/:id/assign-teacher', [authMiddleware, branchFilter, policyShadowStu
       student.status = 'Đang học';
     }
 
+    const ScheduleModel = require('../models/Schedule');
+    const ScheduleHistory = require('../models/ScheduleHistory');
+    const schedMatchConditions = [];
+    if (activeEnrollmentId && mongoose.Types.ObjectId.isValid(activeEnrollmentId)) {
+      schedMatchConditions.push({ enrollmentId: new mongoose.Types.ObjectId(activeEnrollmentId) });
+    }
+    if (targetCourse && targetCourse !== '(Đã hủy)') {
+      const courseCond = { course: new RegExp(`^${sanitizeRegex(String(targetCourse).trim())}$`, 'i') };
+      if (activeEnrollmentId && mongoose.Types.ObjectId.isValid(activeEnrollmentId)) {
+        schedMatchConditions.push({
+          ...courseCond,
+          $or: [{ enrollmentId: null }, { enrollmentId: { $exists: false } }],
+        });
+      } else {
+        schedMatchConditions.push(courseCond);
+      }
+    }
+    const candidateFilter = {
+      studentId: student._id,
+      status: 'scheduled',
+      studentConfirmStatus: 'none',
+      is_paid_to_teacher: { $ne: true },
+      ...(schedMatchConditions.length ? { $or: schedMatchConditions } : {}),
+    };
+    const candidateSchedules = await ScheduleModel.find(candidateFilter).lean();
+    const nowMs = Date.now();
+    const futureSchedules = candidateSchedules.filter((s) => {
+      const bounds = scheduleBounds(s, nowMs);
+      return bounds?.startAt ? bounds.startAt.getTime() > nowMs : new Date(s.date).getTime() > nowMs;
+    });
+    const futureIds = futureSchedules.map((s) => s._id);
+
+    // Kiểm tra trùng lịch của giảng viên mới TRƯỚC khi lưu phân công hay chuyển lịch
+    if (!isUnassign && teacherId && futureSchedules.length > 0) {
+      const conflicts = [];
+      for (const s of futureSchedules) {
+        const clash = await findTeacherScheduleClash({
+          teacherId,
+          date: s.date,
+          startTime: s.startTime,
+          endTime: s.endTime,
+          excludeScheduleId: s._id,
+        });
+        if (clash) {
+          conflicts.push({
+            scheduleId: String(s._id),
+            date: s.date,
+            startTime: s.startTime,
+            endTime: s.endTime,
+            clashStudent: clash.studentName || 'HV khác',
+          });
+        }
+      }
+      if (conflicts.length > 0) {
+        return res.status(409).json({
+          success: false,
+          code: 'TEACHER_SCHEDULE_CONFLICT',
+          message: `Giảng viên "${teacherName}" bị trùng ${conflicts.length} ca dạy trong tương lai (${conflicts[0].startTime}-${conflicts[0].endTime}). Vui lòng xử lý lịch trùng trước khi chuyển giáo viên.`,
+          conflicts,
+        });
+      }
+    }
+
     await student.save();
     await student.populate('teacherId', 'name phone specialty');
 
@@ -3691,42 +3987,77 @@ router.put('/:id/assign-teacher', [authMiddleware, branchFilter, policyShadowStu
       logger.warn('[ASSIGN_TEACHER] assignedStudents sync err: %s', teachSyncErr.message);
     }
 
-    const ScheduleModel = require('../models/Schedule');
-    const schedMatchConditions = [];
-    if (activeEnrollmentId && mongoose.Types.ObjectId.isValid(activeEnrollmentId)) {
-      schedMatchConditions.push({ enrollmentId: new mongoose.Types.ObjectId(activeEnrollmentId) });
-    }
-    if (targetCourse && targetCourse !== '(Đã hủy)') {
-      const courseCond = { course: new RegExp(`^${sanitizeRegex(String(targetCourse).trim())}$`, 'i') };
-      if (activeEnrollmentId && mongoose.Types.ObjectId.isValid(activeEnrollmentId)) {
-        schedMatchConditions.push({
-          ...courseCond,
-          $or: [{ enrollmentId: null }, { enrollmentId: { $exists: false } }],
-        });
-      } else {
-        schedMatchConditions.push(courseCond);
-      }
-    }
-    const schedFilter = {
-      studentId: student._id,
-      status: 'scheduled',
-      ...(schedMatchConditions.length ? { $or: schedMatchConditions } : {}),
-    };
     let futureSchedulesUpdated = 0;
-    if (isUnassign) {
-      const r = await ScheduleModel.updateMany(schedFilter, { $set: { teacherId: null, teacherName: '' } });
-      futureSchedulesUpdated = r.modifiedCount || 0;
-    } else {
-      const r = await ScheduleModel.updateMany(schedFilter, {
-        $set: {
-          teacherId,
-          teacherName,
-          ...(activeEnrollmentId && mongoose.Types.ObjectId.isValid(activeEnrollmentId)
-            ? { enrollmentId: new mongoose.Types.ObjectId(activeEnrollmentId) }
-            : {}),
-        },
-      });
-      futureSchedulesUpdated = r.modifiedCount || 0;
+    const nowTs = new Date();
+    const historyActorId = mongoose.Types.ObjectId.isValid(String(req.user?.id || ''))
+      ? new mongoose.Types.ObjectId(String(req.user.id))
+      : student._id;
+    const historyActorRole = ['teacher', 'admin', 'staff', 'system'].includes(String(req.user?.role || '').toLowerCase())
+      ? String(req.user.role).toLowerCase()
+      : 'admin';
+
+    if (futureIds.length > 0) {
+      if (isUnassign) {
+        const cancelNoteText = String(reason || 'Hủy lịch do gỡ phân công giảng viên').trim();
+        const r = await ScheduleModel.updateMany(
+          { _id: { $in: futureIds }, status: 'scheduled', is_paid_to_teacher: { $ne: true } },
+          {
+            $set: {
+              status: 'cancelled',
+              cancelledAt: nowTs,
+              cancelledBy: String(req.user?.id || ''),
+              note: cancelNoteText,
+            },
+          },
+        );
+        futureSchedulesUpdated = r.modifiedCount || 0;
+        await ScheduleHistory.insertMany(
+          futureSchedules.map((s) => ({
+            scheduleId: s._id,
+            actorId: historyActorId,
+            actorName: req.user?.name || 'Admin',
+            actorRole: historyActorRole,
+            action: 'CANCELLED',
+            reason: cancelNoteText,
+            oldValue: { status: s.status, teacherId: s.teacherId, teacherName: s.teacherName },
+            newValue: { status: 'cancelled', teacherId: s.teacherId, teacherName: s.teacherName },
+            studentName: student.name,
+            teacherName: s.teacherName || '',
+            scheduledDate: s.date,
+            course: s.course || targetCourse || '',
+          })),
+        ).catch((hErr) => logger.warn('[ASSIGN_TEACHER] ScheduleHistory cancel insert err: %s', hErr.message));
+      } else {
+        const r = await ScheduleModel.updateMany(
+          { _id: { $in: futureIds }, status: 'scheduled', is_paid_to_teacher: { $ne: true } },
+          {
+            $set: {
+              teacherId,
+              teacherName,
+              ...(activeEnrollmentId && mongoose.Types.ObjectId.isValid(activeEnrollmentId)
+                ? { enrollmentId: new mongoose.Types.ObjectId(activeEnrollmentId) }
+                : {}),
+            },
+          },
+        );
+        futureSchedulesUpdated = r.modifiedCount || 0;
+        await ScheduleHistory.insertMany(
+          futureSchedules.map((s) => ({
+            scheduleId: s._id,
+            actorId: historyActorId,
+            actorName: req.user?.name || 'Admin',
+            actorRole: historyActorRole,
+            action: 'UPDATED',
+            reason: String(reason || 'Chuyển giảng viên phụ trách').trim(),
+            oldValue: { teacherId: s.teacherId, teacherName: s.teacherName },
+            newValue: { teacherId, teacherName },
+            studentName: student.name,
+            teacherName,
+            scheduledDate: s.date,
+            course: s.course || targetCourse || '',
+          })),
+        ).catch((hErr) => logger.warn('[ASSIGN_TEACHER] ScheduleHistory update insert err: %s', hErr.message));
+      }
     }
 
     const completedAgg = await ScheduleModel.aggregate([
@@ -3754,48 +4085,55 @@ router.put('/:id/assign-teacher', [authMiddleware, branchFilter, policyShadowStu
       && prevTeacherIdForReassign
       && prevTeacherIdForReassign !== newTeacherStr;
 
-    if (isReassign || (!isUnassign && newTeacherStr && !prevTeacherIdForReassign)) {
-      try {
-        const TeacherAssignmentSegment = require('../models/TeacherAssignmentSegment');
-        const enrollKey = activeEnrollmentId || 'primary';
-        if (isReassign) {
-          await TeacherAssignmentSegment.updateMany(
-            {
-              studentId: student._id,
-              enrollmentId: enrollKey,
-              endedAt: null,
-            },
-            { $set: { endedAt: new Date() } },
-          );
-        }
+    // Luôn đóng mọi segment đang mở của khóa trước khi mở segment mới (hoặc khi gỡ GV)
+    try {
+      const TeacherAssignmentSegment = require('../models/TeacherAssignmentSegment');
+      const enrollKey = activeEnrollmentId || 'primary';
+      if (isUnassign || isReassign || (!isUnassign && newTeacherStr)) {
+        await TeacherAssignmentSegment.updateMany(
+          {
+            studentId: student._id,
+            endedAt: null,
+            $or: activeEnrollmentId
+              ? [{ enrollmentId: enrollKey }, { enrollmentId: '' }, { enrollmentId: null }, { enrollmentId: 'primary' }]
+              : [{ enrollmentId: 'primary' }, { enrollmentId: '' }, { enrollmentId: null }],
+          },
+          { $set: { endedAt: nowTs } },
+        );
+      }
+
+      if (!isUnassign && newTeacherStr) {
         await TeacherAssignmentSegment.create({
           studentId: student._id,
           enrollmentId: enrollKey,
           courseName: targetCourse || student.course || '',
           teacherId,
           teacherName,
+          startedAt: nowTs,
           completedSessionsAtStart: completedSessionsAtSwitch,
           actorId: String(req.user?.id || ''),
           actorRole: String(req.user?.role || ''),
           reason: String(reason || '').slice(0, 500) || (isReassign ? 'Đổi giảng viên' : 'Phân công giảng viên'),
         });
+      }
 
+      if (isUnassign || isReassign || (!isUnassign && newTeacherStr)) {
         const { writeAudit } = require('../services/auditLogService');
         await writeAudit({
-          action: isReassign ? 'teacher.reassign' : 'teacher.assign',
+          action: isUnassign ? 'teacher.unassign' : (isReassign ? 'teacher.reassign' : 'teacher.assign'),
           actorUserId: String(req.user?.id || ''),
           actorRole: String(req.user?.role || ''),
           branchId: student.branchId || null,
           entityType: 'enrollment',
           entityId: enrollKey,
           studentId: student._id,
-          teacherId,
+          teacherId: isUnassign ? prevTeacherIdForReassign : teacherId,
           oldValue: {
             teacherId: prevTeacherIdForReassign,
             completedSessions: completedSessionsAtSwitch,
           },
           newValue: {
-            teacherId: newTeacherStr,
+            teacherId: newTeacherStr || null,
             completedSessions: completedSessionsAtSwitch,
             futureSchedulesUpdated,
             completedSplit,
@@ -3803,9 +4141,9 @@ router.put('/:id/assign-teacher', [authMiddleware, branchFilter, policyShadowStu
           ip: req.ip,
           userAgent: req.headers['user-agent'] || '',
         });
-      } catch (segErr) {
-        logger.warn('[ASSIGN_TEACHER] segment/audit: %s', segErr.message);
       }
+    } catch (segErr) {
+      logger.warn('[ASSIGN_TEACHER] segment/audit: %s', segErr.message);
     }
 
     const io = req.app.get('io');
@@ -3906,8 +4244,18 @@ router.put('/:id/assign-teacher', [authMiddleware, branchFilter, policyShadowStu
         ].filter(Boolean).map(String))];
         if (prevTeacherIdForReassign) {
           io.to(prevTeacherIdForReassign).emit('CONTACT_LIST_UPDATED', { studentId: student._id });
+          io.to(prevTeacherIdForReassign).emit('student:assigned', {
+            studentId: student._id,
+            teacherId: null,
+            unassign: true,
+          });
         }
         io.to(student._id.toString()).emit('CONTACT_LIST_UPDATED', { teacherId: null });
+        io.to(student._id.toString()).emit('student:assigned', {
+          studentId: student._id,
+          teacherId: null,
+          unassign: true,
+        });
         emitDataRefresh(io, { type: 'student', id: String(student._id), action: 'assign-teacher' }, {
           branchId: student.branchId,
           userIds: affectedUserIds,
@@ -3963,10 +4311,21 @@ router.post('/purge-cancelled', [
   checkPermission(PERMISSIONS.MANAGE_STUDENTS),
 ], async (req, res) => {
   try {
+    const { denied, filter: strictBf } = resolveStrictBranchFilter(req);
+    if (denied) {
+      return res.status(403).json({ success: false, message: 'Không đủ phạm vi chi nhánh để dọn dữ liệu' });
+    }
     const dryRun = req.body?.dryRun === true || req.query?.dryRun === '1';
     let branchId = req.body?.branchId || null;
-    if (!branchId && req.branchFilter?.branchId && typeof req.branchFilter.branchId === 'string') {
-      branchId = req.branchFilter.branchId;
+    if (branchId && !canAccessBranch(req, branchId)) {
+      return res.status(403).json({ success: false, message: 'Không có quyền thao tác chi nhánh khác' });
+    }
+    if (!branchId) {
+      if (strictBf.branchId && typeof strictBf.branchId === 'string') {
+        branchId = strictBf.branchId;
+      } else if (!isPlatformSuperOrHighAdmin(req)) {
+        return res.status(403).json({ success: false, message: 'Bắt buộc có chi nhánh hợp lệ' });
+      }
     }
     const result = await purgeCancelledOnlyStudents({ branchId, dryRun });
     if (!dryRun) {
@@ -3999,8 +4358,40 @@ router.delete('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation
     if (!student) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
     }
-    const cascade = await purgeStudentSideEffects(student._id, { studentName: student.name });
-    await Student.findByIdAndDelete(student._id);
+
+    const hasHistory = await hasStudentFinancialOrAttendanceHistory(student._id);
+    let cascade;
+    if (hasHistory) {
+      await Student.findByIdAndUpdate(student._id, {
+        $set: {
+          status: 'inactive',
+          deletedAt: new Date(),
+          archivedReason: 'deleted_with_history',
+        },
+        $inc: { tokenVersion: 1 },
+        $unset: { refreshToken: 1 },
+      });
+      cascade = await purgeStudentSideEffects(student._id, {
+        studentName: student.name,
+        preserveHistory: true,
+      });
+      const { writeAudit } = require('../services/auditLogService');
+      writeAudit({
+        action: 'student.soft_deleted',
+        actorUserId: String(req.user?.id || ''),
+        actorRole: String(req.user?.role || ''),
+        branchId: student.branchId || null,
+        entityType: 'Student',
+        entityId: String(student._id),
+        studentId: student._id,
+        oldValue: { status: student.status },
+        newValue: { status: 'inactive', softDeleted: true },
+      }).catch(() => {});
+    } else {
+      cascade = await purgeStudentSideEffects(student._id, { studentName: student.name });
+      await Student.findByIdAndDelete(student._id);
+    }
+
     try {
       await revokeMobileSessionsForUser({
         userId: student._id,
@@ -4021,7 +4412,10 @@ router.delete('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation
     } catch { /* ignore */ }
     res.json({
       success: true,
-      message: `Đã xóa học viên ${student.name}`,
+      softDeleted: hasHistory,
+      message: hasHistory
+        ? `Đã lưu trữ học viên ${student.name} (bảo toàn lịch sử học phí/điểm danh)`
+        : `Đã xóa học viên ${student.name}`,
       cascade,
     });
   } catch (error) {
@@ -4133,11 +4527,12 @@ router.post('/:id/lock-account', [
     if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
     const io = req.app.get('io');
     if (io) {
-      io.emit('auth:forceLogout', {
+      io.to(String(student._id)).emit('auth:forceLogout', {
         userId: String(student._id),
         role: 'student',
         reason: 'account_locked',
       });
+      io.in(String(student._id)).disconnectSockets(true);
       studentRealtime(io, student, 'student:updated', student._id);
       studentDataRefresh(io, student, { type: 'student', id: student._id });
     }
@@ -4208,29 +4603,51 @@ router.post('/:id/reset-today-attendance', [
   authMiddleware,
   branchFilter,
   policyShadowStudentMutation('reset_today_attendance'),
-  requireManageStudentsUnlessTeacher,
+  checkPermission(PERMISSIONS.MANAGE_STUDENTS),
   assertStudentBranchAccess,
 ], async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
-    if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
-
     const role = String(req.user?.role || '').toLowerCase();
-    if (role === 'teacher' && !studentMatchesTeacher(student, req.user.id)) {
+    if (role === 'teacher') {
       return res.status(403).json({
         success: false,
-        message: 'Chỉ được hủy điểm danh học viên do bạn phụ trách',
+        message: 'Chỉ Admin/Staff có quyền quản trị mới được phép hủy điểm danh hôm nay',
       });
     }
 
-    const todayVN = new Date().toLocaleDateString('vi-VN');
-    const scrubToday = (grades) => (grades || []).filter((g) => g && g.date !== todayVN);
+    const student = await Student.findById(req.params.id);
+    if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+
+    const now = new Date();
+    const vnStart = vnStartOfDay(now);
+    const vnEnd = addCalendarDaysVn(now, 1);
+    const vnParts = getVnParts(now);
+    const todayVN = `${vnParts.day}/${vnParts.month}/${vnParts.year}`;
+    const todayVNPadded = now.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+
+    // Khóa nếu có buổi học hôm nay đã trả lương giảng viên
+    const paidTodayCount = await Schedule.countDocuments({
+      studentId: req.params.id,
+      date: { $gte: vnStart, $lt: vnEnd },
+      status: 'completed',
+      $or: [{ is_paid_to_teacher: true }, { paymentStatus: 'paid' }],
+    });
+    if (paidTodayCount > 0) {
+      return res.status(409).json({
+        success: false,
+        code: 'SCHEDULE_ALREADY_PAID_LOCKED',
+        message: 'Buổi học hôm nay đã được quyết toán lương giảng viên, không thể hủy/xóa điểm danh',
+      });
+    }
+
+    const isTodayGrade = (g) => g && (g.date === todayVN || g.date === todayVNPadded);
+    const scrubToday = (grades) => (grades || []).filter((g) => !isTodayGrade(g));
     const oldGrades = student.grades || [];
-    const todayRootGrade = oldGrades.find((g) => g && g.date === todayVN);
+    const todayRootGrade = oldGrades.find(isTodayGrade);
     let todayEnrGrade = null;
     if (Array.isArray(student.enrollments)) {
       for (const e of student.enrollments) {
-        const hit = (e.grades || []).find((g) => g && g.date === todayVN);
+        const hit = (e.grades || []).find(isTodayGrade);
         if (hit) {
           todayEnrGrade = hit;
           break;
@@ -4245,7 +4662,6 @@ router.post('/:id/reset-today-attendance', [
       return res.json({ success: true, message: 'Học viên chưa được điểm danh hôm nay.' });
     }
 
-    const todayISO = new Date().toISOString().split('T')[0];
     const sessionNumber = extractSessionNumber(
       removedGrade?.note,
       Number(student.completedSessions) || undefined,
@@ -4316,11 +4732,12 @@ router.post('/:id/reset-today-attendance', [
       $push: { activityLog: { $each: activityEntries, $slice: -100 } },
     });
 
-    // Xóa schedule hôm nay nếu có (hủy điểm danh = hủy ca đã hoàn thành)
+    // Xóa schedule hôm nay chưa trả lương nếu có (theo khung ngày VN)
     await Schedule.deleteMany({
       studentId: req.params.id,
-      date: { $gte: new Date(todayISO), $lt: new Date(new Date(todayISO).getTime() + 86400000) },
-      status: 'completed'
+      date: { $gte: vnStart, $lt: vnEnd },
+      status: 'completed',
+      is_paid_to_teacher: { $ne: true },
     });
 
     const io = req.app.get('io');
@@ -4344,11 +4761,29 @@ router.post('/:id/reset-history', [
   assertStudentBranchAccess,
 ], async (req, res) => {
   try {
+    if (String(req.user?.role || '').toLowerCase() === 'teacher') {
+      return res.status(403).json({ success: false, message: 'Giảng viên không có quyền reset lịch sử học viên' });
+    }
     const student = await Student.findById(req.params.id);
     if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
 
-    // Xóa tất cả lịch học liên quan đến học viên này
-    const deletedSchedules = await Schedule.deleteMany({ studentId: req.params.id });
+    const paidScheduleCount = await Schedule.countDocuments({
+      studentId: req.params.id,
+      $or: [{ is_paid_to_teacher: true }, { paymentStatus: 'paid' }],
+    });
+    if (paidScheduleCount > 0) {
+      return res.status(409).json({
+        success: false,
+        code: 'SCHEDULE_ALREADY_PAID_LOCKED',
+        message: `Học viên có ${paidScheduleCount} buổi đã trả lương giảng viên, không thể reset lịch sử`,
+      });
+    }
+
+    // Xóa tất cả lịch học liên quan đến học viên này (chỉ khi không có buổi đã trả lương)
+    const deletedSchedules = await Schedule.deleteMany({
+      studentId: req.params.id,
+      is_paid_to_teacher: { $ne: true },
+    });
 
     // Reset các field lịch sử trên Student document, giữ nguyên: name, phone, zalo, course, paid, price...
     await Student.findByIdAndUpdate(req.params.id, {
@@ -4380,7 +4815,7 @@ router.post('/:id/reset-history', [
 
 // ─── PUT /api/students/:id/pay-teacher (THANH TOÁN LƯƠNG TRÊN TỪNG HỌC VIÊN) ───
 // Ghi Transaction + Ledger salary; Schedule flags chỉ là projection.
-router.put('/:id/pay-teacher', [authMiddleware, branchFilter, policyShadowStudentMutation('finance_pay_teacher'), checkPermission(PERMISSIONS.MANAGE_FINANCE), assertStudentBranchAccess], async (req, res) => {
+router.put('/:id/pay-teacher', [authMiddleware, branchFilter, policyShadowStudentMutation('finance_pay_teacher'), checkPermission(PERMISSIONS.MANAGE_FINANCE), assertStudentBranchAccess, superAdminOnlyTeacher], async (req, res) => {
   try {
     const result = await payTeacherForStudent({
       studentId: req.params.id,
@@ -4388,6 +4823,9 @@ router.put('/:id/pay-teacher', [authMiddleware, branchFilter, policyShadowStuden
       idempotencyKey: String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '').trim(),
       actor: { ...financeActor(req), name: req.user?.name || 'Admin' },
     });
+    if (!result.idempotent) {
+      bustFinanceCaches();
+    }
     const { student, teacher, paidSessions, amount, transaction, action, defaultDesc } = result;
     const io = req.app.get('io');
     if (io && !result.idempotent) {

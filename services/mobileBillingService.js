@@ -4,6 +4,7 @@ const MobileBillingTransaction = require('../models/MobileBillingTransaction');
 const VideoCoursePurchase = require('../models/VideoCoursePurchase');
 const Student = require('../models/Student');
 const { writeAudit } = require('./auditLogService');
+const { settlePayment, postRefund } = require('./ledgerService');
 const logger = require('../config/logger');
 
 const PRODUCT_CLASSIFICATION_CATALOG = [
@@ -252,6 +253,35 @@ async function verifyAndFulfillPurchase({
 
   const entitlement = await grantEntitlementForTransaction(verifiedRecord);
 
+  const iapAmount = Number(verifiedRecord.amount) || 0;
+  if (iapAmount > 0) {
+    const resolvedEnv = verification.environment || environment;
+    try {
+      await settlePayment({
+        student: { _id: studentId, branchId: null },
+        amount: iapAmount,
+        courseName: courseTitle || productId,
+        source: 'mobile_iap',
+        sourceRef: storeTransactionId,
+        ecosystem: 'dewskill',
+        businessLine: 'iap',
+        isSimulated: resolvedEnv === 'sandbox',
+        idempotencyKey: `payment:iap:${platform}:${storeTransactionId}`,
+        actor: { id: platform, role: 'system' },
+        note: `Mobile IAP (${platform}): ${productCategory}`,
+        metadata: {
+          platform,
+          productCategory,
+          productId,
+          storeTransactionId,
+          environment: resolvedEnv,
+        },
+      });
+    } catch (ledgerErr) {
+      logger.error('[MOBILE_BILLING] settlePayment IAP FAILED tx=%s: %s', storeTransactionId, ledgerErr.message);
+    }
+  }
+
   await writeAudit({
     action: 'MOBILE_BILLING_VERIFIED',
     actorUserId: String(studentId),
@@ -369,6 +399,31 @@ async function handleStoreRefundOrRevoke({
     ip: reqMeta.ip || '',
     userAgent: reqMeta.userAgent || '',
   });
+
+  const refundAmt = Number(updated.amount) || 0;
+  if (refundAmt > 0) {
+    try {
+      await postRefund({
+        student: { _id: updated.studentId, branchId: null },
+        amount: refundAmt,
+        courseName: updated.rawSummary?.courseTitle || updated.productId || '',
+        sourceRef: `iap_refund:${updated.platform}:${updated.storeTransactionId}`,
+        ecosystem: 'dewskill',
+        businessLine: 'iap',
+        isSimulated: updated.environment === 'sandbox',
+        idempotencyKey: `refund:iap:${updated.platform}:${updated.storeTransactionId}`,
+        actor: { id: updated.platform, role: 'system' },
+        note: String(reason || `Store ${targetStatus}`).slice(0, 200),
+        metadata: {
+          platform: updated.platform,
+          storeTransactionId: updated.storeTransactionId,
+          eventType: targetStatus,
+        },
+      });
+    } catch (ledgerErr) {
+      logger.error('[MOBILE_BILLING] postRefund IAP FAILED tx=%s: %s', updated.storeTransactionId, ledgerErr.message);
+    }
+  }
 
   return { matched: true, transaction: updated };
 }

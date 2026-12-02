@@ -27,6 +27,9 @@ const SYSTEM_LOG_VISIBLE_ACTIONS = [
   'CẬP NHẬT LINK PHẦN MỀM',
   'XÓA LINK PHẦN MỀM',
   'XÓA KHÓA HỌC VIDEO',
+  'ĐIỂM DANH BUỔI HỌC',
+  'HỦY LỊCH HỌC',
+  'CẬP NHẬT LỊCH HỌC',
 ];
 
 const SYSTEM_LOG_VISIBLE_SET = new Set(SYSTEM_LOG_VISIBLE_ACTIONS);

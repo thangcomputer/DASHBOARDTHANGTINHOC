@@ -1,7 +1,7 @@
 import DewSkillVietnamJourney from './dewVietnamJourney/DewSkillVietnamJourney';
 import { PathStageArt } from './PathDecor';
 
-/** Lộ trình chặng — bọc bộ DewSkill_VietnamJourney + hub/API hiện tại. */
+/** Lộ trình chặng - bọc bộ DewSkill_VietnamJourney + hub/API hiện tại. */
 export default function VietnamJourneyStage({
   pathItems,
   mapProps: _mapProps,

@@ -273,7 +273,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
       await navigator.clipboard.writeText(caption);
       toast.success(
         platform === 'zalo'
-          ? 'Đã chép nội dung — dán lên Zalo để chia sẻ nhé!'
+          ? 'Đã chép nội dung - dán lên Zalo để chia sẻ nhé!'
           : 'Đã chép nội dung & mở trang chia sẻ!',
       );
     } catch {
@@ -430,10 +430,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
             type="button"
             disabled={busy}
             onClick={handlePrimaryShare}
-            className={dewClass(
-              'dew-btn-primary inline-flex w-full items-center justify-center gap-2 py-3.5 text-base font-extrabold cursor-pointer disabled:opacity-60',
-              'flex w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-sky-200 bg-white py-3.5 text-sm font-black uppercase tracking-[0.12em] text-[#0EA5E9] shadow-xl transition hover:bg-sky-50 active:translate-y-[2px] active:border-b-2 disabled:opacity-60 cursor-pointer',
-            )}
+            className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 py-3.5 text-base font-extrabold cursor-pointer disabled:opacity-60"
           >
             <Share2 size={18} strokeWidth={2.5} aria-hidden="true" />
             <span>{busy ? 'Đang tạo ảnh...' : 'Chia sẻ ngay'}</span>

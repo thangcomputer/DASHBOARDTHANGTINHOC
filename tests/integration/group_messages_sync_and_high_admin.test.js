@@ -11,7 +11,7 @@ describe('Group messages sync on reload and High Admin messaging verification', 
     const src = read('routes/messageRoutes.js');
     assert.ok(src.includes("router.get('/sync/:userId'"), 'Sync endpoint must exist');
     assert.ok(src.includes("'participants.userId': { $in: targetIds }"), 'Must query participants matching targetIds');
-    assert.ok(src.includes("'createdBy.userId': { $in: targetIds }"), 'Must query createdBy matching targetIds');
+    assert.ok(src.includes('String(req.user._id || \'\')'), 'targetIds must cover both req.user.id and req.user._id');
     assert.ok(src.includes("conversationId: { $in: groupIds.map(id => `group_${id}`) }"), 'Must query group conversationId in messages');
     assert.ok(src.includes("isGroup: true, groupId: { $in: groupIds }"), 'Must query isGroup and groupId');
   });
@@ -19,7 +19,7 @@ describe('Group messages sync on reload and High Admin messaging verification', 
   it('messageRoutes.js group_list endpoint supports all targetIds', () => {
     const src = read('routes/messageRoutes.js');
     assert.ok(src.includes("router.get('/groups/user/:userId'"), 'Group list endpoint must exist');
-    assert.ok(src.includes("createdBy.userId': { $in: targetIds }"), 'Must query groups where user is creator or participant');
+    assert.ok(src.includes("'participants.userId': { $in: targetIds }"), 'Must query groups where user is an active participant');
     assert.ok(src.includes('const unreadRows = groupConversationIds.length'), 'Must return server-calculated group unread counts');
     assert.ok(src.includes("messageType: { $ne: 'system' }"), 'System messages must not count as unread');
     assert.ok(src.includes('hiddenFor: { $nin: targetIds }'), 'Messages hidden by the requesting user must not count as unread');

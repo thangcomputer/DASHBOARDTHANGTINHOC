@@ -65,7 +65,7 @@ export function LearningJourneyPath({ journeyLit = 0, className = '' }) {
   );
 }
 
-/** Bản đồ Việt Nam đất liền (Natural Earth 110m) — nền mờ theo tiến độ Bắc→Nam. */
+/** Bản đồ Việt Nam đất liền (Natural Earth 110m) - nền mờ theo tiến độ Bắc→Nam. */
 export function VietnamMapBackground({
   topicCompletedUnits = 0,
   topicTotalUnits = 1,
@@ -149,7 +149,7 @@ export function VietnamMapBackground({
   );
 }
 
-/** @deprecated alias — dùng VietnamMapBackground */
+/** @deprecated alias - dùng VietnamMapBackground */
 export function VietnamLearningMap({ completedUnits = 0, totalUnits = 1, className = '' }) {
   return (
     <VietnamMapBackground

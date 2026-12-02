@@ -80,7 +80,8 @@ function DewskillRowActionMenu({
         setCoords((prev) => (prev == null ? prev : null));
         return;
       }
-      const menuW = Math.min(220, window.innerWidth - 16);
+      const measuredW = menuRef.current?.offsetWidth || 240;
+      const menuW = Math.min(Math.max(240, measuredW), window.innerWidth - 16);
       const approxH = menuRef.current?.offsetHeight || 200;
       const gap = 6;
       const spaceBelow = window.innerHeight - r.bottom - 12;
@@ -95,14 +96,12 @@ function DewskillRowActionMenu({
       const next = {
         left: Math.round(left),
         top: Math.round(top),
-        width: menuW,
         maxH: Math.round(maxH),
       };
       setCoords((prev) => (
         prev
         && prev.left === next.left
         && prev.top === next.top
-        && prev.width === next.width
         && prev.maxH === next.maxH
           ? prev
           : next
@@ -139,18 +138,17 @@ function DewskillRowActionMenu({
   }, [open, onClose]);
 
   const itemCls =
-    'w-full flex items-center gap-2.5 px-3 py-2 text-[13px] font-semibold text-left whitespace-nowrap transition-colors';
+    'w-full flex items-center gap-2.5 px-3.5 py-2 text-[13px] font-semibold text-left whitespace-nowrap transition-colors';
 
   const menu = open && coords
     ? createPortal(
       <div
         ref={menuRef}
         role="menu"
-        className="fixed z-[10060] bg-white border border-slate-200 rounded-2xl shadow-[0_16px_48px_rgba(15,23,42,0.18)] py-1.5 w-[220px] overflow-y-auto overscroll-contain"
+        className="fixed z-[10060] bg-white border border-slate-200 rounded-2xl shadow-[0_16px_48px_rgba(15,23,42,0.18)] py-1.5 min-w-[240px] w-max max-w-[min(92vw,320px)] overflow-y-auto overscroll-contain"
         style={{
           left: coords.left,
           top: coords.top,
-          width: coords.width,
           maxHeight: coords.maxH,
         }}
         onClick={(e) => e.stopPropagation()}
@@ -537,7 +535,7 @@ export default function AdminDewskillStudentsTab() {
               Quản lý Học viên DewSkill
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Danh sách học viên thuộc hệ sinh thái DewSkill — tách biệt hoàn toàn khỏi danh sách học viên tại Trung tâm.
+              Danh sách học viên thuộc hệ sinh thái DewSkill - tách biệt hoàn toàn khỏi danh sách học viên tại Trung tâm.
             </p>
           </div>
           <button
@@ -672,7 +670,7 @@ export default function AdminDewskillStudentsTab() {
                         {st.zalo && <div className="font-semibold text-slate-800">{st.zalo}</div>}
                         {st.email && <div className="mt-0.5 text-slate-500">{st.email}</div>}
                         <div className="mt-1 text-[11px] text-slate-400">
-                          Tạo: {formatDate(st.createdAt) || '—'}
+                          Tạo: {formatDate(st.createdAt) || '-'}
                         </div>
                       </td>
 

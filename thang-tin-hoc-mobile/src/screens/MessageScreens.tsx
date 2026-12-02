@@ -23,13 +23,19 @@ import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect, useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
-  Ban, Bot, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Clock, Copy, Download, FileText, Flag, Headphones, ImagePlus, Info, Lock, LogOut, MessageCircle, MessageSquare,
-  MoreHorizontal, Paperclip, Phone, Pin, PinOff, Plus, Reply, RotateCcw, Search, Send, Smile, Sparkles, ThumbsUp, Trash2, UserPlus, UserRound, Video, X,
+  Ban, Bot, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Clock, Copy, Download, EyeOff, FileText, Flag, Headphones, ImagePlus, Info, Lock, LogOut, MessageCircle, MessageSquare,
+  MoreHorizontal, Paperclip, Phone, Pin, PinOff, Plus, Reply, RotateCcw, Search, Send, Smile, Sparkles, ThumbsUp, Trash2, UserPlus, UserRound, Users, Video, X,
 } from 'lucide-react-native';
 import { AppHeader, AppScreen, Avatar, Card, ChromeScrollView, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton, SearchField } from '../components/ui';
 import { useAuth } from '../app/AuthContext';
+import { DewButton } from '../components/dewskill/DewButton';
+import { DewGradientFill } from '../components/dewskill/DewGradientFill';
+import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
+import { dewGradients } from '../theme/dewskillTokens';
+import { useIsDewSkillAccount } from '../utils/dewskillTheme';
 import { messageService, scheduleService } from '../services/mockService';
+import type { DewskillClassGroupOptions } from '../services/messageApi';
 import { getMobileImageSource } from '../services/apiClient';
 import {
   AI_SUPPORT_WELCOME_CHIPS,
@@ -40,6 +46,7 @@ import {
   getAiSupportReplyPresentation,
   isAiSupportWelcome,
   lastMeaningfulAiReplyId,
+  openAiSupportConversation,
   resetAiSupportConversation,
   type AiSupportStatus,
 } from '../services/aiSupportApi';
@@ -53,6 +60,7 @@ import {
   getChatReactionEmoji,
   getChatReactionType,
   getConversationAiAutoReplyState,
+  getMessageThreadPage,
   mapLiveChatMessage,
   mapLiveReaction,
   MESSAGE_PAGE_SIZE,
@@ -76,10 +84,12 @@ import { getCallHistory, type CallHistoryEntry } from '../services/callHistoryAp
 import { CommunicationPreferencesCard } from '../components/CommunicationPreferencesCard';
 import { getTeacherPublicCard } from '../services/teacherApi';
 import { getStudentChatCard, getStudentDetail } from '../services/studentApi';
-import { getContactAvatarSource, getRoleBadgeConfig } from '../utils/contactAvatars';
+import { getContactAvatarSource, getRoleBadgeConfig, hasCustomAvatarUri } from '../utils/contactAvatars';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../../../shared/i18n/translate.mjs';
+import { formatCompactContactStatus } from '../../../shared/students/teacherAssignedStudents.mjs';
 import { useMockResource } from '../hooks/useMockResource';
+import { useAppTheme } from '../theme/ThemeContext';
 import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
 import type { ChatMessage, Conversation, ScheduleItem } from '../types';
@@ -95,6 +105,9 @@ import {
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 type PickerTab = 'emoji' | 'sticker' | 'gif' | 'attachment';
 const conversationDrafts = new Map<string, string>();
+export function clearConversationDrafts() {
+  conversationDrafts.clear();
+}
 const aiSupportStatuses = Object.values(AI_SUPPORT_STATUS) as AiSupportStatus[];
 
 function resolveAiSupportStatus(value?: string): AiSupportStatus {
@@ -366,14 +379,33 @@ function groupMemberRoleLabel(role: string, adminRole?: string | null) {
   return 'Thành viên';
 }
 
+function groupSenderRoleBadge(role?: string, adminRole?: string | null) {
+  const ar = String(adminRole || '').toUpperCase();
+  const r = String(role || '').toLowerCase();
+  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#059669' };
+  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#059669' };
+  if (ar === 'SUPPORT' || r === 'support') return { label: 'Hỗ trợ', bg: '#2563EB' };
+  if (ar === 'STAFF' || r === 'staff') return { label: 'Nhân viên', bg: '#D97706' };
+  if (r === 'admin') return { label: 'Admin', bg: '#059669' };
+  if (r === 'teacher') return { label: 'Giảng viên', bg: '#059669' };
+  return { label: 'Học viên', bg: '#16A34A' };
+}
+
 export function MessagesScreen() {
   const navigation = useNavigation<Navigation>();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
+  const isDewStudent = useIsDewSkillAccount();
   const isTeacher = user?.role === 'teacher';
-  const isLocked = !isTeacher && isFreePortalLocked(user);
+  const canManageGroups = isTeacher || ['admin', 'staff'].includes(String(user?.role || '').toLowerCase());
+  const isLocked = !canManageGroups && isFreePortalLocked(user);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | 'student' | 'teacher' | 'recruitment' | 'admin' | 'support' | 'group'>('all');
+  const [classGroupFilter, setClassGroupFilter] = useState<string>('all');
   const [showCreateGroup, setShowCreateGroup] = useState(false);
+  const [createGroupType, setCreateGroupType] = useState<'general' | 'dewskill_class'>('general');
+  const [selectedDewClassId, setSelectedDewClassId] = useState('');
+  const [dewGroupOptions, setDewGroupOptions] = useState<DewskillClassGroupOptions>({ classes: [], students: [], teachers: [] });
   const [groupName, setGroupName] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
@@ -381,7 +413,30 @@ export function MessagesScreen() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>(() => getPresenceUserIds(getOnlineUsersSnapshot()));
   const [socketStatus, setSocketStatus] = useState('');
   const [pinningConversationId, setPinningConversationId] = useState<string | null>(null);
-  const [conversationOptionsId, setConversationOptionsId] = useState<string | null>(null);
+  const [hidingConversationId, setHidingConversationId] = useState<string | null>(null);
+  const [optimisticHiddenIds, setOptimisticHiddenIds] = useState<string[]>([]);
+  const [optionsMenuTarget, setOptionsMenuTarget] = useState<{ conversation: Conversation; top: number; right: number } | null>(null);
+  const optionBtnRefs = useRef<Record<string, React.ElementRef<typeof View> | null>>({});
+  const [openingAiChannel, setOpeningAiChannel] = useState(false);
+  const handleOpenPinnedDewAi = async () => {
+    if (openingAiChannel || !user) return;
+    setOpeningAiChannel(true);
+    try {
+      const support = await openAiSupportConversation();
+      navigation.navigate('Conversation', {
+        conversationId: support.conversationId,
+        conversationName: 'Trợ lý AI DewSkill',
+        participantId: 'ai_support',
+        participantRole: 'system',
+        participantOnline: true,
+        supportStatus: support.status,
+      });
+    } catch (err) {
+      Alert.alert('Trợ lý AI DewSkill', err instanceof Error ? err.message : 'Không thể mở Trợ lý AI ngay lúc này.');
+    } finally {
+      setOpeningAiChannel(false);
+    }
+  };
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
   const categoryFilters = user?.role === 'teacher'
     ? [
@@ -401,6 +456,9 @@ export function MessagesScreen() {
   const resource = useMockResource(loader);
   useFocusEffect(useCallback(() => {
     resource.reload();
+    return () => {
+      setOptionsMenuTarget(null);
+    };
   }, [resource.reload]));
   useEffect(() => {
     const subscriptions = [
@@ -433,10 +491,109 @@ export function MessagesScreen() {
     }, 30000);
     return () => clearInterval(interval);
   }, [resource.reload]);
-  const availableMembers = (resource.data || []).filter((item) => item.category !== 'group');
-  const groupCandidates = availableMembers.filter((item) => matchesContactSearch(memberSearch, item));
+  useEffect(() => {
+    if (!canManageGroups || !showCreateGroup || !user) return undefined;
+    let alive = true;
+    messageService.getDewskillClassGroupOptions(user)
+      .then((opts) => {
+        if (alive) setDewGroupOptions(opts);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [canManageGroups, showCreateGroup, user]);
+
+  const selectedDewClass = useMemo(
+    () => (dewGroupOptions.classes || []).find((c) => c.id === selectedDewClassId) || null,
+    [dewGroupOptions.classes, selectedDewClassId],
+  );
+  const selectedDewClassStudentSet = useMemo(
+    () => new Set((selectedDewClass?.studentIds || []).map(String)),
+    [selectedDewClass],
+  );
+
+  const availableMembers = useMemo(() => {
+    const byParticipantId = new Map<string, Conversation>();
+    (resource.data || [])
+      .filter((item) => item.category !== 'group')
+      .forEach((item) => {
+        const pid = String(item.participantId || item.id);
+        byParticipantId.set(pid, item);
+      });
+    if (canManageGroups) {
+      (dewGroupOptions.students || []).forEach((st) => {
+        const sid = String(st.id);
+        if (!sid || sid === String(user?.id || '')) return;
+        const existing = byParticipantId.get(sid);
+        if (existing) {
+          byParticipantId.set(sid, {
+            ...existing,
+            accountType: 'dewskill',
+            dewClassIds: st.classIds || [],
+          });
+        } else {
+          byParticipantId.set(sid, {
+            id: `dew_student_${sid}`,
+            name: st.name || 'Học viên DewSkill',
+            role: 'Học viên DewSkill',
+            accountType: 'dewskill',
+            dewClassIds: st.classIds || [],
+            category: 'student',
+            participantId: sid,
+            participantRole: 'student',
+            phone: st.phone || '',
+            avatarUri: st.avatar || '',
+            lastMessage: '',
+            time: '',
+            unread: 0,
+            color: '#10B981',
+          });
+        }
+      });
+    }
+    return Array.from(byParticipantId.values());
+  }, [resource.data, canManageGroups, dewGroupOptions.students, user?.id]);
+
+  const groupCandidates = useMemo(() => (
+    availableMembers
+      .filter((item) => matchesContactSearch(memberSearch, item))
+      .slice()
+      .sort((a, b) => {
+        if (createGroupType === 'dewskill_class') {
+          const aIn = selectedDewClassStudentSet.has(String(a.participantId || '')) ? 1 : 0;
+          const bIn = selectedDewClassStudentSet.has(String(b.participantId || '')) ? 1 : 0;
+          if (aIn !== bIn) return bIn - aIn;
+          const aDew = a.accountType === 'dewskill' ? 1 : 0;
+          const bDew = b.accountType === 'dewskill' ? 1 : 0;
+          if (aDew !== bDew) return bDew - aDew;
+        }
+        return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+      })
+  ), [availableMembers, memberSearch, createGroupType, selectedDewClassStudentSet]);
+
+  const dewClassGroups = useMemo(() => {
+    if (!isDewStudent) return [];
+    return (resource.data || [])
+      .filter((item) => item.category === 'group')
+      .slice()
+      .sort((a, b) => {
+        const aClass = a.groupType === 'dewskill_class' || a.dewskillClassId ? 1 : 0;
+        const bClass = b.groupType === 'dewskill_class' || b.dewskillClassId ? 1 : 0;
+        if (aClass !== bClass) return bClass - aClass;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+      });
+  }, [resource.data, isDewStudent]);
+
+  useEffect(() => {
+    if (!isDewStudent || classGroupFilter === 'all') return;
+    if (!dewClassGroups.some((g) => g.id === classGroupFilter)) {
+      setClassGroupFilter('all');
+    }
+  }, [isDewStudent, classGroupFilter, dewClassGroups]);
+
   const conversations = (resource.data || []).filter((item) => (
     (category === 'all' || item.category === category)
+    && (!isDewStudent || classGroupFilter === 'all' || item.id === classGroupFilter)
+    && (query.trim().length > 0 || (!item.isHidden && !optimisticHiddenIds.includes(item.id)))
     && matchesContactSearch(query, item)
   ));
   const sortedConversations = conversations
@@ -455,6 +612,34 @@ export function MessagesScreen() {
       return a.index - b.index;
     })
     .map(({ conversation }) => conversation);
+  const openConversationOptions = useCallback((conversation: Conversation, fallbackPageY?: number) => {
+    if (optionsMenuTarget?.conversation.id === conversation.id) {
+      setOptionsMenuTarget(null);
+      return;
+    }
+    const MENU_WIDTH = 224;
+    const MENU_HEIGHT = 104;
+    const placeMenu = (anchorTop: number, anchorRight: number, anchorHeight = 36) => {
+      const safeRight = Math.max(12, Math.min(Math.max(12, windowWidth - MENU_WIDTH - 12), anchorRight));
+      const fitsBelow = anchorTop + MENU_HEIGHT <= windowHeight - 16;
+      const safeTop = fitsBelow
+        ? Math.max(16, anchorTop)
+        : Math.max(16, anchorTop - anchorHeight - 12 - MENU_HEIGHT);
+      setOptionsMenuTarget({ conversation, top: safeTop, right: safeRight });
+    };
+    const anchorNode = optionBtnRefs.current[conversation.id];
+    if (anchorNode && typeof anchorNode.measureInWindow === 'function') {
+      anchorNode.measureInWindow((x: number, y: number, width: number, height: number) => {
+        if (width > 0 || height > 0 || y > 0) {
+          placeMenu(y + height + 6, windowWidth - (x + width), height || 36);
+        } else {
+          placeMenu((fallbackPageY || 180) + 22, 20, 36);
+        }
+      });
+      return;
+    }
+    placeMenu((fallbackPageY || 180) + 22, 20, 36);
+  }, [optionsMenuTarget?.conversation.id, windowHeight, windowWidth]);
   const toggleConversationPin = async (conversation: Conversation) => {
     if (!user || pinningConversationId) return;
     setPinningConversationId(conversation.id);
@@ -470,6 +655,23 @@ export function MessagesScreen() {
       setPinningConversationId(null);
     }
   };
+  const handleHideConversation = async (conversation: Conversation) => {
+    if (!user || hidingConversationId) return;
+    setHidingConversationId(conversation.id);
+    setOptimisticHiddenIds((prev) => (prev.includes(conversation.id) ? prev : [...prev, conversation.id]));
+    try {
+      await messageService.hideConversation(conversation.id, user);
+      await resource.reload();
+    } catch (error) {
+      Alert.alert(
+        'Không thể ẩn cuộc trò chuyện',
+        error instanceof Error ? error.message : 'Vui lòng thử lại.',
+      );
+    } finally {
+      setOptimisticHiddenIds((prev) => prev.filter((id) => id !== conversation.id));
+      setHidingConversationId(null);
+    }
+  };
   const createGroup = async () => {
     const groupTitle = groupName.trim();
     const participants = availableMembers.filter((member) => selectedMembers.includes(member.id));
@@ -479,10 +681,16 @@ export function MessagesScreen() {
     }
     setIsCreatingGroup(true);
     try {
-      await messageService.createGroup(groupTitle, participants, user);
+      await messageService.createGroup(groupTitle, participants, user, {
+        groupType: createGroupType,
+        dewskillClassId: createGroupType === 'dewskill_class' && selectedDewClassId ? selectedDewClassId : undefined,
+        dewskillClassName: createGroupType === 'dewskill_class' ? (selectedDewClass?.name || groupTitle) : undefined,
+      });
       await resource.reload();
       setCategory('group');
       setGroupName('');
+      setCreateGroupType('general');
+      setSelectedDewClassId('');
       setMemberSearch('');
       setSelectedMembers([]);
       setShowCreateGroup(false);
@@ -494,8 +702,12 @@ export function MessagesScreen() {
   };
 
   if (isLocked) {
-  return (
-      <AppScreen contentStyle={styles.inboxScreen}>
+    return (
+      <AppScreen
+        contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
+        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      >
+        <DewScreenBackdrop />
         <AppHeader title="Hộp thư" icon={MessageCircle} showBackButton={false} />
         <View style={styles.inboxLockedContainer}>
           <View style={styles.inboxLockedCard}>
@@ -504,39 +716,17 @@ export function MessagesScreen() {
             </View>
             <Text style={styles.inboxLockedTitle}>Hộp thư đang khóa</Text>
             <Text style={styles.inboxLockedDesc}>
-              Tính năng nhắn tin trực tiếp cùng Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói Meet.
+              Tính năng nhắn tin trực tiếp cùng Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
             </Text>
 
-            <View style={styles.inboxLockedBenefits}>
-              <View style={styles.inboxBenefitRow}>
-                <View style={styles.inboxBenefitDot}>
-                  <Check size={12} color="#059669" strokeWidth={3} />
-                </View>
-                <Text style={styles.inboxBenefitText}>Nhắn tin & hỏi bài 1 kèm 1 với Giảng viên</Text>
-              </View>
-              <View style={styles.inboxBenefitRow}>
-                <View style={styles.inboxBenefitDot}>
-                  <Check size={12} color="#059669" strokeWidth={3} />
-                </View>
-                <Text style={styles.inboxBenefitText}>Nhận tài liệu và bài tập theo tiến độ riêng</Text>
-              </View>
-              <View style={styles.inboxBenefitRow}>
-                <View style={styles.inboxBenefitDot}>
-                  <Check size={12} color="#059669" strokeWidth={3} />
-                </View>
-                <Text style={styles.inboxBenefitText}>Hỗ trợ giải đáp thắc mắc học tập 24/7</Text>
-              </View>
-            </View>
-
-            <Pressable
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
               onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT)}
-              style={styles.inboxLockedCtaBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Đăng ký gói Meet để mở khóa"
-            >
-              <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.inboxLockedCtaText}>Đăng ký gói Meet để mở khóa</Text>
-            </Pressable>
+            />
           </View>
         </View>
       </AppScreen>
@@ -544,16 +734,24 @@ export function MessagesScreen() {
   }
 
   return (
-    <AppScreen contentStyle={styles.inboxScreen}>
+    <AppScreen
+      contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
+      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+    >
+      <DewScreenBackdrop />
       <AppHeader title="Hộp thư" icon={MessageCircle} />
-      <SearchField value={query} onChangeText={setQuery} placeholder="Tìm họ, tên, tên đệm, SĐT..." />
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={isDewStudent ? 'Tìm giảng viên, nhóm lớp...' : 'Tìm họ, tên, tên đệm, SĐT...'}
+      />
       {socketStatus ? <Text style={styles.socketStatus}>{socketStatus}</Text> : null}
-      <View style={[styles.inboxFilterRow, !isTeacher && styles.inboxFilterRowStudent]}>
-        {isTeacher ? (
-        <Pressable onPress={() => setShowCreateGroup(true)} style={styles.createGroupButton} accessibilityRole="button" accessibilityLabel="Tạo nhóm chat">
+      <View style={[styles.inboxFilterRow, !canManageGroups && styles.inboxFilterRowStudent]}>
+        {canManageGroups ? (
+          <Pressable onPress={() => setShowCreateGroup(true)} style={styles.createGroupButton} accessibilityRole="button" accessibilityLabel="Tạo nhóm chat">
             <Plus size={25} color={theme.brand} strokeWidth={2.8} />
-        </Pressable>
-      ) : null}
+          </Pressable>
+        ) : null}
         <ScrollView
           style={styles.filtersWrapper}
           horizontal
@@ -563,26 +761,78 @@ export function MessagesScreen() {
           {categoryFilters.map((filter) => {
             const active = category === filter.id;
             return (
-            <Pressable
-              key={filter.id}
-              onPress={() => setCategory(filter.id)}
-                style={[styles.filterChip, active && (isBrandStudent ? styles.filterChipActiveBrand : styles.filterChipActive)]}
-              accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-            >
-                <Text style={[styles.filterText, active && styles.filterTextActive]}>{filter.label}</Text>
-            </Pressable>
+              <DewButton
+                key={filter.id}
+                variant={active ? 'primary' : 'white'}
+                size="sm"
+                label={filter.label}
+                onPress={() => {
+                  setCategory(filter.id);
+                  if (filter.id !== 'group') setClassGroupFilter('all');
+                }}
+                style={styles.filterChipDew}
+              />
             );
           })}
         </ScrollView>
       </View>
       {resource.loading ? <LoadingSkeleton /> : null}
       {resource.error ? <ErrorState onRetry={resource.reload} /> : null}
-      {!resource.loading && !resource.error && !sortedConversations.length ? (
-        <EmptyState title="Chưa có liên hệ" message="Danh bạ được tải trực tiếp từ tài khoản trên máy chủ." />
+      {!resource.loading && !resource.error && !sortedConversations.length && !(isDewStudent && category === 'all') ? (
+        <EmptyState
+          title={isDewStudent && category === 'group' ? 'Chưa có nhóm theo lớp' : 'Chưa có liên hệ'}
+          message={isDewStudent && category === 'group'
+            ? 'Admin hoặc Giảng viên sẽ tạo và thêm tài khoản DewSkill của bạn vào nhóm lớp.'
+            : 'Danh bạ được tải trực tiếp từ tài khoản trên máy chủ.'}
+        />
       ) : null}
-      {!resource.loading && !resource.error && sortedConversations.length > 0 ? (
+      {!resource.loading && !resource.error && (sortedConversations.length > 0 || (isDewStudent && category === 'all')) ? (
         <View style={styles.contactListCard}>
+          {isDewStudent && category === 'all' && (!query.trim() || /ai|trợ lý|tro ly|dewskill|hỗ trợ|ho tro/i.test(query.trim())) ? (
+            <Pressable
+              onPress={() => { void handleOpenPinnedDewAi(); }}
+              disabled={openingAiChannel}
+              style={[
+                styles.contactRow,
+                styles.contactRowFirst,
+                sortedConversations.length > 0 && styles.contactRowDivider,
+                styles.dewPinnedAiRow,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Mở Trợ lý AI DewSkill Trực tuyến 24/7"
+            >
+              <View style={styles.contactRowMain}>
+                <View style={styles.avatarContainer}>
+                  <View style={styles.dewPinnedAiAvatar}>
+                    <DewGradientFill colors={dewGradients.primary} direction="diagonal" borderRadius={22} />
+                    <View pointerEvents="none" style={{ zIndex: 2 }}>
+                      <Bot size={22} color="#FFFFFF" strokeWidth={2.3} />
+                    </View>
+                  </View>
+                  <View style={[styles.roleBadgePill, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', paddingHorizontal: 5 }]}>
+                    <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#047857' }]}>AI</Text>
+                  </View>
+                  <View style={styles.onlineDot} />
+                </View>
+                <View style={styles.contactInfoCol}>
+                  <View style={styles.contactHeaderRow}>
+                    <View style={styles.contactNameStatusRow}>
+                      <Text numberOfLines={1} style={styles.contactNameText}>
+                        Trợ lý AI DewSkill
+                      </Text>
+                      <View style={styles.dewPinnedAiOnlinePill}>
+                        <View style={styles.dewSoftOnlineDot} />
+                        <Text style={styles.dewPinnedAiOnlineText}>Trực tuyến 24/7</Text>
+                      </View>
+                    </View>
+                  </View>
+                  <Text numberOfLines={1} style={styles.contactMessageText}>
+                    {openingAiChannel ? 'Đang kết nối Trợ lý AI...' : 'Giải đáp bài tập, Office, MOS & LMS tức thì'}
+                  </Text>
+                </View>
+              </View>
+            </Pressable>
+          ) : null}
           {sortedConversations.map((conversation, index) => {
             const badge = getRoleBadgeConfig(
               conversation.participantRole || conversation.role,
@@ -598,40 +848,47 @@ export function MessagesScreen() {
               && Boolean(conversation.participantId && onlineUserIds.includes(conversation.participantId));
             return (
               <View
-          key={conversation.id}
+                key={conversation.id}
                 style={[
                   styles.contactRow,
                   index === 0 && styles.contactRowFirst,
                   isLast && styles.contactRowLast,
-                  conversationOptionsId === conversation.id && styles.contactRowMenuOpen,
+                  optionsMenuTarget?.conversation.id === conversation.id && styles.contactRowMenuOpen,
                   !isLast && styles.contactRowDivider,
                 ]}
               >
                 <Pressable
                   onPress={() => {
-                    setConversationOptionsId(null);
+                    setOptionsMenuTarget(null);
                     navigation.navigate('Conversation', {
-            conversationId: conversation.id,
-            conversationName: conversation.name,
-            participantId: conversation.participantId,
-            participantRole: conversation.participantRole || conversation.category,
+                      conversationId: conversation.id,
+                      conversationName: conversation.name,
+                      participantId: conversation.participantId,
+                      participantRole: conversation.participantRole || conversation.category,
                       participantAdminRole: conversation.adminRole,
                       participantOnline: isOnline,
-            participantAvatarUri: conversation.avatarUri,
+                      participantAvatarUri: conversation.avatarUri,
+                      ...(conversation.readOnly ? { readOnly: true, readOnlyReason: conversation.readOnlyReason } : {}),
                     });
                   }}
                   style={({ pressed }) => [styles.contactRowMain, pressed && styles.contactRowPressed]}
-          accessibilityRole="button"
-          accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
-        >
+                  accessibilityRole="button"
+                  accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
+                >
                   <View style={styles.avatarContainer}>
-                    <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
-                      <Image source={avatarSource} style={styles.avatarImg} />
-              </View>
+                    {conversation.category === 'group' && !hasCustomAvatarUri(conversation.avatarUri) ? (
+                      <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
+                        <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
+                      </View>
+                    ) : (
+                      <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
+                        <Image source={avatarSource} style={styles.avatarImg} />
+                      </View>
+                    )}
                     <View style={[styles.roleBadgePill, { backgroundColor: badge.bg }]}>
                       <Text style={styles.roleBadgePillText}>
                         {conversation.roleBadge || badge.label}
-                </Text>
+                      </Text>
                     </View>
                     {isOnline ? <View style={styles.onlineDot} /> : null}
                   </View>
@@ -642,8 +899,20 @@ export function MessagesScreen() {
                         <Text numberOfLines={1} style={styles.contactNameText}>
                           {conversation.name}
                         </Text>
+                        {conversation.category === 'group' && (conversation.groupType === 'dewskill_class' || conversation.dewskillClassId) ? (
+                          <View style={styles.dewClassGroupTag}>
+                            <Text style={styles.dewClassGroupTagText}>Nhóm lớp</Text>
+                          </View>
+                        ) : null}
                         {conversation.isPinned ? <Pin size={12} color="#2563EB" /> : null}
-                        {isOnline ? (
+                        {isDewStudent ? (
+                          <View
+                            style={[
+                              styles.dewContactDot,
+                              isOnline ? styles.dewContactDotOnline : styles.dewContactDotOffline,
+                            ]}
+                          />
+                        ) : isOnline ? (
                           <View style={styles.statusPillOnline}>
                             <Text style={styles.statusPillOnlineText}>online</Text>
                           </View>
@@ -655,8 +924,8 @@ export function MessagesScreen() {
                       </View>
                       {conversation.time ? (
                         <Text style={styles.contactTimeText}>{conversation.time}</Text>
-              ) : null}
-              </View>
+                      ) : null}
+                    </View>
 
                     <View style={styles.contactMessageRow}>
                       <Text
@@ -673,72 +942,212 @@ export function MessagesScreen() {
                           <Text style={styles.unreadCountText}>
                             {conversation.unread > 99 ? '99+' : conversation.unread}
                           </Text>
-            </View>
+                        </View>
                       ) : null}
                     </View>
                   </View>
-        </Pressable>
-                <View style={styles.contactOptionsWrap}>
+                </Pressable>
+                <View
+                  collapsable={false}
+                  ref={(node) => { optionBtnRefs.current[conversation.id] = node; }}
+                  style={styles.contactOptionsWrap}
+                >
                   <Pressable
-                    onPress={() => setConversationOptionsId((current) => current === conversation.id ? null : conversation.id)}
+                    onPress={(event) => openConversationOptions(conversation, event.nativeEvent?.pageY)}
                     style={({ pressed }) => [styles.contactOptionsButton, pressed && styles.optionsMenuItemPressed]}
                     accessibilityRole="button"
                     accessibilityLabel={`Tùy chọn cuộc trò chuyện với ${conversation.name}`}
-                    accessibilityState={{ expanded: conversationOptionsId === conversation.id }}
+                    accessibilityState={{ expanded: optionsMenuTarget?.conversation.id === conversation.id }}
                   >
                     <MoreHorizontal size={18} color="#64748B" />
                   </Pressable>
-                  {conversationOptionsId === conversation.id ? (
-                    <View style={styles.contactOptionsMenu}>
-                      <Pressable
-                        onPress={() => {
-                          setConversationOptionsId(null);
-                          void toggleConversationPin(conversation);
-                        }}
-                        style={({ pressed, hovered }: any) => [
-                          styles.optionsMenuItem,
-                          (pressed || hovered) && styles.optionsMenuItemPressed,
-                        ]}
-                        accessibilityRole="button"
-                        accessibilityLabel={conversation.isPinned ? `Bỏ ghim ${conversation.name}` : `Ghim ${conversation.name}`}
-                        accessibilityState={{ disabled: pinningConversationId === conversation.id, selected: Boolean(conversation.isPinned) }}
-                        disabled={pinningConversationId === conversation.id}
-                      >
-                        {conversation.isPinned
-                          ? <PinOff size={15} color="#475569" />
-                          : <Pin size={15} color="#475569" />}
-                        <Text style={styles.optionsMenuItemText}>
-                          {conversation.isPinned ? 'Bỏ ghim cuộc trò chuyện' : 'Ghim cuộc trò chuyện'}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
                 </View>
               </View>
             );
           })}
         </View>
       ) : null}
-      <Modal visible={isTeacher && showCreateGroup} transparent animationType="slide" onRequestClose={() => setShowCreateGroup(false)}>
+      <Modal
+        visible={Boolean(optionsMenuTarget)}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setOptionsMenuTarget(null)}
+      >
+        <View style={styles.convOptionsModalRoot}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setOptionsMenuTarget(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Đóng menu tùy chọn cuộc trò chuyện"
+          />
+          {optionsMenuTarget ? (
+            <View
+              style={[
+                styles.convOptionsModalCard,
+                { top: optionsMenuTarget.top, right: optionsMenuTarget.right },
+              ]}
+            >
+              <Pressable
+                onPress={() => {
+                  const target = optionsMenuTarget.conversation;
+                  setOptionsMenuTarget(null);
+                  void toggleConversationPin(target);
+                }}
+                disabled={pinningConversationId === optionsMenuTarget.conversation.id}
+                style={({ pressed, hovered }: any) => [
+                  styles.convOptionsModalItem,
+                  (pressed || hovered) && styles.convOptionsModalItemPressed,
+                  pinningConversationId === optionsMenuTarget.conversation.id && styles.convOptionsModalItemDisabled,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={optionsMenuTarget.conversation.isPinned
+                  ? `Bỏ ghim ${optionsMenuTarget.conversation.name}`
+                  : `Ghim ${optionsMenuTarget.conversation.name}`}
+                accessibilityState={{
+                  disabled: pinningConversationId === optionsMenuTarget.conversation.id,
+                  selected: Boolean(optionsMenuTarget.conversation.isPinned),
+                }}
+              >
+                <View style={styles.convOptionsModalIconBox}>
+                  {optionsMenuTarget.conversation.isPinned
+                    ? <PinOff size={15} color="#475569" />
+                    : <Pin size={15} color="#475569" />}
+                </View>
+                <Text style={styles.convOptionsModalLabel}>
+                  {optionsMenuTarget.conversation.isPinned ? 'Bỏ ghim cuộc trò chuyện' : 'Ghim cuộc trò chuyện'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const target = optionsMenuTarget.conversation;
+                  setOptionsMenuTarget(null);
+                  void handleHideConversation(target);
+                }}
+                disabled={hidingConversationId === optionsMenuTarget.conversation.id}
+                style={({ pressed, hovered }: any) => [
+                  styles.convOptionsModalItem,
+                  (pressed || hovered) && styles.convOptionsModalItemDangerPressed,
+                  hidingConversationId === optionsMenuTarget.conversation.id && styles.convOptionsModalItemDisabled,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Ẩn trò chuyện với ${optionsMenuTarget.conversation.name}`}
+                accessibilityState={{ disabled: hidingConversationId === optionsMenuTarget.conversation.id }}
+              >
+                <View style={styles.convOptionsModalIconBoxDanger}>
+                  <EyeOff size={15} color="#EF4444" />
+                </View>
+                <Text style={styles.convOptionsModalLabelDanger}>Ẩn trò chuyện</Text>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </Modal>
+      <Modal visible={canManageGroups && showCreateGroup} transparent animationType="slide" onRequestClose={() => setShowCreateGroup(false)}>
         <View style={styles.groupModalBackdrop}>
           <View style={styles.groupModal}>
             <View style={styles.rowBetween}>
-              <Text style={styles.title}>Tạo nhóm chat mới</Text>
+              <Text style={styles.title}>
+                {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp DewSkill' : 'Tạo nhóm chat mới'}
+              </Text>
               <Pressable onPress={() => setShowCreateGroup(false)} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Đóng tạo nhóm"><Text style={styles.createGroupText}>Đóng</Text></Pressable>
             </View>
+            <View style={styles.dewGroupModeRow}>
+              <Pressable
+                onPress={() => {
+                  setCreateGroupType('general');
+                  setSelectedDewClassId('');
+                }}
+                style={[styles.dewGroupModeBtn, createGroupType === 'general' && styles.dewGroupModeBtnActive]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.dewGroupModeText, createGroupType === 'general' && styles.dewGroupModeTextActive]}>
+                  Nhóm thường
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setCreateGroupType('dewskill_class')}
+                style={[styles.dewGroupModeBtn, createGroupType === 'dewskill_class' && styles.dewGroupModeBtnActiveGreen]}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.dewGroupModeText, createGroupType === 'dewskill_class' && styles.dewGroupModeTextActiveWhite]}>
+                  Nhóm theo lớp DewSkill
+                </Text>
+              </Pressable>
+            </View>
+            {createGroupType === 'dewskill_class' && dewGroupOptions.classes.length > 0 ? (
+              <View style={{ gap: 6 }}>
+                <Text style={styles.role}>Chọn lớp DewSkill</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+                  {dewGroupOptions.classes.map((cls) => {
+                    const active = selectedDewClassId === cls.id;
+                    return (
+                      <Pressable
+                        key={cls.id}
+                        onPress={() => {
+                          setSelectedDewClassId(cls.id);
+                          if (!groupName.trim() || groupName.startsWith('Nhóm ')) {
+                            setGroupName(`Nhóm ${cls.name}`);
+                          }
+                        }}
+                        style={[styles.dewGroupClassChip, active && styles.dewGroupClassChipActive]}
+                      >
+                        <Text style={[styles.dewGroupClassChipText, active && styles.dewGroupClassChipTextActive]}>
+                          {cls.name}{cls.studentCount ? ` (${cls.studentCount})` : ''}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+                {selectedDewClass && selectedDewClassStudentSet.size > 0 ? (
+                  <Pressable
+                    onPress={() => {
+                      const next = new Set(selectedMembers);
+                      availableMembers.forEach((m) => {
+                        if (selectedDewClassStudentSet.has(String(m.participantId || ''))) next.add(m.id);
+                      });
+                      setSelectedMembers(Array.from(next));
+                    }}
+                    style={styles.dewSelectAllClassBtn}
+                  >
+                    <Text style={styles.dewSelectAllClassBtnText}>
+                      Chọn tất cả HV lớp này ({selectedDewClassStudentSet.size})
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
             <Text style={styles.role}>Tên nhóm</Text>
-            <TextInput value={groupName} onChangeText={setGroupName} placeholder="Ví dụ: Nhóm học tập" style={styles.messageInput} />
+            <TextInput
+              value={groupName}
+              onChangeText={setGroupName}
+              placeholder={createGroupType === 'dewskill_class' ? 'Ví dụ: Nhóm Tin học Lớp 3A' : 'Ví dụ: Nhóm học tập'}
+              style={styles.messageInput}
+            />
             <Text style={styles.role}>Chọn thành viên ({selectedMembers.length})</Text>
-            <SearchField value={memberSearch} onChangeText={setMemberSearch} placeholder="Tìm họ, tên, SĐT..." />
+            <SearchField value={memberSearch} onChangeText={setMemberSearch} placeholder="Tìm họ, tên, SĐT (gồm tài khoản DewSkill)..." />
             <ScrollView style={styles.memberList}>
               {groupCandidates.map((member) => {
                 const selected = selectedMembers.includes(member.id);
+                const inClass = selectedDewClassStudentSet.has(String(member.participantId || ''));
                 return (
                   <Pressable key={member.id} onPress={() => setSelectedMembers((current) => selected ? current.filter((id) => id !== member.id) : [...current, member.id])} style={styles.memberRow} accessibilityRole="checkbox" accessibilityState={{ checked: selected }}>
                     <Avatar name={member.name} color={member.color} avatar={member.avatar || member.avatarUri} size={34} />
                     <View style={styles.conversationCopy}>
-                      <Text style={styles.title}>{member.name}</Text>
-                      <Text style={styles.role}>{member.role}</Text>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' }}>
+                        <Text style={styles.title}>{member.name}</Text>
+                        {member.accountType === 'dewskill' ? (
+                          <View style={styles.dewClassGroupTag}>
+                            <Text style={styles.dewClassGroupTagText}>DewSkill</Text>
+                          </View>
+                        ) : null}
+                        {inClass ? (
+                          <View style={[styles.dewClassGroupTag, { backgroundColor: '#E0F2FE', borderColor: '#BAE6FD' }]}>
+                            <Text style={[styles.dewClassGroupTagText, { color: '#0369A1' }]}>Lớp này</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text style={styles.role}>{member.role}{member.phone ? ` · ${member.phone}` : ''}</Text>
                     </View>
                     <Text style={[styles.memberCheck, selected && styles.memberCheckSelected]}>{selected ? '✓' : ''}</Text>
                   </Pressable>
@@ -747,7 +1156,11 @@ export function MessagesScreen() {
               {!groupCandidates.length ? <EmptyState title="Không có thành viên" message="Không tìm thấy liên hệ phù hợp để thêm vào nhóm." /> : null}
             </ScrollView>
             {user?.previewMode ? <Text style={styles.note}>Bản xem trước chỉ lưu nhóm trên thiết bị.</Text> : null}
-            <PrimaryButton title={isCreatingGroup ? 'Đang tạo nhóm…' : 'Tạo nhóm chat'} disabled={isCreatingGroup || !groupName.trim() || selectedMembers.length < 1} onPress={() => { void createGroup(); }} />
+            <PrimaryButton
+              title={isCreatingGroup ? 'Đang tạo nhóm…' : (createGroupType === 'dewskill_class' ? 'Tạo nhóm lớp' : 'Tạo nhóm chat')}
+              disabled={isCreatingGroup || !groupName.trim() || selectedMembers.length < 1}
+              onPress={() => { void createGroup(); }}
+            />
             <PrimaryButton title="Hủy bỏ" variant="quiet" onPress={() => setShowCreateGroup(false)} />
           </View>
         </View>
@@ -762,16 +1175,48 @@ export function ConversationScreen() {
   const isFocused = useIsFocused();
   const { width: windowWidth } = useWindowDimensions();
   const { user } = useAuth();
+  const { isDark } = useAppTheme();
+  const isDewStudent = useIsDewSkillAccount();
   const isTeacher = user?.role === 'teacher';
   const isPreview = Boolean(user?.previewMode);
   const [showInfo, setShowInfo] = useState(false);
-  const isGroupConversation = route.params.conversationId.startsWith('group_');
+  const isGroupConversation = route.params.conversationId.startsWith('group_')
+    || String(route.params.participantRole || '').toLowerCase() === 'group';
   const isAiSupportConversation = route.params.conversationId.includes('system_ai_support');
-  // Hội thoại với Admin Super một chiều (server cũng chặn); HIGH_ADMIN và STAFF vẫn nhắn như cũ.
+  // Hội thoại với Admin Super một chiều (server cũng chặn); chỉ SUPER_ADMIN và HIGH_ADMIN được nhắn (STAFF bị chặn 2 chiều).
   const { participantId: chatPeerId, participantAdminRole: chatPeerAdminRole } = route.params;
   const superAdminReadOnly = !isGroupConversation
-    && !['SUPER_ADMIN', 'HIGH_ADMIN', 'STAFF'].includes(String(user?.adminRole || ''))
+    && !['SUPER_ADMIN', 'HIGH_ADMIN'].includes(String(user?.adminRole || ''))
     && (chatPeerId === 'admin' || chatPeerAdminRole === 'SUPER_ADMIN');
+  const [threadReadOnly, setThreadReadOnly] = useState(Boolean(route.params.readOnly));
+  const [threadReadOnlyReason, setThreadReadOnlyReason] = useState(String(route.params.readOnlyReason || ''));
+  useEffect(() => {
+    setThreadReadOnly(Boolean(route.params.readOnly));
+    setThreadReadOnlyReason(String(route.params.readOnlyReason || ''));
+  }, [route.params.conversationId, route.params.readOnly, route.params.readOnlyReason]);
+  useEffect(() => {
+    if (isPreview || isGroupConversation || isAiSupportConversation || !user || user.previewMode) return undefined;
+    let alive = true;
+    const syncThreadMeta = () => {
+      void getMessageThreadPage(route.params.conversationId, user, 1)
+        .then((page) => {
+          if (!alive) return;
+          setThreadReadOnly(Boolean(page.readOnly));
+          if (page.readOnlyReason) setThreadReadOnlyReason(page.readOnlyReason);
+        })
+        .catch(() => {});
+    };
+    syncThreadMeta();
+    const contactSub = DeviceEventEmitter.addListener(SOCKET_EVENTS.CONTACT_UPDATED, syncThreadMeta);
+    return () => {
+      alive = false;
+      contactSub.remove();
+    };
+  }, [isAiSupportConversation, isGroupConversation, isPreview, route.params.conversationId, user]);
+  const conversationReadOnly = superAdminReadOnly || threadReadOnly;
+  const conversationReadOnlyReason = superAdminReadOnly
+    ? 'Chỉ Admin Super được gửi tin nhắn trong cuộc trò chuyện này.'
+    : (threadReadOnlyReason || 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.');
   const [aiSupportStatus, setAiSupportStatus] = useState<AiSupportStatus>(
     () => resolveAiSupportStatus(route.params.supportStatus),
   );
@@ -962,17 +1407,10 @@ export function ConversationScreen() {
           ...(targetContact.avatarUri ? { participantAvatarUri: targetContact.avatarUri } : {}),
         });
       } else {
-        const fallbackConvId = user
-          ? buildDirectConversationId(user, 'admin', 'admin')
-          : 'support_direct_chat';
-        navigation.replace('Conversation', {
-          conversationId: fallbackConvId,
-          conversationName: 'Nhân viên Support Tin Học',
-          participantId: 'admin',
-          participantRole: 'admin',
-          participantAdminRole: 'SUPPORT',
-          participantOnline: true,
-        });
+        Alert.alert(
+          'Chưa có nhân viên trực tuyến',
+          'Yêu cầu của bạn đã được chuyển sang hàng đợi hỗ trợ. Nhân viên sẽ phản hồi tại đây.',
+        );
       }
     } catch (err: any) {
       Alert.alert('Không thể chuyển tiếp', err?.message || 'Lỗi kết nối. Vui lòng thử lại sau.');
@@ -1016,8 +1454,13 @@ export function ConversationScreen() {
     }
     let active = true;
     setGroupDetailsError('');
-    messageService.conversations(user.role, user)
-      .then((conversations) => {
+    Promise.all([
+      messageService.conversations(user.role, user),
+      user.role !== 'student'
+        ? messageService.getDewskillClassGroupOptions(user).catch(() => ({ classes: [], students: [], teachers: [] }))
+        : Promise.resolve({ classes: [], students: [], teachers: [] }),
+    ])
+      .then(([conversations, dewOpts]) => {
         if (!active) return;
         const group = conversations.find((conversation) => conversation.id === route.params.conversationId);
         if (!group) {
@@ -1026,7 +1469,36 @@ export function ConversationScreen() {
           return;
         }
         setGroupDetails(group);
-        setGroupContacts(conversations.filter((conversation) => conversation.category !== 'group'));
+        const merged = new Map<string, Conversation>();
+        conversations
+          .filter((conversation) => conversation.category !== 'group')
+          .forEach((c) => {
+            const pid = String(c.participantId || c.id);
+            merged.set(pid, c);
+          });
+        (dewOpts.students || []).forEach((st) => {
+          const sid = String(st.id);
+          if (!sid || sid === String(user.id)) return;
+          if (!merged.has(sid)) {
+            merged.set(sid, {
+              id: `dew_student_${sid}`,
+              name: st.name || 'Học viên DewSkill',
+              role: 'Học viên DewSkill',
+              accountType: 'dewskill',
+              dewClassIds: st.classIds || [],
+              category: 'student',
+              participantId: sid,
+              participantRole: 'student',
+              phone: st.phone || '',
+              avatarUri: st.avatar || '',
+              lastMessage: '',
+              time: '',
+              unread: 0,
+              color: '#10B981',
+            });
+          }
+        });
+        setGroupContacts(Array.from(merged.values()));
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -1161,8 +1633,8 @@ export function ConversationScreen() {
   const studentCardLoader = useCallback(async () => {
     const studentId = route.params.participantId;
     if (user?.role !== 'teacher' || route.params.participantRole !== 'student' || !studentId || isPreview) return null;
-    return getStudentChatCard(studentId);
-  }, [user?.role, route.params.participantId, route.params.participantRole, isPreview]);
+    return getStudentChatCard(studentId, user.id);
+  }, [user?.id, user?.role, route.params.participantId, route.params.participantRole, isPreview]);
   const studentCard = useMockResource(studentCardLoader);
   const ownStudentProfileLoader = useCallback(
     () => user?.role === 'student' && !isPreview ? getStudentDetail(user) : Promise.resolve(null),
@@ -1279,6 +1751,7 @@ export function ConversationScreen() {
     emitTypingStop(route.params.conversationId);
   }, [route.params.conversationId]);
   const handleDraftChange = useCallback((text: string) => {
+    if (conversationReadOnly) return;
     updateDraft(text);
     if (isPreview || !text.trim() || route.params.conversationId.startsWith('group_')) {
       stopTyping();
@@ -1290,7 +1763,7 @@ export function ConversationScreen() {
     }
     if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
     typingStopTimerRef.current = setTimeout(stopTyping, 1600);
-  }, [isPreview, route.params.conversationId, stopTyping, user?.name]);
+  }, [conversationReadOnly, isPreview, route.params.conversationId, stopTyping, user?.name]);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [picker, setPicker] = useState<PickerTab | null>(null);
@@ -1305,6 +1778,12 @@ export function ConversationScreen() {
     size?: number;
     file?: Blob;
   } | null>(null);
+  useEffect(() => {
+    if (!conversationReadOnly) return;
+    setReplyingTo(null);
+    setSelectedAttachment(null);
+    setPicker(null);
+  }, [conversationReadOnly]);
   const [sending, setSending] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -2103,8 +2582,13 @@ export function ConversationScreen() {
   }, [isSearching, searchText, isPreview, route.params.conversationId, user]);
 
   useEffect(() => {
-    if (!route.params.conversationId.startsWith('group_')) return;
-    joinChatGroup(route.params.conversationId.slice('group_'.length));
+    if (!route.params.conversationId.startsWith('group_')) return undefined;
+    const gid = route.params.conversationId.slice('group_'.length);
+    joinChatGroup(gid);
+    const connectedSub = DeviceEventEmitter.addListener(SOCKET_EVENTS.CONNECTED, () => {
+      joinChatGroup(gid);
+    });
+    return () => connectedSub.remove();
   }, [route.params.conversationId]);
 
   useEffect(() => {
@@ -2124,15 +2608,28 @@ export function ConversationScreen() {
       },
     );
     const newGroupSubscription = DeviceEventEmitter.addListener(SOCKET_EVENTS.GROUP_NEW, refreshGroup);
+    const contactUpdatedSubscription = DeviceEventEmitter.addListener(SOCKET_EVENTS.CONTACT_UPDATED, () => {
+      setGroupDetailsVersion((version) => version + 1);
+      void resource.reload();
+    });
     return () => {
       subscription.remove();
       newGroupSubscription.remove();
+      contactUpdatedSubscription.remove();
     };
-  }, [groupId, isGroupConversation, navigation]);
+  }, [groupId, isGroupConversation, navigation, resource.reload]);
 
   const returnToInbox = () => {
-    if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate('MainTabs', { screen: 'Messages' });
+    Keyboard.dismiss();
+    setShowInfo(false);
+    setIsSearching(false);
+    setPicker(null);
+    const navState = navigation.getState?.();
+    if (navigation.canGoBack() && (navState?.index ?? 1) > 0) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('MainTabs', { screen: 'Messages' });
+    }
   };
   const addSelectedGroupMembers = async () => {
     if (!groupId || !user || groupManagementBusy) return;
@@ -2307,7 +2804,7 @@ export function ConversationScreen() {
   }, [canManageAiAutoReply, isPreview, resource.data, route.params.conversationId, user]);
 
   const send = async (quickPrompt?: string) => {
-    if (superAdminReadOnly) return;
+    if (conversationReadOnly) return;
     stopTyping();
     const sendingDraftKey = draftKey;
     const isQuickPrompt = typeof quickPrompt === 'string';
@@ -2598,7 +3095,7 @@ export function ConversationScreen() {
   };
 
   const toggleMessageReaction = async (msgId: string, emoji: string) => {
-    if (isAiSupportConversation) return;
+    if (isAiSupportConversation || conversationReadOnly) return;
     const type = getChatReactionType(emoji);
     if (!type) {
       Alert.alert('Không thể thả cảm xúc', 'Cảm xúc này chưa được hỗ trợ.');
@@ -2633,7 +3130,7 @@ export function ConversationScreen() {
   };
 
   const handleLikeHoverIn = (msgId: string) => {
-    if (isAiSupportConversation) return;
+    if (isAiSupportConversation || conversationReadOnly) return;
     if (reactionHoverTimerRef.current) {
       clearTimeout(reactionHoverTimerRef.current);
       reactionHoverTimerRef.current = null;
@@ -2664,6 +3161,7 @@ export function ConversationScreen() {
   };
 
   const handleTogglePin = async (msgId: string) => {
+    if (conversationReadOnly) return;
     const nextPinnedId = pinnedId === msgId ? null : msgId;
     if (!isPreview) {
       try {
@@ -2738,7 +3236,11 @@ export function ConversationScreen() {
 
   if (user?.role === 'student' && isFreePortalLocked(user)) {
     return (
-      <AppScreen contentStyle={styles.inboxScreen}>
+      <AppScreen
+        contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
+        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      >
+        <DewScreenBackdrop />
         <AppHeader title="Cuộc trò chuyện" icon={MessageCircle} />
         <View style={styles.inboxLockedContainer}>
           <View style={styles.inboxLockedCard}>
@@ -2747,20 +3249,18 @@ export function ConversationScreen() {
             </View>
             <Text style={styles.inboxLockedTitle}>Hộp thư đang khóa</Text>
             <Text style={styles.inboxLockedDesc}>
-              Vui lòng đăng ký gói Meet để mở khóa nhắn tin trực tiếp cùng Giảng viên.
+              Vui lòng đăng ký gói khóa học để mở khóa nhắn tin trực tiếp cùng Giảng viên.
             </Text>
-            <Pressable
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
               onPress={() => {
                 DeviceEventEmitter.emit(MOBILE_OPEN_FREE_LOCK_MODAL_EVENT);
-                navigation.goBack();
               }}
-              style={styles.inboxLockedCtaBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Đăng ký gói Meet để mở khóa"
-            >
-              <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.inboxLockedCtaText}>Đăng ký gói Meet để mở khóa</Text>
-            </Pressable>
+            />
           </View>
         </View>
       </AppScreen>
@@ -2771,20 +3271,36 @@ export function ConversationScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}>
       <AppScreen scroll={false} contentStyle={styles.chatScreen}>
         <View style={styles.chatHeader}>
-          <Pressable onPress={() => navigation.goBack()} style={styles.chatHeaderBack} accessibilityRole="button" accessibilityLabel="Quay lại danh sách">
-            <ChevronLeft size={21} color={colors.ink} />
+          <Pressable
+            onPress={returnToInbox}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 8 }}
+            style={({ pressed }) => [
+              styles.chatHeaderBack,
+              pressed && (isDark ? styles.chatHeaderBackPressedDark : styles.chatHeaderBackPressed),
+              Platform.OS === 'web' && ({ cursor: 'pointer' } as never),
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại danh sách"
+          >
+            <ChevronLeft size={22} color={isDark ? '#F1F5F9' : colors.ink} />
           </Pressable>
           <View style={styles.chatHeaderAvatarWrap}>
             {isAiSupportConversation ? (
               <View style={styles.aiChatbotAvatar}>
                 <Bot size={22} color="#FFFFFF" strokeWidth={2.4} />
               </View>
+            ) : isGroupConversation && !hasCustomAvatarUri(groupDetails?.avatarUri || route.params.participantAvatarUri) ? (
+              <View style={styles.groupHeaderAvatar}>
+                <Users size={20} color="#FFFFFF" strokeWidth={2.2} />
+              </View>
             ) : (
               <Image
                 source={getContactAvatarSource(
                   route.params.participantRole,
                   route.params.participantAdminRole,
-                  route.params.participantAvatarUri,
+                  isGroupConversation
+                    ? (groupDetails?.avatarUri || route.params.participantAvatarUri)
+                    : route.params.participantAvatarUri,
                 )}
                 style={styles.chatHeaderAvatarImg}
               />
@@ -2841,7 +3357,7 @@ export function ConversationScreen() {
           >
             <Search size={19} color={colors.muted} />
           </Pressable>
-          {isGroupConversation && isGroupCreator ? (
+          {isGroupConversation && (isGroupCreator || (isTeacher && groupDetails?.groupType === 'dewskill_class')) ? (
             <Pressable
               onPress={() => {
                 setSelectedGroupMemberIds([]);
@@ -2877,7 +3393,9 @@ export function ConversationScreen() {
               <LogOut size={18} color="#C2410C" />
             </Pressable>
           ) : null}
-          {user && user.role !== route.params.participantRole
+          {!conversationReadOnly
+            && user
+            && user.role !== route.params.participantRole
             && (route.params.participantRole === 'student' || route.params.participantRole === 'teacher')
             && route.params.participantId ? (
             <Pressable
@@ -2918,18 +3436,18 @@ export function ConversationScreen() {
         ) : null}
         {isSearching ? (
           <View>
-          <View style={styles.inlineSearch}>
-            <Search size={17} color={colors.muted} />
-            <TextInput value={searchText} onChangeText={setSearchText} placeholder="Tìm kiếm tin nhắn cũ" style={styles.inlineSearchInput} autoFocus />
-            <Pressable onPress={() => { setSearchText(''); setIsSearching(false); }} accessibilityRole="button" accessibilityLabel="Đóng tìm kiếm">
-              <X size={18} color={colors.muted} />
-            </Pressable>
-          </View>
+            <View style={styles.inlineSearch}>
+              <Search size={17} color={colors.muted} />
+              <TextInput value={searchText} onChangeText={setSearchText} placeholder="Tìm kiếm tin nhắn cũ" style={styles.inlineSearchInput} autoFocus />
+              <Pressable onPress={() => { setSearchText(''); setIsSearching(false); }} accessibilityRole="button" accessibilityLabel="Đóng tìm kiếm">
+                <X size={18} color={colors.muted} />
+              </Pressable>
+            </View>
             {searchText.trim() ? (
               <Text style={styles.searchStatus}>
                 {searchLoading ? 'Đang tìm trong cuộc trò chuyện…' : searchError || `${visibleMessages.length} kết quả`}
               </Text>
-        ) : null}
+            ) : null}
           </View>
         ) : null}
         {pinnedMessage ? (
@@ -2948,23 +3466,25 @@ export function ConversationScreen() {
                 </Text>
               </View>
             </View>
-            <Pressable
-              onPress={() => { void handleTogglePin(pinnedMessage.id); }}
-              style={styles.pinnedBannerUnpinBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Bỏ ghim tin nhắn"
-            >
-              <PinOff size={15} color="#94A3B8" />
-            </Pressable>
+            {!conversationReadOnly ? (
+              <Pressable
+                onPress={() => { void handleTogglePin(pinnedMessage.id); }}
+                style={styles.pinnedBannerUnpinBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Bỏ ghim tin nhắn"
+              >
+                <PinOff size={15} color="#94A3B8" />
+              </Pressable>
+            ) : null}
           </View>
         ) : null}
         <View style={styles.threadSurface}>
-        <ChromeScrollView
-          ref={threadRef}
+          <ChromeScrollView
+            ref={threadRef}
             style={styles.threadScroll}
-          contentContainerStyle={styles.thread}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.thread}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
             onScroll={(event) => {
               threadScrollOffsetRef.current = event.nativeEvent.contentOffset.y;
             }}
@@ -2982,9 +3502,9 @@ export function ConversationScreen() {
               }
               threadRef.current?.scrollToEnd({ animated: true });
             }}
-        >
-          {resource.loading ? <LoadingSkeleton rows={2} /> : null}
-          {resource.error ? <ErrorState onRetry={resource.reload} /> : null}
+          >
+            {resource.loading ? <LoadingSkeleton rows={2} /> : null}
+            {resource.error ? <ErrorState onRetry={resource.reload} /> : null}
             {!resource.loading && !resource.error && canLoadOlder ? (
               <View style={styles.loadOlderWrap}>
                 <Pressable
@@ -3001,10 +3521,10 @@ export function ConversationScreen() {
                 {olderError ? <Text style={styles.loadOlderError}>{olderError}</Text> : null}
               </View>
             ) : null}
-          {!resource.loading && !resource.error && !thread.length ? <EmptyState title="Bắt đầu cuộc trò chuyện" message="Gửi lời chào đầu tiên nhé." /> : null}
-          {!resource.loading && !resource.error && isSearching && !visibleMessages.length ? (
-            <EmptyState title="Không tìm thấy tin nhắn" message="Thử từ khóa khác." />
-          ) : null}
+            {!resource.loading && !resource.error && !thread.length ? <EmptyState title="Bắt đầu cuộc trò chuyện" message="Gửi lời chào đầu tiên nhé." /> : null}
+            {!resource.loading && !resource.error && isSearching && !visibleMessages.length ? (
+              <EmptyState title="Không tìm thấy tin nhắn" message="Thử từ khóa khác." />
+            ) : null}
             {visibleMessages.length > 0 ? (
               <View style={styles.dateDividerWrap}>
                 <View style={styles.dateDividerPill}>
@@ -3030,7 +3550,7 @@ export function ConversationScreen() {
               }
               if (message.callEvent) {
                 const call = message.callEvent;
-                const callColor = ['missed', 'rejected', 'busy', 'failed'].includes(call.status) ? '#DC2626' : '#16A34A';
+                const callColor = ['missed', 'rejected', 'busy', 'failed'].includes(call.status) ? '#DC2626' : '#059669';
                 const duration = call.durationSeconds > 0
                   ? ` · ${Math.floor(call.durationSeconds / 60)}:${String(call.durationSeconds % 60).padStart(2, '0')}`
                   : '';
@@ -3057,14 +3577,32 @@ export function ConversationScreen() {
               const reactionPopupAlignLeft = !isMine && bubbleWidth < windowWidth * 0.45;
               const previousMessage = visibleMessages[index - 1];
               const nextMessage = visibleMessages[index + 1];
+              const sameSenderAsPrev = Boolean(
+                previousMessage
+                && (
+                  message.mine
+                  || (previousMessage.senderId && message.senderId
+                    ? String(previousMessage.senderId) === String(message.senderId)
+                    : (!previousMessage.senderName || !message.senderName || previousMessage.senderName === message.senderName))
+                ),
+              );
+              const sameSenderAsNext = Boolean(
+                nextMessage
+                && (
+                  message.mine
+                  || (nextMessage.senderId && message.senderId
+                    ? String(nextMessage.senderId) === String(message.senderId)
+                    : (!nextMessage.senderName || !message.senderName || nextMessage.senderName === message.senderName))
+                ),
+              );
               const continuesPreviousGroup = Boolean(
                 previousMessage
                 && previousMessage.mine === message.mine
-                && (message.mine || !previousMessage.senderName || !message.senderName || previousMessage.senderName === message.senderName),
+                && sameSenderAsPrev,
               );
               const endsSenderGroup = !nextMessage
                 || nextMessage.mine !== message.mine
-                || (!message.mine && message.senderName && nextMessage.senderName && message.senderName !== nextMessage.senderName);
+                || !sameSenderAsNext;
               const isGroupedMessage = continuesPreviousGroup || !endsSenderGroup;
               const reactionCounts = Array.from(new Set((message.reactions || []).map((reaction) => reaction.type)))
                 .map((type) => ({
@@ -3096,8 +3634,10 @@ export function ConversationScreen() {
                     label,
                   }))
                 : [];
-              const showReactionControls = hoverMsgId === message.id
-                || reactionPopupMsgId === message.id;
+              const showReactionControls = !conversationReadOnly && (
+                hoverMsgId === message.id
+                || reactionPopupMsgId === message.id
+              );
               const showActions = optionsMenuMsgId === message.id
                 || (hoverMsgId === message.id && reactionPopupMsgId !== message.id);
               const rowHoverProps: any = {
@@ -3115,14 +3655,14 @@ export function ConversationScreen() {
                     onLongPress={() => handleMessageMenu(message)}
                     delayLongPress={350}
                     style={[
-                styles.bubble,
+                      styles.bubble,
                       isMine ? styles.bubbleMine : styles.bubbleOther,
                       (isAiSupportAssistantMessage || isAiAutoReplyMsg) && styles.bubbleAiSupport,
                       isAiAutoReplyMsg && styles.bubbleAiAutoReply,
                       message.attachmentType === 'image' && styles.imageMessageBubble,
                       message.recalled && styles.recalledMessageBubble,
-                message.stickerId && !message.text && !message.attachmentName && !message.gifLabel ? styles.stickerBubble : null,
-                pinnedId === message.id && styles.pinnedBubble,
+                      message.stickerId && !message.text && !message.attachmentName && !message.gifLabel ? styles.stickerBubble : null,
+                      pinnedId === message.id && styles.pinnedBubble,
                     ]}
                     accessibilityRole="button"
                     accessibilityLabel={isMine ? 'Tin nhắn của tôi' : 'Tin nhắn'}
@@ -3138,12 +3678,12 @@ export function ConversationScreen() {
                         <Text style={styles.recalledMessageText}>Tin nhắn đã được thu hồi</Text>
                       </View>
                     ) : message.stickerId ? (
-                  <Image
-                    source={getChatStickerImage(message.stickerId)}
-                    style={styles.chatSticker}
-                    resizeMode="contain"
-                    accessibilityLabel={CHAT_STICKERS.find((sticker) => sticker.id === message.stickerId)?.name || 'Sticker'}
-                  />
+                      <Image
+                        source={getChatStickerImage(message.stickerId)}
+                        style={styles.chatSticker}
+                        resizeMode="contain"
+                        accessibilityLabel={CHAT_STICKERS.find((sticker) => sticker.id === message.stickerId)?.name || 'Sticker'}
+                      />
                     ) : message.sticker ? (
                       <Text style={styles.sticker}>{message.sticker}</Text>
                     ) : null}
@@ -3151,13 +3691,13 @@ export function ConversationScreen() {
                       <View style={styles.messagePinnedLabel}>
                         <Pin size={10} color="#1D4ED8" />
                         <Text style={styles.messagePinnedLabelText}>Đã ghim</Text>
-              </View>
+                      </View>
                     ) : null}
                     {message.gifLabel ? (
                       <View style={styles.chatGif}>
                         <Text style={styles.chatGifText}>GIF</Text>
                         <Text style={isMine ? styles.messageTextMine : styles.messageTextOther}>{message.gifLabel}</Text>
-            </View>
+                      </View>
                     ) : null}
                     {isAiAutoReplyMsg ? (
                       <View style={styles.aiAutoReplyIdentityRow}>
@@ -3216,6 +3756,7 @@ export function ConversationScreen() {
                       {reactionCounts.map(({ type, emoji, count }) => (
                         <Pressable
                           key={type}
+                          disabled={conversationReadOnly}
                           onPress={() => { void toggleMessageReaction(message.id, emoji!); }}
                           style={styles.reactionBadge}
                           accessibilityRole="button"
@@ -3223,8 +3764,8 @@ export function ConversationScreen() {
                         >
                           <Text style={styles.reactionBadgeEmoji}>{emoji}</Text>
                           {count > 1 ? <Text style={styles.reactionBadgeCount}>{count}</Text> : null}
-            </Pressable>
-          ))}
+                        </Pressable>
+                      ))}
 
                       {showReactionControls ? (
                         <View
@@ -3300,17 +3841,19 @@ export function ConversationScreen() {
                   pointerEvents={showActions ? 'auto' : 'none'}
                 >
                   <View style={styles.actionBtnsPill}>
-                    <Pressable
-                      onPress={() => {
-                        setReplyingTo(message);
-                        setOptionsMenuMsgId(null);
-                      }}
-                      style={({ hovered }: any) => [styles.msgActionBtn, hovered && styles.msgActionBtnHover]}
-                      accessibilityRole="button"
-                      accessibilityLabel="Trả lời"
-                    >
-                      <Reply size={13} color="#64748B" />
-                    </Pressable>
+                    {!conversationReadOnly ? (
+                      <Pressable
+                        onPress={() => {
+                          setReplyingTo(message);
+                          setOptionsMenuMsgId(null);
+                        }}
+                        style={({ hovered }: any) => [styles.msgActionBtn, hovered && styles.msgActionBtnHover]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Trả lời"
+                      >
+                        <Reply size={13} color="#64748B" />
+                      </Pressable>
+                    ) : null}
                     <Pressable
                       onPress={() => {
                         setOptionsMenuMsgId((cur) => (cur === message.id ? null : message.id));
@@ -3352,7 +3895,7 @@ export function ConversationScreen() {
                           <Text style={styles.optionsMenuItemText}>Tải {message.attachmentType === 'image' ? 'ảnh' : 'tệp'}</Text>
                         </Pressable>
                       ) : null}
-                      {!message.recalled ? (
+                      {!message.recalled && !conversationReadOnly ? (
                         <Pressable
                           onPress={() => handleTogglePin(message.id)}
                           style={({ pressed, hovered }: any) => [
@@ -3466,6 +4009,25 @@ export function ConversationScreen() {
                 );
               }
 
+              const groupParticipant = isGroupConversation && message.senderId
+                ? groupDetails?.groupParticipants?.find((p) => String(p.userId) === String(message.senderId))
+                : undefined;
+              const resolvedSenderName = (message.senderName && message.senderName.trim())
+                || (groupParticipant?.name && groupParticipant.name.trim())
+                || 'Thành viên';
+              const resolvedSenderRole = message.senderRole || groupParticipant?.role || route.params.participantRole || 'student';
+              const resolvedSenderAdminRole = message.senderAdminRole || groupParticipant?.adminRole || (!isGroupConversation ? route.params.participantAdminRole : null);
+              const resolvedSenderAvatarUri = message.senderAvatarUri
+                || groupParticipant?.avatar
+                || (!isGroupConversation ? route.params.participantAvatarUri : undefined);
+              const showGroupSenderHeader = isGroupConversation
+                && !message.mine
+                && !isAiAutoReplyMsg
+                && message.senderId !== 'ai_support';
+              const senderRoleBadgeInfo = showGroupSenderHeader
+                ? groupSenderRoleBadge(resolvedSenderRole, resolvedSenderAdminRole)
+                : null;
+
               return (
                 <View
                   key={message.id}
@@ -3479,18 +4041,26 @@ export function ConversationScreen() {
                       </View>
                     ) : (
                       <Image
-                        source={(isGroupConversation || isAiSupportConversation) && message.senderAvatarUri
-                          ? getMobileImageSource(message.senderAvatarUri)
-                          : getContactAvatarSource(
-                            isGroupConversation || isAiSupportConversation ? message.senderRole : route.params.participantRole,
-                            isGroupConversation || isAiSupportConversation ? message.senderAdminRole : route.params.participantAdminRole,
-                            isGroupConversation || isAiSupportConversation ? undefined : route.params.participantAvatarUri,
-                          )}
+                        source={getContactAvatarSource(
+                          isGroupConversation || isAiSupportConversation ? resolvedSenderRole : route.params.participantRole,
+                          isGroupConversation || isAiSupportConversation ? resolvedSenderAdminRole : route.params.participantAdminRole,
+                          resolvedSenderAvatarUri,
+                        )}
                         style={styles.otherAvatarImg}
                       />
                     )}
                   </View>
                   <View style={[styles.messageOtherContainer, isActive && { zIndex: 999999 }]}>
+                    {showGroupSenderHeader ? (
+                      <View style={styles.groupSenderHeader}>
+                        <Text numberOfLines={1} style={styles.groupSenderName}>{resolvedSenderName}</Text>
+                        {senderRoleBadgeInfo ? (
+                          <View style={[styles.groupSenderRolePill, { backgroundColor: senderRoleBadgeInfo.bg }]}>
+                            <Text style={styles.groupSenderRoleText}>{senderRoleBadgeInfo.label}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                    ) : null}
                     <View style={[styles.bubbleAndActionsRowOther, isActive && { zIndex: 999999 }]}>
                       {bubble}
                       {actions}
@@ -3623,7 +4193,7 @@ export function ConversationScreen() {
                         onPress={() => void handleAiFinalExplain()}
                         style={({ pressed }) => [styles.aiFinalExplainBtn, pressed && { opacity: 0.8 }]}
                       >
-                        <Bot size={14} color="#1E40AF" />
+                        <Bot size={14} color="#0284C7" />
                         <Text style={styles.aiFinalExplainText}>Giải thích thêm 1 lần nữa</Text>
                       </Pressable>
                       <Pressable
@@ -3681,24 +4251,22 @@ export function ConversationScreen() {
                         <RotateCcw size={13} color="#047857" />
                         <Text style={styles.aiRestartSessionBtnText}>Bắt đầu phiên mới</Text>
                       </Pressable>
-                      {navigation.canGoBack() ? (
-                        <Pressable
-                          onPress={() => navigation.goBack()}
-                          style={({ pressed }) => [styles.aiCloseSessionBtn, pressed && { opacity: 0.85 }]}
-                          accessibilityRole="button"
-                          accessibilityLabel="Đóng phiên hỗ trợ"
-                        >
-                          <Text style={styles.aiCloseSessionBtnText}>Đóng</Text>
-                        </Pressable>
-                      ) : null}
+                      <Pressable
+                        onPress={returnToInbox}
+                        style={({ pressed }) => [styles.aiCloseSessionBtn, pressed && { opacity: 0.85 }]}
+                        accessibilityRole="button"
+                        accessibilityLabel="Đóng phiên hỗ trợ"
+                      >
+                        <Text style={styles.aiCloseSessionBtnText}>Đóng</Text>
+                      </Pressable>
                     </View>
                   </View>
                 ) : null}
               </View>
             ) : null}
-        </ChromeScrollView>
+          </ChromeScrollView>
         </View>
-        {replyingTo && !isAiSupportConversation ? (
+        {replyingTo && !isAiSupportConversation && !conversationReadOnly ? (
           <View style={styles.replyBar}>
             <Text numberOfLines={1} style={styles.replyBarText}>
               Trả lời: {replyingTo.recalled ? 'Tin nhắn đã được thu hồi' : replyingTo.text || replyingTo.attachmentName || (replyingTo.stickerId ? '[Sticker]' : 'Tin nhắn')}
@@ -3707,15 +4275,15 @@ export function ConversationScreen() {
           </View>
         ) : null}
         {
-          selectedAttachment ? (
-          <View style={styles.replyBar}>
-            <Text numberOfLines={1} style={styles.replyBarText}>Tệp đã chọn: {selectedAttachment.name}</Text>
-            <Pressable onPress={() => setSelectedAttachment(null)} accessibilityRole="button" accessibilityLabel="Bỏ tệp đã chọn"><Text style={styles.cancelReply}>×</Text></Pressable>
-          </View>
+          selectedAttachment && !conversationReadOnly ? (
+            <View style={styles.replyBar}>
+              <Text numberOfLines={1} style={styles.replyBarText}>Tệp đã chọn: {selectedAttachment.name}</Text>
+              <Pressable onPress={() => setSelectedAttachment(null)} accessibilityRole="button" accessibilityLabel="Bỏ tệp đã chọn"><Text style={styles.cancelReply}>×</Text></Pressable>
+            </View>
           ) : null
         }
         {
-          aiAutoReplyStatusNotice ? (
+          aiAutoReplyStatusNotice && !conversationReadOnly ? (
             <View
               style={[
                 styles.aiAutoReplyStatusBar,
@@ -3741,10 +4309,10 @@ export function ConversationScreen() {
           ) : null
         }
         {
-          superAdminReadOnly ? (
+          conversationReadOnly ? (
             <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
               <Lock size={16} color="#94A3B8" />
-              <Text style={styles.composerLockedText}>Chỉ Admin Super được gửi tin nhắn trong cuộc trò chuyện này.</Text>
+              <Text style={styles.composerLockedText}>{conversationReadOnlyReason}</Text>
             </View>
           ) : aiSessionEnded ? (
             <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
@@ -3762,91 +4330,91 @@ export function ConversationScreen() {
             </View>
           ) : (
             <View style={styles.composerBar}>
-          <View style={styles.composerTools}>
-            <Pressable
+              <View style={styles.composerTools}>
+                <Pressable
                   onPress={() => setPicker('attachment')}
-              style={styles.composerIcon}
-              accessibilityRole="button"
-              accessibilityLabel="Gửi ảnh"
-            >
+                  style={styles.composerIcon}
+                  accessibilityRole="button"
+                  accessibilityLabel="Gửi ảnh"
+                >
                   <ImagePlus size={19} color="#64748B" />
-            </Pressable>
-            <Pressable
+                </Pressable>
+                <Pressable
                   onPress={() => isPreview ? setPicker('attachment') : void pickImage(true)}
-              style={styles.composerIcon}
-              accessibilityRole="button"
-              accessibilityLabel="Chụp ảnh"
-            >
+                  style={styles.composerIcon}
+                  accessibilityRole="button"
+                  accessibilityLabel="Chụp ảnh"
+                >
                   <Camera size={19} color="#64748B" />
-            </Pressable>
-            <Pressable
+                </Pressable>
+                <Pressable
                   onPress={() => isPreview ? setPicker('attachment') : void pickDocument()}
-              style={styles.composerIcon}
-              accessibilityRole="button"
-              accessibilityLabel="Đính kèm tệp"
-            >
+                  style={styles.composerIcon}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đính kèm tệp"
+                >
                   <Paperclip size={19} color="#64748B" />
-            </Pressable>
-          </View>
+                </Pressable>
+              </View>
               <View style={styles.composerInputPill}>
-            <TextInput
-              value={draft}
+                <TextInput
+                  value={draft}
                   onChangeText={handleDraftChange}
-              placeholder="Nhập tin nhắn..."
+                  placeholder="Nhập tin nhắn..."
                   placeholderTextColor="#94A3B8"
                   style={styles.composerTextInput}
-              multiline
-              textAlignVertical="center"
-              maxLength={500}
+                  multiline
+                  textAlignVertical="center"
+                  maxLength={500}
                   returnKeyType="send"
                   submitBehavior="submit"
                   onSubmitEditing={() => { void send(); }}
                   onBlur={stopTyping}
-              accessibilityLabel="Nhập tin nhắn"
-            />
-            <Pressable onPress={() => setPicker('sticker')} style={styles.composerEmoji} accessibilityRole="button" accessibilityLabel="Mở bảng emoji, sticker và GIF">
+                  accessibilityLabel="Nhập tin nhắn"
+                />
+                <Pressable onPress={() => setPicker('sticker')} style={styles.composerEmoji} accessibilityRole="button" accessibilityLabel="Mở bảng emoji, sticker và GIF">
                   <Smile size={19} color="#94A3B8" />
-            </Pressable>
-          </View>
-          {canManageAiAutoReply ? (
-            <Pressable
-              onPress={() => {
-                Keyboard.dismiss();
-                setAiAutoReplyModalOpen(true);
-              }}
-              style={[
-                styles.composerAiBtn,
-                aiAutoReplyState?.enabled && styles.composerAiBtnActive,
-                windowWidth < 360 && styles.composerAiBtnCompact,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Cài đặt AI tự động trả lời"
-              accessibilityState={{ selected: Boolean(aiAutoReplyState?.enabled) }}
-            >
-              <Sparkles size={14} color={aiAutoReplyState?.enabled ? '#047857' : '#64748B'} />
-              {windowWidth >= 360 ? (
-                <Text style={[styles.composerAiBtnText, aiAutoReplyState?.enabled && styles.composerAiBtnTextActive]}>
-                  AI
-                </Text>
+                </Pressable>
+              </View>
+              {canManageAiAutoReply ? (
+                <Pressable
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setAiAutoReplyModalOpen(true);
+                  }}
+                  style={[
+                    styles.composerAiBtn,
+                    aiAutoReplyState?.enabled && styles.composerAiBtnActive,
+                    windowWidth < 360 && styles.composerAiBtnCompact,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Cài đặt AI tự động trả lời"
+                  accessibilityState={{ selected: Boolean(aiAutoReplyState?.enabled) }}
+                >
+                  <Sparkles size={14} color={aiAutoReplyState?.enabled ? '#047857' : '#64748B'} />
+                  {windowWidth >= 360 ? (
+                    <Text style={[styles.composerAiBtnText, aiAutoReplyState?.enabled && styles.composerAiBtnTextActive]}>
+                      AI
+                    </Text>
+                  ) : null}
+                  {aiAutoReplyState?.enabled ? (
+                    <View style={styles.composerAiOnBadge}>
+                      <Text style={styles.composerAiOnBadgeText}>{windowWidth < 360 ? 'ON' : 'Bật'}</Text>
+                    </View>
+                  ) : null}
+                </Pressable>
               ) : null}
-              {aiAutoReplyState?.enabled ? (
-                <View style={styles.composerAiOnBadge}>
-                  <Text style={styles.composerAiOnBadgeText}>{windowWidth < 360 ? 'ON' : 'Bật'}</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          ) : null}
-          <Pressable
+              <Pressable
                 onPress={() => { void send(); }}
-            disabled={sending || (!draft.trim() && !selectedAttachment)}
+                disabled={sending || (!draft.trim() && !selectedAttachment)}
                 style={[styles.composerSendBtn, (sending || (!draft.trim() && !selectedAttachment)) && styles.composerSendBtnDisabled]}
-            accessibilityRole="button"
-            accessibilityLabel="Gửi tin nhắn"
-            accessibilityState={{ disabled: sending || (!draft.trim() && !selectedAttachment) }}
-          >
-            <Send size={18} color="#FFFFFF" />
-          </Pressable>
-        </View>
+                accessibilityRole="button"
+                accessibilityLabel="Gửi tin nhắn"
+                accessibilityState={{ disabled: sending || (!draft.trim() && !selectedAttachment) }}
+              >
+                <Send size={18} color="#FFFFFF" />
+              </Pressable>
+            </View>
           )
         }
         <Modal
@@ -3991,60 +4559,60 @@ export function ConversationScreen() {
                   <View style={[styles.pickerPanel, picker === 'sticker' && styles.stickerPickerPanel]}>
                     {picker === 'sticker' ? (
                       <>
-                      <TextInput
-                        value={stickerSearch}
-                        onChangeText={setStickerSearch}
-                        placeholder="Tìm sticker..."
-                        placeholderTextColor={colors.muted}
-                        style={styles.stickerSearch}
-                        accessibilityLabel="Tìm sticker"
-                      />
-                      <ScrollView horizontal style={styles.stickerCategoryScroller} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickerCategories}>
-                        {STICKER_CATEGORIES.map((item) => (
-                          <Pressable
-                            key={item.id}
-                            onPress={() => setStickerCategory(item.id)}
-                            style={[styles.stickerCategory, stickerCategory === item.id && styles.stickerCategoryActive]}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: stickerCategory === item.id }}
-                          >
-                            <Text style={[styles.stickerCategoryText, stickerCategory === item.id && styles.stickerCategoryTextActive]}>{item.label}</Text>
-                          </Pressable>
-                        ))}
-                      </ScrollView>
-                      <ScrollView style={styles.pickerContent} contentContainerStyle={styles.stickerSections} keyboardShouldPersistTaps="handled">
-                        {recentStickers.length > 0 ? (
-                          <View style={styles.stickerSection}>
+                        <TextInput
+                          value={stickerSearch}
+                          onChangeText={setStickerSearch}
+                          placeholder="Tìm sticker..."
+                          placeholderTextColor={colors.muted}
+                          style={styles.stickerSearch}
+                          accessibilityLabel="Tìm sticker"
+                        />
+                        <ScrollView horizontal style={styles.stickerCategoryScroller} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stickerCategories}>
+                          {STICKER_CATEGORIES.map((item) => (
+                            <Pressable
+                              key={item.id}
+                              onPress={() => setStickerCategory(item.id)}
+                              style={[styles.stickerCategory, stickerCategory === item.id && styles.stickerCategoryActive]}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: stickerCategory === item.id }}
+                            >
+                              <Text style={[styles.stickerCategoryText, stickerCategory === item.id && styles.stickerCategoryTextActive]}>{item.label}</Text>
+                            </Pressable>
+                          ))}
+                        </ScrollView>
+                        <ScrollView style={styles.pickerContent} contentContainerStyle={styles.stickerSections} keyboardShouldPersistTaps="handled">
+                          {recentStickers.length > 0 ? (
+                            <View style={styles.stickerSection}>
                               <Text style={styles.stickerSectionTitle}>Gần đây</Text>
-                            <View style={styles.stickerGrid}>
-                              {recentStickers.map((sticker) => (
-                                <Pressable key={`recent-${sticker.id}`} onPress={() => void sendSticker(sticker.id)} disabled={sending} style={styles.stickerTile} accessibilityRole="button" accessibilityLabel={`Gửi sticker: ${sticker.name}`}>
-                                  <Image source={getChatStickerImage(sticker.id)} style={styles.stickerImage} resizeMode="contain" />
-                                </Pressable>
-                              ))}
-                            </View>
-                          </View>
-                        ) : null}
-                        {STICKER_CATEGORIES.slice(1)
-                          .filter((item) => stickerCategory === 'all' || item.id === stickerCategory)
-                          .map((item) => {
-                            const stickers = visibleStickers.filter((sticker) => sticker.category === item.id);
-                            if (!stickers.length) return null;
-                            return (
-                              <View key={item.id} style={styles.stickerSection}>
-                                  <Text style={styles.stickerSectionTitle}>{item.label}</Text>
-                                <View style={styles.stickerGrid}>
-                                  {stickers.map((sticker) => (
-                                    <Pressable key={sticker.id} onPress={() => void sendSticker(sticker.id)} disabled={sending} style={styles.stickerTile} accessibilityRole="button" accessibilityLabel={`Gửi sticker: ${sticker.name}`}>
-                                      <Image source={getChatStickerImage(sticker.id)} style={styles.stickerImage} resizeMode="contain" />
-                                    </Pressable>
-                                  ))}
-                                </View>
+                              <View style={styles.stickerGrid}>
+                                {recentStickers.map((sticker) => (
+                                  <Pressable key={`recent-${sticker.id}`} onPress={() => void sendSticker(sticker.id)} disabled={sending} style={styles.stickerTile} accessibilityRole="button" accessibilityLabel={`Gửi sticker: ${sticker.name}`}>
+                                    <Image source={getChatStickerImage(sticker.id)} style={styles.stickerImage} resizeMode="contain" />
+                                  </Pressable>
+                                ))}
                               </View>
-                            );
-                          })}
-                        {!visibleStickers.length ? <Text style={styles.pickerEmpty}>{stickerSearch.trim() ? 'Không tìm thấy sticker phù hợp.' : 'Danh mục này chưa có sticker.'}</Text> : null}
-                      </ScrollView>
+                            </View>
+                          ) : null}
+                          {STICKER_CATEGORIES.slice(1)
+                            .filter((item) => stickerCategory === 'all' || item.id === stickerCategory)
+                            .map((item) => {
+                              const stickers = visibleStickers.filter((sticker) => sticker.category === item.id);
+                              if (!stickers.length) return null;
+                              return (
+                                <View key={item.id} style={styles.stickerSection}>
+                                  <Text style={styles.stickerSectionTitle}>{item.label}</Text>
+                                  <View style={styles.stickerGrid}>
+                                    {stickers.map((sticker) => (
+                                      <Pressable key={sticker.id} onPress={() => void sendSticker(sticker.id)} disabled={sending} style={styles.stickerTile} accessibilityRole="button" accessibilityLabel={`Gửi sticker: ${sticker.name}`}>
+                                        <Image source={getChatStickerImage(sticker.id)} style={styles.stickerImage} resizeMode="contain" />
+                                      </Pressable>
+                                    ))}
+                                  </View>
+                                </View>
+                              );
+                            })}
+                          {!visibleStickers.length ? <Text style={styles.pickerEmpty}>{stickerSearch.trim() ? 'Không tìm thấy sticker phù hợp.' : 'Danh mục này chưa có sticker.'}</Text> : null}
+                        </ScrollView>
                       </>
                     ) : null}
                     {picker === 'emoji' ? (
@@ -4468,215 +5036,498 @@ export function ConversationScreen() {
           </View>
         </Modal>
         <Modal visible={showInfo} transparent animationType="fade" onRequestClose={() => setShowInfo(false)}>
-          <View style={styles.infoBackdrop}>
+          <View
+            style={[
+              styles.infoBackdrop,
+              {
+                padding: 16,
+                backgroundColor: 'rgba(15, 23, 42, 0.42)',
+                ...(Platform.OS === 'web' ? ({ backdropFilter: 'blur(4px)' } as Record<string, unknown>) : {}),
+              },
+            ]}
+          >
             <Pressable
               style={StyleSheet.absoluteFill}
               onPress={() => setShowInfo(false)}
               accessibilityRole="button"
               accessibilityLabel="Đóng thông tin liên hệ"
             />
-            <View style={styles.infoCard}>
-              <Avatar
-                name={infoDisplayName}
-                color="#F6E9D9"
-                size={56}
-                imageSource={getContactAvatarSource(
-                  route.params.participantRole,
-                  route.params.participantAdminRole,
-                  route.params.participantAvatarUri,
+            <View
+              style={{
+                position: 'relative',
+                width: '100%',
+                maxWidth: 380,
+                maxHeight: '88%',
+                borderRadius: 28,
+                backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                borderWidth: 1,
+                borderColor: isDark ? 'rgba(51, 65, 85, 0.9)' : 'rgba(226, 232, 240, 0.9)',
+                padding: 20,
+                shadowColor: '#0F172A',
+                shadowOpacity: 0.24,
+                shadowRadius: 24,
+                shadowOffset: { width: 0, height: 12 },
+                elevation: 16,
+              }}
+            >
+              <Pressable
+                onPress={() => setShowInfo(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Đóng"
+                style={{
+                  position: 'absolute',
+                  top: 16,
+                  right: 16,
+                  zIndex: 10,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: isDark ? '#1E293B' : '#F1F5F9',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <X size={16} color={isDark ? '#CBD5E1' : '#475569'} />
+              </Pressable>
+              <ScrollView
+                style={{ width: '100%' }}
+                contentContainerStyle={{ alignItems: 'center' }}
+                showsVerticalScrollIndicator={false}
+                bounces={false}
+              >
+                {isGroupConversation && !hasCustomAvatarUri(groupDetails?.avatarUri || route.params.participantAvatarUri) ? (
+                  <View style={[styles.groupInfoAvatar, { width: 64, height: 64, borderRadius: 32 }]}>
+                    <Users size={26} color="#FFFFFF" strokeWidth={2.2} />
+                  </View>
+                ) : (
+                  <Avatar
+                    name={infoDisplayName}
+                    color="#F6E9D9"
+                    size={64}
+                    imageSource={getContactAvatarSource(
+                      route.params.participantRole,
+                      route.params.participantAdminRole,
+                      isGroupConversation
+                        ? (groupDetails?.avatarUri || route.params.participantAvatarUri)
+                        : route.params.participantAvatarUri,
+                    )}
+                  />
                 )}
-              />
-              <Text style={styles.infoName}>{infoDisplayName}</Text>
-              <Text style={styles.infoRole}>{contactRole}</Text>
-              <Text style={styles.infoStatus}>{contactStatus}</Text>
-              {isGroupConversation ? (
-                <View style={styles.groupInfoMembers}>
-                  <Text style={styles.groupInfoHeading}>Thành viên nhóm</Text>
-                  {groupDetailsError ? (
-                    <Text style={styles.groupInfoEmpty}>{groupDetailsError}</Text>
-                  ) : groupDetails?.groupParticipants?.length ? (
-                    <ScrollView style={styles.groupInfoList} nestedScrollEnabled>
-                      {groupDetails.groupParticipants.map((participant) => (
-                        <View key={participant.userId} style={styles.groupInfoMember}>
-                          <Avatar name={participant.name} color="#E8EEF8" avatar={participant.avatar} size={34} />
-                          <View style={styles.groupInfoMemberCopy}>
-                            <Text numberOfLines={1} style={styles.groupInfoMemberName}>{participant.name}</Text>
-                            <Text style={styles.groupInfoMemberRole}>
-                              {participant.userId === groupDetails.groupCreatorId
-                                ? 'Người tạo nhóm'
-                                : groupMemberRoleLabel(participant.role)}
+                <Text
+                  style={{
+                    color: isDark ? '#F8FAFC' : '#0F172A',
+                    fontSize: 16,
+                    fontWeight: '800',
+                    marginTop: 10,
+                    textAlign: 'center',
+                  }}
+                >
+                  {infoDisplayName}
+                </Text>
+                <View
+                  style={{
+                    marginTop: 6,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexWrap: 'wrap',
+                    gap: 6,
+                  }}
+                >
+                  <View
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 2,
+                      borderRadius: 999,
+                      backgroundColor: isDark ? 'rgba(34, 197, 94, 0.16)' : '#F0FDF4',
+                      borderWidth: 1,
+                      borderColor: 'rgba(34, 197, 94, 0.5)',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        fontWeight: '600',
+                        color: isDark ? '#86EFAC' : '#15803D',
+                      }}
+                    >
+                      {contactRole}
+                    </Text>
+                  </View>
+                  {formatCompactContactStatus(contactStatus) ? (
+                    <Text
+                      style={{
+                        fontSize: 12,
+                        color: isDark ? '#94A3B8' : '#64748B',
+                      }}
+                    >
+                      · {formatCompactContactStatus(contactStatus)}
+                    </Text>
+                  ) : null}
+                </View>
+
+                {isGroupConversation ? (
+                  <View style={styles.groupInfoMembers}>
+                    <Text style={[styles.groupInfoHeading, isDark && { color: '#F1F5F9' }]}>Thành viên nhóm</Text>
+                    {groupDetailsError ? (
+                      <Text style={styles.groupInfoEmpty}>{groupDetailsError}</Text>
+                    ) : groupDetails?.groupParticipants?.length ? (
+                      <ScrollView style={styles.groupInfoList} nestedScrollEnabled>
+                        {groupDetails.groupParticipants.map((participant) => (
+                          <View key={participant.userId} style={[styles.groupInfoMember, isDark && { borderBottomColor: '#1E293B' }]}>
+                            <Avatar
+                              name={participant.name}
+                              color="#E8EEF8"
+                              size={34}
+                              imageSource={getContactAvatarSource(
+                                participant.role,
+                                participant.adminRole,
+                                participant.avatar,
+                              )}
+                            />
+                            <View style={styles.groupInfoMemberCopy}>
+                              <Text numberOfLines={1} style={[styles.groupInfoMemberName, isDark && { color: '#F1F5F9' }]}>{participant.name}</Text>
+                              <Text style={styles.groupInfoMemberRole}>
+                                {participant.userId === groupDetails.groupCreatorId
+                                  ? 'Người tạo nhóm'
+                                  : groupMemberRoleLabel(participant.role, participant.adminRole)}
+                              </Text>
+                            </View>
+                          </View>
+                        ))}
+                      </ScrollView>
+                    ) : (
+                      <Text style={styles.groupInfoEmpty}>Đang tải danh sách thành viên…</Text>
+                    )}
+                  </View>
+                ) : null}
+
+                {route.params.participantRole === 'teacher' ? (
+                  <View style={[styles.teacherDetails, { marginTop: 16, gap: 8 }]}>
+                    {teacherCard.loading ? (
+                      <Text style={styles.teacherDetailsMessage}>Đang tải thông tin giảng viên...</Text>
+                    ) : teacherCard.error ? (
+                      <View style={styles.teacherDetailsError}>
+                        <Text style={styles.teacherDetailsMessage}>Không thể tải thông tin giảng viên.</Text>
+                        <Pressable onPress={teacherCard.reload} accessibilityRole="button">
+                          <Text style={styles.teacherDetailsRetry}>Thử lại</Text>
+                        </Pressable>
+                      </View>
+                    ) : teacherCard.data ? (
+                      <>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <View style={{ flex: 1, borderRadius: 16, backgroundColor: isDark ? '#1E293B' : '#F8FAFC', paddingHorizontal: 12, paddingVertical: 10, gap: 2 }}>
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Độ tuổi</Text>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#F1F5F9' : '#0F172A' }}>
+                              {teacherCard.data.age ? `${teacherCard.data.age} tuổi` : 'Chưa cập nhật'}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 1, borderRadius: 16, backgroundColor: isDark ? 'rgba(245, 158, 11, 0.14)' : '#FFFBEB', paddingHorizontal: 12, paddingVertical: 10, gap: 2 }}>
+                            <Text style={{ fontSize: 11, color: isDark ? '#FCD34D' : '#D97706' }}>Kinh nghiệm</Text>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#FDE68A' : '#B45309' }}>
+                              {teacherCard.data.experience || 'Chưa cập nhật'}
                             </Text>
                           </View>
                         </View>
-                      ))}
-                    </ScrollView>
-                  ) : (
-                    <Text style={styles.groupInfoEmpty}>Đang tải danh sách thành viên…</Text>
-                  )}
-                </View>
-              ) : null}
-              {route.params.participantRole === 'teacher' ? (
-                <View style={styles.teacherDetails}>
-                  {teacherCard.loading ? (
-                    <Text style={styles.teacherDetailsMessage}>Đang tải thông tin giảng viên...</Text>
-                  ) : teacherCard.error ? (
-                    <View style={styles.teacherDetailsError}>
-                      <Text style={styles.teacherDetailsMessage}>Không thể tải thông tin giảng viên.</Text>
-                      <Pressable onPress={teacherCard.reload} accessibilityRole="button">
-                        <Text style={styles.teacherDetailsRetry}>Thử lại</Text>
-                      </Pressable>
-                    </View>
-                  ) : teacherCard.data ? (
-                    <>
-                      <View style={styles.teacherDetailRow}>
-                        <View style={[styles.teacherDetail, styles.teacherDetailSlate]}>
-                          <Text style={styles.teacherDetailLabel}>Tuổi</Text>
-                          <Text style={styles.teacherDetailValue}>{teacherCard.data.age ? `${teacherCard.data.age} tuổi` : 'Chưa cập nhật'}</Text>
-                        </View>
-                        <View style={[styles.teacherDetail, styles.teacherDetailAmber]}>
-                          <Text style={styles.teacherDetailLabelAmber}>Kinh nghiệm</Text>
-                          <Text style={styles.teacherDetailValueAmber}>{teacherCard.data.experience || 'Chưa cập nhật'}</Text>
-                        </View>
-                      </View>
-                      <View style={[styles.teacherDetail, styles.teacherDetailBlue]}>
-                        <Text style={styles.teacherDetailLabelBlue}>Chuyên môn</Text>
-                        <Text style={styles.teacherDetailValueBlue}>{teacherCard.data.specialty || 'Chưa cập nhật'}</Text>
-                      </View>
-                      <View style={styles.teacherDetailRow}>
-                        <View style={[styles.teacherDetail, styles.teacherDetailYellow]}>
-                          <Text style={styles.teacherDetailLabelYellow}>Đánh giá</Text>
-                          <Text style={styles.teacherDetailValueYellow}>
-                            {teacherCard.data.ratingCount > 0
-                              ? `${teacherCard.data.averageRating.toFixed(1)} / 5 sao`
-                              : 'Chưa có đánh giá'}
+                        <View style={{ borderRadius: 16, backgroundColor: isDark ? 'rgba(14, 165, 233, 0.16)' : '#F0F9FF', paddingHorizontal: 12, paddingVertical: 10, gap: 2 }}>
+                          <Text style={{ fontSize: 11, color: isDark ? '#7DD3FC' : '#0284C7' }}>Chuyên môn</Text>
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#BAE6FD' : '#0369A1' }}>
+                            {teacherCard.data.specialty || 'Chưa cập nhật'}
                           </Text>
                         </View>
-                        <View style={[styles.teacherDetail, styles.teacherDetailViolet]}>
-                          <Text style={styles.teacherDetailLabelViolet}>Giọng</Text>
-                          <Text style={styles.teacherDetailValue}>{({
-                            bac: 'Miền Bắc',
-                            trung: 'Miền Trung',
-                            nam: 'Miền Nam',
-                            tay: 'Miền Tây',
-                          } as Record<string, string>)[teacherCard.data.voiceRegion] || teacherCard.data.voiceRegion || 'Chưa cập nhật'}</Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <View style={{ flex: 1, borderRadius: 16, backgroundColor: isDark ? '#1E293B' : '#F8FAFC', paddingHorizontal: 12, paddingVertical: 10, gap: 2 }}>
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Đánh giá</Text>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#F1F5F9' : '#0F172A' }}>
+                              {teacherCard.data.ratingCount > 0
+                                ? `${teacherCard.data.averageRating.toFixed(1)} / 5 sao`
+                                : 'Chưa có đánh giá'}
+                            </Text>
+                          </View>
+                          <View style={{ flex: 1, borderRadius: 16, backgroundColor: isDark ? '#1E293B' : '#F8FAFC', paddingHorizontal: 12, paddingVertical: 10, gap: 2 }}>
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Giọng</Text>
+                            <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#F1F5F9' : '#0F172A' }}>
+                              {({
+                                bac: 'Miền Bắc',
+                                trung: 'Miền Trung',
+                                nam: 'Miền Nam',
+                                tay: 'Miền Tây',
+                              } as Record<string, string>)[teacherCard.data.voiceRegion] || teacherCard.data.voiceRegion || 'Chưa cập nhật'}
+                            </Text>
+                          </View>
                         </View>
+                      </>
+                    ) : (
+                      <Text style={styles.teacherDetailsMessage}>Chưa có thông tin giảng viên.</Text>
+                    )}
+                  </View>
+                ) : null}
+
+                {route.params.participantRole === 'student' ? (
+                  <View style={{ width: '100%', marginTop: 16, gap: 8 }}>
+                    {studentCard.loading ? (
+                      <Text style={styles.teacherDetailsMessage}>Đang tải thông tin học viên...</Text>
+                    ) : studentCard.error ? (
+                      <View style={styles.teacherDetailsError}>
+                        <Text style={styles.teacherDetailsMessage}>Không thể tải thông tin học viên.</Text>
+                        <Pressable onPress={studentCard.reload} accessibilityRole="button">
+                          <Text style={styles.teacherDetailsRetry}>Thử lại</Text>
+                        </Pressable>
                       </View>
-                    </>
-                  ) : (
-                    <Text style={styles.teacherDetailsMessage}>Chưa có thông tin giảng viên.</Text>
-                  )}
-                </View>
-              ) : null}
-              {route.params.participantRole === 'student' ? (
-                <View style={styles.teacherDetails}>
-                  {studentCard.loading ? (
-                    <Text style={styles.teacherDetailsMessage}>Đang tải thông tin học viên...</Text>
-                  ) : studentCard.error ? (
-                    <View style={styles.teacherDetailsError}>
-                      <Text style={styles.teacherDetailsMessage}>Không thể tải thông tin học viên.</Text>
-                      <Pressable onPress={studentCard.reload} accessibilityRole="button">
-                        <Text style={styles.teacherDetailsRetry}>Thử lại</Text>
-                      </Pressable>
-                    </View>
-                  ) : studentCard.data ? (
-                    <>
-                      <View style={styles.teacherDetailRow}>
-                        <View style={[styles.teacherDetail, styles.teacherDetailSlate]}>
-                          <Text style={styles.teacherDetailLabel}>Khóa học</Text>
-                          <Text numberOfLines={2} style={styles.teacherDetailValue}>{studentCard.data.course}</Text>
+                    ) : studentCard.data ? (
+                      <>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <View
+                            style={{
+                              flex: 1,
+                              borderRadius: 16,
+                              backgroundColor: isDark ? '#1E293B' : 'rgba(248, 250, 252, 0.9)',
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              gap: 2,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Khóa học</Text>
+                            <Text
+                              numberOfLines={2}
+                              style={{
+                                fontSize: 12,
+                                fontWeight: '700',
+                                color: isDark ? '#F1F5F9' : '#0F172A',
+                              }}
+                            >
+                              {studentCard.data.course}
+                            </Text>
+                          </View>
+                          <View
+                            style={{
+                              flex: 1,
+                              borderRadius: 16,
+                              backgroundColor: isDark ? '#1E293B' : 'rgba(248, 250, 252, 0.9)',
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              gap: 2,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Độ tuổi</Text>
+                            <Text
+                              style={{
+                                fontSize: 12,
+                                fontWeight: '700',
+                                color: isDark ? '#F1F5F9' : '#0F172A',
+                              }}
+                            >
+                              {studentCard.data.age ? `${studentCard.data.age} tuổi` : 'Chưa cập nhật'}
+                            </Text>
+                          </View>
                         </View>
-                        <View style={[styles.teacherDetail, styles.teacherDetailSlate]}>
-                          <Text style={styles.teacherDetailLabel}>Tuổi</Text>
-                          <Text style={styles.teacherDetailValue}>{studentCard.data.age ? `${studentCard.data.age} tuổi` : 'Chưa cập nhật'}</Text>
+                        <View style={{ flexDirection: 'row', gap: 8 }}>
+                          <View
+                            style={{
+                              flex: 1,
+                              borderRadius: 16,
+                              backgroundColor: isDark ? 'rgba(14, 165, 233, 0.16)' : 'rgba(240, 249, 255, 0.85)',
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              gap: 2,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11, color: isDark ? '#7DD3FC' : '#0284C7' }}>Buổi còn lại</Text>
+                            <Text
+                              style={{
+                                fontSize: 12,
+                                fontWeight: '700',
+                                color: isDark ? '#BAE6FD' : '#0369A1',
+                              }}
+                            >
+                              {studentCard.data.remainingSessions == null
+                                ? 'Chưa cập nhật'
+                                : `${studentCard.data.remainingSessions} buổi`}
+                            </Text>
+                          </View>
+                          <View
+                            style={{
+                              flex: 1,
+                              borderRadius: 16,
+                              backgroundColor: isDark ? '#1E293B' : 'rgba(248, 250, 252, 0.9)',
+                              paddingHorizontal: 12,
+                              paddingVertical: 10,
+                              gap: 2,
+                            }}
+                          >
+                            <Text style={{ fontSize: 11, color: isDark ? '#94A3B8' : '#64748B' }}>Ghi chú</Text>
+                            <Text
+                              numberOfLines={3}
+                              style={{
+                                fontSize: 12,
+                                color: isDark ? '#CBD5E1' : '#64748B',
+                              }}
+                            >
+                              {studentCard.data.notes || 'Chưa có ghi chú'}
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                      <View style={[styles.teacherDetail, styles.teacherDetailBlue]}>
-                        <Text style={styles.teacherDetailLabelBlue}>Còn lại</Text>
-                        <Text style={styles.teacherDetailValueBlue}>
-                          {studentCard.data.remainingSessions == null ? 'Chưa cập nhật' : `${studentCard.data.remainingSessions} buổi`}
-                        </Text>
-                      </View>
-                      <View style={[styles.teacherDetail, styles.teacherDetailYellow]}>
-                        <Text style={styles.teacherDetailLabelYellow}>Ghi chú Admin</Text>
-                        <Text style={styles.teacherDetailValueAmber}>{studentCard.data.notes || 'Chưa có ghi chú'}</Text>
-                      </View>
-                    </>
-                  ) : (
-                    <Text style={styles.teacherDetailsMessage}>Chưa có thông tin học viên.</Text>
-                  )}
-                </View>
-              ) : null}
-              {isTeacher && route.params.participantRole === 'student' && route.params.participantId ? (
-                <Pressable
-                  onPress={openWeeklySchedule}
-                  disabled={!canScheduleStudent || studentCard.loading || !studentCard.data}
-                  style={[
-                    styles.weekScheduleButton,
-                    (!canScheduleStudent || studentCard.loading || !studentCard.data) && styles.weekScheduleButtonDisabled,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Xếp lịch tuần cho học viên"
-                >
-                  <CalendarDays size={17} color="#6D28D9" />
-                  <Text style={styles.weekScheduleButtonText}>Xếp lịch tuần</Text>
-                </Pressable>
-              ) : null}
-              {!isPreview && user
-                && ['student', 'teacher'].includes(user.role)
-                && ['student', 'teacher'].includes(route.params.participantRole || '')
-                && user.role !== route.params.participantRole ? (
-                <View style={{ width: '100%', marginTop: spacing.sm }}>
-                  <CommunicationPreferencesCard role={user.role} />
-                </View>
-              ) : null}
-              {!isPreview && !isAiSupportConversation ? (
-                <View style={{ width: '100%', gap: spacing.xs, marginTop: spacing.sm }}>
+                      </>
+                    ) : (
+                      <Text style={styles.teacherDetailsMessage}>Chưa có thông tin học viên.</Text>
+                    )}
+                  </View>
+                ) : null}
+
+                {isTeacher && route.params.participantRole === 'student' && route.params.participantId ? (
                   <Pressable
-                    onPress={() => {
-                      setShowInfo(false);
-                      setReportReason('inappropriate');
-                      setReportDetails('');
-                      setReportTarget({
-                        reportedUserId: chatPeerId,
-                        reportedUserRole: route.params.participantRole,
-                        label: conversationName || 'cuộc trò chuyện này',
-                      });
-                    }}
-                    style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: '#FECACA', backgroundColor: '#FEF2F2' }}
+                    onPress={openWeeklySchedule}
+                    disabled={!canScheduleStudent || studentCard.loading || !studentCard.data}
+                    style={[
+                      {
+                        marginTop: 14,
+                        width: '100%',
+                        height: 40,
+                        borderRadius: 999,
+                        backgroundColor: isDark ? 'rgba(99, 102, 241, 0.22)' : '#EEF2FF',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                      },
+                      (!canScheduleStudent || studentCard.loading || !studentCard.data) && { opacity: 0.5 },
+                    ]}
                     accessibilityRole="button"
-                    accessibilityLabel="Báo cáo vi phạm"
+                    accessibilityLabel="Xếp lịch tuần cho học viên"
                   >
-                    <Flag size={15} color="#DC2626" />
-                    <Text style={{ fontSize: typography.caption, fontWeight: '800', color: '#DC2626' }}>Báo cáo vi phạm</Text>
-                  </Pressable>
-                  {canBlockOrReportPeer ? (
-                    <Pressable
-                      onPress={handleToggleBlockPeer}
-                      disabled={blockBusy}
-                      style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: radius.md, borderWidth: 1, borderColor: isPeerBlocked ? '#A7F3D0' : '#E2E8F0', backgroundColor: isPeerBlocked ? '#ECFDF5' : '#F8FAFC' }}
-                      accessibilityRole="button"
-                      accessibilityLabel={isPeerBlocked ? 'Bỏ chặn người dùng' : 'Chặn người dùng'}
+                    <CalendarDays size={16} color={isDark ? '#C7D2FE' : '#4338CA'} />
+                    <Text
+                      style={{
+                        color: isDark ? '#C7D2FE' : '#4338CA',
+                        fontSize: 14,
+                        fontWeight: '600',
+                      }}
                     >
-                      <Ban size={15} color={isPeerBlocked ? '#047857' : '#475569'} />
-                      <Text style={{ fontSize: typography.caption, fontWeight: '800', color: isPeerBlocked ? '#047857' : '#334155' }}>
-                        {blockBusy ? 'Đang cập nhật…' : isPeerBlocked ? 'Bỏ chặn người dùng này' : 'Chặn người dùng này'}
+                      Xếp lịch tuần
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                {!isPreview && user
+                  && ['student', 'teacher'].includes(user.role)
+                  && ['student', 'teacher'].includes(route.params.participantRole || '')
+                  && user.role !== route.params.participantRole ? (
+                  <View style={{ width: '100%' }}>
+                    <CommunicationPreferencesCard role={user.role} variant="inline" />
+                  </View>
+                ) : null}
+
+                {!isPreview && !isAiSupportConversation ? (
+                  <View
+                    style={{
+                      width: '100%',
+                      marginTop: 16,
+                      flexDirection: 'row',
+                      gap: 10,
+                    }}
+                  >
+                    <Pressable
+                      onPress={() => {
+                        setShowInfo(false);
+                        setReportReason('inappropriate');
+                        setReportDetails('');
+                        setReportTarget({
+                          reportedUserId: chatPeerId,
+                          reportedUserRole: route.params.participantRole,
+                          label: conversationName || 'cuộc trò chuyện này',
+                        });
+                      }}
+                      style={{
+                        flex: 1,
+                        height: 40,
+                        borderRadius: 999,
+                        backgroundColor: isDark ? 'rgba(239, 68, 68, 0.18)' : '#FEF2F2',
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel="Báo cáo"
+                    >
+                      <Flag size={14} color={isDark ? '#FCA5A5' : '#DC2626'} />
+                      <Text
+                        style={{
+                          fontSize: 13,
+                          fontWeight: '600',
+                          color: isDark ? '#FCA5A5' : '#DC2626',
+                        }}
+                      >
+                        Báo cáo
                       </Text>
                     </Pressable>
-                  ) : null}
-                </View>
-              ) : null}
-              <Pressable onPress={() => setShowInfo(false)} style={styles.infoClose} accessibilityRole="button">
-                <Text style={styles.infoCloseText}>Đóng</Text>
-              </Pressable>
+                    {canBlockOrReportPeer ? (
+                      <Pressable
+                        onPress={handleToggleBlockPeer}
+                        disabled={blockBusy}
+                        style={{
+                          flex: 1,
+                          height: 40,
+                          borderRadius: 999,
+                          backgroundColor: isPeerBlocked
+                            ? (isDark ? 'rgba(16, 185, 129, 0.2)' : '#ECFDF5')
+                            : (isDark ? '#1E293B' : '#F1F5F9'),
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 6,
+                          opacity: blockBusy ? 0.55 : 1,
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={isPeerBlocked ? 'Bỏ chặn' : 'Chặn'}
+                      >
+                        <Ban
+                          size={14}
+                          color={isPeerBlocked
+                            ? (isDark ? '#6EE7B7' : '#047857')
+                            : (isDark ? '#E2E8F0' : '#334155')}
+                        />
+                        <Text
+                          style={{
+                            fontSize: 13,
+                            fontWeight: '600',
+                            color: isPeerBlocked
+                              ? (isDark ? '#6EE7B7' : '#047857')
+                              : (isDark ? '#E2E8F0' : '#334155'),
+                          }}
+                        >
+                          {blockBusy ? 'Đang lưu…' : isPeerBlocked ? 'Bỏ chặn' : 'Chặn'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+                ) : null}
+              </ScrollView>
             </View>
           </View>
         </Modal>
         <Modal visible={Boolean(reportTarget)} transparent animationType="fade" onRequestClose={() => { if (!reportBusy) setReportTarget(null); }}>
           <View style={styles.infoBackdrop}>
-            <View style={[styles.infoCard, { alignItems: 'stretch' }]}>
-              <Text style={styles.infoName}>Báo cáo vi phạm</Text>
-              <Text style={styles.infoStatus}>Gửi báo cáo {reportTarget?.label || 'nội dung'} đến quản trị viên kiểm duyệt</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.xs }}>
+            <View style={[styles.infoCard, styles.infoCardDew, { alignItems: 'stretch' }]}>
+              <View pointerEvents="none" style={styles.dewModalTopBar}>
+                <DewGradientFill colors={dewGradients.red} direction="horizontal" borderRadius={0} />
+              </View>
+              <View style={styles.dewReportTopRow}>
+                <View style={styles.dewReportIconBadge}>
+                  <Flag size={20} color="#E11D48" strokeWidth={2.3} />
+                </View>
+                <Pressable
+                  onPress={() => { if (!reportBusy) setReportTarget(null); }}
+                  style={({ pressed }) => [styles.dewReportCloseBtn, pressed && { opacity: 0.7 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng báo cáo vi phạm"
+                >
+                  <X size={16} color="#64748B" />
+                </Pressable>
+              </View>
+              <Text style={[styles.infoName, { textAlign: 'left', fontSize: 18 }]}>Báo cáo vi phạm</Text>
+              <Text style={[styles.infoStatus, { textAlign: 'left', color: '#475569' }]}>Gửi báo cáo {reportTarget?.label || 'nội dung'} đến quản trị viên kiểm duyệt</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: spacing.xs }}>
                 {([
                   ['inappropriate', 'Nội dung không phù hợp'],
                   ['harassment', 'Quấy rối'],
@@ -4684,20 +5535,14 @@ export function ConversationScreen() {
                   ['scam', 'Lừa đảo'],
                   ['other', 'Khác'],
                 ] as const).map(([key, label]) => (
-                  <Pressable
+                  <DewButton
                     key={key}
+                    variant={reportReason === key ? 'red' : 'white'}
+                    size="xs"
+                    label={label}
                     onPress={() => setReportReason(key)}
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 6,
-                      borderRadius: radius.pill,
-                      borderWidth: 1,
-                      borderColor: reportReason === key ? '#DC2626' : colors.line,
-                      backgroundColor: reportReason === key ? '#FEF2F2' : colors.surface,
-                    }}
-                  >
-                    <Text style={{ fontSize: typography.caption, fontWeight: '700', color: reportReason === key ? '#DC2626' : colors.muted }}>{label}</Text>
-          </Pressable>
+                    style={{ paddingHorizontal: 14 }}
+                  />
                 ))}
               </View>
               <TextInput
@@ -4706,23 +5551,32 @@ export function ConversationScreen() {
                 placeholder="Mô tả thêm chi tiết vi phạm (tùy chọn)..."
                 placeholderTextColor="#94A3B8"
                 multiline
-                style={{ borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing.sm, minHeight: 74, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.canvas }}
+                style={[
+                  { borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, padding: spacing.sm, minHeight: 74, textAlignVertical: 'top', color: colors.ink, backgroundColor: colors.canvas, outlineStyle: 'none' as never },
+                  styles.dewReportTextarea,
+                ]}
               />
-              <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
-                <Pressable
-                  onPress={() => setReportTarget(null)}
-                  disabled={reportBusy}
-                  style={[styles.infoClose, { flex: 1, backgroundColor: '#F1F5F9' }]}
-                >
-                  <Text style={styles.infoCloseText}>Hủy</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => { void handleSubmitChatReport(); }}
-                  disabled={reportBusy}
-                  style={[styles.infoClose, { flex: 1.4, backgroundColor: '#DC2626' }]}
-                >
-                  <Text style={[styles.infoCloseText, { color: '#FFFFFF' }]}>{reportBusy ? 'Đang gửi…' : 'Gửi báo cáo'}</Text>
-                </Pressable>
+              <View style={{ flexDirection: 'row', gap: 10, marginTop: spacing.sm }}>
+                <View style={{ flex: 1 }}>
+                  <DewButton
+                    variant="white"
+                    size="md"
+                    fullWidth
+                    disabled={reportBusy}
+                    label="Hủy"
+                    onPress={() => setReportTarget(null)}
+                  />
+                </View>
+                <View style={{ flex: 1.4 }}>
+                  <DewButton
+                    variant="red"
+                    size="md"
+                    fullWidth
+                    disabled={reportBusy}
+                    label={reportBusy ? 'Đang gửi…' : 'Gửi báo cáo'}
+                    onPress={() => { void handleSubmitChatReport(); }}
+                  />
+                </View>
               </View>
             </View>
           </View>
@@ -4915,8 +5769,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   chatScreen: { flex: 1, paddingBottom: spacing.xs, gap: spacing.xs, backgroundColor: '#FFFFFF' },
   conversation: { flexDirection: 'row', alignItems: 'center' },
   inboxScreen: { paddingBottom: spacing.xl },
-  chatHeader: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 4, paddingRight: 8, paddingVertical: 8, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0' },
-  chatHeaderBack: { width: 24, height: 40, alignItems: 'center', justifyContent: 'center' },
+  chatHeader: { position: 'relative', zIndex: 30, elevation: 6, minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 7, paddingLeft: 6, paddingRight: 8, paddingVertical: 8, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0' },
+  chatHeaderBack: { width: 40, height: 40, borderRadius: 20, flexShrink: 0, zIndex: 20, alignItems: 'center', justifyContent: 'center' },
+  chatHeaderBackPressed: { backgroundColor: '#F1F5F9' },
+  chatHeaderBackPressedDark: { backgroundColor: '#1E293B' },
   chatHeaderCopy: { flex: 1, minWidth: 0, gap: 2 },
   chatHeaderName: { color: '#1E293B', fontSize: typography.body, fontWeight: '700' },
   chatHeaderStatus: { color: '#94A3B8', fontSize: typography.micro, fontWeight: '500' },
@@ -4932,13 +5788,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiSupportPromptButton: { alignSelf: 'stretch', width: '100%', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#D4EDDA', alignItems: 'flex-start', justifyContent: 'center' },
   aiSupportPromptButtonDisabled: { opacity: 0.55 },
   aiSupportPromptText: { color: '#065F46', fontSize: 12.5, fontWeight: '700', textAlign: 'left', lineHeight: 18 },
-  chatHeaderAction: { width: 28, height: 40, alignItems: 'center', justifyContent: 'center' },
+  chatHeaderAction: { width: 34, height: 40, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   groupAddHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#EFF6FF' },
   groupDeleteHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FEF2F2' },
   groupLeaveHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FFF7ED' },
   groupActionDisabled: { opacity: 0.5 },
-  meetHeaderAction: { minWidth: 44, height: 34, paddingHorizontal: 8, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  meetHeaderActionLive: { backgroundColor: '#059669', borderBottomWidth: 3, borderBottomColor: '#065F46' },
+  meetHeaderAction: { minWidth: 44, height: 34, paddingHorizontal: 10, borderRadius: 9999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  meetHeaderActionLive: { backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   meetHeaderActionUpcoming: { backgroundColor: '#F1F5F9', opacity: 0.55 },
   meetHeaderLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FFFFFF' },
   attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
@@ -4968,12 +5824,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: 9999,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderBottomWidth: 4,
-    borderBottomColor: '#CBD5E1',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.22)',
     shadowColor: '#0F172A',
     shadowOpacity: 0.06,
     shadowOffset: { width: 0, height: 2 },
@@ -4981,8 +5835,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 2,
   },
   teacherAttendanceCancelButtonPressed: {
-    transform: [{ translateY: 2 }],
-    borderBottomWidth: 2,
+    transform: [{ translateY: 1 }],
     backgroundColor: '#F8FAFC',
   },
   teacherAttendanceCancelText: { color: '#64748B', fontSize: typography.caption, fontWeight: '900' },
@@ -4992,21 +5845,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
-    borderRadius: 16,
-    backgroundColor: '#10B981',
-    borderWidth: 1.5,
-    borderColor: '#059669',
-    borderBottomWidth: 4,
-    borderBottomColor: '#047857',
-    shadowColor: '#064E3B',
-    shadowOpacity: 0.22,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 6,
+    borderRadius: 9999,
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.34)',
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.24,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
     elevation: 3,
   },
   teacherAttendanceConfirmButtonPressed: {
-    transform: [{ translateY: 2 }],
-    borderBottomWidth: 2,
+    transform: [{ translateY: 1 }],
+    opacity: 0.92,
   },
   teacherAttendanceConfirmText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '900', textAlign: 'center' },
   attendancePromptCard: { width: '100%', maxWidth: 400, overflow: 'hidden', borderRadius: 24, backgroundColor: colors.surface },
@@ -5030,31 +5881,27 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderRadius: 16,
-    borderWidth: 1.5,
+    borderRadius: 9999,
+    borderWidth: 1,
   },
   attendancePromptButtonPressed: {
-    transform: [{ translateY: 2 }],
-    borderBottomWidth: 2,
+    transform: [{ translateY: 1 }],
+    opacity: 0.92,
   },
   attendancePromptAccept: {
-    backgroundColor: '#10B981',
-    borderColor: '#059669',
-    borderBottomWidth: 4,
-    borderBottomColor: '#047857',
-    shadowColor: '#064E3B',
-    shadowOpacity: 0.22,
-    shadowOffset: { width: 0, height: 3 },
-    shadowRadius: 6,
+    backgroundColor: '#16A34A',
+    borderColor: 'rgba(255,255,255,0.34)',
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.24,
+    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: 8,
     elevation: 3,
   },
   attendancePromptDispute: {
     backgroundColor: '#334155',
-    borderColor: '#1E293B',
-    borderBottomWidth: 4,
-    borderBottomColor: '#0F172A',
+    borderColor: 'rgba(255,255,255,0.28)',
     shadowColor: '#0F172A',
-    shadowOpacity: 0.22,
+    shadowOpacity: 0.2,
     shadowOffset: { width: 0, height: 3 },
     shadowRadius: 6,
     elevation: 3,
@@ -5087,14 +5934,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   memberCheck: { width: 24, height: 24, textAlign: 'center', textAlignVertical: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 6, color: colors.muted, overflow: 'hidden' },
   memberCheckSelected: { color: '#FFFFFF', backgroundColor: colors.brand, borderColor: colors.brand },
   filtersWrapper: { flex: 1, minWidth: 0 },
-  filtersScroll: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 2, paddingRight: 2 },
+  filtersScroll: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4, paddingHorizontal: 2 },
+  filterChipDew: { minHeight: 38, paddingHorizontal: 18 },
   filterChip: {
     minHeight: 38,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderBottomWidth: 3,
-    borderColor: '#E2E8F0',
-    borderBottomColor: '#CBD5E1',
+    borderRadius: 9999,
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.22)',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingVertical: 7,
@@ -5108,29 +5954,138 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 2,
   },
   filterChipActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#34D399',
-    borderBottomWidth: 3,
-    borderBottomColor: '#059669',
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 3,
+    backgroundColor: '#16A34A',
+    borderColor: 'rgba(255,255,255,0.34)',
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
     elevation: 3,
   },
   filterChipActiveBrand: {
-    backgroundColor: '#10B981',
-    borderColor: '#34D399',
-    borderBottomWidth: 3,
-    borderBottomColor: '#059669',
-    shadowColor: '#059669',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.18,
-    shadowRadius: 3,
+    backgroundColor: '#16A34A',
+    borderColor: 'rgba(255,255,255,0.34)',
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
     elevation: 3,
   },
   filterText: { color: '#64748B', fontSize: 13, fontWeight: '800' },
   filterTextActive: { color: '#FFFFFF', fontWeight: '900' },
+  dewClassGroupBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+    marginBottom: 4,
+    paddingHorizontal: 2,
+  },
+  dewClassGroupLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 0.4,
+    flexShrink: 0,
+  },
+  dewClassGroupScroll: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingRight: 8,
+  },
+  dewClassGroupEmptyPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#A7F3D0',
+    backgroundColor: 'rgba(236, 253, 245, 0.85)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  dewClassGroupEmptyText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#047857',
+  },
+  dewClassGroupTag: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+  },
+  dewClassGroupTagText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#047857',
+  },
+  dewGroupModeRow: {
+    flexDirection: 'row',
+    gap: 6,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 12,
+    padding: 4,
+  },
+  dewGroupModeBtn: {
+    flex: 1,
+    borderRadius: 9,
+    paddingVertical: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewGroupModeBtnActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  dewGroupModeBtnActiveGreen: {
+    backgroundColor: '#059669',
+  },
+  dewGroupModeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  dewGroupModeTextActive: {
+    color: '#0F172A',
+    fontWeight: '800',
+  },
+  dewGroupModeTextActiveWhite: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  dewGroupClassChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  dewGroupClassChipActive: {
+    borderColor: '#059669',
+    backgroundColor: '#ECFDF5',
+  },
+  dewGroupClassChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  dewGroupClassChipTextActive: {
+    color: '#047857',
+  },
+  dewSelectAllClassBtn: {
+    alignSelf: 'flex-start',
+    borderRadius: 8,
+    backgroundColor: '#059669',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  dewSelectAllClassBtnText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
   contactListCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
@@ -5154,8 +6109,70 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   contactOptionsWrap: { position: 'relative', zIndex: 1 },
   contactOptionsButton: { width: 36, height: 36, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: '#F8FAFC' },
   contactOptionsMenu: { position: 'absolute', top: 38, right: 0, width: 220, maxWidth: 260, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', overflow: 'hidden', paddingVertical: 4, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.18, shadowRadius: 18, elevation: 999, zIndex: 999 },
+  convOptionsModalRoot: { flex: 1, position: 'relative' },
+  convOptionsModalCard: {
+    position: 'absolute',
+    width: 224,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(226, 232, 240, 0.95)',
+    padding: 6,
+    gap: 4,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.18,
+    shadowRadius: 24,
+    elevation: 20,
+  },
+  convOptionsModalItem: {
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: 'transparent',
+  },
+  convOptionsModalItemPressed: { backgroundColor: '#F1F5F9' },
+  convOptionsModalItemDangerPressed: { backgroundColor: '#FEF2F2' },
+  convOptionsModalItemDisabled: { opacity: 0.5 },
+  convOptionsModalIconBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  convOptionsModalIconBoxDanger: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#FEF2F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  convOptionsModalLabel: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: '#334155',
+  },
+  convOptionsModalLabelDanger: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: '#DC2626',
+  },
   avatarContainer: { width: 48, height: 48, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   avatarRing: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  groupAvatarCircle: { backgroundColor: '#10B981' },
   avatarImg: { width: 44, height: 44, borderRadius: 22 },
   roleBadgePill: { position: 'absolute', bottom: -2, right: -2, minWidth: 18, height: 16, paddingHorizontal: 3, borderRadius: 4, borderWidth: 1, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
   roleBadgePillText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '900', lineHeight: 14 },
@@ -5176,6 +6193,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   unreadCountText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '800' },
   chatHeaderAvatarWrap: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   chatHeaderAvatarImg: { width: 38, height: 38, borderRadius: 19 },
+  groupHeaderAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' },
+  groupInfoAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' },
   aiChatbotAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
   conversationCopy: { flex: 1, gap: 3 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -5288,6 +6307,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   otherAvatarImg: { width: 32, height: 32, borderRadius: 16 },
   aiMessageAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
   messageOtherContainer: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  groupSenderHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginLeft: 2, maxWidth: '100%' },
+  groupSenderName: { color: '#475569', fontSize: 11.5, fontWeight: '700', flexShrink: 1 },
+  groupSenderRolePill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 6, flexShrink: 0 },
+  groupSenderRoleText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', lineHeight: 13 },
   bubbleAndActionsRowOther: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', zIndex: 100 },
   msgActionsOther: { position: 'relative', marginLeft: 6, zIndex: 200, flexShrink: 0 },
   typingIndicator: { alignSelf: 'flex-start', marginTop: spacing.xs, marginLeft: 42, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 14, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0', flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -5306,7 +6329,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiReExplainNotice: { alignSelf: 'stretch', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF', alignItems: 'center' },
   aiReExplainText: { fontSize: 12, fontWeight: '700', color: '#1D4ED8', textAlign: 'center' },
   aiFinalExplainBtn: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#BFDBFE', backgroundColor: '#EFF6FF' },
-  aiFinalExplainText: { fontSize: 12, fontWeight: '800', color: '#1E40AF' },
+  aiFinalExplainText: { fontSize: 12, fontWeight: '800', color: '#0284C7' },
   aiFinalStaffBtn: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
   aiFinalStaffText: { fontSize: 12, fontWeight: '800', color: '#92400E' },
   aiInviteNotice: { alignSelf: 'stretch', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#DDD6FE', backgroundColor: '#F5F3FF', alignItems: 'center' },
@@ -5433,6 +6456,25 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   chatAttachment: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   infoBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl, backgroundColor: colors.overlay },
   infoCard: { width: '100%', maxWidth: 360, maxHeight: '86%', alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface },
+  infoCardDew: {
+    position: 'relative',
+    overflow: 'hidden',
+    maxWidth: 388,
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    shadowColor: '#047857',
+    shadowOpacity: 0.22,
+    shadowRadius: 26,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 12,
+  },
+  dewModalTopBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, zIndex: 2 },
+  dewReportTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
+  dewReportIconBadge: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#FFF1F2', borderWidth: 1, borderColor: '#FECDD3', alignItems: 'center', justifyContent: 'center' },
+  dewReportCloseBtn: { width: 32, height: 32, borderRadius: 999, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', outlineStyle: 'none' as never },
+  dewReportTextarea: { borderRadius: 18, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', padding: 12, minHeight: 82 },
   infoName: { color: colors.ink, fontSize: typography.heading, fontWeight: '800', textAlign: 'center' },
   infoRole: { color: colors.brand, fontSize: typography.small, fontWeight: '700', textTransform: 'capitalize' },
   infoStatus: { color: colors.muted, fontSize: typography.caption },
@@ -5564,6 +6606,53 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   inboxBenefitRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   inboxBenefitDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#DCFCE7', alignItems: 'center', justifyContent: 'center' },
   inboxBenefitText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#1E293B' },
-  inboxLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 14, backgroundColor: '#10B981', borderBottomWidth: 3, borderBottomColor: '#059669' },
+  inboxLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   inboxLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
+  dewPinnedAiRow: {
+    backgroundColor: 'rgba(236, 253, 245, 0.72)',
+  },
+  dewPinnedAiAvatar: {
+    position: 'relative',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  dewPinnedAiOnlinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  dewSoftOnlineDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#10B981',
+  },
+  dewPinnedAiOnlineText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#047857',
+  },
+  dewContactDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  dewContactDotOnline: {
+    backgroundColor: '#10B981',
+  },
+  dewContactDotOffline: {
+    backgroundColor: '#CBD5E1',
+  },
 }), { remapGreen: true });

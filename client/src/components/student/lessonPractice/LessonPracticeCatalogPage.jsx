@@ -744,10 +744,11 @@ function LessonView({
       if (data.unitStatus === 'completed') {
         onUnitUpdated?.();
       }
-      // Trả lời đúng mốc hiện tại → hiển thị chúc mừng ngắn rồi tự ẩn popup và tiếp tục phát video.
-      const wasGated = gatedQuestionId === itemId || firstUnanswered?.id === itemId;
-      if (wasGated && selectedVideoHasUrl && !data.xpExhausted) {
-        setJustAnsweredId(itemId);
+      // Trả lời đúng câu hỏi trên video → hiển thị chúc mừng ngắn rồi tự ẩn popup và tự động phát tiếp video.
+      if (selectedVideoHasUrl && !data.xpExhausted) {
+        if (gatedQuestionId === itemId || firstUnanswered?.id === itemId) {
+          setJustAnsweredId(itemId);
+        }
         if (resumeTimerRef.current) window.clearTimeout(resumeTimerRef.current);
         resumeTimerRef.current = window.setTimeout(() => {
           setGatedQuestionId('');
@@ -756,7 +757,7 @@ function LessonView({
           const nextQ = curIdx >= 0 ? questionsRefLive.current[curIdx + 1] : null;
           if (nextQ) setActiveQuestionId(nextQ.id);
           playerControlRef.current?.play?.();
-        }, 650);
+        }, 550);
       } else {
         setGatedQuestionId('');
       }
@@ -1045,7 +1046,7 @@ function LessonView({
           )}
           <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white ${isReviewUnit ? 'bg-sky-600' : (typeof walletXp === 'number' && walletXp <= 0) ? 'bg-rose-600' : 'bg-emerald-600'}`}>
             <Zap size={12} className="fill-current" />
-            {isReviewUnit ? 'Ôn lại · 0 XP' : `${walletXp ?? '—'} XP`}
+            {isReviewUnit ? 'Ôn lại · 0 XP' : `${walletXp ?? '-'} XP`}
           </span>
         </div>
       </header>
@@ -1109,7 +1110,7 @@ function LessonView({
               />
             ) : videos.length > 0 && anyVideoHasUrl ? (
               <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/40 p-5 text-sm font-semibold text-emerald-900">
-                Video này chưa gắn link — toàn bộ câu hỏi trắc nghiệm bên phải đã được mở để bạn làm ngay.
+                Video này chưa gắn link - toàn bộ câu hỏi trắc nghiệm bên phải đã được mở để bạn làm ngay.
               </div>
             ) : null}
 
@@ -1204,7 +1205,7 @@ function LessonView({
                     Xem video đến mốc {formatClock(activeQuestion.atSec)} để mở Câu {activeQuestionIndex + 1}
                   </p>
                   <p className="text-xs font-semibold text-slate-500">
-                    Đã xem {formatClock(Math.max(maxWatchedSec, currentTime))} / {formatClock(activeQuestion.atSec)} — xem tới đâu câu trắc nghiệm mở tới đó.
+                    Đã xem {formatClock(Math.max(maxWatchedSec, currentTime))} / {formatClock(activeQuestion.atSec)} - xem tới đâu câu trắc nghiệm mở tới đó.
                   </p>
                 </div>
                 <button

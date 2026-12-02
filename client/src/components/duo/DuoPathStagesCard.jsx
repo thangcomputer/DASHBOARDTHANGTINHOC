@@ -25,7 +25,7 @@ export function DuoPathStagesCard({ pathTopic, loading = false, onPathRefresh })
     return (
       <section className="duo-card flex flex-col gap-2.5 p-3.5">
         <p className="text-sm font-black text-slate-900">Lộ trình chặng</p>
-        <p className="text-xs text-slate-500">Chưa có chặng học — vào Luyện tập để tải lộ trình.</p>
+        <p className="text-xs text-slate-500">Chưa có chặng học - vào Luyện tập để tải lộ trình.</p>
         <DuoButton
           variant="primary"
           size="sm"

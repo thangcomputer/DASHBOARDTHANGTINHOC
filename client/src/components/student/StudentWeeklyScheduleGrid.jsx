@@ -87,22 +87,25 @@ export default function StudentWeeklyScheduleGrid({
 
   const currentCourse = activeCourseName || courseNames[0] || 'Khóa học';
 
-  const byCourseDay = useMemo(() => {
+  const { byCourseDay, meetByDay } = useMemo(() => {
     const map = {};
+    const meetMap = {};
     (schedules || []).forEach((sch) => {
       const course = courseKeyOf(sch.course || sch.courseName || student?.course);
       const day = normalizeScheduleDate(sch.date);
       const key = `${course.toLowerCase()}|${day}`;
       const prev = map[key];
-      if (!prev) {
+      if (!prev || (String(prev.status) === 'cancelled' && String(sch.status) !== 'cancelled')) {
         map[key] = sch;
-        return;
       }
-      if (String(prev.status) === 'cancelled' && String(sch.status) !== 'cancelled') {
-        map[key] = sch;
+      if (sch.isMeetClass && day) {
+        const prevMeet = meetMap[day];
+        if (!prevMeet || (String(prevMeet.status) === 'cancelled' && String(sch.status) !== 'cancelled')) {
+          meetMap[day] = sch;
+        }
       }
     });
-    return map;
+    return { byCourseDay: map, meetByDay: meetMap };
   }, [schedules, student?.course]);
 
   return (
@@ -217,7 +220,7 @@ export default function StudentWeeklyScheduleGrid({
           <tbody>
             <tr>
               {dateKeys.map((dateKey) => {
-                const sch = byCourseDay[`${currentCourse.toLowerCase()}|${dateKey}`];
+                const sch = byCourseDay[`${currentCourse.toLowerCase()}|${dateKey}`] || meetByDay[dateKey];
                 const isToday = dateKey === todayKey;
                 if (!sch) {
                   return (
@@ -233,14 +236,18 @@ export default function StudentWeeklyScheduleGrid({
                 const kind = getScheduleDisplayKind(sch);
                 const tone = KIND_CELL[kind] || KIND_CELL.upcoming;
                 const confirmStatus = String(sch.studentConfirmStatus || '').toLowerCase();
-                const awaitingConfirm = String(sch.status) === 'scheduled'
+                const awaitingConfirm = !sch.isMeetClass && String(sch.status) === 'scheduled'
                   && (confirmStatus === 'pending' || confirmStatus === 'confirm_expired');
                 const clickable = awaitingConfirm || (String(sch.status) === 'scheduled' && typeof onOpenSession === 'function');
                 const hasNote = Boolean(String(sch.studentNote || '').trim());
-                const hoverHint = awaitingConfirm
-                  ? 'Bấm để xác nhận điểm danh'
-                  : hasNote ? 'Chỉnh sửa ghi chú' : 'Thêm ghi chú';
-                const teacherHint = sch.teacherName ? `GV: ${sch.teacherName}` : '';
+                const hoverHint = sch.isMeetClass
+                  ? (sch.meetingUrl ? 'Mở link Google Meet' : (sch.title || 'Lớp Google Meet'))
+                  : awaitingConfirm
+                    ? 'Bấm để xác nhận điểm danh'
+                    : hasNote ? 'Chỉnh sửa ghi chú' : 'Thêm ghi chú';
+                const teacherHint = sch.isMeetClass
+                  ? (sch.teacherName || 'Lớp Google Meet')
+                  : (sch.teacherName ? `GV: ${sch.teacherName}` : '');
 
                 return (
                   <td key={dateKey} className={`px-1 py-2 border-r border-slate-100 last:border-r-0 ${
