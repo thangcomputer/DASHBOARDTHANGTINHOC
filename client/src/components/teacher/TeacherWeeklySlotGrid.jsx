@@ -2,6 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Search, Table2, Users, X } from 'lucide-react';
 import { useToast } from '../../utils/useToast';
+import CmsSelect from '../ui/CmsSelect';
 import CustomScheduleTimeModal from './CustomScheduleTimeModal';
 import {
   findTeacherScheduleConflict,
@@ -557,7 +558,8 @@ export default function TeacherWeeklySlotGrid({
             <tr className="bg-slate-50/80">
               <th className="sticky left-0 z-10 w-[8rem] min-w-[8rem] border-b border-r border-slate-200 bg-slate-50 px-1.5 py-2 text-slate-700 align-bottom sm:px-2">
                 <div className="text-center text-xs font-black tracking-wide">Học viên</div>
-                <select
+                <CmsSelect
+                  align="left"
                   value={sort.kind === 'name' ? sort.dir : ''}
                   onChange={(e) => {
                     const dir = e.target.value === 'desc' ? 'desc' : 'asc';
@@ -565,13 +567,14 @@ export default function TeacherWeeklySlotGrid({
                   }}
                   aria-label="Sắp xếp theo tên"
                   title="Sắp xếp theo tên A–Z hoặc Z–A"
-                  className={`mt-1 h-7 w-full rounded-md border bg-white px-1 text-xs font-semibold text-slate-600 outline-none ${sort.kind === 'name' ? 'border-emerald-300 text-emerald-700' : 'border-slate-200'
+                  wrapperClassName="mt-1 w-full"
+                  className={`!h-7 w-full !rounded-md border !bg-white !px-1.5 !py-0.5 text-xs font-semibold text-slate-600 ${sort.kind === 'name' ? '!border-emerald-300 !text-emerald-700' : '!border-slate-200'
                     }`}
                 >
                   {sort.kind !== 'name' && <option value="">Tên</option>}
                   <option value="asc">A–Z</option>
                   <option value="desc">Z–A</option>
-                </select>
+                </CmsSelect>
               </th>
               {dateKeys.map((key, i) => {
                 const isToday = key === todayKey;
@@ -913,22 +916,19 @@ function SlotCell({
 
   return (
     <td className={dayTd}>
-      <select
+      <CmsSelect
+        variant="ghost"
+        wrapperClassName="w-full"
         value={slotValue}
         disabled={disabledAll}
-        data-native-select
         title={!own && !gate.canSchedule ? (gate.reason || 'Không xếp thêm được') : undefined}
         onChange={(e) => {
-          const picked = e.target.value;
-          if (picked === CUSTOM_SLOT_SENTINEL) {
-            e.target.value = slotValue;
-          }
-          onChange(student, dateKey, picked);
+          onChange(student, dateKey, e.target.value);
         }}
-        className={`min-h-11 w-full min-w-0 max-w-full appearance-none rounded-md border border-transparent bg-none bg-transparent px-0 text-center text-xs font-semibold outline-none hover:bg-white/70 focus:border-emerald-300 focus:bg-white ${own
-            ? 'text-amber-700'
-            : 'text-slate-600'
-          } ${busy ? 'opacity-60' : ''} ${disabledAll ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+        className={`!min-h-11 w-full min-w-0 max-w-full justify-center rounded-md border border-transparent bg-transparent px-0 text-center text-xs font-semibold hover:!bg-white/70 focus-visible:!border-emerald-300 focus-visible:!bg-white ${own
+            ? '!text-amber-700'
+            : '!text-slate-600'
+          } ${busy ? 'opacity-60' : ''} ${disabledAll ? '!cursor-not-allowed' : 'cursor-pointer'}`}
       >
         <option value={CUSTOM_SLOT_SENTINEL}>{CUSTOM_SLOT_OPTION_LABEL}</option>
         <option value="">{own ? 'Không có lịch (bỏ ca)' : '-'}</option>
@@ -949,7 +949,7 @@ function SlotCell({
             </option>
           );
         })}
-      </select>
+      </CmsSelect>
     </td>
   );
 }

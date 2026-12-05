@@ -58,8 +58,8 @@ const VARIANTS: Record<
   { face: string; bevel: string; text: string; border?: string }
 > = {
   primary: {
-    face: '#10B981',
-    bevel: '#047857',
+    face: '#22C55E',
+    bevel: '#15803D',
     text: '#FFFFFF',
   },
   secondary: {

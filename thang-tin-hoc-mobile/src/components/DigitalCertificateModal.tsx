@@ -260,20 +260,20 @@ export function DigitalCertificateModal({
     <meta charset="utf-8" />
     <style>
       body { font-family: Arial, sans-serif; margin: 0; padding: 24px; background: #F8FAFC; }
-      .sheet { max-width: 780px; margin: 0 auto; border: 6px solid #047857; border-radius: 18px; padding: 28px; background: linear-gradient(135deg, #ECFDF5, #FFFFFF, #FEFCE8); }
+      .sheet { max-width: 780px; margin: 0 auto; border: 6px solid #15803D; border-radius: 18px; padding: 28px; background: linear-gradient(135deg, #F0FDF4, #FFFFFF, #FEFCE8); }
       .inner { border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 12px; padding: 24px; }
       .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-      .brand { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #047857; text-transform: uppercase; }
+      .brand { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #15803D; text-transform: uppercase; }
       .sub { font-size: 11px; color: #64748B; margin-top: 2px; }
-      .badge { font-size: 11px; font-weight: 800; color: #065F46; background: #D1FAE5; padding: 5px 10px; border-radius: 999px; }
+      .badge { font-size: 11px; font-weight: 800; color: #166534; background: #DCFCE7; padding: 5px 10px; border-radius: 999px; }
       .center { text-align: center; }
       .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 2.5px; color: #D97706; text-transform: uppercase; }
       h1 { margin: 8px 0 6px; font-size: 22px; color: #0F172A; }
-      .name { margin: 10px 0 8px; font-size: 28px; font-weight: 900; color: #047857; text-transform: uppercase; }
-      .courseBox { margin: 14px auto; max-width: 520px; border: 1px solid #A7F3D0; background: #FFFFFF; border-radius: 12px; padding: 12px 16px; }
+      .name { margin: 10px 0 8px; font-size: 28px; font-weight: 900; color: #15803D; text-transform: uppercase; }
+      .courseBox { margin: 14px auto; max-width: 520px; border: 1px solid #BBF7D0; background: #FFFFFF; border-radius: 12px; padding: 12px 16px; }
       .courseTitle { font-size: 17px; font-weight: 800; color: #0F172A; margin: 0 0 6px; }
       .meta { font-size: 12px; font-weight: 700; color: #475569; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
-      .footer { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(4, 120, 87, 0.14); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      .footer { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(21, 128, 61, 0.14); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
       .qrBox { display: flex; align-items: center; gap: 10px; border: 1px solid #CBD5E1; background: #FFFFFF; border-radius: 12px; padding: 8px 10px; }
     </style>
   </head>
@@ -296,7 +296,7 @@ export function DigitalCertificateModal({
           <div class="courseBox">
             <div class="courseTitle">${escapeHtml(tx(courseTitle))}</div>
             <div class="meta">
-              <span style="color:#047857">${escapeHtml(tx('Tiến độ:'))} ${safeCompletion}%</span>
+              <span style="color:#15803D">${escapeHtml(tx('Tiến độ:'))} ${safeCompletion}%</span>
               ${gradeHtml}
               <span>${escapeHtml(tx('Ngày cấp:'))} ${escapeHtml(formattedDate)}</span>
             </div>
@@ -306,12 +306,12 @@ export function DigitalCertificateModal({
           <div>
             <div style="font-size:10px;font-weight:800;letter-spacing:1.2px;color:#94A3B8;text-transform:uppercase;">${escapeHtml(tx('Giảng viên / Đại diện đào tạo'))}</div>
             <div style="font-size:14px;font-weight:800;color:#1E293B;margin-top:3px;">${escapeHtml(tx(instructorName || 'Trung tâm Thắng Tin Học'))}</div>
-            <div style="font-size:11px;font-family:monospace;font-weight:700;color:#047857;margin-top:4px;">${escapeHtml(tx('Mã CC:'))} ${escapeHtml(certCode)}</div>
+            <div style="font-size:11px;font-family:monospace;font-weight:700;color:#15803D;margin-top:4px;">${escapeHtml(tx('Mã CC:'))} ${escapeHtml(certCode)}</div>
           </div>
           <div class="qrBox">
             ${qrSvg}
             <div style="max-width:150px;">
-              <div style="font-size:10px;font-weight:800;color:#047857;text-transform:uppercase;">${escapeHtml(tx('Quét QR xác thực'))}</div>
+              <div style="font-size:10px;font-weight:800;color:#15803D;text-transform:uppercase;">${escapeHtml(tx('Quét QR xác thực'))}</div>
               <div style="font-size:10px;color:#64748B;margin-top:2px;">${escapeHtml(tx('Kiểm tra tính hợp lệ trực tuyến theo mã định danh.'))}</div>
               <div style="font-size:9px;font-family:monospace;color:#94A3B8;margin-top:4px;">${escapeHtml(certCode)}</div>
             </div>
@@ -351,7 +351,7 @@ export function DigitalCertificateModal({
                     </View>
                   </View>
                   <View style={styles.verifiedPill}>
-                    <ShieldCheck size={13} color="#065F46" />
+                    <ShieldCheck size={13} color="#166534" />
                     <Text style={styles.verifiedText}>Đã xác thực</Text>
                   </View>
                 </View>
@@ -426,7 +426,7 @@ export function DigitalCertificateModal({
                 accessibilityRole="button"
               >
                 {Platform.OS === 'web' ? (
-                  copied ? <Check size={15} color="#059669" /> : <Copy size={15} color="#334155" />
+                  copied ? <Check size={15} color="#16A34A" /> : <Copy size={15} color="#334155" />
                 ) : (
                   <Share2 size={15} color="#334155" />
                 )}
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   },
   certSheet: {
     borderWidth: 4,
-    borderColor: '#047857',
+    borderColor: '#15803D',
     borderRadius: 18,
     backgroundColor: '#F0FDF4',
     padding: 6,
@@ -521,13 +521,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   flex: { flex: 1, minWidth: 0 },
   brandEyebrow: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 1.4,
@@ -546,11 +546,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   verifiedText: {
-    color: '#065F46',
+    color: '#166534',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   studentName: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: typography.title,
     fontWeight: '900',
     textAlign: 'center',
@@ -600,8 +600,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     alignItems: 'center',
     gap: 5,
   },
@@ -617,13 +617,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  metaGreen: { color: '#047857', fontSize: typography.micro, fontWeight: '800' },
+  metaGreen: { color: '#15803D', fontSize: typography.micro, fontWeight: '800' },
   metaAmber: { color: '#B45309', fontSize: typography.micro, fontWeight: '800' },
   metaNeutral: { color: '#475569', fontSize: typography.micro, fontWeight: '700' },
   certFooter: {
     paddingTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(4, 120, 87, 0.14)',
+    borderTopColor: 'rgba(21, 128, 61, 0.14)',
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   codeLabel: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 11,
     fontWeight: '800',
   },
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   qrTitle: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.7,
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: spacing.md,
     borderRadius: 11,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   printButtonText: {
     color: '#FFFFFF',

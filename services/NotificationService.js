@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const Notification = require('../models/Notification');
 const logger = require('../config/logger');
 const mobilePushService = require('./mobilePushService');
+const { emitToRooms } = require('../utils/realtimeEmit');
 
 class NotificationService {
   /**
@@ -18,8 +19,10 @@ class NotificationService {
    */
   static async send(io, { type, title, content, sender_id = 'SYSTEM', receivers, payload = {}, link = '' }) {
     try {
-      // Normalize receivers to array
-      let receiversArr = Array.isArray(receivers) ? receivers : [receivers];
+      // Normalize & deduplicate receivers
+      const receiversArr = [
+        ...new Set((Array.isArray(receivers) ? receivers : [receivers]).filter(Boolean).map(String)),
+      ];
 
       // Save to database
       const newNotification = await Notification.create({
@@ -47,36 +50,33 @@ class NotificationService {
         };
 
         if (receiversArr.includes('GLOBAL')) {
-          // Deprecate GLOBAL fan-out - route to admin/staff/support role rooms
-          io.to('ALL_ADMIN').emit('RECEIVE_NOTIFICATION', socketData);
-          io.to('ALL_STAFF').emit('RECEIVE_NOTIFICATION', socketData);
-          io.to('ALL_SUPPORT').emit('RECEIVE_NOTIFICATION', socketData);
-          io.to('ALL_TEACHER').emit('RECEIVE_NOTIFICATION', socketData);
-          io.to('ALL_STUDENT').emit('RECEIVE_NOTIFICATION', socketData);
-          io.to('ALL_ADMIN').emit('data:refresh', { type: 'global' });
-          io.to('ALL_ADMIN').emit('new-notification');
-          io.to('ALL_STAFF').emit('new-notification');
-          io.to('ALL_SUPPORT').emit('new-notification');
-          io.to('ALL_TEACHER').emit('new-notification');
-          io.to('ALL_STUDENT').emit('new-notification');
+          const globalRooms = ['ALL_ADMIN', 'ALL_STAFF', 'ALL_SUPPORT', 'ALL_TEACHER', 'ALL_STUDENT'];
+          emitToRooms(io, globalRooms, 'RECEIVE_NOTIFICATION', socketData);
+          emitToRooms(io, ['ALL_ADMIN'], 'data:refresh', { type: 'global' });
+          emitToRooms(io, globalRooms, 'new-notification');
         } else {
-          const refreshRooms = new Set();
+          const broadcastRooms = [];
+          const directUserIds = [];
           receiversArr.forEach((receiver) => {
-            if (!receiver) return;
-            // Emit to specific user room OR role room (e.g., 'ALL_ADMIN')
-            const isBroadcastRoom = /^(ALL_|GLOBAL$|ALL$)/.test(String(receiver));
-            io.to(receiver).emit(
-              'RECEIVE_NOTIFICATION',
-              isBroadcastRoom ? socketData : { ...socketData, userId: receiver },
-            );
-            io.to(receiver).emit('data:refresh', { type: 'notification', receiver });
-            io.to(String(receiver)).emit('new-notification');
-            refreshRooms.add(String(receiver));
+            if (/^(ALL_|GLOBAL$|ALL$)/.test(receiver)) {
+              broadcastRooms.push(receiver);
+            } else {
+              directUserIds.push(receiver);
+            }
           });
-          // Super admin mailbox when targeting branch admin rooms
-          if ([...refreshRooms].some((r) => r.startsWith('ALL_ADMIN_'))) {
-            io.to('ALL_SUPER_ADMIN').emit('new-notification');
+          if (broadcastRooms.length) {
+            emitToRooms(io, broadcastRooms, 'RECEIVE_NOTIFICATION', socketData);
           }
+          directUserIds.forEach((receiverId) => {
+            io.to(receiverId).emit('RECEIVE_NOTIFICATION', { ...socketData, userId: receiverId });
+          });
+
+          const refreshRooms = [...broadcastRooms, ...directUserIds];
+          if (refreshRooms.some((r) => r.startsWith('ALL_ADMIN_'))) {
+            refreshRooms.push('ALL_SUPER_ADMIN');
+          }
+          emitToRooms(io, refreshRooms, 'data:refresh', { type: 'notification' });
+          emitToRooms(io, refreshRooms, 'new-notification');
         }
       }
 
@@ -136,8 +136,7 @@ class NotificationService {
         dateLabel: String(dateLabel || ''),
       };
       const tid = String(teacherId);
-      io.to(tid).emit('notification:removed', payload);
-      io.to(`teacher_${tid}`).emit('notification:removed', payload);
+      emitToRooms(io, [tid, `teacher_${tid}`], 'notification:removed', payload);
     }
     return ids;
   }

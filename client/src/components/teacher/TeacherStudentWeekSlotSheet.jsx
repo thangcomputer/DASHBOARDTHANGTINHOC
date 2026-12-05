@@ -2,6 +2,7 @@ import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom';
 import { Calendar, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useToast } from '../../utils/useToast';
+import CmsSelect from '../ui/CmsSelect';
 import CustomScheduleTimeModal from './CustomScheduleTimeModal';
 import {
   findTeacherScheduleConflict,
@@ -435,20 +436,21 @@ export default function TeacherStudentWeekSlotSheet({
             {progress.displayDone}/{progress.totalSessions} buổi
           </p>
           {courseOptions.length > 0 && (
-            <select
+            <CmsSelect
               value={enrollmentKey(activeStudent)}
               onChange={(e) => {
                 setEnrollmentKeyState(e.target.value);
                 setDrafts({});
               }}
-              className="mt-2 w-full h-10 rounded-xl border border-slate-200 text-xs font-bold px-2"
+              wrapperClassName="mt-2 w-full"
+              className="w-full h-10 rounded-xl border border-slate-200 text-xs font-bold px-2"
             >
               {courseOptions.map((row) => (
                 <option key={enrollmentKey(row)} value={enrollmentKey(row)}>
                   {row.course || 'Khóa học'}
                 </option>
               ))}
-            </select>
+            </CmsSelect>
           )}
           <div className="flex items-center justify-center gap-1.5 mt-3">
             <button type="button" onClick={() => setWeekStart((d) => addDays(startOfWeekMonday(d), -7))} className="w-9 h-9 rounded-xl border-2 border-emerald-600 text-emerald-600 hover:bg-emerald-50 flex items-center justify-center" aria-label="Tuần trước">
@@ -580,22 +582,19 @@ function DaySlotRow({ label, dateKey, student, schedules, teacherId, saved, valu
   } else {
     const canCreate = Boolean(value) || gate.canSchedule || Boolean(saved?.id);
     control = (
-      <select
+      <CmsSelect
         value={value}
         disabled={!canCreate}
         title={!value && !gate.canSchedule ? (gate.reason || 'Không xếp thêm được') : undefined}
         onChange={(e) => {
-          const picked = e.target.value;
-          if (picked === CUSTOM_SLOT_SENTINEL) {
-            e.target.value = value;
-          }
-          onChange(dateKey, picked);
+          onChange(dateKey, e.target.value);
         }}
-        className={`flex-1 min-h-11 px-2 rounded-xl border text-sm font-semibold outline-none cursor-pointer ${dirty
-          ? 'bg-amber-50 border-amber-300 text-amber-900'
+        wrapperClassName="flex-1 min-w-0"
+        className={`w-full min-h-11 px-2 rounded-xl border text-sm font-semibold ${dirty
+          ? '!bg-amber-50 !border-amber-300 !text-amber-900'
           : value
-            ? 'bg-amber-50/70 border-amber-200 text-amber-800'
-            : 'bg-white border-slate-200 text-slate-700'
+            ? '!bg-amber-50/70 !border-amber-200 !text-amber-800'
+            : '!bg-white !border-slate-200 !text-slate-700'
           }`}
       >
         <option value={CUSTOM_SLOT_SENTINEL}>{CUSTOM_SLOT_OPTION_LABEL}</option>
@@ -615,7 +614,7 @@ function DaySlotRow({ label, dateKey, student, schedules, teacherId, saved, valu
             </option>
           );
         })}
-      </select>
+      </CmsSelect>
     );
   }
 

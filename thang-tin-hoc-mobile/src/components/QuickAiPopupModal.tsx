@@ -522,7 +522,7 @@ function MobileQuickAiFeedbackBar({
           accessibilityRole="button"
           accessibilityLabel={isEn ? 'Helpful' : 'Hữu ích'}
         >
-          <ThumbsUp size={11} color={submittedRating === 'helpful' ? '#047857' : '#475569'} />
+          <ThumbsUp size={11} color={submittedRating === 'helpful' ? '#15803D' : '#475569'} />
           <Text style={[styles.fbPillText, submittedRating === 'helpful' && styles.fbPillTextHelpfulActive]}>
             {isEn ? 'Helpful' : 'Hữu ích'}
           </Text>
@@ -552,7 +552,7 @@ function MobileQuickAiFeedbackBar({
           </Text>
         </Pressable>
 
-        {submitting ? <ActivityIndicator size="small" color="#059669" /> : null}
+        {submitting ? <ActivityIndicator size="small" color="#16A34A" /> : null}
       </View>
 
       {!submitting && statusText && !errorText ? (
@@ -1422,7 +1422,7 @@ export function QuickAiPopupModal({
             accessibilityRole="button"
           >
             <Text style={styles.quotaRenewText}>{isEn ? 'Renew' : 'Gia hạn'}</Text>
-            <ArrowUpRight size={11} color="#047857" />
+            <ArrowUpRight size={11} color="#15803D" />
           </Pressable>
         </View>
       );
@@ -1437,7 +1437,7 @@ export function QuickAiPopupModal({
     const isLow = clampedPct > 0 && clampedPct <= 20;
     const fillColors = isLow
       ? (['#EA580C', '#F59E0B', '#FBBF24'] as const)
-      : (['#047857', '#10B981', '#34D399'] as const);
+      : (['#15803D', '#22C55E', '#4ADE80'] as const);
 
     return (
       <View style={styles.quotaMeterWrap}>
@@ -1471,7 +1471,7 @@ export function QuickAiPopupModal({
             </Pressable>
           ) : (
             <View style={styles.quotaStatusPillWrap}>
-              <DewGradientFill colors={['#059669', '#10B981']} direction="horizontal" borderRadius={999} />
+              <DewGradientFill colors={['#16A34A', '#22C55E']} direction="horizontal" borderRadius={999} />
               <Text style={styles.quotaStatusPillText}>{isEn ? 'Ready' : 'Sẵn sàng'}</Text>
             </View>
           )}
@@ -1498,7 +1498,7 @@ export function QuickAiPopupModal({
                 <Image source={{ uri: attachment.previewUrl }} style={styles.attachThumb} />
               ) : (
                 <View style={styles.attachFileIconBox}>
-                  <FileText size={16} color="#059669" />
+                  <FileText size={16} color="#16A34A" />
                 </View>
               )}
               <View style={styles.rowTextWrap}>
@@ -1591,7 +1591,7 @@ export function QuickAiPopupModal({
             accessibilityRole="button"
             accessibilityLabel="Gửi câu hỏi cho AI"
           >
-            <ArrowUp size={16} color={canSend ? '#FFFFFF' : '#34D399'} strokeWidth={2.5} />
+            <ArrowUp size={16} color={canSend ? '#FFFFFF' : '#4ADE80'} strokeWidth={2.5} />
           </Pressable>
         </View>
       </View>
@@ -1649,7 +1649,7 @@ export function QuickAiPopupModal({
                     accessibilityRole="button"
                     accessibilityLabel={isEn ? 'New chat' : 'Chat mới'}
                   >
-                    <Plus size={12} color="#047857" />
+                    <Plus size={12} color="#15803D" />
                     <Text style={styles.headerNewPillText}>{isEn ? 'New chat' : 'Chat mới'}</Text>
                   </Pressable>
                   <Pressable
@@ -1698,7 +1698,7 @@ export function QuickAiPopupModal({
                       <View style={styles.aiBubble}>
                         <View style={[styles.sourceChip, msg.source === 'memory' ? styles.sourceChipMemory : styles.sourceChipAi]}>
                           {msg.source === 'memory' ? (
-                            <Zap size={10} color="#047857" />
+                            <Zap size={10} color="#15803D" />
                           ) : (
                             <Sparkles size={10} color="#0369A1" />
                           )}
@@ -1734,7 +1734,7 @@ export function QuickAiPopupModal({
                             accessibilityRole="button"
                             accessibilityLabel={language === 'en' ? 'Retry' : 'Thử lại'}
                           >
-                            <RefreshCw size={12} color="#047857" />
+                            <RefreshCw size={12} color="#15803D" />
                             <Text style={styles.retryBtnText}>{language === 'en' ? 'Retry' : 'Thử lại'}</Text>
                           </Pressable>
                         ) : null}
@@ -1753,7 +1753,7 @@ export function QuickAiPopupModal({
                 {asking ? (
                   <View style={styles.aiBubbleWrap}>
                     <View style={styles.thinkingPill}>
-                      <ActivityIndicator size="small" color="#059669" />
+                      <ActivityIndicator size="small" color="#16A34A" />
                       <Text style={styles.thinkingText}>DewSkill AI đang suy nghĩ…</Text>
                     </View>
                   </View>
@@ -1831,7 +1831,7 @@ export function QuickAiPopupModal({
                         style={({ pressed }) => [styles.starterPillChip, pressed && styles.rowPressed]}
                         accessibilityRole="button"
                       >
-                        <Sparkles size={13} color="#059669" />
+                        <Sparkles size={13} color="#16A34A" />
                         <Text style={styles.starterPillText}>{promptText}</Text>
                       </Pressable>
                     ))}
@@ -1856,7 +1856,7 @@ export function QuickAiPopupModal({
                         accessibilityRole="button"
                         accessibilityLabel={`Hỏi nhanh: ${chip.label}`}
                       >
-                        <Sparkles size={13} color="#059669" />
+                        <Sparkles size={13} color="#16A34A" />
                         <Text style={styles.starterPillText}>{chip.label}</Text>
                       </Pressable>
                     ))}
@@ -1884,7 +1884,7 @@ export function QuickAiPopupModal({
                           accessibilityRole="button"
                         >
                           <View style={[styles.navCardIconBox, entry.active && styles.navCardIconBoxActive]}>
-                            <Icon size={16} color={entry.active ? '#FFFFFF' : '#059669'} />
+                            <Icon size={16} color={entry.active ? '#FFFFFF' : '#16A34A'} />
                           </View>
                           <View style={styles.rowTextWrap}>
                             <Text style={styles.whiteNavCardTitle} numberOfLines={1}>{entry.label}</Text>
@@ -1914,7 +1914,7 @@ export function QuickAiPopupModal({
                           style={({ pressed }) => [styles.whiteNavCard, pressed && styles.rowPressed]}
                           accessibilityRole="button"
                         >
-                          <Icon size={16} color="#059669" />
+                          <Icon size={16} color="#16A34A" />
                           <Text style={styles.whiteNavCardTitle} numberOfLines={1}>{entry.label}</Text>
                           {entry.locked ? <Lock size={14} color="#D97706" /> : null}
                         </Pressable>
@@ -2053,7 +2053,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerNewBtn: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
   },
   headerCenter: {
     flexDirection: 'row',
@@ -2069,7 +2069,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2152,13 +2152,13 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   headerNewPillBtn: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   headerNewPillText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   sectionHeadingUpper: {
     fontSize: 11,
@@ -2178,15 +2178,15 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
   starterPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
     flexShrink: 1,
   },
   cardsListWrap: {
@@ -2204,19 +2204,19 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   whiteNavCardActive: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   navCardIconBox: {
     width: 28,
     height: 28,
     borderRadius: 8,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     alignItems: 'center',
     justifyContent: 'center',
   },
   navCardIconBoxActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   whiteNavCardTitle: {
     flex: 1,
@@ -2296,7 +2296,7 @@ const styles = StyleSheet.create({
     borderBottomColor: '#E5E7EB',
   },
   groupRowActive: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
   },
   rowPressed: {
     opacity: 0.78,
@@ -2310,7 +2310,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   groupIconCircleActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   rowTextWrap: {
     flex: 1,
@@ -2334,27 +2334,27 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 12,
     borderRadius: 18,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   askDirectIcon: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   askDirectTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   askDirectSub: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
     marginTop: 2,
   },
   chatContent: {
@@ -2367,7 +2367,7 @@ const styles = StyleSheet.create({
   },
   userBubble: {
     maxWidth: '82%',
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -2423,7 +2423,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   sourceChipMemory: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   sourceChipAi: {
     backgroundColor: '#E0F2FE',
@@ -2433,7 +2433,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   sourceChipMemoryText: {
-    color: '#047857',
+    color: '#15803D',
   },
   sourceChipAiText: {
     color: '#0369A1',
@@ -2451,7 +2451,7 @@ const styles = StyleSheet.create({
     paddingLeft: 2,
   },
   mdBulletDot: {
-    color: '#059669',
+    color: '#16A34A',
     fontSize: 15,
     fontWeight: '900',
     lineHeight: 20,
@@ -2465,7 +2465,7 @@ const styles = StyleSheet.create({
     width: 19,
     height: 19,
     borderRadius: 10,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
@@ -2473,7 +2473,7 @@ const styles = StyleSheet.create({
   mdNumberBadgeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   mdParagraph: {
     flex: 1,
@@ -2493,8 +2493,8 @@ const styles = StyleSheet.create({
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#047857',
-    backgroundColor: '#ECFDF5',
+    color: '#15803D',
+    backgroundColor: '#F0FDF4',
   },
   actionLinksRow: {
     flexDirection: 'row',
@@ -2508,12 +2508,12 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   actionLinkBtnText: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   thinkingPill: {
     flexDirection: 'row',
@@ -2544,8 +2544,8 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
@@ -2566,7 +2566,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2578,7 +2578,7 @@ const styles = StyleSheet.create({
   attachMetaText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
     marginTop: 1,
   },
   attachRemoveBtn: {
@@ -2655,19 +2655,19 @@ const styles = StyleSheet.create({
   composerCard: {
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: '#34D399',
+    borderColor: '#4ADE80',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 10,
     gap: 8,
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,
   },
   composerCardFocused: {
-    borderColor: '#10B981',
+    borderColor: '#22C55E',
     shadowOpacity: 0.14,
   },
   composerInputRow: {
@@ -2708,7 +2708,7 @@ const styles = StyleSheet.create({
   attachTipText: {
     fontSize: 11,
     fontWeight: '500',
-    color: '#047857',
+    color: '#15803D',
   },
   quotaUnlimitedBanner: {
     flexDirection: 'row',
@@ -2717,8 +2717,8 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -2733,7 +2733,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2741,7 +2741,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   quotaRenewBtn: {
     flexDirection: 'row',
@@ -2749,7 +2749,7 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#6EE7B7',
+    borderColor: '#86EFAC',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -2757,7 +2757,7 @@ const styles = StyleSheet.create({
   quotaRenewText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   quotaMeterWrap: {
     gap: 5,
@@ -2842,7 +2842,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   composerSendBtnActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   composerSendBtnIdle: {
     backgroundColor: '#DCFCE7',
@@ -2864,7 +2864,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
     fontSize: 12,
     lineHeight: 18,
-    color: '#A7F3D0',
+    color: '#BBF7D0',
   },
   mdTableScroll: {
     marginVertical: 4,
@@ -2878,7 +2878,7 @@ const styles = StyleSheet.create({
   },
   mdTableHeaderRow: {
     flexDirection: 'row',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderBottomWidth: 1,
     borderBottomColor: '#CBD5E1',
   },
@@ -2899,7 +2899,7 @@ const styles = StyleSheet.create({
   mdTableHeaderText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   mdTableCellText: {
     fontSize: 12,
@@ -2916,13 +2916,13 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
   },
   retryBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   fbWrap: {
     marginTop: 6,
@@ -2949,8 +2949,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   fbPillBtnHelpfulActive: {
-    borderColor: '#6EE7B7',
-    backgroundColor: '#D1FAE5',
+    borderColor: '#86EFAC',
+    backgroundColor: '#DCFCE7',
   },
   fbPillBtnInaccurateActive: {
     borderColor: '#FDA4AF',
@@ -2962,7 +2962,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   fbPillTextHelpfulActive: {
-    color: '#047857',
+    color: '#15803D',
   },
   fbPillTextInaccurateActive: {
     color: '#BE123C',
@@ -2970,7 +2970,7 @@ const styles = StyleSheet.create({
   fbStatusSuccess: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   fbReasonBox: {
     gap: 6,
@@ -3062,14 +3062,14 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 11,
     paddingVertical: 6,
   },
   dewQuickChipText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
 });

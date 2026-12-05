@@ -4,6 +4,7 @@ import { useAdminLogs } from '../hooks/AdminLogsContext';
 import { Download, Lock, RefreshCw, MoreVertical, Search, Trash2, X } from 'lucide-react';
 import api from '../../../services/api';
 import { loadXlsx } from '../../../utils/loadXlsx';
+import CmsSelect from '../../ui/CmsSelect';
 
 function vnDateKey(value) {
   if (!value) return '';
@@ -212,17 +213,17 @@ export default function AdminLogsTab() {
             className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
           />
         </div>
-        <select
+        <CmsSelect
           value={moneyFilter}
           onChange={(e) => setMoneyFilter(e.target.value)}
           aria-label="Lọc theo giao dịch tiền"
-          className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none"
+          className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-semibold text-slate-700"
         >
           <option value="all">Tất cả hoạt động</option>
           <option value="money">Có phát sinh tiền</option>
           <option value="income">Khoản thu (+)</option>
           <option value="expense">Khoản chi (−)</option>
-        </select>
+        </CmsSelect>
         <div className="flex items-center gap-1.5 text-xs text-slate-500">
           <span className="font-semibold">Từ:</span>
           <input

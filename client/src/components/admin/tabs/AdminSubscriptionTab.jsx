@@ -9,6 +9,7 @@ import AdminStudentSubscriptionPanel from '../subscription/AdminStudentSubscript
 import AdminAiModelPolicyPanel from '../subscription/AdminAiModelPolicyPanel';
 import AdminReferralConfigPanel from '../subscription/AdminReferralConfigPanel';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import CmsSelect from '../../ui/CmsSelect';
 
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
 const STATUS_META = {
@@ -305,9 +306,9 @@ function GenerateCard({ onCreated }) {
       <div className="grid gap-2 sm:grid-cols-[1fr_120px_2fr_auto] sm:items-end">
         <label className="block text-xs font-bold text-slate-600">
           Gói
-          <select className={`${INPUT} mt-1`} value={plan} onChange={(e) => setPlan(e.target.value)}>
+          <CmsSelect className={INPUT} wrapperClassName="mt-1" value={plan} onChange={(e) => setPlan(e.target.value)}>
             {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          </CmsSelect>
         </label>
         <label className="block text-xs font-bold text-slate-600">
           Số lượng
@@ -403,16 +404,16 @@ function CodesCard({ reloadKey }) {
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input className={`${INPUT} pl-9`} value={filters.q} onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))} placeholder="Tìm mã, lô, ghi chú, người dùng…" />
         </label>
-        <select className={INPUT} value={filters.status} onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))}>
+        <CmsSelect className={INPUT} value={filters.status} onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))}>
           <option value="">Mọi trạng thái</option>
           <option value="unused">Chưa dùng ({counts.unused || 0})</option>
           <option value="used">Đã dùng ({counts.used || 0})</option>
           <option value="revoked">Đã thu hồi ({counts.revoked || 0})</option>
-        </select>
-        <select className={INPUT} value={filters.plan} onChange={(e) => setFilters((prev) => ({ ...prev, plan: e.target.value }))}>
+        </CmsSelect>
+        <CmsSelect className={INPUT} value={filters.plan} onChange={(e) => setFilters((prev) => ({ ...prev, plan: e.target.value }))}>
           <option value="">Mọi gói</option>
           {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-        </select>
+        </CmsSelect>
       </div>
       {loading && !data ? <Loader2 size={18} className="animate-spin text-slate-400" /> : (
         <div className="overflow-x-auto">

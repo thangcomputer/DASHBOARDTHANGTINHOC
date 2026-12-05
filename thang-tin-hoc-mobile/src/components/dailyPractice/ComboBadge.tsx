@@ -37,7 +37,7 @@ export function ComboBadge({
     <View style={styles.wrap} pointerEvents="none">
       <Animated.View style={[styles.pill, { transform: [{ scale: pop }] }]}>
         <DewGradientFill
-          colors={['#10B981', '#059669', '#F59E0B']}
+          colors={['#22C55E', '#16A34A', '#F59E0B']}
           direction="horizontal"
           borderRadius={999}
         />
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     overflow: 'hidden',
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.28,
     shadowRadius: 12,

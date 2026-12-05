@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
+import CmsSelect from '../../ui/CmsSelect';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT, emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import { GameSoundManager } from '../../../utils/sound';
 import { resolveMediaUrl } from '../../../services/api';
@@ -325,18 +326,18 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
               return (
                 <div key={left.id} className="grid items-center gap-2 sm:grid-cols-2">
                   <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800">{left.text}</div>
-                  <select
+                  <CmsSelect
                     disabled={waiting || busy}
                     value={current}
                     onChange={(e) => {
                       setDirtySinceWrong(true);
                       setMatches((cur) => cur.map((m) => (m.leftId === left.id ? { ...m, rightId: e.target.value } : m)));
                     }}
-                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800 outline-none focus:border-emerald-400"
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800"
                   >
                     <option value="">Chọn đáp án ghép...</option>
                     {rights.map((r) => <option key={r.id} value={r.id}>{r.text}</option>)}
-                  </select>
+                  </CmsSelect>
                 </div>
               );
             })}
@@ -447,6 +448,8 @@ function LessonView({
   const [retryDraftChoiceId, setRetryDraftChoiceId] = useState('');
   const [wrongAttemptSeq, setWrongAttemptSeq] = useState(0);
   const [walletXp, setWalletXp] = useState(null);
+  const [studyXp, setStudyXp] = useState(null);
+  const displayXp = studyXp ?? walletXp;
   const [lastXpDelta, setLastXpDelta] = useState(0);
   const [outOfXpModalOpen, setOutOfXpModalOpen] = useState(false);
 
@@ -464,14 +467,27 @@ function LessonView({
     let alive = true;
     dailyPracticeApi.student.overview()
       .then((res) => {
-        if (alive && typeof res?.stats?.xpTotal === 'number') {
+        if (!alive) return;
+        if (typeof res?.stats?.xpTotal === 'number') {
           setWalletXp(res.stats.xpTotal);
+        }
+        if (typeof res?.stats?.studyXpTotal === 'number') {
+          setStudyXp(res.stats.studyXpTotal);
+        } else if (typeof res?.stats?.xpTotal === 'number') {
+          setStudyXp(res.stats.xpTotal);
         }
       })
       .catch(() => {});
     const onStats = (event) => {
       if (typeof event?.detail?.xpTotal === 'number') {
         setWalletXp(event.detail.xpTotal);
+      } else if (typeof event?.detail?.stats?.xpTotal === 'number') {
+        setWalletXp(event.detail.stats.xpTotal);
+      }
+      if (typeof event?.detail?.studyXpTotal === 'number') {
+        setStudyXp(event.detail.studyXpTotal);
+      } else if (typeof event?.detail?.stats?.studyXpTotal === 'number') {
+        setStudyXp(event.detail.stats.studyXpTotal);
       }
     };
     window.addEventListener(DAILY_PRACTICE_STATS_EVENT, onStats);
@@ -700,12 +716,15 @@ function LessonView({
       const data = res?.data || {};
       if (
         typeof data.xpTotal === 'number'
+        || typeof data.studyXpTotal === 'number'
         || typeof data.streak === 'number'
         || data.playedToday
       ) {
         if (typeof data.xpTotal === 'number') setWalletXp(data.xpTotal);
+        if (typeof data.studyXpTotal === 'number') setStudyXp(data.studyXpTotal);
         emitDailyPracticeStats({
           ...(typeof data.xpTotal === 'number' ? { xpTotal: data.xpTotal } : {}),
+          ...(typeof data.studyXpTotal === 'number' ? { studyXpTotal: data.studyXpTotal } : {}),
           ...(data.xpDelta < 0 ? { spendXp: Math.abs(data.xpDelta) } : {}),
           ...(typeof data.streak === 'number' ? { streak: data.streak } : {}),
           ...(typeof data.bestStreak === 'number' ? { bestStreak: data.bestStreak } : {}),
@@ -850,9 +869,9 @@ function LessonView({
               Câu {popupIdx + 1}/{questionsWithCheckpoints.length} · Kiểm tra nhanh
             </span>
             <div className="flex items-center gap-1.5">
-              {typeof walletXp === 'number' && (
-                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black ring-1 ${walletXp > 0 ? 'bg-amber-50 text-amber-800 ring-amber-200' : 'bg-rose-50 text-rose-700 ring-rose-200'}`}>
-                  <Zap size={11} className="fill-current" /> {walletXp} XP
+              {typeof displayXp === 'number' && (
+                <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black ring-1 ${(typeof walletXp === 'number' && walletXp <= 0) ? 'bg-rose-50 text-rose-700 ring-rose-200' : 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
+                  <Zap size={11} className="fill-current" /> {displayXp} XP
                 </span>
               )}
             </div>
@@ -1046,7 +1065,7 @@ function LessonView({
           )}
           <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white ${isReviewUnit ? 'bg-sky-600' : (typeof walletXp === 'number' && walletXp <= 0) ? 'bg-rose-600' : 'bg-emerald-600'}`}>
             <Zap size={12} className="fill-current" />
-            {isReviewUnit ? 'Ôn lại · 0 XP' : `${walletXp ?? '-'} XP`}
+            {isReviewUnit ? 'Ôn lại · 0 XP' : `${displayXp ?? '-'} XP`}
           </span>
         </div>
       </header>

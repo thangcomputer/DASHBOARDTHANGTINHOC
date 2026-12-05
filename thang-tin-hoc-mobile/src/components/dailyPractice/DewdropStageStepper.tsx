@@ -229,7 +229,7 @@ function useReducedMotionMobile(): boolean {
       .then((val) => {
         if (alive) setReduced(Boolean(val));
       })
-      .catch(() => {});
+      .catch(() => { });
     const sub = AccessibilityInfo.addEventListener?.('reduceMotionChanged', (val) => {
       setReduced(Boolean(val));
     });
@@ -845,10 +845,10 @@ export function DewdropStageStepper({
         const tiers = Array.isArray(stage.tiers) && stage.tiers.length > 0
           ? stage.tiers
           : [
-              { key: 'easy', done: isDone || pct >= 33 },
-              { key: 'medium', done: isDone || pct >= 66 },
-              { key: 'hard', done: isDone || pct >= 100 },
-            ];
+            { key: 'easy', done: isDone || pct >= 33 },
+            { key: 'medium', done: isDone || pct >= 66 },
+            { key: 'hard', done: isDone || pct >= 100 },
+          ];
         const tierDotColors = ['#22C55E', '#F59E0B', '#EF4444'];
         const dotColor = (t: { key: string; done: boolean }, i: number) => {
           if (!t.done && !(isCurrent && i === 0)) {
@@ -961,13 +961,13 @@ export function DewdropStageStepper({
                     </View>
                     <View style={styles.mobileProgressTrack}>
                       <View style={[styles.mobileProgressFillWrap, { width: `${Math.max(12, pct)}%` }]}>
-                        <DewGradientFill colors={dewGradients.blue} direction="horizontal" borderRadius={999} />
+                        <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
                       </View>
                     </View>
                   </View>
                   <View style={styles.mobileCardRight}>
                     <DewButton
-                      variant="blue"
+                      variant="primary"
                       size="xs"
                       label={pct > 0 ? 'Tiếp tục' : 'Học ngay'}
                       rightIcon={<ArrowRight size={12} color="#FFFFFF" strokeWidth={2.4} />}

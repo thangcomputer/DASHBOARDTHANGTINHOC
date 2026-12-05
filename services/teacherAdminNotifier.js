@@ -6,6 +6,7 @@ const logger = require('../config/logger');
 const NotificationService = require('./NotificationService');
 const { summarizeTeacherUpdates } = require('../utils/systemLogChangeSummary');
 const { computeStarBonusSummary } = require('./teacherStarBonus');
+const { emitToRooms } = require('../utils/realtimeEmit');
 
 function formatVnd(n) {
   const v = Number(n);
@@ -261,8 +262,7 @@ async function maybeNotifyStarBonusEligibility(io, teacherId) {
           studentsCount: row.studentsCount,
           avgStars: row.avgStars,
         };
-        io.to(tid).emit('teacher:star-bonus-celebration', celebPayload);
-        io.to(`teacher_${tid}`).emit('teacher:star-bonus-celebration', celebPayload);
+        emitToRooms(io, [tid, `teacher_${tid}`], 'teacher:star-bonus-celebration', celebPayload);
       } catch (emitErr) {
         logger.warn('[teacherAdminNotifier] starBonus emit: %s', emitErr.message);
       }

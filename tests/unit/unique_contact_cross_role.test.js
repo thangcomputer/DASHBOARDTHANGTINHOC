@@ -102,6 +102,22 @@ test('lookupUserByPhone and lookupUserByEmail fail closed for MASTER_ADMIN and c
     Student.find = () => stubQuery([]);
     Teacher.find = () => stubQuery([{ _id: 'a1', email: 'staff@thangtinhoc.vn', role: 'admin' }]);
     assert.equal(await authRouter._test.lookupUserByEmail('staff@thangtinhoc.vn', 'teacher'), null);
+
+    // Student with phone saved in zalo (e.g. Gmail-registered student updating profile) resolves via lookupUserByPhone
+    let seenStudentQuery = null;
+    Student.find = (q) => {
+      seenStudentQuery = q;
+      return stubQuery([{ _id: 's_zalo', zalo: '0945353454', email: 'thuong@gmail.com' }]);
+    };
+    Teacher.find = () => stubQuery([]);
+    const foundZalo = await authRouter._test.lookupUserByPhone('0945353454', 'student');
+    assert.equal(foundZalo?.user?._id, 's_zalo');
+    assert.ok(
+      Array.isArray(seenStudentQuery?.$or)
+        && seenStudentQuery.$or.some((c) => c.phone)
+        && seenStudentQuery.$or.some((c) => c.zalo),
+      'findPhoneMatches must query both phone and zalo fields',
+    );
   } finally {
     Student.find = origStudentFind;
     Teacher.find = origTeacherFind;

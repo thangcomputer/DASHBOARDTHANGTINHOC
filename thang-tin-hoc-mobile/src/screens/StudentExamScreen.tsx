@@ -593,7 +593,7 @@ export function StudentExamScreen() {
     return (
       <AppScreen
         scrollViewRef={screenScrollRef}
-        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
         contentStyle={{ backgroundColor: 'transparent' }}
       >
         <DewScreenBackdrop />
@@ -626,7 +626,7 @@ export function StudentExamScreen() {
   return (
     <AppScreen
       scrollViewRef={screenScrollRef}
-      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
       contentStyle={{ backgroundColor: 'transparent' }}
     >
       <DewScreenBackdrop />
@@ -873,7 +873,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  tabCardActive: { borderColor: '#10B981', backgroundColor: '#F0FDF4' },
+  tabCardActive: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   tabCardDisabled: { opacity: 0.68 },
   tabIcon: {
     width: 48,
@@ -913,21 +913,21 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizGrid: { gap: spacing.md },
   quizGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
   quizCard: { gap: spacing.sm },
-  notificationQuizCard: { borderColor: colors.brand, borderWidth: 2, backgroundColor: '#ECFDF5' },
+  notificationQuizCard: { borderColor: colors.brand, borderWidth: 2, backgroundColor: '#F0FDF4' },
   notificationQuizLabel: { color: colors.brand, fontSize: typography.micro, fontWeight: '900' },
   quizCardWide: { width: '48%' },
   quizCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
   coursePill: { color: '#4338CA', backgroundColor: '#EEF2FF', borderColor: '#E0E7FF', borderWidth: 1, borderRadius: 7, paddingVertical: 3, paddingHorizontal: 7, fontSize: typography.micro, fontWeight: '900', flexShrink: 1, overflow: 'hidden' },
   statusPill: { borderWidth: 1, borderRadius: 7, paddingVertical: 3, paddingHorizontal: 7, fontSize: typography.micro, fontWeight: '900', overflow: 'hidden' },
-  statusPassed: { color: '#047857', backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+  statusPassed: { color: '#15803D', backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   statusFailed: { color: '#B91C1C', backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
   quizTitle: { color: '#0F172A', fontSize: typography.small, fontWeight: '900', lineHeight: 21 },
   quizMeta: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   metaText: { color: colors.muted, fontSize: typography.micro, fontWeight: '700', flexShrink: 1 },
   warningText: { color: '#B45309' },
-  scoreStrip: { marginTop: spacing.xs, padding: spacing.sm, borderRadius: radius.sm, borderColor: '#A7F3D0', borderWidth: 1, backgroundColor: '#ECFDF5', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
+  scoreStrip: { marginTop: spacing.xs, padding: spacing.sm, borderRadius: radius.sm, borderColor: '#BBF7D0', borderWidth: 1, backgroundColor: '#F0FDF4', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   forfeitStrip: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
-  scoreText: { color: '#047857', fontSize: typography.small, fontWeight: '900' },
+  scoreText: { color: '#15803D', fontSize: typography.small, fontWeight: '900' },
   quizAction: { marginTop: spacing.xs, minHeight: 42, borderRadius: radius.sm, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingHorizontal: spacing.sm },
   startAction: { backgroundColor: colors.brand },
   reviewAction: { backgroundColor: '#1E293B' },
@@ -957,7 +957,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   examProgressTrack: { height: 5, overflow: 'hidden', borderRadius: radius.pill, backgroundColor: '#E2E8F0' },
   examProgressFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },
   failText: { color: '#F87171' },
-  passText: { color: '#34D399' },
+  passText: { color: '#4ADE80' },
   answerLayout: { gap: spacing.sm },
   questionPanel: { padding: spacing.sm, borderRadius: radius.md, backgroundColor: '#111827', borderColor: '#263244', borderWidth: 1 },
   questionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
@@ -982,7 +982,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   questionGrid: { flexDirection: 'row', gap: spacing.xs },
   questionNumber: { minWidth: 38, height: 36, paddingHorizontal: spacing.sm, borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   questionNumberUnanswered: { backgroundColor: '#374151', borderColor: '#6B7280' },
-  questionNumberAnswered: { backgroundColor: '#065F46', borderColor: '#34D399' },
+  questionNumberAnswered: { backgroundColor: '#166534', borderColor: '#4ADE80' },
   questionNumberCurrent: { borderWidth: 2, borderColor: '#38BDF8' },
   questionNumberText: { color: '#94A3B8', fontSize: typography.micro, fontWeight: '800' },
   questionNumberTextActive: { color: colors.surface },
@@ -1072,7 +1072,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   reviewAnswerWrong: { backgroundColor: '#FFF1F2' },
   reviewAnswerLabel: { color: '#64748B', fontSize: typography.micro, fontWeight: '700' },
   reviewAnswer: { color: '#0F172A', fontSize: typography.caption, fontWeight: '700' },
-  reviewCorrect: { color: '#047857', fontSize: typography.caption, fontWeight: '800' },
+  reviewCorrect: { color: '#15803D', fontSize: typography.caption, fontWeight: '800' },
   examLockedWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.xl, minHeight: 420 },
   examLockedCard: { width: '100%', maxWidth: 420, backgroundColor: '#FFFFFF', borderRadius: 24, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 4 },
   examLockedIconCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },

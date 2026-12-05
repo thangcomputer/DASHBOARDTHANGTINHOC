@@ -171,7 +171,7 @@ export function RibbonSimulatorQuestion({
                     style={[
                       styles.tabText,
                       isActive && { color: preset.accent || '#2563EB' },
-                      !isActive && isCorrectTargetTab && { color: '#047857' },
+                      !isActive && isCorrectTargetTab && { color: '#15803D' },
                       !isActive && !isCorrectTargetTab && isHinted && { color: '#92400E' },
                     ]}
                   >
@@ -197,7 +197,7 @@ export function RibbonSimulatorQuestion({
             const iconColor = isChosenWrong
               ? '#BE123C'
               : (highlightSuccess || isSelected)
-                ? '#047857'
+                ? '#15803D'
                 : '#334155';
 
             return (
@@ -227,9 +227,9 @@ export function RibbonSimulatorQuestion({
                     numberOfLines={2}
                     style={[
                       styles.commandLabel,
-                      highlightSuccess && { color: '#065F46' },
+                      highlightSuccess && { color: '#166534' },
                       isChosenWrong && { color: '#9F1239' },
-                      !highlightSuccess && !isChosenWrong && isSelected && { color: '#065F46' },
+                      !highlightSuccess && !isChosenWrong && isSelected && { color: '#166534' },
                     ]}
                   >
                     {cmd.label}
@@ -309,8 +309,8 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   tabBtnCorrectTarget: {
-    borderBottomColor: '#10B981',
-    backgroundColor: '#ECFDF5',
+    borderBottomColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
   },
   tabBtnHinted: {
     borderBottomColor: '#F59E0B',
@@ -352,12 +352,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   commandBtnSelected: {
-    borderColor: '#34D399',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#4ADE80',
+    backgroundColor: '#F0FDF4',
   },
   commandBtnCorrect: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
   },
   commandBtnWrong: {
     borderColor: '#FB7185',
@@ -374,7 +374,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   commandIconBoxActive: {
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
   },
   commandIconBoxWrong: {
@@ -394,13 +394,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
   },
   chosenBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   previewStrip: {
     borderTopWidth: 1,
@@ -444,15 +444,15 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
   correctPathText: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: '#065F46',
+    color: '#166534',
     flexShrink: 1,
   },
   jumpTabBtn: {
@@ -460,12 +460,12 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#6EE7B7',
+    borderColor: '#86EFAC',
     backgroundColor: '#FFFFFF',
   },
   jumpTabBtnText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
 });

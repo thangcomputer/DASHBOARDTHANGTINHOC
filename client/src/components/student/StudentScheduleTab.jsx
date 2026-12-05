@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScheduleView } from './StudentScheduleView';
 import meetClassApi from '../../services/meetClassApi';
+import { useActiveCourse } from '../../context/ActiveCourseContext';
 import {
   filterSchedulesByCourse,
   getActiveOneToOneEnrollment,
+  isFreePortalCourseName,
+  isFreePortalSelfRegistrationStudent,
+  isPlaceholderCourseName,
   scopeStudentToEnrollment,
 } from '../../utils/enrollments';
 
@@ -85,31 +89,100 @@ export default function StudentScheduleTab({
     return Array.from(map.values());
   }, [mySchedules, meetSchedules]);
 
-  const preferredCourse = getActiveOneToOneEnrollment(enrollments);
+  const { isDewskillStudent, enrolledCourses, activeCourse } = useActiveCourse();
+  const isDewStudent = Boolean(isDewskillStudent || isFreePortalSelfRegistrationStudent(viewStudent));
+
+  const realEnrollments = useMemo(
+    () => (enrollments || []).filter((enrollment) => {
+      const label = String(enrollment?.courseName || enrollment?.name || '').trim();
+      return Boolean(label) && !isPlaceholderCourseName(label) && !isFreePortalCourseName(label);
+    }),
+    [enrollments],
+  );
+
+  const effectiveEnrollments = useMemo(() => {
+    const owned = (enrolledCourses || []).filter((c) => c?.status === 'owned');
+    const dewSource = owned.length > 0 ? owned : (enrolledCourses || []);
+    const dewEnrollments = isDewStudent
+      ? dewSource
+        .filter((c) => {
+          const title = String(c?.title || '').trim();
+          return Boolean(title) && !isPlaceholderCourseName(title) && !isFreePortalCourseName(title);
+        })
+        .map((c) => ({
+          id: c.id,
+          enrollmentId: c.id,
+          courseId: c.id,
+          courseName: c.title,
+          name: c.title,
+          status: 'active',
+          isDewskillCourse: true,
+        }))
+      : [];
+
+    const merged = [];
+    const seen = new Set();
+    [...realEnrollments, ...dewEnrollments].forEach((item) => {
+      const label = String(item?.courseName || item?.name || '').trim();
+      const key = label.toLowerCase();
+      if (!label || seen.has(key)) return;
+      seen.add(key);
+      merged.push(item);
+    });
+
+    if (!isDewStudent && merged.length === 0) {
+      return enrollments || [];
+    }
+    return merged;
+  }, [enrolledCourses, enrollments, isDewStudent, realEnrollments]);
+
+  const preferredCourse = getActiveOneToOneEnrollment(realEnrollments);
   const [scheduleCourseName, setScheduleCourseName] = useState('');
 
   useEffect(() => {
-    const selectedExists = enrollments.some(
-      (enrollment) => (enrollment.courseName || enrollment.name) === scheduleCourseName,
-    ) || mergedSchedules.some(
-      (sch) => (sch.course || sch.courseName) === scheduleCourseName,
+    const isValidLabel = (label) => {
+      const clean = String(label || '').trim();
+      return Boolean(clean) && !isFreePortalCourseName(clean) && !isPlaceholderCourseName(clean);
+    };
+    const selectedExists = Boolean(scheduleCourseName) && (
+      effectiveEnrollments.some(
+        (enrollment) => (enrollment.courseName || enrollment.name) === scheduleCourseName,
+      )
+      || mergedSchedules.some(
+        (sch) => !sch.isMeetClass
+          && isValidLabel(sch.course || sch.courseName)
+          && (sch.course || sch.courseName) === scheduleCourseName,
+      )
     );
     if (!scheduleCourseName || !selectedExists) {
+      const activeTitle = String(activeCourse?.title || '').trim();
+      const hasActiveTitle = Boolean(activeTitle) && effectiveEnrollments.some(
+        (enrollment) => (enrollment.courseName || enrollment.name) === activeTitle,
+      );
+      const firstEnrollmentName = effectiveEnrollments[0]?.courseName || effectiveEnrollments[0]?.name || '';
+      const validActiveProp = isValidLabel(activeCourseName) ? String(activeCourseName).trim() : '';
+      const validViewCourse = isValidLabel(viewStudent?.course) ? String(viewStudent.course).trim() : '';
+      const regularScheduleCourse = mergedSchedules.find(
+        (sch) => !sch.isMeetClass && isValidLabel(sch.course || sch.courseName),
+      );
       setScheduleCourseName(
         preferredCourse?.courseName
         || preferredCourse?.name
-        || activeCourseName
-        || viewStudent?.course
-        || mergedSchedules[0]?.courseName
+        || (hasActiveTitle ? activeTitle : '')
+        || firstEnrollmentName
+        || validActiveProp
+        || validViewCourse
+        || regularScheduleCourse?.courseName
+        || regularScheduleCourse?.course
         || '',
       );
     }
-  }, [activeCourseName, enrollments, mergedSchedules, preferredCourse, scheduleCourseName, viewStudent?.course]);
+  }, [activeCourse?.title, activeCourseName, effectiveEnrollments, mergedSchedules, preferredCourse, scheduleCourseName, viewStudent?.course]);
 
-  const selectedEnrollment = enrollments.find(
+  const selectedEnrollment = effectiveEnrollments.find(
     (enrollment) => (enrollment.courseName || enrollment.name) === scheduleCourseName,
   );
-  const scheduleStudent = selectedEnrollment
+  const scheduleStudent = selectedEnrollment && !selectedEnrollment.isDewskillCourse
     ? scopeStudentToEnrollment(viewStudent, selectedEnrollment)
     : viewStudent;
   const schedulesForSelectedCourse = useMemo(() => {
@@ -135,8 +208,8 @@ export default function StudentScheduleTab({
         schedules={schedulesForSelectedCourse}
         allSchedules={mergedSchedules}
         student={scheduleStudent}
-        enrollments={enrollments}
-        activeCourseName={scheduleCourseName || activeCourseName || viewStudent?.course}
+        enrollments={effectiveEnrollments}
+        activeCourseName={scheduleCourseName}
         onSelectCourse={setScheduleCourseName}
         setNoteModalSched={handleOpenSession}
         displayGrades={displayGrades}

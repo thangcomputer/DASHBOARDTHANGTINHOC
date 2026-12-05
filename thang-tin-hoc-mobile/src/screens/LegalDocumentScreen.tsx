@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: colors.brandSoft,
   },
   webButtonText: {
@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.brandSoft,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   badgeText: {
     fontSize: typography.micro,
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.lg,
     backgroundColor: colors.brandSoft,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     gap: spacing.sm,
   },
   contactHeader: {
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     gap: 2,
   },
   hotlineLabel: {

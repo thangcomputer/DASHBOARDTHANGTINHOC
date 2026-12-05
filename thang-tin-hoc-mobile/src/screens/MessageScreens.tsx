@@ -320,8 +320,8 @@ function getChatAttachmentType(name: string) {
   const types: Record<string, { label: string; color: string }> = {
     doc: { label: 'Tài liệu Word', color: '#1D4ED8' },
     docx: { label: 'Tài liệu Word', color: '#1D4ED8' },
-    xls: { label: 'Bảng tính Excel', color: '#047857' },
-    xlsx: { label: 'Bảng tính Excel', color: '#047857' },
+    xls: { label: 'Bảng tính Excel', color: '#15803D' },
+    xlsx: { label: 'Bảng tính Excel', color: '#15803D' },
     ppt: { label: 'Bài thuyết trình PowerPoint', color: '#EA580C' },
     pptx: { label: 'Bài thuyết trình PowerPoint', color: '#EA580C' },
     pdf: { label: 'Tài liệu PDF', color: '#DC2626' },
@@ -382,12 +382,12 @@ function groupMemberRoleLabel(role: string, adminRole?: string | null) {
 function groupSenderRoleBadge(role?: string, adminRole?: string | null) {
   const ar = String(adminRole || '').toUpperCase();
   const r = String(role || '').toLowerCase();
-  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#059669' };
-  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#059669' };
+  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#16A34A' };
+  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#16A34A' };
   if (ar === 'SUPPORT' || r === 'support') return { label: 'Hỗ trợ', bg: '#2563EB' };
   if (ar === 'STAFF' || r === 'staff') return { label: 'Nhân viên', bg: '#D97706' };
-  if (r === 'admin') return { label: 'Admin', bg: '#059669' };
-  if (r === 'teacher') return { label: 'Giảng viên', bg: '#059669' };
+  if (r === 'admin') return { label: 'Admin', bg: '#16A34A' };
+  if (r === 'teacher') return { label: 'Giảng viên', bg: '#16A34A' };
   return { label: 'Học viên', bg: '#16A34A' };
 }
 
@@ -545,7 +545,7 @@ export function MessagesScreen() {
             lastMessage: '',
             time: '',
             unread: 0,
-            color: '#10B981',
+            color: '#22C55E',
           });
         }
       });
@@ -705,7 +705,7 @@ export function MessagesScreen() {
     return (
       <AppScreen
         contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
       >
         <DewScreenBackdrop />
         <AppHeader title="Hộp thư" icon={MessageCircle} showBackButton={false} />
@@ -736,7 +736,7 @@ export function MessagesScreen() {
   return (
     <AppScreen
       contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
     >
       <DewScreenBackdrop />
       <AppHeader title="Hộp thư" icon={MessageCircle} />
@@ -809,8 +809,8 @@ export function MessagesScreen() {
                       <Bot size={22} color="#FFFFFF" strokeWidth={2.3} />
                     </View>
                   </View>
-                  <View style={[styles.roleBadgePill, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', paddingHorizontal: 5 }]}>
-                    <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#047857' }]}>AI</Text>
+                  <View style={[styles.roleBadgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', paddingHorizontal: 5 }]}>
+                    <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#15803D' }]}>AI</Text>
                   </View>
                   <View style={styles.onlineDot} />
                 </View>
@@ -1249,6 +1249,7 @@ export function ConversationScreen() {
   const [teacherAttendanceSavedScheduleId, setTeacherAttendanceSavedScheduleId] = useState('');
   const teacherAttendanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const groupDeleteRequested = useRef(false);
+  const handledDeletedGroupRef = useRef<Set<string>>(new Set());
   const [isPeerBlocked, setIsPeerBlocked] = useState(false);
   const [blockBusy, setBlockBusy] = useState(false);
   const [reportTarget, setReportTarget] = useState<{
@@ -1494,7 +1495,7 @@ export function ConversationScreen() {
               lastMessage: '',
               time: '',
               unread: 0,
-              color: '#10B981',
+              color: '#22C55E',
             });
           }
         });
@@ -2600,9 +2601,17 @@ export function ConversationScreen() {
     };
     const subscription = DeviceEventEmitter.addListener(
       SOCKET_EVENTS.GROUP_DELETE,
-      (event: { groupId?: string }) => {
-        if (groupDeleteRequested.current || String(event?.groupId || '') !== groupId) return;
-        Alert.alert('Nhóm đã bị xóa', 'Nhóm chat này không còn khả dụng.');
+      (event: { groupId?: string; deletedBy?: { id?: string } }) => {
+        if (String(event?.groupId || '') !== groupId) return;
+        if (handledDeletedGroupRef.current.has(groupId)) return;
+        handledDeletedGroupRef.current.add(groupId);
+        const deletedByMe = Boolean(
+          groupDeleteRequested.current
+          || (event?.deletedBy?.id && String(event.deletedBy.id) === String(user?.id || '')),
+        );
+        if (!deletedByMe) {
+          Alert.alert('Nhóm đã bị xóa', 'Nhóm chat này không còn khả dụng.');
+        }
         if (navigation.canGoBack()) navigation.goBack();
         else navigation.navigate('MainTabs', { screen: 'Messages' });
       },
@@ -2869,6 +2878,21 @@ export function ConversationScreen() {
     setReplyingTo(null);
     setSelectedAttachment(null);
   };
+
+  const sentInitialPromptRef = useRef('');
+  useEffect(() => {
+    const prompt = String(route.params.initialPrompt || '').trim();
+    if (!prompt || !isAiSupportConversation || resource.loading || conversationReadOnly) return;
+    const key = `${route.params.conversationId}::${prompt}`;
+    if (sentInitialPromptRef.current === key) return;
+    sentInitialPromptRef.current = key;
+    try {
+      navigation.setParams({ initialPrompt: undefined });
+    } catch {
+      /* ignore if setParams unsupported */
+    }
+    void send(prompt);
+  }, [conversationReadOnly, isAiSupportConversation, navigation, resource.loading, route.params.conversationId, route.params.initialPrompt]);
 
   const handleAiAgree = () => {
     setAiFeedbackPhase('more');
@@ -3238,7 +3262,7 @@ export function ConversationScreen() {
     return (
       <AppScreen
         contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
       >
         <DewScreenBackdrop />
         <AppHeader title="Cuộc trò chuyện" icon={MessageCircle} />
@@ -3343,7 +3367,7 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Xác nhận điểm danh buổi học"
             >
-              <CheckCircle2 size={19} color="#059669" />
+              <CheckCircle2 size={19} color="#16A34A" />
             </Pressable>
           ) : null}
           <Pressable
@@ -3380,7 +3404,7 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Xóa nhóm vĩnh viễn"
             >
-              <Trash2 size={19} color="#059669" />
+              <Trash2 size={19} color="#16A34A" />
             </Pressable>
           ) : isGroupConversation && groupDetails && !isGroupCreator ? (
             <Pressable
@@ -3550,7 +3574,7 @@ export function ConversationScreen() {
               }
               if (message.callEvent) {
                 const call = message.callEvent;
-                const callColor = ['missed', 'rejected', 'busy', 'failed'].includes(call.status) ? '#DC2626' : '#059669';
+                const callColor = ['missed', 'rejected', 'busy', 'failed'].includes(call.status) ? '#DC2626' : '#16A34A';
                 const duration = call.durationSeconds > 0
                   ? ` · ${Math.floor(call.durationSeconds / 60)}:${String(call.durationSeconds % 60).padStart(2, '0')}`
                   : '';
@@ -4109,7 +4133,7 @@ export function ConversationScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Đồng ý câu trả lời"
                       >
-                        <Check size={14} color="#065F46" />
+                        <Check size={14} color="#166534" />
                         <Text style={styles.aiFeedbackBtnAgreeText}>Có</Text>
                       </Pressable>
                       <Pressable
@@ -4171,7 +4195,7 @@ export function ConversationScreen() {
                         onPress={handleAiAgree}
                         style={({ pressed }) => [styles.aiFeedbackBtnAgree, pressed && { opacity: 0.8 }]}
                       >
-                        <Check size={14} color="#065F46" />
+                        <Check size={14} color="#166534" />
                         <Text style={styles.aiFeedbackBtnAgreeText}>Có</Text>
                       </Pressable>
                       <Pressable
@@ -4216,7 +4240,7 @@ export function ConversationScreen() {
                         onPress={handleAiMoreYes}
                         style={({ pressed }) => [styles.aiFeedbackBtnAgree, pressed && { opacity: 0.8 }]}
                       >
-                        <Check size={14} color="#065F46" />
+                        <Check size={14} color="#166534" />
                         <Text style={styles.aiFeedbackBtnAgreeText}>Có</Text>
                       </Pressable>
                       <Pressable
@@ -4248,7 +4272,7 @@ export function ConversationScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Bắt đầu phiên mới"
                       >
-                        <RotateCcw size={13} color="#047857" />
+                        <RotateCcw size={13} color="#15803D" />
                         <Text style={styles.aiRestartSessionBtnText}>Bắt đầu phiên mới</Text>
                       </Pressable>
                       <Pressable
@@ -4293,7 +4317,7 @@ export function ConversationScreen() {
             >
               <Sparkles
                 size={13}
-                color={aiAutoReplyStatusNotice.tone === 'amber' ? '#B45309' : aiAutoReplyStatusNotice.tone === 'slate' ? '#475569' : '#047857'}
+                color={aiAutoReplyStatusNotice.tone === 'amber' ? '#B45309' : aiAutoReplyStatusNotice.tone === 'slate' ? '#475569' : '#15803D'}
               />
               <Text
                 numberOfLines={1}
@@ -4316,7 +4340,7 @@ export function ConversationScreen() {
             </View>
           ) : aiSessionEnded ? (
             <View style={[styles.composerBar, styles.composerLocked]} accessibilityRole="text">
-              <Check size={16} color="#059669" />
+              <Check size={16} color="#16A34A" />
               <Text style={styles.composerLockedText}>Phiên hỗ trợ với Trợ lý AI đã kết thúc.</Text>
               <Pressable
                 onPress={() => { void handleStartNewAiSession(); }}
@@ -4391,7 +4415,7 @@ export function ConversationScreen() {
                   accessibilityLabel="Cài đặt AI tự động trả lời"
                   accessibilityState={{ selected: Boolean(aiAutoReplyState?.enabled) }}
                 >
-                  <Sparkles size={14} color={aiAutoReplyState?.enabled ? '#047857' : '#64748B'} />
+                  <Sparkles size={14} color={aiAutoReplyState?.enabled ? '#15803D' : '#64748B'} />
                   {windowWidth >= 360 ? (
                     <Text style={[styles.composerAiBtnText, aiAutoReplyState?.enabled && styles.composerAiBtnTextActive]}>
                       AI
@@ -4467,8 +4491,8 @@ export function ConversationScreen() {
                       delayMinutes: aiAutoReplyState?.delayMinutes || 5,
                     });
                   }}
-                  trackColor={{ false: '#CBD5E1', true: '#34D399' }}
-                  thumbColor={aiAutoReplyState?.enabled ? '#059669' : '#FFFFFF'}
+                  trackColor={{ false: '#CBD5E1', true: '#4ADE80' }}
+                  thumbColor={aiAutoReplyState?.enabled ? '#16A34A' : '#FFFFFF'}
                 />
               </View>
 
@@ -5470,7 +5494,7 @@ export function ConversationScreen() {
                           height: 40,
                           borderRadius: 999,
                           backgroundColor: isPeerBlocked
-                            ? (isDark ? 'rgba(16, 185, 129, 0.2)' : '#ECFDF5')
+                            ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#F0FDF4')
                             : (isDark ? '#1E293B' : '#F1F5F9'),
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -5484,7 +5508,7 @@ export function ConversationScreen() {
                         <Ban
                           size={14}
                           color={isPeerBlocked
-                            ? (isDark ? '#6EE7B7' : '#047857')
+                            ? (isDark ? '#86EFAC' : '#15803D')
                             : (isDark ? '#E2E8F0' : '#334155')}
                         />
                         <Text
@@ -5492,7 +5516,7 @@ export function ConversationScreen() {
                             fontSize: 13,
                             fontWeight: '600',
                             color: isPeerBlocked
-                              ? (isDark ? '#6EE7B7' : '#047857')
+                              ? (isDark ? '#86EFAC' : '#15803D')
                               : (isDark ? '#E2E8F0' : '#334155'),
                           }}
                         >
@@ -5785,9 +5809,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiSupportActionDisabled: { opacity: 0.6 },
   aiSupportActionText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '800' },
   aiSupportPromptList: { alignSelf: 'stretch', flexDirection: 'column', gap: 6, paddingTop: spacing.xs },
-  aiSupportPromptButton: { alignSelf: 'stretch', width: '100%', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#D4EDDA', alignItems: 'flex-start', justifyContent: 'center' },
+  aiSupportPromptButton: { alignSelf: 'stretch', width: '100%', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#D4EDDA', alignItems: 'flex-start', justifyContent: 'center' },
   aiSupportPromptButtonDisabled: { opacity: 0.55 },
-  aiSupportPromptText: { color: '#065F46', fontSize: 12.5, fontWeight: '700', textAlign: 'left', lineHeight: 18 },
+  aiSupportPromptText: { color: '#166534', fontSize: 12.5, fontWeight: '700', textAlign: 'left', lineHeight: 18 },
   chatHeaderAction: { width: 34, height: 40, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   groupAddHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#EFF6FF' },
   groupDeleteHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FEF2F2' },
@@ -5797,19 +5821,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   meetHeaderActionLive: { backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   meetHeaderActionUpcoming: { backgroundColor: '#F1F5F9', opacity: 0.55 },
   meetHeaderLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FFFFFF' },
-  attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
   teacherAttendanceModal: { width: '100%', maxWidth: 440, maxHeight: '90%', overflow: 'hidden', borderRadius: 28, backgroundColor: '#FFFFFF' },
   teacherAttendanceModalHeader: { minHeight: 92, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: '#0DA76B' },
   teacherAttendanceModalIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)' },
   teacherAttendanceModalHeading: { flex: 1, minWidth: 0, gap: 3 },
   teacherAttendanceModalTitle: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '900' },
-  teacherAttendanceModalSubtitle: { color: '#D1FAE5', fontSize: typography.micro, fontWeight: '800' },
+  teacherAttendanceModalSubtitle: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '800' },
   teacherAttendanceModalClose: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   teacherAttendanceModalBody: { gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.lg },
-  teacherAttendanceStudentBox: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#ECFDF5' },
-  teacherAttendanceFieldCaption: { color: '#065F46', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
-  teacherAttendanceStudentName: { color: '#059669', fontSize: typography.heading, fontWeight: '900' },
-  teacherAttendanceProgress: { color: '#10B981', fontSize: typography.caption, fontWeight: '700' },
+  teacherAttendanceStudentBox: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#F0FDF4' },
+  teacherAttendanceFieldCaption: { color: '#166534', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
+  teacherAttendanceStudentName: { color: '#16A34A', fontSize: typography.heading, fontWeight: '900' },
+  teacherAttendanceProgress: { color: '#22C55E', fontSize: typography.caption, fontWeight: '700' },
   teacherAttendanceFieldLabel: { marginBottom: spacing.xs, color: '#94A3B8', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.5 },
   teacherAttendanceGradeRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#E5EDF5', borderRadius: 18, backgroundColor: '#F8FAFC' },
   teacherAttendanceGradeStepper: { gap: 2 },
@@ -5862,10 +5886,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   teacherAttendanceConfirmText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '900', textAlign: 'center' },
   attendancePromptCard: { width: '100%', maxWidth: 400, overflow: 'hidden', borderRadius: 24, backgroundColor: colors.surface },
   attendancePromptHeader: { minHeight: 184, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: spacing.lg, backgroundColor: '#D7192D' },
-  attendancePromptEyebrow: { color: '#D1FAE5', fontSize: typography.micro, fontWeight: '900', letterSpacing: 2 },
+  attendancePromptEyebrow: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '900', letterSpacing: 2 },
   attendancePromptSessionLabel: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800' },
   attendancePromptSessionNumber: { color: '#FFFFFF', fontSize: 48, lineHeight: 54, fontWeight: '900' },
-  attendancePromptSessionTotal: { color: '#A7F3D0', fontSize: typography.title, fontWeight: '800' },
+  attendancePromptSessionTotal: { color: '#BBF7D0', fontSize: typography.title, fontWeight: '800' },
   attendancePromptCourse: { color: '#FFFFFF', fontSize: typography.caption, lineHeight: 18, fontWeight: '800', textAlign: 'center' },
   attendancePromptDetails: { marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md, gap: 5, borderWidth: 1, borderColor: '#E8EEF5', borderRadius: 16, backgroundColor: '#F8FAFC' },
   attendancePromptDetailLabel: { color: '#94A3B8', fontSize: typography.micro, fontWeight: '900' },
@@ -5924,7 +5948,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   callEventSubtitle: { color: '#64748B', fontSize: typography.micro },
   inboxFilterRow: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs },
   inboxFilterRowStudent: { gap: 0 },
-  createGroupButton: { width: 42, height: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: radius.sm, backgroundColor: colors.brandSoft },
+  createGroupButton: { width: 42, height: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: radius.sm, backgroundColor: colors.brandSoft },
   createGroupText: { color: colors.brand, fontSize: 11, fontWeight: '700' },
   groupModalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
   groupModal: { maxHeight: '88%', gap: spacing.md, padding: spacing.lg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.surface },
@@ -5998,7 +6022,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: 'rgba(236, 253, 245, 0.85)',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -6006,20 +6030,20 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewClassGroupEmptyText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
   },
   dewClassGroupTag: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 6,
     paddingVertical: 1.5,
   },
   dewClassGroupTagText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   dewGroupModeRow: {
     flexDirection: 'row',
@@ -6039,7 +6063,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   dewGroupModeBtnActiveGreen: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   dewGroupModeText: {
     fontSize: 12,
@@ -6063,8 +6087,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 6,
   },
   dewGroupClassChipActive: {
-    borderColor: '#059669',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#16A34A',
+    backgroundColor: '#F0FDF4',
   },
   dewGroupClassChipText: {
     fontSize: 11.5,
@@ -6072,12 +6096,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: '#475569',
   },
   dewGroupClassChipTextActive: {
-    color: '#047857',
+    color: '#15803D',
   },
   dewSelectAllClassBtn: {
     alignSelf: 'flex-start',
     borderRadius: 8,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
@@ -6172,30 +6196,30 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   avatarContainer: { width: 48, height: 48, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   avatarRing: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  groupAvatarCircle: { backgroundColor: '#10B981' },
+  groupAvatarCircle: { backgroundColor: '#22C55E' },
   avatarImg: { width: 44, height: 44, borderRadius: 22 },
   roleBadgePill: { position: 'absolute', bottom: -2, right: -2, minWidth: 18, height: 16, paddingHorizontal: 3, borderRadius: 4, borderWidth: 1, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
   roleBadgePillText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '900', lineHeight: 14 },
-  onlineDot: { position: 'absolute', top: -1, right: -1, width: 12, height: 12, borderRadius: 6, backgroundColor: '#10B981', borderWidth: 2, borderColor: '#FFFFFF', zIndex: 10 },
+  onlineDot: { position: 'absolute', top: -1, right: -1, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#FFFFFF', zIndex: 10 },
   contactInfoCol: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 4 },
   contactHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   contactNameStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   contactNameText: { fontSize: typography.body, fontWeight: '700', color: '#1E293B', flexShrink: 1 },
-  statusPillOnline: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
-  statusPillOnlineText: { fontSize: typography.micro, fontWeight: '600', color: '#059669' },
+  statusPillOnline: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
+  statusPillOnlineText: { fontSize: typography.micro, fontWeight: '600', color: '#16A34A' },
   statusPillOffline: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
   statusPillOfflineText: { fontSize: typography.micro, fontWeight: '600', color: '#94A3B8' },
   contactTimeText: { fontSize: typography.micro, fontWeight: '500', color: '#94A3B8' },
   contactMessageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   contactMessageText: { fontSize: typography.caption, color: '#64748B', flex: 1 },
   contactMessageTextUnread: { color: '#1E293B', fontWeight: '600' },
-  unreadCountBadge: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
+  unreadCountBadge: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   unreadCountText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '800' },
   chatHeaderAvatarWrap: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   chatHeaderAvatarImg: { width: 38, height: 38, borderRadius: 19 },
-  groupHeaderAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' },
-  groupInfoAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' },
-  aiChatbotAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
+  groupHeaderAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
+  groupInfoAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
+  aiChatbotAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   conversationCopy: { flex: 1, gap: 3 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   title: { color: colors.ink, fontSize: typography.body, fontWeight: '700', flexShrink: 1 },
@@ -6305,7 +6329,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   messageRowOther: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 14 },
   otherAvatarWrap: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   otherAvatarImg: { width: 32, height: 32, borderRadius: 16 },
-  aiMessageAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
+  aiMessageAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   messageOtherContainer: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   groupSenderHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginLeft: 2, maxWidth: '100%' },
   groupSenderName: { color: '#475569', fontSize: 11.5, fontWeight: '700', flexShrink: 1 },
@@ -6319,8 +6343,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiFeedbackSection: { alignSelf: 'stretch', alignItems: 'center', gap: 8 },
   aiFeedbackTitle: { fontSize: 11, fontWeight: '700', color: '#64748B', textAlign: 'center' },
   aiFeedbackRow: { alignSelf: 'stretch', flexDirection: 'row', gap: 10 },
-  aiFeedbackBtnAgree: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  aiFeedbackBtnAgreeText: { fontSize: 12, fontWeight: '800', color: '#065F46' },
+  aiFeedbackBtnAgree: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  aiFeedbackBtnAgreeText: { fontSize: 12, fontWeight: '800', color: '#166534' },
   aiFeedbackBtnDisagree: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   aiFeedbackBtnDisagreeText: { fontSize: 12, fontWeight: '800', color: '#475569' },
   aiReasonCol: { alignSelf: 'stretch', flexDirection: 'column', gap: 6 },
@@ -6338,13 +6362,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiEndedTitle: { fontSize: 12.5, fontWeight: '800', color: '#0F172A', textAlign: 'center' },
   aiEndedText: { fontSize: 12, fontWeight: '600', color: '#64748B', textAlign: 'center' },
   aiEndedActionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
-  aiRestartSessionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  aiRestartSessionBtnText: { fontSize: 12, fontWeight: '800', color: '#047857' },
+  aiRestartSessionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  aiRestartSessionBtnText: { fontSize: 12, fontWeight: '800', color: '#15803D' },
   aiCloseSessionBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   aiCloseSessionBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
   aiEndSessionChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   aiEndSessionChipText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
-  aiRestartFooterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#059669' },
+  aiRestartFooterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#16A34A' },
   aiRestartFooterBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   sticker: { fontSize: 38, lineHeight: 46 },
   composerBar: { alignSelf: 'stretch', marginHorizontal: -spacing.xl, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0' },
@@ -6356,51 +6380,51 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   composerTextInput: { flex: 1, minWidth: 0, height: 40, color: '#1E293B', fontSize: typography.small, lineHeight: 20, paddingTop: Platform.OS === 'web' ? 10 : 0, paddingBottom: 0, paddingHorizontal: 0, textAlignVertical: 'center', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as never) : {}) },
   composerEmoji: { width: 26, height: 38, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   composerAiBtn: { height: 38, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 19, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  composerAiBtnActive: { borderColor: '#6EE7B7', backgroundColor: '#ECFDF5' },
+  composerAiBtnActive: { borderColor: '#86EFAC', backgroundColor: '#F0FDF4' },
   composerAiBtnCompact: { paddingHorizontal: 8 },
   composerAiBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
-  composerAiBtnTextActive: { color: '#065F46' },
-  composerAiOnBadge: { borderRadius: 999, backgroundColor: '#059669', paddingHorizontal: 6, paddingVertical: 2 },
+  composerAiBtnTextActive: { color: '#166534' },
+  composerAiOnBadge: { borderRadius: 999, backgroundColor: '#16A34A', paddingHorizontal: 6, paddingVertical: 2 },
   composerAiOnBadgeText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' },
-  composerSendBtn: { width: 40, height: 40, flexShrink: 0, borderRadius: 20, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', shadowColor: '#059669', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 2 },
-  bubbleAiAutoReply: { backgroundColor: '#F0FDF4', borderColor: '#A7F3D0' },
+  composerSendBtn: { width: 40, height: 40, flexShrink: 0, borderRadius: 20, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', shadowColor: '#16A34A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 2 },
+  bubbleAiAutoReply: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   aiAutoReplyIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  aiAutoReplySenderName: { color: '#065F46', fontSize: 11.5, fontWeight: '800' },
-  aiAutoReplyBadgePill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, backgroundColor: '#D1FAE5', borderWidth: 1, borderColor: '#A7F3D0' },
-  aiAutoReplyBadgeText: { color: '#047857', fontSize: 9.5, fontWeight: '800' },
-  aiAutoReplyFooterCaption: { marginTop: 6, paddingTop: 5, borderTopWidth: 1, borderTopColor: '#D1FAE5', color: '#047857', fontSize: 10.5, fontStyle: 'italic', lineHeight: 14 },
-  aiAutoReplyStatusBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: -spacing.sm, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  aiAutoReplySenderName: { color: '#166534', fontSize: 11.5, fontWeight: '800' },
+  aiAutoReplyBadgePill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#BBF7D0' },
+  aiAutoReplyBadgeText: { color: '#15803D', fontSize: 9.5, fontWeight: '800' },
+  aiAutoReplyFooterCaption: { marginTop: 6, paddingTop: 5, borderTopWidth: 1, borderTopColor: '#DCFCE7', color: '#15803D', fontSize: 10.5, fontStyle: 'italic', lineHeight: 14 },
+  aiAutoReplyStatusBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: -spacing.sm, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
   aiAutoReplyStatusBarAmber: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   aiAutoReplyStatusBarSlate: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
-  aiAutoReplyStatusText: { flex: 1, color: '#065F46', fontSize: 11.5, fontWeight: '700' },
+  aiAutoReplyStatusText: { flex: 1, color: '#166534', fontSize: 11.5, fontWeight: '700' },
   aiAutoReplyStatusTextAmber: { color: '#92400E' },
   aiAutoReplyStatusTextSlate: { color: '#475569' },
   aiAutoReplySheet: { width: '100%', paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.xl, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#FFFFFF', gap: 14 },
   aiAutoReplyHandle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 999, backgroundColor: '#E2E8F0', marginBottom: 2 },
   aiAutoReplySheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   aiAutoReplySheetTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
-  aiAutoReplyIconBadge: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  aiAutoReplyIconBadge: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   aiAutoReplyTitleMeta: { flex: 1, minWidth: 0 },
   aiAutoReplySheetTitle: { fontSize: 14.5, fontWeight: '800', color: '#0F172A' },
   aiAutoReplySheetSub: { fontSize: 11.5, fontWeight: '500', color: '#64748B', marginTop: 1 },
   aiAutoReplyStateChip: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#F1F5F9' },
-  aiAutoReplyStateChipOn: { backgroundColor: '#D1FAE5' },
+  aiAutoReplyStateChipOn: { backgroundColor: '#DCFCE7' },
   aiAutoReplyStateDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
-  aiAutoReplyStateDotOn: { backgroundColor: '#10B981' },
+  aiAutoReplyStateDotOn: { backgroundColor: '#22C55E' },
   aiAutoReplyStateChipText: { fontSize: 11, fontWeight: '700', color: '#475569' },
-  aiAutoReplyStateChipTextOn: { color: '#047857' },
+  aiAutoReplyStateChipTextOn: { color: '#15803D' },
   aiAutoReplySwitchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  aiAutoReplySwitchRowOn: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+  aiAutoReplySwitchRowOn: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   aiAutoReplySwitchCopy: { flex: 1, minWidth: 0, gap: 3 },
   aiAutoReplySwitchLabel: { fontSize: 13, fontWeight: '700', color: '#1E293B' },
   aiAutoReplySwitchSub: { fontSize: 11.5, color: '#64748B', lineHeight: 16 },
   aiAutoReplyDelayHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   aiAutoReplyDelayHeading: { fontSize: 12.5, fontWeight: '700', color: '#334155' },
-  aiAutoReplyDelaySummaryChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
-  aiAutoReplyDelaySummaryText: { fontSize: 11, fontWeight: '700', color: '#047857' },
+  aiAutoReplyDelaySummaryChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
+  aiAutoReplyDelaySummaryText: { fontSize: 11, fontWeight: '700', color: '#15803D' },
   aiAutoReplyDelayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   aiAutoReplyDelayChip: { flexBasis: '31%', flexGrow: 1, height: 38, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
-  aiAutoReplyDelayChipActive: { backgroundColor: '#059669', borderColor: '#059669' },
+  aiAutoReplyDelayChipActive: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
   aiAutoReplyDelayChipText: { fontSize: 12, fontWeight: '700', color: '#475569' },
   aiAutoReplyDelayChipTextActive: { color: '#FFFFFF' },
   aiAutoReplyDescCard: { padding: 12, borderRadius: 14, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F1F5F9' },
@@ -6464,7 +6488,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    shadowColor: '#047857',
+    shadowColor: '#15803D',
     shadowOpacity: 0.22,
     shadowRadius: 26,
     shadowOffset: { width: 0, height: 12 },
@@ -6629,20 +6653,20 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   dewSoftOnlineDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   dewPinnedAiOnlineText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   dewContactDot: {
     width: 8,
@@ -6650,7 +6674,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 4,
   },
   dewContactDotOnline: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   dewContactDotOffline: {
     backgroundColor: '#CBD5E1',

@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { attendanceMakeupAPI, financeAPI, payrollAPI, teachersAPI } from '../../../services/api';
+import CmsSelect from '../../ui/CmsSelect';
 import { useToast } from '../../../utils/useToast';
 
 const STATUS_META = {
@@ -310,16 +311,16 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
-                <select
+                <CmsSelect
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
+                  className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-bold text-slate-800"
                 >
                   <option value="all">Tất cả 8 trạng thái</option>
                   {Object.entries(STATUS_META).map(([k, v]) => (
                     <option key={k} value={k}>{v.label}</option>
                   ))}
-                </select>
+                </CmsSelect>
               </div>
               <button
                 type="button"
@@ -335,10 +336,10 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
               <div className="flex flex-wrap items-end gap-2">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-500 mb-1">Giảng viên</label>
-                  <select
+                  <CmsSelect
                     value={selectedTeacherId}
                     onChange={(e) => setSelectedTeacherId(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 max-w-[210px]"
+                    className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-bold text-slate-800 max-w-[210px]"
                   >
                     <option value="">-- Chọn giảng viên --</option>
                     {teachers.map((t) => (
@@ -346,7 +347,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                         {t.name}
                       </option>
                     ))}
-                  </select>
+                  </CmsSelect>
                 </div>
                 <button
                   type="button"
@@ -405,15 +406,15 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                   />
                 )}
                 {activeAction.type === 'pay' && (
-                  <select
+                  <CmsSelect
                     value={formMethod}
                     onChange={(e) => setFormMethod(e.target.value)}
-                    className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold"
+                    className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 font-bold"
                   >
                     <option value="bank_transfer">Chuyển khoản</option>
                     <option value="cash">Tiền mặt</option>
                     <option value="vietqr">VietQR</option>
-                  </select>
+                  </CmsSelect>
                 )}
                 <input
                   type="text"
@@ -679,16 +680,16 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
       {subTab === 'makeup' && (
         <div className="p-4 sm:p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <select
+            <CmsSelect
               value={makeupStatus}
               onChange={(e) => setMakeupStatus(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800"
+              className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-bold text-slate-800"
             >
               <option value="pending">Chờ duyệt</option>
               <option value="approved">Đã duyệt</option>
               <option value="rejected">Từ chối</option>
               <option value="all">Tất cả</option>
-            </select>
+            </CmsSelect>
             <button
               type="button"
               onClick={loadMakeupRequests}

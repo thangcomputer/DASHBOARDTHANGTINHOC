@@ -121,13 +121,22 @@ export default function MatchingQuestionCard({
   };
 
   useEffect(() => {
+    const setBodyDragging = (active) => {
+      if (typeof document === 'undefined') return;
+      document.body.classList.toggle('dew-dragging-active', active);
+    };
+
     const handlePointerMove = (event) => {
       const current = dragRef.current;
       if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
 
       const dist = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
-      if (!current.moved && dist > 6) {
+      if (!current.moved && dist > 4) {
         current.moved = true;
+        setBodyDragging(true);
         gameSounds.pick();
         setSelected(null);
       }
@@ -150,7 +159,11 @@ export default function MatchingQuestionCard({
     const handlePointerUp = (event) => {
       const current = dragRef.current;
       if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
       dragRef.current = null;
+      setBodyDragging(false);
       setDraggingCard(null);
       setHoveredSlotIndex(null);
       setHoveredTray(false);
@@ -172,8 +185,18 @@ export default function MatchingQuestionCard({
       }
     };
 
-    const handlePointerCancel = () => {
+    const handlePointerCancel = (event) => {
+      const current = dragRef.current;
+      if (
+        event?.type !== 'blur'
+        && current?.pointerId !== undefined
+        && event?.pointerId !== undefined
+        && event.pointerId !== current.pointerId
+      ) {
+        return;
+      }
       dragRef.current = null;
+      setBodyDragging(false);
       setDraggingCard(null);
       setHoveredSlotIndex(null);
       setHoveredTray(false);
@@ -182,20 +205,27 @@ export default function MatchingQuestionCard({
     window.addEventListener('pointermove', handlePointerMove, { passive: false });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('blur', handlePointerCancel);
     return () => {
+      setBodyDragging(false);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('blur', handlePointerCancel);
     };
   }, []);
 
   const startDrag = (event, label, fromSlot = null) => {
     if (locked || event.button > 0) return;
     if (event.target.closest('[data-remove-slot]')) return;
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     dragRef.current = {
       label,
       fromSlot,
+      pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       offsetX: event.clientX - rect.left,
@@ -276,6 +306,8 @@ export default function MatchingQuestionCard({
           return (
             <div
               key={left}
+              data-drop-slot={index}
+              data-slot-locked={isRevealLocked ? 'true' : 'false'}
               className="grid grid-cols-1 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1.25fr)] sm:gap-0"
             >
               {/* Pill trái màu xanh dương → chàm giọt nước 3D + hạt sương lấp lánh */}
@@ -310,6 +342,9 @@ export default function MatchingQuestionCard({
                 tabIndex={locked || isRevealLocked ? undefined : 0}
                 data-drop-slot={index}
                 data-slot-locked={isRevealLocked ? 'true' : 'false'}
+                data-drag-handle={hasMovableValue ? 'true' : undefined}
+                draggable={false}
+                onDragStart={(event) => event.preventDefault()}
                 onPointerDown={hasMovableValue ? (event) => startDrag(event, value, index) : undefined}
                 onClick={
                   !hasMovableValue && !locked && !isRevealLocked
@@ -422,32 +457,28 @@ export default function MatchingQuestionCard({
           {bank.length ? (
             bank.map((right) => {
               const isBeingDragged = Boolean(draggingCard?.label === right && draggingCard.fromSlot === null);
-              if (isBeingDragged) {
-                return (
-                  <div
-                    key={right}
-                    className="rounded-full opacity-35 border-2 border-dashed border-slate-300 bg-slate-100/60 px-5 py-2.5 text-sm font-semibold text-slate-400 select-none pointer-events-none inline-flex items-center gap-1.5"
-                  >
-                    <GripVertical size={14} aria-hidden="true" />
-                    <span>{right}</span>
-                  </div>
-                );
-              }
 
               return (
                 <button
                   key={right}
                   type="button"
+                  draggable={false}
+                  data-drag-handle="true"
+                  onDragStart={(event) => event.preventDefault()}
                   onPointerDown={(event) => startDrag(event, right, null)}
                   style={{ touchAction: 'none' }}
                   className={`${dewClass(
                     'dew-btn-white',
                     'rounded-full border border-slate-200 bg-white shadow-sm hover:bg-slate-50',
                   )} inline-flex items-center gap-1.5 select-none px-5 py-2.5 text-sm font-semibold text-slate-800 cursor-grab active:cursor-grabbing transition ${
-                    selected === right ? '!border-emerald-400 ring-2 ring-emerald-400 !text-emerald-900 -translate-y-0.5' : ''
+                    isBeingDragged
+                      ? 'opacity-35 !border-2 !border-dashed !border-slate-300 !bg-slate-100/60 !text-slate-400 !shadow-none pointer-events-none'
+                      : selected === right
+                        ? '!border-emerald-400 ring-2 ring-emerald-400 !text-emerald-900 -translate-y-0.5'
+                        : ''
                   }`}
                 >
-                  <GripVertical size={14} className="shrink-0 text-emerald-600/60" aria-hidden="true" />
+                  <GripVertical size={14} className={isBeingDragged ? 'shrink-0 text-slate-400' : 'shrink-0 text-emerald-600/60'} aria-hidden="true" />
                   <span>{right}</span>
                 </button>
               );
@@ -466,11 +497,15 @@ export default function MatchingQuestionCard({
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
-            className={`${dewClass(
-              'dew-btn-white',
-              'rounded-full border bg-white',
-            )} pointer-events-none fixed z-[9600] opacity-100 scale-105 rotate-[1.5deg] !border-emerald-400 px-5 py-2.5 text-sm font-bold text-emerald-950 ring-2 ring-emerald-400 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.42)] inline-flex items-center gap-1.5 whitespace-nowrap`}
-            style={{ left: draggingCard.x, top: draggingCard.y, minWidth: draggingCard.width }}
+            className="rounded-full border-2 border-emerald-400 bg-gradient-to-b from-white to-[#ECFDF5] px-5 py-2.5 text-sm font-bold text-emerald-950 ring-2 ring-emerald-400/80 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.42)] inline-flex items-center gap-1.5 whitespace-nowrap scale-105 rotate-[1.5deg]"
+            style={{
+              position: 'fixed',
+              left: draggingCard.x,
+              top: draggingCard.y,
+              minWidth: draggingCard.width,
+              zIndex: 9999,
+              pointerEvents: 'none',
+            }}
           >
             <GripVertical size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <span>{draggingCard.label}</span>

@@ -39,7 +39,7 @@ function Mark({ ok }: { ok: boolean }) {
         width: 26,
         height: 26,
         borderRadius: 13,
-        backgroundColor: ok ? '#10B981' : '#EF4444',
+        backgroundColor: ok ? '#22C55E' : '#EF4444',
         alignItems: 'center',
         justifyContent: 'center',
         transform: [{ scale: pop }],
@@ -56,7 +56,7 @@ function OptionBurstRays() {
       <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
         <Path
           d="M5 14L2 11M10 10L8 5M15 11L16 6"
-          stroke="#10B981"
+          stroke="#22C55E"
           strokeWidth={2.6}
           strokeLinecap="round"
         />
@@ -94,7 +94,7 @@ function Chip({
       state === 'bad' && styles.chipBad,
     ]}
     >
-      {locked ? <Lock size={13} color="#F59E0B" /> : <GripVertical size={13} color={selected ? '#059669' : (tone || '#34D399')} />}
+      {locked ? <Lock size={13} color="#F59E0B" /> : <GripVertical size={13} color={selected ? '#16A34A' : (tone || '#4ADE80')} />}
       <Text
         style={[
           styles.chipText,
@@ -106,7 +106,7 @@ function Chip({
       >
         {label}
       </Text>
-      {removable && !locked ? <X size={13} color={tone || '#047857'} strokeWidth={2.2} /> : null}
+      {removable && !locked ? <X size={13} color={tone || '#15803D'} strokeWidth={2.2} /> : null}
     </View>
   );
 }
@@ -170,21 +170,21 @@ export function McqQuestion({ question, reveal, result, chosen, onSubmit, play }
               {isCorrect ? <OptionBurstRays /> : null}
               <View style={[
                 styles.letter,
-                isChosen && { backgroundColor: '#DCFCE7', borderColor: '#34D399' },
-                isCorrect && { backgroundColor: '#10B981', borderColor: '#059669' },
+                isChosen && { backgroundColor: '#DCFCE7', borderColor: '#4ADE80' },
+                isCorrect && { backgroundColor: '#22C55E', borderColor: '#16A34A' },
                 isWrong && { backgroundColor: '#EF4444', borderColor: '#DC2626' },
               ]}>
                 <Text style={[
                   styles.letterText,
-                  isChosen && { color: '#047857' },
+                  isChosen && { color: '#15803D' },
                   (isCorrect || isWrong) && { color: '#FFFFFF' },
                 ]}>{String.fromCharCode(65 + index)}</Text>
               </View>
               <Text
                 style={[
                   styles.optionText,
-                  isChosen && { color: '#065F46', fontWeight: '700' },
-                  isCorrect && { color: '#064E3B', fontWeight: '800' },
+                  isChosen && { color: '#166534', fontWeight: '700' },
+                  isCorrect && { color: '#14532D', fontWeight: '800' },
                   isWrong && { color: '#991B1B', fontWeight: '800' },
                   out && styles.optionTextOut,
                 ]}
@@ -237,7 +237,7 @@ export function TrueFalseQuestion({ result, chosen, onSubmit, play }: {
             ]}
             accessibilityRole="button"
           >
-            <View style={[styles.tfIcon, { backgroundColor: value ? '#10B981' : '#EF4444' }]}>
+            <View style={[styles.tfIcon, { backgroundColor: value ? '#22C55E' : '#EF4444' }]}>
               {value ? <Check size={26} color="#FFFFFF" strokeWidth={2} /> : <X size={26} color="#FFFFFF" strokeWidth={2} />}
             </View>
             <Text style={styles.tfText}>{value ? 'Đúng' : 'Sai'}</Text>
@@ -300,10 +300,10 @@ export function OrderQuestion({ question, reveal, result, play, onChange }: Ques
               style={styles.flex}
             >
               <View style={[styles.chip, styles.orderChip, selected === item && styles.chipSelected, isLocked && styles.chipLocked, locked && (ok ? styles.chipOk : styles.chipBad)]}>
-                {isLocked ? <Lock size={14} color="#F59E0B" /> : <GripVertical size={16} color={locked ? (ok ? '#10B981' : '#F87171') : '#34D399'} />}
+                {isLocked ? <Lock size={14} color="#F59E0B" /> : <GripVertical size={16} color={locked ? (ok ? '#22C55E' : '#F87171') : '#4ADE80'} />}
                 <Text style={[styles.chipText, styles.flex, locked && !ok && styles.chipTextBad]}>{item}</Text>
                 {locked ? (
-                  ok ? <Check size={16} color="#059669" strokeWidth={2.5} /> : <X size={16} color="#E11D48" strokeWidth={2.4} />
+                  ok ? <Check size={16} color="#16A34A" strokeWidth={2.5} /> : <X size={16} color="#E11D48" strokeWidth={2.4} />
                 ) : null}
               </View>
             </Draggable>
@@ -323,7 +323,7 @@ export function OrderQuestion({ question, reveal, result, play, onChange }: Ques
                   accessibilityRole="button"
                   accessibilityLabel="Di chuyển lên"
                 >
-                  <ArrowUp size={13} color="#059669" strokeWidth={2.2} />
+                  <ArrowUp size={13} color="#16A34A" strokeWidth={2.2} />
                 </Pressable>
                 <Pressable
                   disabled={index === list.length - 1 || isLocked}
@@ -339,7 +339,7 @@ export function OrderQuestion({ question, reveal, result, play, onChange }: Ques
                   accessibilityRole="button"
                   accessibilityLabel="Di chuyển xuống"
                 >
-                  <ArrowDown size={13} color="#059669" strokeWidth={2.2} />
+                  <ArrowDown size={13} color="#16A34A" strokeWidth={2.2} />
                 </Pressable>
               </View>
             ) : null}
@@ -580,7 +580,7 @@ export function FillQuestion({ question, reveal, result, play, onChange }: Quest
                   {word || '···'}
                 </Text>
               )}
-              {locked && ok ? <Check size={13} color="#059669" strokeWidth={2.6} /> : null}
+              {locked && ok ? <Check size={13} color="#16A34A" strokeWidth={2.6} /> : null}
               {locked && !ok ? <Text style={styles.blankFix}>{`(${answers[slot]})`}</Text> : null}
             </DropZone>
           );
@@ -612,12 +612,12 @@ export function FillQuestion({ question, reveal, result, play, onChange }: Quest
 }
 
 // ── Phân loại ────────────────────────────────────────────────────────────────
-const BIN_TONES = ['#0EA5E9', '#9333EA', '#F97316', '#10B981'];
+const BIN_TONES = ['#0EA5E9', '#9333EA', '#F97316', '#22C55E'];
 const BIN_GRADIENTS: Array<readonly [string, string]> = [
   ['#38BDF8', '#0284C7'],
   ['#C084FC', '#7E22CE'],
   ['#FB923C', '#EA580C'],
-  ['#34D399', '#059669'],
+  ['#4ADE80', '#16A34A'],
 ];
 
 export function SortQuestion({ question, reveal, result, play, onChange }: QuestionProps) {
@@ -794,7 +794,7 @@ const styles = StyleSheet.create({
   },
   chipSelected: { borderColor: '#38BDF8', backgroundColor: '#F0F9FF' },
   chipLocked: { borderColor: '#FCD34D', backgroundColor: '#FFFBEB' },
-  chipOk: { borderColor: '#34D399', backgroundColor: '#ECFDF5' },
+  chipOk: { borderColor: '#4ADE80', backgroundColor: '#F0FDF4' },
   chipBad: { borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' },
   chipText: { color: '#1E293B', fontSize: 14, fontWeight: '800' },
   chipTextSelected: { color: '#075985' },
@@ -831,8 +831,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     ...dewShadows.card,
   },
-  optionSelected: { borderColor: '#34D399', backgroundColor: '#ECFDF5', borderBottomColor: '#10B981' },
-  optionCorrect: { borderColor: '#10B981', backgroundColor: '#ECFDF5', borderBottomColor: '#34D399' },
+  optionSelected: { borderColor: '#4ADE80', backgroundColor: '#F0FDF4', borderBottomColor: '#22C55E' },
+  optionCorrect: { borderColor: '#22C55E', backgroundColor: '#F0FDF4', borderBottomColor: '#4ADE80' },
   optionWrong: { borderColor: '#F87171', backgroundColor: '#FEF2F2', borderBottomColor: '#FCA5A5' },
   optionBurstRays: { position: 'absolute', left: -8, top: -10, zIndex: 5 },
   optionHalf: { width: '48.5%', maxWidth: '48.5%', minWidth: 180, flexGrow: 1 },
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -911,7 +911,7 @@ const styles = StyleSheet.create({
   orderArrowBtnDisabled: { opacity: 0.32 },
   chipPill: {
     borderRadius: 999,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     maxWidth: '100%',
   },
-  chipPillText: { color: '#047857', fontWeight: '800', flexShrink: 1 },
+  chipPillText: { color: '#15803D', fontWeight: '800', flexShrink: 1 },
   chipPillCompactText: { fontSize: 12.5, lineHeight: 16, flexShrink: 1 },
   chipTextBad: { color: '#9F1239' },
   matchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -942,15 +942,15 @@ const styles = StyleSheet.create({
   fillWord: { color: '#0F172A', fontSize: 15.5, fontWeight: '700' },
   blank: {
     minWidth: 92, minHeight: 36, marginHorizontal: 4, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1.5,
-    borderStyle: 'dashed', borderColor: '#6EE7B7', backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5,
+    borderStyle: 'dashed', borderColor: '#86EFAC', backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5,
   },
-  blankFilled: { borderStyle: 'solid', borderColor: '#34D399', backgroundColor: '#ECFDF5' },
-  blankOk: { borderStyle: 'solid', borderColor: '#10B981', backgroundColor: '#ECFDF5' },
+  blankFilled: { borderStyle: 'solid', borderColor: '#4ADE80', backgroundColor: '#F0FDF4' },
+  blankOk: { borderStyle: 'solid', borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   blankBad: { borderStyle: 'solid', borderColor: '#FDA4AF', backgroundColor: '#FFF1F2' },
-  blankText: { color: '#047857', fontSize: 14.5, fontWeight: '800' },
-  blankPlaceholder: { color: '#6EE7B7', letterSpacing: 2 },
+  blankText: { color: '#15803D', fontSize: 14.5, fontWeight: '800' },
+  blankPlaceholder: { color: '#86EFAC', letterSpacing: 2 },
   blankTextBad: { color: '#BE123C' },
-  blankFix: { color: '#059669', fontSize: 12, fontWeight: '800' },
+  blankFix: { color: '#16A34A', fontSize: 12, fontWeight: '800' },
   bins: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   binWrap: { flexGrow: 1, flexBasis: '45%', minWidth: 0, maxWidth: '48.5%' },
   bin: { minHeight: 132, padding: 10, borderRadius: 20, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CBD5E1', backgroundColor: '#FFFFFF', gap: 8, width: '100%' },

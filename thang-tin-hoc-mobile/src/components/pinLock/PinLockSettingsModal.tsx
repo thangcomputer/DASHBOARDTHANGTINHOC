@@ -109,8 +109,8 @@ export function PinLockSettingsModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitle}>
-              <KeyRound size={20} color={isBrandStudent ? '#059669' : colors.brand} />
-              <Text style={[styles.title, isBrandStudent && { color: '#059669' }]}>Khóa mã PIN</Text>
+              <KeyRound size={20} color={isBrandStudent ? '#16A34A' : colors.brand} />
+              <Text style={[styles.title, isBrandStudent && { color: '#16A34A' }]}>Khóa mã PIN</Text>
             </View>
             <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng">
               <X size={18} color={colors.muted} />
@@ -124,7 +124,7 @@ export function PinLockSettingsModal({
                 </Text>
                 {notice ? (
                   <View style={styles.notice}>
-                    <CheckCircle2 size={16} color="#047857" />
+                    <CheckCircle2 size={16} color="#15803D" />
                     <Text style={styles.noticeText}>{notice}</Text>
                   </View>
                 ) : null}
@@ -235,13 +235,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  noticeText: { color: '#047857', fontSize: 14, fontWeight: '700' },
+  noticeText: { color: '#15803D', fontSize: 14, fontWeight: '700' },
   label: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
@@ -253,12 +253,12 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   optionActive: {
-    borderColor: '#10B981',
-    backgroundColor: '#10B981',
+    borderColor: '#22C55E',
+    backgroundColor: '#22C55E',
   },
   optionActiveBrand: {
-    borderColor: '#059669',
-    backgroundColor: '#10B981',
+    borderColor: '#16A34A',
+    backgroundColor: '#22C55E',
   },
   optionText: { color: '#334155', fontSize: 13, fontWeight: '700' },
   optionTextActive: { color: '#FFFFFF', fontWeight: '800' },

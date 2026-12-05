@@ -46,7 +46,7 @@ import {
   DpSectionLockMode,
   DpStepKey,
 } from '../../services/dailyPracticeApi';
-import { resolveMobilePublicUrl } from '../../services/apiClient';
+import { resolveMobileProtectedUrl } from '../../services/apiClient';
 
 const DEFAULT_SECTION_ORDER: DpSectionKey[] = ['content', 'file', 'video', 'practice'];
 const DIFFICULTY_STEP_MAP: Record<DpDifficulty, DpStepKey> = {
@@ -56,7 +56,7 @@ const DIFFICULTY_STEP_MAP: Record<DpDifficulty, DpStepKey> = {
 };
 
 function buildMediaDownloadUrl(rawUrl: string, displayName?: string) {
-  const base = resolveMobilePublicUrl(rawUrl);
+  const base = resolveMobileProtectedUrl(rawUrl);
   if (!base) return '';
   const params: string[] = [];
   if (base.includes('/uploads/')) params.push('download=1');
@@ -107,7 +107,7 @@ const DIFFICULTY_TABS: Array<{
   activeBg: string;
   barColor: string;
 }> = [
-  { key: 'easy', label: 'Dễ', activeBg: '#059669', barColor: '#10B981' },
+  { key: 'easy', label: 'Dễ', activeBg: '#16A34A', barColor: '#22C55E' },
   { key: 'medium', label: 'Vừa', activeBg: '#D97706', barColor: '#F59E0B' },
   { key: 'hard', label: 'Khó', activeBg: '#E11D48', barColor: '#F43F5E' },
 ];
@@ -133,14 +133,14 @@ const SECTION_META: Record<DpSectionKey, {
   video: {
     title: 'Video bài giảng',
     defaultSub: 'Xem video bài giảng',
-    iconBg: '#D1FAE5',
-    iconColor: '#059669',
+    iconBg: '#DCFCE7',
+    iconColor: '#16A34A',
   },
   practice: {
     title: 'Luyện tập',
     defaultSub: 'Làm bài tập và kiểm tra',
-    iconBg: '#D1FAE5',
-    iconColor: '#047857',
+    iconBg: '#DCFCE7',
+    iconColor: '#15803D',
   },
 };
 
@@ -602,9 +602,9 @@ export default function MilestoneHubModal({
               {activeSection && activeSectionCompleted ? (
                 <View style={styles.headerDonePill} accessibilityLabel="Đã hoàn thành">
                   {savingSection ? (
-                    <ActivityIndicator size="small" color="#059669" />
+                    <ActivityIndicator size="small" color="#16A34A" />
                   ) : (
-                    <CheckCircle2 size={13} color="#059669" />
+                    <CheckCircle2 size={13} color="#16A34A" />
                   )}
                   <Text style={styles.headerDonePillText}>Đã hoàn thành</Text>
                 </View>
@@ -622,12 +622,12 @@ export default function MilestoneHubModal({
             <View
               style={[
                 styles.headerIconTile,
-                { backgroundColor: activeSection ? SECTION_META[activeSection].iconBg : '#D1FAE5' },
+                { backgroundColor: activeSection ? SECTION_META[activeSection].iconBg : '#DCFCE7' },
               ]}
             >
               {activeSection
                 ? renderSectionIcon(activeSection, SECTION_META[activeSection].iconColor)
-                : <BookOpen size={20} color="#059669" />}
+                : <BookOpen size={20} color="#16A34A" />}
             </View>
             <View style={styles.headerTextWrap}>
               {activeSection ? (
@@ -639,7 +639,7 @@ export default function MilestoneHubModal({
               {!activeSection && (
                 <View style={styles.subtitleRow}>
                   <View style={[styles.levelCountBadge, (isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) && styles.lessonDoneBadge]}>
-                    {(isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) ? <CheckCircle2 size={11} color="#065F46" /> : null}
+                    {(isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) ? <CheckCircle2 size={11} color="#166534" /> : null}
                     <Text style={[styles.levelCountBadgeText, (isExerciseOnlyNode ? (exercisesList.length > 0 && exercisesDoneCount >= exercisesList.length) : allThreeDone) && styles.lessonDoneBadgeText]}>
                       {isExerciseOnlyNode
                         ? `${exercisesDoneCount}/${exercisesList.length} bài tập`
@@ -684,7 +684,7 @@ export default function MilestoneHubModal({
                     ]}
                   >
                     {!unlocked && <Lock size={13} color="#94A3B8" />}
-                    {unlocked && done && <CheckCircle2 size={13} color={selected ? '#FFFFFF' : '#059669'} />}
+                    {unlocked && done && <CheckCircle2 size={13} color={selected ? '#FFFFFF' : '#16A34A'} />}
                     <Text style={[styles.tabText, !unlocked && styles.tabTextLocked, unlocked && selected && styles.tabTextActive]}>
                       {unlocked && done ? `${tab.label} · Ôn lại` : tab.label}
                     </Text>
@@ -740,7 +740,7 @@ export default function MilestoneHubModal({
                     style={[
                       styles.sectionCard,
                       done && unlocked && styles.sectionCardDone,
-                      isSelectedReview && { borderColor: '#10B981', borderWidth: 2, backgroundColor: '#ECFDF5' },
+                      isSelectedReview && { borderColor: '#22C55E', borderWidth: 2, backgroundColor: '#F0FDF4' },
                       !unlocked && styles.sectionCardLocked,
                     ]}
                   >
@@ -750,7 +750,7 @@ export default function MilestoneHubModal({
                     <View style={styles.sectionBody}>
                       <View style={styles.sectionTitleRow}>
                         <Text style={styles.sectionTitle}>{meta.title}</Text>
-                        {done && <CheckCircle2 size={15} color="#059669" />}
+                        {done && <CheckCircle2 size={15} color="#16A34A" />}
                       </View>
                       <Text numberOfLines={1} style={styles.sectionSub}>
                         {!unlocked ? lockState.reason : sectionSubtitle(secKey)}
@@ -848,7 +848,7 @@ export default function MilestoneHubModal({
                     <View style={styles.fileActionsRow}>
                       <Pressable
                         onPress={() => {
-                          const url = resolveMobilePublicUrl(file.url);
+                          const url = resolveMobileProtectedUrl(file.url);
                           if (url) void Linking.openURL(url);
                         }}
                         style={styles.fileViewBtn}
@@ -1032,8 +1032,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   backPillBtnPressed: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#6EE7B7',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#86EFAC',
   },
   backPillText: {
     fontSize: 12.5,
@@ -1050,12 +1050,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   headerLessonBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -1067,13 +1067,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   headerDonePillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   headerTitleRow: {
     flexDirection: 'row',
@@ -1092,7 +1092,7 @@ const styles = StyleSheet.create({
   headerBreadcrumb: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#059669',
+    color: '#16A34A',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
     marginBottom: 1,
@@ -1111,9 +1111,9 @@ const styles = StyleSheet.create({
   },
   levelCountBadgeText: { fontSize: 11, fontWeight: '800', color: '#334155' },
   lessonDoneBadge: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
-  lessonDoneBadgeText: { fontSize: 11, fontWeight: '800', color: '#065F46' },
+  lessonDoneBadgeText: { fontSize: 11, fontWeight: '800', color: '#166534' },
   scroll: { flex: 1 },
   scrollContent: { padding: 18, gap: 16 },
   tabRow: {
@@ -1150,8 +1150,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   sectionCardDone: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   sectionCardLocked: {
     opacity: 0.6,
@@ -1180,15 +1180,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   openPillDone: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#D1FAE5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#DCFCE7',
   },
   openPillLocked: {
     borderColor: '#E2E8F0',
     backgroundColor: '#F1F5F9',
   },
   openPillText: { fontSize: 12, fontWeight: '800', color: '#334155' },
-  openPillTextDone: { color: '#047857' },
+  openPillTextDone: { color: '#15803D' },
   openPillTextLocked: { color: '#64748B' },
   emptyBox: {
     borderWidth: 1,
@@ -1270,24 +1270,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 20,
     paddingVertical: 13,
     borderRadius: 16,
   },
   videoLaunchText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   practiceCard: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     gap: 6,
   },
-  practiceEyebrow: { fontSize: 11, fontWeight: '800', color: '#047857' },
+  practiceEyebrow: { fontSize: 11, fontWeight: '800', color: '#15803D' },
   practiceTitle: { fontSize: 16, fontWeight: '900', color: '#0F172A' },
   practiceDesc: { fontSize: 13, color: '#475569', lineHeight: 19 },
-  practiceCountText: { fontSize: 12, fontWeight: '800', color: '#065F46', marginTop: 4 },
+  practiceCountText: { fontSize: 12, fontWeight: '800', color: '#166534', marginTop: 4 },
   practiceVideoCard: {
     backgroundColor: '#F0F9FF',
     borderRadius: 18,
@@ -1322,7 +1322,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingVertical: 14,
     borderRadius: 16,
   },
@@ -1431,10 +1431,10 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
-  doneBadgeText: { fontSize: 12, fontWeight: '800', color: '#047857' },
+  doneBadgeText: { fontSize: 12, fontWeight: '800', color: '#15803D' },
   continueNextBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1443,7 +1443,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   continueNextText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
 });

@@ -52,7 +52,7 @@ function GoldenShieldTrophySvg() {
       <Path d="M16 26L18.5 31.5L24 34L18.5 36.5L16 42L13.5 36.5L8 34L13.5 31.5L16 26Z" fill="#C4B5FD" />
       <Path d="M95 22L97.5 27.5L103 30L97.5 32.5L95 38L92.5 32.5L87 30L92.5 27.5L95 22Z" fill="#FDE047" />
       <Circle cx="96" cy="76" r="3" fill="#FBBF24" />
-      <Circle cx="17" cy="72" r="2.5" fill="#34D399" />
+      <Circle cx="17" cy="72" r="2.5" fill="#4ADE80" />
 
       <Path
         d="M56 10L92 23V54C92 78.5 76.2 98.5 56 108C35.8 98.5 20 78.5 20 54V23L56 10Z"
@@ -153,7 +153,7 @@ export function StageUnlockBadgeModal({
     >
       {/* Thanh nhấn 4px trên cùng */}
       <View pointerEvents="none" style={styles.topBar}>
-        <DewGradientFill colors={['#10B981', '#F59E0B']} direction="horizontal" />
+        <DewGradientFill colors={['#22C55E', '#F59E0B']} direction="horizontal" />
       </View>
 
       <DewWaterOrb size={30} opacity={0.75} style={styles.orbLeft} />
@@ -189,7 +189,7 @@ export function StageUnlockBadgeModal({
       <Text style={styles.stageTitle}>{`Vượt ${currentStageTitle} thành công!`}</Text>
 
       <View style={styles.unlockPill}>
-        <DewGradientFill colors={['#059669', '#10B981', '#D97706']} direction="horizontal" borderRadius={999} />
+        <DewGradientFill colors={['#16A34A', '#22C55E', '#D97706']} direction="horizontal" borderRadius={999} />
         <Zap size={13} color="#FEF3C7" fill="#FDE68A" style={{ zIndex: 1 }} />
         <Text style={styles.unlockPillText}>{unlockPillText}</Text>
       </View>
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 7,
     overflow: 'hidden',
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

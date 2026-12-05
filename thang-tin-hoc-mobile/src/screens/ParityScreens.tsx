@@ -43,7 +43,7 @@ import {
   softwareService, studentPaymentService, studentProfileService, studentService, trainingService,
 } from '../services/mockService';
 import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
-import { getMobileApiBaseUrl, getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
+import { getMobileApiBaseUrl, getMobileImageSource, resolveMobileProtectedUrl, resolveMobilePublicUrl } from '../services/apiClient';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { createTeacherQuizQuestionWorkbook, parseTeacherQuizQuestionsExcel } from '../services/teacherQuizExcel';
 import { completeTeacherTrainingLesson, saveTeacherTrainingWatchProgress } from '../services/teacherApi';
@@ -82,12 +82,13 @@ async function shareQuizWorkbook(base64: string, fileName: string) {
 }
 
 async function openExternalUrl(url: string | undefined, label: string) {
-  if (!url) {
+  const safeUrl = url ? resolveMobileProtectedUrl(url) : '';
+  if (!safeUrl) {
     Alert.alert('Không có liên kết', `${label} chưa có liên kết để mở.`);
     return;
   }
   try {
-    await Linking.openURL(url);
+    await Linking.openURL(safeUrl);
   } catch (error) {
     Alert.alert('Không thể mở liên kết', error instanceof Error ? error.message : 'Vui lòng thử lại.');
   }
@@ -1330,7 +1331,7 @@ export function FeedScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Giữ lại bài viết"
                   >
-                    <Check size={15} color="#047857" />
+                    <Check size={15} color="#15803D" />
                     <Text style={styles.feedReportResolveText}>{resolvingReportId === report.id ? 'Đang xử lý' : 'Giữ lại bài viết'}</Text>
                   </Pressable>
                 </View>
@@ -1374,9 +1375,9 @@ export function FeedScreen() {
                   accessibilityLabel="Chọn quyền riêng tư bài đăng"
                   accessibilityState={{ expanded: showAudienceMenu }}
                 >
-                  <Globe size={13} color={isBrandStudent ? '#059669' : colors.green} />
-                  <Text numberOfLines={1} style={[styles.privacyText, isBrandStudent && { color: '#059669' }]}>{audience}</Text>
-                  <ChevronDown size={12} color={isBrandStudent ? '#059669' : colors.green} />
+                  <Globe size={13} color={isBrandStudent ? '#16A34A' : colors.green} />
+                  <Text numberOfLines={1} style={[styles.privacyText, isBrandStudent && { color: '#16A34A' }]}>{audience}</Text>
+                  <ChevronDown size={12} color={isBrandStudent ? '#16A34A' : colors.green} />
                 </Pressable>
                 {showAudienceMenu ? (
                   <View
@@ -1481,9 +1482,9 @@ export function FeedScreen() {
         )}
         <View style={styles.feedListHeading}>
           <Text style={styles.feedListTitle}>Bài viết mới nhất</Text>
-          <View style={[styles.feedListCount, isBrandStudent && { backgroundColor: '#ECFDF5' }]}>
-            <Newspaper size={13} color={isBrandStudent ? '#059669' : theme.brand} />
-            <Text style={[styles.feedListCountText, isBrandStudent && { color: '#059669' }]}>{visibleItems.length} bài</Text>
+          <View style={[styles.feedListCount, isBrandStudent && { backgroundColor: '#F0FDF4' }]}>
+            <Newspaper size={13} color={isBrandStudent ? '#16A34A' : theme.brand} />
+            <Text style={[styles.feedListCountText, isBrandStudent && { color: '#16A34A' }]}>{visibleItems.length} bài</Text>
           </View>
         </View>
         {resource.loading ? <LoadingSkeleton /> : null}
@@ -3056,7 +3057,7 @@ export function TeacherTrainingScreen() {
     { label: 'Khóa học', count: courses.length, icon: Video, color: '#EF4056' },
     { label: 'Quy trình', count: guides.length, icon: FileText, color: '#3B82F6' },
     { label: 'Tài liệu', count: files.length, icon: Download, color: '#F97316' },
-    { label: 'Phần mềm', count: softwareLinks.length, icon: Link2, color: '#14B8A6' },
+    { label: 'Phần mềm', count: softwareLinks.length, icon: Link2, color: '#22C55E' },
   ];
   return (
     <AppScreen>
@@ -3445,9 +3446,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedListCount: { minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: '#EEF2FF' },
   feedListCountText: { color: colors.brand, fontSize: typography.caption, fontWeight: '800' },
   privacyMenuAnchor: { position: 'relative', zIndex: 30, alignItems: 'flex-end' },
-  privacyButton: { maxWidth: 190, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#86EFAC', borderRadius: radius.md, backgroundColor: '#ECFDF5' },
-  privacyButtonBrand: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  privacyText: { flexShrink: 1, color: '#047857', fontSize: typography.micro, fontWeight: '700' },
+  privacyButton: { maxWidth: 190, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#86EFAC', borderRadius: radius.md, backgroundColor: '#F0FDF4' },
+  privacyButtonBrand: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  privacyText: { flexShrink: 1, color: '#15803D', fontSize: typography.micro, fontWeight: '700' },
   privacyMenu: { position: 'absolute', top: 42, right: 0, zIndex: 40, width: 252, maxWidth: 286, gap: 3, padding: spacing.xs, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 8 },
   privacyMenuTitle: { color: colors.muted, fontSize: 9, fontWeight: '800', letterSpacing: 0.45, paddingHorizontal: spacing.xs, paddingVertical: 5 },
   privacyOption: { minHeight: 48, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: 7, borderRadius: radius.sm },
@@ -3477,8 +3478,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedPostHeading: { color: '#0F172A', fontSize: 15.5, fontWeight: '900', lineHeight: 22, marginTop: 2 },
   feedPostBold: { fontWeight: '800', color: '#0F172A' },
   feedBulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, paddingLeft: 4 },
-  feedBulletDot: { color: '#059669', fontSize: typography.caption, fontWeight: '900', lineHeight: 21 },
-  feedActionNotice: { padding: spacing.sm, borderRadius: radius.md, backgroundColor: '#ECFDF5', color: '#047857', fontSize: typography.caption, fontWeight: '700' },
+  feedBulletDot: { color: '#16A34A', fontSize: typography.caption, fontWeight: '900', lineHeight: 21 },
+  feedActionNotice: { padding: spacing.sm, borderRadius: radius.md, backgroundColor: '#F0FDF4', color: '#15803D', fontSize: typography.caption, fontWeight: '700' },
   feedModerationCard: { gap: spacing.sm, borderColor: '#FDE68A', backgroundColor: '#FFFEF7' },
   feedModerationHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   feedModerationHeadingIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center' },
@@ -3491,9 +3492,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedReportExcerpt: { color: colors.ink, fontSize: typography.caption, lineHeight: 18 },
   feedReportReporter: { color: colors.muted, fontSize: typography.micro },
   feedReportDetails: { color: colors.muted, fontSize: typography.micro, fontStyle: 'italic' },
-  feedReportResolve: { alignSelf: 'flex-start', minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: '#ECFDF5' },
+  feedReportResolve: { alignSelf: 'flex-start', minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: '#F0FDF4' },
   feedReportDelete: { backgroundColor: '#FEF2F2' },
-  feedReportResolveText: { color: '#047857', fontSize: typography.micro, fontWeight: '800' },
+  feedReportResolveText: { color: '#15803D', fontSize: typography.micro, fontWeight: '800' },
   feedReportDeleteText: { color: colors.red },
   feedReportError: { padding: spacing.sm, borderRadius: radius.md, backgroundColor: '#FEF2F2' },
   feedReportErrorText: { color: colors.red, fontSize: typography.caption, lineHeight: 18 },
@@ -3725,7 +3726,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizAssignmentChoiceList: { maxHeight: 196, borderRadius: radius.md },
   quizAssignmentChoices: { gap: 6 },
   quizAssignmentChoice: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingVertical: 7, paddingHorizontal: 9, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: radius.md, backgroundColor: '#FFFFFF' },
-  quizAssignmentChoiceActive: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  quizAssignmentChoiceActive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   quizAssignmentChoiceText: { flex: 1, minWidth: 0, color: '#334155', fontSize: typography.micro, lineHeight: 16, fontWeight: '600' },
   quizAssignmentChoiceTextActive: { color: colors.brandDark, fontWeight: '800' },
   quizAssignmentChoiceCheck: { color: colors.brand, fontSize: typography.caption, fontWeight: '900' },
@@ -3826,12 +3827,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizDeleteText: { color: colors.red, fontSize: typography.caption, fontWeight: '700' },
   trainingTabs: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.xs, paddingBottom: spacing.md, marginBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   trainingTab: { flex: 1, minWidth: 0, minHeight: 63, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, paddingVertical: spacing.xs, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface },
-  trainingTabActive: { borderColor: '#10B981', backgroundColor: '#ECFDF5', shadowColor: '#059669', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 },
+  trainingTabActive: { borderColor: '#22C55E', backgroundColor: '#F0FDF4', shadowColor: '#16A34A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 },
   trainingTabIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 7 },
   trainingTabText: { maxWidth: '100%', color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   trainingTabTextActive: { color: colors.ink },
   trainingTabCount: { position: 'absolute', top: 3, right: 3, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderRadius: radius.pill, backgroundColor: '#EEF2F7' },
-  trainingTabCountActive: { backgroundColor: '#059669' },
+  trainingTabCountActive: { backgroundColor: '#16A34A' },
   trainingTabCountText: { color: '#64748B', fontSize: typography.micro, lineHeight: 16, fontWeight: '800' },
   trainingTabCountTextActive: { color: '#FFFFFF' },
   trainingCard: { overflow: 'hidden' },
@@ -3861,7 +3862,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   menuItemDescription: { color: colors.muted, fontSize: typography.micro, lineHeight: 15, fontWeight: '500' },
   menuArrow: { width: 22, height: 30, alignItems: 'center', justifyContent: 'center' },
   courseCard: { gap: spacing.sm },
-  availableCourse: { overflow: 'hidden', borderColor: '#A7F3D0' },
+  availableCourse: { overflow: 'hidden', borderColor: '#BBF7D0' },
   courseRibbon: { marginTop: -spacing.lg, marginHorizontal: -spacing.lg, marginBottom: spacing.sm, minHeight: 42, backgroundColor: colors.brand, justifyContent: 'center', paddingHorizontal: spacing.lg },
   courseRibbonText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800', letterSpacing: 0.6 },
   examEntryGrid: { gap: spacing.sm },

@@ -32,7 +32,7 @@ export function MobileHomeWidgetCard({
     <View style={styles.widgetCard}>
       <View style={styles.topRow}>
         <View style={styles.eyebrowRow}>
-          <Smartphone size={13} color="#047857" />
+          <Smartphone size={13} color="#15803D" />
           <Text style={styles.eyebrowText}>WIDGET MÀN HÌNH CHÍNH</Text>
         </View>
         <View style={styles.syncPill}>
@@ -48,7 +48,7 @@ export function MobileHomeWidgetCard({
               <Flame size={16} color={playedToday ? '#EA580C' : '#64748B'} />
             </View>
             <View style={styles.xpPill}>
-              <Zap size={11} color="#047857" />
+              <Zap size={11} color="#15803D" />
               <Text style={styles.xpPillText}>+{todayXp} XP</Text>
             </View>
           </View>
@@ -74,7 +74,7 @@ export function MobileHomeWidgetCard({
 
       <View style={styles.quickFooter}>
         <Pressable onPress={onPressPractice} style={styles.quickActionPill} accessibilityRole="button">
-          <Gamepad2 size={13} color="#047857" />
+          <Gamepad2 size={13} color="#15803D" />
           <Text style={styles.quickActionText}>Luyện 5 phút</Text>
         </Pressable>
         <Pressable onPress={onPressOffline} style={styles.quickActionPill} accessibilityRole="button">
@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   widgetCard: {
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: '#FFFFFF',
     padding: spacing.md,
     gap: spacing.sm,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  eyebrowText: { color: '#047857', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 },
+  eyebrowText: { color: '#15803D', fontSize: 10, fontWeight: '900', letterSpacing: 0.7 },
   syncPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -106,10 +106,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
   },
-  syncDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' },
-  syncPillText: { color: '#047857', fontSize: 10, fontWeight: '800' },
+  syncDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
+  syncPillText: { color: '#15803D', fontSize: 10, fontWeight: '800' },
   tileGrid: { flexDirection: 'row', gap: 10 },
   tile: {
     flex: 1,
@@ -127,10 +127,10 @@ const styles = StyleSheet.create({
   flameBadgePending: { backgroundColor: '#E2E8F0' },
   scheduleIconBadge: { backgroundColor: '#DBEAFE' },
   liveIconBadge: { backgroundColor: '#2563EB' },
-  xpPill: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#D1FAE5' },
-  xpPillText: { color: '#047857', fontSize: 10, fontWeight: '900' },
+  xpPill: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#DCFCE7' },
+  xpPillText: { color: '#15803D', fontSize: 10, fontWeight: '900' },
   countPill: { color: '#1D4ED8', fontSize: 10, fontWeight: '900', backgroundColor: '#DBEAFE', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999 },
-  countPillLive: { color: '#FFFFFF', backgroundColor: '#059669' },
+  countPillLive: { color: '#FFFFFF', backgroundColor: '#16A34A' },
   streakValue: { color: '#9A3412', fontSize: 18, fontWeight: '900', marginTop: 2 },
   scheduleTime: { color: '#1E3A8A', fontSize: 15, fontWeight: '900', marginTop: 2 },
   tileTitle: { color: '#334155', fontSize: typography.micro, fontWeight: '700' },

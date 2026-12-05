@@ -727,12 +727,12 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   floatingSpeakerBtnActive: {
-    backgroundColor: '#047857',
+    backgroundColor: '#15803D',
   },
   avatarWrap: {
     position: 'relative',

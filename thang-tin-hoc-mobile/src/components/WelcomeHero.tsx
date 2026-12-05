@@ -115,7 +115,7 @@ export function WelcomeHero({
 
         <View style={styles.content}>
           <View style={[styles.eyebrow, isBrand && styles.eyebrowBrand]}>
-            <EyebrowIcon size={12} color={isBrand ? '#059669' : colors.brand} />
+            <EyebrowIcon size={12} color={isBrand ? '#16A34A' : colors.brand} />
             <Text style={[styles.eyebrowText, isBrand && styles.eyebrowTextBrand]}>{eyebrowLabel}</Text>
           </View>
           <Text style={styles.greeting}>{`${greetingFor(hour)} 👋`}</Text>
@@ -126,7 +126,7 @@ export function WelcomeHero({
           </View>
           <View style={styles.chips}>
             <View style={styles.chip}>
-              <CalendarDays size={12} color={isBrand ? '#059669' : colors.brand} />
+              <CalendarDays size={12} color={isBrand ? '#16A34A' : colors.brand} />
               <Text style={styles.chipText}>{date}</Text>
             </View>
             {chips.filter((chip) => chip.label).map(({ icon: Icon, label, live }) => (
@@ -134,7 +134,7 @@ export function WelcomeHero({
                 {live ? (
                   <View style={[styles.liveDot, isBrand && styles.liveDotBrand]} />
                 ) : Icon ? (
-                  <Icon size={12} color={isBrand ? '#059669' : colors.brand} />
+                  <Icon size={12} color={isBrand ? '#16A34A' : colors.brand} />
                 ) : null}
                 <Text numberOfLines={1} style={[styles.chipText, styles.chipCourse, live && styles.chipLiveText]}>{label}</Text>
               </View>
@@ -183,46 +183,46 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2F1EB',
     backgroundColor: '#F4FBF8',
-    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 55%, #F0FDF4 100%)',
-    boxShadow: '0px 10px 24px rgba(4, 120, 87, 0.08)',
+    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 55%, #F0FDF4 100%)',
+    boxShadow: '0px 10px 24px rgba(21, 128, 61, 0.08)',
   } as never,
   cardNoJoin: {
     minHeight: HERO_HEIGHT + 16,
   },
   cardBrand: {
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#F4FBF8',
-    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #ECFDF5 55%, #D1FAE5 100%)',
-    boxShadow: '0px 10px 24px rgba(4, 120, 87, 0.08)',
+    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 55%, #DCFCE7 100%)',
+    boxShadow: '0px 10px 24px rgba(21, 128, 61, 0.08)',
   } as never,
   decor: { ...StyleSheet.absoluteFill, borderRadius: 26, overflow: 'hidden' },
   blob: {
-    position: 'absolute', right: -60, bottom: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(5, 150, 105, 0.12)',
-    backgroundImage: 'linear-gradient(135deg, rgba(5,150,105,0.18) 0%, rgba(16,185,129,0.14) 50%, rgba(245,158,11,0.18) 100%)',
+    position: 'absolute', right: -60, bottom: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(22, 163, 74, 0.12)',
+    backgroundImage: 'linear-gradient(135deg, rgba(22, 163, 74,0.18) 0%, rgba(34, 197, 94,0.14) 50%, rgba(245,158,11,0.18) 100%)',
   } as never,
   blobBrand: {
-    backgroundColor: 'rgba(16, 185, 129, 0.12)',
-    backgroundImage: 'linear-gradient(135deg, rgba(16, 185, 129,0.18) 0%, rgba(5,150,105,0.14) 50%, rgba(245,158,11,0.18) 100%)',
+    backgroundColor: 'rgba(34, 197, 94, 0.12)',
+    backgroundImage: 'linear-gradient(135deg, rgba(34, 197, 94,0.18) 0%, rgba(22, 163, 74,0.14) 50%, rgba(245,158,11,0.18) 100%)',
   } as never,
   ring: { position: 'absolute', right: 18, bottom: -30, width: 140, height: 140, borderRadius: 70, borderWidth: 8, borderColor: 'rgba(255,255,255,0.7)' },
-  glow: { position: 'absolute', left: -40, top: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(167, 243, 208, 0.35)' },
+  glow: { position: 'absolute', left: -40, top: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(187, 247, 208, 0.35)' },
   glowBrand: {
-    backgroundColor: 'rgba(167, 243, 208, 0.4)',
+    backgroundColor: 'rgba(187, 247, 208, 0.4)',
   },
   content: { paddingVertical: spacing.lg, paddingLeft: spacing.lg, paddingRight: FIGURE_RIGHT + (FIGURE_WIDTH + HERO_WIDTH) / 2 + 6, gap: 4 },
   eyebrow: {
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4,
-    borderRadius: 12, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0',
+    borderRadius: 12, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0',
   },
   eyebrowBrand: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
-  eyebrowText: { color: '#047857', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
-  eyebrowTextBrand: { color: '#059669' },
+  eyebrowText: { color: '#15803D', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  eyebrowTextBrand: { color: '#16A34A' },
   greeting: { marginTop: 6, color: colors.muted, fontSize: 13, fontWeight: '700' },
   name: { color: colors.brandDark, fontSize: 24, fontWeight: '900', lineHeight: 29 },
-  nameBrand: { color: '#059669' },
+  nameBrand: { color: '#16A34A' },
   quoteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
   quote: { flex: 1, color: colors.muted, fontSize: 12, fontStyle: 'italic', lineHeight: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
@@ -232,11 +232,11 @@ const styles = StyleSheet.create({
   },
   chipText: { color: '#334155', fontSize: 11, fontWeight: '800' },
   chipCourse: { flexShrink: 1 },
-  chipLive: { backgroundColor: '#ECFDF5', borderColor: '#34D399', borderBottomColor: '#059669' },
-  chipLiveBrand: { backgroundColor: '#ECFDF5', borderColor: '#34D399', borderBottomColor: '#047857' },
-  chipLiveText: { color: '#065F46' },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#10B981' },
-  liveDotBrand: { backgroundColor: '#10B981' },
+  chipLive: { backgroundColor: '#F0FDF4', borderColor: '#4ADE80', borderBottomColor: '#16A34A' },
+  chipLiveBrand: { backgroundColor: '#F0FDF4', borderColor: '#4ADE80', borderBottomColor: '#15803D' },
+  chipLiveText: { color: '#166534' },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#22C55E' },
+  liveDotBrand: { backgroundColor: '#22C55E' },
   figure: { position: 'absolute', right: FIGURE_RIGHT, bottom: 0, width: FIGURE_WIDTH, alignItems: 'center' },
   figureNoJoin: { bottom: 4 },
   joinSlot: { height: JOIN_SPACE, justifyContent: 'center', alignItems: 'center' },
@@ -251,8 +251,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#15803D',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)',
   } as never,
-  joinPulse: { ...StyleSheet.absoluteFill, borderRadius: 14, backgroundColor: 'rgba(52, 211, 153, 0.4)' },
-  joinPulseBrand: { backgroundColor: 'rgba(52, 211, 153, 0.4)' },
+  joinPulse: { ...StyleSheet.absoluteFill, borderRadius: 14, backgroundColor: 'rgba(74, 222, 128, 0.4)' },
+  joinPulseBrand: { backgroundColor: 'rgba(74, 222, 128, 0.4)' },
   joinActiveText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   joinIdle: {
     flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: FIGURE_WIDTH, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12,

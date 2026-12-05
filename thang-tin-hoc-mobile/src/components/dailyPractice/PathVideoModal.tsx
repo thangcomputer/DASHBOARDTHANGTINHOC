@@ -59,7 +59,7 @@ function checkId(check: VideoCheck) {
 /**
  * Popup video chặng - đồng bộ web PathVideoModal (header, trình phát, danh sách, câu hỏi giữa video).
  */
-const DEFAULT_VIDEO_COLOR = { from: '#10B981', to: '#059669' };
+const DEFAULT_VIDEO_COLOR = { from: '#22C55E', to: '#16A34A' };
 
 export function PathVideoModal({
   unit,
@@ -680,7 +680,7 @@ export function PathVideoModal({
     currentWatched ? (
       inline ? (
         <View style={styles.watchedPill}>
-          <CheckCircle2 size={14} color="#047857" />
+          <CheckCircle2 size={14} color="#15803D" />
           <Text style={styles.watchedText}>Đã xem xong</Text>
         </View>
       ) : (
@@ -827,7 +827,7 @@ export function PathVideoModal({
           <View style={styles.rememberedWrap}>
             <View style={styles.rememberedHeaderRow}>
               <View style={styles.rememberedTitleRow}>
-                <CheckCircle2 size={14} color="#047857" />
+                <CheckCircle2 size={14} color="#15803D" />
                 <Text style={styles.rememberedTitle}>
                   {`Câu hỏi đã qua · Đáp án đã ghi nhớ (${passedList.length}/${checksList.length})`}
                 </Text>
@@ -906,7 +906,7 @@ export function PathVideoModal({
                         : 'Video chặng'}
                   </Text>
                 </View>
-                {done ? <CheckCircle2 size={16} color="#059669" /> : null}
+                {done ? <CheckCircle2 size={16} color="#16A34A" /> : null}
               </Pressable>
             );
           })}
@@ -946,7 +946,7 @@ export function PathVideoModal({
                 accessibilityState={{ expanded: open }}
               >
                 <View style={styles.accordionTitleRow}>
-                  <Icon size={14} color="#34D399" />
+                  <Icon size={14} color="#4ADE80" />
                   <Text numberOfLines={1} style={styles.accordionTitle}>{label}</Text>
                 </View>
                 {open ? (
@@ -1013,7 +1013,7 @@ export function PathVideoModal({
       <View style={[styles.card, styles.embeddedCard]}>
         <View style={[styles.header, styles.headerCompact]}>
           <View style={styles.headerTitleWrap}>
-            <Clapperboard size={15} color="#059669" />
+            <Clapperboard size={15} color="#16A34A" />
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.embeddedEyebrow}>VIDEO HƯỚNG DẪN TƯƠNG TÁC</Text>
               <Text numberOfLines={1} style={[styles.headerVideoTitle, styles.headerVideoTitleCompact]}>
@@ -1044,7 +1044,7 @@ export function PathVideoModal({
         <View style={[styles.card, { maxHeight: Math.round(height * 0.94) }]}>
           <View style={[styles.header, isCompact && styles.headerCompact]}>
             <View style={styles.headerTitleWrap}>
-              <Clapperboard size={isCompact ? 14 : 16} color="#059669" />
+              <Clapperboard size={isCompact ? 14 : 16} color="#16A34A" />
               <Text numberOfLines={isCompact ? 1 : 2} style={[styles.headerVideoTitle, isCompact && styles.headerVideoTitleCompact]}>{current?.title || 'Video của chặng'}</Text>
             </View>
             <DuoButton variant="danger" size="sm" text="Đóng" onPress={onClose} accessibilityLabel="Đóng video" />
@@ -1080,7 +1080,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
     borderColor: 'rgba(22, 163, 74, 0.22)',
-    shadowColor: '#064E3B',
+    shadowColor: '#14532D',
     shadowOffset: { width: 0, height: 18 },
     shadowOpacity: 0.22,
     shadowRadius: 30,
@@ -1103,7 +1103,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(22, 163, 74, 0.18)',
   },
   embeddedEyebrow: {
-    color: '#059669',
+    color: '#16A34A',
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.6,
@@ -1237,15 +1237,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   itemActive: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderColor: '#16A34A',
   },
   itemIndex: { width: 30, height: 30, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  itemIndexActive: { backgroundColor: '#10B981' },
+  itemIndexActive: { backgroundColor: '#22C55E' },
   itemIndexIdle: { backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#FDE68A' },
   itemIndexText: { color: '#92400E', fontSize: 12, fontWeight: '900' },
   itemTitle: { color: '#0F172A', fontSize: 14, fontWeight: '800' },
-  itemTitleActive: { color: '#065F46', fontWeight: '900' },
+  itemTitleActive: { color: '#166534', fontWeight: '900' },
   itemMeta: { color: '#64748B', fontSize: 11, fontWeight: '700', marginTop: 2 },
   footer: {
     flexDirection: 'row',
@@ -1292,10 +1292,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#D1FAE5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#DCFCE7',
   },
-  watchedText: { color: '#047857', fontSize: 12, fontWeight: '900' },
+  watchedText: { color: '#15803D', fontSize: 12, fontWeight: '900' },
   accordionsWrap: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
@@ -1318,17 +1318,17 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(16,185,129,0.28)',
+    borderColor: 'rgba(34, 197, 94,0.28)',
     backgroundColor: 'rgba(15,23,42,0.88)',
   },
   studyToolPillActive: {
-    borderColor: '#34D399',
+    borderColor: '#4ADE80',
     backgroundColor: 'rgba(15,23,42,0.96)',
   },
   accordionCard: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: 'rgba(16,185,129,0.28)',
+    borderColor: 'rgba(34, 197, 94,0.28)',
     backgroundColor: 'rgba(15,23,42,0.88)',
     overflow: 'hidden',
   },
@@ -1341,7 +1341,7 @@ const styles = StyleSheet.create({
   },
   accordionTitle: {
     flexShrink: 1,
-    color: '#34D399',
+    color: '#4ADE80',
     fontSize: 12.5,
     fontWeight: '800',
   },
@@ -1350,9 +1350,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     padding: 12,
     borderRadius: 16,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     gap: 8,
   },
   rememberedHeaderRow: {
@@ -1369,7 +1369,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   rememberedTitle: {
-    color: '#065F46',
+    color: '#166534',
     fontSize: 12,
     fontWeight: '900',
     flexShrink: 1,
@@ -1378,7 +1378,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   rememberedReadyText: {
     color: '#FFFFFF',
@@ -1390,7 +1390,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     gap: 6,
   },
   rememberedItemTop: {
@@ -1417,10 +1417,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   rememberedPassedText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -1433,14 +1433,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
   },
   rememberedAnswerLabel: {
-    color: '#047857',
+    color: '#15803D',
     fontWeight: '900',
   },
   rememberedAnswerText: {
-    color: '#064E3B',
+    color: '#14532D',
     fontSize: 12,
     fontWeight: '700',
   },

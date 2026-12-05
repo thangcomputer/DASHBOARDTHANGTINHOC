@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     gap: 5,
     marginTop: 8,
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
@@ -192,6 +192,6 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
 });

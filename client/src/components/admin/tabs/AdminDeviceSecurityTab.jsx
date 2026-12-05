@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { authAPI } from '../../../services/api';
 import { useToast } from '../../../utils/useToast';
+import CmsSelect from '../../ui/CmsSelect';
 
 const ROLE_LABELS = {
   admin: { label: 'Quản trị viên', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -239,10 +240,10 @@ export default function AdminDeviceSecurityTab() {
         <p className="mt-1 text-xs text-slate-500">Đăng xuất không xóa đăng ký. Chỉ Admin gỡ sau khi xác minh chủ tài khoản. Không hiện mã định danh thiết bị.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <input value={registryUserId} onChange={(e) => setRegistryUserId(e.target.value)} placeholder="ID học viên / giảng viên" className="min-w-[220px] rounded-xl border border-slate-200 px-3 py-2 text-sm" />
-          <select value={registryRole} onChange={(e) => setRegistryRole(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
+          <CmsSelect value={registryRole} onChange={(e) => setRegistryRole(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
             <option value="student">Học viên</option>
             <option value="teacher">Giảng viên</option>
-          </select>
+          </CmsSelect>
           <button type="button" onClick={loadRegistry} className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">Xem</button>
         </div>
         <div className="mt-3 space-y-2">
@@ -399,7 +400,7 @@ export default function AdminDeviceSecurityTab() {
         <form onSubmit={handleSendSetupOtp} className="grid md:grid-cols-3 gap-3 pt-1">
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1">Kênh nhận mã OTP</label>
-            <select
+            <CmsSelect
               value={channel}
               onChange={(e) => setChannel(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800"
@@ -407,7 +408,7 @@ export default function AdminDeviceSecurityTab() {
               <option value="both">Cả Zalo OA & Gmail</option>
               <option value="zalo">Chỉ qua Zalo OA</option>
               <option value="email">Chỉ qua Gmail / Email</option>
-            </select>
+            </CmsSelect>
           </div>
           <div>
             <label className="block text-[11px] font-bold text-slate-600 mb-1 flex items-center gap-1">
@@ -496,26 +497,26 @@ export default function AdminDeviceSecurityTab() {
             >
               Thiết bị của tôi
             </button>
-            <select
+            <CmsSelect
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 !py-1.5 text-xs font-bold text-slate-700"
             >
               <option value="">Tất cả vai trò</option>
               <option value="admin">Admin</option>
               <option value="staff">Nhân viên</option>
               <option value="teacher">Giảng viên</option>
               <option value="student">Học viên</option>
-            </select>
-            <select
+            </CmsSelect>
+            <CmsSelect
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700"
+              className="rounded-xl border border-slate-200 bg-white px-2.5 !py-1.5 text-xs font-bold text-slate-700"
             >
               <option value="active">Đang hoạt động</option>
               <option value="revoked">Đã đăng xuất / Thu hồi</option>
               <option value="all">Tất cả lịch sử</option>
-            </select>
+            </CmsSelect>
           </div>
           <div className="relative flex-1 min-w-[200px] max-w-xs">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />

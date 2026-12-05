@@ -123,36 +123,68 @@ function getGenAiClient() {
   return cachedGenAiClient;
 }
 
-// Giới hạn đồng thời thấp + giãn nhịp để không chạm 429 burst khiến rớt sang model khác
-const MAX_CONCURRENT_GEMINI = 2;
-const MIN_GEMINI_GAP_MS = 650;
+// Giới hạn đồng thời + phân luồng ưu tiên để bấm đáp án (high) không bao giờ bị prefetch nền (low) làm nghẽn
+const MAX_CONCURRENT_GEMINI = 4;
+const MAX_LOW_CONCURRENT_GEMINI = 3;
+const MIN_LOW_GEMINI_GAP_MS = 180;
+const GEMINI_MODEL_TIMEOUT_MS = {
+  'gemini-3.1-flash-tts-preview': 9000,
+  'gemini-2.5-pro-preview-tts': 12000,
+};
 let activeGeminiCalls = 0;
-let lastGeminiStartAt = 0;
-const geminiQueue = [];
+let lastLowGeminiStartAt = 0;
+const highPriorityQueue = [];
+const lowPriorityQueue = [];
 
-function withGeminiSlot(fn) {
+function withTimeout(promise, ms, label = 'timeout') {
+  let timer = null;
+  const timeoutPromise = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(label)), ms);
+  });
+  return Promise.race([promise, timeoutPromise]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+function drainGeminiQueues() {
+  while (highPriorityQueue.length > 0 && activeGeminiCalls < MAX_CONCURRENT_GEMINI) {
+    const next = highPriorityQueue.shift();
+    if (next) next();
+  }
+  while (lowPriorityQueue.length > 0 && activeGeminiCalls < MAX_LOW_CONCURRENT_GEMINI) {
+    const next = lowPriorityQueue.shift();
+    if (next) next();
+  }
+}
+
+function withGeminiSlot(fn, priority = 'high') {
+  const isLow = priority === 'low';
   return new Promise((resolve, reject) => {
     const run = async () => {
       activeGeminiCalls += 1;
       try {
-        const waitMs = Math.max(0, MIN_GEMINI_GAP_MS - (Date.now() - lastGeminiStartAt));
-        if (waitMs > 0) {
-          await new Promise((r) => setTimeout(r, waitMs));
+        if (isLow) {
+          const waitMs = Math.max(0, MIN_LOW_GEMINI_GAP_MS - (Date.now() - lastLowGeminiStartAt));
+          if (waitMs > 0) {
+            await new Promise((r) => setTimeout(r, waitMs));
+          }
+          lastLowGeminiStartAt = Date.now();
         }
-        lastGeminiStartAt = Date.now();
         resolve(await fn());
       } catch (err) {
         reject(err);
       } finally {
         activeGeminiCalls -= 1;
-        const next = geminiQueue.shift();
-        if (next) next();
+        drainGeminiQueues();
       }
     };
-    if (activeGeminiCalls < MAX_CONCURRENT_GEMINI) {
+    const cap = isLow ? MAX_LOW_CONCURRENT_GEMINI : MAX_CONCURRENT_GEMINI;
+    if (activeGeminiCalls < cap) {
       void run();
+    } else if (isLow) {
+      lowPriorityQueue.push(() => { void run(); });
     } else {
-      geminiQueue.push(() => { void run(); });
+      highPriorityQueue.push(() => { void run(); });
     }
   });
 }
@@ -225,7 +257,7 @@ function isRetryableRateLimitError(err) {
   return !/per_day|RequestsPerDay/i.test(msg);
 }
 
-async function synthesizeWithGeminiModel(ai, model, text, lang, gender, region) {
+async function synthesizeWithGeminiModel(ai, model, text, lang, gender, region, promptStyle = 'default') {
   const isEn = lang === 'en';
   const isMale = gender === 'male';
   const isNorthern = region === 'bac';
@@ -234,25 +266,34 @@ async function synthesizeWithGeminiModel(ai, model, text, lang, gender, region) 
   const languageCode = isEn ? 'en-US' : 'vi-VN';
   const promptText = isEn
     ? text
-    : isNorthern
-      ? (isMale
-          ? `Speak in an authentic Northern Vietnamese (Hanoi) male accent, warm and friendly, never Southern Saigon accent: ${text}`
-          : `Speak in an authentic Northern Vietnamese (Hanoi) female accent, warm and cheerful, never Southern Saigon accent: ${text}`)
-      : (isMale
-          ? `Speak in an authentic Southern Vietnamese (Saigon) male accent, warm and friendly, never Northern Hanoi accent: ${text}`
-          : `Speak in an authentic Southern Vietnamese (Saigon) female accent, warm and cheerful, never Northern Hanoi accent: ${text}`);
+    : promptStyle === 'tag'
+      ? (isNorthern
+          ? `[Northern Vietnamese accent] ${text}`
+          : `[Southern Vietnamese accent] ${text}`)
+      : isNorthern
+        ? (isMale
+            ? `Say in a warm, friendly Northern Vietnamese (Hanoi) accent: ${text}`
+            : `Say in a warm, cheerful Northern Vietnamese (Hanoi) accent: ${text}`)
+        : (isMale
+            ? `Say in a warm, friendly Southern Vietnamese (Saigon) accent: ${text}`
+            : `Say in a warm, cheerful Southern Vietnamese (Saigon) accent: ${text}`);
 
-  const res = await ai.models.generateContent({
-    model,
-    contents: [{ parts: [{ text: promptText }] }],
-    config: {
-      responseModalities: ['AUDIO'],
-      speechConfig: {
-        languageCode,
-        voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+  const timeoutMs = GEMINI_MODEL_TIMEOUT_MS[model] || 10000;
+  const res = await withTimeout(
+    ai.models.generateContent({
+      model,
+      contents: [{ parts: [{ text: promptText }] }],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          languageCode,
+          voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+        },
       },
-    },
-  });
+    }),
+    timeoutMs,
+    `TTS timeout (${model})`,
+  );
 
   const inlineData = res?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
   if (!inlineData?.data) return null;
@@ -308,7 +349,7 @@ async function synthesizeWithGeminiModel(ai, model, text, lang, gender, region) 
   };
 }
 
-async function synthesizeWithGemini(text, lang, gender, region) {
+async function synthesizeWithGemini(text, lang, gender, region, priority = 'high') {
   const ai = getGenAiClient();
   if (!ai) return null;
 
@@ -316,13 +357,17 @@ async function synthesizeWithGemini(text, lang, gender, region) {
     for (let i = 0; i < GEMINI_TTS_MODELS.length; i += 1) {
       const model = GEMINI_TTS_MODELS[i];
       try {
-        const audio = await synthesizeWithGeminiModel(ai, model, text, lang, gender, region);
+        const audio = await synthesizeWithGeminiModel(ai, model, text, lang, gender, region, 'default');
         if (audio?.buffer?.length) return audio;
+        if (i === 0 && lang !== 'en') {
+          const taggedAudio = await synthesizeWithGeminiModel(ai, model, text, lang, gender, region, 'tag');
+          if (taggedAudio?.buffer?.length) return taggedAudio;
+        }
       } catch (err) {
         if (i === 0 && isRetryableRateLimitError(err)) {
-          await new Promise((r) => setTimeout(r, 1800));
+          await new Promise((r) => setTimeout(r, 900));
           try {
-            const retried = await synthesizeWithGeminiModel(ai, model, text, lang, gender, region);
+            const retried = await synthesizeWithGeminiModel(ai, model, text, lang, gender, region, 'default');
             if (retried?.buffer?.length) return retried;
           } catch {
             // Chuyển sang model vùng miền kế tiếp nếu lần thử lại vẫn gặp lỗi
@@ -331,7 +376,7 @@ async function synthesizeWithGemini(text, lang, gender, region) {
       }
     }
     return null;
-  });
+  }, priority);
 }
 
 async function synthesizeWithGoogleFallback(text, lang) {
@@ -367,6 +412,7 @@ router.get('/mascot', async (req, res) => {
     const lang = String(req.query.lang || 'vi').toLowerCase().startsWith('en') ? 'en' : 'vi';
     const gender = String(req.query.gender || 'female').toLowerCase() === 'male' ? 'male' : 'female';
     const region = String(req.query.region || 'nam').toLowerCase() === 'bac' ? 'bac' : 'nam';
+    const priority = String(req.query.priority || 'high').toLowerCase() === 'low' ? 'low' : 'high';
     const cacheKey = `${TTS_VERSION}:${lang}:${region}:${gender}:${text}`;
 
     const cached = TTS_CACHE.get(cacheKey);
@@ -399,7 +445,7 @@ router.get('/mascot', async (req, res) => {
       pending = (async () => {
         let result = null;
         try {
-          result = await synthesizeWithGemini(text, lang, gender, region);
+          result = await synthesizeWithGemini(text, lang, gender, region, priority);
         } catch {
           result = null;
         }

@@ -30,7 +30,7 @@ function DailyGoalRing({ pctValue = 0, done = false, size = 44 }: { pctValue?: n
   const radiusValue = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radiusValue;
   const offset = circumference * (1 - safe / 100);
-  const ringColor = done ? '#10B981' : '#F97316';
+  const ringColor = done ? '#22C55E' : '#F97316';
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={size} height={size} style={{ transform: [{ rotate: '-90deg' }] }}>
@@ -48,7 +48,7 @@ function DailyGoalRing({ pctValue = 0, done = false, size = 44 }: { pctValue?: n
         />
       </Svg>
       <View style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 10, fontWeight: '900', color: done ? '#047857' : '#C2410C', fontVariant: ['tabular-nums'] }}>
+        <Text style={{ fontSize: 10, fontWeight: '900', color: done ? '#15803D' : '#C2410C', fontVariant: ['tabular-nums'] }}>
           {`${Math.round(safe)}%`}
         </Text>
       </View>
@@ -212,7 +212,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
 
         {/* XP bar */}
         <View style={s.barBg}>
-          <View style={[s.barFill, { width: `${lmsW}%` as any, backgroundColor: '#10B981' }]} />
+          <View style={[s.barFill, { width: `${lmsW}%` as any, backgroundColor: '#22C55E' }]} />
         </View>
         <View style={s.xpRow}>
           <Sparkles size={11} color="#F59E0B" />
@@ -247,7 +247,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
           <View style={s.tabGoalWrap}>
             {!goal ? (
               <View style={s.emptyGoalRow}>
-                <View style={s.icon}><Target size={18} color="#059669" /></View>
+                <View style={s.icon}><Target size={18} color="#16A34A" /></View>
                 <View style={s.f1}>
                   <Text style={s.goalTitle}>Chưa đặt mục tiêu học</Text>
                   <Text style={s.goalMeta}>Đặt mục tiêu để theo dõi số giờ học.</Text>
@@ -277,7 +277,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                 <View style={s.metric}>
                   <View style={s.metricRow}>
                     <View style={s.metricLabel}>
-                      <Flame size={13} color={todayDone ? '#10B981' : '#F97316'} />
+                      <Flame size={13} color={todayDone ? '#22C55E' : '#F97316'} />
                       <Text style={s.metricLabelTxt}>Hôm nay</Text>
                     </View>
                     <Text style={s.metricVal}>
@@ -286,7 +286,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                     </Text>
                   </View>
                   <View style={s.barBg}>
-                    <View style={[s.barFill, { width: `${todayPct}%` as any, backgroundColor: todayDone ? '#10B981' : '#F97316' }]} />
+                    <View style={[s.barFill, { width: `${todayPct}%` as any, backgroundColor: todayDone ? '#22C55E' : '#F97316' }]} />
                   </View>
                   <View style={s.subRow}>
                     <Text style={s.subTxt}>Cả kỳ: {formatStudyMinutes(pr.periodMinutes)} ({perPct}%)</Text>
@@ -416,7 +416,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
               })}
             </View>
             {!board
-              ? <ActivityIndicator size="small" color="#10B981" style={{ marginVertical: 10 }} />
+              ? <ActivityIndicator size="small" color="#22C55E" style={{ marginVertical: 10 }} />
               : board.top.length === 0
                 ? <Text style={s.empty}>Chưa có XP trong kỳ này.</Text>
                 : board.top.slice(0, 10).map((r, i) => {
@@ -482,7 +482,7 @@ const s = StyleSheet.create({
 
   tabBar: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 12, padding: 3 },
   tabItem: { flex: 1, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
-  tabItemActive: { backgroundColor: '#10B981' },
+  tabItemActive: { backgroundColor: '#22C55E' },
   tabTxt: { fontSize: 11, fontWeight: '700', color: '#64748B' },
   tabTxtActive: { fontWeight: '900', color: '#FFFFFF' },
 
@@ -496,8 +496,8 @@ const s = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   pillActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: '#22C55E',
+    borderColor: '#22C55E',
   },
   pillTxt: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   pillTxtActive: { color: '#FFFFFF', fontWeight: '800' },
@@ -507,7 +507,7 @@ const s = StyleSheet.create({
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#F8FAFC', paddingVertical: 5 },
   histIcon: { marginRight: 2 },
   histLabel: { flex: 1, fontSize: 12, fontWeight: '600', color: '#334155' },
-  histXp: { fontSize: 12, fontWeight: '900', color: '#047857', fontVariant: ['tabular-nums'] },
+  histXp: { fontSize: 12, fontWeight: '900', color: '#15803D', fontVariant: ['tabular-nums'] },
   histSub: { fontSize: 12, fontWeight: '800', color: '#D97706', fontVariant: ['tabular-nums'] },
   histTime: { fontSize: 11, color: '#94A3B8', fontVariant: ['tabular-nums'] },
 
@@ -538,22 +538,22 @@ const s = StyleSheet.create({
 
   rankWrap: { gap: 8 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 5 },
-  rankMe: { backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
+  rankMe: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
   rankBadge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rankTop: { backgroundColor: '#FCD34D' },
   rankDef: { backgroundColor: '#F1F5F9' },
   rankN: { fontSize: 10, fontWeight: '900', color: '#64748B' },
   rankNTop: { color: '#78350F' },
   rankAv: { width: 28, height: 28, borderRadius: 14 },
-  rankAvF: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
-  rankAvTxt: { fontSize: 11, fontWeight: '900', color: '#059669' },
+  rankAvF: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
+  rankAvTxt: { fontSize: 11, fontWeight: '900', color: '#16A34A' },
   rankName: { flex: 1, fontSize: 12, fontWeight: '700', color: '#1E293B' },
   rankLvl: { fontSize: 10, fontWeight: '600', color: '#94A3B8' },
   rankXp: { fontSize: 12, fontWeight: '900', color: '#1E293B', fontVariant: ['tabular-nums'] },
   myRank: { fontSize: 11, fontWeight: '600', color: '#94A3B8', textAlign: 'center', fontVariant: ['tabular-nums'] },
 
-  emptyGoalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#ECFDF5', borderRadius: 14, padding: 12 },
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
+  emptyGoalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F0FDF4', borderRadius: 14, padding: 12 },
+  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
   goalTitle: { color: colors.ink, fontSize: 14, fontWeight: '900' },
   goalMeta: { color: colors.muted, fontSize: 12, fontWeight: '600', marginTop: 1 },
 
@@ -563,25 +563,25 @@ const s = StyleSheet.create({
   metricLabelTxt: { color: '#334155', fontSize: 13, fontWeight: '800' },
   metricVal: { color: colors.ink, fontSize: 13, fontWeight: '900', fontVariant: ['tabular-nums'] },
   pct: { color: colors.muted, fontSize: 11, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  pctDone: { color: '#059669', fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  pctDone: { color: '#16A34A', fontSize: 11, fontWeight: '800', fontVariant: ['tabular-nums'] },
   subRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   subTxt: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  doneTxt: { color: '#059669', fontSize: 11, fontWeight: '800' },
+  doneTxt: { color: '#16A34A', fontSize: 11, fontWeight: '800' },
 
   missionSection: { gap: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E2E8F0', paddingTop: 10 },
   missionLabel: { color: '#1E293B', fontSize: 13, fontWeight: '900' },
   missionBadge: { color: colors.muted, fontSize: 11, fontWeight: '700', backgroundColor: '#F1F5F9', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
   missionRow: { flexDirection: 'row', gap: 8 },
   mini: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-  miniDone: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  miniDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   pressed: { opacity: 0.78 },
   miniIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   miniIconQ: { backgroundColor: '#E0F2FE' },
   miniIconV: { backgroundColor: '#F3E8FF' },
-  miniIconDone: { backgroundColor: '#10B981' },
+  miniIconDone: { backgroundColor: '#22C55E' },
   miniTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   miniMeta: { color: colors.muted, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  miniMetaDone: { color: '#047857' },
+  miniMetaDone: { color: '#15803D' },
 
   hint: { color: '#94A3B8', fontSize: 11, fontWeight: '500', lineHeight: 15 },
 });

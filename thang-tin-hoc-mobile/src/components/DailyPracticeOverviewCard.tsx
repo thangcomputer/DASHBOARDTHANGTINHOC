@@ -183,9 +183,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 22,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -221,14 +221,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   topicPillText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#047857',
+    color: '#15803D',
     letterSpacing: 0.4,
   },
   donePill: {
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   donePillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   title: {
     fontSize: 16,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   metricsRow: {
     flexDirection: 'row',

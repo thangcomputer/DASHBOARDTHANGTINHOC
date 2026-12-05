@@ -46,8 +46,8 @@ export function SpacedReviewCard({ spaced, starting = false, dewdropStyle = true
   if (dewdropStyle && compact && totalQueued === 0) {
     return (
       <DewCard contentStyle={styles.compactRow}>
-        <View style={[styles.compactIconBadge, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-          <Brain size={16} color="#059669" />
+        <View style={[styles.compactIconBadge, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
+          <Brain size={16} color="#16A34A" />
         </View>
         <View style={styles.compactCopyCol}>
           <Text style={styles.title} numberOfLines={1}>Ôn tập ngắt quãng</Text>
@@ -109,7 +109,7 @@ export function SpacedReviewCard({ spaced, starting = false, dewdropStyle = true
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
           <View style={styles.titleRow}>
-            <Brain size={16} color="#059669" />
+            <Brain size={16} color="#16A34A" />
             <Text style={styles.title}>Ôn tập ngắt quãng</Text>
           </View>
           <Text style={styles.subtitle}>
@@ -219,7 +219,7 @@ export function PlacementEntryCard({
           </Text>
         </View>
         <DewButton
-          variant="blue"
+          variant="primary"
           size="xs"
           label={placementResult ? 'Đánh giá lại' : 'Đánh giá'}
           onPress={onPress}
@@ -275,7 +275,7 @@ export function PlacementEntryCard({
 
       {dewdropStyle ? (
         <DewButton
-          variant="blue"
+          variant="primary"
           size="sm"
           fullWidth
           icon={<Target size={14} color="#FFFFFF" />}
@@ -308,8 +308,8 @@ const styles = StyleSheet.create({
   spacedCard: {
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     ...(Platform.OS === 'web'
       ? {
         backgroundImage:
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, fontSize: 14, fontWeight: '900', color: '#0F172A' },
   subtitle: { fontSize: 11, fontWeight: '600', color: '#64748B', lineHeight: 16 },
   badge: { flexShrink: 0, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeDue: { backgroundColor: '#059669' },
+  badgeDue: { backgroundColor: '#16A34A' },
   badgeQueued: { backgroundColor: '#FEF3C7' },
   badgeClean: { backgroundColor: '#F1F5F9' },
   dewBadgeClean: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   recommendText: { fontSize: 12, fontWeight: '600', color: '#334155' },
-  recommendTopic: { fontWeight: '900', color: '#047857' },
+  recommendTopic: { fontWeight: '900', color: '#15803D' },
   placementBtn: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1205,7 +1205,7 @@ export default function StudentOverviewTab({
                             <button
                               type="button"
                               onClick={goPractice}
-                              className="dew-btn-blue inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
+                              className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-bold whitespace-nowrap cursor-pointer"
                             >
                               <span>{hasProgress ? 'Tiếp tục' : 'Bắt đầu'}</span>
                               <ArrowRight size={13} aria-hidden="true" />

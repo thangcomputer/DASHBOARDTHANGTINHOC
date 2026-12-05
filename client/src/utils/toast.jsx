@@ -46,8 +46,18 @@ let toastId = 0;
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
   const timers = useRef({});
+  const toastKeyByIdRef = useRef({});
+  const activeToastsRef = useRef(new Map());
+  const recentToastsRef = useRef(new Map());
 
   const dismiss = useCallback((id) => {
+    const key = toastKeyByIdRef.current[id];
+    if (key) {
+      if (activeToastsRef.current.get(key) === id) {
+        activeToastsRef.current.delete(key);
+      }
+      delete toastKeyByIdRef.current[id];
+    }
     setToasts(prev => prev.map(t => t.id === id ? { ...t, leaving: true } : t));
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
@@ -58,28 +68,58 @@ export const ToastProvider = ({ children }) => {
     }
   }, []);
 
-  const recentMsgRef = useRef({ text: '', at: 0 });
+  const show = useCallback((message, type = 'info', durationOrOptions) => {
+    const opts = (durationOrOptions && typeof durationOrOptions === 'object')
+      ? durationOrOptions
+      : {};
+    const rawDuration = typeof durationOrOptions === 'number'
+      ? durationOrOptions
+      : opts.duration;
 
-  const show = useCallback((message, type = 'info', duration) => {
     const text = String(message || '');
+    const normalizedText = text.trim().replace(/\s+/g, ' ');
+    const dedupeKey = opts.dedupeKey
+      ? String(opts.dedupeKey)
+      : (normalizedText ? `${type}:${normalizedText}` : '');
+    const dedupeWindowMs = typeof opts.dedupeMs === 'number'
+      ? opts.dedupeMs
+      : (type === 'error' ? 8000 : 4000);
     const now = Date.now();
-    // Chặn spam cùng một lỗi (vd. tenant invalid lặp nhiều lần)
-    if (
-      type === 'error' &&
-      text &&
-      text === recentMsgRef.current.text &&
-      now - recentMsgRef.current.at < 8000
-    ) {
-      return null;
-    }
-    recentMsgRef.current = { text, at: now };
 
     const isDew = isDewSkillAccount();
-    const resolvedDuration = duration !== undefined
-      ? duration
+    const resolvedDuration = rawDuration !== undefined
+      ? rawDuration
       : (isDew && type !== 'error' && type !== 'loading' ? 2500 : 4000);
 
+    // Chặn trùng lặp toàn cục cho mọi loại toast (kể cả StrictMode / double event / poll+socket)
+    if (dedupeKey) {
+      const existingId = activeToastsRef.current.get(dedupeKey);
+      if (existingId != null) {
+        recentToastsRef.current.set(dedupeKey, { id: existingId, at: now });
+        if (resolvedDuration > 0) {
+          if (timers.current[existingId]) clearTimeout(timers.current[existingId]);
+          timers.current[existingId] = setTimeout(() => dismiss(existingId), resolvedDuration);
+        }
+        return existingId;
+      }
+      const recent = recentToastsRef.current.get(dedupeKey);
+      if (recent && dedupeWindowMs > 0 && now - recent.at < dedupeWindowMs) {
+        return null;
+      }
+      if (recentToastsRef.current.size > 40) {
+        for (const [k, entry] of recentToastsRef.current.entries()) {
+          if (now - entry.at >= 10000) recentToastsRef.current.delete(k);
+        }
+      }
+    }
+
     const id = ++toastId;
+    if (dedupeKey) {
+      toastKeyByIdRef.current[id] = dedupeKey;
+      activeToastsRef.current.set(dedupeKey, id);
+      recentToastsRef.current.set(dedupeKey, { id, at: now });
+    }
+
     setToasts(prev => [...prev, { id, message, type, leaving: false }]);
 
     if (resolvedDuration > 0) {

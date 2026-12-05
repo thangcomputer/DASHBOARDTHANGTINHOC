@@ -214,7 +214,7 @@ function roleColor(role: string, adminRole?: string | null) {
     case 'student': return '#0EA5E9';
     case 'recruitment': return '#64748B';
     case 'admin': return '#E11D48';
-    case 'group': return '#10B981';
+    case 'group': return '#22C55E';
     default: return '#2563EB';
   }
 }
@@ -500,7 +500,7 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
         time: formatMessageTime(lastActivity),
         lastActivityAt: timestamp(lastActivity),
         unread: group.unreadCount,
-        color: '#10B981',
+        color: '#22C55E',
         online: false,
       };
     });
@@ -631,7 +631,7 @@ export async function createMessageGroup(
     lastMessage: 'Nhóm chat mới',
     time: 'Vừa xong',
     unread: 0,
-    color: '#10B981',
+    color: '#22C55E',
   };
 }
 

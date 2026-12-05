@@ -18,7 +18,7 @@ export const surface = {
   surface0: '#FFFFFF',
   surface1: '#F8FAFC',
   surface2: '#F1F5F9',
-  canvas: '#EAF9F5',
+  canvas: '#F0FDF4',
 } as const;
 
 export const ink = {
@@ -46,7 +46,7 @@ export const colors = {
   brandSoft: semantic.brandSoft, // DewSkill Soft Mint Tint (primary-50)
   ink: ink.ink900,
   muted: '#475569',
-  canvas: surface.canvas, // DewSkill Soft Mint Canvas (#EAF9F5)
+  canvas: surface.canvas, // DewSkill Soft Mint Canvas (#F0FDF4)
   surface: surface.surface0,
   line: 'rgba(34, 197, 94, 0.18)', // Viền xanh lá non dịu đồng bộ DewSkill
   gold: semantic.accent,
@@ -72,9 +72,9 @@ export const brandColors: Palette = {
 
 export const darkPalette: Palette = {
   ...colors,
-  brand: '#34D399',
-  brandDark: '#10B981',
-  brandSoft: 'rgba(16, 185, 129, 0.16)',
+  brand: '#4ADE80',
+  brandDark: '#22C55E',
+  brandSoft: 'rgba(34, 197, 94, 0.16)',
   ink: '#F8FAFC',
   muted: '#94A3B8',
   canvas: '#0B1018',
@@ -202,9 +202,9 @@ export const darkColors = {
   line: 'rgba(148, 163, 184, 0.22)',
   ink: '#F8FAFC',
   muted: '#94A3B8',
-  brand: '#34D399',
-  brandDark: '#10B981',
-  brandSoft: 'rgba(16, 185, 129, 0.16)',
+  brand: '#4ADE80',
+  brandDark: '#22C55E',
+  brandSoft: 'rgba(34, 197, 94, 0.16)',
 } as const;
 
 export const tabularNums = {

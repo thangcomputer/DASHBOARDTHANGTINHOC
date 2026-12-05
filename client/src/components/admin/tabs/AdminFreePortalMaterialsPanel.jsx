@@ -7,6 +7,7 @@ import api, { resolveMediaUrl } from '../../../services/api';
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { useToast } from '../../../utils/useToast';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import CmsSelect from '../../ui/CmsSelect';
 
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100';
 const LABEL = 'mb-1 block text-xs font-bold text-slate-600';
@@ -325,8 +326,8 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
 
       {/* Filter bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3">
-        <select
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-emerald-500"
+        <CmsSelect
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700"
           value={filterTopicId}
           onChange={(e) => { setFilterTopicId(e.target.value); setFilterUnitId(''); }}
         >
@@ -334,11 +335,11 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
           {topics.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
-        </select>
+        </CmsSelect>
 
         {filterTopicId && (
-          <select
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-emerald-500"
+          <CmsSelect
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700"
             value={filterUnitId}
             onChange={(e) => setFilterUnitId(e.target.value)}
           >
@@ -346,7 +347,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
             {filterUnits.map((u, idx) => (
               <option key={u.id} value={u.id}>{`Chặng ${idx + 1}: ${u.title}`}</option>
             ))}
-          </select>
+          </CmsSelect>
         )}
 
         {subTab === 'assignments' && (
@@ -510,7 +511,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className={LABEL}>Môn học theo chặng *</label>
-                <select
+                <CmsSelect
                   className={INPUT}
                   value={modal.form.topicId || ''}
                   onChange={(e) => setModal((prev) => ({
@@ -523,11 +524,11 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                   {topics.map((t) => (
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
-                </select>
+                </CmsSelect>
               </div>
               <div>
                 <label className={LABEL}>Chặng liên kết</label>
-                <select
+                <CmsSelect
                   className={INPUT}
                   value={modal.form.unitId || ''}
                   onChange={(e) => setModal((prev) => ({
@@ -540,7 +541,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                   {modalUnits.map((u, idx) => (
                     <option key={u.id} value={u.id}>{`Chặng ${idx + 1}: ${u.title}`}</option>
                   ))}
-                </select>
+                </CmsSelect>
               </div>
             </div>
 

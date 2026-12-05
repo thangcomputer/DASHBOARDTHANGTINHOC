@@ -3,6 +3,7 @@ import { CalendarClock, History, Loader2 } from 'lucide-react';
 import subscriptionApi from '../../../services/subscriptionApi';
 import { useToast } from '../../../utils/useToast';
 import { PLAN_LABELS, formatExpiryDate, formatVnd, subscriptionShortLabel } from '../../../utils/subscription';
+import CmsSelect from '../../ui/CmsSelect';
 
 const SOURCE_LABELS = { code: 'Mã kích hoạt', payment: 'Thanh toán', admin: 'Admin' };
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
@@ -87,21 +88,21 @@ export default function AdminStudentSubscriptionPanel({ studentId, compact = fal
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="block text-xs font-bold text-slate-600">
           Thao tác
-          <select className={`${INPUT} mt-1`} value={mode} onChange={(e) => setMode(e.target.value)}>
+          <CmsSelect className={INPUT} wrapperClassName="mt-1" value={mode} onChange={(e) => setMode(e.target.value)}>
             <option value="extend">Gia hạn thêm theo gói</option>
             <option value="set">Đặt ngày hết hạn</option>
             <option value="set_xp">Đặt số dư XP cho học viên</option>
             <option value="refill_now">Đặt lại ví XP về mức gói ngay</option>
             <option value="require_activation">Bắt buộc nhập mã (khóa ngay)</option>
             {freePortal && <option value="free">Về gói miễn phí</option>}
-          </select>
+          </CmsSelect>
         </label>
         {mode === 'extend' && (
           <label className="block text-xs font-bold text-slate-600">
             Gói
-            <select className={`${INPUT} mt-1`} value={plan} onChange={(e) => setPlan(e.target.value)}>
+            <CmsSelect className={INPUT} wrapperClassName="mt-1" value={plan} onChange={(e) => setPlan(e.target.value)}>
               {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </select>
+            </CmsSelect>
           </label>
         )}
         {mode === 'set' && (

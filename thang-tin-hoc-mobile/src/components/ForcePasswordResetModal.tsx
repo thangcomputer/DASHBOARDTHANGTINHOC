@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   headerSubtitle: {
-    color: '#D1FAE5',
+    color: '#DCFCE7',
     fontSize: 12.5,
     fontWeight: '600',
     marginTop: 2,

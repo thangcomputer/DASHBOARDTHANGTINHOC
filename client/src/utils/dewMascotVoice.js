@@ -17,10 +17,31 @@ const WARMED_SIGNATURES = new Set();
 const POSITIVE_GROUPS = ['first_correct', 'correct_normal', 'comeback', 'combo_3', 'combo_5', 'near_finish'];
 const WRONG_GROUPS = ['wrong_first', 'wrong_streak'];
 let activeAudio = null;
+let activeFinishCallback = null;
+let prefetchAbortController = null;
 let speakSeq = 0;
 let voicePrefVersion = 0;
 let speakingNow = false;
 let legacyCacheCleaned = false;
+
+function resetPrefetchAbortController() {
+  try {
+    if (prefetchAbortController) {
+      prefetchAbortController.abort();
+    }
+  } catch {
+    // ignore AbortController errors
+  }
+  prefetchAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+  return prefetchAbortController;
+}
+
+function getPrefetchSignal() {
+  if (!prefetchAbortController && typeof AbortController === 'function') {
+    prefetchAbortController = new AbortController();
+  }
+  return prefetchAbortController?.signal || null;
+}
 
 function cleanupLegacyBrowserTtsCaches() {
   if (legacyCacheCleaned) return;
@@ -237,6 +258,8 @@ export function getDewVoiceRegion() {
 export function cancelMascotSpeech() {
   speakSeq += 1;
   speakingNow = false;
+  const prevFinish = activeFinishCallback;
+  activeFinishCallback = null;
   try {
     if (activeAudio) {
       activeAudio.pause();
@@ -253,6 +276,11 @@ export function cancelMascotSpeech() {
   } catch {
     // ignore unsupported environments
   }
+  try {
+    prevFinish?.();
+  } catch {
+    // ignore listener errors
+  }
 }
 
 export function setDewVoiceEnabled(enabled) {
@@ -265,6 +293,7 @@ export function setDewVoiceEnabled(enabled) {
     // ignore storage errors
   }
   if (!next) {
+    resetPrefetchAbortController();
     cancelMascotSpeech();
   }
   try {
@@ -284,6 +313,7 @@ export function toggleDewVoiceEnabled() {
 export function setDewVoiceGender(gender) {
   const next = gender === 'male' ? 'male' : 'female';
   voicePrefVersion += 1;
+  resetPrefetchAbortController();
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(DEW_VOICE_GENDER_KEY, next);
@@ -309,6 +339,7 @@ export function toggleDewVoiceGender() {
 export function setDewVoiceRegion(region) {
   const next = region === 'bac' ? 'bac' : 'nam';
   voicePrefVersion += 1;
+  resetPrefetchAbortController();
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(DEW_VOICE_REGION_KEY, next);
@@ -575,7 +606,12 @@ export function pickContextualMascotLine({
       }
       if (sentimentCached.length) {
         chosen = sentimentCached[Math.floor(Math.random() * sentimentCached.length)];
-        if (candidates[0]) void fetchTtsBlobUrl(candidates[0], normalizedLang, gender, region).catch(() => {});
+        if (candidates[0]) {
+          void fetchTtsBlobUrl(candidates[0], normalizedLang, gender, region, {
+            priority: 'low',
+            signal: getPrefetchSignal(),
+          }).catch(() => {});
+        }
       } else {
         chosen = pool[Math.floor(Math.random() * pool.length)] || candidates[0];
       }
@@ -606,66 +642,133 @@ function buildTtsUrl(text, lang, gender, region = getDewVoiceRegion()) {
   return `/api/tts/mascot?${params.toString()}`;
 }
 
-async function fetchTtsBlobUrl(text, lang, gender, region = getDewVoiceRegion()) {
+function buildNetworkTtsUrl(text, lang, gender, region = getDewVoiceRegion(), priority = 'high') {
+  const resolvedPriority = priority === 'low' ? 'low' : 'high';
+  const params = new URLSearchParams({
+    text,
+    lang,
+    gender,
+    region,
+    v: TTS_API_VERSION,
+    priority: resolvedPriority,
+  });
+  return `/api/tts/mascot?${params.toString()}`;
+}
+
+async function readBlobUrlFromCacheStorage(cache, cacheUrl, cacheKey) {
+  const existing = BLOB_CACHE.get(cacheKey);
+  if (existing) return existing;
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(cacheUrl);
+    if (!hit) return null;
+    const blob = await hit.blob();
+    if (blob && blob.size > 44) {
+      const objUrl = URL.createObjectURL(blob);
+      BLOB_CACHE.set(cacheKey, objUrl);
+      return objUrl;
+    }
+  } catch {
+    // ignore CacheStorage read errors
+  }
+  return null;
+}
+
+async function hydrateCacheStorageLines(lines, lang, gender, region) {
+  if (!Array.isArray(lines) || !lines.length) return;
+  if (typeof window === 'undefined' || !('caches' in window) || !window.caches) return;
+  try {
+    const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
+    const missingLines = lines.filter((line) => line && !BLOB_CACHE.has(`${TTS_API_VERSION}:${lang}:${region}:${gender}:${line}`));
+    if (!missingLines.length) return;
+    await Promise.allSettled(
+      missingLines.map((line) => {
+        const cacheKey = `${TTS_API_VERSION}:${lang}:${region}:${gender}:${line}`;
+        const cacheUrl = buildTtsUrl(line, lang, gender, region);
+        return readBlobUrlFromCacheStorage(cache, cacheUrl, cacheKey);
+      }),
+    );
+  } catch {
+    // ignore CacheStorage open errors
+  }
+}
+
+async function fetchTtsBlobUrl(
+  text,
+  lang,
+  gender,
+  region = getDewVoiceRegion(),
+  { priority = 'high', signal = null } = {},
+) {
   const cacheKey = `${TTS_API_VERSION}:${lang}:${region}:${gender}:${text}`;
   const cached = BLOB_CACHE.get(cacheKey);
   if (cached) return cached;
 
-  let pending = INFLIGHT_FETCH.get(cacheKey);
-  if (!pending) {
-    const urlStr = buildTtsUrl(text, lang, gender, region);
-    pending = (async () => {
-      // Đọc từ CacheStorage trước (mất ~1ms ngay cả sau khi tải lại trang F5)
+  const resolvedPriority = priority === 'low' ? 'low' : 'high';
+  const existing = INFLIGHT_FETCH.get(cacheKey);
+  if (existing) {
+    if (resolvedPriority === 'high' && existing.priority === 'low') {
+      try {
+        return await existing.promise;
+      } catch {
+        // Nếu prefetch nền vừa bị abort, gọi ngay lượt priority=high thay vì bỏ dở
+      }
+    } else {
+      return existing.promise;
+    }
+  }
+
+  const cacheUrl = buildTtsUrl(text, lang, gender, region);
+  const netUrl = buildNetworkTtsUrl(text, lang, gender, region, resolvedPriority);
+  const fetchInit = resolvedPriority === 'low' && signal ? { signal } : undefined;
+
+  let entryRef = null;
+  const pending = (async () => {
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
+        const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
+        const hitUrl = await readBlobUrlFromCacheStorage(cache, cacheUrl, cacheKey);
+        if (hitUrl) return hitUrl;
+      }
+    } catch {
+      // ignore CacheStorage read errors
+    }
+
+    const res = await fetch(netUrl, fetchInit);
+    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+    const engine = String(res.headers.get('X-TTS-Engine') || '').toLowerCase();
+    const contentType = String(res.headers.get('Content-Type') || '').toLowerCase();
+    const resRegion = String(res.headers.get('X-TTS-Region') || '').toLowerCase();
+    const resGender = String(res.headers.get('X-TTS-Gender') || '').toLowerCase();
+    const isFallback = engine === 'fallback' || contentType.includes('audio/mpeg');
+    // Tiếng Việt tuyệt đối không phát/cache audio fallback hay lệch vùng miền/giới tính
+    if (lang === 'vi' && (isFallback || (resRegion && resRegion !== region) || (resGender && resGender !== gender))) {
+      throw new Error('Mismatched TTS voice/region');
+    }
+    if (!isFallback) {
       try {
         if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
           const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
-          const hit = await cache.match(urlStr);
-          if (hit) {
-            const blob = await hit.blob();
-            if (blob && blob.size > 44) {
-              const objUrl = URL.createObjectURL(blob);
-              BLOB_CACHE.set(cacheKey, objUrl);
-              return objUrl;
-            }
-          }
+          void cache.put(cacheUrl, res.clone());
         }
       } catch {
-        // ignore CacheStorage read errors
+        // ignore CacheStorage write errors
       }
-
-      const res = await fetch(urlStr);
-      if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
-      const engine = String(res.headers.get('X-TTS-Engine') || '').toLowerCase();
-      const contentType = String(res.headers.get('Content-Type') || '').toLowerCase();
-      const resRegion = String(res.headers.get('X-TTS-Region') || '').toLowerCase();
-      const resGender = String(res.headers.get('X-TTS-Gender') || '').toLowerCase();
-      const isFallback = engine === 'fallback' || contentType.includes('audio/mpeg');
-      // Tiếng Việt tuyệt đối không phát/cache audio fallback hay lệch vùng miền/giới tính
-      if (lang === 'vi' && (isFallback || (resRegion && resRegion !== region) || (resGender && resGender !== gender))) {
-        throw new Error('Mismatched TTS voice/region');
-      }
-      if (!isFallback) {
-        try {
-          if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
-            const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
-            void cache.put(urlStr, res.clone());
-          }
-        } catch {
-          // ignore CacheStorage write errors
-        }
-      }
-      const blob = await res.blob();
-      if (!blob || !blob.size) throw new Error('Empty TTS audio');
-      const objUrl = URL.createObjectURL(blob);
-      if (!isFallback) {
-        BLOB_CACHE.set(cacheKey, objUrl);
-      }
-      return objUrl;
-    })().finally(() => {
+    }
+    const blob = await res.blob();
+    if (!blob || !blob.size) throw new Error('Empty TTS audio');
+    const objUrl = URL.createObjectURL(blob);
+    if (!isFallback) {
+      BLOB_CACHE.set(cacheKey, objUrl);
+    }
+    return objUrl;
+  })().finally(() => {
+    if (INFLIGHT_FETCH.get(cacheKey) === entryRef) {
       INFLIGHT_FETCH.delete(cacheKey);
-    });
-    INFLIGHT_FETCH.set(cacheKey, pending);
-  }
+    }
+  });
+  entryRef = { promise: pending, priority: resolvedPriority };
+  INFLIGHT_FETCH.set(cacheKey, entryRef);
   return pending;
 }
 
@@ -759,11 +862,15 @@ export function speakMascot(text, { lang = 'vi', gender = null, region = null, f
       if (finished) return;
       finished = true;
       window.clearTimeout(safetyTimer);
+      if (activeFinishCallback === finish) {
+        activeFinishCallback = null;
+      }
       if (currentSeq === speakSeq) {
         speakingNow = false;
       }
       onEnd?.();
     };
+    activeFinishCallback = finish;
 
     const isSelectionStillValid = () => (
       currentSeq === speakSeq
@@ -821,7 +928,7 @@ export function speakMascot(text, { lang = 'vi', gender = null, region = null, f
       return true;
     }
 
-    void fetchTtsBlobUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion)
+    void fetchTtsBlobUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion, { priority: 'high' })
       .then(playBlobUrl)
       .catch(() => {
         // Tuyệt đối không rơi sang giọng hệ thống cho tiếng Việt để tránh lẫn vùng miền/giới tính
@@ -840,8 +947,28 @@ export function speakMascot(text, { lang = 'vi', gender = null, region = null, f
   }
 }
 
+export function prefetchMascotLine(
+  text,
+  { lang = 'vi', gender = null, region = null, priority = 'high' } = {},
+) {
+  try {
+    const cleanText = String(text || '').trim();
+    if (!cleanText || typeof window === 'undefined' || !isDewVoiceEnabled()) return;
+    const normalizedLang = String(lang || 'vi').toLowerCase().startsWith('en') ? 'en' : 'vi';
+    const resolvedGender = gender === 'male' || gender === 'female' ? gender : getDewVoiceGender();
+    const resolvedRegion = region === 'bac' || region === 'nam' ? region : getDewVoiceRegion();
+    const signal = priority === 'low' ? getPrefetchSignal() : null;
+    void fetchTtsBlobUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion, {
+      priority,
+      signal,
+    }).catch(() => {});
+  } catch {
+    // ignore single-line prefetch errors
+  }
+}
+
 /**
- * Tải trước theo từng đợt ưu tiên toàn bộ 8 nhóm câu thoại (24 câu) + lưu CacheStorage
+ * Nạp tức thì CacheStorage + tải trước theo 2 luồng ưu tiên các câu thoại thường gặp
  * để mọi câu hỏi từ câu 1 đến câu cuối đều phát 0ms tức thì.
  */
 export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = null) {
@@ -852,9 +979,7 @@ export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = 
     const resolvedRegion = region === 'bac' || region === 'nam' ? region : getDewVoiceRegion();
     const prefVer = voicePrefVersion;
     const callName = getLearnerCallName(user, normalizedLang);
-    const sig = `${TTS_API_VERSION}:${prefVer}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${callName}`;
-    if (WARMED_SIGNATURES.has(sig)) return;
-    WARMED_SIGNATURES.add(sig);
+    const sig = `${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${callName}`;
 
     const priorityTargets = [
       ['first_correct', 0],
@@ -863,6 +988,10 @@ export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = 
       ['combo_3', 0],
       ['near_finish', 0],
       ['wrong_streak', 0],
+      ['correct_normal', 1],
+      ['wrong_first', 1],
+      ['comeback', 0],
+      ['combo_5', 0],
     ];
 
     const seen = new Set();
@@ -875,14 +1004,41 @@ export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = 
       }
     }
 
-    const warmLines = orderedLines.slice(0, 6);
+    const signal = getPrefetchSignal();
+    const alreadyWarmed = WARMED_SIGNATURES.has(sig);
+
     void (async () => {
-      for (let i = 0; i < warmLines.length; i += 1) {
-        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled()) break;
-        await fetchTtsBlobUrl(warmLines[i], normalizedLang, resolvedGender, resolvedRegion).catch(() => {});
-        if (i < warmLines.length - 1) {
-          await new Promise((r) => window.setTimeout(r, 900));
+      await hydrateCacheStorageLines(orderedLines, normalizedLang, resolvedGender, resolvedRegion);
+      if (alreadyWarmed || prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) {
+        return;
+      }
+
+      const missingLines = orderedLines
+        .filter((line) => !BLOB_CACHE.has(`${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${line}`))
+        .slice(0, 6);
+
+      if (!missingLines.length) {
+        WARMED_SIGNATURES.add(sig);
+        return;
+      }
+
+      for (let i = 0; i < missingLines.length; i += 2) {
+        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
+        const batch = missingLines.slice(i, i + 2);
+        await Promise.allSettled(
+          batch.map((line) => fetchTtsBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion, {
+            priority: 'low',
+            signal,
+          })),
+        );
+        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
+        if (i + 2 < missingLines.length) {
+          await new Promise((r) => window.setTimeout(r, 120));
         }
+      }
+
+      if (prefVer === voicePrefVersion && isDewVoiceEnabled() && !signal?.aborted) {
+        WARMED_SIGNATURES.add(sig);
       }
     })();
   } catch {
@@ -891,7 +1047,7 @@ export function prefetchMascotVoices(user, lang = 'vi', gender = null, region = 
 }
 
 /**
- * Dự đoán và tải trước 2 câu thoại (1 Đúng / 1 Sai) tuần tự trong lúc học viên đang đọc đề -> bấm đáp án phát 0ms.
+ * Dự đoán và tải trước song song 2 câu thoại (1 Đúng / 1 Sai) trong lúc học viên đang đọc đề -> bấm đáp án phát 0ms.
  */
 export function prefetchNextMascotVoices({
   comboCount = 0,
@@ -910,6 +1066,7 @@ export function prefetchNextMascotVoices({
     const resolvedGender = gender === 'male' || gender === 'female' ? gender : getDewVoiceGender();
     const resolvedRegion = region === 'bac' || region === 'nam' ? region : getDewVoiceRegion();
     const prefVer = voicePrefVersion;
+    const signal = getPrefetchSignal();
 
     const nextRightGroup = resolveMascotContextGroup({
       isCorrect: true,
@@ -928,24 +1085,43 @@ export function prefetchNextMascotVoices({
       totalQuestions,
     });
 
-    const toWarm = [];
+    const allCandidates = [];
+    const primaryLines = [];
     for (const group of [nextRightGroup, nextWrongGroup]) {
       const templates = CONTEXTUAL_FEEDBACK_LINES[group]?.[normalizedLang] || CONTEXTUAL_FEEDBACK_LINES[group]?.vi || [];
-      const firstTpl = templates[0];
-      if (!firstTpl) continue;
-      const line = formatTemplate(firstTpl, user, normalizedLang);
-      const key = `${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${line}`;
-      if (!BLOB_CACHE.has(key) && !toWarm.includes(line)) {
-        toWarm.push(line);
+      if (templates[0]) {
+        const firstLine = formatTemplate(templates[0], user, normalizedLang);
+        if (firstLine && !primaryLines.includes(firstLine)) {
+          primaryLines.push(firstLine);
+        }
+        if (firstLine && !allCandidates.includes(firstLine)) {
+          allCandidates.push(firstLine);
+        }
+      }
+      if (templates[1]) {
+        const secondLine = formatTemplate(templates[1], user, normalizedLang);
+        if (secondLine && !allCandidates.includes(secondLine)) {
+          allCandidates.push(secondLine);
+        }
       }
     }
 
-    if (!toWarm.length) return;
+    if (!allCandidates.length) return;
     void (async () => {
-      for (const line of toWarm.slice(0, 2)) {
-        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled()) break;
-        await fetchTtsBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion).catch(() => {});
-      }
+      await hydrateCacheStorageLines(allCandidates, normalizedLang, resolvedGender, resolvedRegion);
+      if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
+
+      const toFetch = primaryLines
+        .filter((line) => !BLOB_CACHE.has(`${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${line}`))
+        .slice(0, 2);
+
+      if (!toFetch.length) return;
+      await Promise.allSettled(
+        toFetch.map((line) => fetchTtsBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion, {
+          priority: 'low',
+          signal,
+        })),
+      );
     })();
   } catch {
     // ignore prefetch errors

@@ -578,10 +578,10 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     borderColor: 'rgba(134, 239, 172, 0.45)',
-    backgroundColor: 'rgba(16, 185, 129, 0.22)',
+    backgroundColor: 'rgba(34, 197, 94, 0.22)',
   },
   noticeText: {
-    color: '#ECFDF5',
+    color: '#F0FDF4',
     fontSize: 11,
     fontWeight: '700',
     textAlign: 'center',

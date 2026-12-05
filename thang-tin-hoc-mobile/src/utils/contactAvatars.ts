@@ -53,7 +53,7 @@ export function getRoleBadgeConfig(role?: string, adminRole?: string | null) {
     return { label: 'AD', bg: '#E11D48', ring: '#FB7185' };
   }
   if (r === 'group') {
-    return { label: 'GR', bg: '#059669', ring: '#34D399' };
+    return { label: 'GR', bg: '#16A34A', ring: '#4ADE80' };
   }
   return { label: 'HT', bg: '#2563EB', ring: '#60A5FA' };
 }

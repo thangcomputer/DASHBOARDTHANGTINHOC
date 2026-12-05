@@ -28,6 +28,7 @@ const {
 const { buildCanonicalConversationId } = require('./messagingPairing');
 const { assertCanDirectMessage } = require('./chatAccessService');
 const { sanitizeMessageDoc, resolveDiskPath } = require('../utils/messageFileRetention');
+const { emitToRooms } = require('../utils/realtimeEmit');
 const {
   runWithMessagingCorrelation,
   logPolicyDecision,
@@ -418,17 +419,27 @@ async function sendCanonicalMessageInner({
 
   if (io && typeof notifyUser === 'function') {
     if (isGroupFinal && groupIdFinal) {
-      io.to(`group_${groupIdFinal}`).emit('message:receive', clientMessage);
+      const targetRooms = [`group_${groupIdFinal}`];
+      const pushTargets = [];
       try {
         const groupDoc = await Group.findById(groupIdFinal).select('participants').lean();
         if (groupDoc?.participants) {
           groupDoc.participants.forEach((p) => {
             if (p?.userId && String(p.userId) !== senderId) {
-              notifyUser(p.role || 'student', String(p.userId), 'message:receive', clientMessage);
+              const uid = String(p.userId);
+              targetRooms.push(uid);
+              pushTargets.push({ role: p.role || 'student', userId: uid });
             }
           });
         }
       } catch (_) { /* ignore */ }
+      emitToRooms(io, targetRooms, 'message:receive', clientMessage);
+      if (pushTargets.length) {
+        const mobilePushService = require('./mobilePushService');
+        pushTargets.forEach((t) => {
+          mobilePushService.dispatchToUser(t.role, t.userId, 'message:receive', clientMessage);
+        });
+      }
     } else {
       if (!recipientRejected) {
         notifyUser(finalReceiverRole, finalReceiverId, 'message:receive', clientMessage);

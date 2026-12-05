@@ -113,7 +113,7 @@ export function StreakCelebrationModal({
     >
       {/* Thanh nhấn 4px trên cùng */}
       <View pointerEvents="none" style={styles.topBar}>
-        <DewGradientFill colors={['#F97316', '#10B981']} direction="horizontal" />
+        <DewGradientFill colors={['#F97316', '#22C55E']} direction="horizontal" />
       </View>
 
       <DewWaterOrb size={28} opacity={0.7} style={styles.orbLeft} />

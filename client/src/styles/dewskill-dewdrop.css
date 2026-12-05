@@ -229,6 +229,28 @@
   animation: dew-sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* .cms-sheet tự căn giữa bằng translateX(-50%) / translate(-50%, -50%);
+   không để dew-modal-in / dew-sheet-up ghi đè transform làm lệch popup xuống góc dưới phải. */
+[data-theme="dewskill"] .cms-sheet.dew-modal,
+[data-theme="dewskill"] .cms-sheet.dew-modal-in,
+[data-theme="dewskill"] .cms-sheet.dew-sheet-up,
+[data-theme="dewskill"].cms-sheet.dew-modal,
+[data-theme="dewskill"].cms-sheet.dew-modal-in,
+[data-theme="dewskill"].cms-sheet.dew-sheet-up {
+  animation: cms-sheet-up var(--cms-duration, 200ms) var(--cms-ease, ease-out);
+}
+
+@media (min-width: 768px) {
+  [data-theme="dewskill"] .cms-sheet.dew-modal,
+  [data-theme="dewskill"] .cms-sheet.dew-modal-in,
+  [data-theme="dewskill"] .cms-sheet.dew-sheet-up,
+  [data-theme="dewskill"].cms-sheet.dew-modal,
+  [data-theme="dewskill"].cms-sheet.dew-modal-in,
+  [data-theme="dewskill"].cms-sheet.dew-sheet-up {
+    animation: cms-modal-pop var(--cms-duration, 200ms) var(--cms-ease, ease-out);
+  }
+}
+
 [data-theme="dewskill"] .dew-toast,
 [data-theme="dewskill"] .dew-toast-in {
   animation: dew-toast-in 240ms ease-out forwards;

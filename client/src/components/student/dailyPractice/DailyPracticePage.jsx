@@ -51,6 +51,7 @@ import {
   isDewVoiceEnabled,
   isMascotSpeaking,
   pickContextualMascotLine,
+  prefetchMascotLine,
   prefetchMascotVoices,
   prefetchNextMascotVoices,
   resetRecentMascotLines,
@@ -386,7 +387,7 @@ function HomeScreen({
                             pickSubject(item.topic.id);
                             setMobileCourseMenuOpen(false);
                           }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-[var(--dew-blue-soft)] text-[var(--dew-blue-600)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
                             }`}
                         >
                           <span className="truncate">{item.topic.name}</span>
@@ -646,7 +647,7 @@ function HomeScreen({
               <button
                 type="button"
                 onClick={() => { gameSounds.tap(); setPlacementOpen(true); }}
-                className="dew-btn-blue mt-3 inline-flex w-full items-center justify-center gap-1.5 py-2.5 text-sm font-bold whitespace-nowrap cursor-pointer"
+                className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-1.5 py-2.5 text-sm font-bold whitespace-nowrap cursor-pointer"
               >
                 <Target size={15} aria-hidden="true" />
                 <span>{placementResult ? 'Đánh giá lại / Chọn môn' : 'Đánh giá kiến thức đã học'}</span>
@@ -783,22 +784,50 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
   const isDewSkill = isDewSkillAccount(learnerProfile);
   const prevWasWrongRef = useRef(false);
   const wrongStreakRef = useRef(0);
+  const indexRef = useRef(0);
+  const spokenLineRef = useRef('');
+  const hasResultRef = useRef(false);
+  const totalRef = useRef(session.questions.length);
   const [spokenLine, setSpokenLine] = useState('');
   const [isSpeaking, setIsSpeaking] = useState(false);
 
   useEffect(() => {
+    indexRef.current = index;
+    spokenLineRef.current = spokenLine;
+    hasResultRef.current = Boolean(result);
+    totalRef.current = session.questions.length;
+  }, [index, spokenLine, result, session.questions.length]);
+
+  useEffect(() => {
     resetRecentMascotLines();
-    const warm = () => prefetchMascotVoices(learnerProfile, language);
+    const warmAll = () => prefetchMascotVoices(learnerProfile, language);
+    const onVoicePrefChanged = () => {
+      setIsSpeaking(false);
+      if (hasResultRef.current && spokenLineRef.current) {
+        prefetchMascotLine(spokenLineRef.current, { lang: language, priority: 'high' });
+      }
+      prefetchNextMascotVoices({
+        comboCount: comboRef.current,
+        prevWasWrong: prevWasWrongRef.current,
+        wrongStreak: wrongStreakRef.current,
+        questionIndex: indexRef.current,
+        totalQuestions: totalRef.current,
+        user: learnerProfile,
+        lang: language,
+      });
+      warmAll();
+    };
     const onVoiceToggle = () => {
       if (!isDewVoiceEnabled()) setIsSpeaking(false);
+      else onVoicePrefChanged();
     };
-    warm();
-    window.addEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, warm);
-    window.addEventListener(DEW_VOICE_REGION_CHANGED_EVENT, warm);
+    warmAll();
+    window.addEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, onVoicePrefChanged);
+    window.addEventListener(DEW_VOICE_REGION_CHANGED_EVENT, onVoicePrefChanged);
     window.addEventListener(DEW_VOICE_CHANGED_EVENT, onVoiceToggle);
     return () => {
-      window.removeEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, warm);
-      window.removeEventListener(DEW_VOICE_REGION_CHANGED_EVENT, warm);
+      window.removeEventListener(DEW_VOICE_GENDER_CHANGED_EVENT, onVoicePrefChanged);
+      window.removeEventListener(DEW_VOICE_REGION_CHANGED_EVENT, onVoicePrefChanged);
       window.removeEventListener(DEW_VOICE_CHANGED_EVENT, onVoiceToggle);
       cancelMascotSpeech();
     };

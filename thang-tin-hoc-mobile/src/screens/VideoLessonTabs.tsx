@@ -13,7 +13,7 @@ import {
   type LessonPracticeResource,
 } from '../services/courseVideoApi';
 import { SOCKET_EVENTS } from '../services/socketService';
-import { resolveMobilePublicUrl } from '../services/apiClient';
+import { resolveMobileProtectedUrl } from '../services/apiClient';
 import { colors, radius, spacing, typography, theme } from '../theme/tokens';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../../../shared/i18n/translate.mjs';
@@ -354,7 +354,7 @@ export function VideoLessonTabs({
               </View>
             </View>
             <View style={styles.timeBadge}>
-              <Clock3 size={12} color="#047857" />
+              <Clock3 size={12} color="#15803D" />
               <Text style={styles.timeText}>{formatTime(currentTime)}</Text>
             </View>
           </View>
@@ -441,7 +441,7 @@ export function VideoLessonTabs({
                       accessibilityLabel={`Nhảy tới ${formatTime(question.atSec)}`}
                       hitSlop={6}
                     >
-                      <Clock3 size={11} color="#047857" />
+                      <Clock3 size={11} color="#15803D" />
                       <Text style={styles.timeText}>{formatTime(question.atSec)}</Text>
                     </Pressable>
                   </View>
@@ -520,7 +520,7 @@ export function VideoLessonTabs({
             returnKeyType="done"
           />
           <Pressable onPress={addNote} style={styles.iconButton} accessibilityRole="button" accessibilityLabel="Thêm ghi chú">
-            <Plus size={18} color="#047857" />
+            <Plus size={18} color="#15803D" />
           </Pressable>
         </View>
         <View style={styles.quickTagRow}>
@@ -569,9 +569,9 @@ export function VideoLessonTabs({
               accessibilityLabel="Chia sẻ hoặc xuất sổ tay ghi chú"
             >
               {Platform.OS === 'web' ? (
-                notesCopied ? <Check size={13} color="#047857" /> : <Copy size={13} color="#047857" />
+                notesCopied ? <Check size={13} color="#15803D" /> : <Copy size={13} color="#15803D" />
               ) : (
-                <Share2 size={13} color="#047857" />
+                <Share2 size={13} color="#15803D" />
               )}
               <Text style={styles.exportNotesText}>
                 {Platform.OS === 'web' && notesCopied ? 'Đã sao chép' : 'Xuất sổ tay'}
@@ -593,7 +593,7 @@ export function VideoLessonTabs({
                     accessibilityLabel={`Xem lại tại ${formatTime(note.atSec)}`}
                     hitSlop={6}
                   >
-                    <Clock3 size={11} color="#047857" />
+                    <Clock3 size={11} color="#15803D" />
                     <Text style={styles.timeText}>{formatTime(note.atSec)}</Text>
                   </Pressable>
                   {noteFilter === 'all' && note.lessonTitle ? <Text numberOfLines={1} style={[styles.metaText, styles.flex]}>{note.lessonTitle}</Text> : <View style={styles.flex} />}
@@ -691,7 +691,7 @@ export function VideoLessonTabs({
     <View style={styles.panel}>
       {fileList.map((file, index) => {
         const url = file.fileUrl || file.url || '';
-        const href = url ? resolveMobilePublicUrl(url) : '';
+        const href = url ? resolveMobileProtectedUrl(url) : '';
         return (
           <Pressable
             key={file.id || file._id || `${file.title}-${index}`}
@@ -775,9 +775,9 @@ const styles = {
   reviewCardHeader: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: spacing.sm },
   reviewStars: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   reviewDate: { paddingTop: 1, color: '#64748B', fontSize: typography.micro },
-  replyText: { padding: spacing.sm, borderRadius: radius.sm, backgroundColor: '#ECFDF5', color: '#047857', fontSize: typography.caption, lineHeight: 20 },
+  replyText: { padding: spacing.sm, borderRadius: radius.sm, backgroundColor: '#F0FDF4', color: '#15803D', fontSize: typography.caption, lineHeight: 20 },
   replyCard: { gap: 4, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: '#F8FAFC' },
-  replyAuthor: { color: '#047857', fontSize: typography.micro, fontWeight: '800' as const },
+  replyAuthor: { color: '#15803D', fontSize: typography.micro, fontWeight: '800' as const },
   replyForm: { gap: spacing.sm },
   emptyState: { minHeight: 100, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, padding: spacing.sm, borderWidth: 1, borderStyle: 'dashed' as const, borderColor: '#E2E8F0', borderRadius: 14, backgroundColor: '#F8FAFC' },
   emptyIcon: { width: 34, height: 34, alignItems: 'center' as const, justifyContent: 'center' as const, marginBottom: 2, borderRadius: 12, backgroundColor: '#E2E8F0' },
@@ -786,24 +786,24 @@ const styles = {
   emptyText: { paddingVertical: spacing.lg, color: '#64748B', fontSize: typography.caption, textAlign: 'center' as const, lineHeight: 20 },
   emptyFiles: { minHeight: 140, alignItems: 'center' as const, justifyContent: 'center' as const, gap: spacing.xs },
   errorText: { color: '#B91C1C', fontSize: typography.micro, fontWeight: '700' as const },
-  successText: { color: '#047857', fontSize: typography.micro, fontWeight: '700' as const },
+  successText: { color: '#15803D', fontSize: typography.micro, fontWeight: '700' as const },
   loader: { paddingVertical: spacing.md },
-  iconButton: { width: 36, height: 36, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, borderColor: '#A7F3D0', borderRadius: radius.sm, backgroundColor: '#ECFDF5' },
+  iconButton: { width: 36, height: 36, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 1, borderColor: '#BBF7D0', borderRadius: radius.sm, backgroundColor: '#F0FDF4' },
   filterRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs },
   filterButton: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 9, backgroundColor: '#FFFFFF' },
-  filterButtonActive: { borderColor: '#059669', backgroundColor: '#ECFDF5' },
+  filterButtonActive: { borderColor: '#16A34A', backgroundColor: '#F0FDF4' },
   filterText: { color: '#64748B', fontSize: typography.micro, fontWeight: '800' as const },
-  filterTextActive: { color: '#047857' },
+  filterTextActive: { color: '#15803D' },
   deleteButton: { padding: 4 },
   ratingSummary: { minHeight: 66, flexDirection: 'row' as const, alignItems: 'center' as const, gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderWidth: 1, borderColor: '#DFE7F1', borderRadius: 16, backgroundColor: '#FFFFFF' },
   ratingValue: { color: '#0F172A', fontSize: typography.display, lineHeight: 34, fontWeight: '900' as const },
   reviewCount: { color: '#64748B', fontSize: typography.micro, fontWeight: '600' as const },
   starRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 2 },
   quickTagRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.xs },
-  quickTagChip: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 999, backgroundColor: '#ECFDF5' },
-  quickTagText: { color: '#047857', fontSize: typography.micro, fontWeight: '700' as const },
+  quickTagChip: { paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: '#BBF7D0', borderRadius: 999, backgroundColor: '#F0FDF4' },
+  quickTagText: { color: '#15803D', fontSize: typography.micro, fontWeight: '700' as const },
   notesToolbar: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, flexWrap: 'wrap' as const, gap: spacing.xs },
-  exportNotesButton: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: '#A7F3D0', borderRadius: 10, backgroundColor: '#ECFDF5' },
-  exportNotesText: { color: '#047857', fontSize: typography.micro, fontWeight: '800' as const },
+  exportNotesButton: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 1, borderColor: '#BBF7D0', borderRadius: 10, backgroundColor: '#F0FDF4' },
+  exportNotesText: { color: '#15803D', fontSize: typography.micro, fontWeight: '800' as const },
   flex: { flex: 1 },
 };

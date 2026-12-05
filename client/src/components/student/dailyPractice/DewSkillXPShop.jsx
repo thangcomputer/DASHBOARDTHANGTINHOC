@@ -137,7 +137,7 @@ const ACCENT_TOP_BAR = {
 };
 
 const ACCENT_BTN = {
-  ice: 'dew-btn-blue',
+  ice: 'dew-btn-primary',
   amber: 'dew-btn-orange',
   emerald: 'dew-btn-primary',
 };
@@ -339,7 +339,7 @@ export default function DewSkillXPShop() {
                   const recoveryBlocked = item.id === 'streak_recovery' && !canRecoverStreak;
                   const disabled = isBusy || !affordable || recoveryBlocked;
                   const topBar = ACCENT_TOP_BAR[item.accent] || ACCENT_TOP_BAR.ice;
-                  const btnClass = ACCENT_BTN[item.accent] || 'dew-btn-blue';
+                  const btnClass = ACCENT_BTN[item.accent] || 'dew-btn-primary';
 
                   return (
                     <article
@@ -459,7 +459,7 @@ export default function DewSkillXPShop() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => equipMascot(item.id)}
-                            className="dew-btn-blue inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-semibold active:translate-y-px cursor-pointer"
+                            className="dew-btn-primary inline-flex w-full items-center justify-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-semibold active:translate-y-px cursor-pointer"
                           >
                             {isBusy ? <Loader2 size={13} strokeWidth={2} className="animate-spin" /> : null}
                             <span>Trang bị</span>

@@ -84,7 +84,7 @@ export function DuoScheduleCard({
   onPressAllSchedule,
   onOpenSchedule,
   sectionTitle = 'Lịch học hôm nay',
-  accentColor = '#059669',
+  accentColor = '#16A34A',
   scheduleCtaLabel = 'Xem lịch học',
   meetEmptyMode = 'default',
   onMeetPurchase,
@@ -296,7 +296,7 @@ function UpcomingLessons({ items }: { items: Array<{ name: string; meta: string 
       {items.map((item) => (
         <View key={`${item.name}-${item.meta}`} style={styles.nextLessonRow}>
           <View style={styles.nextLessonPlus}>
-            <Plus size={11} color="#059669" strokeWidth={3} />
+            <Plus size={11} color="#16A34A" strokeWidth={3} />
           </View>
           <Text style={styles.nextLessonLine}>
             <Text style={styles.nextLessonName}>{item.name}</Text>
@@ -368,18 +368,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   headerLiveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   headerLiveText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   emptyCardWrap: {
     gap: 12,
@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#059669',
+    color: '#16A34A',
   },
   schedulesList: {
     gap: 10,
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   nextLessonLine: {
     flex: 1,
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   livePulseBadge: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   },
   itemTeacherText: {
     fontSize: 12,
-    color: '#059669',
+    color: '#16A34A',
     fontWeight: '700',
   },
   noLinkPill: {
@@ -607,8 +607,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   emptyCardPurchase: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   emptyCardRenew: {
     borderColor: '#FDE68A',

@@ -1483,8 +1483,10 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
 
                 {enrolledPortalCourses.length > 0 && (
                   <>
-                    <div className="relative md:hidden inline-flex items-center">
-                      <select
+                    <div className="md:hidden inline-flex items-center">
+                      <CmsSelect
+                        variant="pill"
+                        headerLabel="Lớp đang học"
                         aria-label="Chọn lớp học"
                         value={fpCourseFilter}
                         onChange={(e) => {
@@ -1493,7 +1495,6 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                           if (nextId !== 'all') setActivePortalCourseId(nextId);
                           setFpTopicFilter('all');
                         }}
-                        className="appearance-none rounded-full bg-white/90 backdrop-blur-xl border border-white pl-3.5 pr-8 py-2 text-xs font-extrabold text-slate-800 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.16)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400"
                       >
                         <option value="all">Tất cả khóa</option>
                         {enrolledPortalCourses.map((c) => (
@@ -1501,8 +1502,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                             {c.shortTitle || c.title}
                           </option>
                         ))}
-                      </select>
-                      <ChevronDown size={14} className="pointer-events-none absolute right-2.5 text-slate-600" aria-hidden="true" />
+                      </CmsSelect>
                     </div>
                     <div className="hidden md:flex flex-wrap items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-xl border border-white px-2.5 py-1.5 shadow-[0_6px_20px_-10px_rgba(15,23,42,0.12)]">
                       <button

@@ -75,6 +75,7 @@ let onlineUsersSnapshot: unknown[] = [];
 let lastSeenUsersSnapshot: Record<string, string> = {};
 let notificationSignalTimeout: ReturnType<typeof setTimeout> | null = null;
 let notificationSignalPayload: unknown;
+const recentDeletedGroups = new Map<string, number>();
 
 function queueNotificationSignal(data?: unknown) {
   if (data !== undefined) notificationSignalPayload = data;
@@ -229,7 +230,16 @@ function bindSocketEvents(instance: Socket, token: string) {
     instance.on(eventName, (data) => emitDeviceEvent(SOCKET_EVENTS.SUBMISSION_CHANGED, data));
   }
   instance.on('group:new', (data) => emitDeviceEvent(SOCKET_EVENTS.GROUP_NEW, data));
-  instance.on('group:deleted', (data) => emitDeviceEvent(SOCKET_EVENTS.GROUP_DELETE, data));
+  instance.on('group:deleted', (data) => {
+    const gid = String((data as { groupId?: string } | undefined)?.groupId || '');
+    if (gid) {
+      const now = Date.now();
+      const prevAt = recentDeletedGroups.get(gid);
+      if (prevAt && now - prevAt < 5000) return;
+      recentDeletedGroups.set(gid, now);
+    }
+    emitDeviceEvent(SOCKET_EVENTS.GROUP_DELETE, data);
+  });
   instance.on('CONTACT_LIST_UPDATED', (data) => emitDeviceEvent(SOCKET_EVENTS.CONTACT_UPDATED, data));
   instance.on('data:refresh', (data) => emitDeviceEvent(SOCKET_EVENTS.DATA_REFRESH, data));
   instance.on('class:reminder', (data) => emitDeviceEvent(SOCKET_EVENTS.CLASS_REMINDER, data));

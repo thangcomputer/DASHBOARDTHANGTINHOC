@@ -33,6 +33,7 @@ import {
   existingPeerIdsFromConversations,
 } from '../utils/messagingDeepLink';
 import { matchesPersonSearch } from '../utils/personSearch';
+import CmsSelect from './ui/CmsSelect';
 import { useActiveCourse } from '../context/ActiveCourseContext';
 import { MessageRichText } from '../utils/messageRichText';
 import ScheduleMessagePreviewModal, {
@@ -512,6 +513,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   const { activeCourseId } = useActiveCourse();
   const [inboxCourseFilter, setInboxCourseFilter] = useState('all');
   const userClosedDesktopConvRef = useRef(false);
+  const locallyDeletedGroupIdsRef = useRef(new Set());
+  const notifiedDeletedGroupIdsRef = useRef(new Set());
   const [scheduleNow, setScheduleNow] = useState(() => new Date());
   const [activeConv, setActiveConv] = useState(null);
   const [openingDewAi, setOpeningDewAi] = useState(false);
@@ -2142,14 +2145,24 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         const deletedGroupId = String(data?.groupId || '');
         if (!deletedGroupId) return;
 
-        // Tự động đóng khung chat nếu đang xem nhóm vừa bị xóa
-        setActiveConv((prev) => {
-          if (prev && (prev.isGroup || String(prev.id).startsWith('group_')) && (String(prev.id) === `group_${deletedGroupId}` || String(prev.user?.id) === deletedGroupId)) {
+        const isViewingDeletedGroup = Boolean(
+          activeConv
+          && (activeConv.isGroup || String(activeConv.id).startsWith('group_'))
+          && (String(activeConv.id) === `group_${deletedGroupId}` || String(activeConv.user?.id) === deletedGroupId),
+        );
+        const deletedByMe = Boolean(
+          locallyDeletedGroupIdsRef.current.has(deletedGroupId)
+          || (data?.deletedBy?.id && String(data.deletedBy.id) === String(currentUserId || '')),
+        );
+
+        // Tự động đóng khung chat nếu đang xem nhóm vừa bị xóa (Side-effect toast nằm ngoài updater)
+        if (isViewingDeletedGroup) {
+          setActiveConv(null);
+          if (!deletedByMe && !notifiedDeletedGroupIdsRef.current.has(deletedGroupId)) {
+            notifiedDeletedGroupIdsRef.current.add(deletedGroupId);
             toast.info(`Nhóm "${data.groupName || 'này'}" đã bị giải tán.`);
-            return null;
           }
-          return prev;
-        });
+        }
 
         // Xóa nhóm khỏi danh sách hội thoại
         setDeletedGroupIds((prev) => new Set(prev).add(deletedGroupId));
@@ -4940,7 +4953,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
               {createGroupType === 'dewskill_class' && (
                 <div>
                   <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Chọn lớp DewSkill</label>
-                  <select
+                  <CmsSelect
+                    headerLabel="Lớp DewSkill"
                     value={selectedDewClassId}
                     onChange={(e) => {
                       const nextId = e.target.value;
@@ -4950,7 +4964,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         setGroupName(`Nhóm ${picked.name}`);
                       }
                     }}
-                    className="w-full px-3.5 py-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl outline-none focus:border-emerald-500 text-sm font-semibold text-slate-800"
+                    className="w-full px-3.5 py-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl text-sm font-semibold text-slate-800"
                   >
                     <option value="">— Chọn lớp DewSkill (hoặc nhập tên nhóm tự do) —</option>
                     {(dewGroupOptions.classes || []).map((cls) => (
@@ -4958,7 +4972,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         {cls.name}{cls.studentCount ? ` (${cls.studentCount} HV)` : ''}
                       </option>
                     ))}
-                  </select>
+                  </CmsSelect>
                   {selectedDewClass && classStudentIdSet.size > 0 && (
                     <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2">
                       <span className="text-xs font-medium text-emerald-800">
@@ -5120,12 +5134,15 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
               </button>
               <button
                 onClick={async () => {
+                  const targetGroupId = String(groupToDelete || '');
+                  if (targetGroupId) locallyDeletedGroupIdsRef.current.add(targetGroupId);
                   const res = await deleteChatGroup(groupToDelete);
                   const ok = res === true || res?.success === true;
                   if (ok) {
                     toast.success('Đã xóa nhóm vĩnh viễn');
                     setActiveConv(null);
                   } else {
+                    if (targetGroupId) locallyDeletedGroupIdsRef.current.delete(targetGroupId);
                     toast.error(res?.message || 'Có lỗi xảy ra khi xóa nhóm');
                   }
                   setGroupToDelete(null);

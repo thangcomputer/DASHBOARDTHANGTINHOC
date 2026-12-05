@@ -500,19 +500,24 @@ export default function VideoLessonWorkspace({
     if (ytCurtainTimerRef.current) window.clearTimeout(ytCurtainTimerRef.current);
   }, []);
 
-  // Tải XP hiện tại & lắng nghe cập nhật XP
+  // Tải XP hiện tại & lắng nghe cập nhật XP (ưu tiên studyXpTotal để khớp ví học tập)
   useEffect(() => {
     let alive = true;
     dailyPracticeApi.student.overview()
       .then((res) => {
-        if (alive && typeof res?.stats?.xpTotal === 'number') {
-          setUserXP(res.stats.xpTotal);
+        if (!alive) return;
+        const nextXp = typeof res?.stats?.studyXpTotal === 'number'
+          ? res.stats.studyXpTotal
+          : res?.stats?.xpTotal;
+        if (typeof nextXp === 'number') {
+          setUserXP(nextXp);
         }
       })
       .catch(() => { });
     const onStats = (event) => {
-      if (typeof event?.detail?.xpTotal === 'number') {
-        setUserXP(event.detail.xpTotal);
+      const nextXp = event?.detail?.studyXpTotal ?? event?.detail?.stats?.studyXpTotal ?? event?.detail?.xpTotal;
+      if (typeof nextXp === 'number') {
+        setUserXP(nextXp);
       }
     };
     window.addEventListener(DAILY_PRACTICE_STATS_EVENT, onStats);
@@ -1185,10 +1190,13 @@ export default function VideoLessonWorkspace({
           activeQuestion.id,
           { choiceIndex: chosenIndex, text: answerText },
         );
-        if (typeof res?.profileXp === 'number') {
-          setUserXP(res.profileXp);
+        const nextDisplayXp = typeof res?.studyXpTotal === 'number' ? res.studyXpTotal : res?.profileXp;
+        if (typeof nextDisplayXp === 'number') {
+          setUserXP(nextDisplayXp);
+        }
+        if (typeof res?.profileXp === 'number' || typeof res?.studyXpTotal === 'number') {
           emitDailyPracticeStats({
-            xpTotal: res.profileXp,
+            ...(typeof res?.profileXp === 'number' ? { xpTotal: res.profileXp } : {}),
             ...(typeof res?.studyXpTotal === 'number' ? { studyXpTotal: res.studyXpTotal } : {}),
             ...(typeof res?.purchasedXp === 'number' ? { purchasedXp: res.purchasedXp } : {}),
             ...(typeof res?.dailyXp === 'number' ? { dailyXp: res.dailyXp } : {}),

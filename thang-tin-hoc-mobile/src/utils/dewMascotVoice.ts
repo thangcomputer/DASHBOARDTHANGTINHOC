@@ -63,16 +63,37 @@ const BROWSER_TTS_CACHE_NAME = `dew-mascot-tts-v${TTS_API_VERSION}`;
 const BROWSER_TTS_CACHE_PREFIX = 'dew-mascot-tts-v';
 const MASCOT_PLAYBACK_RATE = 1.12;
 const WEB_BLOB_CACHE = new Map<string, string>();
-const WEB_INFLIGHT = new Map<string, Promise<string>>();
+const WEB_INFLIGHT = new Map<string, { promise: Promise<string>; priority: 'high' | 'low' }>();
 const WARMED_SIGNATURES = new Set<string>();
 const POSITIVE_GROUPS: DewVoiceContextGroup[] = ['first_correct', 'correct_normal', 'comeback', 'combo_3', 'combo_5', 'near_finish'];
 const WRONG_GROUPS: DewVoiceContextGroup[] = ['wrong_first', 'wrong_streak'];
 let activeWebAudio: HTMLAudioElement | null = null;
 let activeNativePlayer: AudioPlayer | null = null;
+let activeFinishCallback: (() => void) | null = null;
+let prefetchAbortController: AbortController | null = null;
 let speakSeq = 0;
 let voicePrefVersion = 0;
 let speakingNow = false;
 let legacyCacheCleaned = false;
+
+function resetPrefetchAbortController(): AbortController | null {
+  try {
+    if (prefetchAbortController) {
+      prefetchAbortController.abort();
+    }
+  } catch {
+    // ignore AbortController errors
+  }
+  prefetchAbortController = typeof AbortController === 'function' ? new AbortController() : null;
+  return prefetchAbortController;
+}
+
+function getPrefetchSignal(): AbortSignal | undefined {
+  if (!prefetchAbortController && typeof AbortController === 'function') {
+    prefetchAbortController = new AbortController();
+  }
+  return prefetchAbortController?.signal;
+}
 
 function cleanupLegacyBrowserTtsCaches(): void {
   if (legacyCacheCleaned) return;
@@ -158,6 +179,8 @@ export function getDewVoiceRegion(): DewVoiceRegion {
 export function cancelMascotSpeech(): void {
   speakSeq += 1;
   speakingNow = false;
+  const prevFinish = activeFinishCallback;
+  activeFinishCallback = null;
   try {
     if (activeWebAudio) {
       activeWebAudio.pause();
@@ -183,11 +206,17 @@ export function cancelMascotSpeech(): void {
       // ignore
     }
   }
+  try {
+    prevFinish?.();
+  } catch {
+    // ignore
+  }
 }
 
 export function setDewVoiceEnabled(enabled: boolean): boolean {
   voiceEnabledCache = Boolean(enabled);
   if (!voiceEnabledCache) {
+    resetPrefetchAbortController();
     cancelMascotSpeech();
   }
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
@@ -210,6 +239,7 @@ export function toggleDewVoiceEnabled(): boolean {
 export function setDewVoiceGender(gender: DewVoiceGender): DewVoiceGender {
   voiceGenderCache = gender === 'male' ? 'male' : 'female';
   voicePrefVersion += 1;
+  resetPrefetchAbortController();
   cancelMascotSpeech();
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -231,6 +261,7 @@ export function toggleDewVoiceGender(): DewVoiceGender {
 export function setDewVoiceRegion(region: DewVoiceRegion): DewVoiceRegion {
   voiceRegionCache = region === 'bac' ? 'bac' : 'nam';
   voicePrefVersion += 1;
+  resetPrefetchAbortController();
   cancelMascotSpeech();
   if (Platform.OS === 'web' && typeof window !== 'undefined' && window.localStorage) {
     try {
@@ -645,7 +676,12 @@ export function pickContextualMascotLine({
         }
         if (sentimentCached.length) {
           chosen = sentimentCached[Math.floor(Math.random() * sentimentCached.length)];
-          if (candidates[0]) void fetchWebBlobUrl(candidates[0], normalizedLang, gender, region).catch(() => {});
+          if (candidates[0]) {
+            void fetchWebBlobUrl(candidates[0], normalizedLang, gender, region, {
+              priority: 'low',
+              signal: getPrefetchSignal(),
+            }).catch(() => {});
+          }
         } else {
           chosen = pool[Math.floor(Math.random() * pool.length)] || candidates[0];
         }
@@ -690,69 +726,152 @@ function buildMobileTtsUrl(
   return `${apiRoot}/tts/mascot?${params.toString()}`;
 }
 
+function buildMobileNetworkTtsUrl(
+  text: string,
+  lang: DewVoiceLang,
+  gender: DewVoiceGender,
+  region: DewVoiceRegion = getDewVoiceRegion(),
+  priority: 'high' | 'low' = 'high',
+): string {
+  const baseUrl = getMobileApiBaseUrl().replace(/\/+$/, '');
+  const apiRoot = baseUrl.endsWith('/api') ? baseUrl : `${baseUrl}/api`;
+  const params = new URLSearchParams({
+    text,
+    lang,
+    gender,
+    region,
+    v: TTS_API_VERSION,
+    priority: priority === 'low' ? 'low' : 'high',
+  });
+  return `${apiRoot}/tts/mascot?${params.toString()}`;
+}
+
+async function readBlobUrlFromCacheStorage(
+  cache: Cache | null,
+  cacheUrl: string,
+  cacheKey: string,
+): Promise<string | null> {
+  const existing = WEB_BLOB_CACHE.get(cacheKey);
+  if (existing) return existing;
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(cacheUrl);
+    if (!hit) return null;
+    const blob = await hit.blob();
+    if (blob && blob.size > 44) {
+      const objUrl = URL.createObjectURL(blob);
+      WEB_BLOB_CACHE.set(cacheKey, objUrl);
+      return objUrl;
+    }
+  } catch {
+    // ignore CacheStorage read errors
+  }
+  return null;
+}
+
+async function hydrateCacheStorageLines(
+  lines: string[],
+  lang: DewVoiceLang,
+  gender: DewVoiceGender,
+  region: DewVoiceRegion,
+): Promise<void> {
+  if (!Array.isArray(lines) || !lines.length) return;
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !('caches' in window) || !window.caches) {
+    return;
+  }
+  try {
+    const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
+    const missingLines = lines.filter(
+      (line) => line && !WEB_BLOB_CACHE.has(`${TTS_API_VERSION}:${lang}:${region}:${gender}:${line}`),
+    );
+    if (!missingLines.length) return;
+    await Promise.allSettled(
+      missingLines.map((line) => {
+        const key = `${TTS_API_VERSION}:${lang}:${region}:${gender}:${line}`;
+        const cacheUrl = buildMobileTtsUrl(line, lang, gender, region);
+        return readBlobUrlFromCacheStorage(cache, cacheUrl, key);
+      }),
+    );
+  } catch {
+    // ignore CacheStorage open errors
+  }
+}
+
 async function fetchWebBlobUrl(
   text: string,
   lang: DewVoiceLang,
   gender: DewVoiceGender,
   region: DewVoiceRegion = getDewVoiceRegion(),
+  { priority = 'high', signal = undefined }: { priority?: 'high' | 'low'; signal?: AbortSignal } = {},
 ): Promise<string> {
   const key = `${TTS_API_VERSION}:${lang}:${region}:${gender}:${text}`;
   const cached = WEB_BLOB_CACHE.get(key);
   if (cached) return cached;
 
-  let pending = WEB_INFLIGHT.get(key);
-  if (!pending) {
-    const urlStr = buildMobileTtsUrl(text, lang, gender, region);
-    pending = (async () => {
+  const resolvedPriority: 'high' | 'low' = priority === 'low' ? 'low' : 'high';
+  const existing = WEB_INFLIGHT.get(key);
+  if (existing) {
+    if (resolvedPriority === 'high' && existing.priority === 'low') {
+      try {
+        return await existing.promise;
+      } catch {
+        // Retry cleanly as priority=high if low prefetch was aborted
+      }
+    } else {
+      return existing.promise;
+    }
+  }
+
+  const cacheUrl = buildMobileTtsUrl(text, lang, gender, region);
+  const netUrl = buildMobileNetworkTtsUrl(text, lang, gender, region, resolvedPriority);
+  const fetchInit = resolvedPriority === 'low' && signal ? { signal } : undefined;
+
+  let entryRef: { promise: Promise<string>; priority: 'high' | 'low' } | null = null;
+  const pending = (async () => {
+    try {
+      if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
+        const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
+        const hitUrl = await readBlobUrlFromCacheStorage(cache, cacheUrl, key);
+        if (hitUrl) return hitUrl;
+      }
+    } catch {
+      // ignore CacheStorage read errors
+    }
+
+    const res = await fetch(netUrl, fetchInit);
+    if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
+    const engine = String(res.headers.get('X-TTS-Engine') || '').toLowerCase();
+    const contentType = String(res.headers.get('Content-Type') || '').toLowerCase();
+    const resRegion = String(res.headers.get('X-TTS-Region') || '').toLowerCase();
+    const resGender = String(res.headers.get('X-TTS-Gender') || '').toLowerCase();
+    const isFallback = engine === 'fallback' || contentType.includes('audio/mpeg');
+    if (lang === 'vi' && (isFallback || (resRegion && resRegion !== region) || (resGender && resGender !== gender))) {
+      throw new Error('Mismatched TTS voice/region');
+    }
+    if (!isFallback) {
       try {
         if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
           const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
-          const hit = await cache.match(urlStr);
-          if (hit) {
-            const blob = await hit.blob();
-            if (blob && blob.size > 44) {
-              const objUrl = URL.createObjectURL(blob);
-              WEB_BLOB_CACHE.set(key, objUrl);
-              return objUrl;
-            }
-          }
+          void cache.put(cacheUrl, res.clone());
         }
       } catch {
-        // ignore CacheStorage read errors
+        // ignore CacheStorage write errors
       }
-
-      const res = await fetch(urlStr);
-      if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
-      const engine = String(res.headers.get('X-TTS-Engine') || '').toLowerCase();
-      const contentType = String(res.headers.get('Content-Type') || '').toLowerCase();
-      const resRegion = String(res.headers.get('X-TTS-Region') || '').toLowerCase();
-      const resGender = String(res.headers.get('X-TTS-Gender') || '').toLowerCase();
-      const isFallback = engine === 'fallback' || contentType.includes('audio/mpeg');
-      if (lang === 'vi' && (isFallback || (resRegion && resRegion !== region) || (resGender && resGender !== gender))) {
-        throw new Error('Mismatched TTS voice/region');
-      }
-      if (!isFallback) {
-        try {
-          if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
-            const cache = await window.caches.open(BROWSER_TTS_CACHE_NAME);
-            void cache.put(urlStr, res.clone());
-          }
-        } catch {
-          // ignore CacheStorage write errors
-        }
-      }
-      const blob = await res.blob();
-      if (!blob || !blob.size) throw new Error('Empty TTS audio');
-      const objUrl = URL.createObjectURL(blob);
-      if (!isFallback) {
-        WEB_BLOB_CACHE.set(key, objUrl);
-      }
-      return objUrl;
-    })().finally(() => {
+    }
+    const blob = await res.blob();
+    if (!blob || !blob.size) throw new Error('Empty TTS audio');
+    const objUrl = URL.createObjectURL(blob);
+    if (!isFallback) {
+      WEB_BLOB_CACHE.set(key, objUrl);
+    }
+    return objUrl;
+  })().finally(() => {
+    if (WEB_INFLIGHT.get(key) === entryRef) {
       WEB_INFLIGHT.delete(key);
-    });
-    WEB_INFLIGHT.set(key, pending);
-  }
+    }
+  });
+  entryRef = { promise: pending, priority: resolvedPriority };
+  WEB_INFLIGHT.set(key, entryRef);
   return pending;
 }
 
@@ -796,11 +915,15 @@ export function speakMascot(
       if (finished) return;
       finished = true;
       clearTimeout(safetyTimer);
+      if (activeFinishCallback === finish) {
+        activeFinishCallback = null;
+      }
       if (currentSeq === speakSeq) {
         speakingNow = false;
       }
       options.onEnd?.();
     };
+    activeFinishCallback = finish;
 
     const isSelectionStillValid = () => (
       currentSeq === speakSeq
@@ -854,7 +977,7 @@ export function speakMascot(
         return true;
       }
 
-      void fetchWebBlobUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion)
+      void fetchWebBlobUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion, { priority: 'high' })
         .then(playWebBlob)
         .catch(() => {
           finish();
@@ -862,7 +985,7 @@ export function speakMascot(
       return true;
     }
 
-    const url = buildMobileTtsUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion);
+    const url = buildMobileNetworkTtsUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion, 'high');
     const player = createAudioPlayer({ uri: url });
     activeNativePlayer = player;
     try {
@@ -887,6 +1010,45 @@ export function speakMascot(
   }
 }
 
+export function prefetchMascotLine(
+  text: string,
+  {
+    lang = 'vi',
+    gender = null,
+    region = null,
+    priority = 'high',
+  }: {
+    lang?: DewVoiceLang;
+    gender?: DewVoiceGender | null;
+    region?: DewVoiceRegion | null;
+    priority?: 'high' | 'low';
+  } = {},
+): void {
+  try {
+    const cleanText = String(text || '').trim();
+    if (!cleanText || !isDewVoiceEnabled()) return;
+    const normalizedLang: DewVoiceLang = String(lang || 'vi').toLowerCase().startsWith('en') ? 'en' : 'vi';
+    const resolvedGender: DewVoiceGender = gender === 'male' || gender === 'female'
+      ? gender
+      : getDewVoiceGender();
+    const resolvedRegion: DewVoiceRegion = region === 'bac' || region === 'nam'
+      ? region
+      : getDewVoiceRegion();
+    const signal = priority === 'low' ? getPrefetchSignal() : undefined;
+    if (Platform.OS === 'web') {
+      void fetchWebBlobUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion, {
+        priority,
+        signal,
+      }).catch(() => {});
+    } else {
+      const url = buildMobileNetworkTtsUrl(cleanText, normalizedLang, resolvedGender, resolvedRegion, priority);
+      void fetch(url, priority === 'low' && signal ? { signal } : undefined).catch(() => {});
+    }
+  } catch {
+    // ignore single-line prefetch errors
+  }
+}
+
 export function prefetchMascotVoices(
   user: UserLike,
   lang: DewVoiceLang = 'vi',
@@ -904,9 +1066,7 @@ export function prefetchMascotVoices(
       : getDewVoiceRegion();
     const prefVer = voicePrefVersion;
     const callName = getLearnerCallName(user, normalizedLang);
-    const sig = `${TTS_API_VERSION}:${prefVer}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${callName}`;
-    if (WARMED_SIGNATURES.has(sig)) return;
-    WARMED_SIGNATURES.add(sig);
+    const sig = `${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${callName}`;
 
     const priorityTargets: Array<[DewVoiceContextGroup, number]> = [
       ['first_correct', 0],
@@ -915,6 +1075,10 @@ export function prefetchMascotVoices(
       ['combo_3', 0],
       ['near_finish', 0],
       ['wrong_streak', 0],
+      ['correct_normal', 1],
+      ['wrong_first', 1],
+      ['comeback', 0],
+      ['combo_5', 0],
     ];
 
     const seen = new Set<string>();
@@ -927,19 +1091,46 @@ export function prefetchMascotVoices(
       }
     }
 
-    const warmLines = orderedLines.slice(0, 6);
+    const signal = getPrefetchSignal();
+    const alreadyWarmed = WARMED_SIGNATURES.has(sig);
+
     void (async () => {
-      for (let i = 0; i < warmLines.length; i += 1) {
-        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled()) break;
-        const line = warmLines[i];
-        if (Platform.OS === 'web') {
-          await fetchWebBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion).catch(() => {});
-        } else {
-          await fetch(buildMobileTtsUrl(line, normalizedLang, resolvedGender, resolvedRegion)).catch(() => {});
+      await hydrateCacheStorageLines(orderedLines, normalizedLang, resolvedGender, resolvedRegion);
+      if (alreadyWarmed || prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) {
+        return;
+      }
+
+      const missingLines = (Platform.OS === 'web'
+        ? orderedLines.filter((line) => !WEB_BLOB_CACHE.has(`${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${line}`))
+        : orderedLines
+      ).slice(0, 6);
+
+      if (!missingLines.length) {
+        WARMED_SIGNATURES.add(sig);
+        return;
+      }
+
+      for (let i = 0; i < missingLines.length; i += 2) {
+        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
+        const batch = missingLines.slice(i, i + 2);
+        await Promise.allSettled(
+          batch.map((line) => (
+            Platform.OS === 'web'
+              ? fetchWebBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion, { priority: 'low', signal })
+              : fetch(
+                  buildMobileNetworkTtsUrl(line, normalizedLang, resolvedGender, resolvedRegion, 'low'),
+                  signal ? { signal } : undefined,
+                )
+          )),
+        );
+        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
+        if (i + 2 < missingLines.length) {
+          await new Promise((r) => setTimeout(r, 120));
         }
-        if (i < warmLines.length - 1) {
-          await new Promise((r) => setTimeout(r, 900));
-        }
+      }
+
+      if (prefVer === voicePrefVersion && isDewVoiceEnabled() && !signal?.aborted) {
+        WARMED_SIGNATURES.add(sig);
       }
     })();
   } catch {
@@ -978,6 +1169,7 @@ export function prefetchNextMascotVoices({
       ? region
       : getDewVoiceRegion();
     const prefVer = voicePrefVersion;
+    const signal = getPrefetchSignal();
 
     const nextRightGroup = resolveMascotContextGroup({
       isCorrect: true,
@@ -996,28 +1188,48 @@ export function prefetchNextMascotVoices({
       totalQuestions,
     });
 
-    const toWarm: string[] = [];
+    const allCandidates: string[] = [];
+    const primaryLines: string[] = [];
     for (const group of [nextRightGroup, nextWrongGroup]) {
       const templates = CONTEXTUAL_FEEDBACK_LINES[group]?.[normalizedLang] || CONTEXTUAL_FEEDBACK_LINES[group]?.vi || [];
-      const firstTpl = templates[0];
-      if (!firstTpl) continue;
-      const line = formatTemplate(firstTpl, user, normalizedLang);
-      const key = `${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${line}`;
-      if ((Platform.OS !== 'web' || !WEB_BLOB_CACHE.has(key)) && !toWarm.includes(line)) {
-        toWarm.push(line);
+      if (templates[0]) {
+        const firstLine = formatTemplate(templates[0], user, normalizedLang);
+        if (firstLine && !primaryLines.includes(firstLine)) {
+          primaryLines.push(firstLine);
+        }
+        if (firstLine && !allCandidates.includes(firstLine)) {
+          allCandidates.push(firstLine);
+        }
+      }
+      if (templates[1]) {
+        const secondLine = formatTemplate(templates[1], user, normalizedLang);
+        if (secondLine && !allCandidates.includes(secondLine)) {
+          allCandidates.push(secondLine);
+        }
       }
     }
 
-    if (!toWarm.length) return;
+    if (!allCandidates.length) return;
     void (async () => {
-      for (const line of toWarm.slice(0, 2)) {
-        if (prefVer !== voicePrefVersion || !isDewVoiceEnabled()) break;
-        if (Platform.OS === 'web') {
-          await fetchWebBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion).catch(() => {});
-        } else {
-          await fetch(buildMobileTtsUrl(line, normalizedLang, resolvedGender, resolvedRegion)).catch(() => {});
-        }
-      }
+      await hydrateCacheStorageLines(allCandidates, normalizedLang, resolvedGender, resolvedRegion);
+      if (prefVer !== voicePrefVersion || !isDewVoiceEnabled() || signal?.aborted) return;
+
+      const toFetch = (Platform.OS === 'web'
+        ? primaryLines.filter((line) => !WEB_BLOB_CACHE.has(`${TTS_API_VERSION}:${normalizedLang}:${resolvedRegion}:${resolvedGender}:${line}`))
+        : primaryLines
+      ).slice(0, 2);
+
+      if (!toFetch.length) return;
+      await Promise.allSettled(
+        toFetch.map((line) => (
+          Platform.OS === 'web'
+            ? fetchWebBlobUrl(line, normalizedLang, resolvedGender, resolvedRegion, { priority: 'low', signal })
+            : fetch(
+                buildMobileNetworkTtsUrl(line, normalizedLang, resolvedGender, resolvedRegion, 'low'),
+                signal ? { signal } : undefined,
+              )
+        )),
+      );
     })();
   } catch {
     // ignore

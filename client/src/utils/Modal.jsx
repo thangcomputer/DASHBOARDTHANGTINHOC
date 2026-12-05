@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, AlertCircle, CheckCircle, Info, HelpCircle } from 'lucide-react';
 import StandardModal from '../components/ui/StandardModal.jsx';
 import { getDewSkillThemeAttr } from './dewskillTheme';
@@ -238,7 +239,9 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
     };
   }, [onCancel, modal.prompt]);
 
-  return (
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
     <>
       <div className="cms-sheet-backdrop" data-app-modal onClick={onCancel} aria-hidden="true" />
       <div
@@ -249,7 +252,7 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
         data-theme={getDewSkillThemeAttr()}
         aria-label={modal.title || 'Thông báo'}
         tabIndex={-1}
-        className={`cms-sheet w-full ${sizeClass} dew-modal dew-modal-in`.trim()}
+        className={`cms-sheet w-full ${sizeClass} dew-modal`.trim()}
       >
         <div className="cms-sheet-handle md:hidden" aria-hidden="true" />
         <div className="cms-sheet-header">
@@ -316,7 +319,8 @@ const ModalUI = ({ modal, onConfirm, onCancel }) => {
           </div>
         ) : null}
       </div>
-    </>
+    </>,
+    document.body,
   );
 };
 

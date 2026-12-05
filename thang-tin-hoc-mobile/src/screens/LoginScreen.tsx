@@ -256,7 +256,7 @@ export function LoginScreen() {
     // Giữ chữ tối rõ và nền slate trung tính khi trình duyệt tự điền (autofill).
     const style = document.createElement('style');
     style.textContent = 'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active'
-      + '{-webkit-text-fill-color:#0F172A;caret-color:#059669;-webkit-box-shadow:0 0 0 1000px #F8FAFC inset;'
+      + '{-webkit-text-fill-color:#0F172A;caret-color:#16A34A;-webkit-box-shadow:0 0 0 1000px #F8FAFC inset;'
       + 'transition:background-color 600000s 0s,color 600000s 0s;}';
     document.head.appendChild(style);
     return () => { style.remove(); };
@@ -587,8 +587,8 @@ export function LoginScreen() {
                 style={[
                   styles.mascotOrb,
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(167, 243, 208, 0.35) 100%)',
-                    boxShadow: '0 14px 32px rgba(16, 185, 129, 0.18), inset 0 4px 12px rgba(255, 255, 255, 0.95), inset 0 -6px 14px rgba(16, 185, 129, 0.16)',
+                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
+                    boxShadow: '0 14px 32px rgba(34, 197, 94, 0.18), inset 0 4px 12px rgba(255, 255, 255, 0.95), inset 0 -6px 14px rgba(34, 197, 94, 0.16)',
                   } as never),
                 ]}
               >
@@ -631,7 +631,7 @@ export function LoginScreen() {
                             active && styles.roleTabActive,
                             active && Platform.OS === 'web' && ({
                               backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(209, 250, 229, 0.78) 100%)',
-                              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.16), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
+                              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.16), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
                             } as never),
                             pressed && !active && styles.roleTabPressed,
                           ]}
@@ -705,13 +705,13 @@ export function LoginScreen() {
                       style={[
                         styles.otpShieldOrb,
                         Platform.OS === 'web' && ({
-                          backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(167, 243, 208, 0.35) 100%)',
-                          boxShadow: '0 10px 24px rgba(16, 185, 129, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(16, 185, 129, 0.16)',
+                          backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
+                          boxShadow: '0 10px 24px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(34, 197, 94, 0.16)',
                         } as never),
                       ]}
                     >
                       <View pointerEvents="none" style={styles.otpShieldGleam} />
-                      <ShieldCheck size={28} color="#059669" />
+                      <ShieldCheck size={28} color="#16A34A" />
                     </View>
 
                     <Text style={styles.otpHeading}>Nhập mã xác nhận</Text>
@@ -752,8 +752,8 @@ export function LoginScreen() {
                         styles.submitBtn,
                         styles.otpPrimaryBtn,
                         !(busy || registerOtpCode.length !== 6) && Platform.OS === 'web' && ({
-                          backgroundImage: 'linear-gradient(180deg, #34D399 0%, #10B981 46%, #047857 100%)',
-                          boxShadow: '0 8px 20px rgba(5, 150, 105, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(4, 120, 87, 0.38)',
+                          backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
+                          boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
                         } as never),
                         (busy || registerOtpCode.length !== 6) && styles.modalPrimaryDisabled,
                         pressed && !(busy || registerOtpCode.length !== 6) && styles.submitBtnPressed,
@@ -950,8 +950,8 @@ export function LoginScreen() {
                       style={({ pressed }) => [
                         styles.submitBtn,
                         Platform.OS === 'web' && ({
-                          backgroundImage: 'linear-gradient(180deg, #34D399 0%, #10B981 46%, #047857 100%)',
-                          boxShadow: '0 8px 20px rgba(5, 150, 105, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(4, 120, 87, 0.38)',
+                          backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
+                          boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
                         } as never),
                         (pressed || busy || (mode === 'login' && lockSecondsLeft > 0)) && styles.submitBtnPressed,
                       ]}
@@ -1002,7 +1002,7 @@ export function LoginScreen() {
                 >
                   <Text style={styles.trialStripText}>Đã có tài khoản?</Text>
                   <Text style={styles.trialStripLink}>Đăng nhập ngay</Text>
-                  <ArrowRight size={14} color="#047857" />
+                  <ArrowRight size={14} color="#15803D" />
                 </Pressable>
               ) : role === 'teacher' ? (
                 <Pressable
@@ -1012,7 +1012,7 @@ export function LoginScreen() {
                 >
                   <Text style={styles.trialStripText}>Giảng viên mới?</Text>
                   <Text style={styles.trialStripLink}>Liên hệ cấp tài khoản</Text>
-                  <ArrowRight size={14} color="#047857" />
+                  <ArrowRight size={14} color="#15803D" />
                 </Pressable>
               ) : (
                 <Pressable
@@ -1022,7 +1022,7 @@ export function LoginScreen() {
                 >
                   <Text style={styles.trialStripText}>Chưa có tài khoản?</Text>
                   <Text style={styles.trialStripLink}>Học thử miễn phí</Text>
-                  <ArrowRight size={14} color="#047857" />
+                  <ArrowRight size={14} color="#15803D" />
                 </Pressable>
               )}
             </View>
@@ -1210,13 +1210,13 @@ function ForgotPasswordModal({
                 style={[
                   styles.modalHeaderIcon,
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(167, 243, 208, 0.35) 100%)',
-                    boxShadow: '0 8px 20px rgba(16, 185, 129, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 8px rgba(16, 185, 129, 0.16)',
+                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
+                    boxShadow: '0 8px 20px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 8px rgba(34, 197, 94, 0.16)',
                   } as never),
                 ]}
               >
                 <View pointerEvents="none" style={styles.modalHeaderIconGleam} />
-                <KeyRound size={22} color="#059669" />
+                <KeyRound size={22} color="#16A34A" />
               </View>
               <View style={styles.flex}>
                 <Text style={styles.modalTitle}>Quên mật khẩu</Text>
@@ -1250,7 +1250,7 @@ function ForgotPasswordModal({
                             active && styles.modalRoleActive,
                             active && Platform.OS === 'web' && ({
                               backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(209, 250, 229, 0.78) 100%)',
-                              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.16), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
+                              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.16), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
                             } as never),
                           ]}
                           accessibilityRole="radio"
@@ -1264,7 +1264,7 @@ function ForgotPasswordModal({
                   <Text style={styles.modalLabel}>Số điện thoại hoặc Gmail đăng ký</Text>
                   <View style={styles.modalInputWrap}>
                     {contact?.type === 'email' ? (
-                      <Mail size={16} color="#059669" />
+                      <Mail size={16} color="#16A34A" />
                     ) : (
                       <Phone size={16} color="#64748B" />
                     )}
@@ -1289,7 +1289,7 @@ function ForgotPasswordModal({
                     </View>
                   ) : (
                     <View style={styles.hintBox}>
-                      <Info size={18} color="#059669" style={{ marginTop: 1 }} />
+                      <Info size={18} color="#16A34A" style={{ marginTop: 1 }} />
                       <Text style={styles.hintText}>
                         Hệ thống sẽ gửi mã 6 số về Gmail hoặc SĐT đã đăng ký để bạn đặt lại mật khẩu mới.
                       </Text>
@@ -1320,8 +1320,8 @@ function ForgotPasswordModal({
                     style={({ pressed }) => [
                       styles.modalPrimary,
                       !(loading || !contact) && Platform.OS === 'web' && ({
-                        backgroundImage: 'linear-gradient(180deg, #34D399 0%, #10B981 46%, #047857 100%)',
-                        boxShadow: '0 8px 20px rgba(5, 150, 105, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(4, 120, 87, 0.38)',
+                        backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
+                        boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
                       } as never),
                       (loading || !contact) && styles.modalPrimaryDisabled,
                       pressed && !(loading || !contact) && { transform: [{ scale: 0.99 }] },
@@ -1451,7 +1451,7 @@ function ForgotPasswordModal({
 }
 
 const webFocusRingStyle = Platform.OS === 'web'
-  ? ({ boxShadow: '0 0 0 3px rgba(16, 185, 129, 0.14)' } as object)
+  ? ({ boxShadow: '0 0 0 3px rgba(34, 197, 94, 0.14)' } as object)
   : null;
 
 const styles = StyleSheet.create({
@@ -1495,7 +1495,7 @@ const styles = StyleSheet.create({
   topBarSub: {
     fontSize: 11,
     fontWeight: '500',
-    color: 'rgba(4, 120, 87, 0.8)',
+    color: 'rgba(21, 128, 61, 0.8)',
     marginTop: 2,
     textAlign: 'center',
   },
@@ -1515,7 +1515,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.2,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 10 },
@@ -1556,7 +1556,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.95)',
     padding: 20,
     gap: 15,
-    shadowColor: '#065F46',
+    shadowColor: '#166534',
     shadowOpacity: 0.1,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 12 },
@@ -1584,7 +1584,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(236, 253, 245, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.16,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -1599,7 +1599,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   roleTabTextActive: {
-    color: '#047857',
+    color: '#15803D',
     fontWeight: '600',
   },
   registerPill: {
@@ -1698,7 +1698,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   forgotInlineLink: {
-    color: '#059669',
+    color: '#16A34A',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -1715,7 +1715,7 @@ const styles = StyleSheet.create({
   },
   inputWrapFocused: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#10B981',
+    borderColor: '#22C55E',
   },
   input: {
     flex: 1,
@@ -1741,12 +1741,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 48,
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOpacity: 0.34,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -1831,7 +1831,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#065F46',
+    shadowColor: '#166534',
     shadowOpacity: 0.06,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -1847,7 +1847,7 @@ const styles = StyleSheet.create({
   },
   trialStripLink: {
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
   },
   footer: {
     marginTop: 'auto',
@@ -1881,7 +1881,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   footerLink: {
-    color: '#047857',
+    color: '#15803D',
     fontWeight: '700',
   },
   legalRow: {
@@ -1921,7 +1921,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.95)',
     padding: 20,
     gap: 16,
-    shadowColor: '#065F46',
+    shadowColor: '#166534',
     shadowOpacity: 0.14,
     shadowRadius: 28,
     shadowOffset: { width: 0, height: 14 },
@@ -1943,7 +1943,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.2,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
@@ -1992,14 +1992,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(236, 253, 245, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.16,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
   modalRoleText: { color: '#64748B', fontSize: 14, fontWeight: '500' },
-  modalRoleTextActive: { color: '#047857', fontWeight: '600' },
+  modalRoleTextActive: { color: '#15803D', fontWeight: '600' },
   modalInputWrap: {
     height: 48,
     borderRadius: 16,
@@ -2083,19 +2083,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 48,
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOpacity: 0.34,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
     elevation: 5,
   },
   modalPrimaryDisabled: {
-    backgroundColor: 'rgba(5, 150, 105, 0.45)',
+    backgroundColor: 'rgba(22, 163, 74, 0.45)',
     shadowOpacity: 0,
     elevation: 0,
   },
@@ -2142,7 +2142,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.2,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -2177,13 +2177,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(236, 253, 245, 0.9)',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     maxWidth: '100%',
   },
   otpTargetPillText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#065F46',
+    color: '#166534',
   },
   otpSixRow: {
     width: '100%',
@@ -2218,7 +2218,7 @@ const styles = StyleSheet.create({
   },
   otpSixBoxFocused: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#10B981',
+    borderColor: '#22C55E',
     borderWidth: 1.5,
   },
   otpPrimaryBtn: {
@@ -2240,12 +2240,12 @@ const styles = StyleSheet.create({
   otpResendCountdown: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
   },
   otpResendLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#059669',
+    color: '#16A34A',
   },
   otpBackWrap: {
     width: '100%',
@@ -2275,5 +2275,5 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(226, 232, 240, 0.6)',
   },
   modalSupportText: { color: '#475569', fontSize: 12, fontWeight: '500' },
-  modalSupportStrong: { color: '#047857', fontWeight: '600' },
+  modalSupportStrong: { color: '#15803D', fontWeight: '600' },
 });

@@ -3,6 +3,7 @@
  * Socket emit targets both userId room and student_${id} room.
  */
 const Schedule = require('../models/Schedule');
+const { emitToRooms } = require('../utils/realtimeEmit');
 
 function parseTimeToMinutes(raw) {
   if (raw == null || raw === '') return null;
@@ -93,8 +94,7 @@ function emitCourseCelebrationSocket(io, payload) {
   if (!io || !payload?.studentId) return;
   const sid = String(payload.studentId);
   try {
-    io.to(sid).emit('course:celebration', payload);
-    io.to(`student_${sid}`).emit('course:celebration', payload);
+    emitToRooms(io, [sid, `student_${sid}`], 'course:celebration', payload);
   } catch { /* ignore */ }
 }
 

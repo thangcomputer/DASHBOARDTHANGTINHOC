@@ -35,7 +35,7 @@ function applyDomTheme(mode: ThemeMode) {
   root.classList.toggle('dark', mode === 'dark');
   root.style.colorScheme = mode;
   if (document.body) {
-    document.body.style.backgroundColor = mode === 'dark' ? '#0B1018' : '#EAF9F5';
+    document.body.style.backgroundColor = mode === 'dark' ? '#0B1018' : '#F0FDF4';
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {

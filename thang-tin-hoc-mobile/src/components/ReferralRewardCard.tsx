@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   },
   rewardStrong: {
     fontWeight: '900',
-    color: '#047857',
+    color: '#15803D',
   },
   statsPill: {
     flexShrink: 0,
@@ -318,12 +318,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderRadius: 10,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   copyBtnPressed: {
-    backgroundColor: '#047857',
+    backgroundColor: '#15803D',
   },
   copyBtnText: {
     fontSize: 12,
@@ -332,14 +332,14 @@ const styles = StyleSheet.create({
   },
   redeemedBox: {
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
   redeemedText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   redeemRow: {
     flexDirection: 'row',
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   feedbackSuccessBox: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
   },
   feedbackErrorBox: {
     backgroundColor: '#FFF1F2',
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   feedbackSuccessText: {
-    color: '#047857',
+    color: '#15803D',
   },
   feedbackErrorText: {
     color: '#BE123C',
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
   },
   dewInput: {
     borderRadius: 999,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 14,
   },

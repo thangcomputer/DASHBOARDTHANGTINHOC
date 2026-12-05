@@ -3,6 +3,7 @@ import { Loader2, RefreshCw, Search, UserPlus, Users, Video, X } from 'lucide-re
 import meetClassApi from '../../../services/meetClassApi';
 import subscriptionApi from '../../../services/subscriptionApi';
 import { useToast } from '../../../utils/useToast';
+import CmsSelect from '../../ui/CmsSelect';
 
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
 
@@ -380,12 +381,12 @@ export default function AdminMeetClassTab() {
           </label>
           <label className="block text-xs font-bold text-slate-600">
             Ca học
-            <select className={`${INPUT} mt-1`} value={slot} onChange={(e) => setSlot(e.target.value)}>
+            <CmsSelect className={INPUT} wrapperClassName="mt-1" value={slot} onChange={(e) => setSlot(e.target.value)}>
               {(slotList.length ? slotList : [['evening', { label: 'Tối', startTime: '19:00', endTime: '21:00' }]]).map(([id, item]) => (
                 <option key={id} value={id}>{item.label} {item.startTime}–{item.endTime}</option>
               ))}
               <option value="custom">Giờ tùy chọn</option>
-            </select>
+            </CmsSelect>
           </label>
           {isCustomSlot ? (
             <>

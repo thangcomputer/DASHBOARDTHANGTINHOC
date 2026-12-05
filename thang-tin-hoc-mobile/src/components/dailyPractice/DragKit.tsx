@@ -131,10 +131,10 @@ export function DropZone({ id, style, activeStyle, onPress, disabled, children }
           style,
           isOver
             ? (activeStyle || {
-              borderColor: '#10B981',
+              borderColor: '#22C55E',
               borderWidth: 2,
               borderStyle: 'dashed',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
+              backgroundColor: 'rgba(34, 197, 94, 0.12)',
               borderRadius: 14,
             })
             : null,
@@ -236,11 +236,11 @@ export function Draggable({ id, disabled, onDrop, onDropOutside, onTap, onPick, 
             elevation: 14,
             opacity: 0.98,
             borderRadius: 20,
-            shadowColor: '#10B981',
+            shadowColor: '#22C55E',
             shadowOffset: { width: 0, height: 12 },
             shadowOpacity: 0.35,
             shadowRadius: 20,
-            boxShadow: '0px 14px 28px rgba(16,185,129,0.34), 0px 0px 0px 2px #34D399',
+            boxShadow: '0px 14px 28px rgba(34, 197, 94,0.34), 0px 0px 0px 2px #4ADE80',
           } as ViewStyle)
           : null,
       ]}

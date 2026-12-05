@@ -1268,7 +1268,6 @@ async function recordCenterPracticeStreakAndHonor(studentId, { dailyPracticeServ
     },
     { upsert: true, new: true, setDefaultsOnInsert: true },
   ).lean();
-  learningGoalService.trackStudyActivity(studentId, { questions: 1 });
 
   let streakBonusXp = 0;
   let streakHonor = null;
@@ -1287,6 +1286,19 @@ async function recordCenterPracticeStreakAndHonor(studentId, { dailyPracticeServ
       const bonusRes = await dailyPracticeService.adjustProfileXp(studentId, STREAK_SEVEN_BONUS_XP, { source: 'reward' });
       updatedXpTotal = dailyPracticeRules.clampXp(bonusRes?.xpTotal);
       updatedStudyXpTotal = dailyPracticeRules.clampXp(bonusRes?.studyXpTotal);
+      try {
+        const LmsXpGrant = require('../models/LmsXpGrant');
+        await LmsXpGrant.create({
+          studentId,
+          amount: STREAK_SEVEN_BONUS_XP,
+          reason: 'streak7_bonus',
+          sourceKey: `center_streak7:${studentId}:${milestoneKey}`,
+        });
+      } catch (grantErr) {
+        if (grantErr?.code !== 11000) {
+          logger.warn({ err: grantErr?.message }, '[LESSON_PRACTICE] streak7 LmsXpGrant log failed');
+        }
+      }
       const student = await Student.findById(studentId).select('name fullName avatar').lean().catch(() => null);
       streakHonor = {
         id: `${studentId}:${milestoneKey}`,
@@ -1400,6 +1412,20 @@ async function confirmItem(studentId, itemId, body) {
     questionXpDelta = reward;
     nextXp = dailyPracticeRules.clampXp(updated?.xpTotal);
     nextStudyXp = dailyPracticeRules.clampXp(updated?.studyXpTotal);
+    try {
+      const LmsXpGrant = require('../models/LmsXpGrant');
+      const day = learningGoalService.vnDayKey();
+      await LmsXpGrant.create({
+        studentId,
+        amount: reward,
+        reason: 'lesson_practice_question',
+        sourceKey: `center_lesson_item:${studentId}:${itemId}:${day}`,
+      });
+    } catch (grantErr) {
+      if (grantErr?.code !== 11000) {
+        logger.warn({ err: grantErr?.message }, '[LESSON_PRACTICE] LmsXpGrant log failed');
+      }
+    }
   }
   const streakInfo = await recordCenterPracticeStreakAndHonor(studentId, { dailyPracticeService, dailyPracticeRules });
   const finalXpTotal = streakInfo.updatedXpTotal != null ? streakInfo.updatedXpTotal : nextXp;

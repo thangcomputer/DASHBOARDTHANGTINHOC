@@ -156,12 +156,21 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
   };
 
   useEffect(() => {
+    const setBodyDragging = (active) => {
+      if (typeof document === 'undefined') return;
+      document.body.classList.toggle('dew-dragging-active', active);
+    };
+
     const handlePointerMove = (event) => {
       const current = dragRef.current;
       if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
       const dist = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
-      if (!current.moved && dist > 6) {
+      if (!current.moved && dist > 4) {
         current.moved = true;
+        setBodyDragging(true);
         gameSounds.pick();
       }
       if (current.moved) {
@@ -181,7 +190,11 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
     const handlePointerUp = (event) => {
       const current = dragRef.current;
       if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
       dragRef.current = null;
+      setBodyDragging(false);
       setDraggingRow(null);
       setHoveredIndex(null);
 
@@ -197,8 +210,18 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
       }
     };
 
-    const handlePointerCancel = () => {
+    const handlePointerCancel = (event) => {
+      const current = dragRef.current;
+      if (
+        event?.type !== 'blur'
+        && current?.pointerId !== undefined
+        && event?.pointerId !== undefined
+        && event.pointerId !== current.pointerId
+      ) {
+        return;
+      }
       dragRef.current = null;
+      setBodyDragging(false);
       setDraggingRow(null);
       setHoveredIndex(null);
     };
@@ -206,18 +229,25 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
     window.addEventListener('pointermove', handlePointerMove, { passive: false });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('blur', handlePointerCancel);
     return () => {
+      setBodyDragging(false);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('blur', handlePointerCancel);
     };
   }, []);
 
   const startDrag = (event, item) => {
     if (locked || event.button > 0) return;
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     dragRef.current = {
       item,
+      pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       offsetX: event.clientX - rect.left,
@@ -260,6 +290,9 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
             <button
               type="button"
               disabled={locked || isLocked}
+              draggable={false}
+              data-drag-handle={isLocked || locked ? undefined : 'true'}
+              onDragStart={(event) => event.preventDefault()}
               onPointerDown={isLocked || locked ? undefined : (event) => startDrag(event, item)}
               style={{ touchAction: isLocked || locked ? 'auto' : 'none' }}
               className={`flex flex-1 items-center gap-2.5 rounded-[22px] border-2 px-4 py-3 text-left text-sm font-bold transition select-none ${
@@ -311,8 +344,15 @@ export function OrderQuestion({ question, reveal, result, onChange }) {
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
-            className="pointer-events-none fixed z-[9600] opacity-100 scale-[1.03] rotate-[1deg] flex items-center gap-2.5 rounded-[22px] border-2 border-emerald-400 bg-gradient-to-b from-white to-[#ECFDF5] px-4 py-3 text-sm font-extrabold text-emerald-950 ring-2 ring-emerald-400 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4)]"
-            style={{ left: draggingRow.x, top: draggingRow.y, width: draggingRow.width }}
+            className="scale-[1.03] rotate-[1deg] flex items-center gap-2.5 rounded-[22px] border-2 border-emerald-400 bg-gradient-to-b from-white to-[#ECFDF5] px-4 py-3 text-sm font-extrabold text-emerald-950 ring-2 ring-emerald-400 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4)]"
+            style={{
+              position: 'fixed',
+              left: draggingRow.x,
+              top: draggingRow.y,
+              width: draggingRow.width,
+              zIndex: 9999,
+              pointerEvents: 'none',
+            }}
           >
             <GripVertical size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <span className="truncate">{draggingRow.item}</span>

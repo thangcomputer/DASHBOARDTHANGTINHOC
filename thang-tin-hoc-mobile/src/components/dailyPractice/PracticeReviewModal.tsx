@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   prompt: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
-  answer: { marginTop: 6, fontSize: 13, fontWeight: '700', color: '#059669' },
+  answer: { marginTop: 6, fontSize: 13, fontWeight: '700', color: '#16A34A' },
   explainMain: { marginTop: 6, fontSize: 13, fontWeight: '600', color: '#475569' },
   explain: { marginTop: 4, fontSize: 12, color: '#64748B' },
 });

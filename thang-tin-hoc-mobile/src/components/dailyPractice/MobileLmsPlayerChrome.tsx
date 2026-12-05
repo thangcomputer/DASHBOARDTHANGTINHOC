@@ -342,7 +342,7 @@ export function MobileLmsPlayerChrome({
         pausedCheckpointSec !== null && pausedCheckpointSec !== undefined ? (
           <View pointerEvents="none" style={styles.checkpointPausedWrap}>
             <View style={styles.checkpointPausedPill}>
-              <Pause size={13} color="#34D399" />
+              <Pause size={13} color="#4ADE80" />
               <Text style={styles.checkpointPausedText}>
                 {`Tạm dừng mốc ${pausedCheckpointSec}s · Trả lời câu hỏi bên dưới`}
               </Text>
@@ -648,13 +648,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: '#10B981',
+    borderColor: '#22C55E',
   },
   antiSeekHudIcon: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -698,10 +698,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(8,15,28,0.9)',
     borderWidth: 1.5,
-    borderColor: '#34D399',
+    borderColor: '#4ADE80',
   },
   checkpointPausedText: {
-    color: '#ECFDF5',
+    color: '#F0FDF4',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -774,7 +774,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 5,
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   checkpointDot: {
     position: 'absolute',
@@ -791,15 +791,15 @@ const styles = StyleSheet.create({
   },
   checkpointDotDone: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   checkpointDotOpen: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   checkpointDotActive: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#34D399',
+    backgroundColor: '#4ADE80',
   },
   checkpointDotLocked: {
     borderColor: 'rgba(255,255,255,0.65)',
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     top: 4,
     transform: [{ translateX: -7 }],
     zIndex: 12,
@@ -903,13 +903,13 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(16,185,129,0.22)',
+    backgroundColor: 'rgba(34, 197, 94,0.22)',
     borderWidth: 1,
-    borderColor: 'rgba(52,211,153,0.45)',
+    borderColor: 'rgba(74, 222, 128,0.45)',
   },
   volPctText: {
     minWidth: 30,
-    color: '#A7F3D0',
+    color: '#BBF7D0',
     fontSize: 10,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
@@ -930,7 +930,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#34D399',
+    backgroundColor: '#4ADE80',
   },
   volumeThumb: {
     position: 'absolute',
@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   qualityRowSelected: {
-    backgroundColor: 'rgba(16, 185, 129,0.15)',
+    backgroundColor: 'rgba(34, 197, 94,0.15)',
   },
   qualityRowText: {
     color: '#CBD5E1',
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   qualityRowTextSelected: {
-    color: '#34D399',
+    color: '#4ADE80',
     fontWeight: '900',
   },
 });

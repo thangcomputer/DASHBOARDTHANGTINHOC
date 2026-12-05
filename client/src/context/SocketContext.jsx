@@ -272,8 +272,31 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       }
     };
 
+    const recentMessageIds = new Map();
+    const recentDeletedGroups = new Map();
+    let lastNotifySoundAt = 0;
+
+    const playNotifySoundOnce = () => {
+      const now = Date.now();
+      if (now - lastNotifySoundAt < 800) return;
+      lastNotifySoundAt = now;
+      playNotifySound();
+    };
+
     const onMessageReceive = (message) => {
       if (isMessageFromSelf(message, sessionUser)) return;
+      const msgId = String(message?._id || message?.id || '');
+      if (msgId) {
+        const now = Date.now();
+        const prevAt = recentMessageIds.get(msgId);
+        if (prevAt && now - prevAt < 5000) return;
+        recentMessageIds.set(msgId, now);
+        if (recentMessageIds.size > 100) {
+          for (const [k, at] of recentMessageIds.entries()) {
+            if (now - at >= 5000) recentMessageIds.delete(k);
+          }
+        }
+      }
       playMessageSound();
       messageCallbacksRef.current.forEach((cb) => cb(message));
     };
@@ -314,6 +337,13 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
     };
 
     const onGroupDeleteEvt = (data) => {
+      const gid = String(data?.groupId || '');
+      if (gid) {
+        const now = Date.now();
+        const prevAt = recentDeletedGroups.get(gid);
+        if (prevAt && now - prevAt < 5000) return;
+        recentDeletedGroups.set(gid, now);
+      }
       groupDeleteCallbacksRef.current.forEach((cb) => cb(data));
     };
 
@@ -370,7 +400,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
 
     const onReceiveNotification = (data) => {
       if (!data || typeof data !== 'object') return;
-      playNotifySound();
+      playNotifySoundOnce();
       setNotifications((prev) => {
         return mergeNotifications(prev, [{ ...data, read: false }]);
       });
@@ -378,7 +408,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
 
     const onNewNotification = (notif) => {
       if (notif && typeof notif === 'object' && (notif._id || notif.id || notif.message || notif.content)) {
-        playNotifySound();
+        playNotifySoundOnce();
         setNotifications((prev) => mergeNotifications(prev, [{ ...notif, read: false }]));
       } else if (userId) {
         apiFetch('/notifications/unread')
@@ -407,16 +437,19 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
     const onClassReminder = (reminder) => {
       if (!reminder || typeof reminder !== 'object') return;
       if (Number(reminder.offsetMinutes) > 1) return;
-      playNotifySound();
-      setNotifications((prev) => [{
-        id: Date.now(),
+      playNotifySoundOnce();
+      const deterministicId = reminder.scheduleId
+        ? `class_reminder_${reminder.scheduleId}_${reminder.offsetMinutes ?? ''}`
+        : (reminder.id || Date.now());
+      setNotifications((prev) => mergeNotifications(prev, [{
+        id: deterministicId,
         type: 'reminder',
         title: reminder.title || 'Nhắc nhở lịch học',
         message: reminder.message || reminder.content || '',
         time: new Date(),
         read: false,
         priority: 'high',
-      }, ...(Array.isArray(prev) ? prev.filter(Boolean) : [])]);
+      }]));
       try {
         window.dispatchEvent(new CustomEvent('class:live-reminder', { detail: reminder }));
       } catch {

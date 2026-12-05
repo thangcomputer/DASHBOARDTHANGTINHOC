@@ -86,13 +86,13 @@ export function DuoDailyQuestsCard({
     <>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <View style={[styles.targetIconBox, isBrandStudent && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-            <Target size={18} color={isBrandStudent ? '#059669' : '#059669'} />
+          <View style={[styles.targetIconBox, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
+            <Target size={18} color={isBrandStudent ? '#16A34A' : '#16A34A'} />
           </View>
           <Text style={styles.cardTitle}>Nhiệm vụ hôm nay</Text>
         </View>
-        <View style={[styles.statusBadge, (isBrandStudent || dewdropStyle) && { backgroundColor: '#ECFDF5' }]}>
-          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#059669' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
+        <View style={[styles.statusBadge, (isBrandStudent || dewdropStyle) && { backgroundColor: '#F0FDF4' }]}>
+          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#16A34A' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
         </View>
       </View>
 
@@ -108,11 +108,11 @@ export function DuoDailyQuestsCard({
               style={[
                 styles.questRow,
                 styles.dewQuestRow,
-                isDone && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+                isDone && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
               ]}
               accessibilityRole="button"
             >
-              <View style={[styles.questIconBox, isDone ? { backgroundColor: '#059669' } : styles.iconBoxNormal]}>
+              <View style={[styles.questIconBox, isDone ? { backgroundColor: '#16A34A' } : styles.iconBoxNormal]}>
                 {isDone ? (
                   <Check size={16} color="#FFFFFF" strokeWidth={3} />
                 ) : quest.icon === 'lightning' ? (
@@ -126,7 +126,7 @@ export function DuoDailyQuestsCard({
 
               <View style={styles.questContentCol}>
                 <View style={styles.questTitleRow}>
-                  <Text style={[styles.questTitle, isDone && { color: '#065F46' }]} numberOfLines={1}>
+                  <Text style={[styles.questTitle, isDone && { color: '#166534' }]} numberOfLines={1}>
                     {quest.title}
                   </Text>
                   <Text style={styles.questCountText}>{`${Math.min(quest.current, quest.target)}/${quest.target}`}</Text>
@@ -134,15 +134,15 @@ export function DuoDailyQuestsCard({
 
                 {/* Progress bar */}
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, isDone ? { backgroundColor: '#059669' } : { backgroundColor: '#10B981' }, { width: `${pct}%` }]} />
+                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: '#22C55E' }, { width: `${pct}%` }]} />
                 </View>
               </View>
 
               {/* Reward pill */}
-              <View style={[styles.rewardPill, isDone && { backgroundColor: '#D1FAE5' }]}>
-                <Gift size={13} color={isDone ? '#059669' : '#D97706'} />
+              <View style={[styles.rewardPill, isDone && { backgroundColor: '#DCFCE7' }]}>
+                <Gift size={13} color={isDone ? '#16A34A' : '#D97706'} />
                 {quest.rewardXp ? (
-                  <Text style={[styles.rewardText, isDone && { color: '#059669' }]}>
+                  <Text style={[styles.rewardText, isDone && { color: '#16A34A' }]}>
                     {`+${quest.rewardXp}`}
                   </Text>
                 ) : null}
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   iconBoxDone: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   questContentCol: {
     flex: 1,
@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   questTitleDone: {
-    color: '#047857',
+    color: '#15803D',
   },
   questCountText: {
     fontSize: 12,
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F59E0B',
   },
   barFillDone: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   rewardPill: {
     flexDirection: 'row',
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
     color: '#92400E',
   },
   rewardTextDone: {
-    color: '#065F46',
+    color: '#166534',
   },
   dewQuestRow: {
     borderRadius: 18,

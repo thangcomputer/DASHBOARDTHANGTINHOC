@@ -719,7 +719,7 @@ export function VideoTimelineNotesPanel({
           accessibilityRole="button"
           accessibilityLabel="Cập nhật mốc thời gian video hiện tại"
         >
-          <Clock3 size={12} color="#34D399" />
+          <Clock3 size={12} color="#4ADE80" />
           <Text style={styles.timePillText}>{formatVideoTimestamp(currentSec)}</Text>
         </Pressable>
         <TextInput
@@ -780,7 +780,7 @@ export function VideoTimelineNotesPanel({
         {visibleNotes.length > 0 ? (
           <Pressable onPress={() => void handleExport()} style={styles.exportBtn} accessibilityRole="button">
             {exported ? (
-              <Check size={13} color="#34D399" />
+              <Check size={13} color="#4ADE80" />
             ) : Platform.OS === 'web' ? (
               <Copy size={13} color="#CBD5E1" />
             ) : (
@@ -823,7 +823,7 @@ export function VideoTimelineNotesPanel({
                   style={styles.timePill}
                   accessibilityRole="button"
                 >
-                  <Clock3 size={11} color="#34D399" />
+                  <Clock3 size={11} color="#4ADE80" />
                   <Text style={styles.timePillText}>{formatVideoTimestamp(note.atSec)}</Text>
                 </Pressable>
                 {filter === 'all' && note.lessonTitle ? (
@@ -1173,7 +1173,7 @@ export function PathLessonAiAssistantPanel({
                       accessibilityRole="button"
                     >
                       {copiedId === f.id ? (
-                        <Check size={12} color="#34D399" />
+                        <Check size={12} color="#4ADE80" />
                       ) : (
                         <Copy size={12} color="#CBD5E1" />
                       )}
@@ -1198,7 +1198,7 @@ export function PathLessonAiAssistantPanel({
       {tab === 'tips' ? (
         <View style={styles.summaryBox}>
           <View style={styles.summaryTitleRow}>
-            <Sparkles size={13} color="#6EE7B7" />
+            <Sparkles size={13} color="#86EFAC" />
             <Text style={styles.summaryTitleText}>
               {`Trọng tâm: ${lessonTitle || unitTitle || courseTitle || 'Bài học'}`}
             </Text>
@@ -1242,7 +1242,7 @@ export function PathLessonAiAssistantPanel({
                     accessibilityState={{ checked: done }}
                   >
                     {done ? (
-                      <CheckSquare size={15} color="#34D399" />
+                      <CheckSquare size={15} color="#4ADE80" />
                     ) : (
                       <Square size={15} color="#64748B" />
                     )}
@@ -1274,7 +1274,7 @@ export function PathLessonAiAssistantPanel({
               >
                 {m.role === 'assistant' && m.title ? (
                   <View style={styles.chatAiHeaderRow}>
-                    <Bot size={14} color="#6EE7B7" />
+                    <Bot size={14} color="#86EFAC" />
                     <Text style={styles.chatAiHeaderTitle}>{m.title}</Text>
                   </View>
                 ) : null}
@@ -1307,7 +1307,7 @@ export function PathLessonAiAssistantPanel({
             ) : null}
             {asking ? (
               <View style={styles.chatLoadingPill}>
-                <ActivityIndicator size="small" color="#6EE7B7" />
+                <ActivityIndicator size="small" color="#86EFAC" />
                 <Text style={styles.chatLoadingText}>AI đang trả lời...</Text>
               </View>
             ) : null}
@@ -1352,7 +1352,7 @@ export function PathLessonAiAssistantPanel({
         const clampedPct = Math.max(0, Math.min(100, Number(questionQuotaLeft) || 0));
         const circ = 2 * Math.PI * 5;
         const offset = circ * (1 - clampedPct / 100);
-        const ringColor = questionQuotaBlocked ? '#EF4444' : (clampedPct <= 20 ? '#F59E0B' : '#10B981');
+        const ringColor = questionQuotaBlocked ? '#EF4444' : (clampedPct <= 20 ? '#F59E0B' : '#22C55E');
         const statusText = questionQuotaBlocked
           ? (isFreeTierStudent || imageDisallowed
             ? `0% còn lại · Reset sau ${countdownText} · Nâng cấp để dùng thêm & gửi ảnh`
@@ -1390,7 +1390,7 @@ const styles = StyleSheet.create({
   panelBody: {
     padding: 12,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(16,185,129,0.22)',
+    borderTopColor: 'rgba(34, 197, 94,0.22)',
     gap: 10,
   },
   noteInputShell: {
@@ -1412,11 +1412,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: 'rgba(16,185,129,0.45)',
-    backgroundColor: 'rgba(16,185,129,0.12)',
+    borderColor: 'rgba(34, 197, 94,0.45)',
+    backgroundColor: 'rgba(34, 197, 94,0.12)',
   },
   timePillText: {
-    color: '#34D399',
+    color: '#4ADE80',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -1436,7 +1436,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addCircleBtnActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   chipRow: {
     flexDirection: 'row',
@@ -1477,8 +1477,8 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   filterPillActive: {
-    borderColor: 'rgba(16,185,129,0.55)',
-    backgroundColor: 'rgba(16,185,129,0.14)',
+    borderColor: 'rgba(34, 197, 94,0.55)',
+    backgroundColor: 'rgba(34, 197, 94,0.14)',
   },
   filterPillText: {
     color: '#CBD5E1',
@@ -1486,7 +1486,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   filterPillTextActive: {
-    color: '#34D399',
+    color: '#4ADE80',
   },
   exportBtn: {
     flexDirection: 'row',
@@ -1505,7 +1505,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   exportBtnTextActive: {
-    color: '#34D399',
+    color: '#4ADE80',
   },
   searchBox: {
     flexDirection: 'row',
@@ -1584,8 +1584,8 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   aiTabBtnActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: '#22C55E',
+    borderColor: '#22C55E',
   },
   aiTabText: {
     color: '#E2E8F0',
@@ -1615,7 +1615,7 @@ const styles = StyleSheet.create({
   },
   formulaTitle: {
     flex: 1,
-    color: '#34D399',
+    color: '#4ADE80',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -1636,7 +1636,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   copyChipTextActive: {
-    color: '#34D399',
+    color: '#4ADE80',
   },
   codeBlock: {
     backgroundColor: '#050811',
@@ -1683,7 +1683,7 @@ const styles = StyleSheet.create({
   },
   summaryTitleText: {
     flex: 1,
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1720,7 +1720,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   checklistHeading: {
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1735,8 +1735,8 @@ const styles = StyleSheet.create({
     padding: 9,
   },
   checkRowCardDone: {
-    borderColor: 'rgba(16,185,129,0.45)',
-    backgroundColor: 'rgba(16,185,129,0.1)',
+    borderColor: 'rgba(34, 197, 94,0.45)',
+    backgroundColor: 'rgba(34, 197, 94,0.1)',
   },
   checkRowText: {
     flex: 1,
@@ -1745,7 +1745,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   checkRowTextDone: {
-    color: '#A7F3D0',
+    color: '#BBF7D0',
   },
   chatContainer: {
     gap: 8,
@@ -1767,8 +1767,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     marginLeft: 28,
     maxWidth: '88%',
-    backgroundColor: 'rgba(5,150,105,0.88)',
-    borderColor: 'rgba(16,185,129,0.45)',
+    backgroundColor: 'rgba(22, 163, 74,0.88)',
+    borderColor: 'rgba(34, 197, 94,0.45)',
   },
   chatBubbleAssistant: {
     alignSelf: 'stretch',
@@ -1787,7 +1787,7 @@ const styles = StyleSheet.create({
   },
   chatAiHeaderTitle: {
     flex: 1,
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1810,7 +1810,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
   chatLoadingText: {
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 11.5,
     fontWeight: '600',
   },
@@ -1845,16 +1845,16 @@ const styles = StyleSheet.create({
     marginBottom: 3,
     paddingBottom: 4,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(52,211,153,0.2)',
+    borderBottomColor: 'rgba(74, 222, 128,0.2)',
   },
   mdHeadingMajor: {
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 13,
     fontWeight: '900',
     lineHeight: 19,
   },
   mdHeading3: {
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 12.5,
     fontWeight: '800',
     lineHeight: 18,
@@ -1881,7 +1881,7 @@ const styles = StyleSheet.create({
   },
   mdTableHeaderRow: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(16,185,129,0.15)',
+    backgroundColor: 'rgba(34, 197, 94,0.15)',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.15)',
   },
@@ -1903,7 +1903,7 @@ const styles = StyleSheet.create({
     borderLeftColor: 'rgba(255,255,255,0.08)',
   },
   mdTableHeaderText: {
-    color: '#A7F3D0',
+    color: '#BBF7D0',
     fontSize: 11.5,
     fontWeight: '800',
     lineHeight: 16,
@@ -1922,15 +1922,15 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   mdCalloutTip: {
-    borderLeftColor: '#34D399',
-    backgroundColor: 'rgba(16,185,129,0.1)',
+    borderLeftColor: '#4ADE80',
+    backgroundColor: 'rgba(34, 197, 94,0.1)',
   },
   mdCalloutWarn: {
     borderLeftColor: '#FBBF24',
     backgroundColor: 'rgba(245,158,11,0.1)',
   },
   mdCalloutTextTip: {
-    color: '#D1FAE5',
+    color: '#DCFCE7',
     fontSize: 11.5,
     lineHeight: 17,
   },
@@ -1952,20 +1952,20 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#34D399',
+    backgroundColor: '#4ADE80',
     marginTop: 6,
   },
   mdNumBadge: {
     width: 17,
     height: 17,
     borderRadius: 9,
-    backgroundColor: 'rgba(16,185,129,0.2)',
+    backgroundColor: 'rgba(34, 197, 94,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
   },
   mdNumBadgeText: {
-    color: '#6EE7B7',
+    color: '#86EFAC',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -2018,8 +2018,8 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   askBtnActive: {
-    backgroundColor: '#047857',
-    borderColor: '#10B981',
+    backgroundColor: '#15803D',
+    borderColor: '#22C55E',
   },
   askBtnText: {
     color: '#94A3B8',

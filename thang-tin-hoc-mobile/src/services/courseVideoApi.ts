@@ -244,6 +244,7 @@ export type ConfirmCoursePracticePayload = {
   questionXpDelta?: number;
   streakBonusXp?: number;
   xpTotal?: number;
+  studyXpTotal?: number;
   streak?: number;
   bestStreak?: number;
   playedToday?: boolean;

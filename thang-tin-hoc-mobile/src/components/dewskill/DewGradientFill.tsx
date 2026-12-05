@@ -46,7 +46,7 @@ export function parseColorWithAlpha(raw: string): { color: string; alpha: number
     return { color: `#${hex8Match[1]}`, alpha: Number.isFinite(alpha) ? alpha : 1 };
   }
 
-  return { color: input || '#10B981', alpha: 1 };
+  return { color: input || '#22C55E', alpha: 1 };
 }
 
 /**
@@ -62,7 +62,7 @@ export function DewGradientFill({
   const rawId = useId();
   const gradId = `dewGrad_${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const coords = DIRECTION_COORDS[direction];
-  const stops = colors.length >= 2 ? colors : [colors[0] || '#10B981', colors[0] || '#059669'];
+  const stops = colors.length >= 2 ? colors : [colors[0] || '#22C55E', colors[0] || '#16A34A'];
 
   if (Platform.OS === 'web') {
     const cssStops = stops

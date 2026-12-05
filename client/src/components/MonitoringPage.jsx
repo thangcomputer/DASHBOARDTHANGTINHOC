@@ -7,6 +7,7 @@ import {
 import { aiSupportAPI, monitoringAPI } from '../services/api';
 import { captureClientError } from '../utils/telemetry';
 import { useToast } from '../utils/useToast';
+import CmsSelect from './ui/CmsSelect';
 
 function formatUptime(sec) {
   const s = Math.max(0, Number(sec) || 0);
@@ -186,16 +187,16 @@ export default function MonitoringPage({ session }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <CmsSelect
             value={windowHours}
             onChange={(e) => setWindowHours(Number(e.target.value))}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-bold text-gray-700"
+            className="rounded-xl border border-emerald-200/80 bg-white px-3 py-2 text-xs font-bold text-gray-700"
             aria-label="Khung thời gian đo"
           >
             <option value={1}>1 giờ qua</option>
             <option value={24}>24 giờ qua</option>
             <option value={168}>7 ngày qua</option>
-          </select>
+          </CmsSelect>
           <button type="button" onClick={load} className="p-2.5 rounded-xl bg-gray-50 text-gray-600 hover:bg-gray-100" title="Làm mới ngay">
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>

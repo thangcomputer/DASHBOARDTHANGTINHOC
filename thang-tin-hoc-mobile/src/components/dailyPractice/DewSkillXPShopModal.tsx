@@ -220,7 +220,7 @@ export function DewSkillXPShopModal({
                   ? { bg: '#FFFBEB', border: '#FDE68A', icon: '#D97706', variant: 'orange' as const }
                   : item.accent === 'emerald'
                     ? { bg: '#F0FDF4', border: '#BBF7D0', icon: '#16A34A', variant: 'primary' as const }
-                    : { bg: '#F0F9FF', border: '#BAE6FD', icon: '#0284C7', variant: 'blue' as const };
+                    : { bg: '#F0F9FF', border: '#BAE6FD', icon: '#0284C7', variant: 'primary' as const };
                 const descText = item.id === 'streak_recovery' && canRecoverStreak
                   ? `Cứu ngay chuỗi ${recoverableStreakDays} ngày vừa đứt`
                   : item.description;

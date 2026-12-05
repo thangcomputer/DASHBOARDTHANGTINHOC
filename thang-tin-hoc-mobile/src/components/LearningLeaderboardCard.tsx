@@ -24,7 +24,7 @@ const LEAGUE_TIERS = [
   { key: 'diamond', name: 'Kim cương', minMinutes: 300 },
 ] as const;
 
-const AVATAR_COLORS = ['#F97316', '#3B82F6', '#10B981', '#8B5CF6'];
+const AVATAR_COLORS = ['#F97316', '#3B82F6', '#22C55E', '#8B5CF6'];
 
 type LeagueTier = (typeof LEAGUE_TIERS)[number];
 
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   error: {
     marginTop: 10,
@@ -635,7 +635,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   meBadge: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     borderRadius: 999,
     paddingHorizontal: 6,
     paddingVertical: 2,

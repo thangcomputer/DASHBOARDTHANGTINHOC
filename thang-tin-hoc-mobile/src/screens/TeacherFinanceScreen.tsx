@@ -362,7 +362,7 @@ export function TeacherFinanceScreen() {
 
           <Card style={styles.financeHeroCard}>
             <View style={styles.financeLabelRow}>
-              <TrendingUp size={16} color="#059669" />
+              <TrendingUp size={16} color="#16A34A" />
               <Text style={styles.financeStatLabel}>Tổng đã nhận</Text>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.financeHeroAmount}>{formatCurrency(overview.paidAmount)}</Text>
@@ -392,7 +392,7 @@ export function TeacherFinanceScreen() {
                   onPress={() => { void exportMonthlyExcel(); }}
                   style={styles.financeExcelButton}
                 >
-                  <FileSpreadsheet size={16} color="#059669" />
+                  <FileSpreadsheet size={16} color="#16A34A" />
                 </Pressable>
               </View>
               <Text style={styles.financeSessionAmount}>{overview.totalSessions}</Text>
@@ -425,7 +425,7 @@ export function TeacherFinanceScreen() {
           </Card>
           <Card style={styles.financeHistoryCard}>
             <View style={styles.financeCardHeading}>
-              <CreditCard size={17} color="#059669" />
+              <CreditCard size={17} color="#16A34A" />
               <Text style={styles.financeCardTitle}>Lịch sử chuyển tiền hoa hồng</Text>
             </View>
             <View style={styles.financeFilters}>
@@ -482,7 +482,7 @@ export function TeacherFinanceScreen() {
                             <Text numberOfLines={1} style={styles.financePaymentAmount}>{formatCurrency(payment.amount)}</Text>
                             <View style={[styles.financeStatusPill, isPaid ? styles.financeStatusPaid : styles.financeStatusPending]}>
                               {isPaid
-                                ? <CheckCircle2 size={11} color="#047857" />
+                                ? <CheckCircle2 size={11} color="#15803D" />
                                 : <Clock3 size={11} color={isCancelled ? '#64748B' : '#B45309'} />}
                               <Text style={[styles.financeStatusText, isPaid ? styles.financeStatusTextPaid : styles.financeStatusTextPending]}>
                                 {payment.synthetic ? 'Tạm tính' : isPaid ? 'Đã nhận' : isCancelled ? 'Đã hủy' : 'Chưa nhận'}
@@ -555,14 +555,14 @@ const styles = StyleSheet.create({
   financeTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: 2 },
   financeSectionTitle: { flex: 1, color: colors.ink, fontSize: typography.small, fontWeight: '800' },
   financeTeacherName: { maxWidth: '44%', color: colors.muted, fontSize: typography.micro, lineHeight: 17, textAlign: 'right' },
-  financeHeroCard: { gap: spacing.xs, padding: spacing.lg, borderColor: '#A7F3D0', backgroundColor: '#FFFFFF' },
+  financeHeroCard: { gap: spacing.xs, padding: spacing.lg, borderColor: '#BBF7D0', backgroundColor: '#FFFFFF' },
   financeLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   financeStatLabel: { color: colors.muted, fontSize: typography.micro, fontWeight: '800', letterSpacing: 0.35 },
-  financeHeroAmount: { color: '#059669', fontSize: 30, fontWeight: '900', marginTop: 1 },
+  financeHeroAmount: { color: '#16A34A', fontSize: 30, fontWeight: '900', marginTop: 1 },
   financeHint: { color: colors.muted, fontSize: typography.micro, lineHeight: 18 },
   financeStats: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
   financeStatCard: { flex: 1, minWidth: 0, gap: spacing.xs, padding: spacing.md, borderColor: '#E2E8F0' },
-  financeExcelButton: { width: 30, height: 30, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#A7F3D0', borderRadius: radius.sm, backgroundColor: '#ECFDF5' },
+  financeExcelButton: { width: 30, height: 30, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: radius.sm, backgroundColor: '#F0FDF4' },
   financePendingAmount: { color: '#D97706', fontSize: typography.small, fontWeight: '900', marginTop: 3 },
   financeSessionAmount: { color: '#E11D48', fontSize: typography.small, fontWeight: '900', marginTop: 3 },
   financeChartCard: { gap: spacing.sm, padding: spacing.md },
@@ -585,16 +585,16 @@ const styles = StyleSheet.create({
   financeMonthHeading: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
   financeMonthTitle: { color: colors.muted, fontSize: typography.micro, fontWeight: '800', letterSpacing: 0.7 },
   financePaymentCard: { overflow: 'hidden', borderWidth: 1, borderRadius: radius.md },
-  financePaymentPaid: { borderColor: '#A7F3D0', backgroundColor: '#F0FDF9' },
+  financePaymentPaid: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF9' },
   financePaymentPending: { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
   financePaymentTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, padding: spacing.sm },
   financePaymentCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
   financePaymentAmount: { flexShrink: 1, color: colors.ink, fontSize: typography.body, fontWeight: '900' },
   financeStatusPill: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, paddingVertical: 4, borderRadius: radius.pill },
-  financeStatusPaid: { backgroundColor: '#D1FAE5' },
+  financeStatusPaid: { backgroundColor: '#DCFCE7' },
   financeStatusPending: { backgroundColor: '#FEF3C7' },
   financeStatusText: { fontSize: typography.micro, fontWeight: '800' },
-  financeStatusTextPaid: { color: '#047857' },
+  financeStatusTextPaid: { color: '#15803D' },
   financeStatusTextPending: { color: '#B45309' },
   financePaymentDescription: { color: '#475569', fontSize: typography.caption, lineHeight: 19 },
   financePaymentMeta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
@@ -612,6 +612,6 @@ const styles = StyleSheet.create({
   financeBonus: { color: '#B45309', fontSize: typography.micro, fontWeight: '700' },
   financeTotals: { gap: spacing.xs, marginTop: spacing.xs, paddingTop: spacing.sm, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: colors.line },
   financeTotalRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  financeTotalPaid: { color: '#047857', fontSize: typography.body, fontWeight: '900' },
+  financeTotalPaid: { color: '#15803D', fontSize: typography.body, fontWeight: '900' },
   financeTotalPending: { color: '#D97706', fontSize: typography.body, fontWeight: '900' },
 });

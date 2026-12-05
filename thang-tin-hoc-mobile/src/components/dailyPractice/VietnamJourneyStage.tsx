@@ -64,8 +64,8 @@ export function VietnamJourneyStage({
         const stopTop = done ? PATH_DROPLET.fillDoneTop : PATH_DROPLET.fillTodoTop;
         const stopMid = done ? PATH_DROPLET.fillDoneMid : PATH_DROPLET.fillTodoMid;
         const stopBot = done ? PATH_DROPLET.fillDoneBot : PATH_DROPLET.fillTodoBot;
-        const glowColor = done ? '#A7F3D0' : '#E0F2FE';
-        const shadowColor = done ? 'rgba(4, 120, 87, 0.20)' : 'rgba(56, 189, 248, 0.22)';
+        const glowColor = done ? '#BBF7D0' : '#E0F2FE';
+        const shadowColor = done ? 'rgba(21, 128, 61, 0.20)' : 'rgba(56, 189, 248, 0.22)';
 
         return (
           <Svg

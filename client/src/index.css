@@ -6832,6 +6832,18 @@ body select {
   cursor: var(--lms-cursor-hand) !important;
 }
 
+body [data-drag-handle='true'],
+body [data-drag-handle='true'] * {
+  cursor: grab !important;
+}
+
+body.dew-dragging-active,
+body.dew-dragging-active * {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
 /* Phục hồi button bình thường: loại bỏ bóng giọt nước (inset) khỏi button mặc định theo yêu cầu.
    Chỉ kích hoạt hiệu ứng giọt nước khi có class .btn-droplet, .cms-button-droplet hoặc trong vùng [data-button-droplet]. */
 .btn-droplet,

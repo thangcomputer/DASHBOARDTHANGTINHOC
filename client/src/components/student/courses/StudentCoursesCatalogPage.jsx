@@ -124,11 +124,11 @@ function CourseThumbnailGraphic({ cls, tierInfo }) {
 
   return (
     <div
-      className="relative flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/80 shadow-[0_8px_18px_-8px_rgba(15,23,42,0.18),inset_0_2px_4px_rgba(255,255,255,0.6)]"
+      className="relative flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/80 shadow-[0_8px_18px_-8px_rgba(15,23,42,0.18),inset_0_2px_4px_rgba(255,255,255,0.6)]"
       style={{ background: tierInfo.thumbBg }}
     >
       {isExcel && !isWordPpt ? (
-        <svg viewBox="0 0 110 70" className="h-14 w-22 drop-shadow-sm" aria-hidden="true">
+        <svg viewBox="0 0 110 70" className="h-12 w-[72px] drop-shadow-sm" aria-hidden="true">
           <rect x="8" y="10" width="94" height="50" rx="8" fill="#FFFFFF" fillOpacity="0.95" />
           <rect x="14" y="16" width="38" height="38" rx="4" fill="#D1FAE5" />
           <rect x="18" y="21" width="12" height="5" rx="1.5" fill="#059669" />
@@ -140,7 +140,7 @@ function CourseThumbnailGraphic({ cls, tierInfo }) {
           <rect x="82" y="18" width="8" height="34" rx="2" fill="#F59E0B" />
         </svg>
       ) : isWordPpt ? (
-        <svg viewBox="0 0 110 70" className="h-14 w-22 drop-shadow-sm" aria-hidden="true">
+        <svg viewBox="0 0 110 70" className="h-12 w-[72px] drop-shadow-sm" aria-hidden="true">
           <rect x="12" y="12" width="42" height="46" rx="6" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2" />
           <rect x="18" y="18" width="18" height="10" rx="2" fill="#2563EB" />
           <text x="22" y="26" fill="#FFFFFF" fontSize="8" fontWeight="900">W</text>
@@ -152,7 +152,7 @@ function CourseThumbnailGraphic({ cls, tierInfo }) {
           <rect x="56" y="37" width="34" height="12" rx="3" fill="#FED7AA" />
         </svg>
       ) : isStudent ? (
-        <svg viewBox="0 0 110 70" className="h-14 w-22 drop-shadow-sm" aria-hidden="true">
+        <svg viewBox="0 0 110 70" className="h-12 w-[72px] drop-shadow-sm" aria-hidden="true">
           <rect x="16" y="12" width="78" height="46" rx="8" fill="#EEF2FF" stroke="#FFFFFF" strokeWidth="2" />
           <rect x="22" y="18" width="40" height="28" rx="4" fill="#FFFFFF" />
           <rect x="27" y="23" width="14" height="14" rx="3" fill="#6366F1" />
@@ -162,7 +162,7 @@ function CourseThumbnailGraphic({ cls, tierInfo }) {
           <rect x="66" y="38" width="22" height="8" rx="3" fill="#34D399" />
         </svg>
       ) : (
-        <svg viewBox="0 0 110 70" className="h-14 w-22 drop-shadow-sm" aria-hidden="true">
+        <svg viewBox="0 0 110 70" className="h-12 w-[72px] drop-shadow-sm" aria-hidden="true">
           <rect x="16" y="12" width="54" height="36" rx="6" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="2.5" />
           <rect x="21" y="17" width="44" height="26" rx="3" fill="#BAE6FD" />
           <rect x="37" y="48" width="12" height="6" rx="1" fill="#94A3B8" />
@@ -199,17 +199,17 @@ function MarketplaceCourseCard({
   return (
     <article
       onClick={() => onOpen(cls)}
-      className="dew-card dew-card-hover group flex h-full cursor-pointer flex-col justify-between p-4"
+      className="dew-card dew-card-hover group flex h-full min-w-0 cursor-pointer flex-col justify-between overflow-hidden p-4"
     >
       <div>
         <div className="flex items-start justify-between gap-2.5">
           <CourseThumbnailGraphic cls={cls} tierInfo={tierInfo} />
-          <div className="flex flex-col items-end gap-1">
-            <span className={`rounded-full border px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap ${tierInfo.pillBg}`}>
+          <div className="min-w-0 flex-1 flex flex-col items-end gap-1">
+            <span className={`max-w-full truncate rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${tierInfo.pillBg}`}>
               {primaryBadge}
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap ${
+              className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${
                 isFull
                   ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                   : 'border-slate-200 bg-slate-50 text-slate-600'
@@ -217,11 +217,11 @@ function MarketplaceCourseCard({
             >
               {isFull ? (
                 <>
-                  <span>Đã sở hữu</span>
-                  <Check size={10} strokeWidth={2} aria-hidden="true" />
+                  <span className="truncate">Đã sở hữu</span>
+                  <Check size={10} strokeWidth={2} className="shrink-0" aria-hidden="true" />
                 </>
               ) : (
-                'Học thử'
+                <span className="truncate">Học thử</span>
               )}
             </span>
           </div>
@@ -263,21 +263,30 @@ function MarketplaceCourseCard({
         {isFull ? (
           <div className="space-y-2">
             <div
-              className={`flex flex-wrap items-center justify-between gap-1 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold ${
+              className={`space-y-0.5 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold ${
                 timeInfo.isExpiringSoon
                   ? 'border-amber-200 bg-amber-50 text-amber-800'
                   : 'border-emerald-200/80 bg-emerald-50/90 text-emerald-800'
               }`}
             >
-              <span className="inline-flex items-center gap-1 min-w-0">
-                <Clock size={11} className="shrink-0" aria-hidden="true" />
-                <span className="truncate">{timeInfo.detailNote}</span>
-              </span>
-              {includesMeet ? (
-                <span className="inline-flex items-center gap-0.5 text-emerald-700 shrink-0">
-                  <Video size={11} aria-hidden="true" />
-                  Meet GV
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 min-w-0">
+                  <Clock size={11} className="shrink-0" aria-hidden="true" />
+                  <span>
+                    {timeInfo.hasExpiry
+                      ? (timeInfo.daysLeft <= 1 && timeInfo.hoursLeft <= 24 ? `Còn ${timeInfo.hoursLeft} giờ` : `Còn ${timeInfo.daysLeft} ngày`)
+                      : timeInfo.detailNote}
+                  </span>
                 </span>
+                {includesMeet ? (
+                  <span className="inline-flex items-center gap-0.5 text-emerald-700 shrink-0">
+                    <Video size={11} aria-hidden="true" />
+                    Meet GV
+                  </span>
+                ) : null}
+              </div>
+              {timeInfo.expiryDateText ? (
+                <p className="text-[10px] font-semibold opacity-85">Hết hạn {timeInfo.expiryDateText}</p>
               ) : null}
             </div>
             <button
@@ -301,7 +310,7 @@ function MarketplaceCourseCard({
                   e.stopPropagation();
                   onTrial?.(cls);
                 }}
-                className="dew-btn-white inline-flex flex-1 items-center justify-center px-3 py-2 text-xs cursor-pointer"
+                className="dew-btn-white inline-flex min-w-0 flex-1 items-center justify-center px-3 py-2 text-xs whitespace-nowrap cursor-pointer"
               >
                 Học thử
               </button>
@@ -314,7 +323,7 @@ function MarketplaceCourseCard({
                   e.stopPropagation();
                   onRegister(cls);
                 }}
-                className="dew-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs disabled:opacity-60 cursor-pointer"
+                className="dew-btn-primary inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap disabled:opacity-60 cursor-pointer"
               >
                 {isRegistering ? <Loader2 size={13} className="animate-spin" /> : null}
                 <span>Đăng ký</span>
@@ -536,7 +545,7 @@ export default function StudentCoursesCatalogPage() {
   const activeSlide = heroSlides[slideIndex] || heroSlides[0];
   const isDefaultAllView = !hasActiveFilter;
   const showFeaturedCard = isDefaultAllView && showFeaturedBanner;
-  const visibleLimit = isDefaultAllView && !showAllCourses ? 4 : filteredItems.length;
+  const visibleLimit = isDefaultAllView && !showAllCourses ? (showFeaturedCard ? 3 : 4) : filteredItems.length;
   const displayedItems = filteredItems.slice(0, visibleLimit);
   const remainingCount = Math.max(0, filteredItems.length - displayedItems.length);
 
@@ -569,9 +578,8 @@ export default function StudentCoursesCatalogPage() {
             <div
               onMouseEnter={() => setSlidePaused(true)}
               onMouseLeave={() => setSlidePaused(false)}
-              className={`dew-glossy-banner relative flex h-[340px] flex-col justify-between overflow-hidden rounded-2xl p-6 text-white sm:h-[288px] sm:p-8 ${
-                miniBanners.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
-              }`}
+              className={`dew-glossy-banner relative flex h-[340px] flex-col justify-between overflow-hidden rounded-2xl p-6 text-white sm:h-[288px] sm:p-8 ${miniBanners.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'
+                }`}
               style={{ background: activeSlide.gradient }}
             >
               {activeSlide.imageMode === 'cover' && activeSlide.mascotUrl ? (
@@ -632,9 +640,8 @@ export default function StudentCoursesCatalogPage() {
                 ) : null}
 
                 <div
-                  className={`space-y-2.5 text-center sm:text-left ${
-                    activeSlide.imageMode === 'cover' ? 'sm:col-span-12 sm:max-w-xl' : 'sm:col-span-7'
-                  }`}
+                  className={`space-y-2.5 text-center sm:text-left ${activeSlide.imageMode === 'cover' ? 'sm:col-span-12 sm:max-w-xl' : 'sm:col-span-7'
+                    }`}
                 >
                   <h2 className="line-clamp-2 text-2xl font-black leading-tight tracking-tight text-white drop-shadow-xs sm:text-3xl lg:text-[32px]">
                     {activeSlide.title}
@@ -663,9 +670,8 @@ export default function StudentCoursesCatalogPage() {
                       type="button"
                       aria-label={`Chuyển đến slide ${idx + 1}`}
                       onClick={() => setSlideIndex(idx)}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
-                        idx === slideIndex ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
-                      }`}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${idx === slideIndex ? 'w-6 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'
+                        }`}
                     />
                   ))}
                 </div>
@@ -718,8 +724,8 @@ export default function StudentCoursesCatalogPage() {
         {/* TẦNG 3 - LƯỚI KHÓA HỌC PHÙ HỢP */}
         <section ref={coursesGridRef} className="mt-6 lg:mt-0 scroll-mt-4">
           {referralDiscount?.enabled !== false
-          && referralDiscount?.applyToCourses !== false
-          && Number(referralDiscount?.availableDiscountVnd) > 0 ? (
+            && referralDiscount?.applyToCourses !== false
+            && Number(referralDiscount?.availableDiscountVnd) > 0 ? (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50/95 via-white to-emerald-50/90 px-4 py-2.5 shadow-xs">
               <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-700">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
@@ -824,15 +830,11 @@ export default function StudentCoursesCatalogPage() {
           ) : (
             <>
               <div
-                className={
-                  showFeaturedCard
-                    ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-5'
-                    : 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4'
-                }
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4"
               >
                 {showFeaturedCard ? (
                   <div
-                    className="dew-glossy-banner flex h-full flex-col items-center justify-between rounded-2xl p-5 text-center text-white"
+                    className="dew-glossy-banner flex h-full min-w-0 flex-col items-center justify-between overflow-hidden rounded-2xl p-5 text-center text-white"
                     style={{ background: featuredBanner.gradient }}
                   >
                     <div className="relative mt-1 flex h-28 w-28 items-center justify-center">
@@ -856,10 +858,10 @@ export default function StudentCoursesCatalogPage() {
                     <button
                       type="button"
                       onClick={() => navigate(featuredBanner.ctaPath || '/student/support')}
-                      className="dew-btn-white inline-flex items-center gap-1.5 px-4 py-2 text-xs cursor-pointer"
+                      className="dew-btn-white inline-flex max-w-full items-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs cursor-pointer"
                     >
                       <span>{featuredBanner.ctaLabel}</span>
-                      <ArrowRight size={14} />
+                      <ArrowRight size={14} className="shrink-0" />
                     </button>
                   </div>
                 ) : null}

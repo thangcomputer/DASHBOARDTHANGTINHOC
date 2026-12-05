@@ -39,7 +39,7 @@ const STUDY_ROUTES = new Set([
   'CertPrepCatalog', 'CertPrepLevel', 'CertPrepPlayer', 'CertPrepResult', 'DailyPractice',
 ]);
 const PERIOD_ICONS = { week: Sprout, month: Flame, quarter: Trophy } as const;
-const CONFETTI_COLORS = ['#10B981', '#F59E0B', '#10B981', '#0EA5E9', '#A855F7', '#F97316'];
+const CONFETTI_COLORS = ['#22C55E', '#F59E0B', '#22C55E', '#0EA5E9', '#A855F7', '#F97316'];
 const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
   const distance = 95 + (i % 3) * 28;
@@ -358,11 +358,11 @@ function LearningGoalModal({
                 />
               )) : null}
               <Animated.View style={[styles.successPill, { transform: [{ scale: pop }] }]}>
-                <Target size={16} color="#047857" />
+                <Target size={16} color="#15803D" />
                 <Text style={styles.successPillText}>{celebrate.label}</Text>
               </Animated.View>
               <View style={styles.inlineRow}>
-                <CalendarCheck size={15} color="#059669" />
+                <CalendarCheck size={15} color="#16A34A" />
                 <Text style={styles.successText}>
                   Hoàn thành dự kiến <Text style={styles.strong}>{celebrate.endDate}</Text>
                 </Text>
@@ -427,7 +427,7 @@ function LearningGoalModal({
                         {option.popular ? (
                           <View style={[styles.popular, isBrandStudent && styles.popularBrand]}><Text style={styles.popularText}>PHỔ BIẾN</Text></View>
                         ) : null}
-                        <Icon size={18} color={active ? (isBrandStudent ? '#059669' : colors.brand) : '#94A3B8'} />
+                        <Icon size={18} color={active ? (isBrandStudent ? '#16A34A' : colors.brand) : '#94A3B8'} />
                         <Text style={[styles.optionTitle, active && (isBrandStudent ? styles.optionTitleActiveBrand : styles.optionTitleActive)]}>{option.label}</Text>
                         <Text style={styles.optionHint}>{`${option.days} ngày`}</Text>
                       </Pressable>
@@ -483,7 +483,7 @@ function LearningGoalModal({
                     <Text style={styles.strong}>{`${selected.days} ngày`}</Text>
                   </Text>
                   <View style={styles.inlineRow}>
-                    <CalendarCheck size={13} color={isBrandStudent ? '#059669' : '#047857'} />
+                    <CalendarCheck size={13} color={isBrandStudent ? '#16A34A' : '#15803D'} />
                     <Text style={[styles.summaryDate, isBrandStudent && styles.summaryDateBrand]}>{`Hoàn thành dự kiến ${endDate} `}</Text>
                   </View>
                   <View style={styles.inlineRow}>
@@ -502,7 +502,7 @@ function LearningGoalModal({
                   style={{ width: 105 }}
                 />
                 <DuoButton
-                  variant={isBrandStudent ? 'primary' : 'accent'}
+                  variant="primary"
                   size="md"
                   loading={saving}
                   icon={<Target size={16} color="#FFFFFF" />}
@@ -532,16 +532,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: 28,
     paddingBottom: spacing.lg,
-    backgroundColor: '#ECFDF5',
-    backgroundImage: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 50%, #FFFBEB 100%)',
+    backgroundColor: '#F0FDF4',
+    backgroundImage: 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 50%, #FFFBEB 100%)',
   } as never,
   droplet: {
     position: 'absolute',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.75)',
     backgroundColor: 'rgba(236, 253, 245, 0.6)',
-    backgroundImage: 'radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(236, 253, 245, 0.7) 38%, rgba(52, 211, 153, 0.22) 78%, rgba(52, 211, 153, 0.08) 100%)',
-    boxShadow: '0px 6px 14px rgba(5, 150, 105, 0.12), inset 0px -3px 6px rgba(5, 150, 105, 0.12)',
+    backgroundImage: 'radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(236, 253, 245, 0.7) 38%, rgba(74, 222, 128, 0.22) 78%, rgba(74, 222, 128, 0.08) 100%)',
+    boxShadow: '0px 6px 14px rgba(22, 163, 74, 0.12), inset 0px -3px 6px rgba(22, 163, 74, 0.12)',
   } as never,
   dropletAmber: {
     backgroundColor: 'rgba(254, 243, 199, 0.65)',
@@ -553,22 +553,22 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.85)', zIndex: 2,
   },
   badgeWrap: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(16, 185, 129, 0.55)' },
-  ringBrand: { borderColor: 'rgba(16, 185, 129, 0.55)' },
+  ring: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(34, 197, 94, 0.55)' },
+  ringBrand: { borderColor: 'rgba(34, 197, 94, 0.55)' },
   badge: {
     width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 100%)',
-    boxShadow: '0px 10px 22px rgba(4, 120, 87, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.4), inset 0px -4px 6px rgba(4, 120, 87, 0.5)',
+    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
+    boxShadow: '0px 10px 22px rgba(21, 128, 61, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.4), inset 0px -4px 6px rgba(21, 128, 61, 0.5)',
   } as never,
   badgeBrand: {
-    backgroundColor: '#10B981',
-    backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 100%)',
-    boxShadow: '0px 10px 22px rgba(4, 120, 87, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.4), inset 0px -4px 6px rgba(4, 120, 87, 0.5)',
+    backgroundColor: '#22C55E',
+    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
+    boxShadow: '0px 10px 22px rgba(21, 128, 61, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.4), inset 0px -4px 6px rgba(21, 128, 61, 0.5)',
   } as never,
   badgeSuccess: {
-    backgroundColor: '#059669',
-    backgroundImage: 'linear-gradient(180deg, #34D399 0%, #059669 100%)',
-    boxShadow: '0px 10px 22px rgba(5, 150, 105, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.45), inset 0px -4px 6px rgba(6, 78, 59, 0.45)',
+    backgroundColor: '#16A34A',
+    backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)',
+    boxShadow: '0px 10px 22px rgba(22, 163, 74, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.45), inset 0px -4px 6px rgba(20, 83, 45, 0.45)',
   } as never,
   title: { marginTop: spacing.md, color: colors.ink, fontSize: 20, fontWeight: '900' },
   subtitle: { marginTop: 6, color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
@@ -590,19 +590,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   hourOption: { paddingTop: 10, paddingBottom: 8, gap: 0, borderRadius: 14 },
-  optionActive: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
-  optionActiveBrand: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
+  optionActive: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
+  optionActiveBrand: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   optionTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  optionTitleActive: { color: '#047857' },
-  optionTitleActiveBrand: { color: '#059669' },
+  optionTitleActive: { color: '#15803D' },
+  optionTitleActiveBrand: { color: '#16A34A' },
   optionHint: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
   popular: {
     position: 'absolute', top: -10, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 100%)',
+    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
   } as never,
   popularBrand: {
-    backgroundColor: '#059669',
-    backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 100%)',
+    backgroundColor: '#16A34A',
+    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
   } as never,
   popularText: { color: '#FFFFFF', fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
   hoursHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -613,29 +613,29 @@ const styles = StyleSheet.create({
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 8, marginTop: 4 },
   bar: { width: 3, borderRadius: 2 },
   summary: {
-    marginTop: spacing.sm, padding: spacing.md, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: '#D1FAE5', backgroundColor: '#ECFDF5',
+    marginTop: spacing.sm, padding: spacing.md, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: '#DCFCE7', backgroundColor: '#F0FDF4',
     alignItems: 'center',
   },
   summaryBrand: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
-  summaryText: { color: '#065F46', fontSize: 14, textAlign: 'center' },
-  summaryTextBrand: { color: '#065F46' },
-  summaryDate: { color: '#047857', fontSize: 12, fontWeight: '700' },
-  summaryDateBrand: { color: '#059669' },
+  summaryText: { color: '#166534', fontSize: 14, textAlign: 'center' },
+  summaryTextBrand: { color: '#166534' },
+  summaryDate: { color: '#15803D', fontSize: 12, fontWeight: '700' },
+  summaryDateBrand: { color: '#16A34A' },
   motivation: { color: colors.muted, fontSize: 12, fontStyle: 'italic', flexShrink: 1 },
   strong: { fontWeight: '900', color: colors.ink },
   inlineRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   successBody: { alignItems: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.xl, gap: spacing.md },
   confetti: { position: 'absolute', top: 28, left: '50%', width: 8, height: 12, marginLeft: -4, borderRadius: 2 },
-  successPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: '#ECFDF5' },
-  successPillText: { color: '#047857', fontSize: 14, fontWeight: '900' },
+  successPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: '#F0FDF4' },
+  successPillText: { color: '#15803D', fontSize: 14, fontWeight: '900' },
   successText: { color: '#475569', fontSize: 14 },
   successButton: { alignSelf: 'stretch', marginTop: spacing.xs },
   resumeCard: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm,
-    borderRadius: 16, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5',
+    borderRadius: 16, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4',
   },
   resumeIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand },
   resumeCopy: { flex: 1, minWidth: 0 },
@@ -653,8 +653,8 @@ const styles = StyleSheet.create({
   primary: {
     minHeight: 46, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-    boxShadow: '0px 8px 18px rgba(4, 120, 87, 0.3), inset 0px 2px 3px rgba(255, 255, 255, 0.35), inset 0px -3px 6px rgba(4, 120, 87, 0.45)',
+    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 55%, #15803D 100%)',
+    boxShadow: '0px 8px 18px rgba(21, 128, 61, 0.3), inset 0px 2px 3px rgba(255, 255, 255, 0.35), inset 0px -3px 6px rgba(21, 128, 61, 0.45)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 });

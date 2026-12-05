@@ -888,18 +888,10 @@ async function emitAttendanceConfirmEvents(io, sch, eventName, extra = {}) {
   const sid = payload.studentId;
   const tid = payload.teacherId;
   try {
-    if (sid) {
-      io.to(sid).emit(eventName, payload);
-      io.to(`student_${sid}`).emit(eventName, payload);
-    }
-    if (tid) {
-      io.to(tid).emit(eventName, payload);
-      io.to(`teacher_${tid}`).emit(eventName, payload);
-    }
     emitScheduleEvent(io, {
       branchId: sch.branchId,
-      teacherId: sch.teacherId,
-      studentId: sch.studentId,
+      teacherId: tid || sch.teacherId,
+      studentId: sid || sch.studentId,
     }, eventName, payload);
   } catch (e) {
     logger.warn('[SCHEDULE] confirm emit:', e.message);

@@ -29,6 +29,7 @@ export default function TuitionPaymentModal({ student, onClose, onPaid }) {
   const [seconds, setSeconds] = useState(0);
   const pollRef = useRef(null);
   const timerRef = useRef(null);
+  const paidHandledRef = useRef(false);
   const { socket } = useSocket() || {};
   const toast = useToast();
 
@@ -65,6 +66,7 @@ export default function TuitionPaymentModal({ student, onClose, onPaid }) {
     if (!student?.id && !student?._id) return;
     const studentId = String(student?._id || student?.id);
 
+    paidHandledRef.current = false;
     setPolling(true);
 
     // Polling mỗi 3 giây
@@ -92,6 +94,8 @@ export default function TuitionPaymentModal({ student, onClose, onPaid }) {
         */
 
         if (res?.paid) {
+          if (paidHandledRef.current) return;
+          paidHandledRef.current = true;
           clearInterval(pollRef.current);
           clearInterval(timerRef.current);
           setPolling(false);
@@ -123,6 +127,8 @@ export default function TuitionPaymentModal({ student, onClose, onPaid }) {
 
     const handler = (data) => {
       if (String(data.studentId) === studentId) {
+        if (paidHandledRef.current) return;
+        paidHandledRef.current = true;
         clearInterval(pollRef.current);
         clearInterval(timerRef.current);
         setPolling(false);

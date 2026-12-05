@@ -525,7 +525,7 @@ export function AchievementPopup({
         ) : null}
 
         <View style={styles.statsRow}>
-          <StatTile label="Thời gian" tone="#059669" Icon={Timer} value={durationLabel} bodyBg="#FFFFFF" delay={60} />
+          <StatTile label="Thời gian" tone="#16A34A" Icon={Timer} value={durationLabel} bodyBg="#FFFFFF" delay={60} />
           <StatTile
             label="Số câu đúng"
             tone="#2563EB"
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: 18,
     paddingHorizontal: 14,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   starsRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginBottom: 8 },
   heroRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 10 },
@@ -660,18 +660,18 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2 },
   laurel: { fontSize: 12, opacity: 0.85, width: 18, textAlign: 'center' },
   titleBlock: { flex: 1, minWidth: 0, alignItems: 'center' },
-  titleMain: { color: '#065F46', fontSize: 16, fontWeight: '900', textAlign: 'center', lineHeight: 21 },
+  titleMain: { color: '#166534', fontSize: 16, fontWeight: '900', textAlign: 'center', lineHeight: 21 },
   xpPill: {
     alignSelf: 'center',
     marginTop: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
   },
-  xpPillText: { color: '#065F46', fontSize: 11, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
+  xpPillText: { color: '#166534', fontSize: 11, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
   statsRow: { flexDirection: 'row', gap: 6, marginTop: 12, width: '100%', alignItems: 'stretch' },
   statPressable: { flex: 1, minWidth: 0 },
   statTile: { flex: 1, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#F1F5F9' },

@@ -19,6 +19,7 @@ export type AppStackParamList = {
     participantOnline?: boolean;
     participantAvatarUri?: string;
     supportStatus?: string;
+    initialPrompt?: string;
     readOnly?: boolean;
     readOnlyReason?: string;
   };

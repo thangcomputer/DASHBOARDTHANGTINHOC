@@ -35,17 +35,17 @@ const DEW_GREEN = '#16A34A';
 const DEW_GREEN_DARK = '#15803D';
 
 const CONFETTI_SPECS = [
-  { dx: -74, dy: -56, rot: '-38deg', color: '#10B981', w: 8, h: 5 },
+  { dx: -74, dy: -56, rot: '-38deg', color: '#22C55E', w: 8, h: 5 },
   { dx: -48, dy: -74, rot: '26deg', color: '#38BDF8', w: 7, h: 7 },
   { dx: -20, dy: -82, rot: '-18deg', color: '#F59E0B', w: 9, h: 5 },
   { dx: 16, dy: -86, rot: '34deg', color: '#FB7185', w: 7, h: 5 },
   { dx: 46, dy: -72, rot: '-28deg', color: '#A855F7', w: 8, h: 6 },
-  { dx: 76, dy: -52, rot: '42deg', color: '#34D399', w: 7, h: 5 },
+  { dx: 76, dy: -52, rot: '42deg', color: '#4ADE80', w: 7, h: 5 },
   { dx: -62, dy: -26, rot: '50deg', color: '#FBBF24', w: 6, h: 6 },
   { dx: -32, dy: -46, rot: '-46deg', color: '#F472B6', w: 8, h: 4 },
   { dx: 30, dy: -48, rot: '22deg', color: '#60A5FA', w: 8, h: 5 },
   { dx: 64, dy: -24, rot: '-35deg', color: '#F97316', w: 6, h: 6 },
-  { dx: -12, dy: -58, rot: '15deg', color: '#14B8A6', w: 6, h: 6 },
+  { dx: -12, dy: -58, rot: '15deg', color: '#22C55E', w: 6, h: 6 },
   { dx: 12, dy: -62, rot: '-22deg', color: '#FACC15', w: 7, h: 4 },
 ];
 
@@ -547,7 +547,7 @@ export function MobileAnswerFeedback({
         ]}
       >
         <DewGradientFill
-          colors={isCorrect ? ['#D1FAE5', '#ECFDF5'] : ['#FFF1F2', '#FFF5F5']}
+          colors={isCorrect ? ['#DCFCE7', '#F0FDF4'] : ['#FFF1F2', '#FFF5F5']}
           direction="horizontal"
           borderRadius={20}
         />
@@ -573,8 +573,8 @@ export function MobileAnswerFeedback({
                 style={[
                   styles.statusCircle,
                   {
-                    backgroundColor: isCorrect ? '#10B981' : '#F43F5E',
-                    borderColor: isCorrect ? '#059669' : '#E11D48',
+                    backgroundColor: isCorrect ? '#22C55E' : '#F43F5E',
+                    borderColor: isCorrect ? '#16A34A' : '#E11D48',
                     transform: [{ scale: checkPop }],
                   },
                 ]}
@@ -729,9 +729,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   cardOk: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#34D399',
-    shadowColor: '#10B981',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#4ADE80',
+    shadowColor: '#22C55E',
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.22,
     shadowRadius: 18,
@@ -1023,7 +1023,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   explainPanelOk: {
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   explainPanelBad: {
     borderColor: '#FECACA',

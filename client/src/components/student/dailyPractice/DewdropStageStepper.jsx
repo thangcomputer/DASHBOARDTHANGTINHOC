@@ -912,14 +912,14 @@ export default function DewdropStageStepper({
                         />
                       ))}
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--dew-blue-soft)]">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCFCE7]">
                       <div
                         className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${Math.max(12, pct)}%`, background: 'var(--dew-blue-grad)' }}
+                        style={{ width: `${Math.max(12, pct)}%`, background: 'var(--dew-primary-grad)' }}
                       />
                     </div>
                   </div>
-                  <span className="dew-btn-blue inline-flex shrink-0 items-center gap-1 px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap">
+                  <span className="dew-btn-primary inline-flex shrink-0 items-center gap-1 px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap">
                     <span>{pct > 0 ? 'Tiếp tục' : 'Học ngay'}</span>
                     <ArrowRight size={12} aria-hidden="true" />
                   </span>

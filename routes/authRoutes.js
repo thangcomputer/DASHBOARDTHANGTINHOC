@@ -131,11 +131,12 @@ async function findPhoneMatches(value) {
   const phone = normalizeVNPhone(value);
   if (!phone) return [];
   const variants = phoneLookupVariants(phone);
+  const phoneQuery = { $or: [{ phone: { $in: variants } }, { zalo: { $in: variants } }] };
   const [teachers, students] = await Promise.all([
-    Teacher.find({ phone: { $in: variants } })
+    Teacher.find(phoneQuery)
       .select('+password +refreshToken +mfaSecret')
       .limit(2),
-    Student.find({ phone: { $in: variants } })
+    Student.find(phoneQuery)
       .select('+password +knownDevices')
       .limit(2),
   ]);
@@ -683,7 +684,7 @@ async function completeInternalLogin(user, userRole, deviceFingerprint, io, req 
     data: {
       user: {
         _id: user._id, name: user.name, role: userRole,
-        phone: normalizeVNPhone(user.phone) || user.phone || '',
+        phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
         avatar: user.avatar || '',
         gender: user.gender || '',
         adminRole: user.adminRole || null,
@@ -1114,7 +1115,7 @@ router.post('/login', loginLimiter, policyShadowAuth('login'), async (req, res) 
     const userData = {
       _id: user._id,
       name: user.name,
-      phone: normalizeVNPhone(user.phone) || user.phone || '',
+      phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
       role: userRole,
       adminRole: user.adminRole || null,
       permissions: user.permissions || [],
@@ -1278,7 +1279,7 @@ router.post('/login/public', loginLimiter, policyShadowAuth('login_public'), asy
         success: false,
         code: 'NEEDS_RE_ENROLL',
         redirect: '/dangkykhoahoc',
-        phone: normalizeVNPhone(user.phone) || user.phone || '',
+        phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
         message: 'Bạn không còn khóa học đang học (đã hủy/hoàn phí). Vui lòng đăng ký và thanh toán khóa mới để đăng nhập lại.',
       });
     }
@@ -1345,7 +1346,7 @@ router.post('/login/public', loginLimiter, policyShadowAuth('login_public'), asy
           _id: user._id,
           name: user.name,
           role: userRole,
-          phone: normalizeVNPhone(user.phone) || user.phone || '',
+          phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
           email: user.email || '',
           status: user.status,
           course: user.course,
@@ -1452,7 +1453,7 @@ router.post('/login/mobile', loginLimiter, policyShadowAuth('login_public'), asy
         success: false,
         code: 'NEEDS_RE_ENROLL',
         redirect: '/dangkykhoahoc',
-        phone: normalizeVNPhone(user.phone) || user.phone || '',
+        phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
         message: 'Bạn không còn khóa học đang học (đã hủy/hoàn phí). Vui lòng đăng ký và thanh toán khóa mới để đăng nhập lại.',
       });
     }
@@ -1534,7 +1535,7 @@ router.post('/login/mobile', loginLimiter, policyShadowAuth('login_public'), asy
           _id: user._id,
           name: user.name,
           role: userRole,
-          phone: normalizeVNPhone(user.phone) || user.phone || '',
+          phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
           email: user.email || '',
           status: user.status,
           course: user.course,
@@ -3228,7 +3229,7 @@ router.post('/forgot-password/verify', sensitiveFlowLimiter, policyShadowAuth('f
         success: false,
         code: 'NEEDS_RE_ENROLL',
         redirect: '/dangkykhoahoc',
-        phone: normalizeVNPhone(user.phone) || user.phone || '',
+        phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
         message: 'Bạn không còn khóa học đang học (đã hủy/hoàn phí). Vui lòng đăng ký và thanh toán khóa mới để đăng nhập lại.',
       });
     }
@@ -3409,7 +3410,7 @@ router.post('/forgot-password/verify', sensitiveFlowLimiter, policyShadowAuth('f
           _id: user._id,
           name: user.name,
           role: userRole,
-          phone: normalizeVNPhone(user.phone) || user.phone || '',
+          phone: normalizeVNPhone(user.phone || user.zalo) || user.phone || user.zalo || '',
           email: user.email || '',
           status: user.status,
           course: user.course,

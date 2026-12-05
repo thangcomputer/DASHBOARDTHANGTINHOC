@@ -15,6 +15,7 @@ import AdminMilestoneEditor, { VideoChecksEditor, normalizeLevelConfigs } from '
 import { normalizeExercises } from './AdminDropletExerciseEditor';
 import AdminFreePortalMaterialsPanel from './AdminFreePortalMaterialsPanel';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import CmsSelect from '../../ui/CmsSelect';
 
 const TYPE_IDS = Object.keys(QUESTION_TYPES);
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
@@ -245,7 +246,7 @@ function TopicModal({ topic, onClose, onSaved }) {
           <p className="mb-2 text-xs text-slate-500">
             Học viên luyện xong chủ đề sẽ được gợi ý xem video này; đang học video sẽ được gợi ý luyện chủ đề này.
           </p>
-          <select
+          <CmsSelect
             id="dp-topic-lesson"
             className={INPUT}
             value={form.lessonSubjectId}
@@ -256,7 +257,7 @@ function TopicModal({ topic, onClose, onSaved }) {
             {(lessonSubjects || []).map((subject) => (
               <option key={subject.id} value={subject.id}>{subject.name}</option>
             ))}
-          </select>
+          </CmsSelect>
           {form.lessonSubjectId && (
             <div className="mt-2">
               <span className="mb-1 block text-xs font-semibold text-slate-600">
@@ -456,10 +457,10 @@ function QuestionModal({
       onClose={onClose}
       footer={(
         <>
-          <select className={`${INPUT} !w-auto`} value={form.status} onChange={(e) => set({ status: e.target.value })} aria-label="Trạng thái">
+          <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto`} value={form.status} onChange={(e) => set({ status: e.target.value })} aria-label="Trạng thái">
             <option value="published">Xuất bản cho học viên</option>
             <option value="draft">Lưu nháp</option>
-          </select>
+          </CmsSelect>
           <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">Hủy</button>
           <button type="button" onClick={save} disabled={saving} className="cms-btn cms-btn-primary">
             {saving && <Loader2 size={16} className="animate-spin" />} Lưu câu hỏi
@@ -498,7 +499,7 @@ function QuestionModal({
                 onChange={(unitId) => set({ unitId, nodeKey: '', forTestOut: unitId ? Boolean(form.forTestOut) : false })}
               />
               {form.unitId && !form.forTestOut && (selectedUnit?.pathNodes || []).length > 0 ? (
-                <select
+                <CmsSelect
                   className={INPUT}
                   value={form.nodeKey || ''}
                   onChange={(e) => set({ nodeKey: e.target.value })}
@@ -508,7 +509,7 @@ function QuestionModal({
                   {(selectedUnit?.pathNodes || []).map((n, nIdx) => (
                     <option key={n.key} value={n.key}>Hạt nước {nIdx + 1}: {n.label}</option>
                   ))}
-                </select>
+                </CmsSelect>
               ) : null}
               {form.unitId ? (
                 <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-bold text-amber-900">
@@ -652,7 +653,7 @@ function QuestionModal({
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className={LABEL} htmlFor="dp-q-ribbon-app">Phần mềm Office</label>
-                  <select
+                  <CmsSelect
                     id="dp-q-ribbon-app"
                     className={INPUT}
                     value={form.app || 'word'}
@@ -670,7 +671,7 @@ function QuestionModal({
                     {RIBBON_APPS.map((appKey) => (
                       <option key={appKey} value={appKey}>{getRibbonPreset(appKey).name}</option>
                     ))}
-                  </select>
+                  </CmsSelect>
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="dp-q-ribbon-xp">Thưởng XP</label>
@@ -686,7 +687,7 @@ function QuestionModal({
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="dp-q-ribbon-tab">Thẻ (Tab) đúng</label>
-                  <select
+                  <CmsSelect
                     id="dp-q-ribbon-tab"
                     className={INPUT}
                     value={selectedTab?.id || ''}
@@ -701,11 +702,11 @@ function QuestionModal({
                     {presetTabs.map((t) => (
                       <option key={t.id} value={t.id}>{t.label}</option>
                     ))}
-                  </select>
+                  </CmsSelect>
                 </div>
                 <div>
                   <label className={LABEL} htmlFor="dp-q-ribbon-cmd">Nút lệnh đúng</label>
-                  <select
+                  <CmsSelect
                     id="dp-q-ribbon-cmd"
                     className={INPUT}
                     value={form.correctCommandId || cmds[0]?.id || ''}
@@ -714,7 +715,7 @@ function QuestionModal({
                     {cmds.map((c) => (
                       <option key={c.id} value={c.id}>{c.label}</option>
                     ))}
-                  </select>
+                  </CmsSelect>
                 </div>
               </div>
             );
@@ -859,7 +860,7 @@ function AiModal({
                 }}
               />
               {unitId && !forTestOut && (selectedUnit?.pathNodes || []).length > 0 ? (
-                <select
+                <CmsSelect
                   className={INPUT}
                   value={nodeKey}
                   onChange={(e) => setNodeKey(e.target.value)}
@@ -869,7 +870,7 @@ function AiModal({
                   {(selectedUnit?.pathNodes || []).map((n, nIdx) => (
                     <option key={n.key} value={n.key}>Hạt nước {nIdx + 1}: {n.label}</option>
                   ))}
-                </select>
+                </CmsSelect>
               ) : null}
               {unitId ? (
                 <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs font-bold text-amber-900">
@@ -1128,8 +1129,9 @@ function UnitModal({ topic, unit, onClose, onSaved }) {
                     }}
                     placeholder={`Hạt nước ${idx + 1}`}
                   />
-                  <select
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1 text-[11px] font-bold text-slate-700"
+                  <CmsSelect
+                    wrapperClassName="w-auto shrink-0"
+                    className="rounded-lg border border-slate-200 bg-slate-50 !px-2 !py-1 text-[11px] font-bold text-slate-700"
                     value={d.icon}
                     onChange={(e) => {
                       const nextIcon = e.target.value;
@@ -1147,7 +1149,7 @@ function UnitModal({ topic, unit, onClose, onSaved }) {
                     <option value="clipboard">Bài tập tự nhập</option>
                     <option value="flame">Thử thách</option>
                     <option value="crown">Vượt chặng</option>
-                  </select>
+                  </CmsSelect>
                   <button
                     type="button"
                     disabled={dropletDrafts.length <= 1}
@@ -1194,14 +1196,14 @@ function UnitModal({ topic, unit, onClose, onSaved }) {
             <div className="rounded-xl bg-white p-2.5 ring-1 ring-slate-200">
               <span className={LABEL}>Buổi video trong khóa bài giảng nên xem trước (không bắt buộc)</span>
               <div className="grid gap-2 sm:grid-cols-2">
-                <select className={INPUT} value={subjectId} onChange={(e) => { setSubjectId(e.target.value); set({ lessonUnitId: '' }); }} aria-label="Môn video">
+                <CmsSelect className={INPUT} value={subjectId} onChange={(e) => { setSubjectId(e.target.value); set({ lessonUnitId: '' }); }} aria-label="Môn video">
                   <option value="">{subjects === null ? 'Đang tải môn…' : 'Không gắn video'}</option>
                   {(subjects || []).map((s) => <option key={s._id || s.id} value={s._id || s.id}>{s.name}</option>)}
-                </select>
-                <select className={INPUT} value={form.lessonUnitId} disabled={!subjectId} onChange={(e) => set({ lessonUnitId: e.target.value })} aria-label="Buổi video">
+                </CmsSelect>
+                <CmsSelect className={INPUT} value={form.lessonUnitId} disabled={!subjectId} onChange={(e) => set({ lessonUnitId: e.target.value })} aria-label="Buổi video">
                   <option value="">{subjectId && unitRows === null ? 'Đang tải buổi…' : 'Chọn buổi'}</option>
                   {(unitRows || []).map((u) => <option key={u._id || u.id} value={u._id || u.id}>{u.title}</option>)}
-                </select>
+                </CmsSelect>
               </div>
             </div>
           </div>
@@ -2310,10 +2312,10 @@ function UnitsManager({
           >
             {unassigned} câu chưa xếp chặng lộ trình
           </button>
-          <select className={`${INPUT} !w-auto !py-1.5 text-xs`} value={targetUnitId} onChange={(e) => setTargetUnitId(e.target.value)} aria-label="Chặng đích">
+          <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto !py-1.5 text-xs`} value={targetUnitId} onChange={(e) => setTargetUnitId(e.target.value)} aria-label="Chặng đích">
             <option value="">Tạo chặng mới “Tổng hợp”</option>
             {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.title}</option>)}
-          </select>
+          </CmsSelect>
           <button type="button" disabled={busy} onClick={assign} className="cms-btn cms-btn-primary !py-1.5 text-xs">
             {busy && <Loader2 size={13} className="animate-spin" />} Xếp tất cả vào chặng
           </button>
@@ -2333,10 +2335,10 @@ function UnitsManager({
 
 function UnitSelect({ units, value, onChange, id }) {
   return (
-    <select id={id} className={INPUT} value={value} onChange={(e) => onChange(e.target.value)}>
+    <CmsSelect id={id} className={INPUT} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Chưa xếp chặng</option>
       {units.map((unit, index) => <option key={unit.id} value={unit.id}>Chặng {index + 1}: {unit.title}</option>)}
-    </select>
+    </CmsSelect>
   );
 }
 
@@ -2675,28 +2677,28 @@ export default function AdminDailyPracticeTab() {
                 {showQuestionBank && (
                   <div className="space-y-3 border-t border-slate-200 bg-white p-3.5 rounded-b-2xl">
                     <div className="flex flex-wrap gap-2">
-                      <select className={`${INPUT} !w-auto`} value={filters.unitId} onChange={(e) => setFilters((f) => ({ ...f, unitId: e.target.value }))} aria-label="Lọc chặng">
+                      <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto`} value={filters.unitId} onChange={(e) => setFilters((f) => ({ ...f, unitId: e.target.value }))} aria-label="Lọc chặng">
                         <option value="">Tất cả chặng</option>
                         {units.map((unit, index) => <option key={unit.id} value={unit.id}>Chặng {index + 1}: {unit.title}</option>)}
-                      </select>
-                      <select className={`${INPUT} !w-auto`} value={filters.difficulty} onChange={(e) => setFilters((f) => ({ ...f, difficulty: e.target.value }))} aria-label="Lọc độ khó">
+                      </CmsSelect>
+                      <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto`} value={filters.difficulty} onChange={(e) => setFilters((f) => ({ ...f, difficulty: e.target.value }))} aria-label="Lọc độ khó">
                         <option value="">Mọi độ khó</option>
                         {DIFFICULTIES.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
-                      </select>
-                      <select className={`${INPUT} !w-auto`} value={filters.type} onChange={(e) => setFilters((f) => ({ ...f, type: e.target.value }))} aria-label="Lọc dạng câu">
+                      </CmsSelect>
+                      <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto`} value={filters.type} onChange={(e) => setFilters((f) => ({ ...f, type: e.target.value }))} aria-label="Lọc dạng câu">
                         <option value="">Mọi dạng câu</option>
                         {TYPE_IDS.map((t) => <option key={t} value={t}>{QUESTION_TYPES[t].label}</option>)}
-                      </select>
-                      <select className={`${INPUT} !w-auto`} value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))} aria-label="Lọc trạng thái">
+                      </CmsSelect>
+                      <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto`} value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value }))} aria-label="Lọc trạng thái">
                         <option value="">Mọi trạng thái</option>
                         <option value="published">Đã xuất bản</option>
                         <option value="draft">Nháp</option>
-                      </select>
-                      <select className={`${INPUT} !w-auto`} value={filters.forTestOut} onChange={(e) => setFilters((f) => ({ ...f, forTestOut: e.target.value }))} aria-label="Lọc mục đích">
+                      </CmsSelect>
+                      <CmsSelect wrapperClassName="w-auto" className={`${INPUT} !w-auto`} value={filters.forTestOut} onChange={(e) => setFilters((f) => ({ ...f, forTestOut: e.target.value }))} aria-label="Lọc mục đích">
                         <option value="">Mọi mục đích</option>
                         <option value="false">Luyện bài học</option>
                         <option value="true">Kiểm tra vượt chặng</option>
-                      </select>
+                      </CmsSelect>
                     </div>
 
                     {loadingQuestions ? (

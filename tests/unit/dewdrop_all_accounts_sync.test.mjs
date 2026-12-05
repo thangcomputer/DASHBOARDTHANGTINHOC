@@ -57,3 +57,33 @@ test('Mobile Screen backdrop, Schedule Diary DewButtons, and Exam Hub DewCard sy
   assert.match(mobExam, /\{tabs\.map\(\(\{[\s\S]*?<DewCard style=\{styles\.dewExamCard\}/);
   assert.match(mobGoal, /<DewButton[\s\S]*?label="Đặt mục tiêu"/);
 });
+
+test('Mobile Center and DewSkill core files use unified Leaf-Green DewDrop palette without legacy teal/emerald hexes', () => {
+  const legacyHexRe = /#(eaf9f5|ecfdf5|d1fae5|a7f3d0|6ee7b7|34d399|10b981|059669|047857|065f46|064e3b|0faf9f|0d9488|14b8a6|0f766e)\b/i;
+  const targets = [
+    'thang-tin-hoc-mobile/src/theme/tokens.ts',
+    'thang-tin-hoc-mobile/src/components/ui.tsx',
+    'thang-tin-hoc-mobile/src/screens/HomeScreen.tsx',
+    'thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx',
+    'thang-tin-hoc-mobile/src/components/subscription/SubscriptionRenew.tsx',
+    'thang-tin-hoc-mobile/src/components/duo/DuoDailyQuestsCard.tsx',
+    'thang-tin-hoc-mobile/src/components/LearningGoalModal.tsx',
+    'thang-tin-hoc-mobile/src/screens/MessageScreens.tsx',
+    'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx',
+  ];
+
+  for (const rel of targets) {
+    const src = read(rel);
+    assert.doesNotMatch(src, legacyHexRe, `${rel} must use DewDrop Leaf-Green hexes instead of legacy emerald/teal`);
+  }
+
+  const mobTokens = read('thang-tin-hoc-mobile/src/theme/tokens.ts');
+  assert.match(mobTokens, /canvas:\s*'#F0FDF4'/);
+
+  const mobFeatures = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
+  assert.doesNotMatch(mobFeatures, /style=\{styles\.assignmentTabs\}/);
+  assert.doesNotMatch(mobFeatures, /style=\{styles\.notificationCategoryButton\}/);
+
+  const mobGoalModal = read('thang-tin-hoc-mobile/src/components/LearningGoalModal.tsx');
+  assert.match(mobGoalModal, /<DuoButton[\s\S]*?variant="primary"[\s\S]*?text=\{editing \? 'Lưu mục tiêu' : 'Bắt đầu'\}/);
+});

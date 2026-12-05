@@ -121,7 +121,7 @@ export function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoU
                   ₫
                 </Animated.Text>
               ))}
-              <View style={styles.badge}><CheckCircle2 size={52} color="#10B981" /></View>
+              <View style={styles.badge}><CheckCircle2 size={52} color="#22C55E" /></View>
             </View>
             <Text style={styles.eyebrow}>Bạn vừa nhận được thanh toán</Text>
             <Text style={styles.amount}>{formatVnd(current.amount)}</Text>
@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     paddingTop: 28,
     paddingBottom: spacing.xl,
-    backgroundColor: '#ECFDF5',
-    backgroundImage: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 50%, #FFFBEB 100%)',
+    backgroundColor: '#F0FDF4',
+    backgroundImage: 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 50%, #FFFBEB 100%)',
   } as never,
   close: {
     position: 'absolute',
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   badgeWrap: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
-  drop: { position: 'absolute', top: 0, marginLeft: -6, color: '#059669', fontSize: 18, fontWeight: '900' },
+  drop: { position: 'absolute', top: 0, marginLeft: -6, color: '#16A34A', fontSize: 18, fontWeight: '900' },
   badge: {
     width: 104,
     height: 104,
@@ -192,16 +192,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
     borderWidth: 4,
-    borderColor: '#A7F3D0',
-    boxShadow: '0px 10px 22px rgba(16, 185, 129, 0.18), inset 0px 3px 4px rgba(255, 255, 255, 1)',
+    borderColor: '#BBF7D0',
+    boxShadow: '0px 10px 22px rgba(34, 197, 94, 0.18), inset 0px 3px 4px rgba(255, 255, 255, 1)',
   },
-  eyebrow: { marginTop: spacing.lg, color: '#059669', fontSize: 11, fontWeight: '800', letterSpacing: 2.2 },
+  eyebrow: { marginTop: spacing.lg, color: '#16A34A', fontSize: 11, fontWeight: '800', letterSpacing: 2.2 },
   amount: { marginTop: spacing.sm, color: colors.ink, fontSize: 32, fontWeight: '900' },
   subtitle: { marginTop: spacing.sm, color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
-  remaining: { marginTop: spacing.sm, color: '#047857', fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  remaining: { marginTop: spacing.sm, color: '#15803D', fontSize: 12, fontWeight: '800', textAlign: 'center' },
   stats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.lg, alignSelf: 'stretch' },
   stat: { flex: 1, borderRadius: 14, borderWidth: 1, padding: spacing.md, backgroundColor: 'rgba(255, 255, 255, 0.85)' },
-  statSessions: { borderColor: '#D1FAE5' },
+  statSessions: { borderColor: '#DCFCE7' },
   statBonus: { borderColor: '#FEF3C7' },
   statLabel: { color: colors.muted, fontSize: 12 },
   statValue: { marginTop: 4, color: colors.ink, fontSize: 14, fontWeight: '800' },
@@ -227,8 +227,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-    boxShadow: '0px 8px 18px rgba(4, 120, 87, 0.3), inset 0px 2px 3px rgba(255, 255, 255, 0.35), inset 0px -3px 6px rgba(4, 120, 87, 0.45)',
+    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 55%, #15803D 100%)',
+    boxShadow: '0px 8px 18px rgba(21, 128, 61, 0.3), inset 0px 2px 3px rgba(255, 255, 255, 0.35), inset 0px -3px 6px rgba(21, 128, 61, 0.45)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 });

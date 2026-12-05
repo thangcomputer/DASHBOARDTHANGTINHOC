@@ -483,12 +483,12 @@ export const AppHeader = React.memo(function AppHeader({
         containerStyle,
       ]}
     >
-      {Icon ? <View style={[styles.headerIcon, isBrandStudent && !isDark && { backgroundColor: '#ECFDF5' }]}><Icon size={19} color={isDark ? '#34D399' : (isBrandStudent ? '#059669' : theme.brand)} /></View> : null}
+      {Icon ? <View style={[styles.headerIcon, isBrandStudent && !isDark && { backgroundColor: '#F0FDF4' }]}><Icon size={19} color={isDark ? '#4ADE80' : (isBrandStudent ? '#16A34A' : theme.brand)} /></View> : null}
       {handleBack && (onBack || canGoBack) ? (
         <Pressable
           onPress={handleBack}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#059669' }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
+          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#16A34A' }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
           accessibilityRole="button"
           accessibilityLabel="Quay lại"
         >
@@ -674,7 +674,7 @@ export function SearchField({
   const { isDark } = useAppTheme();
   return (
     <View style={[styles.searchWrap, isDark ? styles.searchWrapDark : styles.searchWrapDew]}>
-      <Search size={18} color={isDark ? '#34D399' : '#16A34A'} />
+      <Search size={18} color={isDark ? '#4ADE80' : '#16A34A'} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -842,14 +842,14 @@ export const uiStyles = StyleSheet.create({
 
 const styles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.canvas },
-  safeAreaDew: { backgroundColor: '#EAF9F5' },
+  safeAreaDew: { backgroundColor: '#F0FDF4' },
   safeAreaDark: { backgroundColor: darkColors.canvas },
   brandingTopBarContainer: { overflow: 'hidden' },
   brandingTopBar: { position: 'relative', minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.72)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.9)', shadowColor: '#0F172A', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
   brandingTopBarAndroid: { backgroundColor: 'rgba(255,255,255,0.94)' },
   brandingTopBarCompact: { paddingHorizontal: spacing.md, gap: 4 },
   brandingTopBarStudent: { paddingHorizontal: 12, gap: 8 },
-  brandingTopBarDew: { backgroundColor: 'rgba(255,255,255,0.88)', borderBottomColor: 'rgba(167,243,208,0.65)' },
+  brandingTopBarDew: { backgroundColor: 'rgba(255,255,255,0.92)', borderBottomColor: 'rgba(34, 197, 94, 0.18)' },
   brandingTopBarDark: { backgroundColor: 'rgba(17, 24, 39, 0.94)', borderBottomColor: 'rgba(148, 163, 184, 0.18)', shadowColor: '#000000', shadowOpacity: 0.35 },
   topBarSideLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
   topBarSideLeftCompact: { gap: 2 },
@@ -952,7 +952,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   searchWrapDew: {
     borderRadius: 9999,
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
   },
   searchWrapDark: {
     borderRadius: 9999,
@@ -975,7 +975,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   inputDew: {
     borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
   },
   inputDark: {
     borderRadius: 18,

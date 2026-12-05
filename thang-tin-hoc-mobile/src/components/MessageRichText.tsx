@@ -26,9 +26,9 @@ export function getFnStyle(name: string) {
   const u = String(name || '').toUpperCase().replace(/[^A-Z0-9.]/g, '');
   if (u.startsWith('SUM')) {
     return {
-      bg: '#D1FAE5', // emerald-100
-      text: '#065F46', // emerald-800
-      border: '#A7F3D0',
+      bg: '#DCFCE7', // emerald-100
+      text: '#166534', // emerald-800
+      border: '#BBF7D0',
     };
   }
   if (u.includes('LOOKUP')) {

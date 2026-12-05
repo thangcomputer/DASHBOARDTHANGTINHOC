@@ -309,3 +309,15 @@ test('thẻ mục tiêu: "Nhiệm vụ hôm nay" gồm Luyện tập + Xem video
   assert.ok(mobile.includes("navigation.navigate('DailyPractice')"));
   assert.ok(mobile.includes('getStudyResumePoint()'));
 });
+
+test('Trung tâm: không đếm trùng câu luyện tập và ghi nhận LmsXpGrant cho nhiệm vụ 50 XP/ngày', () => {
+  const lessonService = read('services/lessonPracticeService.js');
+  assert.ok(
+    !lessonService.includes('trackStudyActivity(studentId, { questions: 1 })'),
+    'chỉ routes/lessonPracticeRoutes.js gọi trackStudyActivity({ questions: 1 }) để tránh đếm gấp đôi',
+  );
+  assert.ok(
+    lessonService.includes("reason: 'lesson_practice_question'") && lessonService.includes('center_lesson_item:'),
+    'confirmItem phải ghi LmsXpGrant để sumTodayPracticeDisplayXp tính vào nhiệm vụ 50 XP/ngày',
+  );
+});

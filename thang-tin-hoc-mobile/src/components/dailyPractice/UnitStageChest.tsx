@@ -189,7 +189,7 @@ function unitStepProgress(unit: DpPathUnit) {
   return { doneSteps, totalSteps };
 }
 
-const CONFETTI_COLORS = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6', '#F97316', '#EAB308'];
+const CONFETTI_COLORS = ['#F59E0B', '#22C55E', '#3B82F6', '#EC4899', '#8B5CF6', '#F97316', '#EAB308'];
 
 function ChestCelebrationConfetti({ count = 26 }: { count?: number }) {
   const anim = useRef(new Animated.Value(0)).current;
@@ -425,7 +425,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
       </View>
       {claimedStyle ? (
         <View style={[styles.badge, styles.badgeClaimed]}>
-          <Sparkles size={14} color="#059669" />
+          <Sparkles size={14} color="#16A34A" />
         </View>
       ) : doneStyle ? (
         <View style={styles.badge}>
@@ -534,7 +534,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
           </View>
         ) : claimed ? (
           <View style={styles.dewClaimedBadge} accessibilityLabel={ariaLabel}>
-            <Check size={14} color="#059669" strokeWidth={2.6} />
+            <Check size={14} color="#16A34A" strokeWidth={2.6} />
             <Text style={styles.dewClaimedBadgeText}>{`Đã nhận +${rewardXp} XP (${progressRatioText})`}</Text>
           </View>
         ) : (
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
   },
   chipCountPending: { backgroundColor: '#F8FAFC', color: '#64748B' },
   chipCountDone: { backgroundColor: '#FEF3C7', color: '#92400E' },
-  chipCountClaimed: { backgroundColor: '#D1FAE5', color: '#065F46' },
+  chipCountClaimed: { backgroundColor: '#DCFCE7', color: '#166534' },
   wrap: {
     paddingHorizontal: 20,
     paddingTop: 10,
@@ -843,7 +843,7 @@ const styles = StyleSheet.create({
   },
   boxPending: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   boxDone: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
-  boxClaimed: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+  boxClaimed: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   boxBusy: { opacity: 0.85 },
   iconBox: {
     width: 40,
@@ -854,10 +854,10 @@ const styles = StyleSheet.create({
   },
   iconPending: { backgroundColor: '#E2E8F0' },
   iconDone: { backgroundColor: '#F59E0B' },
-  iconClaimed: { backgroundColor: '#10B981' },
+  iconClaimed: { backgroundColor: '#22C55E' },
   title: { fontSize: 14, fontWeight: '800', color: '#475569' },
   titleDone: { color: '#92400E' },
-  titleClaimed: { color: '#065F46' },
+  titleClaimed: { color: '#166534' },
   sub: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
   error: { fontSize: 11, color: '#DC2626', marginTop: 4, fontWeight: '600' },
   badge: {
@@ -868,7 +868,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeClaimed: { backgroundColor: '#D1FAE5' },
+  badgeClaimed: { backgroundColor: '#DCFCE7' },
 
   /* Modal celebration & lớp phủ trắng */
   modalRoot: {
@@ -1036,7 +1036,7 @@ const styles = StyleSheet.create({
   xpNote: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#059669',
+    color: '#16A34A',
     textAlign: 'center',
     marginBottom: 20,
   },
@@ -1212,14 +1212,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   dewClaimedBadgeText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   dewLockedBadge: {
     marginTop: 6,

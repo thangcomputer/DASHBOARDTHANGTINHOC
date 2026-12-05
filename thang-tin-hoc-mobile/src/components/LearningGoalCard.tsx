@@ -130,7 +130,7 @@ export function LearningGoalCard() {
       <View style={styles.metric}>
         <View style={styles.metricRow}>
           <View style={styles.metricLabel}>
-            <Flame size={14} color={todayDone ? '#10B981' : '#F97316'} />
+            <Flame size={14} color={todayDone ? '#22C55E' : '#F97316'} />
             <Text style={styles.metricLabelText}>Hôm nay</Text>
           </View>
           <Text style={styles.metricValue}>
@@ -144,7 +144,7 @@ export function LearningGoalCard() {
           <View
             style={[
               styles.fill,
-              { width: `${todayPct}%`, backgroundColor: todayDone ? '#10B981' : '#F97316' },
+              { width: `${todayPct}%`, backgroundColor: todayDone ? '#22C55E' : '#F97316' },
             ]}
           />
         </View>
@@ -314,7 +314,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderColor: colors.line,
     backgroundColor: '#F8FAFC',
   },
-  miniMissionDone: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  miniMissionDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   pressed: { opacity: 0.8 },
   miniIconBox: {
     width: 28,
@@ -325,9 +325,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   miniIconPractice: { backgroundColor: '#E0F2FE' },
   miniIconVideo: { backgroundColor: '#F3E8FF' },
-  miniIconDone: { backgroundColor: '#10B981' },
+  miniIconDone: { backgroundColor: '#22C55E' },
   miniMissionTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   miniMissionMeta: { color: colors.muted, fontSize: 11, fontWeight: '700' },
-  miniMissionMetaDone: { color: '#047857' },
+  miniMissionMetaDone: { color: '#15803D' },
   hint: { color: '#94A3B8', fontSize: 11, lineHeight: 14, fontWeight: '500' },
 }), { remapGreen: true });

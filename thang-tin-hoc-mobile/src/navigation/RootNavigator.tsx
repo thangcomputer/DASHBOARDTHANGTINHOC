@@ -111,10 +111,10 @@ const TAB_ICON_TONES: Record<string, string> = {
   Schedule: '#2563EB',
   Messages: '#7C3AED',
   Feed: '#D97706',
-  Home: '#059669',
-  Finance: '#059669',
+  Home: '#16A34A',
+  Finance: '#16A34A',
   CourseVideos: '#0891B2',
-  DailyPractice: '#059669',
+  DailyPractice: '#16A34A',
   Support: '#0891B2',
   Profile: '#4F46E5',
 };
@@ -920,7 +920,7 @@ export function RootNavigator() {
           accessibilityRole="button"
           accessibilityLabel="Thoát chế độ tập trung"
         >
-          <Minimize2 size={15} color={isDark ? '#34D399' : '#047857'} />
+          <Minimize2 size={15} color={isDark ? '#4ADE80' : '#15803D'} />
           <Text style={[styles.focusExitText, isDark && styles.focusExitTextDark]}>Thoát tập trung</Text>
         </Pressable>
       ) : null}
@@ -1031,7 +1031,7 @@ function NavTabContent({
       >
         <Icon
           size={isHome ? 26 : dewdropStyle ? 21 : 20}
-          color={isHome ? '#FFFFFF' : dewdropStyle ? (selected ? (isDark ? '#34D399' : dewColors.primary600) : (isDark ? '#94A3B8' : dewColors.text2)) : selected ? '#FFFFFF' : tone}
+          color={isHome ? '#FFFFFF' : dewdropStyle ? (selected ? (isDark ? '#4ADE80' : dewColors.primary600) : (isDark ? '#94A3B8' : dewColors.text2)) : selected ? '#FFFFFF' : tone}
           strokeWidth={isHome || selected ? 2.4 : dewdropStyle ? 1.9 : 2}
         />
         {locked ? (
@@ -1237,23 +1237,23 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
                   isDark && styles.studentDewDropletDark,
                   Platform.OS === 'web' && ({
                     backgroundImage: isDark
-                      ? 'radial-gradient(circle at 30% 24%, rgba(52, 211, 153, 0.28) 0%, rgba(16, 185, 129, 0.18) 60%, rgba(6, 95, 70, 0.28) 100%)'
+                      ? 'radial-gradient(circle at 30% 24%, rgba(74, 222, 128, 0.28) 0%, rgba(34, 197, 94, 0.18) 60%, rgba(6, 95, 70, 0.28) 100%)'
                       : 'radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.98) 0%, rgba(209, 250, 229, 0.85) 52%, rgba(110, 231, 183, 0.52) 100%)',
                     boxShadow: isDark
-                      ? '0 6px 16px rgba(16, 185, 129, 0.25), inset 0 1px 2px rgba(167, 243, 208, 0.25)'
-                      : '0 6px 16px rgba(16, 185, 129, 0.24), inset 0 2px 4px rgba(255, 255, 255, 0.98), inset 0 -3px 6px rgba(16, 185, 129, 0.22)',
+                      ? '0 6px 16px rgba(34, 197, 94, 0.25), inset 0 1px 2px rgba(187, 247, 208, 0.25)'
+                      : '0 6px 16px rgba(34, 197, 94, 0.24), inset 0 2px 4px rgba(255, 255, 255, 0.98), inset 0 -3px 6px rgba(34, 197, 94, 0.22)',
                   } as never),
                 ]}
               >
                 {!isDark ? <View style={styles.studentDewDropletGleam} pointerEvents="none" /> : null}
-                <Icon size={22} color={isDark ? '#34D399' : dewColors.primary600} strokeWidth={2.3} />
+                <Icon size={22} color={isDark ? '#4ADE80' : dewColors.primary600} strokeWidth={2.3} />
                 <View
                   pointerEvents="none"
                   style={[
                     styles.studentDewDropletDot,
                     Platform.OS === 'web' && ({
                       backgroundImage: 'radial-gradient(circle at 32% 30%, #BBF7D0 0%, #22C55E 55%, #15803D 100%)',
-                      boxShadow: '0 2px 5px rgba(5, 150, 105, 0.35)',
+                      boxShadow: '0 2px 5px rgba(22, 163, 74, 0.35)',
                     } as never),
                   ]}
                 />
@@ -2305,14 +2305,14 @@ function useNavigationBarVisibility() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   rootDark: { backgroundColor: darkColors.canvas },
-  focusExitPill: { position: 'absolute', right: 14, zIndex: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: '#A7F3D0', backgroundColor: 'rgba(255,255,255,0.96)', shadowColor: '#047857', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  focusExitPillDark: { borderColor: 'rgba(52, 211, 153, 0.35)', backgroundColor: 'rgba(17, 24, 39, 0.94)', shadowColor: '#000000' },
-  focusExitText: { color: '#047857', fontSize: 12, fontWeight: '800' },
-  focusExitTextDark: { color: '#34D399' },
+  focusExitPill: { position: 'absolute', right: 14, zIndex: 40, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: '#BBF7D0', backgroundColor: 'rgba(255,255,255,0.96)', shadowColor: '#15803D', shadowOpacity: 0.16, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  focusExitPillDark: { borderColor: 'rgba(74, 222, 128, 0.35)', backgroundColor: 'rgba(17, 24, 39, 0.94)', shadowColor: '#000000' },
+  focusExitText: { color: '#15803D', fontSize: 12, fontWeight: '800' },
+  focusExitTextDark: { color: '#4ADE80' },
   incomingCallBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: 'rgba(15, 23, 42, 0.62)' },
   incomingCallCard: { width: '100%', maxWidth: 360, alignItems: 'center', padding: spacing.xl, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   incomingCallCardDark: { backgroundColor: darkColors.surface, borderColor: darkColors.line },
-  incomingCallIcon: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 29, backgroundColor: '#059669', marginBottom: spacing.md },
+  incomingCallIcon: { width: 58, height: 58, alignItems: 'center', justifyContent: 'center', borderRadius: 29, backgroundColor: '#16A34A', marginBottom: spacing.md },
   incomingCallTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '800' },
   incomingCallName: { color: colors.ink, fontSize: typography.title, fontWeight: '700', marginTop: spacing.sm },
   incomingCallSubtitle: { color: colors.muted, fontSize: typography.body, marginTop: spacing.xs },
@@ -2320,8 +2320,8 @@ const styles = StyleSheet.create({
   incomingCallSubDark: { color: darkColors.muted },
   incomingCallActions: { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: spacing.md, marginTop: spacing.xl },
   incomingCallButton: { minWidth: 120, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderRadius: radius.sm },
-  rejectCallButton: { backgroundColor: '#059669' },
-  acceptCallButton: { backgroundColor: '#059669' },
+  rejectCallButton: { backgroundColor: '#16A34A' },
+  acceptCallButton: { backgroundColor: '#16A34A' },
   incomingCallButtonText: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '700' },
   persistentTabBar: { position: 'absolute', zIndex: 15, left: 6, right: 6, bottom: 8, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-around', paddingHorizontal: 2, paddingTop: spacing.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.65)', boxShadow: droplet.navBar },
   studentCapsuleBar: {
@@ -2389,9 +2389,9 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   studentDewDropletDark: {
-    backgroundColor: 'rgba(16, 185, 129, 0.22)',
-    borderColor: 'rgba(52, 211, 153, 0.45)',
-    shadowColor: '#10B981',
+    backgroundColor: 'rgba(34, 197, 94, 0.22)',
+    borderColor: 'rgba(74, 222, 128, 0.45)',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.3,
   },
   studentDewDropletGleam: {
@@ -2480,14 +2480,14 @@ const styles = StyleSheet.create({
   navItemCard: { borderColor: 'rgba(255,255,255,0.7)', backgroundColor: 'rgba(255,255,255,0.45)', boxShadow: droplet.button },
   navItemDewClean: { height: 'auto', minHeight: 54, justifyContent: 'flex-end', paddingTop: 4, paddingBottom: 4, gap: 3, borderWidth: 0, borderColor: 'transparent', borderRadius: 16, backgroundColor: 'transparent', backgroundImage: 'none', boxShadow: 'none' },
   navItemDewActive: { backgroundColor: dewColors.primarySoft, borderRadius: 16, borderWidth: 0 },
-  navItemDewActiveDark: { backgroundColor: 'rgba(16, 185, 129, 0.16)', borderRadius: 16, borderWidth: 0 },
+  navItemDewActiveDark: { backgroundColor: 'rgba(34, 197, 94, 0.16)', borderRadius: 16, borderWidth: 0 },
   navItemHomeDew: { height: 'auto', marginTop: -18, paddingBottom: 4, justifyContent: 'flex-end', borderWidth: 0, borderColor: 'transparent' },
-  navItemActive: { borderColor: 'rgba(167,243,208,0.8)', backgroundColor: 'rgba(236,253,245,0.8)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%)', boxShadow: droplet.navItemActive },
-  navItemActiveBrand: { borderColor: 'rgba(167,243,208,0.8)', backgroundColor: 'rgba(236,253,245,0.8)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%)', boxShadow: droplet.navItemActive },
+  navItemActive: { borderColor: 'rgba(187, 247, 208,0.8)', backgroundColor: 'rgba(236,253,245,0.8)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%)', boxShadow: droplet.navItemActive },
+  navItemActiveBrand: { borderColor: 'rgba(187, 247, 208,0.8)', backgroundColor: 'rgba(236,253,245,0.8)', backgroundImage: 'linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(236,253,245,0.8) 100%)', boxShadow: droplet.navItemActive },
   navTile: { position: 'relative', width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(34, 197, 94, 0.18)', borderRadius: 9999, backgroundColor: '#FFFFFF' },
   navTileDewClean: { width: 38, height: 30, borderWidth: 0, borderBottomWidth: 0, borderColor: 'transparent', borderRadius: 9999, backgroundColor: 'transparent', backgroundImage: 'none' },
   navTileDewActive: { backgroundColor: dewColors.primarySoft },
-  navTileDewActiveDark: { backgroundColor: 'rgba(16, 185, 129, 0.22)' },
+  navTileDewActiveDark: { backgroundColor: 'rgba(34, 197, 94, 0.22)' },
   navTileActive: { borderColor: 'rgba(255, 255, 255, 0.4)', borderWidth: 1, backgroundColor: '#22C55E' },
   navTileActiveBrand: { borderColor: 'rgba(255, 255, 255, 0.4)', borderWidth: 1, backgroundColor: '#22C55E' },
   navItemHome: { gap: 0, paddingVertical: 0 },
@@ -2508,20 +2508,20 @@ const styles = StyleSheet.create({
   navLabelDew: { fontSize: 11, lineHeight: 16, letterSpacing: 0, fontWeight: '600', color: dewColors.text2, paddingBottom: 2 },
   navLabelDewDark: { color: '#94A3B8' },
   navLabelDewActive: { color: dewColors.primary600, fontWeight: '800' },
-  navLabelDewActiveDark: { color: '#34D399', fontWeight: '800' },
-  navLabelActive: { color: '#047857', fontWeight: '900' },
-  navLabelActiveBrand: { color: '#059669', fontWeight: '900' },
+  navLabelDewActiveDark: { color: '#4ADE80', fontWeight: '800' },
+  navLabelActive: { color: '#15803D', fontWeight: '900' },
+  navLabelActiveBrand: { color: '#16A34A', fontWeight: '900' },
   persistentTabBadge: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, overflow: 'hidden', borderRadius: 9, backgroundColor: colors.brand, color: '#FFFFFF', fontSize: 10, lineHeight: 18, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
-  persistentTabBadgeBrand: { backgroundColor: '#059669' },
+  persistentTabBadgeBrand: { backgroundColor: '#16A34A' },
   navLockBadge: { position: 'absolute', top: -6, right: -6, width: 17, height: 17, borderRadius: 9, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
   floatingSupportHandle: { position: 'absolute', right: 0, zIndex: 19 },
   floatingSupportButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3, paddingLeft: 4, paddingRight: 14, borderWidth: 2, borderRightWidth: 0, borderColor: '#F59E0B', borderTopLeftRadius: 999, borderBottomLeftRadius: 999, backgroundColor: '#FFF8EB', backgroundImage: 'linear-gradient(145deg, #FFF8EB 0%, #FFFFFF 100%)', boxShadow: 'inset 2px 2px 5px rgba(120, 53, 15, 0.16), inset -2px -2px 5px rgba(255, 255, 255, 0.98), 0px 2px 5px rgba(15, 23, 42, 0.08)' },
-  floatingSupportButtonGreen: { borderColor: '#10B981', backgroundColor: '#FFFFFF', backgroundImage: 'none' },
+  floatingSupportButtonGreen: { borderColor: '#22C55E', backgroundColor: '#FFFFFF', backgroundImage: 'none' },
   floatingSupportButtonPressed: { transform: [{ translateY: 1 }], boxShadow: 'inset 3px 3px 8px rgba(120, 53, 15, 0.24), inset -2px -2px 5px rgba(255, 255, 255, 0.88)' },
   floatingSupportLabel: { paddingHorizontal: 2 },
   floatingSupportLabelText: { color: colors.ink, fontSize: typography.micro, fontWeight: '800' },
-  floatingSupportIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21, backgroundColor: colors.brand, boxShadow: 'inset 2px 2px 4px rgba(4, 120, 87, 0.28), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' },
-  floatingSupportIconBrand: { backgroundColor: '#059669', boxShadow: 'inset 2px 2px 4px rgba(4, 120, 87, 0.28), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' } as never,
+  floatingSupportIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 21, backgroundColor: colors.brand, boxShadow: 'inset 2px 2px 4px rgba(21, 128, 61, 0.28), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' },
+  floatingSupportIconBrand: { backgroundColor: '#16A34A', boxShadow: 'inset 2px 2px 4px rgba(21, 128, 61, 0.28), inset -1px -1px 3px rgba(255, 255, 255, 0.2)' } as never,
   drawerOverlayRoot: { ...StyleSheet.absoluteFill, zIndex: 90 },
   drawerOverlayHidden: { display: 'none' },
   drawerOverlay: { flex: 1, flexDirection: 'row' },
@@ -2529,7 +2529,7 @@ const styles = StyleSheet.create({
   drawerDismiss: { ...StyleSheet.absoluteFill },
   drawer: { width: '82%', maxWidth: 280, height: '100%', backgroundColor: 'rgba(13, 21, 36, 0.9)', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRightColor: 'rgba(103,232,249,0.45)', borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden', shadowColor: '#22D3EE', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 3, height: 0 }, elevation: 18 },
   drawerFastSurface: { backgroundColor: 'rgba(11, 18, 32, 0.96)' },
-  drawerDew: { backgroundColor: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.98)', borderRightColor: '#A7F3D0', shadowColor: '#059669', shadowOpacity: 0.16 },
+  drawerDew: { backgroundColor: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.98)', borderRightColor: '#BBF7D0', shadowColor: '#16A34A', shadowOpacity: 0.16 },
   drawerGlassBackground: { ...StyleSheet.absoluteFill, borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
   drawerGlassTint: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8, 15, 28, 0.52)', borderTopRightRadius: 26, borderBottomRightRadius: 26 },
   drawerHeader: { paddingBottom: spacing.md },
@@ -2580,9 +2580,9 @@ const styles = StyleSheet.create({
   drawerItemDew: { borderRadius: 9999, overflow: 'hidden' },
   drawerItemActive: { borderColor: 'rgba(34, 197, 94, 0.34)', borderWidth: 1, backgroundColor: '#16A34A' },
   drawerItemActiveBrand: { borderColor: 'rgba(34, 197, 94, 0.34)', borderWidth: 1, backgroundColor: '#16A34A' },
-  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)', borderBottomColor: 'rgba(4, 120, 87, 0.45)', backgroundColor: '#059669', ...dewShadows.btnPrimary },
+  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)', borderBottomColor: 'rgba(21, 128, 61, 0.45)', backgroundColor: '#059669', ...dewShadows.btnPrimary },
   drawerItemPressed: { backgroundColor: 'rgba(255,255,255,0.12)' },
-  drawerItemPressedDew: { backgroundColor: 'rgba(16, 185, 129, 0.12)' },
+  drawerItemPressedDew: { backgroundColor: 'rgba(34, 197, 94, 0.12)' },
   drawerItemIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)' },
   drawerItemIconDew: { borderRadius: 9999, backgroundColor: '#DCFCE7' },
   drawerLogoutIconDew: { borderRadius: 9999, backgroundColor: '#FEF2F2' },
@@ -2594,11 +2594,11 @@ const styles = StyleSheet.create({
   drawerLogoutText: { color: '#F87171' },
   drawerLogoutTextDew: { color: '#DC2626' },
   drawerItemTextActive: { color: '#FFFFFF', fontWeight: '900' },
-  drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
-  drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
+  drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4ADE80' },
+  drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4ADE80' },
   drawerItemSelectedMarkDew: { backgroundColor: '#FFFFFF' },
   drawerFooter: { paddingTop: 10, marginTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.24)', gap: 4 },
-  drawerFooterDew: { borderTopColor: 'rgba(167, 243, 208, 0.7)' },
+  drawerFooterDew: { borderTopColor: 'rgba(187, 247, 208, 0.7)' },
   homeArcButton: {
     width: 58,
     height: 58,
@@ -2608,7 +2608,7 @@ const styles = StyleSheet.create({
     borderColor: colors.surface,
     borderRadius: 29,
     backgroundColor: colors.brand,
-    shadowColor: '#047857',
+    shadowColor: '#15803D',
     shadowOpacity: 0.28,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },

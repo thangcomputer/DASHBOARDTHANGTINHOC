@@ -786,7 +786,7 @@ const styles = StyleSheet.create({
   },
   bottomSection: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(167, 243, 208, 0.72)',
+    borderTopColor: 'rgba(187, 247, 208, 0.72)',
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 14,
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(167, 243, 208, 0.65)',
+    borderTopColor: 'rgba(187, 247, 208, 0.65)',
     paddingTop: 10,
   },
   compactProgressCol: {

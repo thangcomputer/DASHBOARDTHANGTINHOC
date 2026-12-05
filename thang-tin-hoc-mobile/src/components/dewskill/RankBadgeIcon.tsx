@@ -297,7 +297,7 @@ export function RankBadgeIcon({ tier = 'bronze', size = 40 }: RankBadgeIconProps
             <Stop offset="100%" stopColor="#93C5FD" />
           </LinearGradient>
           <LinearGradient id={`${uid}_facetR`} x1="32" y1="16" x2="52" y2="48" gradientUnits="userSpaceOnUse">
-            <Stop offset="0%" stopColor="#A7F3D0" stopOpacity={0.85} />
+            <Stop offset="0%" stopColor="#BBF7D0" stopOpacity={0.85} />
             <Stop offset="100%" stopColor="#C4B5FD" />
           </LinearGradient>
         </Defs>

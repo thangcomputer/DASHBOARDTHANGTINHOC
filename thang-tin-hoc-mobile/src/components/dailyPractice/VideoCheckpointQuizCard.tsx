@@ -115,7 +115,7 @@ export function VideoCheckpointQuizCard({
           <Mascot mood="celebrate" size={56} />
           <View style={styles.cheerCopy}>
             <View style={styles.cheerBadge}>
-              <CheckCircle2 size={14} color="#047857" />
+              <CheckCircle2 size={14} color="#15803D" />
               <Text style={styles.cheerBadgeText}>TRẢ LỜI CHÍNH XÁC</Text>
             </View>
             <Text style={styles.cheerTitleText}>
@@ -147,7 +147,7 @@ export function VideoCheckpointQuizCard({
             </View>
           ) : (
             <View style={styles.xpPill}>
-              <Zap size={11} color="#047857" fill="#10B981" />
+              <Zap size={11} color="#15803D" fill="#22C55E" />
               <Text style={styles.xpPillText}>{`+${xpReward} XP`}</Text>
             </View>
           )}
@@ -195,7 +195,7 @@ export function VideoCheckpointQuizCard({
             style={[styles.screenPickBtn, (grading || checkBusy) && { opacity: 0.6 }]}
             accessibilityRole="button"
           >
-            <ImageIcon size={18} color="#047857" />
+            <ImageIcon size={18} color="#15803D" />
             <Text style={styles.screenPickText}>
               {grading ? 'AI đang chấm…' : missed ? 'Chọn ảnh bài làm mới' : 'Tải ảnh chụp bài làm'}
             </Text>
@@ -388,7 +388,7 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   cheerCard: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderColor: 'rgba(22, 163, 74, 0.30)',
   },
   cheerBody: {
@@ -408,21 +408,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   cheerBadgeText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.5,
   },
   cheerTitleText: {
-    color: '#065F46',
+    color: '#166534',
     fontSize: 17,
     fontWeight: '900',
   },
   cheerSubtitleText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -476,11 +476,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#D1FAE5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#DCFCE7',
   },
   xpPillText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 11,
     fontWeight: '900',
   },
@@ -547,7 +547,7 @@ const styles = StyleSheet.create({
   },
   choiceCardActive: {
     borderColor: '#16A34A',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
   },
   choiceLetterBadge: {
     width: 28,
@@ -560,8 +560,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   choiceLetterBadgeActive: {
-    borderColor: '#059669',
-    backgroundColor: '#10B981',
+    borderColor: '#16A34A',
+    backgroundColor: '#22C55E',
   },
   choiceLetterText: {
     color: '#92400E',
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     lineHeight: 19,
   },
   choiceTextActive: {
-    color: '#065F46',
+    color: '#166534',
     fontWeight: '900',
   },
   textInput: {
@@ -603,11 +603,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 2,
     borderStyle: 'dashed',
-    borderColor: '#34D399',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#4ADE80',
+    backgroundColor: '#F0FDF4',
   },
   screenPickText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -624,10 +624,10 @@ const styles = StyleSheet.create({
   uploadFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   uploadLabel: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 12,
     fontWeight: '800',
     textAlign: 'center',

@@ -19,6 +19,7 @@ import PayoutSessionDetailPanel from '../shared/PayoutSessionDetailPanel';
 import AdminPayrollReconciliationPanel from '../shared/AdminPayrollReconciliationPanel';
 import api from '../../../services/api';
 import { useBranch } from '../../../context/BranchContext';
+import CmsSelect from '../../ui/CmsSelect';
 
 const TYPE_LABEL = {
   payment: 'Thanh toán',
@@ -454,8 +455,9 @@ export default function AdminFinanceTab() {
             )}
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap items-stretch sm:items-center w-full sm:w-auto min-w-0">
-            <select
-              className="cms-m-btn border border-slate-200 bg-white text-slate-700 text-[13px] w-full sm:w-auto min-w-0 max-w-full"
+            <CmsSelect
+              wrapperClassName="w-full sm:w-auto min-w-0 max-w-full"
+              className="cms-m-btn border border-slate-200 bg-white text-slate-700 text-[13px] w-full"
               value={ledgerType}
               onChange={(e) => {
                 setLedgerType(e.target.value);
@@ -469,7 +471,7 @@ export default function AdminFinanceTab() {
               <option value="expense,bonus">Chi phí khác</option>
               <option value="discount,coupon">Giảm giá</option>
               <option value="adjustment">Điều chỉnh</option>
-            </select>
+            </CmsSelect>
             <button type="button" onClick={exportLedger} className="cms-m-btn border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 text-[13px] w-full sm:w-auto shrink-0">
               <Download size={14} className="shrink-0" />
               <span className="sm:hidden">Xuất Excel</span>

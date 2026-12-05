@@ -129,6 +129,66 @@ export function resolveMobilePublicUrl(value: string) {
   return new URL(path, `${getMobileApiBaseUrl()}/`).toString();
 }
 
+const MOBILE_PUBLIC_UPLOAD_PREFIXES = [
+  '/uploads/logo/',
+  '/uploads/favicon/',
+  '/uploads/popup/',
+  '/uploads/images/',
+  '/uploads/avatars/',
+  '/uploads/invoice_logo/',
+  '/uploads/feed/',
+  '/uploads/blog/',
+  '/uploads/center-info/',
+];
+
+const MOBILE_LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1']);
+
+export function resolveMobileProtectedUrl(value: string): string {
+  const trimmed = String(value || '').trim();
+  if (!trimmed) return '';
+
+  let apiUrl: URL;
+  try {
+    apiUrl = new URL(getMobileApiBaseUrl());
+  } catch {
+    return resolveMobilePublicUrl(trimmed);
+  }
+
+  let targetUrl: URL;
+  try {
+    if (/^https?:\/\//i.test(trimmed)) {
+      targetUrl = new URL(trimmed);
+    } else if (trimmed.startsWith('/') || /^uploads\//i.test(trimmed)) {
+      const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+      targetUrl = new URL(normalizedPath, `${apiUrl.origin}/`);
+    } else {
+      targetUrl = new URL(`https://${trimmed}`);
+    }
+  } catch {
+    return trimmed;
+  }
+
+  if (
+    targetUrl.pathname.startsWith('/uploads/')
+    && MOBILE_LOOPBACK_HOSTS.has(targetUrl.hostname.toLowerCase())
+    && !MOBILE_LOOPBACK_HOSTS.has(apiUrl.hostname.toLowerCase())
+  ) {
+    targetUrl = new URL(`${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`, `${apiUrl.origin}/`);
+  }
+
+  if (targetUrl.origin === apiUrl.origin && targetUrl.pathname.startsWith('/uploads/')) {
+    const isPublicUpload = MOBILE_PUBLIC_UPLOAD_PREFIXES.some(
+      (prefix) => targetUrl.pathname === prefix.slice(0, -1) || targetUrl.pathname.startsWith(prefix),
+    );
+    const accessToken = tokens?.accessToken;
+    if (!isPublicUpload && accessToken && !targetUrl.searchParams.has('access_token')) {
+      targetUrl.searchParams.set('access_token', accessToken);
+    }
+  }
+
+  return targetUrl.toString();
+}
+
 export function getMobileImageSource(value: string): ImageSourcePropType {
   const raw = String(value || '').trim();
   let imageUrl: URL;

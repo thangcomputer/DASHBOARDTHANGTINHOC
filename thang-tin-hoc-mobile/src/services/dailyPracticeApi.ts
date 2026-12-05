@@ -1034,7 +1034,7 @@ export function dpXpCapReached(stats: DpStats): boolean {
 }
 
 export const DP_DIFFICULTIES: Array<{ id: DpDifficulty; label: string; stars: number; color: string; soft: string; xp: number }> = [
-  { id: 'easy', label: 'Dễ', stars: 1, color: '#10B981', soft: '#ECFDF5', xp: 10 },
+  { id: 'easy', label: 'Dễ', stars: 1, color: '#22C55E', soft: '#F0FDF4', xp: 10 },
   { id: 'medium', label: 'Vừa', stars: 2, color: '#F59E0B', soft: '#FFFBEB', xp: 15 },
   { id: 'hard', label: 'Khó', stars: 3, color: '#EF4444', soft: '#FEF2F2', xp: 20 },
 ];
@@ -1058,7 +1058,7 @@ export function playQuestionHeaderChips(path: DpSession['path'], typeLabel: stri
       ? `Chặng ${path.unitIndex} · Kiểm tra vượt`
       : [`Chặng ${path.unitIndex}`, path.pathNodeLabel, path.stepLabel].filter(Boolean).join(' · ');
     return [
-      { id: 'path', text: pathText, soft: '#ECFDF5', color: '#047857' },
+      { id: 'path', text: pathText, soft: '#F0FDF4', color: '#15803D' },
       { id: 'type', text: typeLabel, ...TYPE_CHIP },
     ];
   }
@@ -1069,12 +1069,12 @@ export function playQuestionHeaderChips(path: DpSession['path'], typeLabel: stri
 }
 
 export const DP_TOPIC_COLORS: Record<string, { from: string; to: string; soft: string }> = {
-  red: { from: '#34D399', to: '#047857', soft: '#ECFDF5' },
+  red: { from: '#4ADE80', to: '#15803D', soft: '#F0FDF4' },
   blue: { from: '#60A5FA', to: '#1D4ED8', soft: '#EFF6FF' },
   green: { from: '#4ADE80', to: '#15803D', soft: '#F0FDF4' },
   orange: { from: '#FB923C', to: '#C2410C', soft: '#FFF7ED' },
   purple: { from: '#C084FC', to: '#7E22CE', soft: '#FAF5FF' },
-  teal: { from: '#2DD4BF', to: '#0F766E', soft: '#F0FDFA' },
+  teal: { from: '#2DD4BF', to: '#15803D', soft: '#F0FDFA' },
   pink: { from: '#F472B6', to: '#BE185D', soft: '#FDF2F8' },
   amber: { from: '#FBBF24', to: '#B45309', soft: '#FFFBEB' },
   sky: { from: '#38BDF8', to: '#0369A1', soft: '#F0F9FF' },
@@ -1088,7 +1088,7 @@ export const DP_UNIT_COLORS: Array<{ from: string; to: string; soft: string }> =
   { from: '#C084FC', to: '#9333EA', soft: '#FAF5FF' },
   { from: '#FB923C', to: '#EA580C', soft: '#FFF7ED' },
   { from: '#F472B6', to: '#DB2777', soft: '#FDF2F8' },
-  { from: '#2DD4BF', to: '#0D9488', soft: '#F0FDFA' },
+  { from: '#2DD4BF', to: '#16A34A', soft: '#F0FDFA' },
   { from: '#FBBF24', to: '#D97706', soft: '#FFFBEB' },
   { from: '#818CF8', to: '#4F46E5', soft: '#EEF2FF' },
 ];

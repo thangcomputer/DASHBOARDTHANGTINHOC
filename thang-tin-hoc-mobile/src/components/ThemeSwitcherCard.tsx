@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     color: '#15803D',
   },
   cardBadgeTextDark: {
-    color: '#6EE7B7',
+    color: '#86EFAC',
   },
   cardRow: {
     flexDirection: 'row',
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     color: '#14532D',
   },
   optionLabelActiveDark: {
-    color: '#A7F3D0',
+    color: '#BBF7D0',
   },
   optionSub: {
     fontSize: 11,

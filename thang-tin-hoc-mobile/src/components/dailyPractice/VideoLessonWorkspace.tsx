@@ -55,7 +55,7 @@ import {
   type DpSectionLockMode,
   type DpUnitVideos,
 } from '../../services/dailyPracticeApi';
-import { resolveMobilePublicUrl } from '../../services/apiClient';
+import { resolveMobileProtectedUrl } from '../../services/apiClient';
 import { embeddedVideoUrl, playableVideoUrl } from '../../utils/videoSource';
 import { saveLastStudySession } from '../../utils/resumeLearning';
 import { noteStudyMediaProgress } from '../../services/studyActivity';
@@ -112,7 +112,7 @@ function formatClock(sec: number) {
 }
 
 function buildMediaDownloadUrl(rawUrl: string, displayName?: string) {
-  const base = resolveMobilePublicUrl(rawUrl);
+  const base = resolveMobileProtectedUrl(rawUrl);
   if (!base) return '';
   const params: string[] = [];
   if (base.includes('/uploads/')) params.push('download=1');
@@ -268,16 +268,16 @@ function CrystalPadlockSvg() {
         </LinearGradient>
         <LinearGradient id={bodyId} x1="18" y1="38" x2="78" y2="96" gradientUnits="userSpaceOnUse">
           <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.96} />
-          <Stop offset="45%" stopColor="#D1FAE5" stopOpacity={0.88} />
-          <Stop offset="100%" stopColor="#A7F3D0" stopOpacity={0.92} />
+          <Stop offset="45%" stopColor="#DCFCE7" stopOpacity={0.88} />
+          <Stop offset="100%" stopColor="#BBF7D0" stopOpacity={0.92} />
         </LinearGradient>
         <RadialGradient id={glossId} cx="35%" cy="28%" r="55%">
           <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.95} />
           <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
         </RadialGradient>
         <LinearGradient id={holeId} x1="48" y1="54" x2="48" y2="79" gradientUnits="userSpaceOnUse">
-          <Stop offset="0%" stopColor="#065F46" />
-          <Stop offset="100%" stopColor="#047857" />
+          <Stop offset="0%" stopColor="#166534" />
+          <Stop offset="100%" stopColor="#15803D" />
         </LinearGradient>
       </Defs>
       <SvgPath
@@ -421,22 +421,26 @@ export function VideoLessonWorkspace({
     if (typeof xpTotal === 'number') setUserXP(xpTotal);
   }, [xpTotal]);
 
-  // Tải XP hiện tại & lắng nghe cập nhật XP
+  // Tải XP hiện tại & lắng nghe cập nhật XP (ưu tiên studyXpTotal để khớp ví học tập)
   useEffect(() => {
     if (!visible) return undefined;
     let alive = true;
     void dailyPracticeApi.overview()
       .then((res) => {
-        if (alive && typeof res?.stats?.xpTotal === 'number') {
-          setUserXP(res.stats.xpTotal);
+        if (!alive) return;
+        const nextXp = typeof res?.stats?.studyXpTotal === 'number'
+          ? res.stats.studyXpTotal
+          : res?.stats?.xpTotal;
+        if (typeof nextXp === 'number') {
+          setUserXP(nextXp);
         }
       })
       .catch(() => { });
     const sub = DeviceEventEmitter.addListener(
       DAILY_PRACTICE_STATS_EVENT,
-      (detail?: { xpTotal?: number; stats?: { xpTotal?: number } }) => {
-        if (typeof detail?.xpTotal === 'number') setUserXP(detail.xpTotal);
-        else if (typeof detail?.stats?.xpTotal === 'number') setUserXP(detail.stats.xpTotal);
+      (detail?: { xpTotal?: number; studyXpTotal?: number; stats?: { xpTotal?: number; studyXpTotal?: number } }) => {
+        const nextXp = detail?.studyXpTotal ?? detail?.stats?.studyXpTotal ?? detail?.xpTotal ?? detail?.stats?.xpTotal;
+        if (typeof nextXp === 'number') setUserXP(nextXp);
       },
     );
     return () => {
@@ -831,9 +835,23 @@ export function VideoLessonWorkspace({
           chosenIndex ?? 0,
           { checkId: activeQuestion.id, text: answerText },
         );
-        if (typeof res?.profileXp === 'number') {
-          setUserXP(res.profileXp);
-          emitDailyPracticeStats({ xpTotal: res.profileXp });
+        const resData = res as {
+          correct?: boolean;
+          hint?: string;
+          profileXp?: number;
+          studyXpTotal?: number;
+          purchasedXp?: number;
+          dailyXp?: number;
+        };
+        const nextDisplayXp = typeof resData?.studyXpTotal === 'number' ? resData.studyXpTotal : resData?.profileXp;
+        if (typeof nextDisplayXp === 'number') {
+          setUserXP(nextDisplayXp);
+          emitDailyPracticeStats({
+            ...(typeof resData?.profileXp === 'number' ? { xpTotal: resData.profileXp } : {}),
+            ...(typeof resData?.studyXpTotal === 'number' ? { studyXpTotal: resData.studyXpTotal } : {}),
+            ...(typeof resData?.purchasedXp === 'number' ? { purchasedXp: resData.purchasedXp } : {}),
+            ...(typeof resData?.dailyXp === 'number' ? { dailyXp: resData.dailyXp } : {}),
+          });
         }
         if (res?.correct) {
           play?.('win');
@@ -973,7 +991,7 @@ export function VideoLessonWorkspace({
     <DewCard accent="emerald" contentStyle={styles.cardPad}>
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleGroup}>
-          <Clapperboard size={18} color="#059669" strokeWidth={2} />
+          <Clapperboard size={18} color="#16A34A" strokeWidth={2} />
           <Text numberOfLines={2} style={styles.cardTitle}>
             {cfg.video?.title || matchedServerVideo?.title || 'Video bài giảng'}
           </Text>
@@ -1065,7 +1083,7 @@ export function VideoLessonWorkspace({
           accessibilityRole="button"
           accessibilityState={{ expanded: summaryExpanded }}
         >
-          <FilePenLine size={18} color="#059669" strokeWidth={2} />
+          <FilePenLine size={18} color="#16A34A" strokeWidth={2} />
           <Text style={styles.cardTitle}>Tóm tắt thao tác nhanh</Text>
         </Pressable>
         <View style={styles.summaryActionsRow}>
@@ -1077,16 +1095,16 @@ export function VideoLessonWorkspace({
           >
             <Text style={styles.summaryToggleText}>{summaryExpanded ? 'Thu gọn' : 'Xem thêm'}</Text>
             {summaryExpanded ? (
-              <ChevronUp size={14} color="#047857" strokeWidth={2.2} />
+              <ChevronUp size={14} color="#15803D" strokeWidth={2.2} />
             ) : (
-              <ChevronDown size={14} color="#047857" strokeWidth={2.2} />
+              <ChevronDown size={14} color="#15803D" strokeWidth={2.2} />
             )}
           </Pressable>
           <DewButton
             variant="white"
             size="xs"
             label="Tải file bài tập"
-            icon={<Download size={13} color="#047857" strokeWidth={2} />}
+            icon={<Download size={13} color="#15803D" strokeWidth={2} />}
             onPress={() => { void handleDownloadPracticeFile(); }}
           />
         </View>
@@ -1118,7 +1136,7 @@ export function VideoLessonWorkspace({
                   style={styles.extraFileChip}
                   accessibilityRole="button"
                 >
-                  <Download size={11} color="#065F46" strokeWidth={2} />
+                  <Download size={11} color="#166534" strokeWidth={2} />
                   <Text numberOfLines={1} style={styles.extraFileChipText}>{f.title || f.name}</Text>
                 </Pressable>
               ))}
@@ -1133,7 +1151,7 @@ export function VideoLessonWorkspace({
     <DewCard accent="emerald" contentStyle={styles.cardPad}>
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleGroup}>
-          <HelpCircle size={16} color="#059669" strokeWidth={2} />
+          <HelpCircle size={16} color="#16A34A" strokeWidth={2} />
           <Text style={styles.cardTitle}>Câu hỏi kiểm tra nhanh</Text>
         </View>
 
@@ -1160,7 +1178,7 @@ export function VideoLessonWorkspace({
                 ]}
               >
                 {done ? (
-                  <Check size={11} color={selected ? '#FFFFFF' : '#047857'} strokeWidth={2.4} />
+                  <Check size={11} color={selected ? '#FFFFFF' : '#15803D'} strokeWidth={2.4} />
                 ) : selected ? (
                   <UserRound size={11} color="#FFFFFF" strokeWidth={2} />
                 ) : !unlocked ? (
@@ -1172,7 +1190,7 @@ export function VideoLessonWorkspace({
                     selected
                       ? { color: '#FFFFFF' }
                       : done
-                        ? { color: '#047857' }
+                        ? { color: '#15803D' }
                         : unlocked
                           ? { color: '#075985' }
                           : { color: '#64748B' },
@@ -1275,7 +1293,7 @@ export function VideoLessonWorkspace({
 
           {feedback ? (
             <View style={[styles.feedbackBox, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]}>
-              <Text style={[styles.feedbackText, { color: feedback.type === 'success' ? '#065F46' : '#BE123C' }]}>
+              <Text style={[styles.feedbackText, { color: feedback.type === 'success' ? '#166534' : '#BE123C' }]}>
                 {feedback.text}
               </Text>
             </View>
@@ -1302,7 +1320,7 @@ export function VideoLessonWorkspace({
               <DewButton
                 variant="white"
                 size="sm"
-                icon={<RotateCcw size={13} color="#047857" />}
+                icon={<RotateCcw size={13} color="#15803D" />}
                 label="Xem lại video"
                 onPress={handleRestartVideo}
               />
@@ -1355,7 +1373,7 @@ export function VideoLessonWorkspace({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={styles.root}>
-        <DewGradientFill colors={['#E0F2FE', '#ECFEFF', '#ECFDF5']} direction="diagonal" />
+        <DewGradientFill colors={['#E0F2FE', '#ECFEFF', '#F0FDF4']} direction="diagonal" />
         <DewWaterOrb size={56} opacity={0.55} style={styles.orbLeft} />
         <DewWaterOrb size={44} opacity={0.5} style={styles.orbRight} />
 
@@ -1530,7 +1548,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 10,
     paddingVertical: 7,
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOpacity: 0.14,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -1566,7 +1584,7 @@ const styles = StyleSheet.create({
   headerTopic: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#059669',
+    color: '#16A34A',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -1597,7 +1615,7 @@ const styles = StyleSheet.create({
   headerFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   headerProgressText: {
     fontSize: 12,
@@ -1607,19 +1625,19 @@ const styles = StyleSheet.create({
   xpPerCheckPill: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   xpPerCheckText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   totalXpPill: {
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
@@ -1691,8 +1709,8 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#DCFCE7',
+    backgroundColor: '#F0FDF4',
     padding: 3,
   },
   diffPillBtn: {
@@ -1701,7 +1719,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   diffPillBtnActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   diffPillText: {
     fontSize: 11,
@@ -1736,7 +1754,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: 'rgba(16, 185, 129, 0.92)',
+    backgroundColor: 'rgba(34, 197, 94, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1763,20 +1781,20 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 11,
     paddingVertical: 5,
   },
   summaryToggleText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   summaryInnerBox: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: 'rgba(236, 253, 245, 0.45)',
     padding: 14,
     gap: 8,
@@ -1789,7 +1807,7 @@ const styles = StyleSheet.create({
   summaryDesc: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#065F46',
+    color: '#166534',
     lineHeight: 18,
   },
   stepsList: {
@@ -1805,7 +1823,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
@@ -1814,7 +1832,7 @@ const styles = StyleSheet.create({
   stepIndexText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   stepBodyText: {
     flex: 1,
@@ -1830,7 +1848,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#D1FAE5',
+    borderTopColor: '#DCFCE7',
   },
   extraFileChip: {
     flexDirection: 'row',
@@ -1838,7 +1856,7 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1846,7 +1864,7 @@ const styles = StyleSheet.create({
   extraFileChipText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#065F46',
+    color: '#166534',
     maxWidth: 180,
   },
   qTabRow: {
@@ -1865,12 +1883,12 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   qTabPillSelected: {
-    borderColor: '#059669',
-    backgroundColor: '#059669',
+    borderColor: '#16A34A',
+    backgroundColor: '#16A34A',
   },
   qTabPillDone: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   qTabPillUnlocked: {
     borderColor: '#BAE6FD',
@@ -1887,7 +1905,7 @@ const styles = StyleSheet.create({
   lockedQuizBox: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: 'rgba(236, 253, 245, 0.6)',
     padding: 20,
     alignItems: 'center',
@@ -1917,12 +1935,12 @@ const styles = StyleSheet.create({
   lockedQuizFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   unlockedQuizBox: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: 'rgba(236, 253, 245, 0.45)',
     padding: 10,
     gap: 8,
@@ -1936,21 +1954,21 @@ const styles = StyleSheet.create({
   },
   quizTimeBadge: {
     borderRadius: 999,
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   quizTimeBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   quizPassedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -1982,7 +2000,7 @@ const styles = StyleSheet.create({
   textInput: {
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -2005,8 +2023,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   choiceBtnPicked: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
   },
   choiceLetter: {
     width: 24,
@@ -2018,7 +2036,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   choiceLetterPicked: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   choiceLetterText: {
     fontSize: 11,
@@ -2033,14 +2051,14 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   choiceLabelPicked: {
-    color: '#064E3B',
+    color: '#14532D',
     fontWeight: '700',
   },
   choiceCheckCircle: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -2052,8 +2070,8 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   feedbackSuccess: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#D1FAE5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#DCFCE7',
   },
   feedbackError: {
     borderColor: '#FECDD3',
@@ -2066,7 +2084,7 @@ const styles = StyleSheet.create({
   quizTapHint: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#047857',
+    color: '#15803D',
     textAlign: 'center',
   },
   doneActionRow: {
@@ -2093,8 +2111,8 @@ const styles = StyleSheet.create({
   exerciseDoneBanner: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     padding: 14,
     gap: 12,
   },
@@ -2107,7 +2125,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '800',
-    color: '#065F46',
+    color: '#166534',
   },
   exerciseDoneActions: {
     flexDirection: 'row',

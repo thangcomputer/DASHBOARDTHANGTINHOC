@@ -21,6 +21,35 @@ function branchRoom(branchId) {
 }
 
 /**
+ * Emit một event tới tập rooms duy nhất trong một lần chained `.to(...)` call
+ * (Socket.IO tự deduplicate các socket nằm trong nhiều rooms).
+ * Tự động fallback sang loop từng room nếu mock `io` tối giản không trả về chainable `.to`.
+ */
+function emitToRooms(io, rooms, event, payload) {
+  if (!io || !event) return;
+  const uniqueRooms = [
+    ...new Set((rooms || []).map((r) => String(r || '').trim()).filter(Boolean)),
+  ];
+  if (!uniqueRooms.length) return;
+
+  let target = io.to(uniqueRooms[0]);
+  if (target && typeof target.to === 'function') {
+    for (let i = 1; i < uniqueRooms.length; i += 1) {
+      target = target.to(uniqueRooms[i]);
+    }
+    target.emit(event, payload);
+    return;
+  }
+
+  for (let i = 0; i < uniqueRooms.length; i += 1) {
+    const t = i === 0 ? target : io.to(uniqueRooms[i]);
+    if (t && typeof t.emit === 'function') {
+      t.emit(event, payload);
+    }
+  }
+}
+
+/**
  * Emit tới chi nhánh (+ ALL_ADMIN để Super/High nhận). Không dùng GLOBAL.
  * Không silent-fallback sang ALL_STAFF khi thiếu branch.
  */
@@ -28,27 +57,24 @@ function emitBranch(io, branchId, event, payload) {
   if (!io) return;
   const room = branchRoom(branchId);
   if (room) {
-    io.to(room).emit(event, payload);
-    io.to('ALL_ADMIN').emit(event, payload);
+    emitToRooms(io, [room, 'ALL_ADMIN'], event, payload);
     return;
   }
   logger.warn(
     { event, reason: 'missing_branchId' },
     '[realtime] emitBranch fail-closed - ALL_ADMIN only',
   );
-  io.to('ALL_ADMIN').emit(event, payload);
+  emitToRooms(io, ['ALL_ADMIN'], event, payload);
 }
 
 function emitUser(io, userId, event, payload) {
   if (!io || !userId) return;
-  io.to(String(userId)).emit(event, payload);
+  emitToRooms(io, [String(userId)], event, payload);
 }
 
 function emitUsers(io, userIds, event, payload) {
   if (!io) return;
-  for (const id of userIds || []) {
-    if (id) io.to(String(id)).emit(event, payload);
-  }
+  emitToRooms(io, (userIds || []).filter(Boolean).map(String), event, payload);
 }
 
 /**
@@ -58,16 +84,25 @@ function emitUsers(io, userIds, event, payload) {
  */
 function emitSystemWide(io, event, payload) {
   if (!io) return;
-  for (const room of AUTHENTICATED_ROLE_ROOMS) {
-    io.to(room).emit(event, payload);
-  }
+  emitToRooms(io, AUTHENTICATED_ROLE_ROOMS, event, payload);
 }
 
 /** data:refresh scoped theo branch + optional user rooms */
 function emitDataRefresh(io, payload, { branchId, userIds } = {}) {
   if (!io) return;
-  emitBranch(io, branchId, 'data:refresh', payload);
-  emitUsers(io, userIds, 'data:refresh', payload);
+  const room = branchRoom(branchId);
+  if (!room) {
+    logger.warn(
+      { event: 'data:refresh', reason: 'missing_branchId' },
+      '[realtime] emitBranch fail-closed - ALL_ADMIN only',
+    );
+  }
+  const rooms = [
+    room || null,
+    'ALL_ADMIN',
+    ...(userIds || []).filter(Boolean).map(String),
+  ];
+  emitToRooms(io, rooms, 'data:refresh', payload);
 }
 
 /**
@@ -77,12 +112,19 @@ function emitTeacherEvent(io, teacherLike, event, payload) {
   if (!io) return;
   const branchId = teacherLike?.branchId || null;
   const tid = teacherLike?._id || teacherLike?.id || teacherLike?.teacherId;
-  emitBranch(io, branchId, event, payload);
+  const room = branchRoom(branchId);
+  if (!room) {
+    logger.warn(
+      { event, reason: 'missing_branchId' },
+      '[realtime] emitBranch fail-closed - ALL_ADMIN only',
+    );
+  }
+  const rooms = [room || null, 'ALL_ADMIN'];
   if (tid) {
     const id = String(tid);
-    emitUser(io, id, event, payload);
-    io.to(`teacher_${id}`).emit(event, payload);
+    rooms.push(id, `teacher_${id}`);
   }
+  emitToRooms(io, rooms, event, payload);
 }
 
 /**
@@ -90,8 +132,19 @@ function emitTeacherEvent(io, teacherLike, event, payload) {
  */
 function emitFinanceEvent(io, { branchId, userIds } = {}, event, payload) {
   if (!io) return;
-  emitBranch(io, branchId, event, payload);
-  emitUsers(io, userIds, event, payload);
+  const room = branchRoom(branchId);
+  if (!room) {
+    logger.warn(
+      { event, reason: 'missing_branchId' },
+      '[realtime] emitBranch fail-closed - ALL_ADMIN only',
+    );
+  }
+  const rooms = [
+    room || null,
+    'ALL_ADMIN',
+    ...(userIds || []).filter(Boolean).map(String),
+  ];
+  emitToRooms(io, rooms, event, payload);
 }
 
 /** Normalize user/ref id - tránh String(populatedDoc) === "[object Object]". */
@@ -111,15 +164,23 @@ function emitScheduleEvent(io, { branchId, teacherId, studentId } = {}, event, p
   if (!io) return;
   const sid = asRoomId(studentId);
   const tid = asRoomId(teacherId);
-  emitBranch(io, branchId, event, payload);
-  emitUsers(io, [tid, sid].filter(Boolean), event, payload);
-  if (sid) io.to(`student_${sid}`).emit(event, payload);
-  if (tid) io.to(`teacher_${tid}`).emit(event, payload);
+  const room = branchRoom(branchId);
+  if (!room) {
+    logger.warn(
+      { event, reason: 'missing_branchId' },
+      '[realtime] emitBranch fail-closed - ALL_ADMIN only',
+    );
+  }
+  const rooms = [room || null, 'ALL_ADMIN'];
+  if (tid) rooms.push(tid, `teacher_${tid}`);
+  if (sid) rooms.push(sid, `student_${sid}`);
+  emitToRooms(io, rooms, event, payload);
 }
 
 module.exports = {
   AUTHENTICATED_ROLE_ROOMS,
   branchRoom,
+  emitToRooms,
   emitBranch,
   emitUser,
   emitUsers,

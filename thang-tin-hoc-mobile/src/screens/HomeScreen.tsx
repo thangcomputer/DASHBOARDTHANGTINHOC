@@ -70,7 +70,7 @@ import { cleanCourseShortTitle, dewskillClassApi, type DewSkillClassItem } from 
 function getMobileCourseSubjectVisual(title = ''): { Icon: LucideIcon; gradient: readonly [string, string, string] } {
   const s = String(title || '').toLowerCase();
   if (/excel|bảng tính|sheet/.test(s)) {
-    return { Icon: Sheet, gradient: ['#34D399', '#10B981', '#047857'] };
+    return { Icon: Sheet, gradient: ['#4ADE80', '#22C55E', '#15803D'] };
   }
   if (/word|văn bản|soạn thảo/.test(s)) {
     return { Icon: FileText, gradient: ['#60A5FA', '#2563EB', '#1D4ED8'] };
@@ -85,7 +85,7 @@ function getMobileCourseSubjectVisual(title = ''): { Icon: LucideIcon; gradient:
     return { Icon: Cpu, gradient: ['#F472B6', '#EC4899', '#DB2777'] };
   }
   if (/lớp\s*4/.test(s)) {
-    return { Icon: BookOpen, gradient: ['#34D399', '#10B981', '#059669'] };
+    return { Icon: BookOpen, gradient: ['#4ADE80', '#22C55E', '#16A34A'] };
   }
   if (/lớp\s*3|gõ phím/.test(s)) {
     return { Icon: Laptop, gradient: ['#818CF8', '#6366F1', '#4F46E5'] };
@@ -94,7 +94,7 @@ function getMobileCourseSubjectVisual(title = ''): { Icon: LucideIcon; gradient:
     return { Icon: Code2, gradient: ['#A78BFA', '#7C3AED', '#5B21B6'] };
   }
   if (/thpt|lớp\s*1[012]/.test(s)) {
-    return { Icon: Compass, gradient: ['#34D399', '#10B981', '#059669'] };
+    return { Icon: Compass, gradient: ['#4ADE80', '#22C55E', '#16A34A'] };
   }
   return { Icon: Monitor, gradient: ['#38BDF8', '#0EA5E9', '#0284C7'] };
 }
@@ -690,10 +690,10 @@ export function HomeScreen() {
     && Number.isFinite(sessionStartMs(item))
     && sessionStartMs(item) <= nowMs);
   const teacherSessionState = (item: (typeof teacherTodayAll)[number]) => {
-    if (item.status === 'completed') return { label: 'Đã dạy', color: '#047857', background: '#ECFDF5', live: false };
+    if (item.status === 'completed') return { label: 'Đã dạy', color: '#15803D', background: '#F0FDF4', live: false };
     if (item.attendanceConfirmPending) return { label: 'Chờ HV xác nhận', color: '#B45309', background: '#FFFBEB', live: false };
     if (scheduleIsLive(item)) return { label: 'Đang dạy', color: '#FFFFFF', background: 'rgba(255,255,255,0.22)', live: true };
-    if (Number.isFinite(sessionStartMs(item)) && sessionStartMs(item) <= nowMs) return { label: 'Chưa điểm danh', color: '#059669', background: '#ECFDF5', live: false };
+    if (Number.isFinite(sessionStartMs(item)) && sessionStartMs(item) <= nowMs) return { label: 'Chưa điểm danh', color: '#16A34A', background: '#F0FDF4', live: false };
     return { label: 'Sắp tới', color: '#2563EB', background: '#EFF6FF', live: false };
   };
   const taughtThisMonth = useMemo(() => (
@@ -712,7 +712,7 @@ export function HomeScreen() {
     teacherTasks.push({
       key: 'attendance',
       icon: ClipboardCheck,
-      tone: '#059669',
+      tone: '#16A34A',
       title: `Ca chưa điểm danh (${teacherUnmarked.length})`,
       sub: `${first.studentName || first.person || 'Học viên'} · ${first.startTime || first.time}`,
       cta: 'Điểm danh',
@@ -792,7 +792,7 @@ export function HomeScreen() {
     studentTasks.push({
       key: 'quiz',
       icon: Trophy,
-      tone: '#059669',
+      tone: '#16A34A',
       title: `Trắc nghiệm chưa làm (${pendingQuizzes.length})`,
       sub: pendingQuizzes[0].title,
       cta: 'Làm bài',
@@ -805,7 +805,7 @@ export function HomeScreen() {
     studentTasks.push({
       key: 'practice',
       icon: lost ? Gamepad2 : Flame,
-      tone: lost ? '#64748B' : (isBrandStudent ? '#059669' : '#10B981'),
+      tone: lost ? '#64748B' : (isBrandStudent ? '#16A34A' : '#22C55E'),
       title: isBrandStudent
         ? (atRisk ? `Giữ chuỗi ${practiceStats.streak} ngày` : lost ? 'Lấy lại chuỗi luyện tập' : 'Luyện tập hằng ngày')
         : (atRisk ? `Duy trì chuỗi ${practiceStats.streak} ngày` : lost ? 'Luyện tập để lấy lại chuỗi' : 'Luyện tập hằng ngày'),
@@ -906,7 +906,7 @@ export function HomeScreen() {
     : effectiveLastStudy?.kind === 'daily_practice'
       ? 'Lộ trình DewSkill'
       : 'Video khóa học';
-  const scheduleAccent = isBrandStudent ? '#059669' : '#059669';
+  const scheduleAccent = isBrandStudent ? '#16A34A' : '#16A34A';
   const portalSub = subscription?.subscription;
   const meetAccess = hasMeetAccessClient(portalSub);
   const needsUnlockMeetCta = freeMenu && !meetAccess && user?.freeUnlocked !== true;
@@ -993,7 +993,7 @@ export function HomeScreen() {
   return (
     <AppScreen
       contentStyle={isTeacher ? styles.screen : styles.dewStudentScreen}
-      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
     >
       <DewScreenBackdrop />
       {isTeacher ? (
@@ -1444,7 +1444,7 @@ export function HomeScreen() {
                             </View>
                             <View style={{ marginTop: 'auto', alignItems: 'flex-end' }}>
                               <DewButton
-                                variant="blue"
+                                variant="primary"
                                 size="xs"
                                 label={hasProgress ? 'Tiếp tục' : 'Bắt đầu'}
                                 rightIcon={<ArrowRight size={13} color="#FFFFFF" />}
@@ -1717,7 +1717,7 @@ export function HomeScreen() {
                     <View style={styles.resumeTimeRow}>
                       {effectiveLastStudy.atSec > 0 ? (
                         <View style={styles.resumeTimePill}>
-                          <Clock size={11} color="#047857" />
+                          <Clock size={11} color="#15803D" />
                           <Text style={styles.resumeTimeText}>
                             {`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}
                           </Text>
@@ -1754,7 +1754,7 @@ export function HomeScreen() {
                 {/* Thẻ trái: Lịch học / Google Meet hôm nay */}
                 <View style={[styles.bMiniCard, primaryTodayClass?.live && styles.bMiniCardLive]}>
                   <View style={[styles.bMiniTag, primaryTodayClass?.live ? styles.bMiniTagLive : styles.bMiniTagAmber]}>
-                    <Clock size={11} color={primaryTodayClass?.live ? '#047857' : '#B45309'} />
+                    <Clock size={11} color={primaryTodayClass?.live ? '#15803D' : '#B45309'} />
                     <Text style={[styles.bMiniTagText, primaryTodayClass?.live ? styles.bMiniTagLiveText : styles.bMiniTagAmberText]} numberOfLines={1}>
                       {primaryTodayClass
                         ? (primaryTodayClass.live ? 'Đang diễn ra' : `Hôm nay ${primaryTodayClass.time}`)
@@ -1873,7 +1873,7 @@ export function HomeScreen() {
                   ) : (
                     <>
                       <View style={[styles.bMiniTag, styles.bMiniTagGreen]}>
-                        <CheckCircle size={11} color="#047857" />
+                        <CheckCircle size={11} color="#15803D" />
                         <Text style={[styles.bMiniTagText, styles.bMiniTagGreenText]} numberOfLines={1}>
                           {practiceStats?.playedToday ? 'Đã giữ chuỗi' : 'Ôn tập XP'}
                         </Text>
@@ -1903,7 +1903,7 @@ export function HomeScreen() {
               {todayMobileClasses.length > 1 ? (
                 <View style={styles.bCardChunky}>
                   <View style={styles.ovHeadRow}>
-                    <CalendarDays size={17} color="#059669" />
+                    <CalendarDays size={17} color="#16A34A" />
                     <Text style={[styles.ovTitle, styles.flex]}>{`Thêm lịch hôm nay (${todayMobileClasses.length - 1})`}</Text>
                   </View>
                   {todayMobileClasses.slice(1).map((item) => (
@@ -1933,7 +1933,7 @@ export function HomeScreen() {
               {remainingTasks.length > 0 ? (
                 <View style={styles.bCardChunky}>
                   <View style={styles.ovHeadRow}>
-                    <CheckCircle size={18} color="#059669" />
+                    <CheckCircle size={18} color="#16A34A" />
                     <Text style={[styles.ovTitle, styles.flex]}>{`Việc khác cần làm (${remainingTasks.length})`}</Text>
                   </View>
                   {remainingTasks.map(({ key, ...task }) => (
@@ -1945,7 +1945,7 @@ export function HomeScreen() {
               {!freePortalCourse && Boolean(currentCourse) ? (
                 <View style={styles.bCardChunky}>
                   <View style={styles.ovHeadRow}>
-                    <BookOpen size={18} color="#059669" />
+                    <BookOpen size={18} color="#16A34A" />
                     <Text style={[styles.ovTitle, styles.flex]}>Khóa học của tôi</Text>
                     <Pressable onPress={() => tabNavigation.navigate('DailyPractice')} accessibilityRole="button">
                       <Text style={styles.ovLink}>Xem tất cả ›</Text>
@@ -2087,7 +2087,7 @@ function OverviewTaskRow({ icon: Icon, tone, title, sub, cta, onPress }: Omit<Ov
 function OverviewDoneBox({ title, text }: { title: string; text: string }) {
   return (
     <View style={styles.ovDone}>
-      <CheckCircle size={26} color="#10B981" />
+      <CheckCircle size={26} color="#22C55E" />
       <View style={styles.flex}>
         <Text style={styles.ovDoneTitle}>{title}</Text>
         <Text style={styles.ovDoneText}>{text}</Text>
@@ -2101,7 +2101,7 @@ function StudentHero({ progress, compact, onPress }: { progress: number; compact
   return (
     <Pressable onPress={onPress} style={[styles.heroCard, compact && styles.heroCompact]} accessibilityRole="button">
       <View style={styles.heroTop}>
-        <View style={styles.courseTag}><GraduationCap size={14} color="#D8F3EF" /><Text style={styles.courseTagText}>Khóa học của bạn</Text></View>
+        <View style={styles.courseTag}><GraduationCap size={14} color="#DCFCE7" /><Text style={styles.courseTagText}>Khóa học của bạn</Text></View>
         <ArrowRight size={18} color="#FFFFFF" />
       </View>
       <Text style={styles.heroTitle}>{user?.course}</Text>
@@ -2132,10 +2132,10 @@ function getVnHeroClock() {
 }
 
 const styles = StyleSheet.create({
-  todayLiveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#ECFDF5', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#A7F3D0' },
-  todayLiveBadgeText: { color: '#047857', fontSize: 11, fontWeight: '800' },
+  todayLiveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F0FDF4', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#BBF7D0' },
+  todayLiveBadgeText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
   todayClassBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: '#F8FAFC' },
-  todayClassBoxLive: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  todayClassBoxLive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   todayClassTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   todayClassMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   todayClassMetaText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
@@ -2162,7 +2162,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: 10, borderRadius: 14,
     borderWidth: 1, borderColor: colors.line, backgroundColor: '#F8FAFC',
   },
-  meetCardLive: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  meetCardLive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   meetIconWrap: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' },
   meetDayLabel: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   meetDayLabelLive: { color: colors.brand, fontWeight: '800' },
@@ -2181,9 +2181,9 @@ const styles = StyleSheet.create({
   ovTaskIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   ovTaskCta: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   ovTaskCtaText: { color: colors.brand, fontSize: 12, fontWeight: '900' },
-  ovDone: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, backgroundColor: '#ECFDF5' },
-  ovDoneTitle: { color: '#047857', fontSize: 14, fontWeight: '900' },
-  ovDoneText: { color: '#059669', fontSize: 12, lineHeight: 17, marginTop: 2 },
+  ovDone: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, backgroundColor: '#F0FDF4' },
+  ovDoneTitle: { color: '#15803D', fontSize: 14, fontWeight: '900' },
+  ovDoneText: { color: '#16A34A', fontSize: 12, lineHeight: 17, marginTop: 2 },
   ovSessionRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: 10, borderRadius: 14,
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
@@ -2203,7 +2203,7 @@ const styles = StyleSheet.create({
   ovCourseName: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   ovProgressBlock: { gap: 6 },
   ovProgressHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  ovCoursePct: { color: '#059669', fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  ovCoursePct: { color: '#16A34A', fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
   ovCourseMeta: { color: colors.muted, fontSize: 12, fontWeight: '700', lineHeight: 18 },
   ovButtonRow: { flexDirection: 'row', gap: spacing.sm },
   ovButtonRowEnd: { justifyContent: 'flex-end' },
@@ -2236,7 +2236,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   bHeroIdentityCol: { flex: 1, minWidth: 150, gap: 2 },
-  bHeroGreeting: { color: '#D1FAE5', fontSize: 12, fontWeight: '700' },
+  bHeroGreeting: { color: '#DCFCE7', fontSize: 12, fontWeight: '700' },
   bHeroName: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
   bHeroChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bStreakBadge: {
@@ -2264,7 +2264,7 @@ const styles = StyleSheet.create({
   },
   bXpBadgeText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
   bGoalPanel: {
-    backgroundColor: 'rgba(4, 120, 87, 0.52)',
+    backgroundColor: 'rgba(21, 128, 61, 0.52)',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
@@ -2281,20 +2281,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 2,
-    borderBottomColor: '#D1FAE5',
+    borderBottomColor: '#DCFCE7',
   },
-  bGoalEditText: { color: '#047857', fontSize: 11, fontWeight: '800' },
+  bGoalEditText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
   bGoalTrack: {
     height: 11,
     borderRadius: 999,
-    backgroundColor: 'rgba(6, 78, 59, 0.65)',
+    backgroundColor: 'rgba(20, 83, 45, 0.65)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
     overflow: 'hidden',
   },
   bGoalFill: { height: '100%', borderRadius: 999 },
   bGoalFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
-  bGoalFootText: { color: '#D1FAE5', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
+  bGoalFootText: { color: '#DCFCE7', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
   bNextSessionPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2310,18 +2310,23 @@ const styles = StyleSheet.create({
   bNextSessionText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', flexShrink: 1 },
   bSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 },
   bSectionTitle: { color: '#1E293B', fontSize: 15, fontWeight: '900' },
-  bSectionPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#D1FAE5', borderWidth: 1, borderColor: '#A7F3D0' },
-  bSectionPillText: { color: '#065F46', fontSize: 11, fontWeight: '800' },
+  bSectionPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#BBF7D0' },
+  bSectionPillText: { color: '#166534', fontSize: 11, fontWeight: '800' },
   bTwoColRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   bMiniCard: {
     flex: 1,
     minWidth: 0,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.16)',
+    borderColor: 'rgba(34, 197, 94, 0.18)',
     padding: 12,
     gap: 6,
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 2,
   },
   bMiniCardLive: { borderColor: 'rgba(22, 163, 74, 0.34)', backgroundColor: '#F0FDF4' },
   bMiniCardAccent: { borderColor: '#FDE68A' },
@@ -2330,24 +2335,29 @@ const styles = StyleSheet.create({
   bMiniTagAmberText: { color: '#B45309' },
   bMiniTagBlue: { backgroundColor: '#E0F2FE' },
   bMiniTagBlueText: { color: '#0369A1' },
-  bMiniTagGreen: { backgroundColor: '#D1FAE5' },
-  bMiniTagGreenText: { color: '#047857' },
-  bMiniTagLive: { backgroundColor: '#D1FAE5' },
-  bMiniTagLiveText: { color: '#047857' },
+  bMiniTagGreen: { backgroundColor: '#DCFCE7' },
+  bMiniTagGreenText: { color: '#15803D' },
+  bMiniTagLive: { backgroundColor: '#DCFCE7' },
+  bMiniTagLiveText: { color: '#15803D' },
   bMiniTagText: { fontSize: 11, fontWeight: '800' },
   bMiniTitle: { color: '#1E293B', fontSize: 13.5, fontWeight: '800', lineHeight: 18, marginTop: 2 },
   bMiniMeta: { color: '#64748B', fontSize: 11.5, fontWeight: '600', lineHeight: 16 },
   bMiniActionWrap: { marginTop: 'auto', paddingTop: 4 },
   bCardChunky: {
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.16)',
+    borderColor: 'rgba(34, 197, 94, 0.18)',
     padding: 14,
     gap: 10,
+    shadowColor: '#16A34A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 3,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: '#DFEAF2', backgroundColor: '#F0F6FA' },
-  greetingIcon: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, borderWidth: 1, borderColor: '#A7F3D0', shadowColor: colors.brandDark, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  greetingIcon: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, borderWidth: 1, borderColor: '#BBF7D0', shadowColor: colors.brandDark, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   greeting: { flex: 1, gap: 4 },
   greetingMeta: { color: colors.brand, fontSize: typography.micro, fontWeight: '800', letterSpacing: 1.1 },
   greetingTitle: { color: '#17314C', fontSize: typography.title, fontWeight: '800', letterSpacing: -0.5 },
@@ -2357,7 +2367,7 @@ const styles = StyleSheet.create({
   heroCompact: { padding: spacing.lg },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   courseTag: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  courseTagText: { color: '#D8F3EF', fontSize: typography.micro, fontWeight: '800', letterSpacing: 1 },
+  courseTagText: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { color: '#FFFFFF', fontSize: typography.heading, fontWeight: '800', lineHeight: 25, marginTop: spacing.xs },
   heroMeta: { color: '#C3DDDC', fontSize: typography.small },
   heroProgress: { gap: spacing.sm, marginTop: spacing.sm },
@@ -2370,11 +2380,11 @@ const styles = StyleSheet.create({
   teacherActionIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, shadowColor: '#1E3A5F', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   liveClassCard: { minHeight: 80, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.brandDark, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.brand },
   liveClassIcon: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
-  liveClassEyebrow: { color: '#A7F3D0', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.7 },
+  liveClassEyebrow: { color: '#BBF7D0', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.7 },
   liveClassTitle: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
   liveClassTime: { color: '#FEF08A', fontSize: typography.caption, fontWeight: '800', marginTop: 2 },
-  liveClassCopy: { color: '#D1FAE5' },
-  liveClassNoLink: { color: '#D1FAE5', fontSize: typography.micro, fontWeight: '700' },
+  liveClassCopy: { color: '#DCFCE7' },
+  liveClassNoLink: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '700' },
   teacherStatsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
   teacherStatCard: { width: '48%', minHeight: 116, padding: spacing.md, gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: colors.surface, shadowColor: '#1E3A5F', shadowOpacity: 0.045, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   teacherStatCardWide: { width: '100%', minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -2420,13 +2430,13 @@ const styles = StyleSheet.create({
   todoCards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
   todoSubtitle: { color: colors.muted, fontSize: typography.caption, fontWeight: '600', marginTop: 2 },
   todoCard: { width: '48%', height: 148, borderWidth: 1, borderRadius: 16, padding: spacing.sm, alignItems: 'flex-start', gap: spacing.xs, overflow: 'hidden' },
-  quizTodo: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+  quizTodo: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   homeworkTodo: { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' },
   scheduleTodo: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
   messagesTodo: { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' },
   todoCardIcon: { width: 36, height: 36, flexShrink: 0, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   todoBadge: { position: 'absolute', top: -7, right: -8, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, textAlign: 'center', overflow: 'hidden', backgroundColor: colors.brand, color: '#FFFFFF', fontSize: typography.micro, lineHeight: 20, fontWeight: '900', borderWidth: 2, borderColor: '#FFFFFF' },
-  quizTodoIcon: { backgroundColor: '#059669' },
+  quizTodoIcon: { backgroundColor: '#16A34A' },
   homeworkTodoIcon: { backgroundColor: '#F97316' },
   scheduleTodoIcon: { backgroundColor: '#3B82F6' },
   messagesTodoIcon: { backgroundColor: '#8B5CF6' },
@@ -2441,7 +2451,7 @@ const styles = StyleSheet.create({
   materialRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, backgroundColor: 'rgba(71, 85, 105, 0.75)', borderRadius: 12, paddingHorizontal: spacing.md },
   materialType: { color: '#FFFFFF', borderRadius: 4, paddingHorizontal: 5, paddingVertical: 3, fontSize: typography.micro, fontWeight: '900' },
   materialTypePdf: { backgroundColor: '#EF4444' },
-  materialTypeExcel: { backgroundColor: '#10B981' },
+  materialTypeExcel: { backgroundColor: '#22C55E' },
   materialTypeOther: { backgroundColor: '#F97316' },
   materialTitle: { flex: 1, color: '#FFFFFF', fontSize: typography.caption, fontWeight: '700' },
   materialEmpty: { color: '#CBD5E1', fontSize: typography.caption, paddingVertical: spacing.md },
@@ -2450,7 +2460,7 @@ const styles = StyleSheet.create({
   gradePanel: { padding: 0, overflow: 'hidden' },
   gradeHeading: { minHeight: 62, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: '#FCFDFE', borderBottomWidth: 1, borderBottomColor: '#E8EEF2', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   gradeHeadingTitle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  gradeHeadingIcon: { width: 34, height: 34, flexShrink: 0, borderRadius: 11, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
+  gradeHeadingIcon: { width: 34, height: 34, flexShrink: 0, borderRadius: 11, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
   gradeHeadingText: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: '800', fontSize: typography.caption, lineHeight: 18 },
   gradeCount: { maxWidth: 112, overflow: 'hidden', borderRadius: radius.pill, backgroundColor: '#F1F5F9', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, color: '#475569', fontSize: typography.micro, fontWeight: '800', textAlign: 'center' },
   gradeRow: { paddingHorizontal: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: spacing.xs },
@@ -2473,20 +2483,20 @@ const styles = StyleSheet.create({
   taskCard: { gap: spacing.sm },
   taskTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   taskIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
-  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#123B4A', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(167,243,208,0.26)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#0F766E', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
+  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#14532D', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(187,247,208,0.28)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#15803D', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
   helpRobotStage: { width: 60, height: 64, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
-  helpRobotHalo: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(45,212,191,0.18)', borderWidth: 1, borderColor: 'rgba(153,246,228,0.22)' },
-  helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#0F766E', borderWidth: 1, borderColor: 'rgba(204,251,241,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#5EEAD4', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  helpRobotHalo: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(34,197,94,0.18)', borderWidth: 1, borderColor: 'rgba(187,247,208,0.24)' },
+  helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#15803D', borderWidth: 1, borderColor: 'rgba(220,252,231,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#4ADE80', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   helpRobotSparkle: { position: 'absolute', top: 0, right: 0 },
-  helpRobotStatus: { position: 'absolute', bottom: 0, right: -2, height: 20, minWidth: 30, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#ECFDF5', borderWidth: 2, borderColor: '#123B4A', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  helpRobotStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#10B981' },
-  helpRobotStatusText: { color: '#047857', fontSize: 8, lineHeight: 12, fontWeight: '900' },
+  helpRobotStatus: { position: 'absolute', bottom: 0, right: -2, height: 20, minWidth: 30, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 2, borderColor: '#14532D', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  helpRobotStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#22C55E' },
+  helpRobotStatusText: { color: '#15803D', fontSize: 8, lineHeight: 12, fontWeight: '900' },
   helpTitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   helpTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: typography.body },
-  helpOnline: { borderRadius: radius.pill, backgroundColor: 'rgba(16,185,129,0.16)', paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  helpOnlineDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#6EE7B7' },
-  helpOnlineText: { color: '#A7F3D0', fontSize: 8, lineHeight: 10, fontWeight: '900', letterSpacing: 0.5 },
-  helpText: { color: '#D1FAE5', fontSize: typography.caption, lineHeight: 17, marginTop: 4 },
+  helpOnline: { borderRadius: radius.pill, backgroundColor: 'rgba(34, 197, 94,0.16)', paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  helpOnlineDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#86EFAC' },
+  helpOnlineText: { color: '#BBF7D0', fontSize: 8, lineHeight: 10, fontWeight: '900', letterSpacing: 0.5 },
+  helpText: { color: '#DCFCE7', fontSize: typography.caption, lineHeight: 17, marginTop: 4 },
   helpArrow: { width: 32, height: 32, flexShrink: 0, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
   duoStudentContainer: {
@@ -2528,10 +2538,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   resumeBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.4 },
-  resumeKindText: { color: '#047857', fontSize: 11, fontWeight: '700' },
+  resumeKindText: { color: '#15803D', fontSize: 11, fontWeight: '700' },
   resumeAgoText: { color: '#64748B', fontSize: 11, fontWeight: '600' },
   resumeTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900', lineHeight: 20 },
   resumeMeta: { color: '#475569', fontSize: 12, fontWeight: '600' },
@@ -2544,10 +2554,10 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
   },
-  resumeTimeText: { color: '#047857', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  resumeTimeText: { color: '#15803D', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   resumePercentText: { color: '#64748B', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dewTopStack: {
     gap: 14,

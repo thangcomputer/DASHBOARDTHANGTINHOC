@@ -78,7 +78,7 @@ export function CompactCoursePicker({
                       </Text>
                       <View style={styles.barProgressRow}>
                         <View style={styles.track}>
-                          <View style={[styles.fill, { width: `${item.pct}%`, backgroundColor: item.completed ? '#10B981' : selected ? '#3B82F6' : '#10B981' }]} />
+                          <View style={[styles.fill, { width: `${item.pct}%`, backgroundColor: item.completed ? '#22C55E' : selected ? '#3B82F6' : '#22C55E' }]} />
                         </View>
                         <Text style={styles.progressText}>{`${item.done}/${item.total} · ${item.pct}%`}</Text>
                       </View>

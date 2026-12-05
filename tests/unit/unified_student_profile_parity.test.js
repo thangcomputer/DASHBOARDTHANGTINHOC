@@ -115,4 +115,18 @@ test('Home, Daily Practice & XP Shop use studyXpTotal uniformly and sync realtim
   const webDpApi = read('client/src/services/dailyPracticeApi.js');
   assert.match(webDpApi, /typeof payload\.studyXpTotal === 'number'/);
   assert.match(webDpApi, /typeof payload\.userXP === 'number'/);
+
+  const mobCourses = read('thang-tin-hoc-mobile/src/screens/CourseVideosScreen.tsx');
+  assert.match(mobCourses, /const \[studyXp, setStudyXp\]/);
+  assert.match(mobCourses, /const displayXp = studyXp \?\? walletXp/);
+  assert.match(mobCourses, /studyXpTotal: data\.studyXpTotal/);
+
+  const webLesson = read('client/src/components/student/lessonPractice/LessonPracticeCatalogPage.jsx');
+  assert.match(webLesson, /const \[studyXp, setStudyXp\]/);
+  assert.match(webLesson, /const displayXp = studyXp \?\? walletXp/);
+  assert.match(webLesson, /studyXpTotal: data\.studyXpTotal/);
+
+  const mobVideoWs = read('thang-tin-hoc-mobile/src/components/dailyPractice/VideoLessonWorkspace.tsx');
+  assert.match(mobVideoWs, /res\?\.stats\?\.studyXpTotal/);
+  assert.match(mobVideoWs, /studyXpTotal: resData\.studyXpTotal/);
 });

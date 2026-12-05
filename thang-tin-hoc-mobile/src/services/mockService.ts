@@ -238,7 +238,7 @@ function mapMeetClassToScheduleItem(row: StudentMeetClassItem): ScheduleItem {
     note: String(row.note || '').trim(),
     isMeetClass: true,
     slotLabel,
-    color: '#10B981',
+    color: '#22C55E',
   };
 }
 

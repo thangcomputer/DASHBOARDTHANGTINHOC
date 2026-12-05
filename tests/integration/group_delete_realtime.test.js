@@ -11,10 +11,11 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 describe('Group Delete Realtime Synchronization Verification', () => {
 
-  it('1. Backend messageRoutes emits group:deleted to group room and member personal rooms without leaking to global admin/staff/teacher rooms', () => {
+  it('1. Backend messageRoutes emits group:deleted once across group room and member personal rooms without leaking to global admin/staff/teacher rooms', () => {
     const routes = read('routes/messageRoutes.js');
-    assert.ok(routes.includes("io.to(`group_${groupId}`).emit('group:deleted', deletePayload);"));
-    assert.ok(routes.includes("req.app.notifyUser(memberRole, p.userId, 'group:deleted', deletePayload);"));
+    assert.ok(routes.includes("const targetRooms = [`group_${groupId}`];"));
+    assert.ok(routes.includes("emitToRooms(io, targetRooms, 'group:deleted', deletePayload);"));
+    assert.ok(!routes.includes("io.to(`group_${groupId}`).emit('group:deleted', deletePayload);"));
     assert.ok(!routes.includes("io.to('ALL_ADMIN').emit('group:deleted'"));
     assert.ok(!routes.includes("io.to('ALL_STAFF').emit('group:deleted'"));
     assert.ok(!routes.includes("io.to('ALL_TEACHER').emit('group:deleted'"));

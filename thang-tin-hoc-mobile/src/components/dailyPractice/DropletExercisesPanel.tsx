@@ -25,7 +25,7 @@ import {
   XCircle,
   Zap,
 } from 'lucide-react-native';
-import { resolveMobilePublicUrl } from '../../services/apiClient';
+import { resolveMobileProtectedUrl } from '../../services/apiClient';
 import { dailyPracticeApi, type DpNodeExercise } from '../../services/dailyPracticeApi';
 import { DewButton } from '../dewskill/DewButton';
 import { DewCard } from '../dewskill/DewCard';
@@ -36,7 +36,7 @@ import type { GameSound } from './useGameSounds';
 const MODE_META = {
   auto: { label: 'Tự khớp nhanh', bg: '#F0F9FF', border: '#BAE6FD', color: '#0369A1', Icon: Zap },
   ai: { label: 'AI chấm bài', bg: '#F5F3FF', border: '#DDD6FE', color: '#6D28D9', Icon: Bot },
-  hybrid: { label: 'Tự khớp + AI chấm', bg: '#ECFDF5', border: '#A7F3D0', color: '#047857', Icon: Sparkles },
+  hybrid: { label: 'Tự khớp + AI chấm', bg: '#F0FDF4', border: '#BBF7D0', color: '#15803D', Icon: Sparkles },
 } as const;
 
 /**
@@ -137,7 +137,7 @@ export function DropletExercisesPanel({
   const hintRevealed = Boolean(hintRevealedById[exId]);
   const loadingHint = loadingHintId === exId;
   const revealedHintText = hintTextById[exId] || current?.hint || '';
-  const attachmentHref = resolveMobilePublicUrl(current?.fileUrl || current?.attachmentUrl || '');
+  const attachmentHref = resolveMobileProtectedUrl(current?.fileUrl || current?.attachmentUrl || '');
 
   const handleSubmit = async () => {
     if (!unitId || !nodeKey || !exId || submitting) return;
@@ -276,7 +276,7 @@ export function DropletExercisesPanel({
     <>
       <DewCard style={styles.card}>
         <View pointerEvents="none" style={styles.topGradientBar}>
-          <DewGradientFill colors={['#8B5CF6', '#10B981', '#06B6D4']} direction="horizontal" />
+          <DewGradientFill colors={['#8B5CF6', '#22C55E', '#06B6D4']} direction="horizontal" />
         </View>
 
         <View style={styles.headerRow}>
@@ -314,7 +314,7 @@ export function DropletExercisesPanel({
                   accessibilityRole="button"
                 >
                   {done ? (
-                    <CheckCircle2 size={12} color={selected ? '#FFFFFF' : '#047857'} />
+                    <CheckCircle2 size={12} color={selected ? '#FFFFFF' : '#15803D'} />
                   ) : skipped ? (
                     <FastForward size={11} color={selected ? '#FFFFFF' : '#B45309'} />
                   ) : null}
@@ -325,7 +325,7 @@ export function DropletExercisesPanel({
                         color: selected
                           ? '#FFFFFF'
                           : done
-                            ? '#047857'
+                            ? '#15803D'
                             : skipped
                               ? '#B45309'
                               : '#475569',
@@ -402,11 +402,11 @@ export function DropletExercisesPanel({
             <View style={[styles.resultBox, currentResult.correct ? styles.resultOk : styles.resultBad]}>
               <View style={styles.resultHeadRow}>
                 {currentResult.correct ? (
-                  <CheckCircle2 size={15} color="#059669" />
+                  <CheckCircle2 size={15} color="#16A34A" />
                 ) : (
                   <XCircle size={15} color="#DC2626" />
                 )}
-                <Text style={[styles.resultTitle, { color: currentResult.correct ? '#047857' : '#B91C1C' }]}>
+                <Text style={[styles.resultTitle, { color: currentResult.correct ? '#15803D' : '#B91C1C' }]}>
                   {currentResult.correct
                     ? `Chính xác!${currentResult.xpDelta ? ` (+${currentResult.xpDelta} XP)` : ''}`
                     : 'Chưa chính xác - hãy kiểm tra lại nhé'}
@@ -457,7 +457,7 @@ export function DropletExercisesPanel({
                 accessibilityRole="button"
               >
                 <Text style={styles.nextExBtnText}>{`Sang Bài ${activeIdx + 2}`}</Text>
-                <ArrowRight size={13} color="#047857" />
+                <ArrowRight size={13} color="#15803D" />
               </Pressable>
             ) : null}
 
@@ -642,12 +642,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   tabDoneActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#059669',
+    backgroundColor: '#22C55E',
+    borderColor: '#16A34A',
   },
   tabDoneIdle: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
   tabSkippedActive: {
     backgroundColor: '#F59E0B',
@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
@@ -777,8 +777,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   resultOk: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
   resultBad: {
     backgroundColor: '#FEF2F2',
@@ -852,15 +852,15 @@ const styles = StyleSheet.create({
     minHeight: 38,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
   nextExBtnText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   disabledBtn: {
     opacity: 0.55,
@@ -891,8 +891,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   stageBarDone: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   stageBarPending: {
     borderColor: '#E2E8F0',
@@ -904,7 +904,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   stageBarTextDone: {
-    color: '#065F46',
+    color: '#166534',
   },
   stageBarTextPending: {
     color: '#334155',

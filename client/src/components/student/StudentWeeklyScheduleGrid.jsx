@@ -11,6 +11,10 @@ import {
   weekDateKeys,
   formatWeekRangeLabel,
 } from '../../utils/weeklySlotGrid';
+import {
+  isFreePortalCourseName,
+  isPlaceholderCourseName,
+} from '../../utils/enrollments';
 
 const SHORT_WEEKDAY_NAMES = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
@@ -28,6 +32,11 @@ const KIND_CELL = {
 
 function courseKeyOf(name) {
   return String(name || '').trim() || 'Khóa học';
+}
+
+function isValidCourseLabel(name) {
+  const clean = String(name || '').trim();
+  return Boolean(clean) && !isFreePortalCourseName(clean) && !isPlaceholderCourseName(clean);
 }
 
 function slotLabel(sch) {
@@ -65,27 +74,35 @@ export default function StudentWeeklyScheduleGrid({
   const courseNames = useMemo(() => {
     const list = [];
     const seen = new Set();
+    const pushIfValid = (raw) => {
+      const name = String(raw || '').trim();
+      if (!isValidCourseLabel(name)) return;
+      const key = name.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      list.push(name);
+    };
     if (enrollments && enrollments.length > 0) {
       enrollments.forEach((e) => {
-        const name = e.courseName || e.name;
-        if (name && !seen.has(name.toLowerCase())) {
-          seen.add(name.toLowerCase());
-          list.push(name);
-        }
+        pushIfValid(e.courseName || e.name);
       });
     }
     (schedules || []).forEach((sch) => {
-      const name = courseKeyOf(sch.course || sch.courseName || student?.course);
-      if (name && !seen.has(name.toLowerCase())) {
-        seen.add(name.toLowerCase());
-        list.push(name);
-      }
+      if (sch?.isMeetClass) return;
+      pushIfValid(sch.course || sch.courseName);
     });
-    if (!list.length) list.push(courseKeyOf(activeCourseName || student?.course));
+    if (!list.length) {
+      pushIfValid(activeCourseName);
+      pushIfValid(student?.course);
+    }
     return list;
   }, [enrollments, schedules, activeCourseName, student?.course]);
 
-  const currentCourse = activeCourseName || courseNames[0] || 'Khóa học';
+  const currentCourse = (
+    activeCourseName && courseNames.some((n) => n.toLowerCase() === String(activeCourseName).trim().toLowerCase())
+  )
+    ? activeCourseName
+    : (courseNames[0] || '');
 
   const { byCourseDay, meetByDay } = useMemo(() => {
     const map = {};
@@ -120,45 +137,46 @@ export default function StudentWeeklyScheduleGrid({
           </h3>
         </div>
 
-        {courseNames.length > 0 && (
-          <div ref={coursePickerRef} className="relative w-full">
-            <button
-              type="button"
-              onClick={() => courseNames.length > 1 && setShowCoursePicker((prev) => !prev)}
-              className={`flex items-center justify-between gap-3 w-full rounded-[14px] border border-slate-200 bg-white px-4 py-2.5 text-left text-xs transition ${
-                courseNames.length > 1 ? 'hover:border-slate-300 cursor-pointer shadow-xs' : 'cursor-default'
-              }`}
-            >
-              <span className="text-slate-400 font-bold shrink-0">Khóa học</span>
-              <span className="flex-1 truncate font-black uppercase tracking-wide text-xs sm:text-sm text-center sm:text-left pl-2 text-[#15803D]">
-                {currentCourse}
-              </span>
-              <ChevronDown size={16} className={`transition-transform text-[#16A34A] ${showCoursePicker ? 'rotate-180' : ''}`} />
-            </button>
-            {showCoursePicker && (
-              <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
-                {courseNames.map((name) => (
-                  <li key={name}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onSelectCourse?.(name);
-                        setShowCoursePicker(false);
-                      }}
-                      className={`w-full rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
-                        name === currentCourse
-                          ? 'bg-emerald-50 text-emerald-700 font-black'
-                          : 'text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      {name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
+        <div ref={coursePickerRef} className="relative w-full">
+          <button
+            type="button"
+            disabled={courseNames.length <= 1}
+            onClick={() => courseNames.length > 1 && setShowCoursePicker((prev) => !prev)}
+            className={`flex items-center justify-between gap-3 w-full rounded-[14px] border border-slate-200 bg-white px-4 py-2.5 text-left text-xs transition ${
+              courseNames.length > 1 ? 'hover:border-emerald-300 cursor-pointer shadow-xs' : 'cursor-default'
+            }`}
+          >
+            <span className="text-slate-400 font-bold shrink-0">Khóa học</span>
+            <span className={`flex-1 truncate font-black uppercase tracking-wide text-xs sm:text-sm text-center sm:text-left pl-2 ${
+              currentCourse ? 'text-[#15803D]' : 'text-slate-400'
+            }`}>
+              {currentCourse || 'Chưa đăng ký khóa học'}
+            </span>
+            <ChevronDown size={16} className={`transition-transform text-[#16A34A] ${showCoursePicker ? 'rotate-180' : ''}`} />
+          </button>
+          {showCoursePicker && courseNames.length > 1 && (
+            <ul className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-emerald-200/80 bg-white/95 backdrop-blur-md p-1.5 shadow-[0_14px_34px_rgba(15,23,42,0.12)]">
+              {courseNames.map((name) => (
+                <li key={name}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelectCourse?.(name);
+                      setShowCoursePicker(false);
+                    }}
+                    className={`w-full rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
+                      name === currentCourse
+                        ? 'bg-emerald-50 text-emerald-700 font-black'
+                        : 'text-slate-700 hover:bg-emerald-50/60'
+                    }`}
+                  >
+                    {name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
         {/* ── Thanh dải tuần liền mạch màu xanh ngọc chuẩn Mobile App ── */}
         <div className="flex items-center justify-between rounded-[12px] px-3 py-1.5 border bg-emerald-50/70 border-emerald-100 text-[#059669]">
@@ -220,7 +238,7 @@ export default function StudentWeeklyScheduleGrid({
           <tbody>
             <tr>
               {dateKeys.map((dateKey) => {
-                const sch = byCourseDay[`${currentCourse.toLowerCase()}|${dateKey}`] || meetByDay[dateKey];
+                const sch = (currentCourse ? byCourseDay[`${currentCourse.toLowerCase()}|${dateKey}`] : null) || meetByDay[dateKey];
                 const isToday = dateKey === todayKey;
                 if (!sch) {
                   return (

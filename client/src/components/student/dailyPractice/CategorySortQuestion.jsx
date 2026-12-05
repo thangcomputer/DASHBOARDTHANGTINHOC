@@ -137,13 +137,22 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
   };
 
   useEffect(() => {
+    const setBodyDragging = (active) => {
+      if (typeof document === 'undefined') return;
+      document.body.classList.toggle('dew-dragging-active', active);
+    };
+
     const handlePointerMove = (event) => {
       const current = dragRef.current;
       if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
 
       const dist = Math.hypot(event.clientX - current.startX, event.clientY - current.startY);
-      if (!current.moved && dist > 6) {
+      if (!current.moved && dist > 4) {
         current.moved = true;
+        setBodyDragging(true);
         gameSounds.pick();
         setSelectedItem(null);
       }
@@ -167,7 +176,11 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
     const handlePointerUp = (event) => {
       const current = dragRef.current;
       if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
       dragRef.current = null;
+      setBodyDragging(false);
       setDragState(null);
       setActiveDropZone(null);
 
@@ -186,8 +199,18 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
       }
     };
 
-    const handlePointerCancel = () => {
+    const handlePointerCancel = (event) => {
+      const current = dragRef.current;
+      if (
+        event?.type !== 'blur'
+        && current?.pointerId !== undefined
+        && event?.pointerId !== undefined
+        && event.pointerId !== current.pointerId
+      ) {
+        return;
+      }
       dragRef.current = null;
+      setBodyDragging(false);
       setDragState(null);
       setActiveDropZone(null);
     };
@@ -195,10 +218,13 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
     window.addEventListener('pointermove', handlePointerMove, { passive: false });
     window.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('blur', handlePointerCancel);
     return () => {
+      setBodyDragging(false);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
       window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('blur', handlePointerCancel);
     };
   }, []);
 
@@ -206,10 +232,14 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
     if (locked || event.button > 0) return;
     if (lockedItem && item === lockedItem.name) return;
     if (event.target.closest('[data-remove-chip]')) return;
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     dragRef.current = {
       item,
       fromGroup,
+      pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       offsetX: event.clientX - rect.left,
@@ -271,33 +301,27 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
                   const ok = locked && expected.get(item) === group;
                   const expectedGroup = locked ? expected.get(item) : null;
 
-                  if (isBeingDragged) {
-                    return (
-                      <div
-                        key={item}
-                        className="rounded-full opacity-35 border-2 border-dashed border-slate-300 bg-slate-100/60 px-4 py-2 text-xs font-bold text-slate-400 select-none pointer-events-none inline-flex items-center gap-1.5"
-                      >
-                        <GripVertical size={13} aria-hidden="true" />
-                        <span>{item}</span>
-                      </div>
-                    );
-                  }
-
                   return (
                     <div
                       key={item}
+                      draggable={false}
+                      data-drag-handle={!locked && !isLockedHint ? 'true' : undefined}
+                      onDragStart={(event) => event.preventDefault()}
+                      onClick={(event) => event.stopPropagation()}
                       onPointerDown={(event) => startDrag(event, item, group)}
                       style={{ touchAction: locked || isLockedHint ? 'auto' : 'none' }}
                       className={`rounded-full border px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shadow-[0_6px_14px_-4px_rgba(15,23,42,0.1),inset_0_1px_0_#fff] transition select-none ${
-                        locked
-                          ? ok
-                            ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-2 ring-emerald-200/70 text-emerald-800'
-                            : 'dew-animate-shake border-rose-400 bg-rose-50/90 ring-2 ring-rose-100 text-rose-800'
-                          : isLockedHint
-                            ? 'border-amber-300 bg-amber-50 text-amber-900'
-                            : selectedItem === item
-                              ? 'border-emerald-400 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-300/80 cursor-grab active:cursor-grabbing'
-                              : `${theme.placedChip} cursor-grab active:cursor-grabbing`
+                        isBeingDragged
+                          ? 'opacity-35 border-2 border-dashed border-slate-300 bg-slate-100/60 text-slate-400 shadow-none pointer-events-none'
+                          : locked
+                            ? ok
+                              ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-2 ring-emerald-200/70 text-emerald-800'
+                              : 'dew-animate-shake border-rose-400 bg-rose-50/90 ring-2 ring-rose-100 text-rose-800'
+                            : isLockedHint
+                              ? 'border-amber-300 bg-amber-50 text-amber-900'
+                              : selectedItem === item
+                                ? 'border-emerald-400 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-300/80 cursor-grab active:cursor-grabbing'
+                                : `${theme.placedChip} cursor-grab active:cursor-grabbing`
                       }`}
                     >
                       {isLockedHint ? (
@@ -323,11 +347,12 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
                             </>
                           )}
                         </span>
-                      ) : !isLockedHint ? (
+                      ) : !isLockedHint && !isBeingDragged ? (
                         <button
                           type="button"
                           data-remove-chip="true"
                           aria-label={`Gỡ ${item} khỏi ${group}`}
+                          onPointerDown={(event) => event.stopPropagation()}
                           onClick={(event) => {
                             event.stopPropagation();
                             gameSounds.tap();
@@ -383,31 +408,24 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
               const isBeingDragged = draggingItem === item;
               const isSelected = selectedItem === item;
 
-              if (isBeingDragged) {
-                return (
-                  <div
-                    key={item}
-                    className="rounded-full opacity-35 border-2 border-dashed border-slate-300 bg-slate-100/60 px-5 py-2.5 text-sm font-bold text-slate-400 select-none pointer-events-none inline-flex items-center gap-2"
-                  >
-                    <GripVertical size={14} aria-hidden="true" />
-                    <span>{item}</span>
-                  </div>
-                );
-              }
-
               return (
                 <button
                   key={item}
                   type="button"
+                  draggable={false}
+                  data-drag-handle="true"
+                  onDragStart={(event) => event.preventDefault()}
                   onPointerDown={(event) => startDrag(event, item, null)}
                   style={{ touchAction: 'none' }}
                   className={`rounded-full bg-gradient-to-b from-white to-[#F0FDF4] border px-5 py-2.5 text-sm font-bold text-slate-800 shadow-[0_8px_18px_-6px_rgba(15,23,42,0.14),inset_0_2px_0_#fff] transition cursor-grab active:cursor-grabbing select-none inline-flex items-center gap-2 ${
-                    isSelected
-                      ? '!border-emerald-400 !from-[#ECFDF5] !to-[#D1FAE5] text-emerald-950 ring-2 ring-emerald-300/80 -translate-y-0.5'
-                      : 'border-white hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_12px_22px_-6px_rgba(16,185,129,0.25)]'
+                    isBeingDragged
+                      ? 'opacity-35 !border-2 !border-dashed !border-slate-300 !from-slate-100 !to-slate-100 !text-slate-400 !shadow-none pointer-events-none'
+                      : isSelected
+                        ? '!border-emerald-400 !from-[#ECFDF5] !to-[#D1FAE5] text-emerald-950 ring-2 ring-emerald-300/80 -translate-y-0.5'
+                        : 'border-white hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_12px_22px_-6px_rgba(16,185,129,0.25)]'
                   }`}
                 >
-                  <GripVertical size={14} className="shrink-0 text-emerald-600/65" aria-hidden="true" />
+                  <GripVertical size={14} className={isBeingDragged ? 'shrink-0 text-slate-400' : 'shrink-0 text-emerald-600/65'} aria-hidden="true" />
                   <span>{item}</span>
                 </button>
               );
@@ -424,8 +442,15 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
-            className="pointer-events-none fixed z-[9600] opacity-100 scale-105 rotate-[2deg] rounded-full bg-gradient-to-b from-white to-[#ECFDF5] border-2 border-emerald-400 ring-2 ring-emerald-400/80 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_#fff] inline-flex items-center gap-2 whitespace-nowrap"
-            style={{ left: dragState.x, top: dragState.y, minWidth: dragState.width }}
+            className="scale-105 rotate-[2deg] rounded-full bg-gradient-to-b from-white to-[#ECFDF5] border-2 border-emerald-400 ring-2 ring-emerald-400/80 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_#fff] inline-flex items-center gap-2 whitespace-nowrap"
+            style={{
+              position: 'fixed',
+              left: dragState.x,
+              top: dragState.y,
+              minWidth: dragState.width,
+              zIndex: 9999,
+              pointerEvents: 'none',
+            }}
           >
             <GripVertical size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <span>{dragState.item}</span>

@@ -391,7 +391,7 @@ export function LmsProgressCard() {
               })}
             </View>
             {!board ? (
-              <ActivityIndicator size="small" color="#10B981" style={{ marginVertical: 12 }} />
+              <ActivityIndicator size="small" color="#22C55E" style={{ marginVertical: 12 }} />
             ) : !board.top || board.top.length === 0 ? (
               <Text style={styles.emptyHint}>Chưa có XP học bài trong kỳ này.</Text>
             ) : (
@@ -541,7 +541,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   progressBarFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   progressMetaRow: {
     flexDirection: 'row',
@@ -574,7 +574,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 7,
   },
   tabBtnActive: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   tabBtnText: {
     fontSize: 12,
@@ -616,7 +616,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   historyXp: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#047857',
+    color: '#15803D',
   },
   historySub: {
     fontSize: 11,
@@ -676,8 +676,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 6,
   },
   periodBtnActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: '#22C55E',
+    borderColor: '#22C55E',
   },
   periodBtnText: {
     fontSize: 11,
@@ -699,8 +699,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   rankRowMe: {
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   rankBadge: {
     width: 24,

@@ -20,7 +20,7 @@ import {
 } from '../components/ui';
 import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
-import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
+import { getMobileImageSource, resolveMobileProtectedUrl } from '../services/apiClient';
 import certPrepApi, {
   type CertPrepAttempt, type CertPrepCourse, type CertPrepEssayFile, type CertPrepLevel, type CertPrepSession, type CertPrepTest,
   type CertPrepQuestion,
@@ -321,7 +321,7 @@ export function CertPrepLevelScreen() {
           <Switch
             value={immediateFeedback}
             onValueChange={setImmediateFeedback}
-            trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+            trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
             thumbColor="#FFFFFF"
           />
         </View>
@@ -602,8 +602,8 @@ export function CertPrepPlayerScreen() {
           ) : null}
         </View>
         <View style={styles.examTimer}>
-          <Clock size={14} color={remainingSeconds < 120 ? '#34D399' : '#94A3B8'} />
-          <Text style={[styles.examTimerText, remainingSeconds < 120 && { color: '#34D399' }]}>
+          <Clock size={14} color={remainingSeconds < 120 ? '#4ADE80' : '#94A3B8'} />
+          <Text style={[styles.examTimerText, remainingSeconds < 120 && { color: '#4ADE80' }]}>
             {formatSeconds(remainingSeconds)}
           </Text>
         </View>
@@ -614,7 +614,7 @@ export function CertPrepPlayerScreen() {
         {(promptFile || essayAnswerFile) ? (
           <View style={styles.essayBanner}>
             <View style={styles.essayBannerHeader}>
-              <FileText size={16} color="#34D399" />
+              <FileText size={16} color="#4ADE80" />
               <Text style={styles.essayBannerTitle}>Phần thực hành nộp file</Text>
             </View>
             {promptFile?.url ? (
@@ -631,7 +631,7 @@ export function CertPrepPlayerScreen() {
               {promptFile?.url ? (
                 <Pressable
                   style={styles.essayActionBtn}
-                  onPress={() => { void Linking.openURL(resolveMobilePublicUrl(promptFile.url)); }}
+                  onPress={() => { void Linking.openURL(resolveMobileProtectedUrl(promptFile.url)); }}
                   accessibilityRole="button"
                 >
                   <Download size={14} color="#E2E8F0" />
@@ -644,7 +644,7 @@ export function CertPrepPlayerScreen() {
                 onPress={() => { void handleUploadAnswerFile(); }}
                 accessibilityRole="button"
               >
-                <Upload size={14} color="#064E3B" />
+                <Upload size={14} color="#14532D" />
                 <Text style={styles.essayUploadBtnText}>
                   {uploadingEssay ? 'Đang tải lên...' : essayAnswerFile ? 'Đổi file bài làm' : 'Nộp file bài làm'}
                 </Text>
@@ -684,7 +684,7 @@ export function CertPrepPlayerScreen() {
 
         {feedbackMode === 'immediate' && q && currentAnswered && !currentRevealed ? (
           <Pressable style={styles.examRevealBtn} onPress={() => { void handleRevealCurrent(); }} accessibilityRole="button">
-            <Eye size={16} color="#064E3B" />
+            <Eye size={16} color="#14532D" />
             <Text style={styles.examRevealBtnText}>Hiển thị đáp án</Text>
           </Pressable>
         ) : currentIndex < questions.length - 1 ? (
@@ -1227,18 +1227,18 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   examNavGrid: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.07)', borderRadius: radius.sm },
   examSubmitBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: colors.brand, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
   examSubmitBtnText: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
-  examRevealBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: '#34D399', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
-  examRevealBtnText: { color: '#064E3B', fontSize: typography.small, fontWeight: '800' },
-  essayBanner: { marginBottom: spacing.md, borderRadius: radius.md, padding: spacing.md, backgroundColor: 'rgba(16, 185, 129, 0.1)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.35)', gap: spacing.xs },
+  examRevealBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, backgroundColor: '#4ADE80', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderRadius: radius.sm },
+  examRevealBtnText: { color: '#14532D', fontSize: typography.small, fontWeight: '800' },
+  essayBanner: { marginBottom: spacing.md, borderRadius: radius.md, padding: spacing.md, backgroundColor: 'rgba(34, 197, 94, 0.1)', borderWidth: 1, borderColor: 'rgba(74, 222, 128, 0.35)', gap: spacing.xs },
   essayBannerHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  essayBannerTitle: { color: '#ECFDF5', fontSize: typography.small, fontWeight: '800' },
+  essayBannerTitle: { color: '#F0FDF4', fontSize: typography.small, fontWeight: '800' },
   essayBannerMeta: { color: '#CBD5E1', fontSize: typography.caption },
-  essayUploadedMeta: { color: '#6EE7B7', fontSize: typography.caption, fontWeight: '700' },
+  essayUploadedMeta: { color: '#86EFAC', fontSize: typography.caption, fontWeight: '700' },
   essayBannerActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   essayActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
   essayActionBtnText: { color: '#E2E8F0', fontSize: typography.caption, fontWeight: '700' },
-  essayUploadBtn: { backgroundColor: '#34D399', borderColor: '#34D399' },
-  essayUploadBtnText: { color: '#064E3B', fontSize: typography.caption, fontWeight: '800' },
+  essayUploadBtn: { backgroundColor: '#4ADE80', borderColor: '#4ADE80' },
+  essayUploadBtnText: { color: '#14532D', fontSize: typography.caption, fontWeight: '800' },
 
   // Question card
   questionCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: radius.md, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
@@ -1247,8 +1247,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   questionImage: { width: '100%', height: 180, borderRadius: radius.sm, backgroundColor: 'rgba(255,255,255,0.04)' },
   optionList: { gap: spacing.sm, marginTop: spacing.xs },
   optionItem: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.sm, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)' },
-  optionItemSelected: { borderColor: colors.brand, backgroundColor: 'rgba(5, 150, 105,0.12)' },
-  optionItemCorrect: { borderColor: '#34D399', backgroundColor: 'rgba(16, 185, 129, 0.16)' },
+  optionItemSelected: { borderColor: colors.brand, backgroundColor: 'rgba(22, 163, 74,0.12)' },
+  optionItemCorrect: { borderColor: '#4ADE80', backgroundColor: 'rgba(34, 197, 94, 0.16)' },
   optionItemWrong: { borderColor: '#F87171', backgroundColor: 'rgba(239, 68, 68, 0.16)' },
   matchingCard: { borderRadius: radius.sm, padding: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', backgroundColor: 'rgba(255,255,255,0.03)', gap: spacing.xs },
   matchingItemText: { color: '#E2E8F0', fontSize: typography.small, fontWeight: '700' },
@@ -1260,13 +1260,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   tfTextCol: { flex: 1, gap: 4 },
   tfButtonsCol: { flexDirection: 'row', gap: 6 },
   tfPill: { minWidth: 46, paddingVertical: 7, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center' },
-  tfPillYesActive: { backgroundColor: '#10B981', borderColor: '#34D399' },
+  tfPillYesActive: { backgroundColor: '#22C55E', borderColor: '#4ADE80' },
   tfPillNoActive: { backgroundColor: '#0EA5E9', borderColor: '#38BDF8' },
   tfPillText: { color: '#CBD5E1', fontSize: typography.caption, fontWeight: '800' },
   tfPillTextActive: { color: '#062019' },
-  feedbackAnswerHint: { color: '#6EE7B7', fontSize: typography.caption, fontWeight: '700', marginTop: 2 },
-  explanationBox: { marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.sm, backgroundColor: 'rgba(16, 185, 129, 0.1)', borderWidth: 1, borderColor: 'rgba(52, 211, 153, 0.25)', gap: 4 },
-  explanationTitle: { color: '#6EE7B7', fontSize: typography.caption, fontWeight: '800' },
+  feedbackAnswerHint: { color: '#86EFAC', fontSize: typography.caption, fontWeight: '700', marginTop: 2 },
+  explanationBox: { marginTop: spacing.xs, padding: spacing.md, borderRadius: radius.sm, backgroundColor: 'rgba(34, 197, 94, 0.1)', borderWidth: 1, borderColor: 'rgba(74, 222, 128, 0.25)', gap: 4 },
+  explanationTitle: { color: '#86EFAC', fontSize: typography.caption, fontWeight: '800' },
   explanationText: { color: '#E2E8F0', fontSize: typography.small, lineHeight: 20 },
   optionRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#475569', alignItems: 'center', justifyContent: 'center' },
   optionRadioSelected: { borderColor: colors.brand },

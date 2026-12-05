@@ -566,7 +566,10 @@ test('bài học theo mốc: 3 mức Dễ/Vừa/Khó độc lập, thứ tự 4 
 
   const mobileModal = read('thang-tin-hoc-mobile/src/components/dailyPractice/MilestoneHubModal.tsx');
   assert.ok(mobileModal.includes('visibleSections') && mobileModal.includes('completeSection'), 'Mobile hiện theo thứ tự và lưu tiến độ');
-  assert.ok(mobileModal.includes('isDiffUnlocked') && mobileModal.includes('#10B981'), 'Mobile mở khóa tuần tự Dễ → Vừa → Khó và nút 3D xanh');
+  assert.ok(
+    mobileModal.includes('isDiffUnlocked') && (mobileModal.includes('#22C55E') || mobileModal.includes('#16A34A') || mobileModal.includes('#10B981')),
+    'Mobile mở khóa tuần tự Dễ → Vừa → Khó và nút 3D xanh',
+  );
 
   // Chưa hoàn thành cả 3 mức (Dễ + Vừa + Khó) thì mốc vẫn ở trạng thái active
   assert.equal(node1.state, 'active');

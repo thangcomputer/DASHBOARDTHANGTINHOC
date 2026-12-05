@@ -19,7 +19,7 @@ export function LevelUnlockBanner({
       </View>
       <View style={styles.body}>
         <View style={styles.badge}>
-          <Unlock size={11} color="#047857" />
+          <Unlock size={11} color="#15803D" />
           <Text style={styles.badgeText}>Mở khóa chặng mới</Text>
         </View>
         <Text style={styles.title} numberOfLines={2}>
@@ -41,8 +41,8 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#6EE7B7',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#86EFAC',
+    backgroundColor: '#F0FDF4',
     marginBottom: 10,
     overflow: 'hidden',
   },
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     alignSelf: 'flex-start',
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
@@ -73,9 +73,9 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
     textTransform: 'uppercase',
   },
   title: { marginTop: 4, fontSize: 14, fontWeight: '800', color: '#0F172A' },
-  sub: { marginTop: 2, fontSize: 11, fontWeight: '600', color: '#047857' },
+  sub: { marginTop: 2, fontSize: 11, fontWeight: '600', color: '#15803D' },
 });

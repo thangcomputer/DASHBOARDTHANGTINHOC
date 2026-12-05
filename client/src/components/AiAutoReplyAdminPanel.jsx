@@ -6,6 +6,7 @@ import {
 import { aiAutoReplyAPI } from '../services/aiAutoReplyApi';
 import { useToast } from '../utils/useToast';
 import { AI_AUTO_REPLY_DELAY_OPTIONS } from './AiAutoReplyComposerControl';
+import CmsSelect from './ui/CmsSelect';
 
 const STATUS_BADGE_MAP = {
   sent: { label: 'Đã trả lời', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200/80', Icon: CheckCircle2 },
@@ -283,31 +284,31 @@ export default function AiAutoReplyAdminPanel() {
                 <label className="mb-1.5 block text-[11.5px] font-semibold text-slate-600">
                   Tối đa lượt AI liên tiếp
                 </label>
-                <select
+                <CmsSelect
                   value={globalCfg.maxConsecutiveReplies}
                   disabled={saving}
                   onChange={(e) => void saveGlobal({ maxConsecutiveReplies: Number(e.target.value) })}
-                  className="h-9 w-full rounded-xl border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-emerald-400"
+                  className="!h-9 w-full rounded-xl border border-slate-200/90 bg-white !px-3 !py-1.5 text-xs font-semibold text-slate-800"
                 >
                   {[1, 2, 3, 4, 5].map((n) => (
                     <option key={n} value={n}>{n} lượt liên tiếp</option>
                   ))}
-                </select>
+                </CmsSelect>
               </div>
               <div>
                 <label className="mb-1.5 block text-[11.5px] font-semibold text-slate-600">
                   Giới hạn AI / ngày / hội thoại
                 </label>
-                <select
+                <CmsSelect
                   value={globalCfg.maxDailyRepliesPerConversation}
                   disabled={saving}
                   onChange={(e) => void saveGlobal({ maxDailyRepliesPerConversation: Number(e.target.value) })}
-                  className="h-9 w-full rounded-xl border border-slate-200/90 bg-white px-3 text-xs font-semibold text-slate-800 outline-none transition focus:border-emerald-400"
+                  className="!h-9 w-full rounded-xl border border-slate-200/90 bg-white !px-3 !py-1.5 text-xs font-semibold text-slate-800"
                 >
                   {[3, 5, 10, 15, 20, 30].map((n) => (
                     <option key={n} value={n}>{n} lượt / ngày</option>
                   ))}
-                </select>
+                </CmsSelect>
               </div>
             </div>
           </div>
@@ -380,21 +381,21 @@ export default function AiAutoReplyAdminPanel() {
       <div className="rounded-2xl border border-slate-200/85 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <h4 className="text-[13px] font-bold text-slate-800">Lịch sử AI tự động trả lời</h4>
-          <select
+          <CmsSelect
             value={statusFilter}
             onChange={(e) => {
               const next = e.target.value;
               setStatusFilter(next);
               void loadData(next);
             }}
-            className="h-8 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3 text-xs font-semibold text-slate-700 outline-none transition focus:border-emerald-400"
+            className="!h-8 rounded-xl border border-slate-200/90 bg-slate-50/70 !px-3 !py-1 text-xs font-semibold text-slate-700"
           >
             <option value="">Tất cả trạng thái</option>
             <option value="sent">Đã trả lời</option>
             <option value="needs_human">Cần hỗ trợ</option>
             <option value="cancelled">Đã hủy</option>
             <option value="pending">Đang chờ</option>
-          </select>
+          </CmsSelect>
         </div>
 
         {loading ? (

@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
+import CmsSelect from '../../ui/CmsSelect';
 import { resolveMediaUrl } from '../../../services/api';
 import RichTextEditor from '../shared/RichTextEditor';
 import AdminStudentTrainingTab from './AdminStudentTrainingTab';
@@ -1150,10 +1151,10 @@ export default function AdminLessonPracticeTab() {
                                         {unitVideosList.length > 0 && (
                                           <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
                                             Gắn vào video
-                                            <select
+                                            <CmsSelect
                                               value={draftVideoKey}
                                               onChange={(e) => setDraft({ ...draft, videoId: e.target.value })}
-                                              className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold"
+                                              className="rounded-lg border border-slate-200 bg-white !px-2.5 !py-1 text-xs font-semibold"
                                             >
                                               {unitVideosList.map((v, vIdx) => (
                                                 <option key={v.id} value={v.id}>
@@ -1161,7 +1162,7 @@ export default function AdminLessonPracticeTab() {
                                                 </option>
                                               ))}
                                               <option value="none">Không gắn mốc video (mở làm ngay)</option>
-                                            </select>
+                                            </CmsSelect>
                                           </label>
                                         )}
                                         {!draftIsImmediate ? (

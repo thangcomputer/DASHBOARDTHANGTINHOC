@@ -54,7 +54,7 @@ import {
   findTriggeredVideoCheck,
   resolveVideoCheckResumeTarget,
 } from '../../../shared/dailyPractice/videoCheckpointPlayback.mjs';
-import { resolveMobilePublicUrl, getMobileImageSource } from '../services/apiClient';
+import { resolveMobileProtectedUrl, resolveMobilePublicUrl, getMobileImageSource } from '../services/apiClient';
 import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../utils/videoSource';
 import { useAuth } from '../app/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
@@ -67,6 +67,7 @@ import {
   isDewVoiceEnabled,
   isMascotSpeaking,
   pickContextualMascotLine,
+  prefetchMascotLine,
   prefetchMascotVoices,
   prefetchNextMascotVoices,
   resetRecentMascotLines,
@@ -133,7 +134,7 @@ const TOPIC_ICONS: Record<string, LucideIcon> = {
   book: BookOpen, monitor: Monitor, 'file-text': FileText, sheet: Sheet, presentation: Presentation, globe: Globe,
   keyboard: Keyboard, shield: ShieldCheck, cpu: Cpu, mail: Mail, image: ImageIcon, code: Code2,
 };
-const CONFETTI_COLORS = ['#10B981', '#F59E0B', '#10B981', '#0EA5E9', '#A855F7', '#F97316'];
+const CONFETTI_COLORS = ['#22C55E', '#F59E0B', '#22C55E', '#0EA5E9', '#A855F7', '#F97316'];
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const gradient = (from: string, to: string) => ({ backgroundColor: to, backgroundImage: `linear-gradient(180deg, ${from} 0%, ${to} 100%)` } as never);
 
@@ -213,7 +214,7 @@ function GoalMissionRow({
       style={[
         styles.missionRowCard,
         done
-          ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }
+          ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
           : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
       ]}
       accessibilityRole="button"
@@ -221,17 +222,17 @@ function GoalMissionRow({
       <View
         style={[
           styles.missionSquareIcon,
-          { backgroundColor: done ? '#10B981' : '#FFFFFF', borderWidth: done ? 0 : 1, borderColor: '#E2E8F0' },
+          { backgroundColor: done ? '#22C55E' : '#FFFFFF', borderWidth: done ? 0 : 1, borderColor: '#E2E8F0' },
         ]}
       >
         {done ? <Check size={18} strokeWidth={3} color="#FFFFFF" /> : <Icon size={18} color="#334155" />}
       </View>
       <View style={styles.flex}>
         <Text style={[styles.missionRowTitle, { color: '#0F172A', fontWeight: '800' }]}>{title}</Text>
-        <Text style={[styles.missionRowSub, { color: done ? '#047857' : '#64748B', fontWeight: '700' }]}>{detail}</Text>
+        <Text style={[styles.missionRowSub, { color: done ? '#15803D' : '#64748B', fontWeight: '700' }]}>{detail}</Text>
       </View>
       {done ? (
-        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' }}>
           <Check size={14} strokeWidth={3} color="#FFFFFF" />
         </View>
       ) : (
@@ -436,7 +437,7 @@ function DailyPracticeGoalPanel({
           </View>
           <Text style={styles.goalCardTitle}>Mục tiêu hôm nay</Text>
         </View>
-        <CheckCircle2 size={18} color="#10B981" />
+        <CheckCircle2 size={18} color="#22C55E" />
       </View>
 
       {!goal ? (
@@ -463,7 +464,7 @@ function DailyPracticeGoalPanel({
 
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={[styles.pathTrack, { height: 10 }]}>
-              <View style={[styles.pathFill, { width: `${Math.round((activityDone / activityTarget) * 100)}%`, backgroundColor: '#10B981' }]} />
+              <View style={[styles.pathFill, { width: `${Math.round((activityDone / activityTarget) * 100)}%`, backgroundColor: '#22C55E' }]} />
             </View>
             <Text style={styles.goalValueSmall}>{`${activityDone} / ${activityTarget}`}</Text>
           </View>
@@ -499,7 +500,7 @@ function DailyPracticeGoalPanel({
                   {
                     width: `${minutePct}%`,
                     ...(minutePct > 0 || (progress.todayMinutes || 0) > 0 ? { minWidth: 6 } : {}),
-                    backgroundColor: minutePct >= 100 ? '#10B981' : '#FB923C',
+                    backgroundColor: minutePct >= 100 ? '#22C55E' : '#FB923C',
                   },
                 ]}
               />
@@ -572,9 +573,9 @@ function DailyPracticeGoalPanel({
         })}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#ECFDF5', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
-        <Gift size={14} color="#059669" />
-        <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#065F46' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F0FDF4', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
+        <Gift size={14} color="#16A34A" />
+        <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#166534' }}>
           Học liên tục 7 ngày để nhận thưởng đặc biệt!
         </Text>
       </View>
@@ -588,7 +589,7 @@ function DailyPracticeGoalPanel({
 
       {onViewProgress ? (
         <Pressable onPress={onViewProgress} accessibilityRole="button">
-          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#047857' }}>Xem tiến độ học tập</Text>
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#15803D' }}>Xem tiến độ học tập</Text>
         </Pressable>
       ) : null}
     </>
@@ -689,7 +690,7 @@ function PracticeSubjectStrip({
                       styles.dewSubjectChipMeta,
                       active
                         ? { color: 'rgba(255,255,255,0.9)' }
-                        : { color: locked ? '#D97706' : '#059669' },
+                        : { color: locked ? '#D97706' : '#16A34A' },
                     ]}
                   >
                     {metaLabel}
@@ -713,7 +714,7 @@ function PracticeSubjectStrip({
           const locked = Boolean((item as { locked?: boolean }).locked)
             || (Array.isArray(item.units) && item.units.length > 0 && item.units.every((u) => u.state === 'locked'));
           const metaPrimary = locked ? 'Đã khóa' : (item.totalUnits > 0 ? 'Đã sẵn sàng' : 'Đang soạn');
-          const metaColor = locked ? '#D97706' : '#059669';
+          const metaColor = locked ? '#D97706' : '#16A34A';
           return (
             <Pressable
               key={item.topic.id}
@@ -1076,7 +1077,7 @@ function HomeView({
                         <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isSelected && styles.dewMobilePickerOptionTextActive]}>
                           {cleanCourseShortTitle(c.name)}
                         </Text>
-                        {isSelected ? <Check size={15} color="#059669" strokeWidth={2.8} /> : null}
+                        {isSelected ? <Check size={15} color="#16A34A" strokeWidth={2.8} /> : null}
                       </Pressable>
                     );
                   }) : null}
@@ -1100,7 +1101,7 @@ function HomeView({
                             <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isTopicSelected && styles.dewMobilePickerOptionTextActive]}>
                               {item.topic.name}
                             </Text>
-                            {isTopicSelected ? <Check size={15} color="#059669" strokeWidth={2.8} /> : null}
+                            {isTopicSelected ? <Check size={15} color="#16A34A" strokeWidth={2.8} /> : null}
                           </Pressable>
                         );
                       })}
@@ -1117,7 +1118,7 @@ function HomeView({
                     accessibilityRole="button"
                     style={[styles.dewAddCourseBtn, { justifyContent: 'center', marginTop: 6 }]}
                   >
-                    <Plus size={14} color="#047857" strokeWidth={2.5} />
+                    <Plus size={14} color="#15803D" strokeWidth={2.5} />
                     <Text style={styles.dewAddCourseBtnText}>Đăng ký thêm khóa</Text>
                   </Pressable>
                 ) : null}
@@ -1153,7 +1154,7 @@ function HomeView({
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.dewAddCourseBtn, pressed && { opacity: 0.8 }]}
               >
-                <Plus size={13} color="#047857" strokeWidth={2.5} />
+                <Plus size={13} color="#15803D" strokeWidth={2.5} />
                 <Text style={styles.dewAddCourseBtnText}>Đăng ký thêm khóa</Text>
               </Pressable>
             ) : null}
@@ -1620,7 +1621,7 @@ type PopoverState = { unitId: string; nodeKey?: string; stepKey?: DpStepKey; tes
 
 /** Màu tối hơn cho "đế" nút 3D. */
 function darken(hex: string, amount = 0.28) {
-  const value = String(hex || '#047857').replace('#', '');
+  const value = String(hex || '#15803D').replace('#', '');
   const channel = (start: number) => Math.max(0, Math.round(parseInt(value.slice(start, start + 2), 16) * (1 - amount)));
   return `rgb(${channel(0)}, ${channel(2)}, ${channel(4)})`;
 }
@@ -1821,7 +1822,7 @@ function PracticeHubNode({ node, color, isNext, selected, onPress, nodeIndex = 0
       <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'visible' }}>
         {isNext && !selected ? (
           <View style={styles.pathStartBubbleMap}>
-            <Text style={[styles.pathStartBubbleText, { color: isContinueBubble ? '#D97706' : '#059669' }]}>
+            <Text style={[styles.pathStartBubbleText, { color: isContinueBubble ? '#D97706' : '#16A34A' }]}>
               {startBubble}
             </Text>
             <View style={styles.pathStartBubblePointer} pointerEvents="none" />
@@ -2000,7 +2001,7 @@ function StudyHubPopover({ node, color, onClose, onOpenLesson }: {
 
                 {Boolean(single.videos?.[0]?.url) && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 }}>
-                    <PlayCircle size={14} color="#A7F3D0" />
+                    <PlayCircle size={14} color="#BBF7D0" />
                     <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '600' }}>
                       Video bài giảng {single.videos?.[0]?.checks?.length ? `(${single.videos[0].checks.length} câu hỏi)` : ''}
                     </Text>
@@ -2033,7 +2034,7 @@ function StudyHubPopover({ node, color, onClose, onOpenLesson }: {
                 const done = step.state === 'completed';
                 return (
                   <View key={step.key} style={[styles.hubLevelRow, locked && styles.hubLevelRowLocked]}>
-                    <View style={[styles.hubLevelIcon, done && { backgroundColor: '#10B981' }]}>
+                    <View style={[styles.hubLevelIcon, done && { backgroundColor: '#22C55E' }]}>
                       {done ? <Check size={16} strokeWidth={3} color="#FFFFFF" /> : locked ? <Lock size={14} color="#FFFFFF" /> : <BookOpen size={16} color="#FFFFFF" />}
                     </View>
                     <View style={{ flex: 1, minWidth: 0 }}>
@@ -2573,7 +2574,7 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
                 <Pressable
                   onPress={() => {
                     const raw = step.fileUrl || stepVideo?.fileUrl || '';
-                    const full = resolveMobilePublicUrl(raw);
+                    const full = resolveMobileProtectedUrl(raw);
                     if (full) Linking.openURL(full);
                   }}
                   style={styles.lessonFileBtn}
@@ -2634,16 +2635,16 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
               });
               if (!stepVideo?.url || !passedList.length) return null;
               return (
-                <View style={{ padding: 12, borderRadius: 16, backgroundColor: '#ECFDF5', borderWidth: 1.5, borderColor: '#A7F3D0', gap: 8 }}>
+                <View style={{ padding: 12, borderRadius: 16, backgroundColor: '#F0FDF4', borderWidth: 1.5, borderColor: '#BBF7D0', gap: 8 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
-                      <CheckCircle2 size={14} color="#047857" />
-                      <Text style={{ color: '#065F46', fontSize: 12, fontWeight: '900', flexShrink: 1 }}>
+                      <CheckCircle2 size={14} color="#15803D" />
+                      <Text style={{ color: '#166534', fontSize: 12, fontWeight: '900', flexShrink: 1 }}>
                         {`Câu hỏi đã qua · Đáp án đã ghi nhớ (${passedList.length}/${checks.length})`}
                       </Text>
                     </View>
                     {pendingChecksCount === 0 ? (
-                      <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#059669' }}>
+                      <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#16A34A' }}>
                         <Text style={{ color: '#FFFFFF', fontSize: 10, fontWeight: '900' }}>Đã đạt điều kiện</Text>
                       </View>
                     ) : null}
@@ -2655,21 +2656,21 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
                     const ans = mem?.reviewAnswer || c.reviewAnswer || '';
                     const hint = mem?.reviewHint || c.reviewHint || '';
                     return (
-                      <View key={cid} style={{ padding: 10, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#D1FAE5', gap: 6 }}>
+                      <View key={cid} style={{ padding: 10, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCFCE7', gap: 6 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                           <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#FEF3C7' }}>
                             <Text style={{ color: '#92400E', fontSize: 10, fontWeight: '900' }}>
                               {`Giây ${Math.max(0, Math.floor(Number(c.atSec) || 0))}`}
                             </Text>
                           </View>
-                          <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#D1FAE5' }}>
-                            <Text style={{ color: '#047857', fontSize: 10, fontWeight: '900' }}>Đã qua</Text>
+                          <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#DCFCE7' }}>
+                            <Text style={{ color: '#15803D', fontSize: 10, fontWeight: '900' }}>Đã qua</Text>
                           </View>
                         </View>
                         <Text style={{ color: '#0F172A', fontSize: 12.5, fontWeight: '800' }}>{c.prompt}</Text>
-                        <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#ECFDF5' }}>
-                          <Text style={{ color: '#064E3B', fontSize: 12, fontWeight: '700' }}>
-                            <Text style={{ color: '#047857', fontWeight: '900' }}>Đáp án: </Text>
+                        <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F0FDF4' }}>
+                          <Text style={{ color: '#14532D', fontSize: 12, fontWeight: '700' }}>
+                            <Text style={{ color: '#15803D', fontWeight: '900' }}>Đáp án: </Text>
                             {ans || 'Đã hoàn thành'}
                           </Text>
                         </View>
@@ -2708,7 +2709,7 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
                 size="md"
                 fullWidth
                 text={done ? 'Đã học xong' : 'Đánh dấu đã học'}
-                icon={finishing ? undefined : <CheckCircle2 size={16} color={done ? '#059669' : '#FFFFFF'} />}
+                icon={finishing ? undefined : <CheckCircle2 size={16} color={done ? '#16A34A' : '#FFFFFF'} />}
                 loading={finishing}
                 disabled={!canFinish}
                 onPress={() => { void finishLesson(); }}
@@ -2903,7 +2904,7 @@ const PATH_LEVEL_LABELS: Record<string, string> = { learn: 'Dễ', practice: 'V�
 
 function pathNodeStatusLabel(state: DpNodeState) {
   if (state === 'locked') return { text: 'Đang khóa', bg: '#F1F5F9', color: '#475569' };
-  if (state === 'completed') return { text: 'Đã xong', bg: '#D1FAE5', color: '#065F46' };
+  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#166534' };
   return { text: 'Đang mở', bg: '#FEF3C7', color: '#92400E' };
 }
 
@@ -2970,7 +2971,7 @@ function UnitStageRoadmapModal({
                         active && styles.roadmapNodeActive,
                       ]}
                     >
-                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#B45309' : '#047857'} />}
+                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#B45309' : '#15803D'} />}
                     </View>
                     <Text style={styles.roadmapNodeIndex}>{index + 1}</Text>
                   </View>
@@ -2986,7 +2987,7 @@ function UnitStageRoadmapModal({
                       <Text style={styles.roadmapHint}>Hoàn thành mốc trước để mở khóa</Text>
                     ) : (
                       <View style={styles.roadmapGoRow}>
-                        <Play size={12} color="#047857" fill="#047857" />
+                        <Play size={12} color="#15803D" fill="#15803D" />
                         <Text style={styles.roadmapGoText}>Vào mốc này</Text>
                       </View>
                     )}
@@ -3257,7 +3258,7 @@ function UnitStageHeader({
             variant="white"
             size="xs"
             label={ctaLabel}
-            icon={<Play size={12} color="#047857" fill="#047857" />}
+            icon={<Play size={12} color="#15803D" fill="#15803D" />}
             onPress={onStageAction}
           />
         ) : null}
@@ -3312,7 +3313,7 @@ function UnitStageHeader({
             accessibilityRole="button"
             accessibilityLabel={ctaLabel}
           >
-            <Play size={14} color="#047857" fill="#047857" />
+            <Play size={14} color="#15803D" fill="#15803D" />
             <Text style={styles.unitHeaderCtaText}>{ctaLabel}</Text>
           </Pressable>
         ) : null}
@@ -3325,7 +3326,7 @@ function UnitStageHeader({
             accessibilityRole="button"
             accessibilityLabel="Lộ trình mốc trong chặng"
           >
-            <BookOpen size={20} color="#047857" strokeWidth={2.4} />
+            <BookOpen size={20} color="#15803D" strokeWidth={2.4} />
           </Pressable>
         ) : null}
       </View>
@@ -4375,11 +4376,11 @@ function PathResultCard({ result }: { result: DpPathResult }) {
 
   return (
     <View style={[styles.pathResult, passed ? styles.pathResultOk : styles.pathResultBad]}>
-      <View style={[styles.pathResultIcon, { backgroundColor: passed ? '#059669' : '#F59E0B' }]}>
+      <View style={[styles.pathResultIcon, { backgroundColor: passed ? '#16A34A' : '#F59E0B' }]}>
         {passed ? <Route size={22} color="#FFFFFF" /> : <Lock size={20} color="#FFFFFF" />}
       </View>
       <View style={styles.flex}>
-        <Text style={[styles.pathResultTitle, { color: passed ? '#065F46' : '#92400E' }]}>{title}</Text>
+        <Text style={[styles.pathResultTitle, { color: passed ? '#166534' : '#92400E' }]}>{title}</Text>
         <Text style={styles.muted}>{text}</Text>
       </View>
     </View>
@@ -4516,7 +4517,7 @@ function BuyXpModal({ packs, play, onClose, onPurchased }: {
           {paid ? (
             <View style={{ alignItems: 'center', padding: spacing.xl, gap: 10 }}>
               <Mascot mood="celebrate" size={88} />
-              <Text style={[styles.quitTitle, { color: '#047857' }]}>{`Đã cộng +${checkout?.xp || selectedXp} XP!`}</Text>
+              <Text style={[styles.quitTitle, { color: '#15803D' }]}>{`Đã cộng +${checkout?.xp || selectedXp} XP!`}</Text>
               <Text style={styles.quitText}>Ví XP của bạn đã được cập nhật. Chúc bạn luyện tập vui vẻ!</Text>
               <View style={{ width: '100%', marginTop: 8 }}>
                 <DuoButton
@@ -4972,8 +4973,8 @@ function StakeSessionConfirm({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={handleCancel}>
       <View style={styles.quitBackdrop}>
-        <View style={[styles.quitCard, { maxWidth: 380, borderRadius: 26, borderWidth: 1, borderColor: '#D1FAE5' }]}>
-          <View style={[styles.quitHero, { backgroundColor: '#ECFDF5', paddingBottom: 14 }]}>
+        <View style={[styles.quitCard, { maxWidth: 380, borderRadius: 26, borderWidth: 1, borderColor: '#DCFCE7' }]}>
+          <View style={[styles.quitHero, { backgroundColor: '#F0FDF4', paddingBottom: 14 }]}>
             <Mascot mood={isBlockedFreeTestOut || notEnough ? 'thinking' : 'determined'} size={86} />
             <Text style={styles.quitTitle}>{title}</Text>
             <Text style={[styles.quitText, { marginTop: 4 }]}>{body}</Text>
@@ -5008,19 +5009,19 @@ function StakeSessionConfirm({
             </View>
           ) : (
             <View style={{ padding: spacing.lg, gap: 12 }}>
-              <View style={{ backgroundColor: '#ECFDF5', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#D1FAE5', gap: 8 }}>
+              <View style={{ backgroundColor: '#F0FDF4', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#DCFCE7', gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#065F46' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#166534' }}>
                     {busy || remainingMs <= 0 ? 'Đang vào bài luyện…' : 'Tự động vào luyện sau'}
                   </Text>
-                  <View style={{ backgroundColor: isBrandStudent ? '#10B981' : '#059669', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                  <View style={{ backgroundColor: isBrandStudent ? '#22C55E' : '#16A34A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
                     <Text style={{ fontSize: 11, fontWeight: '900', color: '#FFFFFF' }}>
                       {remainingMs <= 0 ? '0s' : `${secLeft}s`}
                     </Text>
                   </View>
                 </View>
-                <View style={{ height: 10, borderRadius: 999, backgroundColor: '#D1FAE5', overflow: 'hidden' }}>
-                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, backgroundColor: '#10B981' }} />
+                <View style={{ height: 10, borderRadius: 999, backgroundColor: '#DCFCE7', overflow: 'hidden' }}>
+                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, backgroundColor: '#22C55E' }} />
                 </View>
               </View>
               <DuoButton
@@ -5222,7 +5223,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       setIsVoiceEnabled(enabled);
       setVoiceGender(getDewVoiceGender());
       setVoiceRegion(getDewVoiceRegion());
-      if (!enabled) setIsSpeaking(false);
+      setIsSpeaking(false);
     };
     const sub = DeviceEventEmitter.addListener(DEW_VOICE_CHANGED_EVENT, syncVoice);
     return () => {
@@ -5230,11 +5231,6 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       cancelMascotSpeech();
     };
   }, [refreshUser]);
-
-  useEffect(() => {
-    if (!isVoiceEnabled) return;
-    prefetchMascotVoices(user, language === 'en' ? 'en' : 'vi', voiceGender, voiceRegion);
-  }, [isVoiceEnabled, user, language, voiceGender, voiceRegion]);
   const [quitOpen, setQuitOpen] = useState(false);
   const [quitMode, setQuitMode] = useState<'quit' | 'reload'>('quit');
   const [quitting, setQuitting] = useState(false);
@@ -5305,20 +5301,34 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   useEffect(() => {
     setExplainOpen(false);
     setHintChargedXp(0);
-    if (isVoiceEnabled) {
-      prefetchNextMascotVoices({
-        comboCount: comboRef.current,
-        prevWasWrong: prevWasWrongRef.current,
-        wrongStreak: wrongStreakRef.current,
-        questionIndex: index,
-        totalQuestions: total,
-        user,
-        lang: language === 'en' ? 'en' : 'vi',
+    if (!isVoiceEnabled) return;
+    const langCode = language === 'en' ? 'en' : 'vi';
+    prefetchNextMascotVoices({
+      comboCount: comboRef.current,
+      prevWasWrong: prevWasWrongRef.current,
+      wrongStreak: wrongStreakRef.current,
+      questionIndex: index,
+      totalQuestions: total,
+      user,
+      lang: langCode,
+      gender: voiceGender,
+      region: voiceRegion,
+    });
+  }, [question.id, isVoiceEnabled, index, total, user, language, voiceGender, voiceRegion]);
+
+  useEffect(() => {
+    if (!isVoiceEnabled) return;
+    const langCode = language === 'en' ? 'en' : 'vi';
+    if (result && spokenLine) {
+      prefetchMascotLine(spokenLine, {
+        lang: langCode,
         gender: voiceGender,
         region: voiceRegion,
+        priority: 'high',
       });
     }
-  }, [question.id, isVoiceEnabled, index, total, user, language, voiceGender, voiceRegion]);
+    prefetchMascotVoices(user, langCode, voiceGender, voiceRegion);
+  }, [isVoiceEnabled, user, language, voiceGender, voiceRegion, result, spokenLine]);
 
   const isPathSession = session.mode === 'path' || Boolean(session.path);
   const xpDisabled = Boolean(session.xpDisabled || (!isPathSession && session.mode === 'free') || session.review || session.path?.review);
@@ -5674,8 +5684,8 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   default: { borderWidth: 2, borderColor: 'rgba(245, 158, 11, 0.72)', borderRadius: 24 },
                 })
                 : Platform.select({
-                  web: { boxShadow: 'inset 0 0 26px rgba(16, 185, 129, 0.36)', borderRadius: 24 } as never,
-                  default: { borderWidth: 2, borderColor: 'rgba(16, 185, 129, 0.55)', borderRadius: 24 },
+                  web: { boxShadow: 'inset 0 0 26px rgba(34, 197, 94, 0.36)', borderRadius: 24 } as never,
+                  default: { borderWidth: 2, borderColor: 'rgba(34, 197, 94, 0.55)', borderRadius: 24 },
                 }))
               : Platform.select({
                 web: { boxShadow: 'inset 0 0 26px rgba(239, 68, 68, 0.28)', borderRadius: 24 } as never,
@@ -5720,7 +5730,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   style={{
                     height: '100%',
                     borderRadius: 999,
-                    backgroundColor: '#10B981',
+                    backgroundColor: '#22C55E',
                     width: progress.interpolate({ inputRange: [0, 1], outputRange: ['6%', '100%'] }),
                   }}
                 />
@@ -5803,7 +5813,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: isVoiceEnabled ? '#059669' : '#FFFFFF',
+                backgroundColor: isVoiceEnabled ? '#16A34A' : '#FFFFFF',
                 borderWidth: isVoiceEnabled ? 0 : 1,
                 borderColor: '#E2E8F0',
                 alignItems: 'center',
@@ -5823,8 +5833,8 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                     height: 32,
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: '#A7F3D0',
-                    backgroundColor: '#ECFDF5',
+                    borderColor: '#BBF7D0',
+                    backgroundColor: '#F0FDF4',
                     paddingHorizontal: 9,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -5832,7 +5842,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   accessibilityRole="button"
                   accessibilityLabel={voiceRegion === 'bac' ? 'Đổi sang giọng Miền Nam' : 'Đổi sang giọng Miền Bắc'}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#065F46' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>
                     {voiceRegion === 'bac' ? 'M.Bắc' : 'M.Nam'}
                   </Text>
                 </Pressable>
@@ -5842,8 +5852,8 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                     height: 32,
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: '#A7F3D0',
-                    backgroundColor: '#ECFDF5',
+                    borderColor: '#BBF7D0',
+                    backgroundColor: '#F0FDF4',
                     paddingHorizontal: 9,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -5851,7 +5861,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   accessibilityRole="button"
                   accessibilityLabel={`Đổi sang giọng ${voiceGender === 'male' ? 'Nữ' : 'Nam'} ${voiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'}`}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#065F46' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>
                     {voiceGender === 'male' ? 'Nam' : 'Nữ'}
                   </Text>
                 </Pressable>
@@ -5874,7 +5884,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
                 </View>
                 {remainingMsg ? (
-                  <Text numberOfLines={1} style={{ marginTop: 3, fontSize: 11, fontWeight: '700', color: '#047857' }}>
+                  <Text numberOfLines={1} style={{ marginTop: 3, fontSize: 11, fontWeight: '700', color: '#15803D' }}>
                     {remainingMsg}
                   </Text>
                 ) : null}
@@ -5890,14 +5900,14 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   style={[
                     styles.xpPill,
                     session.spacedReview
-                      ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }
+                      ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
                       : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
                   ]}
                 >
                   <Text
                     style={[
                       styles.xpText,
-                      { color: session.spacedReview ? '#047857' : '#64748B', fontSize: 12 },
+                      { color: session.spacedReview ? '#15803D' : '#64748B', fontSize: 12 },
                     ]}
                   >
                     {session.spacedReview
@@ -6314,9 +6324,9 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
         <Text style={styles.resultTitle}>{message.title}</Text>
         <Text style={[styles.muted, styles.center]}>{message.text}</Text>
         <View style={styles.resultStats}>
-          <View style={styles.resultStat}><Text style={[styles.resultValue, { color: '#059669' }]}>{`${summary.correctCount}/${summary.total}`}</Text><Text style={styles.statLabel}>câu đúng</Text></View>
+          <View style={styles.resultStat}><Text style={[styles.resultValue, { color: '#16A34A' }]}>{`${summary.correctCount}/${summary.total}`}</Text><Text style={styles.statLabel}>câu đúng</Text></View>
           <View style={styles.resultStat}>
-            <Text style={[styles.resultValue, { color: !finishXp.positive ? '#059669' : finishXp.amount > 0 ? '#D97706' : '#64748B' }]}>
+            <Text style={[styles.resultValue, { color: !finishXp.positive ? '#16A34A' : finishXp.amount > 0 ? '#D97706' : '#64748B' }]}>
               {`${finishXp.prefix}${finishXp.amount}`}
             </Text>
             <Text style={styles.statLabel}>{summary.xpCapReached ? 'Hết XP free' : 'XP ròng lượt này'}</Text>
@@ -6332,7 +6342,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
       {summary.xpCapReached ? (
         <View style={styles.resultCapBanner}>
           <View style={styles.xpCapBannerTop}>
-            <Lock size={16} color="#047857" />
+            <Lock size={16} color="#15803D" />
             <Text style={styles.xpCapBannerTitle}>Đã dùng hết {DP_PLAN_XP_CAP.free} XP miễn phí hôm nay</Text>
           </View>
           <Text style={styles.xpCapBannerDesc}>
@@ -7334,12 +7344,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  socialInline: { color: '#059669', fontWeight: '600' },
+  socialInline: { color: '#16A34A', fontWeight: '600' },
   error: { color: '#92400E', backgroundColor: '#FFFBEB', padding: 12, borderRadius: 12, fontSize: 13, fontWeight: '600' },
   errorInline: { color: '#DC2626', fontSize: 13, fontWeight: '600', marginTop: 8 },
   hero: {
     padding: spacing.lg, borderRadius: 26, borderWidth: 1, borderColor: colors.line, gap: spacing.md, backgroundColor: colors.brandSoft,
-    backgroundImage: 'linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 50%, #F0FDF4 100%)',
+    backgroundImage: 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 50%, #F0FDF4 100%)',
   } as never,
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   eyebrow: { color: colors.brand, fontSize: 12, fontWeight: '600' },
@@ -7364,8 +7374,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   levelMeta: { color: '#64748B', fontSize: 12, fontWeight: '400' },
   primary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 18, borderRadius: 14,
-    backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #10B981 0%, #059669 55%, #047857 100%)',
-    boxShadow: '0px 6px 14px rgba(4, 120, 87, 0.28)',
+    backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 55%, #15803D 100%)',
+    boxShadow: '0px 6px 14px rgba(21, 128, 61, 0.28)',
   } as never,
   primaryBig: { minHeight: 52 },
   primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
@@ -7409,7 +7419,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quitProgressText: { color: '#B45309', fontSize: 12, fontWeight: '600' },
   quitActions: { gap: spacing.sm, padding: spacing.lg },
   progressTrack: { flex: 1, height: 14, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#10B981' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
   xpPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   xpText: { color: '#B45309', fontSize: 13, fontWeight: '600' },
   card: { padding: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 10 },
@@ -7440,7 +7450,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   hintRevealWrap: { marginTop: 12, gap: 6 },
   hintChargeLine: { color: '#B45309', fontSize: 12, fontWeight: '600', paddingHorizontal: 4 },
-  xpHintSpend: { color: '#059669', fontSize: 10, fontWeight: '800', marginTop: 2 },
+  xpHintSpend: { color: '#16A34A', fontSize: 10, fontWeight: '800', marginTop: 2 },
   answerArea: { marginTop: 2, width: '100%' },
   feedback: {
     padding: spacing.lg,
@@ -7450,11 +7460,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     marginTop: spacing.sm,
   },
   feedbackOk: {
-    backgroundColor: '#D1FAE5',
-    borderColor: '#6EE7B7',
+    backgroundColor: '#DCFCE7',
+    borderColor: '#86EFAC',
   },
   feedbackBad: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
     borderColor: '#FCA5A5',
   },
   feedbackRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
@@ -7553,7 +7563,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     gap: 3,
   },
   reviewPrompt: { color: colors.ink, fontSize: 14, fontWeight: '600', lineHeight: 19 },
-  reviewAnswer: { color: '#047857', fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  reviewAnswer: { color: '#15803D', fontSize: 13, fontWeight: '600', lineHeight: 18 },
   reviewExplain: { color: colors.muted, fontSize: 12, fontWeight: '400', lineHeight: 17 },
   modeTabs: {
     flexDirection: 'row',
@@ -7582,7 +7592,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 2,
   },
   modeTabText: { color: '#64748B', fontSize: 13, fontWeight: '700' },
-  modeTabTextActive: { color: '#047857', fontWeight: '800' },
+  modeTabTextActive: { color: '#15803D', fontWeight: '800' },
   practicePanel: {
     gap: 10,
     paddingHorizontal: 10,
@@ -7649,12 +7659,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   subjectStageBackText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 12.5,
     fontWeight: '800',
   },
@@ -7670,7 +7680,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     fontWeight: '800',
   },
   subjectStageProgress: {
-    color: '#059669',
+    color: '#16A34A',
     fontSize: 11.5,
     fontWeight: '700',
   },
@@ -7898,11 +7908,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   pathNodeLabelRight: { left: '100%', marginLeft: 14 },
   pathNodeLabelLeft: { right: '100%', marginRight: 14 },
-  pathNodeLabelDone: { borderColor: '#A7F3D0' },
+  pathNodeLabelDone: { borderColor: '#BBF7D0' },
   pathNodeLabelLocked: { borderColor: '#E2E8F0' },
   pathNodeLabelText: { fontSize: 12, fontWeight: '700', color: '#334155', lineHeight: 16 },
   pathNodeLabelCurrent: {
-    shadowColor: '#10B981',
+    shadowColor: '#22C55E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.28,
     shadowRadius: 6,
@@ -7985,7 +7995,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   videoWatchedBadge: {
     position: 'absolute', top: -4, right: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#10B981', borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#FFFFFF',
   },
   videoLabel: { maxWidth: 150, textAlign: 'center' },
   ring: { position: 'absolute', left: 0, top: 0 },
@@ -8129,7 +8139,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   pathResult: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: 22, borderWidth: 1 },
-  pathResultOk: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+  pathResultOk: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   pathResultBad: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   pathResultIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pathResultTitle: { fontSize: 14, fontWeight: '600' },
@@ -8137,27 +8147,27 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   xpCapRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   xpCapLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   xpCapLabel: { color: '#B45309', fontSize: 12, fontWeight: '600' },
-  xpCapLabelFull: { color: '#059669' },
+  xpCapLabelFull: { color: '#16A34A' },
   xpCapPct: { color: '#B45309', fontSize: 12, fontWeight: '600' },
   xpCapTrack: { height: 8, borderRadius: 999, backgroundColor: '#FEF3C7', overflow: 'hidden' },
   xpCapFill: { height: '100%', borderRadius: 999 },
   xpCapHint: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   xpCapHintBold: { color: '#B45309', fontWeight: '600' },
   xpCapBanner: {
-    padding: spacing.md, borderRadius: 20, borderWidth: 1.5, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5', gap: 10,
+    padding: spacing.md, borderRadius: 20, borderWidth: 1.5, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4', gap: 10,
   },
   xpCapBannerTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  xpCapBannerTitle: { color: '#065F46', fontSize: 15, fontWeight: '700' },
+  xpCapBannerTitle: { color: '#166534', fontSize: 15, fontWeight: '700' },
   xpCapBannerDesc: { color: '#475569', fontSize: 13, lineHeight: 18 },
-  xpCapBannerBold: { color: '#065F46', fontWeight: '600' },
+  xpCapBannerBold: { color: '#166534', fontWeight: '600' },
   xpCapBannerPlans: { gap: 6, paddingVertical: 4 },
   xpCapPlanRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   xpCapPlanText: { color: '#334155', fontSize: 13 },
   xpCapPlanBold: { color: '#0F172A', fontWeight: '600' },
-  xpCapPlanBadge: { color: '#059669', fontWeight: '600', fontSize: 12 },
+  xpCapPlanBadge: { color: '#16A34A', fontWeight: '600', fontSize: 12 },
   xpCapBannerBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44,
-    borderRadius: 12, backgroundColor: '#059669',
+    borderRadius: 12, backgroundColor: '#16A34A',
   },
   xpCapBannerBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   resultCapBanner: {
@@ -8180,7 +8190,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   lessonModalClose: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
   lessonVideoCallout: {
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16,
-    borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5',
+    borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4',
   },
   lessonVideoCalloutTitle: { color: colors.ink, fontSize: 14, fontWeight: '600' },
   lessonFileCard: {
@@ -8310,10 +8320,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
   },
   lessonFootDoneBtnDone: {
-    backgroundColor: '#34D399',
+    backgroundColor: '#4ADE80',
   },
   lessonFootDoneBtnText: {
     color: '#FFFFFF',
@@ -8442,7 +8452,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     width: 34, height: 34, borderRadius: 12, borderWidth: 1.5, borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
   },
-  topBarUtilityBtnActive: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  topBarUtilityBtnActive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   shortcutLegend: { color: '#64748B', fontSize: 12, fontWeight: '500', textAlign: 'center', paddingTop: 2 },
   topBarMetaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   topBarStepTitle: { flex: 1, color: '#64748B', fontSize: 12, fontWeight: '700', marginRight: 8 },
@@ -8616,12 +8626,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   xpBadgeText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -8635,8 +8645,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#A7F3D0',
-    shadowColor: '#059669',
+    borderColor: '#BBF7D0',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -8648,7 +8658,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     flexShrink: 0,
   },
   mascotContent: {
@@ -8744,8 +8754,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   goalTargetBtnActive: {
-    backgroundColor: '#10B981',
-    borderColor: '#10B981',
+    backgroundColor: '#22C55E',
+    borderColor: '#22C55E',
   },
   goalTargetBtnText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   goalFooterBox: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 4 },
@@ -8803,7 +8813,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#FFFFFF',
     width: '100%',
   },
-  unitHeaderCtaText: { color: '#047857', fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  unitHeaderCtaText: { color: '#15803D', fontSize: 10, fontWeight: '800', textAlign: 'center' },
   unitHeaderGuideBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   unitHeaderGuideBtnLit: {
     backgroundColor: '#FDE047',
@@ -8861,7 +8871,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   roadmapNodeLocked: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
-  roadmapNodeDone: { backgroundColor: '#10B981', borderColor: '#34D399' },
+  roadmapNodeDone: { backgroundColor: '#22C55E', borderColor: '#4ADE80' },
   roadmapNodeActive: { borderColor: '#FCD34D', backgroundColor: '#FFFBEB', boxShadow: '0px 0px 12px rgba(251,191,36,0.55)' },
   roadmapNodeIndex: {
     marginTop: 4,
@@ -8880,7 +8890,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   roadmapLevelLine: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 2 },
   roadmapHint: { fontSize: 11, fontWeight: '600', color: '#94A3B8', marginTop: 4 },
   roadmapGoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
-  roadmapGoText: { fontSize: 11, fontWeight: '800', color: '#047857' },
+  roadmapGoText: { fontSize: 11, fontWeight: '800', color: '#15803D' },
   roadmapVideoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -8928,7 +8938,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#10B981',
+    borderColor: '#22C55E',
   },
   missionRowTitle: {
     fontSize: 14,
@@ -8967,11 +8977,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 10,
   },
   videoGateNoticeDone: {
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   videoGateNoticeText: { fontSize: 11.5, fontWeight: '600', color: '#475569', lineHeight: 16 },
-  videoGateNoticeTextDone: { color: '#047857', fontWeight: '700' },
+  videoGateNoticeTextDone: { color: '#15803D', fontWeight: '700' },
   dewCourseSwitcherRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -8992,13 +9002,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#6EE7B7',
+    borderColor: '#86EFAC',
     backgroundColor: 'rgba(236, 253, 245, 0.8)',
   },
   dewAddCourseBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   dewLowAiBanner: {
     flexDirection: 'row',
@@ -9087,7 +9097,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   dewSubjectDivider: {
     height: 1,
-    backgroundColor: 'rgba(167, 243, 208, 0.65)',
+    backgroundColor: 'rgba(187, 247, 208, 0.65)',
   },
   dewUnitHeaderOuter: {
     width: '100%',

@@ -13,7 +13,7 @@ export function KineticDotsLoader({
   dots = 4,
   message,
   size = 'medium',
-  color = colors.brand, // #059669
+  color = colors.brand, // #16A34A
 }: KineticDotsLoaderProps) {
   const isSmall = size === 'small';
   const isLarge = size === 'large';
@@ -109,7 +109,7 @@ export function KineticDotsLoader({
                   {
                     width: dotSize * 2,
                     height: dotSize * 0.6,
-                    borderColor: 'rgba(16, 185, 129, 0.45)',
+                    borderColor: 'rgba(34, 197, 94, 0.45)',
                     opacity: rippleOpacity,
                     transform: [{ scale: rippleScale }],
                   },
@@ -123,7 +123,7 @@ export function KineticDotsLoader({
                   {
                     width: dotSize * 1.1,
                     height: dotSize * 0.3,
-                    backgroundColor: 'rgba(16, 185, 129, 0.45)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.45)',
                     opacity: shadowOpacity,
                     transform: [{ scale: shadowScale }],
                   },
@@ -149,8 +149,8 @@ export function KineticDotsLoader({
                       height: dotSize,
                       borderRadius: dotSize / 2,
                       backgroundColor: color,
-                      shadowColor: '#059669',
-                      borderColor: '#34D399',
+                      shadowColor: '#16A34A',
+                      borderColor: '#4ADE80',
                     },
                   ]}
                 >

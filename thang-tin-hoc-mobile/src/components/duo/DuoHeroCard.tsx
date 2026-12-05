@@ -47,13 +47,13 @@ export function DuoHeroCard({
   return (
     <View style={styles.card}>
       <View style={styles.topRow}>
-        <View style={[styles.mascotBox, isBrandStudent && { backgroundColor: '#ECFDF5', borderColor: '#D1FAE5' }]}>
+        <View style={[styles.mascotBox, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#DCFCE7' }]}>
           <Mascot mood={mascotMood} size={76} />
         </View>
         <View style={styles.infoCol}>
           <View style={styles.badgeRow}>
-            <View style={[styles.eyebrowBadge, isBrandStudent && { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }]}>
-              <Text style={[styles.eyebrowText, isBrandStudent && { color: '#059669' }]}>
+            <View style={[styles.eyebrowBadge, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
+              <Text style={[styles.eyebrowText, isBrandStudent && { color: '#16A34A' }]}>
                 {playedToday ? 'ĐÃ HOÀN THÀNH HÔM NAY' : 'BÀI HỌC HIỆN TẠI'}
               </Text>
             </View>
@@ -70,9 +70,9 @@ export function DuoHeroCard({
       {/* Progress Track */}
       <View style={styles.progressRow}>
         <View style={styles.track}>
-          <View style={[styles.fill, isBrandStudent && { backgroundColor: '#10B981' }, { width: `${Math.min(100, Math.max(5, finalProgress))}%` }]} />
+          <View style={[styles.fill, isBrandStudent && { backgroundColor: '#22C55E' }, { width: `${Math.min(100, Math.max(5, finalProgress))}%` }]} />
         </View>
-        <Text style={[styles.progressText, isBrandStudent && { color: '#059669' }]}>{`${Math.round(finalProgress)}%`}</Text>
+        <Text style={[styles.progressText, isBrandStudent && { color: '#16A34A' }]}>{`${Math.round(finalProgress)}%`}</Text>
       </View>
 
       {/* Big Tactile 3D Action Button */}
@@ -126,17 +126,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   eyebrowBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   eyebrowText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#059669',
+    color: '#16A34A',
     letterSpacing: 0.5,
   },
   title: {
@@ -164,13 +164,13 @@ const styles = StyleSheet.create({
   },
   fill: {
     height: '100%',
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     borderRadius: 999,
   },
   progressText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#059669',
+    color: '#16A34A',
     width: 36,
     textAlign: 'right',
   },

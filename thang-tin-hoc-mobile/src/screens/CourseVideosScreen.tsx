@@ -169,7 +169,7 @@ const lessonHtmlTags: Record<string, MixedStyleDeclaration> = {
   h2: { marginTop: 8, marginBottom: 8, color: '#0F172A', fontSize: typography.subheading, fontWeight: '800' },
   h3: { marginTop: 8, marginBottom: 6, color: '#1E293B', fontSize: typography.heading, fontWeight: '800' },
   li: { marginBottom: 6 },
-  a: { color: '#059669', textDecorationLine: 'underline' },
+  a: { color: '#16A34A', textDecorationLine: 'underline' },
 };
 
 function previewCatalog(): Promise<{ subjects: LessonPracticeSubject[]; courses: LessonPracticeCourse[] }> {
@@ -194,8 +194,8 @@ function UnitStatusPill({ status }: { status?: LessonPracticeUnit['status'] }) {
   if (status === 'completed') {
     return (
       <View style={[styles.statusPill, styles.statusPillDone]}>
-        <CheckCircle2 size={12} color="#047857" />
-        <Text style={[styles.statusPillText, { color: '#047857' }]}>Hoàn thành</Text>
+        <CheckCircle2 size={12} color="#15803D" />
+        <Text style={[styles.statusPillText, { color: '#15803D' }]}>Hoàn thành</Text>
       </View>
     );
   }
@@ -315,7 +315,7 @@ function InlineQuizQuestionBody({
                   isWrongOpt && styles.optionRowWrong,
                 ]}
               >
-                <Text style={[styles.optionLetter, (isCorrectOpt || isDraftPicked) && { color: '#047857' }]}>
+                <Text style={[styles.optionLetter, (isCorrectOpt || isDraftPicked) && { color: '#15803D' }]}>
                   {`${String.fromCharCode(65 + idx)}.`}
                 </Text>
                 <Text style={[styles.optionText, (isCorrectOpt || isDraftPicked) && styles.optionTextCorrect]}>
@@ -347,7 +347,7 @@ function InlineQuizQuestionBody({
                 }}
                 style={[styles.optionRow, chosen && styles.optionRowSelected]}
               >
-                <Text style={[styles.optionLetter, chosen && { color: '#047857' }]}>
+                <Text style={[styles.optionLetter, chosen && { color: '#15803D' }]}>
                   {`${String.fromCharCode(65 + idx)}.`}
                 </Text>
                 <Text style={[styles.optionText, chosen && styles.optionTextSelected]}>{opt.text}</Text>
@@ -471,7 +471,7 @@ function InlineQuizQuestionBody({
                         });
                       }}
                     >
-                      <ChevronUp size={18} color={idx === 0 ? '#CBD5E1' : '#059669'} />
+                      <ChevronUp size={18} color={idx === 0 ? '#CBD5E1' : '#16A34A'} />
                     </Pressable>
                     <Pressable
                       disabled={idx === dragOrder.length - 1 || busy || isWaiting}
@@ -484,7 +484,7 @@ function InlineQuizQuestionBody({
                         });
                       }}
                     >
-                      <ChevronDown size={18} color={idx === dragOrder.length - 1 ? '#CBD5E1' : '#059669'} />
+                      <ChevronDown size={18} color={idx === dragOrder.length - 1 ? '#CBD5E1' : '#16A34A'} />
                     </Pressable>
                   </View>
                 ) : null}
@@ -685,6 +685,8 @@ export function CenterFreePracticePanel({
   const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
 
   const [walletXp, setWalletXp] = useState<number | null>(null);
+  const [studyXp, setStudyXp] = useState<number | null>(null);
+  const displayXp = studyXp ?? walletXp;
   const [lastXpDelta, setLastXpDelta] = useState(0);
   const [outOfXpModalOpen, setOutOfXpModalOpen] = useState(false);
 
@@ -707,16 +709,32 @@ export function CenterFreePracticePanel({
     let alive = true;
     dailyPracticeApi.overview()
       .then((res) => {
-        if (alive && typeof res?.stats?.xpTotal === 'number') {
+        if (!alive) return;
+        if (typeof res?.stats?.xpTotal === 'number') {
           setWalletXp(res.stats.xpTotal);
+        }
+        if (typeof res?.stats?.studyXpTotal === 'number') {
+          setStudyXp(res.stats.studyXpTotal);
+        } else if (typeof res?.stats?.xpTotal === 'number') {
+          setStudyXp(res.stats.xpTotal);
         }
       })
       .catch(() => { });
-    const sub = DeviceEventEmitter.addListener(DAILY_PRACTICE_STATS_EVENT, (detail?: { xpTotal?: number }) => {
-      if (typeof detail?.xpTotal === 'number') {
-        setWalletXp(detail.xpTotal);
-      }
-    });
+    const sub = DeviceEventEmitter.addListener(
+      DAILY_PRACTICE_STATS_EVENT,
+      (detail?: { xpTotal?: number; studyXpTotal?: number; stats?: { xpTotal?: number; studyXpTotal?: number } }) => {
+        if (typeof detail?.xpTotal === 'number') {
+          setWalletXp(detail.xpTotal);
+        } else if (typeof detail?.stats?.xpTotal === 'number') {
+          setWalletXp(detail.stats.xpTotal);
+        }
+        if (typeof detail?.studyXpTotal === 'number') {
+          setStudyXp(detail.studyXpTotal);
+        } else if (typeof detail?.stats?.studyXpTotal === 'number') {
+          setStudyXp(detail.stats.studyXpTotal);
+        }
+      },
+    );
     return () => {
       alive = false;
       sub.remove();
@@ -1059,11 +1077,21 @@ export function CenterFreePracticePanel({
     try {
       const res = await confirmCoursePracticeItem(itemId, body);
       const data = res?.data || {};
-      if (typeof data.xpTotal === 'number') {
-        setWalletXp(data.xpTotal);
+      if (
+        typeof data.xpTotal === 'number'
+        || typeof data.studyXpTotal === 'number'
+        || typeof data.streak === 'number'
+        || data.playedToday
+      ) {
+        if (typeof data.xpTotal === 'number') setWalletXp(data.xpTotal);
+        if (typeof data.studyXpTotal === 'number') setStudyXp(data.studyXpTotal);
         emitDailyPracticeStats({
-          xpTotal: data.xpTotal,
+          ...(typeof data.xpTotal === 'number' ? { xpTotal: data.xpTotal } : {}),
+          ...(typeof data.studyXpTotal === 'number' ? { studyXpTotal: data.studyXpTotal } : {}),
           ...(typeof data.xpDelta === 'number' && data.xpDelta < 0 ? { spendXp: Math.abs(data.xpDelta) } : {}),
+          ...(typeof data.streak === 'number' ? { streak: data.streak } : {}),
+          ...(typeof data.bestStreak === 'number' ? { bestStreak: data.bestStreak } : {}),
+          ...(data.playedToday ? { playedToday: true } : {}),
         });
       }
       if (typeof data.xpDelta === 'number' && data.xpDelta !== 0) {
@@ -1300,17 +1328,17 @@ export function CenterFreePracticePanel({
         <View style={styles.fullscreenQuizModalCard}>
           <View style={styles.fullscreenQuizModalHeader}>
             <View style={styles.inline}>
-              <Gamepad2 size={17} color="#059669" />
+              <Gamepad2 size={17} color="#16A34A" />
               <Text style={styles.fullscreenQuizModalTitle}>
                 {`Câu ${Math.max(0, questionsWithCheckpoints.findIndex((q) => q.id === popupQuestion.id)) + 1}/${questionsWithCheckpoints.length} · Kiểm tra nhanh`}
               </Text>
             </View>
             <View style={styles.inline}>
-              {typeof walletXp === 'number' ? (
-                <View style={[styles.xpMiniBadge, walletXp > 0 ? styles.xpMiniBadgeAmber : styles.xpMiniBadgeRose]}>
-                  <Zap size={11} color={walletXp > 0 ? '#92400E' : '#B91C1C'} />
-                  <Text style={[styles.xpMiniBadgeText, { color: walletXp > 0 ? '#92400E' : '#B91C1C' }]}>
-                    {`${walletXp} XP`}
+              {typeof displayXp === 'number' ? (
+                <View style={[styles.xpMiniBadge, (typeof walletXp === 'number' && walletXp <= 0) ? styles.xpMiniBadgeRose : styles.xpMiniBadgeAmber]}>
+                  <Zap size={11} color={(typeof walletXp === 'number' && walletXp <= 0) ? '#B91C1C' : '#92400E'} />
+                  <Text style={[styles.xpMiniBadgeText, { color: (typeof walletXp === 'number' && walletXp <= 0) ? '#B91C1C' : '#92400E' }]}>
+                    {`${displayXp} XP`}
                   </Text>
                 </View>
               ) : null}
@@ -1353,11 +1381,11 @@ export function CenterFreePracticePanel({
             <Card style={styles.offlineCatalogCard}>
               <View style={styles.offlineCatalogHead}>
                 <View style={styles.offlineCatalogTitleRow}>
-                  <ShieldCheck size={17} color="#059669" />
+                  <ShieldCheck size={17} color="#16A34A" />
                   <Text style={styles.cardTitle}>Kho video offline ({offlineVideos.length})</Text>
                 </View>
                 <View style={styles.offlineSandboxPill}>
-                  <WifiOff size={11} color="#047857" />
+                  <WifiOff size={11} color="#15803D" />
                   <Text style={styles.offlineSandboxPillText}>Phát ngoại tuyến</Text>
                 </View>
               </View>
@@ -1371,7 +1399,7 @@ export function CenterFreePracticePanel({
                     }}
                     style={styles.offlineRowBody}
                   >
-                    <Play size={14} color="#059669" />
+                    <Play size={14} color="#16A34A" />
                     <View style={styles.flex}>
                       <Text style={styles.offlineRowTitle} numberOfLines={1}>{rec.title}</Text>
                       <Text style={styles.offlineRowSub} numberOfLines={1}>{rec.courseTitle} • {formatOfflineBytes(rec.sizeBytes)}</Text>
@@ -1432,7 +1460,7 @@ export function CenterFreePracticePanel({
                           numberOfLines={1}
                           style={[
                             styles.subjectChipMeta,
-                            completedU > 0 ? { color: '#059669' } : hasAny ? { color: '#475569' } : null,
+                            completedU > 0 ? { color: '#16A34A' } : hasAny ? { color: '#475569' } : null,
                           ]}
                         >
                           {metaText}
@@ -1536,7 +1564,7 @@ export function CenterFreePracticePanel({
               <View style={styles.xpHeaderRow}>
                 {lastXpDelta !== 0 && !isReviewUnit ? (
                   <View style={[styles.xpDeltaPill, lastXpDelta > 0 ? styles.xpDeltaPos : styles.xpDeltaNeg]}>
-                    <Text style={[styles.xpDeltaText, lastXpDelta > 0 ? { color: '#065F46' } : { color: '#9F1239' }]}>
+                    <Text style={[styles.xpDeltaText, lastXpDelta > 0 ? { color: '#166534' } : { color: '#9F1239' }]}>
                       {lastXpDelta > 0 ? `+${lastXpDelta} XP` : `${lastXpDelta} XP`}
                     </Text>
                   </View>
@@ -1549,7 +1577,7 @@ export function CenterFreePracticePanel({
                 >
                   <Zap size={12} color="#FFFFFF" fill="#FFFFFF" />
                   <Text style={styles.xpWalletText}>
-                    {isReviewUnit ? 'Ôn lại · 0 XP' : `${walletXp ?? '-'} XP`}
+                    {isReviewUnit ? 'Ôn lại · 0 XP' : `${displayXp ?? '-'} XP`}
                   </Text>
                 </View>
               </View>
@@ -1664,7 +1692,7 @@ export function CenterFreePracticePanel({
                     </Pressable>
                   ) : (
                     <Pressable onPress={() => { void handleDownloadOffline(); }} style={styles.offlineActionBtn}>
-                      <Download size={13} color="#047857" />
+                      <Download size={13} color="#15803D" />
                       <Text style={styles.offlineActionBtnText}>Tải Offline</Text>
                     </Pressable>
                   )}
@@ -1683,7 +1711,7 @@ export function CenterFreePracticePanel({
           <Card style={styles.quizCard}>
             <View style={styles.quizCardHeader}>
               <View style={styles.inline}>
-                <Gamepad2 size={18} color="#059669" />
+                <Gamepad2 size={18} color="#16A34A" />
                 <Text style={styles.quizCardTitle}>Câu hỏi kiểm tra nhanh</Text>
               </View>
             </View>
@@ -1716,7 +1744,7 @@ export function CenterFreePracticePanel({
                       ]}
                     >
                       {q.confirmed ? (
-                        <CheckCircle2 size={12} color={selected ? '#FFFFFF' : '#047857'} />
+                        <CheckCircle2 size={12} color={selected ? '#FFFFFF' : '#15803D'} />
                       ) : !unlocked ? (
                         <Lock size={11} color={selected ? '#FFFFFF' : '#94A3B8'} />
                       ) : null}
@@ -1724,7 +1752,7 @@ export function CenterFreePracticePanel({
                         style={[
                           styles.questionPillText,
                           selected && { color: '#FFFFFF' },
-                          !selected && q.confirmed && { color: '#047857' },
+                          !selected && q.confirmed && { color: '#15803D' },
                           !selected && !unlocked && { color: '#94A3B8' },
                         ]}
                       >
@@ -1743,7 +1771,7 @@ export function CenterFreePracticePanel({
             ) : !activeUnlocked ? (
               <View style={styles.lockedQuizBox}>
                 <View style={styles.lockedIconCircle}>
-                  <Lock size={22} color="#059669" />
+                  <Lock size={22} color="#16A34A" />
                 </View>
                 <Text style={styles.lockedQuizTitle}>
                   {`Xem video đến mốc ${formatClock(activeQuestion.atSec)} để mở Câu ${activeQuestionIndex + 1}`}
@@ -1790,7 +1818,7 @@ export function CenterFreePracticePanel({
           {selectedContent ? (
             <Card style={styles.noteSectionCard}>
               <View style={styles.inline}>
-                <NotebookPen size={17} color="#059669" />
+                <NotebookPen size={17} color="#16A34A" />
                 <Text style={styles.quizCardTitle}>
                   {selectedVideoHasUrl ? 'Tóm tắt thao tác nhanh' : 'Nội dung bài học'}
                 </Text>
@@ -1907,9 +1935,9 @@ const styles = createThemedStyles(() => StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   embeddedWrap: { gap: spacing.md },
   screenContent: { gap: spacing.md, backgroundColor: '#F8FAFC', paddingBottom: spacing.xl },
-  bannerCard: { gap: 4, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5', padding: spacing.md, borderRadius: 18 },
+  bannerCard: { gap: 4, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4', padding: spacing.md, borderRadius: 18 },
   bannerTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
-  bannerSub: { color: '#065F46', fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  bannerSub: { color: '#166534', fontSize: 12, fontWeight: '600', lineHeight: 17 },
 
   subjectStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
   subjectChip: {
@@ -1943,8 +1971,8 @@ const styles = createThemedStyles(() => StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   unitListSubjectTitle: { color: '#0F172A', fontSize: 17, fontWeight: '900' },
-  unitCountBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#D1FAE5' },
-  unitCountBadgeText: { color: '#065F46', fontSize: 11.5, fontWeight: '900' },
+  unitCountBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#DCFCE7' },
+  unitCountBadgeText: { color: '#166534', fontSize: 11.5, fontWeight: '900' },
   unitRowsWrap: { width: '100%' },
   unitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: spacing.md, paddingVertical: 14 },
   unitRowBorder: { borderTopWidth: 1, borderTopColor: '#F1F5F9' },
@@ -1954,11 +1982,11 @@ const styles = createThemedStyles(() => StyleSheet.create({
   unitMetaBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#F1F5F9' },
   unitMetaBadgeText: { color: '#475569', fontSize: 11, fontWeight: '700' },
   statusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
-  statusPillDone: { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' },
+  statusPillDone: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
   statusPillProgress: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   statusPillIdle: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
   statusPillText: { fontSize: 11, fontWeight: '800' },
-  unitActionBtnPrimary: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: '#059669' },
+  unitActionBtnPrimary: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: '#16A34A' },
   unitActionBtnPrimaryText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   unitActionBtnOutline: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   unitActionBtnOutlineText: { color: '#334155', fontSize: 12, fontWeight: '800' },
@@ -1967,36 +1995,36 @@ const styles = createThemedStyles(() => StyleSheet.create({
   lessonHeaderCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   lessonHeaderTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lessonBackBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  lessonSubjectEyebrow: { color: '#047857', fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+  lessonSubjectEyebrow: { color: '#15803D', fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   lessonUnitTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
   xpHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   xpDeltaPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  xpDeltaPos: { backgroundColor: '#D1FAE5' },
+  xpDeltaPos: { backgroundColor: '#DCFCE7' },
   xpDeltaNeg: { backgroundColor: '#FFE4E6' },
   xpDeltaText: { fontSize: 11.5, fontWeight: '900' },
   xpWalletPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-  xpWalletActive: { backgroundColor: '#059669' },
+  xpWalletActive: { backgroundColor: '#16A34A' },
   xpWalletReview: { backgroundColor: '#0284C7' },
   xpWalletEmpty: { backgroundColor: '#E11D48' },
   xpWalletText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
   lessonProgressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lessonProgressTrack: { flex: 1, height: 8, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  lessonProgressFill: { height: '100%', borderRadius: 999, backgroundColor: '#10B981' },
+  lessonProgressFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
   lessonProgressLabel: { color: '#475569', fontSize: 12, fontWeight: '800' },
 
   subPillRow: { flexDirection: 'row', gap: 8 },
   subPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  subPillActive: { borderColor: '#059669', backgroundColor: '#059669' },
+  subPillActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
   subPillText: { color: '#334155', fontSize: 12, fontWeight: '800' },
   subPillTextActive: { color: '#FFFFFF' },
-  videoCountChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#ECFDF5' },
+  videoCountChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#F0FDF4' },
   videoCountChipActive: { backgroundColor: 'rgba(255,255,255,0.22)' },
-  videoCountChipText: { color: '#047857', fontSize: 10.5, fontWeight: '900' },
+  videoCountChipText: { color: '#15803D', fontSize: 10.5, fontWeight: '900' },
 
   videoCard: { gap: 12, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   videoFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: 16, backgroundColor: '#0B1623' },
   videoStartOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, gap: 8, backgroundColor: '#0B1623' },
-  videoStartBtn: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#10B981' },
+  videoStartBtn: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E' },
   videoOverlayTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', textAlign: 'center' },
   videoOverlaySub: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
 
@@ -2004,20 +2032,20 @@ const styles = createThemedStyles(() => StyleSheet.create({
   checkpointBarTitle: { color: '#334155', fontSize: 12, fontWeight: '800' },
   checkpointPinRow: { flexDirection: 'row', gap: 8 },
   checkpointPin: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  checkpointPinActive: { borderColor: '#059669', backgroundColor: '#059669' },
-  checkpointPinDone: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  checkpointPinActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  checkpointPinDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   checkpointPinOpen: { borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   checkpointPinLocked: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   checkpointPinText: { color: '#334155', fontSize: 11.5, fontWeight: '800' },
 
-  noVideoBanner: { padding: spacing.md, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  noVideoBannerText: { color: '#065F46', fontSize: 13, fontWeight: '700', lineHeight: 19 },
+  noVideoBanner: { padding: spacing.md, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  noVideoBannerText: { color: '#166534', fontSize: 13, fontWeight: '700', lineHeight: 19 },
 
   quizCard: { gap: 12, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   quizCardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   quizCardTitle: { color: '#0F172A', fontSize: 15.5, fontWeight: '900' },
-  milestoneChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: '#ECFDF5', borderWidth: 1, borderColor: '#A7F3D0' },
-  milestoneChipText: { color: '#047857', fontSize: 11, fontWeight: '900' },
+  milestoneChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
+  milestoneChipText: { color: '#15803D', fontSize: 11, fontWeight: '900' },
   questionSelectorWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2027,16 +2055,16 @@ const styles = createThemedStyles(() => StyleSheet.create({
     paddingBottom: 12,
   },
   questionPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  questionPillActive: { borderColor: '#059669', backgroundColor: '#059669' },
-  questionPillDone: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  questionPillActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  questionPillDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   questionPillOpen: { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   questionPillLocked: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   questionPillText: { color: '#334155', fontSize: 11.5, fontWeight: '800' },
 
   emptyQuizBox: { padding: spacing.lg, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#CBD5E1', backgroundColor: '#F8FAFC', alignItems: 'center' },
   emptyQuizText: { color: '#64748B', fontSize: 13, fontWeight: '600' },
-  lockedQuizBox: { gap: 10, alignItems: 'center', padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: '#D1FAE5', backgroundColor: '#F0FDF4' },
-  lockedIconCircle: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#A7F3D0' },
+  lockedQuizBox: { gap: 10, alignItems: 'center', padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: '#DCFCE7', backgroundColor: '#F0FDF4' },
+  lockedIconCircle: { width: 46, height: 46, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BBF7D0' },
   lockedQuizTitle: { color: '#0F172A', fontSize: 14, fontWeight: '900', textAlign: 'center' },
   lockedQuizSub: { color: '#64748B', fontSize: 12, fontWeight: '600', textAlign: 'center', lineHeight: 17 },
   quizBodyWrap: { gap: 14 },
@@ -2046,51 +2074,51 @@ const styles = createThemedStyles(() => StyleSheet.create({
   questionMediaImage: { width: '100%', height: 180, borderRadius: 12, backgroundColor: '#F8FAFC' },
   questionImageWrap: { position: 'relative', width: '100%', height: 200, borderRadius: 12, overflow: 'hidden', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0' },
   questionImage: { width: '100%', height: '100%' },
-  hotspotRegionBox: { position: 'absolute', borderWidth: 2, borderColor: '#10B981', backgroundColor: 'rgba(16,185,129,0.2)' },
-  hotspotDot: { position: 'absolute', width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#059669' },
+  hotspotRegionBox: { position: 'absolute', borderWidth: 2, borderColor: '#22C55E', backgroundColor: 'rgba(34, 197, 94,0.2)' },
+  hotspotDot: { position: 'absolute', width: 14, height: 14, marginLeft: -7, marginTop: -7, borderRadius: 7, borderWidth: 2, borderColor: '#FFFFFF', backgroundColor: '#16A34A' },
 
   optionList: { gap: 8 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 11, borderRadius: 14, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  optionRowSelected: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
+  optionRowSelected: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   optionRowWrong: { borderColor: '#FB7185', backgroundColor: '#FFF1F2' },
-  optionRowCorrect: { borderColor: '#10B981', backgroundColor: '#ECFDF5' },
+  optionRowCorrect: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   optionLetter: { color: '#334155', fontSize: 13.5, fontWeight: '900' },
   optionText: { flex: 1, color: '#1E293B', fontSize: 13.5, fontWeight: '700', lineHeight: 19 },
-  optionTextSelected: { color: '#065F46' },
-  optionTextCorrect: { color: '#065F46' },
-  optionCheckCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#10B981', alignItems: 'center', justifyContent: 'center' },
+  optionTextSelected: { color: '#166534' },
+  optionTextCorrect: { color: '#166534' },
+  optionCheckCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
 
   writtenInput: { minHeight: 84, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF', color: '#0F172A', textAlignVertical: 'top' },
-  matchConfirmedRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  matchConfirmedRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   matchBlock: { gap: 6 },
   matchLeftLabel: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
-  matchArrowText: { color: '#047857', fontSize: 13, fontWeight: '800' },
+  matchArrowText: { color: '#15803D', fontSize: 13, fontWeight: '800' },
   dragRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-  dragNumCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#059669', alignItems: 'center', justifyContent: 'center' },
+  dragNumCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   dragNumCircleText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
   dragText: { flex: 1, color: '#1E293B', fontSize: 13, fontWeight: '700' },
   dragControls: { flexDirection: 'row', gap: 8 },
-  checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: '#059669' },
+  checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: '#16A34A' },
   checkBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
 
-  mascotFeedbackGood: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  mascotFeedbackGoodText: { flex: 1, color: '#065F46', fontSize: 12.5, fontWeight: '800', lineHeight: 18 },
+  mascotFeedbackGood: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  mascotFeedbackGoodText: { flex: 1, color: '#166534', fontSize: 12.5, fontWeight: '800', lineHeight: 18 },
   mascotFeedbackBad: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, borderWidth: 1, borderColor: '#FECDD3', backgroundColor: '#FFF1F2' },
   mascotFeedbackBadText: { color: '#9F1239', fontSize: 12.5, fontWeight: '800', lineHeight: 18 },
   hintWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   hintInlineText: { flex: 1, color: '#92400E', fontSize: 11.5, fontWeight: '700', marginTop: 2 },
 
-  continueCtaBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#059669' },
+  continueCtaBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 999, backgroundColor: '#16A34A' },
   continueCtaText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 
-  noteSectionCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#D1FAE5', backgroundColor: '#FFFFFF' },
+  noteSectionCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#DCFCE7', backgroundColor: '#FFFFFF' },
   noteCard: { gap: spacing.sm, padding: spacing.sm, borderRadius: 14, backgroundColor: '#FFFFFF' },
   noteTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
 
   lessonFooterNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   footerPrevBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   footerPrevText: { color: '#334155', fontSize: 13, fontWeight: '800' },
-  footerNextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: '#059669' },
+  footerNextBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12, backgroundColor: '#16A34A' },
   footerNextText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
 
   fullscreenOverlay: {
@@ -2106,7 +2134,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
     justifyContent: 'center',
     padding: spacing.md,
   },
-  fullscreenQuizModalCard: { width: '100%', maxWidth: 520, borderRadius: 24, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#FFFFFF', padding: spacing.md, gap: 12 },
+  fullscreenQuizModalCard: { width: '100%', maxWidth: 520, borderRadius: 24, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#FFFFFF', padding: spacing.md, gap: 12 },
   fullscreenQuizModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', paddingBottom: 10 },
   fullscreenQuizModalTitle: { color: '#0F172A', fontSize: 13.5, fontWeight: '900' },
   xpMiniBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1 },
@@ -2118,7 +2146,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   outOfXpTitle: { color: '#0F172A', fontSize: 17, fontWeight: '900', textAlign: 'center' },
   outOfXpDesc: { color: '#475569', fontSize: 13.5, fontWeight: '600', textAlign: 'center', lineHeight: 20 },
   outOfXpActions: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 4 },
-  outOfXpPrimaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 12, backgroundColor: '#059669' },
+  outOfXpPrimaryBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, borderRadius: 12, backgroundColor: '#16A34A' },
   outOfXpPrimaryText: { color: '#FFFFFF', fontSize: 13.5, fontWeight: '900' },
   outOfXpSecondaryBtn: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   outOfXpSecondaryText: { color: '#334155', fontSize: 13.5, fontWeight: '800' },
@@ -2126,21 +2154,21 @@ const styles = createThemedStyles(() => StyleSheet.create({
   actionDisabled: { opacity: 0.45 },
   errorText: { color: colors.red, fontSize: typography.small },
   cardTitle: { color: colors.ink, fontSize: typography.body, fontWeight: '800' },
-  offlineCatalogCard: { gap: spacing.xs, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#F0FDF4' },
+  offlineCatalogCard: { gap: spacing.xs, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   offlineCatalogHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 },
   offlineCatalogTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  offlineSandboxPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#D1FAE5' },
-  offlineSandboxPillText: { color: '#047857', fontSize: 10, fontWeight: '800' },
+  offlineSandboxPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#DCFCE7' },
+  offlineSandboxPillText: { color: '#15803D', fontSize: 10, fontWeight: '800' },
   offlineRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: '#DCFCE7' },
   offlineRowBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 },
-  offlineRowTitle: { color: '#065F46', fontSize: typography.small, fontWeight: '800' },
-  offlineRowSub: { color: '#047857', fontSize: typography.micro, fontWeight: '600' },
+  offlineRowTitle: { color: '#166534', fontSize: typography.small, fontWeight: '800' },
+  offlineRowSub: { color: '#15803D', fontSize: typography.micro, fontWeight: '600' },
   offlineTrashButton: { width: 28, height: 28, borderRadius: 999, backgroundColor: '#FEE2E2', alignItems: 'center', justifyContent: 'center' },
-  offlineLessonCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  offlineLessonText: { flex: 1, color: '#065F46', fontSize: 12, fontWeight: '700' },
-  offlineActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#A7F3D0', backgroundColor: '#FFFFFF' },
-  offlineActionBtnActive: { backgroundColor: '#059669', borderColor: '#059669' },
-  offlineActionBtnText: { color: '#047857', fontSize: 11.5, fontWeight: '800' },
+  offlineLessonCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  offlineLessonText: { flex: 1, color: '#166534', fontSize: 12, fontWeight: '700' },
+  offlineActionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#FFFFFF' },
+  offlineActionBtnActive: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  offlineActionBtnText: { color: '#15803D', fontSize: 11.5, fontWeight: '800' },
   modalBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(15,23,42,0.6)', padding: spacing.md },
   offlineModalCard: { width: '100%', maxWidth: 640, borderRadius: 18, backgroundColor: '#FFFFFF', padding: spacing.md, gap: spacing.sm },
   offlineModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

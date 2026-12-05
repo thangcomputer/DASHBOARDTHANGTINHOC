@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
   Platform,
@@ -32,11 +32,35 @@ function resolveAlertTone(title: string, message?: string, buttons?: AlertButton
 export function AppAlertHost() {
   const { language } = useLanguage();
   const [queue, setQueue] = useState<AppAlertPayload[]>([]);
+  const recentAlertsRef = useRef<Map<string, number>>(new Map());
   const current = queue[0] ?? null;
 
   useEffect(() => {
     setAppAlertHandler((payload) => {
-      setQueue((prev) => [...prev, payload]);
+      const key = `${String(payload.title || '').trim()}::${String(payload.message || '').trim()}`;
+      const isSimpleNotice = !Array.isArray(payload.buttons) || payload.buttons.length <= 1;
+      const now = Date.now();
+      if (isSimpleNotice && key !== '::') {
+        const lastAt = recentAlertsRef.current.get(key) || 0;
+        if (now - lastAt < 3500) {
+          return;
+        }
+        recentAlertsRef.current.set(key, now);
+        if (recentAlertsRef.current.size > 30) {
+          for (const [k, at] of recentAlertsRef.current.entries()) {
+            if (now - at >= 5000) recentAlertsRef.current.delete(k);
+          }
+        }
+      }
+      setQueue((prev) => {
+        if (
+          key !== '::'
+          && prev.some((item) => `${String(item.title || '').trim()}::${String(item.message || '').trim()}` === key)
+        ) {
+          return prev;
+        }
+        return [...prev, payload];
+      });
     });
     return () => setAppAlertHandler(null);
   }, []);
@@ -82,10 +106,10 @@ export function AppAlertHost() {
 
   const Icon = tone === 'success' ? CheckCircle2 : tone === 'danger' ? AlertCircle : Info;
   const iconColor = tone === 'success'
-    ? '#059669'
+    ? '#16A34A'
     : tone === 'danger'
       ? '#E11D48'
-      : '#059669';
+      : '#16A34A';
   const badgeStyle = tone === 'success'
     ? styles.badgeSuccess
     : tone === 'danger'
@@ -191,7 +215,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
-    shadowColor: '#047857',
+    shadowColor: '#15803D',
     shadowOpacity: 0.24,
     shadowRadius: 28,
     shadowOffset: { width: 0, height: 14 },
@@ -219,8 +243,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   badgeSuccess: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
   badgeDanger: {
     backgroundColor: '#FEF2F2',
@@ -231,8 +255,8 @@ const styles = StyleSheet.create({
     borderColor: '#BAE6FD',
   },
   badgeDewInfo: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
   closeBtn: {
     width: 32,

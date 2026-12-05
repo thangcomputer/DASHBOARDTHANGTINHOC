@@ -243,7 +243,7 @@ export function DewFinishMascotSvg({ passed = true, size = 116, style }: DewFini
                 <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
               </LinearGradient>
               <LinearGradient id={capGradId} x1="0%" y1="0%" x2="100%" y2="100%">
-                <Stop offset="0%" stopColor="#34D399" />
+                <Stop offset="0%" stopColor="#4ADE80" />
                 <Stop offset="55%" stopColor="#16A34A" />
                 <Stop offset="100%" stopColor="#14532D" />
               </LinearGradient>
@@ -398,7 +398,7 @@ export function DewFinishMascotSvg({ passed = true, size = 116, style }: DewFini
           <Rect x={20} y={78} width={7} height={4} rx={2} rotation={-30} originX={20} originY={78} fill="#38BDF8" />
           <Circle cx={32} cy={36} r={2.8} fill="#86EFAC" />
           <Circle cx={126} cy={34} r={3} fill="#FDE047" />
-          <Circle cx={138} cy={60} r={2.2} fill="#34D399" />
+          <Circle cx={138} cy={60} r={2.2} fill="#4ADE80" />
         </G>
       </Svg>
 

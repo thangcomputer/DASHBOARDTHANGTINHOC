@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import CmsSelect from '../../ui/CmsSelect';
 import { createPortal } from 'react-dom';
 import {
   ArrowDown,
@@ -111,11 +112,11 @@ export function VideoChecksEditor({ checks, onChange }) {
                 onChange={(e) => patch(index, { atSec: e.target.value })}
               />
             </label>
-            <select className={`${INPUT} !w-auto !py-1`} value={check.kind} onChange={(e) => patch(index, { kind: e.target.value })}>
+            <CmsSelect className={`${INPUT} !w-auto !py-1`} value={check.kind} onChange={(e) => patch(index, { kind: e.target.value })}>
               <option value="choice">Chọn đáp án</option>
               <option value="text">Nhập đáp án</option>
               <option value="screen">Chụp màn hình, AI chấm</option>
-            </select>
+            </CmsSelect>
             <button type="button" onClick={() => onChange(list.filter((_, i) => i !== index))} className="ml-auto text-[11px] font-bold text-red-600 !shadow-none">Xóa mốc</button>
           </div>
           <input className={`${INPUT} !py-1.5`} maxLength={300} value={check.prompt} placeholder="Câu hỏi hiện lúc dừng video" onChange={(e) => patch(index, { prompt: e.target.value })} />
@@ -1466,18 +1467,18 @@ export default function AdminMilestoneEditor({
             {hasPracticeVideo && practiceVideoSeqIdx >= 0 && (
               <label className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800">
                 <span>Vị trí trong bài:</span>
-                <select
+                <CmsSelect
                   aria-label="Vị trí câu video luyện tập"
                   value={practiceVideoSeqIdx}
                   onChange={(e) => movePracticeItem(practiceVideoSeqIdx, Number(e.target.value))}
-                  className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-black text-emerald-900 outline-none"
+                  className="!rounded-md border border-emerald-200 !bg-emerald-50 !px-2 !py-0.5 text-[11px] font-black text-emerald-900"
                 >
                   {orderedPracticeItems.map((_, posIdx) => (
                     <option key={posIdx} value={posIdx}>
                       Câu {posIdx + 1} / {orderedPracticeItems.length}
                     </option>
                   ))}
-                </select>
+                </CmsSelect>
               </label>
             )}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -1688,16 +1689,16 @@ export default function AdminMilestoneEditor({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <CmsSelect
               value={icon}
               onChange={(e) => handleChangeRole(e.target.value)}
               aria-label="Loại hạt nước"
-              className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-xs font-black text-sky-900 outline-none focus:border-sky-500"
+              className="rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs font-black text-emerald-900"
             >
               {DROPLET_ROLES.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
               ))}
-            </select>
+            </CmsSelect>
 
             <button
               type="button"
@@ -1829,16 +1830,16 @@ export default function AdminMilestoneEditor({
 
                 <label className="inline-flex items-center gap-2 font-bold text-slate-700">
                   <span>Cách mở khóa:</span>
-                  <select
+                  <CmsSelect
                     value={lockMode}
                     onChange={(e) => setLockMode(e.target.value)}
                     aria-label="Chế độ mở khóa hạt nước"
-                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-black text-slate-700 outline-none focus:border-emerald-500"
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-3 !py-1.5 text-xs font-black text-slate-700"
                   >
                     <option value="sequential">🔒 Xong hạt trước mới mở</option>
                     <option value="unlocked">🔓 Mở khóa sẵn</option>
                     <option value="locked">⛔ Đang khóa hạt này</option>
-                  </select>
+                  </CmsSelect>
                 </label>
 
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-700">
@@ -1897,16 +1898,16 @@ export default function AdminMilestoneEditor({
                         <p className="text-xs font-black text-slate-900">{idx + 1}. {meta.title}</p>
                         <p className="truncate text-[11px] text-slate-500">{sectionSummary(secKey)}</p>
                       </div>
-                      <select
+                      <CmsSelect
                         value={materialsCfg.sectionLocks?.[secKey] || 'auto'}
                         onChange={(e) => setSectionLock(secKey, e.target.value)}
                         aria-label={`Trạng thái mở khóa ${meta.title}`}
-                        className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 outline-none"
+                        className="rounded-lg border border-slate-200 bg-white !px-2 !py-1 text-[11px] font-bold text-slate-700"
                       >
                         <option value="auto">🔒 Theo tuần tự</option>
                         <option value="unlocked">🔓 Mở khóa</option>
                         <option value="locked">⛔ Đang đóng</option>
-                      </select>
+                      </CmsSelect>
                       <button
                         type="button"
                         onClick={() => toggleHideSection(secKey)}

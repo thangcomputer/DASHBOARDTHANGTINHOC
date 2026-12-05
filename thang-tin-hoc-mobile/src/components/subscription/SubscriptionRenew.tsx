@@ -238,7 +238,7 @@ export function SubscriptionExpiredScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.screenContent}>
       <View style={styles.hero}>
-        <View style={[styles.heroIcon, gradient('#10B981', '#047857')]}><CalendarX2 size={30} color="#FFFFFF" /></View>
+        <View style={[styles.heroIcon, gradient('#22C55E', '#15803D')]}><CalendarX2 size={30} color="#FFFFFF" /></View>
         <Text style={styles.heroTitle}>{neverActivated ? 'Tài khoản chưa được kích hoạt' : 'Tài khoản đã hết hạn'}</Text>
         <Text style={styles.heroText}>
           {neverActivated
@@ -450,18 +450,18 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
               style={[
                 styles.drawerSubIconBox,
                 isLifetime
-                  ? (isBrandStudent ? { backgroundColor: 'rgba(16, 185, 129, 0.2)' } : styles.drawerSubIconLifetime)
+                  ? (isBrandStudent ? { backgroundColor: '#DCFCE7' } : styles.drawerSubIconLifetime)
                   : expiring
                     ? styles.drawerSubIconExpiring
                     : isBrandStudent
-                      ? { backgroundColor: 'rgba(16, 185, 129, 0.2)' }
+                      ? { backgroundColor: '#DCFCE7' }
                       : styles.drawerSubIconActive,
               ]}
             >
               {isLifetime && !isBrandStudent ? (
                 <Crown size={13} color="#FBBF24" />
               ) : (
-                <CalendarClock size={13} color={isBrandStudent ? '#10B981' : (expiring ? '#FB923C' : '#34D399')} />
+                <CalendarClock size={13} color={isBrandStudent ? '#16A34A' : (expiring ? '#FB923C' : '#4ADE80')} />
               )}
             </View>
             <View style={styles.drawerSubCopy}>
@@ -470,7 +470,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                 style={[
                   styles.drawerSubTitle,
                   isLifetime && !isBrandStudent && styles.drawerSubTextLifetime,
-                  isBrandStudent && { color: '#D1FAE5' },
+                  isBrandStudent && { color: '#14532D' },
                 ]}
               >
                 {planTitle}
@@ -482,9 +482,9 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                     styles.drawerSubDays,
                     styles.drawerSubDaysFlex,
                     showBuyXpAction
-                      ? { color: '#FCD34D' }
+                      ? { color: '#D97706' }
                       : isBrandStudent
-                        ? { color: '#34D399' }
+                        ? { color: '#15803D' }
                         : null,
                   ]}
                 >
@@ -553,12 +553,12 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
     <>
       {compact ? (
         <View style={[styles.statusCard, styles.statusCardCompact, expiring && styles.statusCardExpiring]}>
-          <View style={[styles.statusIcon, isBrandStudent ? gradient('#10B981', '#059669') : isLifetime ? gradient('#10B981', '#047857') : expiring ? gradient('#FBBF24', '#EA580C') : gradient('#10B981', '#059669')]}>
+          <View style={[styles.statusIcon, isBrandStudent ? gradient('#22C55E', '#16A34A') : isLifetime ? gradient('#22C55E', '#15803D') : expiring ? gradient('#FBBF24', '#EA580C') : gradient('#22C55E', '#16A34A')]}>
             <CalendarClock size={16} color="#FFFFFF" />
           </View>
           <View style={styles.flex}>
             <Text numberOfLines={1} style={styles.statusTitle}>{planTitle}</Text>
-            <Text numberOfLines={1} style={[styles.statusDaysGreen, showBuyXpAction ? { color: '#D97706' } : isBrandStudent && { color: '#059669' }]}>{daysLine}</Text>
+            <Text numberOfLines={1} style={[styles.statusDaysGreen, showBuyXpAction ? { color: '#D97706' } : isBrandStudent && { color: '#16A34A' }]}>{daysLine}</Text>
           </View>
           {showBuyXpAction ? (
             <DuoButton variant="gold" size="sm" text="Mua XP" icon={<Zap size={12} color="#FFFFFF" />} onPress={() => setBuyXpOpen(true)} accessibilityLabel="Mua XP" />
@@ -569,19 +569,19 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
       ) : (
         <View style={styles.profileSubCard}>
           <View style={styles.profileSubHeader}>
-            <Crown size={18} color={isBrandStudent ? '#10B981' : (isFree ? '#10B981' : '#F59E0B')} />
+            <Crown size={18} color={isBrandStudent ? '#22C55E' : (isFree ? '#22C55E' : '#F59E0B')} />
             <Text style={[styles.profileSubHeaderTitle, isBrandStudent && { color: '#0F172A' }]}>
               {isFree ? 'Gói miễn phí' : (isBrandStudent ? 'Gói Khóa học' : 'Gói học Meet')}
             </Text>
           </View>
 
           <View style={[styles.profileSubInnerBox, expiring && styles.statusCardExpiring]}>
-            <View style={[styles.profileSubIcon, isBrandStudent ? gradient('#10B981', '#059669') : isLifetime ? gradient('#10B981', '#047857') : expiring ? gradient('#FBBF24', '#EA580C') : gradient('#10B981', '#059669')]}>
+            <View style={[styles.profileSubIcon, isBrandStudent ? gradient('#22C55E', '#16A34A') : isLifetime ? gradient('#22C55E', '#15803D') : expiring ? gradient('#FBBF24', '#EA580C') : gradient('#22C55E', '#16A34A')]}>
               <CalendarClock size={22} color="#FFFFFF" />
             </View>
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.statusTitle}>{planTitle}</Text>
-              <Text numberOfLines={1} style={[styles.statusDaysGreen, showBuyXpAction ? { color: '#D97706' } : isBrandStudent && { color: '#059669' }]}>{daysLine}</Text>
+              <Text numberOfLines={1} style={[styles.statusDaysGreen, showBuyXpAction ? { color: '#D97706' } : isBrandStudent && { color: '#16A34A' }]}>{daysLine}</Text>
             </View>
             {showBuyXpAction ? (
               <DuoButton variant="gold" size="sm" text="Mua XP" icon={<Zap size={12} color="#FFFFFF" />} onPress={() => setBuyXpOpen(true)} accessibilityLabel="Mua XP" />
@@ -623,7 +623,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                     {showAllHistory ? 'Thu gọn' : `Xem thêm (${history.length - 3})`}
                   </Text>
                   <View style={showAllHistory ? styles.chevronRotated : undefined}>
-                    <ChevronDown size={14} color="#059669" />
+                    <ChevronDown size={14} color="#16A34A" />
                   </View>
                 </Pressable>
               ) : null}
@@ -675,9 +675,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   planCardSelected: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
-    shadowColor: '#059669',
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
+    shadowColor: '#16A34A',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.12,
     shadowRadius: 8,
@@ -721,8 +721,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   planRadioActive: {
-    borderColor: '#10B981',
-    backgroundColor: '#10B981',
+    borderColor: '#22C55E',
+    backgroundColor: '#22C55E',
   },
   planLabelText: {
     flex: 1,
@@ -731,7 +731,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   planLabelTextActive: {
-    color: '#065F46',
+    color: '#166534',
   },
   planHintPill: {
     alignSelf: 'flex-start',
@@ -741,7 +741,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   planHintPillActive: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#DCFCE7',
   },
   planHintText: {
     color: '#475569',
@@ -749,7 +749,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   planHintTextActive: {
-    color: '#047857',
+    color: '#15803D',
   },
   planXpText: {
     color: colors.muted,
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
     ...tabularNums,
   },
   planPriceText: {
-    color: '#047857',
+    color: '#15803D',
     fontSize: 16,
     fontWeight: '800',
     marginTop: 2,
@@ -782,9 +782,9 @@ const styles = StyleSheet.create({
   codeInputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, borderRadius: 14, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   codeInput: { flex: 1, minHeight: 40, color: colors.ink, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
   codeButton: { minWidth: 108 },
-  screen: { flex: 1, backgroundColor: '#ECFDF5' },
+  screen: { flex: 1, backgroundColor: '#F0FDF4' },
   screenContent: { padding: spacing.lg, paddingTop: spacing.xxl, gap: spacing.lg },
-  hero: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#A7F3D0' },
+  hero: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#BBF7D0' },
   heroIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { color: colors.ink, fontSize: 20, fontWeight: '800', textAlign: 'center' },
   heroText: { color: '#475569', fontSize: 13, lineHeight: 19, textAlign: 'center' },
@@ -887,7 +887,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   historyToggleText: {
-    color: '#059669',
+    color: '#16A34A',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -896,7 +896,7 @@ const styles = StyleSheet.create({
   },
   statusTitle: { color: colors.ink, fontSize: 14, fontWeight: '800', ...tabularNums },
   statusText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  statusDaysGreen: { color: '#059669', fontSize: 12, fontWeight: '700', marginTop: 2, ...tabularNums },
+  statusDaysGreen: { color: '#16A34A', fontSize: 12, fontWeight: '700', marginTop: 2, ...tabularNums },
   statusTextExpiring: { color: '#EA580C' },
   renewChip: {
     paddingHorizontal: 13,
@@ -946,11 +946,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     borderWidth: 1,
-    borderColor: '#34D399',
+    borderColor: '#4ADE80',
     borderBottomWidth: 2,
-    borderBottomColor: '#059669',
+    borderBottomColor: '#16A34A',
   },
   drawerSubCtaText: {
     color: '#FFFFFF',
@@ -967,8 +967,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(249, 115, 22, 0.35)',
   },
   drawerSubCardBrand: {
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    borderColor: 'rgba(52, 211, 153, 0.35)',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
   drawerSubCardActive: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)',
@@ -988,7 +988,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(249, 115, 22, 0.25)',
   },
   drawerSubIconActive: {
-    backgroundColor: 'rgba(52, 211, 153, 0.2)',
+    backgroundColor: 'rgba(74, 222, 128, 0.2)',
   },
   drawerSubText: {
     fontSize: 11,
@@ -1007,7 +1007,7 @@ const styles = StyleSheet.create({
   drawerSubDays: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#34D399',
+    color: '#4ADE80',
     lineHeight: 14,
     flexShrink: 0,
     ...tabularNums,

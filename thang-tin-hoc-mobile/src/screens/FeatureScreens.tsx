@@ -28,7 +28,7 @@ import {
   assignmentService, authService, cleanNotificationMessage, gradeService, learningService, materialService, messageService, notificationService, scheduleService, softwareService, studentProfileService, studentService, teacherProfileService,
 } from '../services/mockService';
 import { getLastSeenUsersSnapshot, getOnlineUsersSnapshot, SOCKET_EVENTS } from '../services/socketService';
-import { getMobileImageSource, mobileApiRequest, resolveMobilePublicUrl } from '../services/apiClient';
+import { getMobileImageSource, mobileApiRequest, resolveMobileProtectedUrl, resolveMobilePublicUrl } from '../services/apiClient';
 import { uploadAndUpdateAvatar } from '../services/avatarApi';
 import { PartialAssignmentCreationError, uploadStudentAssignmentFile } from '../services/assignmentApi';
 import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
@@ -274,6 +274,17 @@ function normalizeScheduleCourseName(name: string) {
   return name.trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+function isFreePortalScheduleCourse(name?: string) {
+  const normalized = normalizeScheduleCourseName(String(name || ''));
+  return (
+    !normalized
+    || normalized === 'tai khoan mien phi'
+    || normalized.includes('mien phi')
+    || normalized === '(da huy)'
+    || normalized === 'chua xep lop'
+  );
+}
+
 function formatScheduleLabel(value: string) {
   return value.trim().toLocaleLowerCase('vi-VN').replace(/(^|[\s([{])([\p{L}\p{N}])/gu, (_, prefix: string, initial: string) => (
     `${prefix}${initial.toLocaleUpperCase('vi-VN')}`
@@ -291,7 +302,11 @@ async function openAssignmentLink(url: string | undefined, label: string) {
     Alert.alert('Không có liên kết', `${label} chưa có liên kết để mở.`);
     return;
   }
-  const safeUrl = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const safeUrl = resolveMobileProtectedUrl(trimmed);
+  if (!safeUrl) {
+    Alert.alert('Không có liên kết', `${label} chưa có liên kết để mở.`);
+    return;
+  }
   try {
     await Linking.openURL(safeUrl);
   } catch (error) {
@@ -358,6 +373,22 @@ export function ScheduleScreen() {
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [selectedEnrollmentId, setSelectedEnrollmentId] = useState('');
   const [classDate, setClassDate] = useState('');
+  const [dewScheduleClasses, setDewScheduleClasses] = useState<DewSkillClassItem[]>([]);
+  const loadDewScheduleClasses = useCallback(() => {
+    if (isTeacher || !isDewStudent || user?.previewMode) {
+      setDewScheduleClasses([]);
+      return;
+    }
+    dewskillClassApi.myVisible()
+      .then((res) => {
+        const rawList = Array.isArray(res?.data) ? res.data : [];
+        setDewScheduleClasses(rawList.filter((cls) => cls?.accessLevel === 'full'));
+      })
+      .catch(() => { });
+  }, [isDewStudent, isTeacher, user?.previewMode]);
+  useEffect(() => {
+    loadDewScheduleClasses();
+  }, [loadDewScheduleClasses]);
   const loader = useCallback(() => scheduleService.list(isTeacher ? 'teacher' : 'student'), [isTeacher]);
   const resource = useMockResource(loader);
   useEffect(() => {
@@ -377,12 +408,13 @@ export function ScheduleScreen() {
   const didInitialScheduleFocusRef = useRef(false);
   useFocusEffect(useCallback(() => {
     setScheduleNow(Date.now());
+    loadDewScheduleClasses();
     if (!didInitialScheduleFocusRef.current) {
       didInitialScheduleFocusRef.current = true;
       return;
     }
     resource.silentReload();
-  }, [resource.silentReload]));
+  }, [loadDewScheduleClasses, resource.silentReload]));
   useEffect(() => {
     const interval = setInterval(() => setScheduleNow(Date.now()), 15_000);
     return () => clearInterval(interval);
@@ -417,7 +449,10 @@ export function ScheduleScreen() {
       const type = String((payload as Record<string, unknown>).type || '').toLowerCase();
       if (type === 'schedule' || type === 'schedules') resource.reload();
     });
-    const reloadOnUnlock = () => { resource.reload(); };
+    const reloadOnUnlock = () => {
+      resource.reload();
+      loadDewScheduleClasses();
+    };
     const unlockSubs = [
       DeviceEventEmitter.addListener('mobile:free-portal-unlocked', reloadOnUnlock),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.FREE_PORTAL_UNLOCKED, reloadOnUnlock),
@@ -428,7 +463,7 @@ export function ScheduleScreen() {
       refreshSubscription.remove();
       unlockSubs.forEach((s) => s.remove());
     };
-  }, [isTeacher, resource.reload, user?.id]);
+  }, [isTeacher, loadDewScheduleClasses, resource.reload, user?.id]);
   const courseProfileLoader = useCallback(
     () => user?.role === 'student' && !user.previewMode ? studentProfileService.get(user) : Promise.resolve(null),
     [user],
@@ -495,13 +530,28 @@ export function ScheduleScreen() {
   const studentEnrollments = courseProfile.data?.qaFixture
     ? user?.enrollments || []
     : courseProfile.data?.enrollments || user?.enrollments || [];
+  const realEnrollmentCourses = studentEnrollments
+    .filter((enrollment) => enrollment.status !== 'Thôi học')
+    .map((enrollment) => String(enrollment.courseName || '').trim())
+    .filter((name) => Boolean(name) && !isFreePortalScheduleCourse(name));
+  const dewRegisteredCourses = isDewStudent
+    ? dewScheduleClasses
+      .map((cls) => String(cls.name || '').trim())
+      .filter((name) => Boolean(name) && !isFreePortalScheduleCourse(name))
+    : [];
+  const regularScheduleCourses = allScheduleItems
+    .filter((item) => !item.isMeetClass)
+    .map((item) => String(item.courseName || '').trim())
+    .filter((name) => Boolean(name) && !isFreePortalScheduleCourse(name));
+  const fallbackUserCourse = user?.course && !isFreePortalScheduleCourse(user.course)
+    ? [String(user.course).trim()]
+    : [];
   const courseNames = [
-    ...studentEnrollments
-      .filter((enrollment) => enrollment.status !== 'Thôi học')
-      .map((enrollment) => enrollment.courseName),
-    ...allScheduleItems.map((item) => item.courseName),
-    user?.course,
-  ].map((name) => String(name || '').trim()).filter(Boolean);
+    ...realEnrollmentCourses,
+    ...dewRegisteredCourses,
+    ...regularScheduleCourses,
+    ...fallbackUserCourse,
+  ];
   const studentCourses = [...new Map(courseNames.map((name) => [normalizeScheduleCourseName(name), name])).values()];
   const activeStudentCourse = studentCourses.includes(selectedCourse) ? selectedCourse : studentCourses[0] || '';
   const scheduleItems = (itemsOverride || resource.data || []).filter((item) => {
@@ -1013,7 +1063,7 @@ export function ScheduleScreen() {
   return (
     <AppScreen
       scrollViewRef={screenScrollRef}
-      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
       contentStyle={{ backgroundColor: 'transparent' }}
     >
       <DewScreenBackdrop />
@@ -1047,8 +1097,8 @@ export function ScheduleScreen() {
               accessibilityState={{ expanded: showStudentCoursePicker }}
             >
               <Text style={styles.courseFilterSelectLabel}>Khóa học</Text>
-              <Text numberOfLines={1} style={[styles.courseFilterSelectValue, { color: '#15803D' }]}>
-                {activeStudentCourse || 'Chưa có khóa học'}
+              <Text numberOfLines={1} style={[styles.courseFilterSelectValue, { color: activeStudentCourse ? '#15803D' : colors.muted }]}>
+                {activeStudentCourse || (isDewStudent ? 'Chưa đăng ký khóa học' : 'Chưa có khóa học')}
               </Text>
               <ChevronDown size={16} color="#16A34A" />
             </Pressable>
@@ -1099,7 +1149,7 @@ export function ScheduleScreen() {
                           style={[
                             styles.dewDayPillDot,
                             hasSlot
-                              ? { backgroundColor: selectedDay ? '#FFFFFF' : '#10B981' }
+                              ? { backgroundColor: selectedDay ? '#FFFFFF' : '#22C55E' }
                               : { backgroundColor: 'transparent' },
                           ]}
                         />
@@ -1150,7 +1200,7 @@ export function ScheduleScreen() {
                             accessibilityRole="button"
                           >
                             <View style={styles.dewSelectedSlotBadge}>
-                              <Clock3 size={16} color="#059669" />
+                              <Clock3 size={16} color="#16A34A" />
                             </View>
                             <View style={{ flex: 1, minWidth: 0 }}>
                               <Text numberOfLines={1} style={styles.dewSelectedSlotTitle}>
@@ -1351,7 +1401,7 @@ export function ScheduleScreen() {
                               ? colors.green
                               : item.status === 'cancelled'
                                 ? colors.red
-                                : getStudentDiaryStatus(item).tone === 'ongoing' ? '#059669' : '#F59E0B'
+                                : getStudentDiaryStatus(item).tone === 'ongoing' ? '#16A34A' : '#F59E0B'
                           ));
                           return (
                             <Pressable
@@ -1431,7 +1481,7 @@ export function ScheduleScreen() {
                                     accessibilityLabel={`Học viên đang xác nhận ${item.studentName || item.title}`}
                                     accessibilityState={{ disabled: true }}
                                   >
-                                    <CheckCircle size={14} color="#047857" />
+                                    <CheckCircle size={14} color="#15803D" />
                                     <Text style={[styles.calendarAttendanceActionText, styles.calendarAttendanceActionTextSubmitted]}>Học viên đang xác nhận</Text>
                                   </Pressable>
                                 </>
@@ -2005,7 +2055,7 @@ export function ScheduleScreen() {
                             accessibilityLabel={`Học viên đang xác nhận ${item.studentName || item.title}`}
                             accessibilityState={{ disabled: true }}
                           >
-                            <CheckCircle size={15} color="#047857" />
+                            <CheckCircle size={15} color="#15803D" />
                             <Text style={[styles.teacherDiaryAttendanceButtonText, styles.teacherDiaryAttendanceButtonTextSubmitted]}>Học viên đang xác nhận</Text>
                           </Pressable>
                         ) : (
@@ -2396,9 +2446,9 @@ export function ScheduleScreen() {
         </View>
       </Modal>
       <Modal visible={showStudentCoursePicker} transparent animationType="fade" onRequestClose={() => setShowStudentCoursePicker(false)}>
-        <View style={styles.modalBackdrop}>
+        <View style={[styles.modalBackdrop, styles.centeredPickerBackdrop]}>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowStudentCoursePicker(false)} accessibilityRole="button" accessibilityLabel="Đóng chọn khóa học" />
-          <View style={styles.sortMenuCard}>
+          <View style={[styles.sortMenuCard, styles.centeredPickerCard]}>
             <View style={styles.sortMenuHeading}>
               <View style={styles.sortMenuIcon}><BookOpen size={17} color={theme.brand} /></View>
               <View style={styles.rowCopy}>
@@ -2428,7 +2478,11 @@ export function ScheduleScreen() {
                   </Pressable>
                 );
               })}
-              {!studentCourses.length ? <Text style={styles.metaText}>Chưa có khóa học để chọn.</Text> : null}
+              {!studentCourses.length ? (
+                <Text style={styles.metaText}>
+                  {isDewStudent ? 'Chưa đăng ký khóa học.' : 'Chưa có khóa học để chọn.'}
+                </Text>
+              ) : null}
             </ScrollView>
           </View>
         </View>
@@ -2749,7 +2803,7 @@ export function AssignmentsScreen({
     const inCourse = allItems.filter((item) => !courseFilter || item.subject === courseFilter || item.courseName === courseFilter);
     return {
       'Cần chấm': { value: inCourse.filter((item) => item.status === 'Cần chấm').length, color: '#6D28D9', background: '#EDE9FE' },
-      'Đã chấm': { value: inCourse.filter((item) => item.status === 'Đã chấm').length, color: '#047857', background: '#D1FAE5' },
+      'Đã chấm': { value: inCourse.filter((item) => item.status === 'Đã chấm').length, color: '#15803D', background: '#DCFCE7' },
     };
   }, [allItems, courseFilter, isTeacher]);
   const openCreateAssignment = () => {
@@ -3036,7 +3090,7 @@ export function AssignmentsScreen({
               <Text style={styles.assignCourseCaption}>Bài tập của</Text>
               <Text numberOfLines={1} style={styles.assignCourseName}>{courseFilter || 'Chưa có khóa học'}</Text>
             </View>
-            {courses.length > 1 ? <ChevronDown size={18} color="#047857" /> : null}
+            {courses.length > 1 ? <ChevronDown size={18} color="#15803D" /> : null}
           </Pressable>
           <Pressable onPress={openCreateAssignment} style={styles.assignCreateButton} accessibilityRole="button" accessibilityLabel="Tạo bài tập mới">
             <Plus size={16} color="#FFFFFF" />
@@ -3502,7 +3556,7 @@ export function StudentResourcesScreen() {
     return (
       <AppScreen
         scrollViewRef={screenScrollRef}
-        safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
         contentStyle={{ backgroundColor: 'transparent' }}
       >
         <DewScreenBackdrop />
@@ -3539,7 +3593,7 @@ export function StudentResourcesScreen() {
   return (
     <AppScreen
       scrollViewRef={screenScrollRef}
-      safeAreaStyle={{ backgroundColor: '#EAF9F5' }}
+      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
       contentStyle={{ backgroundColor: 'transparent' }}
     >
       <DewScreenBackdrop />
@@ -3550,22 +3604,22 @@ export function StudentResourcesScreen() {
         centered
         compact
       />
-      {isDewStudent ? (
-        <View style={styles.dewResourceControls}>
-          <View style={styles.dewResourceTabRow} accessibilityRole="tablist">
-            {tabs.map((tab) => {
-              const selected = activeTab === tab.id;
-              return (
-                <DewButton
-                  key={tab.id}
-                  variant={selected ? 'primary' : 'white'}
-                  size="xs"
-                  label={`${tab.label}${tab.count ? ` (${tab.count})` : ''}`}
-                  onPress={() => setActiveTab(tab.id)}
-                />
-              );
-            })}
-          </View>
+      <View style={styles.dewResourceControls}>
+        <View style={styles.dewResourceTabRow} accessibilityRole="tablist">
+          {tabs.map((tab) => {
+            const selected = activeTab === tab.id;
+            return (
+              <DewButton
+                key={tab.id}
+                variant={selected ? 'primary' : 'white'}
+                size="xs"
+                label={`${tab.label}${tab.count ? ` (${tab.count})` : ''}`}
+                onPress={() => setActiveTab(tab.id)}
+              />
+            );
+          })}
+        </View>
+        {isDewStudent ? (
           <Pressable
             onPress={() => setClassPickerOpen(true)}
             style={({ pressed }) => [styles.dewCoursePickerPill, pressed && { opacity: 0.9 }]}
@@ -3577,24 +3631,8 @@ export function StudentResourcesScreen() {
             </Text>
             <ChevronDown size={15} color="#0F172A" strokeWidth={2.4} />
           </Pressable>
-        </View>
-      ) : (
-        <View style={styles.assignmentTabs} accessibilityRole="tablist">
-          {tabs.map((tab) => (
-            <Pressable
-              key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
-              style={[styles.assignmentTab, activeTab === tab.id && styles.assignmentTabActive]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: activeTab === tab.id }}
-            >
-              <Text style={activeTab === tab.id ? styles.assignmentTabActiveText : styles.assignmentTabText}>
-                {tab.label}{tab.count ? ` (${tab.count})` : ''}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+        ) : null}
+      </View>
       {activeTab === 'files' ? (
         <>
           {materialsResource.loading ? <LoadingSkeleton /> : null}
@@ -3674,7 +3712,7 @@ export function StudentResourcesScreen() {
                   >
                     Tất cả lớp
                   </Text>
-                  {selectedClassId === 'all' ? <Check size={18} color="#059669" /> : null}
+                  {selectedClassId === 'all' ? <Check size={18} color="#16A34A" /> : null}
                 </Pressable>
                 {dewClasses.map((cls) => {
                   const cid = String(cls.id || cls._id || '');
@@ -3696,7 +3734,7 @@ export function StudentResourcesScreen() {
                       >
                         {cls.name}
                       </Text>
-                      {active ? <Check size={18} color="#059669" /> : null}
+                      {active ? <Check size={18} color="#16A34A" /> : null}
                     </Pressable>
                   );
                 })}
@@ -3795,7 +3833,7 @@ export function NotificationsScreen({ overlay = false, onClose }: { overlay?: bo
     : pageItems;
   const unreadCount = resource.data?.unread || 0;
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
-  const refreshControl = <RefreshControl refreshing={resource.loading} onRefresh={resource.reload} tintColor={isBrandStudent || isDewStudent ? '#059669' : theme.brand} />;
+  const refreshControl = <RefreshControl refreshing={resource.loading} onRefresh={resource.reload} tintColor={isBrandStudent || isDewStudent ? '#16A34A' : theme.brand} />;
 
   useEffect(() => {
     setPage(1);
@@ -3994,26 +4032,25 @@ export function NotificationsScreen({ overlay = false, onClose }: { overlay?: bo
           </View>
           {unreadCount > 0 ? (
             <Pressable onPress={() => { void markAll(); }} style={styles.notificationMarkAll} accessibilityRole="button">
-              <Check size={14} color="#059669" />
-              <Text style={[styles.notificationMarkAllText, { color: '#059669' }]}>Đọc tất cả</Text>
+              <Check size={14} color="#16A34A" />
+              <Text style={[styles.notificationMarkAllText, { color: '#16A34A' }]}>Đọc tất cả</Text>
             </Pressable>
           ) : null}
         </View>
       ) : (
-        <View style={styles.notificationToolbar}>
-          <Pressable
-            onPress={() => setPage(1)}
-            style={styles.notificationCategoryButton}
-            accessibilityRole="button"
-            accessibilityLabel="Hiển thị tất cả thông báo"
-            accessibilityState={{ selected: true }}
-          >
-            <Text style={styles.notificationCategoryButtonText}>Tất cả</Text>
-          </Pressable>
+        <View style={styles.dewNotifToolbar}>
+          <View style={styles.dewNotifFilterRow} accessibilityRole="tablist">
+            <DewButton
+              variant="primary"
+              size="xs"
+              label="Tất cả"
+              onPress={() => setPage(1)}
+            />
+          </View>
           {unreadCount > 0 ? (
             <Pressable onPress={() => { void markAll(); }} style={styles.notificationMarkAll} accessibilityRole="button">
-              <Check size={14} color={isBrandStudent ? '#059669' : colors.ink} />
-              <Text style={[styles.notificationMarkAllText, isBrandStudent && { color: '#059669' }]}>Đánh dấu là đã đọc</Text>
+              <Check size={14} color={isBrandStudent ? '#16A34A' : colors.ink} />
+              <Text style={[styles.notificationMarkAllText, isBrandStudent && { color: '#16A34A' }]}>Đánh dấu là đã đọc</Text>
             </Pressable>
           ) : null}
         </View>
@@ -4083,10 +4120,10 @@ function NotificationCard({ item, onPress, onMarkRead, onDismiss, last }: { item
   const isFinanceNotif = category === 'Tài chính' || /tài chính|học phí|thanh toán|gói ai|kích hoạt|đăng ký/i.test(`${item.title || ''} ${item.message || ''} ${item.type || ''}`);
   const tint = isDewStudent
     ? (isFinanceNotif ? '#F0FDF4' : category === 'Lịch dạy' ? '#FFF7ED' : '#FEF9C3')
-    : (category === 'Lịch dạy' ? '#FFF7ED' : category === 'Hệ thống' ? (isBrandStudent ? '#ECFDF5' : theme.brandSoft) : colors.blueSoft);
+    : (category === 'Lịch dạy' ? '#FFF7ED' : category === 'Hệ thống' ? (isBrandStudent ? '#F0FDF4' : theme.brandSoft) : colors.blueSoft);
   const iconColor = isDewStudent
     ? (isFinanceNotif ? '#16A34A' : category === 'Lịch dạy' ? '#EA580C' : '#D97706')
-    : (category === 'Lịch dạy' ? '#EA580C' : category === 'Hệ thống' ? (isBrandStudent ? '#059669' : theme.brand) : colors.blue);
+    : (category === 'Lịch dạy' ? '#EA580C' : category === 'Hệ thống' ? (isBrandStudent ? '#16A34A' : theme.brand) : colors.blue);
   const Icon = isDewStudent
     ? (isFinanceNotif ? WalletCards : category === 'Lịch dạy' ? CalendarDays : Award)
     : (category === 'Lịch dạy' ? CalendarDays : category === 'Hệ thống' ? Bell : GraduationCap);
@@ -4099,11 +4136,11 @@ function NotificationCard({ item, onPress, onMarkRead, onDismiss, last }: { item
       <View style={styles.notificationItemMain}>
         <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${item.title}, ${item.unread ? 'chưa đọc' : 'đã đọc'}`} style={[styles.notificationItemIcon, { backgroundColor: tint }]}>
           <Icon size={15} color={iconColor} />
-          {item.unread ? <View style={[styles.notificationItemDot, isBrandStudent && { backgroundColor: '#10B981' }]} /> : null}
+          {item.unread ? <View style={[styles.notificationItemDot, isBrandStudent && { backgroundColor: '#22C55E' }]} /> : null}
         </Pressable>
         <View style={styles.notificationItemCopy}>
           <View style={styles.notificationItemMeta}>
-            <Text style={[styles.notificationItemCategory, isBrandStudent && { color: '#059669' }]}>{category}</Text>
+            <Text style={[styles.notificationItemCategory, isBrandStudent && { color: '#16A34A' }]}>{category}</Text>
             <View style={styles.notificationItemTimeActions}>
               <Text style={styles.notificationItemTime}>{item.time}</Text>
               <Pressable
@@ -4127,7 +4164,7 @@ function NotificationCard({ item, onPress, onMarkRead, onDismiss, last }: { item
       <View style={styles.notificationItemActions}>
         {item.unread ? (
           <Pressable onPress={onMarkRead} style={styles.notificationItemAction} accessibilityRole="button" accessibilityLabel={`Đánh dấu đã đọc: ${item.title}`}>
-            <Check size={15} color={isBrandStudent ? '#059669' : colors.green} />
+            <Check size={15} color={isBrandStudent ? '#16A34A' : colors.green} />
           </Pressable>
         ) : null}
         {showDeleteAction ? (
@@ -5307,13 +5344,13 @@ export function ProfileScreen() {
           marginBottom: 8,
           borderRadius: 16,
           borderWidth: 1,
-          borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
-          backgroundColor: isDarkMode ? '#0A1F18' : '#ECFDF5',
+          borderColor: isDarkMode ? '#166534' : '#BBF7D0',
+          backgroundColor: isDarkMode ? '#0A1F18' : '#F0FDF4',
           padding: 12,
           gap: 10,
         }}
       >
-        <Text style={{ fontSize: 11, fontWeight: '800', color: isDarkMode ? '#6EE7B7' : '#065F46', letterSpacing: 0.4 }}>
+        <Text style={{ fontSize: 11, fontWeight: '800', color: isDarkMode ? '#86EFAC' : '#166534', letterSpacing: 0.4 }}>
           ÂM THANH, GIỌNG ĐỌC &amp; RUNG PHẢN HỒI
         </Text>
 
@@ -5335,13 +5372,13 @@ export function ProfileScreen() {
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
-                  <UserRound size={16} color={isDarkMode ? '#34D399' : '#059669'} />
+                <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#14532D' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
+                  <UserRound size={16} color={isDarkMode ? '#4ADE80' : '#16A34A'} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>
                     Tên gọi:{' '}
-                    <Text style={{ color: hasRealName ? (isDarkMode ? '#6EE7B7' : '#047857') : '#D97706', fontWeight: '800' }}>
+                    <Text style={{ color: hasRealName ? (isDarkMode ? '#86EFAC' : '#15803D') : '#D97706', fontWeight: '800' }}>
                       {callNameLabel}
                     </Text>
                   </Text>
@@ -5360,14 +5397,14 @@ export function ProfileScreen() {
                   style={{
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
-                    backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
+                    borderColor: isDarkMode ? '#166534' : '#BBF7D0',
+                    backgroundColor: isDarkMode ? '#14532D' : '#F0FDF4',
                     paddingHorizontal: 10,
                     paddingVertical: 6,
                   }}
                   accessibilityRole="button"
                 >
-                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: isDarkMode ? '#A7F3D0' : '#065F46' }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: isDarkMode ? '#BBF7D0' : '#166534' }}>
                     {hasRealName ? 'Đổi tên' : 'Đặt tên'}
                   </Text>
                 </Pressable>
@@ -5394,8 +5431,8 @@ export function ProfileScreen() {
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
-                <Volume2 size={16} color={isDarkMode ? '#34D399' : '#059669'} />
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#14532D' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
+                <Volume2 size={16} color={isDarkMode ? '#4ADE80' : '#16A34A'} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Giọng đọc Hạt Nước</Text>
@@ -5407,7 +5444,7 @@ export function ProfileScreen() {
             <Switch
               value={dewVoiceEnabled}
               onValueChange={() => setDewVoiceEnabled(toggleDewVoiceEnabled())}
-              trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+              trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
               thumbColor="#FFFFFF"
             />
           </View>
@@ -5421,7 +5458,7 @@ export function ProfileScreen() {
                 justifyContent: 'space-between',
                 gap: 8,
                 borderTopWidth: 1,
-                borderTopColor: isDarkMode ? '#1E293B' : '#ECFDF5',
+                borderTopColor: isDarkMode ? '#1E293B' : '#F0FDF4',
                 paddingTop: 8,
               }}
             >
@@ -5438,15 +5475,15 @@ export function ProfileScreen() {
                       style={{
                         borderRadius: 999,
                         borderWidth: 1,
-                        borderColor: active ? '#16A34A' : (isDarkMode ? '#065F46' : '#A7F3D0'),
-                        backgroundColor: active ? '#16A34A' : (isDarkMode ? '#064E3B' : '#ECFDF5'),
+                        borderColor: active ? '#16A34A' : (isDarkMode ? '#166534' : '#BBF7D0'),
+                        backgroundColor: active ? '#16A34A' : (isDarkMode ? '#14532D' : '#F0FDF4'),
                         paddingHorizontal: 10,
                         paddingVertical: 5,
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                     >
-                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#A7F3D0' : '#065F46') }}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#BBF7D0' : '#166534') }}>
                         {opt.label}
                       </Text>
                     </Pressable>
@@ -5467,15 +5504,15 @@ export function ProfileScreen() {
                       style={{
                         borderRadius: 999,
                         borderWidth: 1,
-                        borderColor: active ? '#16A34A' : (isDarkMode ? '#065F46' : '#A7F3D0'),
-                        backgroundColor: active ? '#16A34A' : (isDarkMode ? '#064E3B' : '#ECFDF5'),
+                        borderColor: active ? '#16A34A' : (isDarkMode ? '#166534' : '#BBF7D0'),
+                        backgroundColor: active ? '#16A34A' : (isDarkMode ? '#14532D' : '#F0FDF4'),
                         paddingHorizontal: 10,
                         paddingVertical: 5,
                       }}
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                     >
-                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#A7F3D0' : '#065F46') }}>
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#BBF7D0' : '#166534') }}>
                         {opt.label}
                       </Text>
                     </Pressable>
@@ -5499,8 +5536,8 @@ export function ProfileScreen() {
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
-              <Vibrate size={16} color={isDarkMode ? '#34D399' : '#059669'} />
+            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#14532D' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
+              <Vibrate size={16} color={isDarkMode ? '#4ADE80' : '#16A34A'} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Rung phản hồi</Text>
@@ -5510,7 +5547,7 @@ export function ProfileScreen() {
           <Switch
             value={dewHapticsEnabled}
             onValueChange={() => setDewHapticsEnabled(toggleHapticsEnabled())}
-            trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+            trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
             thumbColor="#FFFFFF"
           />
         </View>
@@ -5533,8 +5570,8 @@ export function ProfileScreen() {
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
-                <Bell size={16} color={isDarkMode ? '#34D399' : '#16A34A'} />
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#14532D' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
+                <Bell size={16} color={isDarkMode ? '#4ADE80' : '#16A34A'} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Âm thanh thông báo</Text>
@@ -5573,7 +5610,7 @@ export function ProfileScreen() {
                     borderRadius: 999,
                     borderWidth: 1.5,
                     borderColor: selected ? '#22C55E' : (isDarkMode ? '#334155' : '#E2E8F0'),
-                    backgroundColor: selected ? (isDarkMode ? '#064E3B' : '#F0FDF4') : (isDarkMode ? '#1E293B' : '#F8FAFC'),
+                    backgroundColor: selected ? (isDarkMode ? '#14532D' : '#F0FDF4') : (isDarkMode ? '#1E293B' : '#F8FAFC'),
                     paddingHorizontal: 14,
                     paddingVertical: 9,
                   }}
@@ -5586,7 +5623,7 @@ export function ProfileScreen() {
                       style={{
                         fontSize: 12.5,
                         fontWeight: '800',
-                        color: selected ? (isDarkMode ? '#6EE7B7' : '#15803D') : (isDarkMode ? '#F1F5F9' : '#0F172A'),
+                        color: selected ? (isDarkMode ? '#86EFAC' : '#15803D') : (isDarkMode ? '#F1F5F9' : '#0F172A'),
                       }}
                     >
                       {sound.name}
@@ -5655,7 +5692,7 @@ export function ProfileScreen() {
       ) : null}
       {Platform.OS !== 'web' ? (
         <MenuRow
-          icon={<ScanFace size={18} color="#059669" />}
+          icon={<ScanFace size={18} color="#16A34A" />}
           title={`Đăng nhập ${biometricInfo?.label || 'Vân tay / Face ID'}`}
           subtitle={
             biometricInfo?.hasSavedCredential
@@ -5715,7 +5752,7 @@ export function ProfileScreen() {
       />
       {!isTeacher ? (
         <MenuRow
-          icon={<WalletCards size={18} color="#059669" />}
+          icon={<WalletCards size={18} color="#16A34A" />}
           title={restoringPurchases ? 'Đang khôi phục giao dịch mua…' : 'Khôi phục giao dịch mua'}
           subtitle="Đồng bộ lại khóa học và gói thuê bao đã kích hoạt"
           onPress={() => {
@@ -5771,7 +5808,7 @@ export function ProfileScreen() {
     </View>
   ) : null;
   return (
-    <AppScreen safeAreaStyle={!isTeacher ? { backgroundColor: isDarkMode ? colors.canvas : '#EAF9F5' } : undefined}>
+    <AppScreen safeAreaStyle={!isTeacher ? { backgroundColor: isDarkMode ? colors.canvas : '#F0FDF4' } : undefined}>
       {!isTeacher ? <DewScreenBackdrop /> : null}
       <AppHeader title="Hồ sơ" subtitle={isTeacher ? 'Thông tin hồ sơ giảng viên' : 'Thông tin tài khoản học viên'} icon={UserRound} />
       {studentProfileResource.loading ? <LoadingSkeleton /> : null}
@@ -5824,7 +5861,7 @@ export function ProfileScreen() {
               blankPlaceholder
             />
             <View style={[styles.studentProfileHeroCopy, { minWidth: 0 }]}>
-              <Text style={[styles.studentProfileHeroEyebrow, { color: '#0F766E' }]}>HỒ SƠ CÁ NHÂN</Text>
+              <Text style={[styles.studentProfileHeroEyebrow, { color: '#15803D' }]}>HỒ SƠ CÁ NHÂN</Text>
               <Text numberOfLines={2} style={styles.studentProfileHeroName}>{studentText('name', user?.name || 'Học viên')}</Text>
               <Text style={styles.studentProfileHeroSubtitle}>Chạm vào ảnh để thay đổi ảnh đại diện</Text>
             </View>
@@ -5861,7 +5898,7 @@ export function ProfileScreen() {
                         ? '#EF4444'
                         : aiPlanCard.quotaPercent <= 20
                           ? '#F97316'
-                          : '#10B981',
+                          : '#22C55E',
                   },
                 ]}
               >
@@ -5882,7 +5919,7 @@ export function ProfileScreen() {
                           ? '#DC2626'
                           : aiPlanCard.quotaPercent <= 20
                             ? '#EA580C'
-                            : '#059669',
+                            : '#16A34A',
                     },
                   ]}
                 >
@@ -5929,7 +5966,7 @@ export function ProfileScreen() {
           <DewCard>
             <View style={styles.studentProfileSectionHeader}>
               <View style={styles.studentProfileSectionTitle}>
-                <History size={17} color="#059669" />
+                <History size={17} color="#16A34A" />
                 <Text style={styles.studentProfileSectionText}>Lịch sử thanh toán</Text>
               </View>
               <View style={styles.dewOwnedCourseTag}>
@@ -5975,7 +6012,7 @@ export function ProfileScreen() {
                               isAi
                                 ? { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }
                                 : isTuition
-                                  ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }
+                                  ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
                                   : { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' },
                             ]}
                           >
@@ -5983,7 +6020,7 @@ export function ProfileScreen() {
                               style={{
                                 fontSize: 10,
                                 fontWeight: '800',
-                                color: isAi ? '#B45309' : isTuition ? '#047857' : '#0369A1',
+                                color: isAi ? '#B45309' : isTuition ? '#15803D' : '#0369A1',
                               }}
                             >
                               {typeLabel}
@@ -6005,7 +6042,7 @@ export function ProfileScreen() {
                       <View style={{ alignItems: 'flex-end', gap: 2 }}>
                         <Text style={{ fontSize: 11, fontWeight: '600', color: '#64748B' }}>{`Mua: ${buyDateText}`}</Text>
                         {expDateText ? (
-                          <Text style={{ fontSize: 11, fontWeight: '700', color: isExpired ? '#DC2626' : '#047857' }}>
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: isExpired ? '#DC2626' : '#15803D' }}>
                             {`Hạn: ${expDateText}`}
                           </Text>
                         ) : null}
@@ -6044,13 +6081,13 @@ export function ProfileScreen() {
           : '';
         return (
           <Card style={styles.menuCard}>
-            <MenuRow icon={<UserRound size={18} color="#10B981" />} title="Thông tin cá nhân" subtitle="Xem và chỉnh sửa họ tên, liên hệ, hồ sơ" onPress={() => setShowStudentProfileForm(true)} />
-            <MenuRow icon={<Settings size={18} color="#10B981" />} title="Thay đổi mật khẩu" subtitle="Cập nhật mật khẩu đăng nhập" onPress={() => setShowPasswordForm(true)} />
-            <MenuRow icon={<KeyRound size={18} color="#10B981" />} title="Khóa mã PIN" subtitle="Tự khóa màn hình khi không thao tác" onPress={() => setShowPinSettings(true)} />
-            <MenuRow icon={<Target size={18} color="#10B981" />} title="Mục tiêu học" subtitle="Đặt hoặc đổi số giờ học mỗi ngày" onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)} />
-            <MenuRow icon={<Users size={18} color="#10B981" />} title="Liên hệ Trung tâm" subtitle="Thông tin trung tâm" onPress={() => navigation.navigate('CenterInfo')} />
+            <MenuRow icon={<UserRound size={18} color="#22C55E" />} title="Thông tin cá nhân" subtitle="Xem và chỉnh sửa họ tên, liên hệ, hồ sơ" onPress={() => setShowStudentProfileForm(true)} />
+            <MenuRow icon={<Settings size={18} color="#22C55E" />} title="Thay đổi mật khẩu" subtitle="Cập nhật mật khẩu đăng nhập" onPress={() => setShowPasswordForm(true)} />
+            <MenuRow icon={<KeyRound size={18} color="#22C55E" />} title="Khóa mã PIN" subtitle="Tự khóa màn hình khi không thao tác" onPress={() => setShowPinSettings(true)} />
+            <MenuRow icon={<Target size={18} color="#22C55E" />} title="Mục tiêu học" subtitle="Đặt hoặc đổi số giờ học mỗi ngày" onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)} />
+            <MenuRow icon={<Users size={18} color="#22C55E" />} title="Liên hệ Trung tâm" subtitle="Thông tin trung tâm" onPress={() => navigation.navigate('CenterInfo')} />
             <MenuRow
-              icon={<Shield size={18} color="#10B981" />}
+              icon={<Shield size={18} color="#22C55E" />}
               title="Thiết bị đã đăng nhập"
               subtitle={`${deviceCount}/3 thiết bị được phép • Bảo vệ tài khoản`}
               onPress={() => toggleStudentSection('devices')}
@@ -6060,7 +6097,7 @@ export function ProfileScreen() {
               <View style={styles.devicePanelWrap}>
                 <View style={styles.deviceCurrentCard}>
                   <View style={styles.deviceIconBox}>
-                    <DeviceIcon size={17} color="#059669" />
+                    <DeviceIcon size={17} color="#16A34A" />
                   </View>
                   <View style={styles.flex}>
                     <Text style={styles.deviceTitle}>{deviceOsLabel}</Text>
@@ -6087,7 +6124,7 @@ export function ProfileScreen() {
             {!user?.previewMode ? (
               <>
                 <MenuRow
-                  icon={<Settings size={18} color="#10B981" />}
+                  icon={<Settings size={18} color="#22C55E" />}
                   title="Cài đặt và hỗ trợ"
                   subtitle="Ngôn ngữ, thông báo thiết bị & hỗ trợ"
                   onPress={() => setShowSupportSettings((prev) => !prev)}
@@ -6124,9 +6161,9 @@ export function ProfileScreen() {
         <DewButton
           variant="white"
           size="md"
-          icon={<LogOut size={17} color="#059669" />}
+          icon={<LogOut size={17} color="#16A34A" />}
           label="Đăng xuất"
-          textStyle={{ color: '#059669', fontWeight: '800' }}
+          textStyle={{ color: '#16A34A', fontWeight: '800' }}
           onPress={handleSignOut}
           style={{ alignSelf: 'center', minWidth: 168 }}
         />
@@ -6137,7 +6174,7 @@ export function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Đăng xuất"
         >
-          <LogOut size={18} color="#059669" />
+          <LogOut size={18} color="#16A34A" />
           <Text style={styles.profileSignOutText}>Đăng xuất</Text>
         </Pressable>
       )}
@@ -6319,9 +6356,9 @@ function EditableMobileAvatar({
             width: size,
             height: size,
             borderRadius: size / 2,
-            backgroundColor: '#ECFDF5',
+            backgroundColor: '#F0FDF4',
             borderWidth: 2,
-            borderColor: '#A7F3D0',
+            borderColor: '#BBF7D0',
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
@@ -6347,8 +6384,8 @@ function EditableMobileAvatar({
       ) : (
         <Avatar
           name={name}
-          color={color || (isBrandStudent ? '#D1FAE5' : theme.brandSoft)}
-          textColor={isBrandStudent ? '#059669' : undefined}
+          color={color || (isBrandStudent ? '#DCFCE7' : theme.brandSoft)}
+          textColor={isBrandStudent ? '#16A34A' : undefined}
           size={size}
           imageSource={imageSource}
         />
@@ -6453,7 +6490,7 @@ function StudentProfileEditModal({
         >
           <View style={[styles.studentProfileModalHeader, isBrandStudent && styles.studentProfileModalHeaderBrand]}>
             <View style={styles.studentProfileModalTitle}>
-              <UserRound size={18} color={isBrandStudent ? '#059669' : '#0F766E'} />
+              <UserRound size={18} color={isBrandStudent ? '#16A34A' : '#15803D'} />
               <Text style={[styles.studentProfileModalTitleText, isBrandStudent && styles.studentProfileModalTitleTextBrand]}>Cập nhật Hồ sơ Cá nhân</Text>
             </View>
             <Pressable onPress={onClose} style={styles.studentProfileModalClose} accessibilityRole="button" accessibilityLabel="Đóng cập nhật hồ sơ">
@@ -6473,7 +6510,7 @@ function StudentProfileEditModal({
                 accessibilityLabel={canEditName ? 'Họ và tên' : 'Họ và tên, không thể chỉnh sửa'}
               />
               {canEditName ? (
-                <Text style={[styles.studentProfileReadonlyNote, { color: '#047857' }]}>
+                <Text style={[styles.studentProfileReadonlyNote, { color: '#15803D' }]}>
                   Hạt Nước sẽ gọi đúng tên thật này của bạn khi luyện tập.
                 </Text>
               ) : (
@@ -6603,9 +6640,9 @@ function ChangePasswordModal({
           behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
           style={styles.changePasswordModal}
         >
-          <View style={[styles.teacherEditHeader, isBrandStudent && { backgroundColor: '#ECFDF5', borderBottomColor: '#D1FAE5' }]}>
+          <View style={[styles.teacherEditHeader, isBrandStudent && { backgroundColor: '#F0FDF4', borderBottomColor: '#DCFCE7' }]}>
             <View>
-              <Text style={[styles.teacherEditTitle, isBrandStudent && { color: '#059669' }]}>Thay đổi mật khẩu</Text>
+              <Text style={[styles.teacherEditTitle, isBrandStudent && { color: '#16A34A' }]}>Thay đổi mật khẩu</Text>
               <Text style={styles.teacherEditSubtitle}>Dùng mật khẩu mới cho lần đăng nhập tiếp theo</Text>
             </View>
             <Pressable
@@ -6755,9 +6792,9 @@ function NotificationPreferencesModal({
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <View style={[styles.modalBackdrop, styles.teacherEditBackdrop]}>
         <View style={styles.changePasswordModal}>
-          <View style={[styles.teacherEditHeader, isBrandStudent && { backgroundColor: '#ECFDF5', borderBottomColor: '#D1FAE5' }]}>
+          <View style={[styles.teacherEditHeader, isBrandStudent && { backgroundColor: '#F0FDF4', borderBottomColor: '#DCFCE7' }]}>
             <View>
-              <Text style={[styles.teacherEditTitle, isBrandStudent && { color: '#059669' }]}>Cài đặt thông báo đẩy</Text>
+              <Text style={[styles.teacherEditTitle, isBrandStudent && { color: '#16A34A' }]}>Cài đặt thông báo đẩy</Text>
               <Text style={styles.teacherEditSubtitle}>Tùy chỉnh loại thông báo & mốc nhắc lịch</Text>
             </View>
             <Pressable
@@ -6806,11 +6843,11 @@ function NotificationPreferencesModal({
                             paddingVertical: 8,
                             borderRadius: radius.pill,
                             borderWidth: 1,
-                            borderColor: active ? '#059669' : colors.line,
-                            backgroundColor: active ? '#ECFDF5' : colors.surface,
+                            borderColor: active ? '#16A34A' : colors.line,
+                            backgroundColor: active ? '#F0FDF4' : colors.surface,
                           }}
                         >
-                          <Text style={{ fontSize: typography.caption, fontWeight: '700', color: active ? '#047857' : colors.muted }}>
+                          <Text style={{ fontSize: typography.caption, fontWeight: '700', color: active ? '#15803D' : colors.muted }}>
                             {active ? `✓ ${opt.label}` : opt.label}
                           </Text>
                         </Pressable>
@@ -7348,7 +7385,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   flex: { flex: 1 },
   group: { gap: spacing.md },
   scheduleHero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderColor: '#F1D7D8' },
-  scheduleHeroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft, borderWidth: 1, borderColor: '#A7F3D0' },
+  scheduleHeroIcon: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brandSoft, borderWidth: 1, borderColor: '#BBF7D0' },
   scheduleHeroTitle: { color: colors.ink, fontSize: typography.small, fontWeight: '900', letterSpacing: -0.2 },
   scheduleStats: { flexDirection: 'row', gap: spacing.sm },
   studentCourseSection: { gap: spacing.sm },
@@ -7381,7 +7418,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   assignCourseName: { color: colors.brandDark, fontSize: 14, fontWeight: '900' },
   assignCreateButton: {
     flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.md, borderRadius: radius.md,
-    backgroundColor: colors.brand, boxShadow: '0px 6px 14px rgba(4, 120, 87, 0.28)',
+    backgroundColor: colors.brand, boxShadow: '0px 6px 14px rgba(21, 128, 61, 0.28)',
   } as never,
   assignCreateText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900', lineHeight: 16 },
   assignSheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(2, 6, 23, 0.5)' },
@@ -7394,7 +7431,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md,
     borderWidth: 1, borderColor: colors.line, borderRadius: radius.md,
   },
-  assignSheetOptionActive: { borderColor: '#A7F3D0', backgroundColor: colors.brandSoft },
+  assignSheetOptionActive: { borderColor: '#BBF7D0', backgroundColor: colors.brandSoft },
   assignSheetOptionText: { flex: 1, color: colors.ink, fontSize: 14, fontWeight: '800' },
   assignSheetOptionTextActive: { color: colors.brandDark },
   teacherAssignmentCard: { gap: spacing.sm, padding: spacing.md },
@@ -7424,7 +7461,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   scheduleStatUnit: { color: colors.muted, fontSize: typography.micro, fontWeight: '600' },
   scheduleViewToggle: { flexDirection: 'row', gap: 6, padding: 4, borderRadius: radius.md, backgroundColor: '#EFF3F8' },
   scheduleViewTab: { flex: 1, minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderRadius: radius.sm, paddingHorizontal: spacing.sm },
-  scheduleViewTabActive: { backgroundColor: colors.brand, shadowColor: '#047857', shadowOpacity: 0.18, shadowRadius: 6, elevation: 2 },
+  scheduleViewTabActive: { backgroundColor: colors.brand, shadowColor: '#15803D', shadowOpacity: 0.18, shadowRadius: 6, elevation: 2 },
   scheduleViewTabText: { color: colors.muted, fontSize: typography.caption, fontWeight: '800' },
   scheduleViewTabTextActive: { color: '#FFFFFF' },
   monthCalendarCard: { gap: spacing.md, padding: spacing.md },
@@ -7593,9 +7630,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   rosterStatusText: { color: colors.muted, fontSize: typography.micro, fontWeight: '800' },
   rosterStatusTextActive: { color: colors.surface },
   rosterStatusCount: { color: colors.muted, fontSize: typography.micro, fontWeight: '800' },
-  rosterStatusCountActive: { color: '#D1FAE5' },
+  rosterStatusCountActive: { color: '#DCFCE7' },
   rosterSearchIconButton: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#DBEAFE', borderRadius: radius.sm, backgroundColor: '#EFF6FF' },
-  rosterSearchIconButtonActive: { borderColor: '#A7F3D0', backgroundColor: colors.brandSoft },
+  rosterSearchIconButtonActive: { borderColor: '#BBF7D0', backgroundColor: colors.brandSoft },
   courseFilterSelect: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#DBE3EE', borderRadius: radius.sm, backgroundColor: colors.surface },
   courseFilterSelectLabel: { color: colors.muted, fontSize: typography.micro, fontWeight: '700' },
   courseFilterSelectValue: { flex: 1, color: colors.brandDark, fontSize: typography.micro, fontWeight: '800', textAlign: 'center' },
@@ -7730,7 +7767,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentDiaryDateFilterDew: { minHeight: 36, paddingHorizontal: 12 },
   studentDiaryStatusFilterDew: { minHeight: 36, paddingHorizontal: 14 },
   studentDiaryFilterActive: { backgroundColor: colors.brand, borderColor: colors.brand },
-  studentDiaryFilterActiveBrand: { backgroundColor: '#059669', borderColor: '#059669' },
+  studentDiaryFilterActiveBrand: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
   studentDiaryFilterText: { color: colors.brand, fontSize: typography.micro, fontWeight: '800' },
   studentDiaryFilterTextActive: { color: colors.surface },
   studentDiaryLogRow: { marginHorizontal: spacing.md, marginBottom: spacing.xs, padding: spacing.md, gap: spacing.xs, borderColor: '#EEF2F7', borderRadius: radius.md, backgroundColor: '#F8FAFC' },
@@ -7739,16 +7776,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentDiaryFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.xs },
   studentDiaryStatus: { alignSelf: 'flex-start', paddingHorizontal: spacing.xs, paddingVertical: 3, borderRadius: 6 },
   studentDiaryStatusText: { fontSize: typography.micro, lineHeight: 14, fontWeight: '900' },
-  studentDiaryStatusCompleted: { backgroundColor: '#ECFDF5' },
-  studentDiaryStatusTextCompleted: { color: '#047857' },
+  studentDiaryStatusCompleted: { backgroundColor: '#F0FDF4' },
+  studentDiaryStatusTextCompleted: { color: '#15803D' },
   studentDiaryStatusCancelled: { backgroundColor: '#FFF1F2' },
   studentDiaryStatusTextCancelled: { color: '#E11D48' },
-  studentDiaryStatusOngoing: { backgroundColor: '#ECFDF5' },
-  studentDiaryStatusTextOngoing: { color: '#047857' },
+  studentDiaryStatusOngoing: { backgroundColor: '#F0FDF4' },
+  studentDiaryStatusTextOngoing: { color: '#15803D' },
   studentDiaryStatusPending: { backgroundColor: '#FFF7ED' },
   studentDiaryStatusTextPending: { color: '#C2410C' },
-  studentDiaryStatusOverdue: { backgroundColor: '#ECFDF5' },
-  studentDiaryStatusTextOverdue: { color: '#059669' },
+  studentDiaryStatusOverdue: { backgroundColor: '#F0FDF4' },
+  studentDiaryStatusTextOverdue: { color: '#16A34A' },
   studentDiaryStatusUpcoming: { backgroundColor: '#FFF7ED' },
   studentDiaryStatusTextUpcoming: { color: '#B45309' },
   studentDiaryNote: { color: colors.muted, fontSize: typography.caption, lineHeight: 17 },
@@ -7761,7 +7798,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   weekCourseLabelCaption: { color: colors.muted, fontSize: typography.micro, fontWeight: '600' },
   weekCourseLabelName: { flex: 1, color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   compactWeekGrid: { width: '100%', borderTopWidth: 1, borderLeftWidth: 1, borderColor: colors.line },
-  teacherWeekRange: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.xs, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: '#ECFDF5' },
+  teacherWeekRange: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.xs, borderRightWidth: 1, borderBottomWidth: 1, borderColor: colors.line, backgroundColor: '#F0FDF4' },
   teacherWeekRangeArrow: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
   teacherWeekRangeLabel: { color: colors.brandDark, fontSize: typography.micro, fontWeight: '800' },
   teacherCompactScroll: { width: '100%' },
@@ -7805,7 +7842,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   weekGridDate: { color: colors.muted, fontSize: typography.micro, fontWeight: '600' },
   weekGridTodayCell: { backgroundColor: colors.brandSoft },
   weekGridTodayText: { color: colors.brandDark },
-  weekGridTodayColumn: { backgroundColor: '#ECFDF5' },
+  weekGridTodayColumn: { backgroundColor: '#F0FDF4' },
   weekGridSort: { minHeight: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: spacing.xs, borderRadius: radius.pill, backgroundColor: '#F1F5F9' },
   weekGridSortActive: { backgroundColor: '#DBEAFE' },
   weekGridSortText: { color: colors.muted, fontSize: 10, fontWeight: '700' },
@@ -7837,12 +7874,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   customSlotInput: { minHeight: 40, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, backgroundColor: colors.surface, color: colors.ink, fontSize: typography.caption, fontWeight: '600' },
   customSlotApplyBtn: { minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.brand },
   customSlotApplyBtnText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800' },
-  sortMenuCard: { width: '100%', maxWidth: 420, gap: spacing.xs, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
+  sortMenuCard: { width: '100%', maxWidth: 420, alignSelf: 'center', gap: spacing.xs, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surface },
   centeredPickerCard: { maxHeight: '80%' },
   sortMenuHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
   sortMenuIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.brandSoft },
   sortMenuOption: { minHeight: 46, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm, borderRadius: radius.sm },
-  sortMenuOptionSelected: { backgroundColor: '#EFF6FF' },
+  sortMenuOptionSelected: { backgroundColor: colors.brandSoft },
   sortMenuOptionText: { color: colors.ink, fontSize: typography.caption, fontWeight: '700' },
   sortMenuOptionTextSelected: { color: colors.brand, fontWeight: '900' },
   teacherScheduleCard: { gap: spacing.xs, borderLeftWidth: 4, borderLeftColor: colors.brand },
@@ -8052,13 +8089,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   attendanceModalIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)' },
   attendanceModalHeading: { flex: 1, minWidth: 0, gap: 3 },
   attendanceModalTitle: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '900' },
-  attendanceModalSubtitle: { color: '#D1FAE5', fontSize: typography.micro, fontWeight: '800' },
+  attendanceModalSubtitle: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '800' },
   attendanceModalClose: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   attendanceModalBody: { gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.lg },
-  attendanceModalStudent: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#ECFDF5' },
-  attendanceModalLabel: { color: '#065F46', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
-  attendanceModalName: { color: '#059669', fontSize: typography.heading, fontWeight: '900' },
-  attendanceModalProgress: { color: '#10B981', fontSize: typography.caption, fontWeight: '700' },
+  attendanceModalStudent: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#F0FDF4' },
+  attendanceModalLabel: { color: '#166534', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
+  attendanceModalName: { color: '#16A34A', fontSize: typography.heading, fontWeight: '900' },
+  attendanceModalProgress: { color: '#22C55E', fontSize: typography.caption, fontWeight: '700' },
   attendanceFieldLabel: { marginBottom: spacing.xs, color: '#94A3B8', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.5 },
   attendanceGradeInput: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#E5EDF5', borderRadius: 18, backgroundColor: '#F8FAFC' },
   attendanceGradeStepper: { gap: 2 },
@@ -8141,7 +8178,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   profileSignOutButtonPressed: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     transform: [{ translateY: 1 }],
   },
   profileSignOutText: { color: '#15803D', fontSize: typography.small, fontWeight: '800' },
@@ -8184,19 +8221,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewExpiryWarn: { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
   dewExpiryText: { fontSize: 11, fontWeight: '700' },
   dewMeetTag: { borderRadius: 8, borderWidth: 1, borderColor: '#99F6E4', backgroundColor: '#F0FDFA', paddingHorizontal: 8, paddingVertical: 3 },
-  dewMeetTagText: { fontSize: 10.5, fontWeight: '700', color: '#0F766E' },
-  studentProfileHeroEyebrow: { color: '#0F766E', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.8 },
+  dewMeetTagText: { fontSize: 10.5, fontWeight: '700', color: '#15803D' },
+  studentProfileHeroEyebrow: { color: '#15803D', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.8 },
   studentProfileHeroName: { color: colors.ink, fontSize: typography.heading, fontWeight: '900' },
   studentProfileHeroSubtitle: { color: colors.muted, fontSize: typography.caption },
   editableAvatar: { position: 'relative', overflow: 'visible', alignItems: 'center', justifyContent: 'center' },
   editableAvatarCamera: { position: 'absolute', right: 0, bottom: 0, zIndex: 20, elevation: 6, width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface, borderRadius: radius.pill, backgroundColor: '#16A34A' },
   editableAvatarLoading: { color: colors.surface, fontSize: typography.caption, fontWeight: '900' },
   teacherProfileHero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, backgroundColor: colors.brandDark, borderColor: colors.brandDark },
-  teacherProfileEyebrow: { color: '#D1FAE5', fontSize: typography.caption, fontWeight: '800', letterSpacing: 1 },
+  teacherProfileEyebrow: { color: '#DCFCE7', fontSize: typography.caption, fontWeight: '800', letterSpacing: 1 },
   teacherProfileName: { color: '#FFFFFF', fontSize: typography.heading, fontWeight: '800', textAlign: 'center' },
-  teacherProfileSubtitle: { color: '#D1FAE5', fontSize: typography.small, textAlign: 'center' },
+  teacherProfileSubtitle: { color: '#DCFCE7', fontSize: typography.small, textAlign: 'center' },
   teacherProfileTags: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, marginTop: spacing.xs },
-  teacherProfileStatus: { color: '#FFFFFF', fontSize: typography.caption, paddingVertical: 6, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#A7F3D0', borderRadius: radius.pill },
+  teacherProfileStatus: { color: '#FFFFFF', fontSize: typography.caption, paddingVertical: 6, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#BBF7D0', borderRadius: radius.pill },
   teacherDetails: { gap: spacing.sm },
   teacherProfileEmpty: { color: colors.muted, fontSize: typography.caption, paddingVertical: spacing.xs },
   teacherProfileField: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
@@ -8281,7 +8318,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   teacherEditBody: { gap: 9, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm },
-  teacherEditSection: { color: '#0F766E', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.8 },
+  teacherEditSection: { color: '#15803D', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.8 },
   teacherEditPaymentSection: { marginTop: spacing.xs, paddingTop: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line },
   teacherEditRow: { flexDirection: 'row', gap: spacing.sm },
   teacherEditRowCompact: { flexDirection: 'column' },
@@ -8327,10 +8364,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentProfileModalBackdrop: { justifyContent: 'center', padding: spacing.md, backgroundColor: 'rgba(15, 23, 42, 0.6)' },
   studentProfileModal: { width: '100%', maxWidth: 440, maxHeight: '94%', alignSelf: 'center', overflow: 'hidden', backgroundColor: colors.surface, borderRadius: 28 },
   studentProfileModalHeader: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, backgroundColor: '#F0FDFA', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  studentProfileModalHeaderBrand: { backgroundColor: '#ECFDF5', borderBottomColor: '#D1FAE5' },
+  studentProfileModalHeaderBrand: { backgroundColor: '#F0FDF4', borderBottomColor: '#DCFCE7' },
   studentProfileModalTitle: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   studentProfileModalTitleText: { color: '#115E59', fontSize: typography.small, fontWeight: '900' },
-  studentProfileModalTitleTextBrand: { color: '#059669' },
+  studentProfileModalTitleTextBrand: { color: '#16A34A' },
   studentProfileModalClose: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.surface },
   studentProfileModalBody: { padding: spacing.lg, gap: spacing.md },
   studentProfileModalField: { gap: spacing.xs },
@@ -8340,16 +8377,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentProfileGenderRow: { flexDirection: 'row', gap: spacing.sm, paddingTop: spacing.xs },
   studentProfileGenderOption: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: '#F8FAFC' },
   studentProfileGenderOptionSelected: { borderColor: '#2DD4BF', backgroundColor: '#F0FDFA' },
-  studentProfileGenderOptionSelectedBrand: { borderColor: '#34D399', backgroundColor: '#ECFDF5' },
+  studentProfileGenderOptionSelectedBrand: { borderColor: '#4ADE80', backgroundColor: '#F0FDF4' },
   studentProfileGenderText: { color: '#475569', fontSize: typography.micro, fontWeight: '700', textAlign: 'center' },
-  studentProfileGenderTextSelected: { color: '#0F766E' },
-  studentProfileGenderTextSelectedBrand: { color: '#059669', fontWeight: '800' },
+  studentProfileGenderTextSelected: { color: '#15803D' },
+  studentProfileGenderTextSelectedBrand: { color: '#16A34A', fontWeight: '800' },
   studentProfilePhoneRow: { flexDirection: 'row', gap: spacing.sm },
   studentProfilePhoneRowStack: { flexDirection: 'column' },
   studentProfilePhoneField: { flex: 1, minWidth: 0 },
   studentProfileInputWithIcon: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface },
   studentProfileIconInput: { flex: 1, minWidth: 0, minHeight: 44, paddingVertical: 0, color: colors.ink, fontSize: typography.small, fontWeight: '600' },
-  studentProfileSaveButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.xs, borderRadius: radius.md, backgroundColor: '#0FAF9F' },
+  studentProfileSaveButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: spacing.xs, borderRadius: radius.md, backgroundColor: '#16A34A' },
   studentProfileSaveButtonDisabled: { opacity: 0.6 },
   studentProfileSaveButtonText: { color: colors.surface, fontSize: typography.micro, fontWeight: '900', letterSpacing: 1 },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
@@ -8384,10 +8421,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
-  profileCertButtonText: { color: '#047857', fontSize: 12, fontWeight: '800' },
+  profileCertButtonText: { color: '#15803D', fontSize: 12, fontWeight: '800' },
   devicePanelWrap: { gap: 10, paddingTop: 6 },
   deviceCurrentCard: {
     flexDirection: 'row',
@@ -8405,9 +8442,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
   deviceTitle: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
   deviceSub: { color: '#64748B', fontSize: 11, fontWeight: '600', marginTop: 2 },
@@ -8418,12 +8455,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
   },
-  deviceActiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' },
-  deviceActiveText: { color: '#047857', fontSize: 11, fontWeight: '800' },
+  deviceActiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#22C55E' },
+  deviceActiveText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
   deviceSummaryText: { color: '#334155', fontSize: 12, lineHeight: 18 },
   deviceSummaryLabel: { fontWeight: '800', color: '#0F172A' },
   deviceNoticeBox: {

@@ -38,6 +38,7 @@ const { sanitizeMessages, sanitizeMessageDoc } = require('../utils/messageFileRe
 const { enrichMessageIdentities, enrichGroupDocuments } = require('../services/messagingIdentity');
 const { normalizeMulterFile } = require('../utils/escapeRegex');
 const { purgeOrphanMessages } = require('../services/userCascadeCleanup');
+const { emitToRooms } = require('../utils/realtimeEmit');
 const isStaffAccount = (u = {}) => u.role === 'staff' || u.adminRole === 'STAFF' || u.adminRole === 'SUPPORT';
 const isSuperAdminAccount = (u = {}) => u.id === 'admin' || u.adminRole === 'SUPER_ADMIN';
 const isHighAdminAccount = (u = {}) => u.adminRole === 'HIGH_ADMIN';
@@ -2115,17 +2116,25 @@ router.delete('/groups/:groupId', messagesGuard('group_delete'), async (req, res
         },
       };
 
-      // 1. Gửi vào socket room của nhóm và giải phóng room
-      io.to(`group_${groupId}`).emit('group:deleted', deletePayload);
-      io.in(`group_${groupId}`).socketsLeave(`group_${groupId}`);
-
-      // 2. Gửi vào socket cá nhân của từng thành viên trong nhóm
+      // Phát sự kiện đúng 1 lần qua chained room targeting để tránh member nhận trùng
+      const targetRooms = [`group_${groupId}`];
+      const pushTargets = [];
       if (Array.isArray(group.participants)) {
         group.participants.forEach((p) => {
           if (p && p.userId) {
             const memberRole = p.role || 'student';
-            req.app.notifyUser(memberRole, p.userId, 'group:deleted', deletePayload);
+            const uid = String(p.userId);
+            targetRooms.push(uid === 'admin' ? 'admin' : uid);
+            pushTargets.push({ role: memberRole, userId: uid });
           }
+        });
+      }
+      emitToRooms(io, targetRooms, 'group:deleted', deletePayload);
+      io.in(`group_${groupId}`).socketsLeave(`group_${groupId}`);
+      if (pushTargets.length) {
+        const mobilePushService = require('../services/mobilePushService');
+        pushTargets.forEach((t) => {
+          mobilePushService.dispatchToUser(t.role, t.userId, 'group:deleted', deletePayload);
         });
       }
     }
@@ -2257,11 +2266,10 @@ router.post('/broadcast', messagesGuard('broadcast'), async (req, res) => {
         const msgPayload = toClientMessage(msg);
         io.to(String(msg.receiverId)).emit('message:receive', msgPayload);
       }
-      // Đồng bộ 1 lần cho admin/staff
+      // Đồng bộ 1 lần cho admin/staff (tránh gửi trùng nếu socket tham gia cả 2 room)
       if (results.length > 0) {
         const lastPayload = toClientMessage(results[results.length - 1]);
-        io.to('ALL_ADMIN').emit('message:receive', lastPayload);
-        io.to('ALL_STAFF').emit('message:receive', lastPayload);
+        emitToRooms(io, ['ALL_ADMIN', 'ALL_STAFF'], 'message:receive', lastPayload);
       }
     }
 

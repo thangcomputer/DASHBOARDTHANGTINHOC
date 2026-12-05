@@ -6,6 +6,7 @@ import {
 import { Link } from 'react-router-dom';
 import api, { resolveMediaUrl } from '../../services/api';
 import { resolveRichHtmlMedia, sanitizeRichHtml } from '../../utils/htmlContent';
+import CmsSelect from '../ui/CmsSelect';
 
 function renderRichHtml(html) {
   return resolveRichHtmlMedia(sanitizeRichHtml(html), resolveMediaUrl);
@@ -284,15 +285,16 @@ export default function CenterInfoPage({ session, role = 'student' }) {
       <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
         {/* Mobile select */}
         <div className="lg:hidden">
-          <select
+          <CmsSelect
+            headerLabel="Mục thông tin"
             value={section}
             onChange={(e) => setSection(e.target.value)}
-            className="w-full min-h-11 rounded-2xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-800"
+            className="w-full min-h-11 rounded-2xl border border-emerald-200/80 bg-white px-3 text-sm font-bold text-slate-800"
           >
             {CENTER_SECTIONS.map((s) => (
               <option key={s.key} value={s.key}>{s.label}</option>
             ))}
-          </select>
+          </CmsSelect>
         </div>
 
         {/* Desktop vertical nav */}

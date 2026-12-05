@@ -1615,17 +1615,32 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
       || safeBody.zalo !== undefined
       || safeBody.email !== undefined
     ) {
+      const current = await Student.findById(req.params.id).select('phone zalo email').lean();
+      if (!current) {
+        return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+      }
+      const { normalizeVNPhone } = require('../utils/phoneIdentity');
       if (safeBody.phone !== undefined) {
-        const { normalizeVNPhone } = require('../utils/phoneIdentity');
         const canonicalPhone = normalizeVNPhone(safeBody.phone);
         if (!canonicalPhone) {
           return res.status(400).json({ success: false, message: 'Số điện thoại không hợp lệ' });
         }
         safeBody.phone = canonicalPhone;
+        if (safeBody.zalo === undefined && (!current.zalo || current.zalo === current.phone)) {
+          safeBody.zalo = canonicalPhone;
+        }
       }
-      const current = await Student.findById(req.params.id).select('phone zalo email').lean();
-      if (!current) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy học viên' });
+      if (safeBody.zalo !== undefined) {
+        const trimmedZalo = String(safeBody.zalo || '').trim();
+        const canonicalZalo = trimmedZalo ? normalizeVNPhone(trimmedZalo) : '';
+        if (canonicalZalo) {
+          safeBody.zalo = canonicalZalo;
+          if (safeBody.phone === undefined && (!current.phone || req.user.role === 'student')) {
+            safeBody.phone = canonicalZalo;
+          }
+        } else {
+          safeBody.zalo = trimmedZalo;
+        }
       }
       try {
         const { assertUniqueContact } = require('../utils/uniqueContact');

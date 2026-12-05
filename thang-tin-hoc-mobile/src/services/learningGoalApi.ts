@@ -39,11 +39,11 @@ export const LEARNING_GOAL_HOURS = [1, 2, 3, 4, 5];
 
 /** Mức độ theo số giờ/ngày - đồng bộ màu với web. */
 export const LEARNING_GOAL_LEVELS: Record<number, { label: string; color: string; soft: string }> = {
-  1: { label: 'Nhẹ nhàng', color: '#10B981', soft: '#ECFDF5' },
+  1: { label: 'Nhẹ nhàng', color: '#22C55E', soft: '#F0FDF4' },
   2: { label: 'Vừa sức', color: '#0EA5E9', soft: '#F0F9FF' },
   3: { label: 'Tập trung', color: '#F59E0B', soft: '#FFFBEB' },
   4: { label: 'Chuyên sâu', color: '#F97316', soft: '#FFF7ED' },
-  5: { label: 'Bứt phá', color: '#059669', soft: '#ECFDF5' },
+  5: { label: 'Bứt phá', color: '#16A34A', soft: '#F0FDF4' },
 };
 
 const MOTIVATION: Record<number, string> = {

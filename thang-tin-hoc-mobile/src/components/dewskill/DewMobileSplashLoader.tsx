@@ -77,29 +77,29 @@ function DewMascotSplashSvgNative({ blinkScaleY }: { blinkScaleY: Animated.Value
             <Stop offset="0%" stopColor="#D9F99D" />
             <Stop offset="30%" stopColor="#A3E635" />
             <Stop offset="68%" stopColor="#22C55E" />
-            <Stop offset="100%" stopColor="#059669" />
+            <Stop offset="100%" stopColor="#16A34A" />
           </RadialGradient>
           <LinearGradient id="mDewGlossGrad" x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.88} />
             <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0.12} />
           </LinearGradient>
           <LinearGradient id="mDewCapTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#34D399" />
-            <Stop offset="55%" stopColor="#10B981" />
-            <Stop offset="100%" stopColor="#047857" />
+            <Stop offset="0%" stopColor="#4ADE80" />
+            <Stop offset="55%" stopColor="#22C55E" />
+            <Stop offset="100%" stopColor="#15803D" />
           </LinearGradient>
           <LinearGradient id="mDewCapBaseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <Stop offset="0%" stopColor="#059669" />
-            <Stop offset="45%" stopColor="#10B981" />
-            <Stop offset="100%" stopColor="#047857" />
+            <Stop offset="0%" stopColor="#16A34A" />
+            <Stop offset="45%" stopColor="#22C55E" />
+            <Stop offset="100%" stopColor="#15803D" />
           </LinearGradient>
           <LinearGradient id="mDewArmGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <Stop offset="0%" stopColor="#84CC16" />
-            <Stop offset="100%" stopColor="#059669" />
+            <Stop offset="100%" stopColor="#16A34A" />
           </LinearGradient>
           <LinearGradient id="mDewFootGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <Stop offset="0%" stopColor="#15803D" />
-            <Stop offset="100%" stopColor="#065F46" />
+            <Stop offset="100%" stopColor="#166534" />
           </LinearGradient>
           <LinearGradient id="mDewTasselGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <Stop offset="0%" stopColor="#FDE047" />
@@ -107,7 +107,7 @@ function DewMascotSplashSvgNative({ blinkScaleY }: { blinkScaleY: Animated.Value
           </LinearGradient>
         </Defs>
 
-        <Ellipse cx={80} cy={148} rx={34} ry={7} fill="#059669" opacity={0.16} />
+        <Ellipse cx={80} cy={148} rx={34} ry={7} fill="#16A34A" opacity={0.16} />
         <Ellipse cx={66} cy={140} rx={10} ry={6} fill="url(#mDewFootGrad)" />
         <Ellipse cx={94} cy={140} rx={10} ry={6} fill="url(#mDewFootGrad)" />
 
@@ -120,7 +120,7 @@ function DewMascotSplashSvgNative({ blinkScaleY }: { blinkScaleY: Animated.Value
         />
         <Path
           d="M46 118 C54 134 106 134 114 118 C105 130 55 130 46 118 Z"
-          fill="#A7F3D0"
+          fill="#BBF7D0"
           opacity={0.45}
         />
         <Path
@@ -134,7 +134,7 @@ function DewMascotSplashSvgNative({ blinkScaleY }: { blinkScaleY: Animated.Value
         <Polygon
           points="80,14 124,30 80,43 36,30"
           fill="url(#mDewCapTopGrad)"
-          stroke="#047857"
+          stroke="#15803D"
           strokeWidth={1.4}
           strokeLinejoin="round"
         />
@@ -365,7 +365,7 @@ export function DewMobileSplashLoader({
               height: 144,
               borderRadius: 72,
               borderWidth: 2,
-              borderColor: 'rgba(52, 211, 153, 0.42)',
+              borderColor: 'rgba(74, 222, 128, 0.42)',
               opacity: ripple1Opacity,
               transform: [{ scale: ripple1Scale }],
             }}

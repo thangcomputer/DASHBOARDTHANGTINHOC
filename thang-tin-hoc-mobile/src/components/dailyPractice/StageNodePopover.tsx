@@ -97,7 +97,7 @@ function resolveSheetBorderColor(stage: DewPathStage | null): string {
   if (!stage || stage.status === 'locked') return '#E2E8F0';
   if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) return '#FCA5A5';
   if (stage.type === 'milestone') return '#FBBF24';
-  if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return '#6EE7B7';
+  if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return '#86EFAC';
   return '#7DD3FC';
 }
 
@@ -105,7 +105,7 @@ function resolveAccentColors(stage: DewPathStage | null): readonly string[] {
   if (!stage || stage.status === 'locked') return ['#CBD5E1', '#94A3B8'];
   if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) return ['#F87171', '#EF4444', '#DC2626'];
   if (stage.type === 'milestone') return ['#FBBF24', '#F59E0B', '#D97706'];
-  if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return ['#10B981', '#059669', '#047857'];
+  if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return ['#22C55E', '#16A34A', '#15803D'];
   return ['#38BDF8', '#0EA5E9', '#0284C7'];
 }
 
@@ -339,7 +339,7 @@ export function StageNodePopover({
               isSkippedIncomplete
                 ? { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5' }
                 : pct >= 100
-                  ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }
+                  ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
                   : pct > 0
                     ? { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }
                     : { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
@@ -348,7 +348,7 @@ export function StageNodePopover({
             <Text
               style={[
                 styles.pillStatusText,
-                { color: isSkippedIncomplete ? '#DC2626' : pct >= 100 ? '#047857' : pct > 0 ? '#1D4ED8' : '#475569' },
+                { color: isSkippedIncomplete ? '#DC2626' : pct >= 100 ? '#15803D' : pct > 0 ? '#1D4ED8' : '#475569' },
               ]}
             >
               {isSkippedIncomplete
@@ -460,14 +460,14 @@ export function StageNodePopover({
               style={[
                 styles.tierProgressPill,
                 completedTiersCount >= totalTiers
-                  ? { backgroundColor: '#ECFDF5' }
+                  ? { backgroundColor: '#F0FDF4' }
                   : { backgroundColor: '#E0F2FE' },
               ]}
             >
               <Text
                 style={[
                   styles.tierProgressPillText,
-                  { color: completedTiersCount >= totalTiers ? '#047857' : '#0369A1' },
+                  { color: completedTiersCount >= totalTiers ? '#15803D' : '#0369A1' },
                 ]}
               >
                 {`${completedTiersCount}/${totalTiers} nấc (${tierPct}%)`}
@@ -564,7 +564,7 @@ export function StageNodePopover({
                       starting && { opacity: 0.6 },
                     ]}
                   >
-                    <DewGradientFill colors={['#0EA5E9', '#06B6D4', '#10B981']} direction="horizontal" borderRadius={999} />
+                    <DewGradientFill colors={['#0EA5E9', '#06B6D4', '#22C55E']} direction="horizontal" borderRadius={999} />
                     <View pointerEvents="none" style={styles.tierStartGloss} />
                     <Text style={styles.tierStartBtnText}>Làm ngay</Text>
                     <ArrowRight size={13} color="#FFFFFF" strokeWidth={2.5} />
@@ -757,15 +757,15 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   pillEmeraldText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#047857',
+    color: '#15803D',
   },
   pillStatus: {
     borderRadius: 999,
@@ -842,7 +842,7 @@ const styles = StyleSheet.create({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -952,7 +952,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   tierRowDone: {
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
     backgroundColor: '#E6F8EF',
   },
   tierRowActive: {
@@ -986,7 +986,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#10B981',
+    backgroundColor: '#22C55E',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,

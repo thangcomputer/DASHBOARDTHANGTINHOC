@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Eye, Lightbulb, Loader2, Maximize2, Minimize2, Move, Play, RotateCcw, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
+import CmsSelect from '../../ui/CmsSelect';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { buildLessonPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { resolveMediaUrl } from '../../../services/api';
@@ -625,17 +626,17 @@ function QuestionCard({
           {(item.lefts || []).map((left) => (
             <div key={left.id} className="grid items-center gap-2 sm:grid-cols-2">
               <p className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-800">{left.text}</p>
-              <select
+              <CmsSelect
                 disabled={frozen}
                 value={done ? (item.answer?.matches || []).find((row) => row.leftId === left.id)?.rightId || '' : (matches[left.id] || '')}
                 onChange={(e) => setMatches((current) => ({ ...current, [left.id]: e.target.value }))}
-                className="rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
               >
                 <option value="">Chọn đáp án</option>
                 {(item.rights || []).map((right) => (
                   <option key={right.id} value={right.id}>{right.text}</option>
                 ))}
-              </select>
+              </CmsSelect>
             </div>
           ))}
         </div>

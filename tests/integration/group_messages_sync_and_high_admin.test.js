@@ -36,9 +36,9 @@ describe('Group messages sync on reload and High Admin messaging verification', 
   it('directMessageService.js notifies group members in realtime', () => {
     const src = read('services/directMessageService.js');
     assert.ok(
-      src.includes("io.to(`group_${groupIdFinal}`).emit('message:receive', clientMessage)")
-      || src.includes("io.to(`group_${groupId}`).emit('message:receive', clientMessage)"),
-      'Must emit to group room'
+      src.includes("emitToRooms(io, targetRooms, 'message:receive', clientMessage)")
+      || src.includes("io.to(`group_${groupIdFinal}`).emit('message:receive', clientMessage)"),
+      'Must emit once across group room and member rooms'
     );
     assert.ok(src.includes("groupDoc.participants.forEach"), 'Must notify group participants');
   });

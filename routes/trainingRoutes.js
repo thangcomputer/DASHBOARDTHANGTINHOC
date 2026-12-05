@@ -28,6 +28,7 @@ const {
   coursePriceOf,
 } = require('../utils/videoCourseAccess');
 const { checkoutVideoCourse } = require('../services/videoCoursePurchaseService');
+const { emitToRooms } = require('../utils/realtimeEmit');
 const VideoCoursePurchase = require('../models/VideoCoursePurchase');
 
 /**
@@ -887,15 +888,14 @@ function emitLmsQaUpdated(io, doc, extra = {}) {
   };
   const askerId = String(doc.askerId || '');
   try {
-    if (askerId) {
-      io.to(askerId).emit('lms_qa:updated', payload);
-      io.to(`student_${askerId}`).emit('lms_qa:updated', payload);
-      io.to(`teacher_${askerId}`).emit('lms_qa:updated', payload);
-    }
-    io.to('ALL_SUPPORT').emit('lms_qa:updated', payload);
-    io.to('ALL_ADMIN').emit('lms_qa:updated', payload);
-    io.to('ALL_STAFF').emit('lms_qa:updated', payload);
-    io.to('ALL_TEACHER').emit('lms_qa:updated', payload);
+    const rooms = [
+      ...(askerId ? [askerId, `student_${askerId}`, `teacher_${askerId}`] : []),
+      'ALL_SUPPORT',
+      'ALL_ADMIN',
+      'ALL_STAFF',
+      'ALL_TEACHER',
+    ];
+    emitToRooms(io, rooms, 'lms_qa:updated', payload);
   } catch { /* ignore */ }
 }
 

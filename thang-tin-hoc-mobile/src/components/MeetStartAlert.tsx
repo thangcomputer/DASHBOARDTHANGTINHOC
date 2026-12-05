@@ -518,18 +518,18 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
 
           {item.personInfo ? (
             <View style={styles.personBadge}>
-              <User size={14} color="#059669" />
+              <User size={14} color="#16A34A" />
               <Text style={styles.personText}>{item.personInfo}</Text>
             </View>
           ) : null}
 
           <View style={styles.metaRow}>
-            <Clock size={15} color="#059669" />
+            <Clock size={15} color="#16A34A" />
             <Text style={styles.meta}>{item.startTime} – {item.endTime}</Text>
           </View>
 
           <View style={styles.metaRow}>
-            <Calendar size={15} color="#059669" />
+            <Calendar size={15} color="#16A34A" />
             <Text style={styles.meta}>{dayLabel(item.day)}</Text>
           </View>
 
@@ -571,12 +571,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: 24,
     borderWidth: 2,
-    borderColor: '#A7F3D0',
+    borderColor: '#BBF7D0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 22,
     paddingTop: 28,
     paddingBottom: 20,
-    shadowColor: '#059669',
+    shadowColor: '#16A34A',
     shadowOpacity: 0.35,
     shadowRadius: 20,
     shadowOffset: { width: 0, height: 4 },
@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F5F9',
   },
   kicker: {
-    color: '#059669',
+    color: '#16A34A',
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -615,16 +615,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#DCFCE7',
   },
   personText: {
-    color: '#065F46',
+    color: '#166534',
     fontSize: 13,
     fontWeight: '700',
   },
