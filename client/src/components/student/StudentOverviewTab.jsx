@@ -362,9 +362,14 @@ export default function StudentOverviewTab({
       const detail = event?.detail || {};
       setPractice((prev) => {
         if (!prev) return prev;
-        if (detail.stats) return { ...prev, stats: { ...prev.stats, ...detail.stats } };
-        if (typeof detail.xpTotal === 'number') return { ...prev, stats: { ...prev.stats, xpTotal: detail.xpTotal } };
-        return prev;
+        const patch = detail.stats ? { ...detail.stats } : {};
+        if (typeof detail.studyXpTotal === 'number') patch.studyXpTotal = detail.studyXpTotal;
+        if (typeof detail.xpTotal === 'number') patch.xpTotal = detail.xpTotal;
+        if (typeof detail.todayXp === 'number') patch.todayXp = detail.todayXp;
+        if (typeof detail.streak === 'number') patch.streak = detail.streak;
+        if (typeof detail.playedToday === 'boolean') patch.playedToday = detail.playedToday;
+        if (Object.keys(patch).length === 0) return prev;
+        return { ...prev, stats: { ...prev.stats, ...patch } };
       });
     };
     window.addEventListener(LEARNING_GOAL_CHANGED_EVENT, load);

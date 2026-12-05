@@ -574,13 +574,15 @@ export default function StudentProfileTab({
                         className={`text-[#64748B] shrink-0 transition-transform duration-200 ${openSections.courses ? 'rotate-180' : ''}`}
                       />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => (isFreePortal ? openAddCourse() : navigate('/student/center-info'))}
-                      className="dew-btn-primary inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold text-white cursor-pointer"
-                    >
-                      <Plus size={13} /> Đăng ký thêm khóa
-                    </button>
+                    {isFreePortal && (
+                      <button
+                        type="button"
+                        onClick={() => openAddCourse()}
+                        className="dew-btn-primary inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-extrabold text-white cursor-pointer"
+                      >
+                        <Plus size={13} /> Đăng ký thêm khóa
+                      </button>
+                    )}
                   </div>
 
                   {openSections.courses && (

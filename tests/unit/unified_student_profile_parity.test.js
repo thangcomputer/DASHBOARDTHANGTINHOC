@@ -45,6 +45,8 @@ test('Web student profile unifies all 7 Dewdrop sections across Center and DewSk
   assert.match(webProfile, /Khóa học đã đăng ký/);
   assert.match(webProfile, /Môn học &amp; Chứng nhận/);
   assert.match(webProfile, /Lịch sử thanh toán/);
+  assert.match(webProfile, /\{isFreePortal\s*&&\s*\(\s*<button[\s\S]*?openAddCourse\(\)[\s\S]*?Đăng ký thêm khóa/);
+  assert.doesNotMatch(webProfile, /isFreePortal\s*\?\s*openAddCourse\(\)\s*:\s*navigate\('\/student\/center-info'\)/);
   assert.match(webProfile, /Thông tin cá nhân/);
   assert.match(webProfile, /Cài đặt và hỗ trợ/);
 });
@@ -65,9 +67,32 @@ test('Mobile student profile unifies all 7 sections and 7-row menu while preserv
   assert.match(mobProfile, /Đổi phụ kiện/);
   assert.match(mobProfile, /Gói hỗ trợ AI/);
   assert.match(mobProfile, /Khóa học đã đăng ký/);
+  assert.match(mobProfile, /\{isFreePortal\s*\?\s*\(\s*<DewButton[\s\S]*?Đăng ký thêm khóa[\s\S]*?navigation\.navigate\('StudentCourses'\)/);
+  assert.doesNotMatch(mobProfile, /navigation\.navigate\(isFreePortal\s*\?\s*'StudentCourses'\s*:\s*'CenterInfo'\)/);
   assert.match(mobProfile, /Môn học &amp; Chứng nhận/);
   assert.match(mobProfile, /Lịch sử thanh toán/);
   assert.match(mobProfile, /title="Thông tin cá nhân"/);
   assert.match(mobProfile, /title="Cài đặt và hỗ trợ"/);
   assert.match(mobProfile, /\{isTeacher && !user\?\.previewMode \?/);
+});
+
+test('Home, Daily Practice & XP Shop use studyXpTotal uniformly and sync realtime across Center & DewSkill', () => {
+  const mobHome = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
+  assert.match(mobHome, /styles\.bXpBadgeText\}[^>]*>\{`\$\{dewStudyXp\.toLocaleString\('vi-VN'\)\} XP`\}/);
+  assert.doesNotMatch(mobHome, /styles\.bXpBadgeText\}[^>]*>\{`\$\{\(practiceStats\?\.xpTotal/);
+  assert.match(mobHome, /onPress=\{\(\) => setXpShopOpen\(true\)\}[\s\S]*?styles\.bXpBadgeText/);
+  assert.match(mobHome, /\{!isTeacher \?\s*\(\s*<DewSkillXPShopModal/);
+  assert.match(mobHome, /if \(typeof detail\.studyXpTotal === 'number'\) patch\.studyXpTotal = detail\.studyXpTotal;/);
+
+  const mobHero = read('thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeHero.tsx');
+  assert.match(mobHero, /<Text style=\{styles\.statLabel\}>Tích lũy<\/Text>[\s\S]*?\{studyXp\.toLocaleString\('vi-VN'\)\}/);
+  assert.doesNotMatch(mobHero, /<Text style=\{styles\.statLabel\}>Tích lũy<\/Text>[\s\S]*?stats\?\.xpTotal/);
+
+  const mobDpApi = read('thang-tin-hoc-mobile/src/services/dailyPracticeApi.ts');
+  assert.match(mobDpApi, /typeof obj\.studyXpTotal === 'number'/);
+  assert.match(mobDpApi, /typeof obj\.userXP === 'number'/);
+
+  const webDpApi = read('client/src/services/dailyPracticeApi.js');
+  assert.match(webDpApi, /typeof payload\.studyXpTotal === 'number'/);
+  assert.match(webDpApi, /typeof payload\.userXP === 'number'/);
 });

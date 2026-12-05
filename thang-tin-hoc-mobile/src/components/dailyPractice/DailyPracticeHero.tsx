@@ -439,16 +439,24 @@ export function DailyPracticeHero({
           </View>
         ) : (
           <View style={[styles.statGrid, isWide && styles.statGridWide]}>
-            <View style={styles.statCapsule}>
+            <Pressable
+              onPress={() => {
+                play?.('tap');
+                openXpShopModal();
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Mở Cửa hàng Đổi XP"
+              style={({ pressed }) => [styles.statCapsule, pressed && { opacity: 0.85 }]}
+            >
               <View style={styles.statLabelRow}>
                 <Star size={12} color="#F59E0B" fill="#FBBF24" />
                 <Text style={styles.statLabel}>Tích lũy</Text>
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
-                {(stats?.xpTotal || 0).toLocaleString('vi-VN')}
+                {studyXp.toLocaleString('vi-VN')}
                 <Text style={styles.statUnit}> XP</Text>
               </Text>
-            </View>
+            </Pressable>
 
             <View style={styles.statCapsule}>
               <View style={styles.statLabelRow}>

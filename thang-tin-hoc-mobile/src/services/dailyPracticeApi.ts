@@ -45,7 +45,13 @@ export function emitDailyPracticeStats(payload: unknown) {
   if (typeof obj.xpTotal === 'number' && typeof stats.xpTotal !== 'number') {
     stats.xpTotal = obj.xpTotal;
   }
+  if (typeof obj.studyXpTotal === 'number') {
+    stats.studyXpTotal = obj.studyXpTotal;
+  } else if (typeof obj.userXP === 'number' && typeof stats.studyXpTotal !== 'number') {
+    stats.studyXpTotal = obj.userXP;
+  }
   for (const key of [
+    'studyXpTotal',
     'purchasedXp',
     'dailyXp',
     'dailyAllowanceXp',

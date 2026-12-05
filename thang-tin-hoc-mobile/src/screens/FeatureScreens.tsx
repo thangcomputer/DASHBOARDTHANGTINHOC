@@ -6133,12 +6133,14 @@ export function ProfileScreen() {
                   style={openStudentSections.courses ? styles.studentProfileChevronOpen : undefined}
                 />
               </Pressable>
-              <DewButton
-                variant="primary"
-                size="xs"
-                label={width < 390 ? '+ Đăng ký thêm' : '+ Đăng ký thêm khóa'}
-                onPress={() => navigation.navigate(isFreePortal ? 'StudentCourses' : 'CenterInfo')}
-              />
+              {isFreePortal ? (
+                <DewButton
+                  variant="primary"
+                  size="xs"
+                  label={width < 390 ? '+ Đăng ký thêm' : '+ Đăng ký thêm khóa'}
+                  onPress={() => navigation.navigate('StudentCourses')}
+                />
+              ) : null}
             </View>
 
             {openStudentSections.courses ? (

@@ -303,15 +303,23 @@ export function HomeScreen() {
   useEffect(() => {
     if (isTeacher || !user || user.previewMode) return undefined;
     const userKey = String(user.id || user._id || '').trim();
-    const sub = DeviceEventEmitter.addListener(DAILY_PRACTICE_STATS_EVENT, (detail?: { stats?: Partial<DpStats>; xpTotal?: number | null }) => {
-      if (!detail) return;
-      setPractice((prev) => {
-        if (!prev) return prev;
-        if (detail.stats) return { ...prev, stats: { ...prev.stats, ...detail.stats } };
-        if (typeof detail.xpTotal === 'number') return { ...prev, stats: { ...prev.stats, xpTotal: detail.xpTotal } };
-        return prev;
-      });
-    });
+    const sub = DeviceEventEmitter.addListener(
+      DAILY_PRACTICE_STATS_EVENT,
+      (detail?: Partial<DpStats> & { stats?: Partial<DpStats>; xpTotal?: number | null; studyXpTotal?: number | null }) => {
+        if (!detail) return;
+        setPractice((prev) => {
+          if (!prev) return prev;
+          const patch: Partial<DpStats> = detail.stats ? { ...detail.stats } : {};
+          if (typeof detail.studyXpTotal === 'number') patch.studyXpTotal = detail.studyXpTotal;
+          if (typeof detail.xpTotal === 'number') patch.xpTotal = detail.xpTotal;
+          if (typeof detail.todayXp === 'number') patch.todayXp = detail.todayXp;
+          if (typeof detail.streak === 'number') patch.streak = detail.streak;
+          if (typeof detail.playedToday === 'boolean') patch.playedToday = detail.playedToday;
+          if (Object.keys(patch).length === 0) return prev;
+          return { ...prev, stats: { ...prev.stats, ...patch } };
+        });
+      },
+    );
     const resumeSub = DeviceEventEmitter.addListener(LAST_STUDY_UPDATED_EVENT, (sessionData?: LastStudySession) => {
       if (!sessionData) return;
       if (userKey && sessionData.studentId && sessionData.studentId !== userKey) return;
@@ -930,7 +938,7 @@ export function HomeScreen() {
       streak: Number(practiceStats?.streak || 0),
       playedToday: Boolean(practiceStats?.playedToday),
       todayXp: Number(practiceStats?.todayXp || 0),
-      xp: Number(practiceStats?.xpTotal || 0),
+      xp: Number(practiceStats?.studyXpTotal ?? practiceStats?.xpTotal ?? 0),
       todayClassesCount: todayMobileClasses.length,
       nextClassLabel: widgetNextLabel,
       nextClassTime: widgetNextTime,
@@ -942,6 +950,7 @@ export function HomeScreen() {
     offlineVideosCount,
     practiceStats?.playedToday,
     practiceStats?.streak,
+    practiceStats?.studyXpTotal,
     practiceStats?.todayXp,
     practiceStats?.xpTotal,
     todayMobileClasses.length,
@@ -1148,10 +1157,15 @@ export function HomeScreen() {
                 <Flame size={13} color="#D97706" fill="#F59E0B" />
                 <Text style={styles.bStreakBadgeText}>{`${practiceStats?.streak ?? 0} ngày`}</Text>
               </View>
-              <View style={styles.bXpBadge}>
+              <Pressable
+                onPress={() => setXpShopOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Mở Cửa hàng Đổi XP"
+                style={({ pressed }) => [styles.bXpBadge, pressed && styles.pressed]}
+              >
                 <Zap size={13} color="#FDE047" fill="#FDE047" />
-                <Text style={styles.bXpBadgeText}>{`${(practiceStats?.xpTotal ?? 0).toLocaleString('vi-VN')} XP`}</Text>
-              </View>
+                <Text style={styles.bXpBadgeText}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
+              </Pressable>
             </View>
           </View>
 
@@ -2006,7 +2020,7 @@ export function HomeScreen() {
           </View>
         </View>
       </Modal>
-      {freeMenu ? (
+      {!isTeacher ? (
         <DewSkillXPShopModal
           visible={xpShopOpen}
           userId={user?.id}

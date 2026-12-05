@@ -50,6 +50,10 @@ async function parse(res, emitStats = false) {
   if (emitStats && payload && typeof payload === 'object') {
     const statsPatch = payload.stats && typeof payload.stats === 'object' ? { ...payload.stats } : {};
     if (typeof payload.profileXp === 'number') statsPatch.xpTotal = payload.profileXp;
+    if (typeof payload.studyXpTotal === 'number') statsPatch.studyXpTotal = payload.studyXpTotal;
+    else if (typeof payload.userXP === 'number' && typeof statsPatch.studyXpTotal !== 'number') {
+      statsPatch.studyXpTotal = payload.userXP;
+    }
     if (typeof payload.purchasedXp === 'number') statsPatch.purchasedXp = payload.purchasedXp;
     if (typeof payload.dailyXp === 'number') statsPatch.dailyXp = payload.dailyXp;
     const ownedList = Array.isArray(payload.ownedMascotIds)
