@@ -15,6 +15,7 @@ import {
   Text,
   TextInput,
   type ImageSourcePropType,
+  type StyleProp,
   type TextStyle,
   useWindowDimensions,
   View,
@@ -33,12 +34,15 @@ import type { Assignment, ScheduleItem } from '../types';
 import { getMobileBrandLogoUrl, peekCachedMobileBrandLogoUrl } from '../services/webSettingsApi';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
+import { getAvatarInitials, hasCustomAvatarUri } from '../utils/contactAvatars';
 import type { AppStackParamList } from '../navigation/types';
 import { useAuth } from '../app/AuthContext';
 import { hasRealCourseEnrollment, isFreePortalMenu } from '../utils/freePortalHelper';
 import { useIsDewSkillAccount } from '../utils/dewskillTheme';
 import { dewShadows } from '../theme/dewskillTokens';
 import { DewButton } from './dewskill/DewButton';
+import { DewGradientFill } from './dewskill/DewGradientFill';
+import { DewBackdropProvider, DewScreenBackdrop } from './dewskill/DewScreenBackdrop';
 import { KineticDotsLoader } from './KineticDotsLoader';
 
 export { KineticDotsLoader };
@@ -62,7 +66,7 @@ export function useIsBrandStudent(): boolean {
 const BRANDING_HEADER_VISIBILITY_EVENT = 'mobile:branding-header-visibility';
 export const MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT = 'mobile:navigation-bar-visibility';
 export const MOBILE_OPEN_MENU_EVENT = 'mobile:open-menu';
-const BRANDING_HEADER_HEIGHT = 58;
+const BRANDING_HEADER_HEIGHT = 60;
 
 const SCROLL_TOGGLE_DISTANCE = 8;
 /** Trang chỉ dài hơn màn hình chưa tới chiều cao tối thiểu thì giữ nguyên, tránh ẩn/hiện qua lại. */
@@ -166,7 +170,7 @@ export function AppScreen({
   hideBrandingTopBar = false,
 }: React.PropsWithChildren<{
   scroll?: boolean;
-  contentStyle?: ViewStyle;
+  contentStyle?: StyleProp<ViewStyle>;
   safeAreaStyle?: ViewStyle;
   refreshControl?: React.ReactElement;
   scrollViewRef?: React.Ref<React.ComponentRef<typeof ScrollView>>;
@@ -174,6 +178,8 @@ export function AppScreen({
 }>) {
   const handleScroll = useBrandingHeaderScrollHandler();
   const { isDark } = useAppTheme();
+  const auth = useAuth();
+  const isTeacher = auth?.user?.role === 'teacher';
 
   useFocusEffect(useCallback(() => {
     lastEmittedChromeVisible = true;
@@ -190,31 +196,40 @@ export function AppScreen({
 
   return (
     <SafeAreaView edges={['top']} style={[styles.safeArea, isDark ? styles.safeAreaDark : styles.safeAreaDew, resolvedSafeAreaStyle]}>
-      {!hideBrandingTopBar ? <BrandingTopBar /> : null}
-      {scroll ? (
-        <ScrollView
-          ref={scrollViewRef}
-          contentContainerStyle={[styles.screenContent, contentStyle]}
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-          overScrollMode="never"
-          keyboardShouldPersistTaps="handled"
-          onScroll={handleScroll}
-          onScrollEndDrag={handleScroll}
-          onMomentumScrollEnd={handleScroll}
-          scrollEventThrottle={16}
-          refreshControl={refreshControl}
-        >
-          {children}
-        </ScrollView>
-      ) : (
-        <View style={[styles.screenContent, styles.fill, contentStyle]}>{children}</View>
-      )}
+      {isTeacher ? <DewScreenBackdrop /> : null}
+      <DewBackdropProvider value={isTeacher}>
+        {scroll ? (
+          <View style={styles.screenBodyWrap}>
+            <ScrollView
+              ref={scrollViewRef}
+              contentContainerStyle={[styles.screenContent, contentStyle]}
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+              overScrollMode="never"
+              keyboardShouldPersistTaps="handled"
+              onScroll={handleScroll}
+              onScrollEndDrag={handleScroll}
+              onMomentumScrollEnd={handleScroll}
+              scrollEventThrottle={16}
+              refreshControl={refreshControl}
+            >
+              {!hideBrandingTopBar ? <View style={styles.floatingHeaderSpacer} /> : null}
+              {children}
+            </ScrollView>
+            {!hideBrandingTopBar ? <BrandingTopBar floating /> : null}
+          </View>
+        ) : (
+          <>
+            {!hideBrandingTopBar ? <BrandingTopBar /> : null}
+            <View style={[styles.screenContent, styles.fill, contentStyle]}>{children}</View>
+          </>
+        )}
+      </DewBackdropProvider>
     </SafeAreaView>
   );
 }
 
-const BrandingTopBar = React.memo(function BrandingTopBar() {
+const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: { floating?: boolean }) {
   const { isDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
   const compactTopBar = windowWidth < 380;
@@ -304,33 +319,59 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
     };
   }, [activeBrand]));
 
-  const TopBarShell = Platform.OS === 'android' ? View : BlurView;
-  const topBarShellProps = Platform.OS === 'android'
-    ? {}
-    : { intensity: 48, tint: (isDark ? 'dark' : 'light') as 'dark' | 'light' };
-
   return (
     <Animated.View
-      pointerEvents={isBarVisible ? 'auto' : 'none'}
+      pointerEvents={isBarVisible ? 'box-none' : 'none'}
       style={[
-        styles.brandingTopBarContainer,
-        {
-          height: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, BRANDING_HEADER_HEIGHT] }),
-          opacity: headerProgress,
-          transform: [{ translateY: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [-BRANDING_HEADER_HEIGHT, 0] }) }],
-        },
+        styles.brandingTopBar,
+        floating && styles.brandingTopBarContainerFloating,
+        Platform.OS === 'android' && styles.brandingTopBarAndroid,
+        compactTopBar && styles.brandingTopBarCompact,
+        isStudent && styles.brandingTopBarStudent,
+        isDark ? styles.brandingTopBarDark : styles.brandingTopBarDew,
+        Platform.OS === 'web' && ({
+          backgroundColor: 'transparent',
+          borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.92)',
+          backgroundImage: isDark
+            ? 'radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 56%), linear-gradient(180deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.78) 54%, rgba(15, 23, 42, 0.88) 100%)'
+            : 'radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 58%), linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 255, 251, 0.80) 52%, rgba(255, 255, 255, 0.86) 100%)',
+          backdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          WebkitBackdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          boxShadow: isDark
+            ? '0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.22), inset 0 -2px 6px rgba(74, 222, 128, 0.10)'
+            : '0 12px 32px rgba(21, 128, 61, 0.12), 0 3px 10px rgba(15, 23, 42, 0.05), inset 0 2px 2px rgba(255, 255, 255, 0.96), inset 0 -2px 6px rgba(167, 243, 208, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.42)',
+        } as never),
+        floating
+          ? {
+            opacity: headerProgress,
+            transform: [{ translateY: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [-BRANDING_HEADER_HEIGHT - 12, 0] }) }],
+          }
+          : {
+            height: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, BRANDING_HEADER_HEIGHT] }),
+            opacity: headerProgress,
+            transform: [{ translateY: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [-BRANDING_HEADER_HEIGHT, 0] }) }],
+          },
       ]}
     >
-      <TopBarShell
-        {...topBarShellProps}
-        style={[
-          styles.brandingTopBar,
-          Platform.OS === 'android' && styles.brandingTopBarAndroid,
-          compactTopBar && styles.brandingTopBarCompact,
-          isStudent && styles.brandingTopBarStudent,
-          isDark ? styles.brandingTopBarDark : styles.brandingTopBarDew,
-        ]}
-      >
+      {Platform.OS !== 'web' ? (
+        <View pointerEvents="none" style={styles.capsuleGlassLayer}>
+          <BlurView
+            intensity={Platform.OS === 'ios' ? 42 : 28}
+            tint={isDark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFill}
+          />
+          <DewGradientFill
+            colors={
+              isDark
+                ? ['rgba(30, 41, 59, 0.86)', 'rgba(15, 23, 42, 0.80)', 'rgba(15, 23, 42, 0.88)']
+                : ['rgba(255, 255, 255, 0.90)', 'rgba(248, 255, 251, 0.82)', 'rgba(255, 255, 255, 0.88)']
+            }
+            direction="vertical"
+            borderRadius={0}
+          />
+          <View style={[styles.capsuleGlassSpecular, isDark && styles.capsuleGlassSpecularDark]} />
+        </View>
+      ) : null}
         <View style={[styles.topBarSideLeft, compactTopBar && styles.topBarSideLeftCompact]}>
           <Pressable
             onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_MENU_EVENT)}
@@ -420,7 +461,6 @@ const BrandingTopBar = React.memo(function BrandingTopBar() {
             </View>
           </Pressable>
         </View>
-      </TopBarShell>
     </Animated.View>
   );
 });
@@ -598,16 +638,16 @@ export function Avatar({
   imageSource?: ImageSourcePropType;
   textColor?: string;
 }) {
-  const initials = (name || '').split(/\s+/).slice(-2).map((part) => part[0] || '').join('').toUpperCase();
+  const initials = getAvatarInitials(name, '?');
   const effectiveSource: ImageSourcePropType | undefined = imageSource
-    || (avatar ? getMobileImageSource(resolveMobilePublicUrl(avatar)) : undefined)
-    || (imageUri ? { uri: imageUri } : undefined);
+    || (hasCustomAvatarUri(avatar) ? getMobileImageSource(resolveMobilePublicUrl(String(avatar))) : undefined)
+    || (hasCustomAvatarUri(imageUri) ? { uri: imageUri } : undefined);
 
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: color }]}>
       {effectiveSource
         ? <Image source={effectiveSource} style={{ width: size, height: size, borderRadius: size / 2 }} />
-        : <Text style={[styles.avatarText, { fontSize: Math.max(13, size * 0.3) }, textColor ? { color: textColor } : null]}>{initials}</Text>}
+        : <Text style={[styles.avatarText, { fontSize: Math.max(13, size * 0.34) }, textColor ? { color: textColor } : null]}>{initials}</Text>}
     </View>
   );
 }
@@ -844,22 +884,28 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.canvas },
   safeAreaDew: { backgroundColor: '#F0FDF4' },
   safeAreaDark: { backgroundColor: darkColors.canvas },
-  brandingTopBarContainer: { overflow: 'hidden' },
-  brandingTopBar: { position: 'relative', minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.72)', borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.9)', shadowColor: '#0F172A', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
-  brandingTopBarAndroid: { backgroundColor: 'rgba(255,255,255,0.94)' },
-  brandingTopBarCompact: { paddingHorizontal: spacing.md, gap: 4 },
-  brandingTopBarStudent: { paddingHorizontal: 12, gap: 8 },
-  brandingTopBarDew: { backgroundColor: 'rgba(255,255,255,0.92)', borderBottomColor: 'rgba(34, 197, 94, 0.18)' },
-  brandingTopBarDark: { backgroundColor: 'rgba(17, 24, 39, 0.94)', borderBottomColor: 'rgba(148, 163, 184, 0.18)', shadowColor: '#000000', shadowOpacity: 0.35 },
-  topBarSideLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 4 },
-  topBarSideLeftCompact: { gap: 2 },
+  brandingTopBarContainer: { overflow: 'visible', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, zIndex: 20 },
+  brandingTopBarContainerFloating: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30 },
+  screenBodyWrap: { flex: 1, position: 'relative' },
+  floatingHeaderSpacer: { height: 44 },
+  brandingTopBar: { position: 'relative', zIndex: 20, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: 14, paddingVertical: 8, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(255, 255, 255, 0.92)', backgroundColor: 'rgba(255, 255, 255, 0.16)', shadowColor: '#15803D', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8, overflow: 'visible' },
+  brandingTopBarAndroid: { backgroundColor: 'rgba(255, 255, 255, 0.32)' },
+  brandingTopBarCompact: { paddingHorizontal: 10, gap: 4 },
+  brandingTopBarStudent: { paddingHorizontal: 12, gap: 6 },
+  brandingTopBarDew: { backgroundColor: 'rgba(255, 255, 255, 0.16)', borderBottomColor: 'rgba(255, 255, 255, 0.92)', shadowColor: '#15803D', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
+  brandingTopBarDark: { backgroundColor: 'rgba(15, 23, 42, 0.24)', borderBottomColor: 'rgba(255, 255, 255, 0.18)', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
+  capsuleGlassLayer: { ...StyleSheet.absoluteFill, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
+  capsuleGlassSpecular: { position: 'absolute', top: 2, left: 20, right: 20, height: 1.5, borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.92)' },
+  capsuleGlassSpecularDark: { backgroundColor: 'rgba(255, 255, 255, 0.24)' },
+  topBarSideLeft: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6 },
+  topBarSideLeftCompact: { gap: 4 },
   brandingHomeCentered: { width: 112, height: 36, flexShrink: 0, alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 0, paddingVertical: 0, backgroundColor: 'transparent' },
   brandingHomeCompact: { width: 88, height: 32, paddingHorizontal: 0, paddingVertical: 0 },
   brandingHomeDarkPill: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   brandingLogo: { width: '100%', height: '100%' },
   brandingFallback: { color: colors.brandDark, fontSize: typography.small, fontWeight: '800' },
-  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 42, minWidth: 42, height: 34, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(226,232,240,0.9)', borderRadius: 4, backgroundColor: '#FFFFFF', boxShadow: droplet.button },
-  topBarActionDew: { borderRadius: 9999, backgroundColor: 'rgba(255,255,255,0.94)', borderColor: '#FFFFFF' },
+  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 40, minWidth: 40, height: 40, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.90)', borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', boxShadow: '0 4px 12px -4px rgba(21, 128, 61, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)' },
+  topBarActionDew: { borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', borderColor: 'rgba(255, 255, 255, 0.90)', boxShadow: '0 4px 12px -4px rgba(21, 128, 61, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)' },
   topBarActionDark: { backgroundColor: '#1E293B', borderColor: 'rgba(148, 163, 184, 0.28)', boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.35)' },
   topBarMenuCompact: { width: 40, height: 40, minWidth: 40, paddingHorizontal: 0 },
   topBarMenuLabel: { color: '#475569', fontSize: 12, fontWeight: '700', lineHeight: 14 },

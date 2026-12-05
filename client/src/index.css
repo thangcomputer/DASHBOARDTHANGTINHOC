@@ -718,6 +718,46 @@
     overflow-y: auto;
   }
 
+  #main-content>header.cms-topbar.cms-topbar--floating {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    pointer-events: none;
+  }
+
+  #main-content>header.cms-topbar.cms-topbar--floating .cms-topbar__row,
+  #main-content>header.cms-topbar.cms-topbar--floating>div {
+    pointer-events: auto;
+  }
+
+  #main-content>.cms-main-scroll--under-topbar {
+    padding-top: calc(4.15rem + env(safe-area-inset-top, 0px));
+    scroll-padding-top: calc(4.15rem + env(safe-area-inset-top, 0px));
+  }
+
+  @media (min-width: 768px) {
+    #main-content>.cms-main-scroll--under-topbar {
+      padding-top: calc(4.35rem + env(safe-area-inset-top, 0px));
+      scroll-padding-top: calc(4.35rem + env(safe-area-inset-top, 0px));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    #main-content>.cms-main-scroll--under-topbar {
+      padding-top: calc(3.75rem + env(safe-area-inset-top, 0px));
+      scroll-padding-top: calc(3.75rem + env(safe-area-inset-top, 0px));
+    }
+  }
+
+  @media (max-width: 767.98px) {
+    #main-content>.cms-main-scroll--under-topbar-branch {
+      padding-top: calc(7.15rem + env(safe-area-inset-top, 0px));
+      scroll-padding-top: calc(7.15rem + env(safe-area-inset-top, 0px));
+    }
+  }
+
   @media (max-width: 1023px) {
     #main-content>header.cms-topbar {
       transition:
@@ -727,7 +767,7 @@
     }
 
     #main-content>header.cms-topbar.cms-topbar--scroll-away {
-      transform: translateY(calc(-100% - 0.35rem));
+      transform: translateY(calc(-100% - 0.5rem));
       opacity: 0;
       pointer-events: none;
       visibility: hidden;

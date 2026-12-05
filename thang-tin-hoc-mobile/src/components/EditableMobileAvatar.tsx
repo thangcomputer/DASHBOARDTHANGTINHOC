@@ -6,15 +6,17 @@ import {
   Platform,
   Pressable,
   StyleSheet,
+  Text,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, UserRound } from 'lucide-react-native';
+import { Camera } from 'lucide-react-native';
 import { useAuth } from '../app/AuthContext';
 import { uploadAndUpdateAvatar } from '../services/avatarApi';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
+import { getAvatarInitials, hasCustomAvatarUri } from '../utils/contactAvatars';
 import { colors } from '../theme/tokens';
 import { isFreePortalMenu } from './FreePortalModals';
 import { HolidayAvatarFrame } from './HolidayAvatarFrame';
@@ -45,8 +47,8 @@ export function EditableMobileAvatar({
   const [uploading, setUploading] = useState(false);
 
   const effectiveAvatar = avatar ?? user?.avatar;
-  const imageSource = effectiveAvatar
-    ? getMobileImageSource(resolveMobilePublicUrl(effectiveAvatar))
+  const imageSource = hasCustomAvatarUri(effectiveAvatar)
+    ? getMobileImageSource(resolveMobilePublicUrl(String(effectiveAvatar)))
     : null;
 
   const chooseAvatar = async () => {
@@ -131,7 +133,16 @@ export function EditableMobileAvatar({
         {imageSource ? (
           <Image source={imageSource} style={[styles.image, { width: size, height: size, borderRadius: size / 2 }]} />
         ) : (
-          <UserRound size={Math.round(size * 0.5)} color="#FFFFFF" />
+          <Text
+            style={{
+              color: '#FFFFFF',
+              fontWeight: '800',
+              fontSize: Math.max(14, Math.round(size * 0.36)),
+              letterSpacing: 0.4,
+            }}
+          >
+            {getAvatarInitials(name || user?.name, 'TK')}
+          </Text>
         )}
 
         {uploading && (

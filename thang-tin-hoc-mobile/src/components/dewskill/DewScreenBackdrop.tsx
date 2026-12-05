@@ -1,12 +1,18 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { DewGradientFill } from './DewGradientFill';
 import { DewWaterOrb } from './DewWaterOrb';
 
+const DewBackdropContext = createContext(false);
+
+export const DewBackdropProvider = DewBackdropContext.Provider;
+
 /** Nền canvas DewSkill xanh lá non dịu → trắng sạch (hoặc nền tối dịu mắt) cùng các hạt nước pha lê. */
 export function DewScreenBackdrop() {
+  const hasAncestorBackdrop = useContext(DewBackdropContext);
   const { isDark } = useAppTheme();
+  if (hasAncestorBackdrop) return null;
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <DewGradientFill

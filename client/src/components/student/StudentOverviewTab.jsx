@@ -899,7 +899,7 @@ export default function StudentOverviewTab({
   const nextChip = heroChips[0] || null;
 
   return (
-    <div className={`cms-sd cms-sd-stack min-w-0 lg:!gap-6 lg:mb-0 th-dashboard-overview th-dashboard-overview--student ${freePortalUi ? 'pb-24 md:pb-0' : ''}`}>
+    <div className="cms-sd cms-sd-stack min-w-0 lg:!gap-6 lg:mb-0 th-dashboard-overview th-dashboard-overview--student">
       <header className="hidden lg:flex cms-sd-page !py-0 min-w-0">
         <WelcomeHero
           role="student"

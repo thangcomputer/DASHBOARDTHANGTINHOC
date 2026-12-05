@@ -14,6 +14,9 @@ import {
   ShieldCheck,
 } from 'lucide-react-native';
 import type { AppStackParamList } from '../navigation/types';
+import { useAuth } from '../app/AuthContext';
+import { useAppTheme } from '../theme/ThemeContext';
+import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { colors, radius, spacing, surfaces, typography } from '../theme/tokens';
 import { LEGAL_META, getLegalDocument } from '../../../shared/legal/termsAndPrivacy.mjs';
 
@@ -28,6 +31,9 @@ const EXTERNAL_TERMS_URL =
 export function LegalDocumentScreen() {
   const navigation = useNavigation<Navigation>();
   const route = useRoute<LegalRoute>();
+  const auth = useAuth();
+  const { isDark } = useAppTheme();
+  const isTeacher = auth?.user?.role === 'teacher';
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const initialTab = route.params?.tab === 'privacy' ? 'privacy' : 'terms';
@@ -57,7 +63,14 @@ export function LegalDocumentScreen() {
   };
 
   return (
-    <SafeAreaView edges={['top', 'bottom']} style={styles.safeArea}>
+    <SafeAreaView
+      edges={['top', 'bottom']}
+      style={[
+        styles.safeArea,
+        isTeacher && { backgroundColor: isDark ? '#0B1018' : '#F0FDF4' },
+      ]}
+    >
+      {isTeacher ? <DewScreenBackdrop /> : null}
       {/* Thanh điều hướng trên cùng */}
       <View style={styles.topBar}>
         <Pressable
@@ -92,7 +105,7 @@ export function LegalDocumentScreen() {
       </View>
 
       {/* Chuyển nhanh Điều khoản / Bảo mật */}
-      <View style={styles.tabsWrap}>
+      <View style={[styles.tabsWrap, isTeacher && { backgroundColor: 'transparent' }]}>
         <View style={styles.tabsPill}>
           <Pressable
             onPress={() => switchTab('terms')}

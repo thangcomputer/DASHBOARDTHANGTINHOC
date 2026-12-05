@@ -1131,7 +1131,7 @@ function HomeView({
       {freePortal && isWide && enrolledCourses.length > 1 ? (
         <View style={styles.dewCourseSwitcherRow}>
           <Text style={styles.dewCourseSwitcherLabel}>Đang học:</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
+          <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
             {enrolledCourses.map((c) => {
               const cId = String(c.id || c._id || '');
               const isSelected = cId && cId === String(activeCourseId);

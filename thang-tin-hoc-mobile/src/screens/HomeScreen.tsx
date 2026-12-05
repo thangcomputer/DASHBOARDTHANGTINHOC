@@ -2218,8 +2218,8 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
   },
   ovSecondaryText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  screen: { paddingTop: spacing.md, paddingBottom: 128, gap: spacing.lg, backgroundColor: 'transparent' },
-  studentScreen: { paddingTop: spacing.sm, paddingBottom: spacing.xxxl, gap: 14, backgroundColor: 'transparent' },
+  screen: { paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.lg, backgroundColor: 'transparent' },
+  studentScreen: { paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: 14, backgroundColor: 'transparent' },
   bHeroCard: {
     backgroundColor: '#16A34A',
     borderRadius: 24,
@@ -2823,7 +2823,7 @@ const styles = StyleSheet.create({
   },
   dewStudentScreen: {
     paddingTop: spacing.sm,
-    paddingBottom: 128,
+    paddingBottom: spacing.lg,
     gap: 14,
     backgroundColor: 'transparent',
   },

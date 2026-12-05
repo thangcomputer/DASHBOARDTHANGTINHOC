@@ -405,7 +405,7 @@ export function TeacherFinanceScreen() {
               <Text style={styles.financeCardTitle}>Biểu đồ thu nhập</Text>
             </View>
             {chartData.length ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.financeChartContent}>
+              <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.financeChartContent}>
                 {chartData.map(([month, amount]) => (
                   <View key={month} style={styles.financeChartColumn}>
                     <Text numberOfLines={1} style={styles.financeChartValue}>{formatCurrency(amount)}</Text>

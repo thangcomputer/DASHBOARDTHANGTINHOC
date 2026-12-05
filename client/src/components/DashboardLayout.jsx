@@ -2068,10 +2068,17 @@ const DashboardLayout = ({ role, session, onLogout }) => {
         />
 
         <main id="main-content" className="relative z-10 flex-1 min-w-0 flex flex-col h-[100dvh] max-h-[100dvh] max-w-full overflow-hidden" tabIndex={-1}>
-          <header className={`cms-topbar dew-topbar flex flex-col ${!isImmersivePage ? 'cms-shell-gutter' : ''
-            } ${(role === 'teacher' && location.pathname === '/teacher/test') || practiceSessionActive ? 'hidden' : ''
-            } ${mobileScrollChromeHidden ? 'cms-topbar--scroll-away' : ''
-            }`}>
+          {(() => {
+            const isTopbarHidden = (role === 'teacher' && location.pathname === '/teacher/test') || practiceSessionActive;
+            const isFloatingTopbar = !isImmersivePage && !isTopbarHidden;
+            const hasMobileBranchRow = showAdminBranch && !isStudentsTab;
+            return (
+              <>
+                <header className={`cms-topbar dew-topbar flex flex-col ${!isImmersivePage ? 'cms-shell-gutter' : ''
+                  } ${isFloatingTopbar ? 'cms-topbar--floating' : ''
+                  } ${(role === 'teacher' && location.pathname === '/teacher/test') || practiceSessionActive ? 'hidden' : ''
+                  } ${mobileScrollChromeHidden && !isImmersivePage ? 'cms-topbar--scroll-away' : ''
+                  }`}>
             <div className="cms-topbar__row">
               <button
                 type="button"
@@ -2164,22 +2171,22 @@ const DashboardLayout = ({ role, session, onLogout }) => {
             )}
           </header>
 
-          <div
-            onScrollCapture={handleContentScroll}
-            className={
-              isInboxPage || isBiPage
-                ? `flex-1 min-h-0 w-full overflow-hidden flex flex-col cms-page-gutter py-3 sm:py-3 md:py-4 ${isInboxPage
-                  ? ''
-                  : 'pb-[env(safe-area-inset-bottom,0px)]'
-                }`
-                : isImmersivePage
-                  ? 'flex-1 min-h-0 w-full overflow-hidden flex flex-col p-0'
-                  : `flex-1 min-h-0 cms-page-gutter cms-shell-gutter py-3 sm:py-4 lg:px-0 lg:py-0 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 scroll-pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))]${isFreePortalStudent ? ' student-canvas-bg' : ''}`
-            }
-            style={isInboxPage
-              ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }
-              : undefined}
-          >
+                <div
+                  onScrollCapture={handleContentScroll}
+                  className={
+                    isInboxPage || isBiPage
+                      ? `flex-1 min-h-0 w-full overflow-hidden flex flex-col cms-page-gutter py-3 sm:py-3 md:py-4 ${isInboxPage
+                        ? ''
+                        : 'pb-[env(safe-area-inset-bottom,0px)]'
+                      }`
+                      : isImmersivePage
+                        ? 'flex-1 min-h-0 w-full overflow-hidden flex flex-col p-0'
+                        : `flex-1 min-h-0 cms-page-gutter cms-shell-gutter py-3 sm:py-4 lg:px-0 lg:py-0 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[calc(1rem+env(safe-area-inset-bottom,0px))] lg:pb-0 scroll-pb-[calc(1rem+env(safe-area-inset-bottom,0px))]${isFloatingTopbar ? ' cms-main-scroll--under-topbar' : ''}${isFloatingTopbar && hasMobileBranchRow ? ' cms-main-scroll--under-topbar-branch' : ''}${isFreePortalStudent ? ' student-canvas-bg' : ''}`
+                  }
+                  style={isInboxPage
+                    ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }
+                    : undefined}
+                >
             <div
               data-desktop-container={
                 (isInboxPage || isBiPage || isImmersivePage)
@@ -2200,8 +2207,11 @@ const DashboardLayout = ({ role, session, onLogout }) => {
               {...(role === 'student' ? { 'data-student-shell': true, ...(isFreePortalStudent ? { 'data-free-portal-student': true } : {}) } : (role === 'teacher' ? { 'data-teacher-shell': true } : {}))}
             >
               <Outlet context={{ session, role }} />
-            </div>
-          </div>
+                  </div>
+                </div>
+              </>
+            );
+          })()}
         </main>
 
         {role === 'student' ? (

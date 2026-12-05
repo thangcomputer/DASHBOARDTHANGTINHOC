@@ -1067,17 +1067,6 @@ export function ScheduleScreen() {
       contentStyle={{ backgroundColor: 'transparent' }}
     >
       <DewScreenBackdrop />
-      {isTeacher ? (
-        <Card style={styles.scheduleHero}>
-          <View style={styles.scheduleHeroIcon}>
-            <CalendarDays size={22} color={theme.brand} />
-          </View>
-          <View style={styles.rowCopy}>
-            <Text style={styles.scheduleHeroTitle}>Quản lý Lịch dạy & Điểm danh</Text>
-            <Text style={styles.metaText}>Xếp lịch theo tuần và xem nhật ký giảng dạy</Text>
-          </View>
-        </Card>
-      ) : null}
       {!isTeacher && resource.loading ? <LoadingSkeleton rows={1} /> : null}
       {!isTeacher && !resource.loading ? (
         <>
@@ -1325,26 +1314,6 @@ export function ScheduleScreen() {
       {
         isTeacher && resource.data && !resource.error ? (
           <>
-            <View style={styles.scheduleViewToggle} accessibilityRole="tablist">
-              {([
-                { key: 'week', label: 'Xếp lịch học viên', icon: Table2 },
-                { key: 'month', label: 'Lịch tháng', icon: CalendarDays },
-              ] as const).map((view) => {
-                const selected = teacherScheduleView === view.key;
-                return (
-                  <Pressable
-                    key={view.key}
-                    onPress={() => setTeacherScheduleView(view.key)}
-                    style={[styles.scheduleViewTab, selected && styles.scheduleViewTabActive]}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected }}
-                  >
-                    <view.icon size={16} color={selected ? '#FFFFFF' : colors.muted} />
-                    <Text style={[styles.scheduleViewTabText, selected && styles.scheduleViewTabTextActive]}>{view.label}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
             {teacherScheduleView === 'month' ? (
               <View style={styles.scheduleStats}>
                 {[
@@ -4423,7 +4392,7 @@ export function StudentsScreen() {
       {!selectedStudent ? (
         <>
           <SearchField value={query} onChangeText={setQuery} placeholder="Tìm tên, SĐT, Zalo, khóa học..." />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.studentFilters}>
+          <ScrollView horizontal style={styles.studentFiltersScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.studentFilters}>
             {['Tất cả', 'Đang học', 'Học xong', 'Thôi học'].map((filter) => (
               <Pressable
                 key={filter}
@@ -7973,6 +7942,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentListItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
   studentListMain: { flex: 1, minWidth: 0 },
   studentListActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  studentFiltersScroll: { flexGrow: 0, flexShrink: 0 },
   studentFilters: { alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.xs },
   studentFilter: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   studentFilterActive: { backgroundColor: colors.brand, borderColor: colors.brand },

@@ -486,7 +486,7 @@ export function StudentCoursesScreen() {
               ) : null}
             </View>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
+            <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
               {CATALOG_CATEGORY_FILTERS.map((cat) => {
                 const active = selectedCategory === cat.id;
                 return (
@@ -504,7 +504,7 @@ export function StudentCoursesScreen() {
               })}
             </ScrollView>
 
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
+            <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
               {CATALOG_LEVEL_FILTERS.map((lvl) => {
                 const active = selectedLevel === lvl.id;
                 return (

@@ -278,7 +278,7 @@ export function SupportEntryScreen() {
   return (
     <AppScreen
       safeAreaStyle={{ backgroundColor: isDark ? '#0B1220' : '#F0FDF4' }}
-      contentStyle={{ backgroundColor: 'transparent', gap: 14, paddingBottom: 28 }}
+      contentStyle={{ backgroundColor: 'transparent', gap: 14, paddingBottom: 16 }}
     >
       <DewScreenBackdrop />
 

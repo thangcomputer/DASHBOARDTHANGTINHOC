@@ -79,7 +79,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   pillDew: {
-    borderColor: 'rgba(187, 247, 208, 0.95)',
+    backgroundColor: 'rgba(255, 255, 255, 0.62)',
+    borderColor: 'rgba(255, 255, 255, 0.90)',
+    boxShadow: '0 4px 12px -4px rgba(21, 128, 61, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)',
   },
   pillDark: {
     backgroundColor: '#1E293B',

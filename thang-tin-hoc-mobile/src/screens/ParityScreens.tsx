@@ -1997,7 +1997,18 @@ export function CenterInfoScreen() {
   ]).filter((item: { title: string }) => item.title !== 'Tổng quan' && item.title !== 'Giới thiệu');
   const [section, setSection] = useState('Giới thiệu');
   const [sectionPickerOpen, setSectionPickerOpen] = useState(false);
+  const [bannerLoadFailed, setBannerLoadFailed] = useState(false);
+  const [logoLoadFailed, setLogoLoadFailed] = useState(false);
+  const [brokenCenterImages, setBrokenCenterImages] = useState<Record<string, boolean>>({});
   const { width } = useWindowDimensions();
+
+  useEffect(() => {
+    setBannerLoadFailed(false);
+  }, [center?.bannerUrl]);
+
+  useEffect(() => {
+    setLogoLoadFailed(false);
+  }, [center?.logoUrl]);
   const sectionOptions = [{ title: 'Giới thiệu' }, ...centerSections];
   const selectedSection = centerSections.find((item) => item.title === section);
   const renderCenterItems = () => selectedSection?.items.length ? (
@@ -2006,7 +2017,16 @@ export function CenterInfoScreen() {
       {selectedSection.items.map((item) => (
         <Card key={item.id} style={styles.centerItemCard}>
           <View style={styles.centerItemHeader}>
-            {item.imageUrl ? <Image source={getMobileImageSource(item.imageUrl)} style={styles.centerItemImage} resizeMode="cover" /> : item.icon ? <View style={styles.centerItemIconBox}><Text style={styles.centerItemIcon}>{item.icon}</Text></View> : null}
+            {item.imageUrl && !brokenCenterImages[item.imageUrl] ? (
+              <Image
+                source={getMobileImageSource(item.imageUrl)}
+                style={styles.centerItemImage}
+                resizeMode="cover"
+                onError={() => setBrokenCenterImages((prev) => ({ ...prev, [item.imageUrl]: true }))}
+              />
+            ) : item.icon ? (
+              <View style={styles.centerItemIconBox}><Text style={styles.centerItemIcon}>{item.icon}</Text></View>
+            ) : null}
             <View style={styles.flex}>
               <Text style={styles.cardTitle}>{item.title}</Text>
               {item.subtitle ? <Text style={styles.muted}>{item.subtitle}</Text> : null}
@@ -2082,10 +2102,30 @@ export function CenterInfoScreen() {
       {center && !center.published ? <EmptyState title="Chưa có nội dung tổng quan đã xuất bản." message="Thông tin trung tâm sẽ hiển thị sau khi được công bố." /> : null}
       {center?.published ? (
         <>
-          {center.bannerUrl ? <Image source={getMobileImageSource(center.bannerUrl)} style={styles.centerBannerImage} resizeMode="cover" /> : null}
+          {center.bannerUrl && !bannerLoadFailed ? (
+            <Image
+              source={getMobileImageSource(center.bannerUrl)}
+              style={styles.centerBannerImage}
+              resizeMode="cover"
+              onError={() => setBannerLoadFailed(true)}
+            />
+          ) : null}
           <View style={styles.centerOverview}>
             <View style={styles.centerOverviewHeader}>
-              {center.logoUrl ? <Image source={getMobileImageSource(center.logoUrl)} style={styles.centerLogoImage} resizeMode="contain" /> : null}
+              {center.logoUrl && !logoLoadFailed ? (
+                <Image
+                  source={getMobileImageSource(center.logoUrl)}
+                  style={styles.centerLogoImage}
+                  resizeMode="contain"
+                  onError={() => setLogoLoadFailed(true)}
+                />
+              ) : (
+                <Image
+                  source={require('../../assets/logo-lms.png')}
+                  style={[styles.centerLogoImage, { padding: 6 }]}
+                  resizeMode="contain"
+                />
+              )}
               <View style={styles.flex}>
                 <Text style={styles.title}>{center.name}</Text>
                 {center.foundedYear ? <Text style={styles.centerFounded}>Thành lập {center.foundedYear}</Text> : null}
@@ -2121,7 +2161,17 @@ export function CenterInfoScreen() {
               ) : null}
               {center.galleryUrls.length ? (
                 <View style={styles.centerGallery}>
-                  {center.galleryUrls.map((url) => <Image key={url} source={getMobileImageSource(url)} style={styles.centerGalleryImage} resizeMode="cover" />)}
+                  {center.galleryUrls
+                    .filter((url) => !brokenCenterImages[url])
+                    .map((url) => (
+                      <Image
+                        key={url}
+                        source={getMobileImageSource(url)}
+                        style={styles.centerGalleryImage}
+                        resizeMode="cover"
+                        onError={() => setBrokenCenterImages((prev) => ({ ...prev, [url]: true }))}
+                      />
+                    ))}
                 </View>
               ) : null}
               {center.introVideoUrl ? (

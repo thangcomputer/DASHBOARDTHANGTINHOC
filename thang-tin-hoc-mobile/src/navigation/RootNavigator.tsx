@@ -45,6 +45,7 @@ import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiCli
 import { messageService, notificationService, scheduleService, teacherFinanceService } from '../services/mockService';
 import { LoginScreen } from '../screens/LoginScreen';
 import { EditableMobileAvatar } from '../components/EditableMobileAvatar';
+import { hasCustomAvatarUri } from '../utils/contactAvatars';
 import { SubscriptionExpiredScreen } from '../components/subscription/SubscriptionRenew';
 import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -411,6 +412,7 @@ export function RootNavigator() {
   const [activeTab, setActiveTab] = useState<string>('Home');
   const [unreadConversationCount, setUnreadConversationCount] = useState(0);
   const [todayScheduleCount, setTodayScheduleCount] = useState(0);
+  const [newFinanceTransactionCount, setNewFinanceTransactionCount] = useState(0);
   const [stackRouteName, setStackRouteName] = useState<string | undefined>(() => {
     if (!navigationRef.isReady()) return undefined;
     const state = navigationRef.getRootState();
@@ -806,6 +808,9 @@ export function RootNavigator() {
       DeviceEventEmitter.addListener('mobile:tab-badge-schedule', (count: number) => {
         setTodayScheduleCount(Number.isInteger(count) ? Math.max(0, count) : 0);
       }),
+      DeviceEventEmitter.addListener('mobile:tab-badge-finance', (count: number) => {
+        setNewFinanceTransactionCount(Number.isInteger(count) ? Math.max(0, count) : 0);
+      }),
     ];
     return () => subscriptions.forEach((subscription) => subscription.remove());
   }, []);
@@ -901,6 +906,7 @@ export function RootNavigator() {
           activeTab={activeTab}
           unreadConversationCount={unreadConversationCount}
           todayScheduleCount={todayScheduleCount}
+          newFinanceTransactionCount={newFinanceTransactionCount}
           freeMenu={isFreePortalMenu(user)}
           freeLocked={isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription)}
         />
@@ -1113,6 +1119,46 @@ function getStudentFiveTabItems(freeMenu: boolean): StudentBarTabItem[] {
   ];
 }
 
+function getTeacherFiveTabItems(): StudentBarTabItem[] {
+  return [
+    {
+      name: 'Home',
+      label: 'Tổng quan',
+      shortLabel: 'Tổng quan',
+      icon: House,
+      matchTabs: ['Home'],
+    },
+    {
+      name: 'Schedule',
+      label: 'Lịch dạy',
+      shortLabel: 'Lịch dạy',
+      icon: CalendarDays,
+      matchTabs: ['Schedule', 'Attendance'],
+    },
+    {
+      name: 'Finance',
+      label: 'Tài chính',
+      shortLabel: 'Tài chính',
+      icon: DollarSign,
+      matchTabs: ['Finance', 'TeacherFinance'],
+    },
+    {
+      name: 'Messages',
+      label: 'Tin nhắn',
+      shortLabel: 'Tin nhắn',
+      icon: MessageCircle,
+      matchTabs: ['Messages', 'Conversation', 'CallHistory'],
+    },
+    {
+      name: 'Profile',
+      label: 'Hồ sơ',
+      shortLabel: 'Hồ sơ',
+      icon: UserRound,
+      matchTabs: ['Profile'],
+    },
+  ];
+}
+
 const TabBarGlassBackdrop = React.memo(function TabBarGlassBackdrop({
   dewdropStyle = false,
 }: {
@@ -1141,17 +1187,21 @@ const TabBarGlassBackdrop = React.memo(function TabBarGlassBackdrop({
 });
 
 const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
+  role = 'student',
   activeTab,
   unreadConversationCount,
   todayScheduleCount,
+  newFinanceTransactionCount = 0,
   freeMenu = false,
   freeLocked = false,
   isBrandStudent = false,
   onSelect,
 }: {
+  role?: 'student' | 'teacher';
   activeTab: string;
   unreadConversationCount: number;
   todayScheduleCount: number;
+  newFinanceTransactionCount?: number;
   freeMenu?: boolean;
   freeLocked?: boolean;
   isBrandStudent?: boolean;
@@ -1163,6 +1213,7 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
   const { width: windowWidth } = useWindowDimensions();
   const [visibility, setVisible] = useNavigationBarVisibility();
   const [barShown, setBarShown] = useState(true);
+  const isTeacher = role === 'teacher';
   const centeredWebBar = Platform.OS === 'web' && windowWidth >= 520;
   const barWidth = Math.min(440, Math.max(300, windowWidth - 28));
   const barSideInset = centeredWebBar ? (windowWidth - barWidth) / 2 : 14;
@@ -1181,10 +1232,15 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
     return () => sub.remove();
   }, []);
 
-  const items = useMemo(() => getStudentFiveTabItems(freeMenu), [freeMenu]);
+  const items = useMemo(
+    () => (isTeacher ? getTeacherFiveTabItems() : getStudentFiveTabItems(freeMenu)),
+    [freeMenu, isTeacher],
+  );
   const barHeight = 62;
   const bottomOffset = Math.max(insets.bottom, 10);
-  const avatarSource = user?.avatar ? getMobileImageSource(user.avatar) : undefined;
+  const avatarSource = user?.avatar && hasCustomAvatarUri(user.avatar)
+    ? getMobileImageSource(user.avatar)
+    : undefined;
 
   return (
     <Animated.View
@@ -1193,11 +1249,17 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
         styles.studentCapsuleBar,
         isDark ? styles.studentCapsuleBarDark : styles.studentCapsuleBarDew,
         Platform.OS === 'web' && ({
-          backdropFilter: 'blur(20px) saturate(175%)',
-          WebkitBackdropFilter: 'blur(20px) saturate(175%)',
+          backgroundColor: 'transparent',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.86)',
+          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.98)',
+          backgroundImage: isDark
+            ? 'radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 56%), linear-gradient(180deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.78) 54%, rgba(15, 23, 42, 0.88) 100%)'
+            : 'radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 58%), linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 255, 251, 0.80) 52%, rgba(255, 255, 255, 0.86) 100%)',
+          backdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          WebkitBackdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
           boxShadow: isDark
-            ? '0 12px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(148, 163, 184, 0.16)'
-            : '0 12px 30px rgba(6, 95, 70, 0.11), 0 2px 8px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.98)',
+            ? '0 12px 30px rgba(0, 0, 0, 0.48), inset 0 1.5px 1px rgba(255, 255, 255, 0.22), inset 0 -2px 6px rgba(74, 222, 128, 0.10)'
+            : '0 12px 32px rgba(21, 128, 61, 0.12), 0 3px 10px rgba(15, 23, 42, 0.05), inset 0 2px 2px rgba(255, 255, 255, 0.96), inset 0 -2px 6px rgba(167, 243, 208, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.42)',
         } as never),
         {
           left: barSideInset,
@@ -1209,11 +1271,34 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
         },
       ]}
     >
+      {Platform.OS !== 'web' ? (
+        <View pointerEvents="none" style={styles.capsuleGlassLayer}>
+          <BlurView
+            intensity={Platform.OS === 'ios' ? 42 : 28}
+            tint={isDark ? 'dark' : 'light'}
+            style={StyleSheet.absoluteFill}
+          />
+          <DewGradientFill
+            colors={
+              isDark
+                ? ['rgba(30, 41, 59, 0.86)', 'rgba(15, 23, 42, 0.80)', 'rgba(15, 23, 42, 0.88)']
+                : ['rgba(255, 255, 255, 0.90)', 'rgba(248, 255, 251, 0.82)', 'rgba(255, 255, 255, 0.88)']
+            }
+            direction="vertical"
+            borderRadius={9999}
+          />
+          <View style={[styles.capsuleGlassSpecular, isDark && styles.capsuleGlassSpecularDark]} />
+        </View>
+      ) : null}
       {items.map(({ name, label, icon: Icon, matchTabs }) => {
         const selected = matchTabs.includes(activeTab);
         const badgeCount = name === 'Messages'
           ? unreadConversationCount
-          : name === 'Schedule' ? todayScheduleCount : 0;
+          : name === 'Schedule'
+            ? todayScheduleCount
+            : name === 'Finance'
+              ? newFinanceTransactionCount
+              : 0;
         const isProfile = name === 'Profile';
         return (
           <Pressable
@@ -1300,6 +1385,7 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
   activeTab,
   unreadConversationCount,
   todayScheduleCount,
+  newFinanceTransactionCount = 0,
   freeMenu = false,
   freeLocked = false,
 }: {
@@ -1307,104 +1393,30 @@ const PersistentTabBar = React.memo(function PersistentTabBar({
   activeTab: string;
   unreadConversationCount: number;
   todayScheduleCount: number;
+  newFinanceTransactionCount?: number;
   freeMenu?: boolean;
   freeLocked?: boolean;
 }) {
-  const { isDark } = useAppTheme();
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  const isTeacher = role === 'teacher';
   const { user } = useAuth();
+  const isTeacher = role === 'teacher';
   const isBrandStudent = Boolean(user && user.role === 'student' && !freeMenu && !isFreePortalMenu(user));
-  const [visibility, setVisible] = useNavigationBarVisibility();
-  const centeredWebBar = Platform.OS === 'web' && windowWidth >= 1024;
-  const barWidth = 760;
-  const barSideInset = centeredWebBar ? (windowWidth - barWidth) / 2 : 0;
-  useEffect(() => {
-    const unsubscribe = navigationRef.addListener('state', () => setVisible(true));
-    return unsubscribe;
-  }, [setVisible]);
 
-  const selectStudentTab = useCallback((name: keyof MainTabsParamList) => {
+  const selectTab = useCallback((name: keyof MainTabsParamList) => {
     navigationRef.navigate('MainTabs', { screen: name });
   }, []);
 
-  if (!isTeacher) {
-    return (
-      <StudentFiveTabBar
-        activeTab={activeTab}
-        unreadConversationCount={unreadConversationCount}
-        todayScheduleCount={todayScheduleCount}
-        freeMenu={freeMenu}
-        freeLocked={freeLocked}
-        isBrandStudent={isBrandStudent}
-        onSelect={selectStudentTab}
-      />
-    );
-  }
-  const items = isTeacher ? [
-    { name: 'Schedule' as const, label: 'Lịch dạy', shortLabel: 'Lịch', icon: CalendarDays },
-    { name: 'Messages' as const, label: 'Hộp thư', shortLabel: 'Tin nhắn', icon: MessageCircle },
-    { name: 'Feed' as const, label: 'Bảng tin', shortLabel: 'Bảng tin', icon: Newspaper },
-    { name: 'Home' as const, label: 'Tổng quan', shortLabel: 'Tổng quan', icon: House },
-    { name: 'Finance' as const, label: 'Tài chính', shortLabel: 'Tài chính', icon: DollarSign },
-    { name: 'Support' as const, label: 'Support hỗ trợ', shortLabel: 'Hỗ trợ', icon: Headphones },
-    { name: 'Profile' as const, label: 'Hồ sơ', shortLabel: 'Hồ sơ', icon: UserRound },
-  ] : [];
-  const orderedItems = items;
-  const barHeight = 96 + insets.bottom;
   return (
-    <Animated.View
-      pointerEvents="box-none"
-      style={[
-        styles.persistentTabBar,
-        isDark ? styles.persistentTabBarDark : styles.persistentTabBarDew,
-        centeredWebBar && {
-          left: barSideInset,
-          right: barSideInset,
-          width: barWidth,
-        },
-        {
-          height: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, barHeight] }),
-          paddingTop: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.lg] }),
-          paddingBottom: visibility.interpolate({ inputRange: [0, 1], outputRange: [0, Math.max(insets.bottom, spacing.sm)] }),
-          opacity: visibility,
-          transform: [{ translateY: visibility.interpolate({ inputRange: [0, 1], outputRange: [barHeight + 36, 0] }) }],
-        },
-      ]}
-    >
-      <TabBarGlassBackdrop dewdropStyle />
-      {orderedItems.map(({ name, label, shortLabel, icon: Icon }) => {
-        const selected = name === activeTab;
-        const badgeCount = name === 'Messages'
-          ? unreadConversationCount
-          : name === 'Schedule' ? todayScheduleCount : 0;
-        return (
-          <Pressable
-            key={name}
-            onPress={() => {
-              navigationRef.navigate('MainTabs', { screen: name });
-            }}
-            style={[styles.persistentTabItem, styles.persistentTabItemDew]}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-          >
-            <NavTabContent
-              name={name}
-              label={shortLabel}
-              Icon={Icon}
-              selected={selected}
-              isHome={name === 'Home'}
-              badgeCount={badgeCount}
-              locked={false}
-              isBrandStudent={isBrandStudent}
-              dewdropStyle
-            />
-          </Pressable>
-        );
-      })}
-    </Animated.View>
+    <StudentFiveTabBar
+      role={isTeacher ? 'teacher' : 'student'}
+      activeTab={activeTab}
+      unreadConversationCount={unreadConversationCount}
+      todayScheduleCount={todayScheduleCount}
+      newFinanceTransactionCount={newFinanceTransactionCount}
+      freeMenu={freeMenu}
+      freeLocked={freeLocked}
+      isBrandStudent={isBrandStudent}
+      onSelect={selectTab}
+    />
   );
 });
 
@@ -1971,6 +1983,9 @@ const MainTabs = React.memo(function MainTabs() {
   useEffect(() => {
     DeviceEventEmitter.emit('mobile:tab-badge-schedule', todayScheduleCount);
   }, [todayScheduleCount]);
+  useEffect(() => {
+    DeviceEventEmitter.emit('mobile:tab-badge-finance', newFinanceTransactionCount);
+  }, [newFinanceTransactionCount]);
   const financeSnapshotKey = user?.id ? `mobile:seen-finance-transactions:${user.id}` : '';
   const teacherTabPositions: Record<string, number> = {
     Schedule: 0,
@@ -2131,26 +2146,28 @@ const MainTabs = React.memo(function MainTabs() {
     };
   }, [markFinanceTransactionsViewed, refreshTabBadges]);
 
-  const renderStudentTabBar = useCallback((tabProps: BottomTabBarProps) => {
+  const renderCapsuleTabBar = useCallback((tabProps: BottomTabBarProps) => {
     if (hideTabBar) return null;
     const currentRoute = tabProps.state.routes[tabProps.state.index]?.name || 'Home';
     return (
       <StudentFiveTabBar
+        role={isTeacher ? 'teacher' : 'student'}
         activeTab={currentRoute}
         unreadConversationCount={unreadConversationCount}
         todayScheduleCount={todayScheduleCount}
+        newFinanceTransactionCount={newFinanceTransactionCount}
         freeMenu={freeMenu}
         freeLocked={freeLocked}
         isBrandStudent={isBrandStudent}
         onSelect={(screen) => tabProps.navigation.navigate(screen)}
       />
     );
-  }, [hideTabBar, unreadConversationCount, todayScheduleCount, freeMenu, freeLocked, isBrandStudent]);
+  }, [hideTabBar, isTeacher, unreadConversationCount, todayScheduleCount, newFinanceTransactionCount, freeMenu, freeLocked, isBrandStudent]);
 
   return (
     <Tab.Navigator
       initialRouteName="Home"
-      tabBar={!isTeacher ? renderStudentTabBar : undefined}
+      tabBar={renderCapsuleTabBar}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: false,
@@ -2332,14 +2349,32 @@ const styles = StyleSheet.create({
     gap: 4,
     padding: 6,
     borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.98)',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
+    borderColor: 'rgba(255, 255, 255, 0.86)',
+    borderTopColor: 'rgba(255, 255, 255, 0.98)',
+    shadowColor: '#15803D',
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
     elevation: 10,
+  },
+  capsuleGlassLayer: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: 9999,
+    overflow: 'hidden',
+  },
+  capsuleGlassSpecular: {
+    position: 'absolute',
+    top: 2,
+    left: 22,
+    right: 22,
+    height: 1.5,
+    borderRadius: 9999,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+  },
+  capsuleGlassSpecularDark: {
+    backgroundColor: 'rgba(255, 255, 255, 0.24)',
   },
   studentCapsuleItem: {
     flex: 1,
@@ -2353,9 +2388,10 @@ const styles = StyleSheet.create({
     backgroundColor: dewColors.primarySoft,
   },
   studentCapsuleBarDew: {
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
+    borderColor: 'rgba(255, 255, 255, 0.90)',
+    borderTopColor: 'rgba(255, 255, 255, 0.98)',
     shadowColor: '#15803D',
     shadowOpacity: 0.12,
     shadowRadius: 24,
@@ -2363,9 +2399,9 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   studentCapsuleBarDark: {
-    backgroundColor: 'rgba(17, 24, 39, 0.94)',
+    backgroundColor: 'rgba(15, 23, 42, 0.24)',
     borderWidth: 1,
-    borderColor: 'rgba(148, 163, 184, 0.22)',
+    borderColor: 'rgba(255, 255, 255, 0.18)',
     shadowColor: '#000000',
     shadowOpacity: 0.45,
     shadowRadius: 24,

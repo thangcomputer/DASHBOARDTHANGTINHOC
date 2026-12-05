@@ -84,7 +84,7 @@ import { getCallHistory, type CallHistoryEntry } from '../services/callHistoryAp
 import { CommunicationPreferencesCard } from '../components/CommunicationPreferencesCard';
 import { getTeacherPublicCard } from '../services/teacherApi';
 import { getStudentChatCard, getStudentDetail } from '../services/studentApi';
-import { getContactAvatarSource, getRoleBadgeConfig, hasCustomAvatarUri } from '../utils/contactAvatars';
+import { getAvatarInitials, getContactAvatarSource, getRoleBadgeConfig, hasCustomAvatarUri } from '../utils/contactAvatars';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../../../shared/i18n/translate.mjs';
 import { formatCompactContactStatus } from '../../../shared/students/teacherAssignedStudents.mjs';
@@ -395,6 +395,7 @@ export function MessagesScreen() {
   const navigation = useNavigation<Navigation>();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
+  const { isDark } = useAppTheme();
   const isDewStudent = useIsDewSkillAccount();
   const isTeacher = user?.role === 'teacher';
   const canManageGroups = isTeacher || ['admin', 'staff'].includes(String(user?.role || '').toLowerCase());
@@ -876,13 +877,27 @@ export function MessagesScreen() {
                   accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
                 >
                   <View style={styles.avatarContainer}>
-                    {conversation.category === 'group' && !hasCustomAvatarUri(conversation.avatarUri) ? (
+                    {conversation.category === 'group' && !avatarSource ? (
                       <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
                         <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
                       </View>
-                    ) : (
+                    ) : avatarSource ? (
                       <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
                         <Image source={avatarSource} style={styles.avatarImg} />
+                      </View>
+                    ) : (
+                      <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
+                        <View
+                          style={[
+                            styles.avatarImg,
+                            styles.avatarInitialsCircle,
+                            { backgroundColor: isDark ? `${badge.bg}30` : `${badge.bg}1A` },
+                          ]}
+                        >
+                          <Text style={[styles.avatarInitialsText, { color: isDark ? '#F8FAFC' : badge.bg }]}>
+                            {getAvatarInitials(conversation.name)}
+                          </Text>
+                        </View>
                       </View>
                     )}
                     <View style={[styles.roleBadgePill, { backgroundColor: badge.bg }]}>
@@ -3293,7 +3308,7 @@ export function ConversationScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={Platform.OS === 'ios' ? 4 : 0}>
-      <AppScreen scroll={false} contentStyle={styles.chatScreen}>
+      <AppScreen scroll={false} contentStyle={[styles.chatScreen, user?.role === 'teacher' && { backgroundColor: 'transparent' }]}>
         <View style={styles.chatHeader}>
           <Pressable
             onPress={returnToInbox}
@@ -3309,26 +3324,46 @@ export function ConversationScreen() {
             <ChevronLeft size={22} color={isDark ? '#F1F5F9' : colors.ink} />
           </Pressable>
           <View style={styles.chatHeaderAvatarWrap}>
-            {isAiSupportConversation ? (
-              <View style={styles.aiChatbotAvatar}>
-                <Bot size={22} color="#FFFFFF" strokeWidth={2.4} />
-              </View>
-            ) : isGroupConversation && !hasCustomAvatarUri(groupDetails?.avatarUri || route.params.participantAvatarUri) ? (
-              <View style={styles.groupHeaderAvatar}>
-                <Users size={20} color="#FFFFFF" strokeWidth={2.2} />
-              </View>
-            ) : (
-              <Image
-                source={getContactAvatarSource(
-                  route.params.participantRole,
-                  route.params.participantAdminRole,
-                  isGroupConversation
-                    ? (groupDetails?.avatarUri || route.params.participantAvatarUri)
-                    : route.params.participantAvatarUri,
-                )}
-                style={styles.chatHeaderAvatarImg}
-              />
-            )}
+            {(() => {
+              const headerAvatarSource = getContactAvatarSource(
+                route.params.participantRole,
+                route.params.participantAdminRole,
+                isGroupConversation
+                  ? (groupDetails?.avatarUri || route.params.participantAvatarUri)
+                  : route.params.participantAvatarUri,
+              );
+              const headerBadge = getRoleBadgeConfig(route.params.participantRole, route.params.participantAdminRole);
+              if (isAiSupportConversation) {
+                return (
+                  <View style={styles.aiChatbotAvatar}>
+                    <Bot size={22} color="#FFFFFF" strokeWidth={2.4} />
+                  </View>
+                );
+              }
+              if (isGroupConversation && !headerAvatarSource) {
+                return (
+                  <View style={styles.groupHeaderAvatar}>
+                    <Users size={20} color="#FFFFFF" strokeWidth={2.2} />
+                  </View>
+                );
+              }
+              if (headerAvatarSource) {
+                return <Image source={headerAvatarSource} style={styles.chatHeaderAvatarImg} />;
+              }
+              return (
+                <View
+                  style={[
+                    styles.chatHeaderAvatarImg,
+                    styles.avatarInitialsCircle,
+                    { backgroundColor: isDark ? `${headerBadge.bg}30` : `${headerBadge.bg}1A` },
+                  ]}
+                >
+                  <Text style={[styles.chatHeaderAvatarInitialsText, { color: isDark ? '#F8FAFC' : headerBadge.bg }]}>
+                    {getAvatarInitials(conversationName)}
+                  </Text>
+                </View>
+              );
+            })()}
           </View>
           <View style={styles.chatHeaderCopy}>
             <Text numberOfLines={1} style={styles.chatHeaderName}>{conversationName}</Text>
@@ -4059,20 +4094,43 @@ export function ConversationScreen() {
                   {...rowHoverProps}
                 >
                   <View style={styles.otherAvatarWrap}>
-                    {(message.senderId === 'ai_support' || isAiSupportConversation) ? (
-                      <View style={styles.aiMessageAvatar}>
-                        <Bot size={16} color="#FFFFFF" strokeWidth={2.3} />
-                      </View>
-                    ) : (
-                      <Image
-                        source={getContactAvatarSource(
-                          isGroupConversation || isAiSupportConversation ? resolvedSenderRole : route.params.participantRole,
-                          isGroupConversation || isAiSupportConversation ? resolvedSenderAdminRole : route.params.participantAdminRole,
-                          resolvedSenderAvatarUri,
-                        )}
-                        style={styles.otherAvatarImg}
-                      />
-                    )}
+                    {(() => {
+                      if (message.senderId === 'ai_support' || isAiSupportConversation) {
+                        return (
+                          <View style={styles.aiMessageAvatar}>
+                            <Bot size={16} color="#FFFFFF" strokeWidth={2.3} />
+                          </View>
+                        );
+                      }
+                      const senderRole = isGroupConversation || isAiSupportConversation
+                        ? resolvedSenderRole
+                        : route.params.participantRole;
+                      const senderAdminRole = isGroupConversation || isAiSupportConversation
+                        ? resolvedSenderAdminRole
+                        : route.params.participantAdminRole;
+                      const senderAvatarSource = getContactAvatarSource(
+                        senderRole,
+                        senderAdminRole,
+                        resolvedSenderAvatarUri,
+                      );
+                      if (senderAvatarSource) {
+                        return <Image source={senderAvatarSource} style={styles.otherAvatarImg} />;
+                      }
+                      const senderBadge = getRoleBadgeConfig(senderRole, senderAdminRole);
+                      return (
+                        <View
+                          style={[
+                            styles.otherAvatarImg,
+                            styles.avatarInitialsCircle,
+                            { backgroundColor: isDark ? `${senderBadge.bg}30` : `${senderBadge.bg}1A` },
+                          ]}
+                        >
+                          <Text style={[styles.otherAvatarInitialsText, { color: isDark ? '#F8FAFC' : senderBadge.bg }]}>
+                            {getAvatarInitials(resolvedSenderName || conversationName)}
+                          </Text>
+                        </View>
+                      );
+                    })()}
                   </View>
                   <View style={[styles.messageOtherContainer, isActive && { zIndex: 999999 }]}>
                     {showGroupSenderHeader ? (
@@ -6198,6 +6256,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   avatarRing: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   groupAvatarCircle: { backgroundColor: '#22C55E' },
   avatarImg: { width: 44, height: 44, borderRadius: 22 },
+  avatarInitialsCircle: { alignItems: 'center', justifyContent: 'center' },
+  avatarInitialsText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
+  chatHeaderAvatarInitialsText: { fontSize: 13.5, fontWeight: '800', letterSpacing: 0.3 },
+  otherAvatarInitialsText: { fontSize: 11, fontWeight: '800', letterSpacing: 0.2 },
   roleBadgePill: { position: 'absolute', bottom: -2, right: -2, minWidth: 18, height: 16, paddingHorizontal: 3, borderRadius: 4, borderWidth: 1, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', zIndex: 10 },
   roleBadgePillText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '900', lineHeight: 14 },
   onlineDot: { position: 'absolute', top: -1, right: -1, width: 12, height: 12, borderRadius: 6, backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#FFFFFF', zIndex: 10 },

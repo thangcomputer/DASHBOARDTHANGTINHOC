@@ -1427,7 +1427,7 @@ export function CenterFreePracticePanel({
 
           {!resource.loading && !resource.error && subjects.length > 0 ? (
             <>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subjectStrip}>
+              <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subjectStrip}>
                 {subjects.map((subj) => {
                   const Icon = topicIconFor(subj.icon);
                   const tone = topicColorFor(subj.color);
@@ -1602,7 +1602,7 @@ export function CenterFreePracticePanel({
 
           {/* Multi-video switcher */}
           {unitVideos.length > 1 && anyVideoHasUrl ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subPillRow}>
+            <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subPillRow}>
               {unitVideos.map((v, vIdx) => {
                 const isSel = v.id === selectedVideo?.id;
                 const firstId = unitVideos[0]?.id;
@@ -1824,7 +1824,7 @@ export function CenterFreePracticePanel({
                 </Text>
               </View>
               {unitContents.length > 1 ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subPillRow}>
+                <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subPillRow}>
                   {unitContents.map((c, idx) => {
                     const selected = c.id === selectedContent.id;
                     return (
