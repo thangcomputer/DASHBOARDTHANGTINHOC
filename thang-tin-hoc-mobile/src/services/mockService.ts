@@ -737,6 +737,9 @@ export const authService = {
       success?: boolean;
       channel?: 'email' | 'sms';
       channelConfigured?: boolean;
+      fallbackToLinkedEmail?: boolean;
+      maskedDeliveryTarget?: string;
+      hasLinkedEmail?: boolean;
       emailConfigured?: boolean;
       smsConfigured?: boolean;
       expiresIn?: number;

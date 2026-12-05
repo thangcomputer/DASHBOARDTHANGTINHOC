@@ -1105,6 +1105,8 @@ function ForgotPasswordModal({
   const [deliveryMeta, setDeliveryMeta] = useState<{
     channel: 'email' | 'sms';
     channelConfigured: boolean;
+    fallbackToLinkedEmail?: boolean;
+    maskedDeliveryTarget?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -1150,6 +1152,8 @@ function ForgotPasswordModal({
       setDeliveryMeta({
         channel: res.channel || (contact.type === 'email' ? 'email' : 'sms'),
         channelConfigured: res.channelConfigured !== false,
+        fallbackToLinkedEmail: Boolean(res.fallbackToLinkedEmail),
+        maskedDeliveryTarget: String(res.maskedDeliveryTarget || ''),
       });
       setResendCooldown(Number(res.resendAfterSec || 45));
       setStep('otp');
@@ -1348,9 +1352,11 @@ function ForgotPasswordModal({
                     </Text>
                     <Text style={deliveryMeta?.channelConfigured ? styles.confirmSub : styles.warnText}>
                       {deliveryMeta?.channelConfigured
-                        ? deliveryMeta.channel === 'email'
-                          ? 'Mã xác nhận 6 số đã được gửi tới Gmail (kiểm tra Hộp thư đến hoặc Spam). Hiệu lực 5 phút.'
-                          : 'Mã xác nhận 6 số đã được gửi về tin nhắn điện thoại của bạn. Hiệu lực 5 phút.'
+                        ? deliveryMeta.fallbackToLinkedEmail
+                          ? `Mã xác nhận 6 số đã được gửi về Gmail liên kết (${deliveryMeta.maskedDeliveryTarget || 'Gmail tài khoản'}). Kiểm tra Hộp thư đến hoặc Spam (hiệu lực 5 phút).`
+                          : deliveryMeta.channel === 'email'
+                            ? 'Mã xác nhận 6 số đã được gửi tới Gmail (kiểm tra Hộp thư đến hoặc Spam). Hiệu lực 5 phút.'
+                            : 'Mã xác nhận 6 số đã được gửi về tin nhắn điện thoại của bạn. Hiệu lực 5 phút.'
                         : deliveryMeta?.channel === 'email'
                           ? 'Máy chủ chưa cấu hình SMTP/Gmail để gửi email tự động. Khi chạy cục bộ có thể xem OTP ở log server hoặc nhắn Zalo Admin.'
                           : 'Máy chủ chưa cấu hình cổng SMS gửi tin nhắn điện thoại. Hãy thử nhập Gmail đã đăng ký (nếu SMTP đã bật), xem log server dev hoặc nhắn Zalo Admin.'}

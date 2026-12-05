@@ -145,13 +145,28 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
     return { ok: false, reason: 'invalid_contact' };
   }
 
+  const linkedEmail = String(user?.email || '').trim().toLowerCase();
+  const hasLinkedEmail = Boolean(linkedEmail && linkedEmail.includes('@'));
+
   const challengeKey = buildChallengeKey(cleanRole, normalizedContact);
   const existing = await getChallengeRecord(challengeKey);
   const now = Date.now();
   if (existing) {
     const lastSentMs = existing.lastSentAt instanceof Date ? existing.lastSentAt.getTime() : Number(existing.lastSentAt || 0);
     if (now - lastSentMs < RESEND_COOLDOWN_MS) {
-      return { ok: true, skippedDueToCooldown: true, sentVia: [] };
+      const fallbackOnCooldown = contactType !== 'email' && !isSmsConfigured() && hasLinkedEmail && isEmailConfigured();
+      return {
+        ok: true,
+        skippedDueToCooldown: true,
+        sentVia: [],
+        deliveryOk: false,
+        deliveryChannel: fallbackOnCooldown ? 'email' : (contactType === 'email' ? 'email' : 'sms'),
+        fallbackToLinkedEmail: fallbackOnCooldown,
+        maskedDeliveryTarget: fallbackOnCooldown
+          ? maskEmail(linkedEmail)
+          : (contactType === 'email' ? maskEmail(normalizedContact) : maskPhone(normalizedContact)),
+        hasLinkedEmail,
+      };
     }
   }
 
@@ -173,6 +188,9 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
   const roleLabel = cleanRole === 'teacher' ? 'Giảng viên' : 'Học viên';
   const sentVia = [];
   const errors = [];
+  let deliveryChannel = contactType === 'email' ? 'email' : 'sms';
+  let fallbackToLinkedEmail = false;
+  let maskedDeliveryTarget = contactType === 'email' ? maskEmail(normalizedContact) : maskPhone(normalizedContact);
 
   if (contactType === 'email') {
     const emailRes = await sendEmail({
@@ -184,25 +202,34 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
     if (emailRes?.ok) sentVia.push('email');
     else errors.push({ channel: 'email', reason: emailRes?.reason || 'failed' });
   } else {
-    const smsRes = await sendSms({
-      phone: normalizedContact,
-      code: otp,
-      message: `[Thang Tin Hoc] Ma xac nhan dat lai mat khau cua ban la: ${otp} (hieu luc 5 phut). Khong chia se ma nay.`,
-    });
+    const smsRes = isSmsConfigured()
+      ? await sendSms({
+        phone: normalizedContact,
+        code: otp,
+        message: `[Thang Tin Hoc] Ma xac nhan dat lai mat khau cua ban la: ${otp} (hieu luc 5 phut). Khong chia se ma nay.`,
+      })
+      : { ok: false, reason: 'not_configured' };
+
     if (smsRes?.ok) {
       sentVia.push('sms');
     } else {
       errors.push({ channel: 'sms', reason: smsRes?.reason || 'failed' });
       // Neu SMS chua cau hinh va tai khoan co Gmail + server da cau hinh SMTP -> gui kem ve Gmail da lien ket
-      const linkedEmail = String(user.email || '').trim().toLowerCase();
-      if (linkedEmail && linkedEmail.includes('@') && isEmailConfigured()) {
+      if (hasLinkedEmail && isEmailConfigured()) {
         const backupEmailRes = await sendEmail({
           to: linkedEmail,
           subject: `[Thắng Tin Học] Mã xác nhận đặt lại mật khẩu: ${otp}`,
           text: `[Thang Tin Hoc] Ma xac nhan dat lai mat khau (${roleLabel}): ${otp}. Hieu luc 5 phut.`,
           html: buildResetEmailHtml({ name: user.name, roleLabel, otp }),
         });
-        if (backupEmailRes?.ok) sentVia.push('email');
+        if (backupEmailRes?.ok) {
+          sentVia.push('email');
+          deliveryChannel = 'email';
+          fallbackToLinkedEmail = true;
+          maskedDeliveryTarget = maskEmail(linkedEmail);
+        } else {
+          errors.push({ channel: 'email', reason: backupEmailRes?.reason || 'failed' });
+        }
       }
     }
   }
@@ -215,7 +242,7 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
     );
   } else {
     logger.info(
-      { role: cleanRole, contactType, maskedDestination, sentVia },
+      { role: cleanRole, contactType, maskedDestination, sentVia, fallbackToLinkedEmail },
       '[FORGOT_PASSWORD] OTP challenge created',
     );
   }
@@ -225,6 +252,10 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
     sentVia,
     errors,
     deliveryOk: sentVia.length > 0,
+    deliveryChannel,
+    fallbackToLinkedEmail,
+    maskedDeliveryTarget,
+    hasLinkedEmail,
   };
 }
 

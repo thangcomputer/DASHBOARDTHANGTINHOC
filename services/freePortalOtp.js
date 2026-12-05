@@ -141,10 +141,23 @@ async function dispatchRegistrationOtp({ contactType, email, phone, name, otp })
     if (!sent) {
       logger.warn({ err: res?.error || res?.reason }, '[Register OTP] Gửi SMS thất bại');
     }
-  } else if (process.env.NODE_ENV !== 'production') {
+  }
+  if ((!configured || !sent) && email && EMAIL_RE.test(email) && isEmailConfigured()) {
+    const emailRes = await sendEmail({
+      to: email,
+      subject: `[Thắng Tin Học] Mã xác thực đăng ký tài khoản: ${otp}`,
+      text: `[Thang Tin Hoc] Xin chao ${name}, ma xac thuc dang ky cua ban la: ${otp}. Hieu luc 5 phut.`,
+      html: renderOtpHtml(name, otp),
+    });
+    if (emailRes?.ok) {
+      return { channel: 'email', channelConfigured: true, delivered: true, fallbackToLinkedEmail: true };
+    }
+    logger.warn({ email, err: emailRes?.error || emailRes?.reason }, '[Register OTP] Gửi email dự phòng thất bại');
+  }
+  if (!configured && process.env.NODE_ENV !== 'production') {
     logger.info(`[Register OTP] (Dev - Chưa cấu hình SMS) Mã OTP của ${phone}: ${otp}`);
   }
-  return { channel: 'sms', channelConfigured: configured, delivered: sent };
+  return { channel: 'sms', channelConfigured: configured, delivered: sent, fallbackToLinkedEmail: false };
 }
 
 /**

@@ -118,6 +118,9 @@ export default function ForgotPasswordModal({
       setDeliveryMeta({
         channel: data.channel || (parsedContact.type === 'email' ? 'email' : 'sms'),
         channelConfigured: data.channelConfigured !== false,
+        fallbackToLinkedEmail: Boolean(data.fallbackToLinkedEmail),
+        maskedDeliveryTarget: String(data.maskedDeliveryTarget || ''),
+        hasLinkedEmail: Boolean(data.hasLinkedEmail),
         emailConfigured: Boolean(data.emailConfigured),
         smsConfigured: Boolean(data.smsConfigured),
       });
@@ -320,9 +323,11 @@ export default function ForgotPasswordModal({
                 </p>
                 {deliveryMeta?.channelConfigured ? (
                   <p className="text-xs font-bold text-emerald-400">
-                    {deliveryMeta.channel === 'email'
-                      ? 'Mã xác nhận 6 số đã được gửi tới Gmail (kiểm tra Hộp thư đến hoặc Spam). Hiệu lực 5 phút.'
-                      : 'Mã xác nhận 6 số đã được gửi về tin nhắn điện thoại của bạn. Hiệu lực 5 phút.'}
+                    {deliveryMeta.fallbackToLinkedEmail
+                      ? `Mã xác nhận 6 số đã được gửi về Gmail liên kết (${deliveryMeta.maskedDeliveryTarget || 'Gmail tài khoản'}). Kiểm tra Hộp thư đến hoặc Spam (hiệu lực 5 phút).`
+                      : deliveryMeta.channel === 'email'
+                        ? 'Mã xác nhận 6 số đã được gửi tới Gmail (kiểm tra Hộp thư đến hoặc Spam). Hiệu lực 5 phút.'
+                        : 'Mã xác nhận 6 số đã được gửi về tin nhắn điện thoại của bạn. Hiệu lực 5 phút.'}
                   </p>
                 ) : (
                   <p className="text-xs font-bold text-amber-300 leading-relaxed">

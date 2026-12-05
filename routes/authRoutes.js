@@ -3106,7 +3106,7 @@ router.post('/forgot-password/request', sensitiveFlowLimiter, policyShadowAuth('
       });
     }
 
-    await forgotPasswordOtpService.createAndSendForgotPasswordOtp({
+    const otpResult = await forgotPasswordOtpService.createAndSendForgotPasswordOtp({
       user,
       role,
       contactType: isEmail ? 'email' : 'sms',
@@ -3114,18 +3114,26 @@ router.post('/forgot-password/request', sensitiveFlowLimiter, policyShadowAuth('
     });
 
     const { emailConfigured, smsConfigured } = forgotPasswordOtpService.getChannelReadiness();
-    const channel = isEmail ? 'email' : 'sms';
-    const channelConfigured = isEmail ? emailConfigured : smsConfigured;
+    const channel = otpResult?.deliveryChannel || (isEmail ? 'email' : 'sms');
+    const fallbackToLinkedEmail = Boolean(otpResult?.fallbackToLinkedEmail);
+    const maskedDeliveryTarget = String(otpResult?.maskedDeliveryTarget || '');
+    const channelConfigured = channel === 'email' ? emailConfigured : smsConfigured;
+    const message = fallbackToLinkedEmail && channelConfigured
+      ? `Mã xác nhận 6 chữ số đã được gửi về Gmail liên kết (${maskedDeliveryTarget || 'Gmail tài khoản'}).`
+      : 'Mã xác nhận 6 chữ số đã được gửi tới kênh liên hệ của bạn.';
 
     return res.status(202).json({
       success: true,
       channel,
       channelConfigured,
+      fallbackToLinkedEmail,
+      maskedDeliveryTarget,
+      hasLinkedEmail: Boolean(otpResult?.hasLinkedEmail),
       emailConfigured,
       smsConfigured,
       expiresIn: 300,
       resendAfterSec: 45,
-      message: 'Mã xác nhận 6 chữ số đã được gửi tới kênh liên hệ của bạn.',
+      message,
     });
   } catch (error) {
     logger.error('[AUTH] forgot-password/request error:', error);
