@@ -131,7 +131,7 @@ export default function StudentDiaryLog({
     <section className="bg-white rounded-[24px] border border-slate-200/80 shadow-sm overflow-hidden" aria-label="Nhật ký học tập">
       <div className="p-4 sm:p-5 space-y-3.5 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-emerald-50 text-emerald-600 border-emerald-100">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]">
             <BookText size={18} />
           </div>
           <h3 className="text-base font-black text-slate-900 tracking-tight">
@@ -147,10 +147,10 @@ export default function StudentDiaryLog({
                 key={tab.value}
                 type="button"
                 onClick={() => setFilter(tab.value)}
-                className={`min-h-[38px] whitespace-nowrap rounded-[14px] px-4 text-xs font-black transition-all active:scale-95 ${
+                className={`min-h-[38px] whitespace-nowrap px-4 text-xs font-extrabold cursor-pointer ${
                   active
-                    ? 'bg-emerald-600 text-white border border-emerald-600'
-                    : 'bg-white text-emerald-600 border border-emerald-500 hover:bg-emerald-50/60'
+                    ? 'dew-btn-primary text-white'
+                    : 'dew-btn-white text-[#15803D]'
                 }`}
               >
                 {tab.label}
@@ -229,7 +229,7 @@ export default function StudentDiaryLog({
                               detail: { scheduleId: String(item._id || item.id) },
                             }));
                           }}
-                          className="inline-flex min-h-[34px] items-center justify-center rounded-xl active:scale-95 px-4 py-1.5 text-xs font-black text-white transition bg-emerald-600 hover:bg-emerald-700"
+                          className="dew-btn-primary inline-flex min-h-[34px] items-center justify-center px-4 py-1.5 text-xs font-extrabold text-white cursor-pointer"
                         >
                           Xác nhận điểm danh
                         </button>
@@ -239,7 +239,7 @@ export default function StudentDiaryLog({
                           href={meetingUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex min-h-[34px] items-center justify-center rounded-xl active:scale-95 px-4 py-1.5 text-xs font-black text-white transition bg-red-500 hover:bg-red-600"
+                          className="dew-btn-danger inline-flex min-h-[34px] items-center justify-center px-4 py-1.5 text-xs font-extrabold text-white"
                         >
                           Vào học
                         </a>
@@ -247,7 +247,7 @@ export default function StudentDiaryLog({
                         <button
                           type="button"
                           disabled
-                          className="inline-flex min-h-[34px] items-center justify-center rounded-xl px-4 py-1.5 text-xs font-black bg-slate-200 text-slate-400 cursor-not-allowed"
+                          className="inline-flex min-h-[34px] items-center justify-center rounded-full px-4 py-1.5 text-xs font-bold bg-slate-200 text-slate-400 cursor-not-allowed"
                         >
                           Vào học
                         </button>
@@ -257,7 +257,7 @@ export default function StudentDiaryLog({
                         <button
                           type="button"
                           onClick={() => onOpenSession(item)}
-                          className="inline-flex min-h-[34px] items-center justify-center rounded-xl border bg-white active:scale-95 px-4 py-1.5 text-xs font-black transition border-emerald-600 text-emerald-600 hover:bg-emerald-50"
+                          className="dew-btn-white inline-flex min-h-[34px] items-center justify-center px-4 py-1.5 text-xs font-extrabold text-[#15803D] cursor-pointer"
                         >
                           Ghi chú / Đổi lịch
                         </button>

@@ -94,7 +94,7 @@ export function DailyPracticeHero({
   const [soundEnabled, setSoundEnabled] = useState(true);
   const isPathMode = mode === 'path';
 
-  const { aiQuotaPercent, aiPlan, isPaidUnlimited } = useAiQuota({ autoFetch: isPathMode });
+  const { aiQuotaPercent, aiPlan, isPaidUnlimited } = useAiQuota({ autoFetch: true });
   const aiPlanInfo = useMemo(
     () => deriveSidebarAiPlan({ aiQuotaPercent, aiPlan, isPaidUnlimited }),
     [aiQuotaPercent, aiPlan, isPaidUnlimited],
@@ -438,27 +438,48 @@ export function DailyPracticeHero({
             </View>
           </View>
         ) : (
-          <View style={[styles.statGrid, isWide && styles.statGridWide]}>
+          <View style={[styles.dewStatGrid, isWide && styles.dewStatGridWide]}>
+            {/* 1. Hỗ trợ AI */}
+            <Pressable
+              onPress={handleOpenAiPackages}
+              style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}
+              accessibilityRole="button"
+              accessibilityLabel="Xem hoặc nâng cấp gói Hỗ trợ AI"
+            >
+              <DewGradientFill colors={aiTone.grad} direction="vertical" borderRadius={16} />
+              <View style={styles.statLabelRow}>
+                <Sparkles size={12} color={aiTone.iconColor} />
+                <Text style={[styles.statLabel, { color: aiTone.labelColor }]}>Hỗ trợ AI</Text>
+              </View>
+              <Text style={[styles.statValue, { color: aiTone.valueColor }]} numberOfLines={1}>
+                {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+              </Text>
+            </Pressable>
+
+            {/* 2. XP Học tập */}
             <Pressable
               onPress={() => {
                 play?.('tap');
                 openXpShopModal();
               }}
+              style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}
               accessibilityRole="button"
               accessibilityLabel="Mở Cửa hàng Đổi XP"
-              style={({ pressed }) => [styles.statCapsule, pressed && { opacity: 0.85 }]}
             >
+              <DewGradientFill colors={['#F0F9FF', '#E0F2FE']} direction="vertical" borderRadius={16} />
               <View style={styles.statLabelRow}>
                 <Star size={12} color="#F59E0B" fill="#FBBF24" />
-                <Text style={styles.statLabel}>Tích lũy</Text>
+                <Text style={styles.statLabel}>XP Học tập · Đổi</Text>
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
                 {studyXp.toLocaleString('vi-VN')}
-                <Text style={styles.statUnit}> XP</Text>
+                <Text style={[styles.statUnit, { color: '#0284C7' }]}> XP</Text>
               </Text>
             </Pressable>
 
-            <View style={styles.statCapsule}>
+            {/* 3. Chuỗi học */}
+            <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
+              <DewGradientFill colors={['#FFFBEB', '#FFEDD5']} direction="vertical" borderRadius={16} />
               <View style={styles.statLabelRow}>
                 <Flame size={12} color="#F97316" fill="#FB923C" />
                 <Text style={styles.statLabel}>Chuỗi học</Text>
@@ -471,7 +492,9 @@ export function DailyPracticeHero({
               </View>
             </View>
 
-            <View style={styles.statCapsule}>
+            {/* 4. Chương */}
+            <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
+              <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={16} />
               <View style={styles.statLabelRow}>
                 <Layers size={12} color="#16A34A" />
                 <Text style={styles.statLabel}>Chương</Text>

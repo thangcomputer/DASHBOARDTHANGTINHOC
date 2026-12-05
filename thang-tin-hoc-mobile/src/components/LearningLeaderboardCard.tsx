@@ -14,6 +14,7 @@ import {
   type LearningLeaderboard,
 } from '../services/learningGoalApi';
 import { RankBadgeIcon } from './dewskill/RankBadgeIcon';
+import { DewButton } from './dewskill/DewButton';
 
 const LEAGUE_TIERS = [
   { key: 'bronze', name: 'Đồng', minMinutes: 0 },
@@ -277,15 +278,14 @@ export function LearningLeaderboardCard({
           <PodiumOneSvg size={32} />
           <Text style={styles.emptyTitle}>Vị trí Top 1 tuần này đang trống</Text>
           <Text style={styles.emptyDesc}>Học ngay 1 bài để trở thành người dẫn đầu tuần này.</Text>
-          <Pressable
+          <DewButton
+            variant="primary"
+            size="sm"
+            label="Vào học ngay"
+            rightIcon={<ArrowRight size={14} color="#FFFFFF" />}
             onPress={handleStartLearning}
-            accessibilityRole="button"
-            accessibilityLabel="Vào học ngay"
-            style={({ pressed }) => [styles.emptyCta, pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] }]}
-          >
-            <Text style={styles.emptyCtaText}>Vào học ngay</Text>
-            <ArrowRight size={14} color="#FFFFFF" />
-          </Pressable>
+            style={{ marginTop: 12 }}
+          />
         </View>
       ) : (
         <View style={styles.list}>
@@ -527,9 +527,9 @@ const styles = StyleSheet.create({
   emptyBox: {
     marginTop: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(236, 253, 245, 0.65)',
+    backgroundColor: 'rgba(240, 253, 244, 0.85)',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#BBF7D0',
     paddingHorizontal: 16,
     paddingVertical: 16,
     alignItems: 'center',
@@ -555,8 +555,8 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 9,
-    borderRadius: 12,
-    backgroundColor: '#059669',
+    borderRadius: 9999,
+    backgroundColor: '#16A34A',
   },
   emptyCtaText: {
     color: '#FFFFFF',
@@ -578,8 +578,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   rowMe: {
-    backgroundColor: 'rgba(236, 253, 245, 0.75)',
-    borderColor: 'rgba(110, 231, 183, 0.8)',
+    backgroundColor: 'rgba(240, 253, 244, 0.9)',
+    borderColor: '#86EFAC',
   },
   rowOther: {
     backgroundColor: 'rgba(248, 250, 252, 0.65)',

@@ -346,7 +346,24 @@ router.get('/', [authMiddleware, branchFilter, policyShadowStudentRead('list'), 
 
     // ── Pagination ──────────────────────────────────────────────────
     const pageNum = Math.max(1, parseInt(page) || 1);
-    const limitNum = Math.max(1, Math.min(5000, parseInt(limit) || 10));
+    const limitNum = Math.max(1, Math.min(100, parseInt(limit) || 10));
+    if (String(req.query.export || '') === '1') {
+      const canExport = req.user?.role !== 'teacher' && await userHasPermission(req.user, PERMISSIONS.MANAGE_STUDENTS);
+      if (!canExport) {
+        return res.status(403).json({ success: false, message: 'Không có quyền xuất danh sách học viên' });
+      }
+      const { writeAudit } = require('../services/auditLogService');
+      await writeAudit({
+        action: 'student.list_export',
+        actorUserId: req.user.id,
+        actorRole: req.user.role,
+        branchId: req.user.branchId || null,
+        entityType: 'Student',
+        newValue: { page: pageNum, limit: limitNum },
+        ip: req.ip,
+        userAgent: req.headers['user-agent'] || '',
+      });
+    }
     const skip = (pageNum - 1) * limitNum;
 
     const totalRecords = await Student.countDocuments(filter);

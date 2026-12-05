@@ -239,14 +239,14 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
                   <button
                     type="button"
                     onClick={() => onSelectAssignment && onSelectAssignment(m.rawAssignment)}
-                    className={`inline-flex h-[48px] items-center justify-center gap-2 rounded-xl px-3 text-[11px] font-bold shadow-sm transition ${m.rawAssignment.mySubmission ? 'bg-blue-50 text-blue-600 hover:bg-blue-100' : 'bg-emerald-500 text-white hover:bg-emerald-600'}`}
+                    className={`inline-flex h-[48px] items-center justify-center gap-2 px-4 text-[11px] font-bold cursor-pointer ${m.rawAssignment.mySubmission ? 'dew-btn-blue text-white' : 'dew-btn-primary text-white'}`}
                   >
                     <FileUp size={14} /> {m.rawAssignment.mySubmission ? 'Nộp lại bài' : 'Nộp bài'}
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="inline-flex h-[48px] items-center justify-center gap-2 rounded-xl bg-emerald-500 px-3 text-[11px] font-bold text-white shadow-sm transition hover:bg-emerald-600"
+                    className="dew-btn-primary inline-flex h-[48px] items-center justify-center gap-2 px-4 text-[11px] font-bold text-white cursor-pointer"
                   >
                     <FileUp size={14} /> Nộp bài
                   </button>

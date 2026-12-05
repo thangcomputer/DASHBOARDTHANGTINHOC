@@ -806,7 +806,7 @@ const AppSidebar = ({
   const renderSidebarContent = () => (
     <div className="cms-sidebar-glass__content relative flex flex-col h-full min-h-0 overflow-x-hidden text-[#0F172A] dark:text-white">
       {/* ── User info ── */}
-      <div className="cms-sidebar-glass__profile relative z-10 mx-3 mt-3 mb-2 flex flex-col gap-2.5 rounded-[20px] border border-[#A7F3D0]/75 bg-[#F0FDF4]/90 px-3 py-3 shadow-[0_4px_12px_rgba(16,185,129,0.10)] dark:border-slate-700/60 dark:bg-slate-800/80">
+      <div className="cms-sidebar-glass__profile relative z-10 mx-3 mt-3 mb-2 flex flex-col gap-2.5 rounded-[20px] border border-[#BBF7D0]/85 bg-[#F0FDF4]/95 px-3 py-3 shadow-[0_4px_12px_rgba(22,163,74,0.10)] dark:border-slate-700/60 dark:bg-slate-800/80">
         <div className="flex items-center gap-3">
           <EditableAvatar
             avatar={effectiveAvatar}
@@ -819,7 +819,7 @@ const AppSidebar = ({
           />
           <div className="min-w-0 flex-1">
             <p className="text-[#0F172A] dark:text-[#F8FAFC] font-extrabold text-[14px] leading-tight truncate">{userName || 'Người dùng'}</p>
-            <p className="mt-1.5 inline-flex rounded-full bg-[#D1FAE5] px-2.5 py-[3px] text-[#047857] text-[10.5px] font-extrabold tracking-[0.4px] leading-tight dark:bg-emerald-500/20 dark:text-emerald-200">
+            <p className="mt-1.5 inline-flex rounded-full bg-[#DCFCE7] px-2.5 py-[3px] text-[#15803D] text-[10.5px] font-extrabold tracking-[0.4px] leading-tight dark:bg-emerald-500/20 dark:text-emerald-200">
               {(() => {
                 if (role === 'teacher') return 'GIẢNG VIÊN';
                 if (role === 'student') return (session?.freePortal === true || isFreeStudent) ? 'HỌC VIÊN DEWSKILL' : 'THANGTINHOC';
@@ -884,17 +884,15 @@ const AppSidebar = ({
                     disabled={isLocked}
                     aria-current={active ? 'page' : undefined}
                     title={isLocked ? 'Bạn chưa phải là giáo viên chính thức nên chưa được mở' : undefined}
-                    className={`cms-sidebar-glass__nav-item w-full flex items-center transition-all min-w-0 rounded-full gap-3 px-3 py-1.5 min-h-[44px] outline-none focus:outline-none focus-visible:ring-0 ${
-                      nested ? 'pl-6' : ''
-                    } ${
-                      isLocked
+                    className={`cms-sidebar-glass__nav-item w-full flex items-center transition-all min-w-0 rounded-full gap-3 px-3 py-1.5 min-h-[44px] outline-none focus:outline-none focus-visible:ring-0 ${nested ? 'pl-6' : ''
+                      } ${isLocked
                         ? 'text-slate-400 dark:text-white/40 cursor-not-allowed'
                         : active
                           ? (nested ? NESTED_ACTIVE_CLASS : config.activeClass)
                           : 'text-[#0F172A] font-bold dark:text-[#D5DCE7]'
-                    }`}
+                      }`}
                   >
-                    <span className={`flex shrink-0 items-center justify-center w-[34px] h-[34px] rounded-full transition-colors ${active ? 'bg-white/25 text-white' : 'bg-[#D1FAE5] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`}>
+                    <span className={`flex shrink-0 items-center justify-center w-[34px] h-[34px] rounded-full transition-colors ${active ? 'bg-white/25 text-white' : 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`}>
                       <Icon
                         size={nested ? 16 : 18}
                         strokeWidth={2}
@@ -1029,7 +1027,7 @@ const AppSidebar = ({
       </nav>
 
       {/* ── Bottom items ── */}
-      <div className="cms-sidebar-glass__footer relative z-10 shrink-0 px-3 space-y-1 border-t border-[#A7F3D0]/70 pt-2.5 mt-1 dark:border-slate-400/15 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
+      <div className="cms-sidebar-glass__footer relative z-10 shrink-0 px-3 space-y-1 border-t border-[#BBF7D0]/75 pt-2.5 mt-1 dark:border-slate-400/15 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
         <div className="flex items-center justify-between gap-2 min-h-[40px] px-3 py-0.5">
           <span className="text-[14px] font-bold text-[#0F172A] dark:text-[#D5DCE7] truncate">Ngôn ngữ</span>
           <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} showIcon={false} />
@@ -1045,7 +1043,7 @@ const AppSidebar = ({
             ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
             : active
               ? 'bg-white/25 text-white'
-              : 'bg-[#D1FAE5] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`;
+              : 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`;
           return (
             <button
               key={item.key}
@@ -1145,9 +1143,8 @@ const AppSidebar = ({
             aria-label={isFreeStudent ? 'Điều hướng chính DewSkill' : 'Điều hướng chính'}
             aria-hidden={!footerShown}
             {...(isFreeStudent ? { 'data-free-portal-student': true } : {})}
-            className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[62px] px-2 py-1.5 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${
-              footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'
-            }`}
+            className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[62px] px-2 py-1.5 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'
+              }`}
           >
             <div className="grid grid-cols-5 items-center h-full">
               {[
@@ -1174,19 +1171,17 @@ const AppSidebar = ({
                     className="relative h-full rounded-full flex items-center justify-center transition-transform duration-200 active:scale-95 cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 border-0 bg-transparent"
                   >
                     <span
-                      className={`relative flex items-center justify-center transition-all duration-200 ${
-                        active
-                          ? 'w-[48px] h-[48px] rounded-full dew-dock-droplet text-[var(--dew-primary-600)]'
-                          : 'w-10 h-10 rounded-full text-slate-500 hover:text-[var(--dew-primary-600)]'
-                      }`}
+                      className={`relative flex items-center justify-center transition-all duration-200 ${active
+                        ? 'w-[48px] h-[48px] rounded-full dew-dock-droplet text-[var(--dew-primary-600)]'
+                        : 'w-10 h-10 rounded-full text-slate-500 hover:text-[var(--dew-primary-600)]'
+                        }`}
                     >
                       {tab.isProfile && userAvatar ? (
                         <img
                           src={userAvatar}
                           alt={userName || 'Hồ sơ'}
-                          className={`w-7 h-7 rounded-full object-cover border-2 transition ${
-                            active ? 'border-[var(--dew-primary-600)]' : 'border-slate-300 dark:border-slate-600'
-                          }`}
+                          className={`w-7 h-7 rounded-full object-cover border-2 transition ${active ? 'border-[var(--dew-primary-600)]' : 'border-slate-300 dark:border-slate-600'
+                            }`}
                         />
                       ) : (
                         <TabIcon size={22} strokeWidth={active ? 2.3 : 1.95} aria-hidden="true" />
@@ -1209,83 +1204,83 @@ const AppSidebar = ({
             </div>
           </nav>
         ) : (
-        <nav
-          className={`cms-mobile-bottom-nav cms-mobile-bottom-nav--dock ${isCourseStudent ? 'cms-mobile-bottom-nav--brand' : ''} ${isTabletOrLarger ? '' : 'md:hidden'} ${footerShown ? 'pointer-events-auto' : 'pointer-events-none'}`}
-          aria-label="Điều hướng chính"
-          aria-hidden={!footerShown}
-          {...((freePortalStudentNav || isTeacherNav) ? { 'data-free-portal-student': true } : {})}
-          style={{
-            ...(isTabletOrLarger
-              ? {
-                left: '50%',
-                right: 'auto',
-                width: 'min(47.5rem, calc(100vw - 2rem))',
-                transform: footerShown
-                  ? 'translateX(-50%)'
-                  : 'translate(-50%, calc(100% + 1rem))',
-              }
-              : {
-                left: 'max(0.75rem, env(safe-area-inset-left, 0px))',
-                right: 'max(0.75rem, env(safe-area-inset-right, 0px))',
-                width: 'auto',
-                transform: footerShown ? 'translateY(0)' : 'translateY(calc(100% + 0.5rem))',
-              }),
-            opacity: footerShown ? 1 : 0,
-            visibility: footerShown ? 'visible' : 'hidden',
-            transition: `transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms ease, visibility 0s linear ${footerShown ? '0s' : '450ms'}`,
-          }}
-        >
-          <div
-            className="cms-mobile-bottom-nav__track"
-            onMouseEnter={isInboxRoute ? keepInboxFooter : undefined}
-            onMouseLeave={isInboxRoute ? scheduleInboxFooterHide : undefined}
-            onFocus={isInboxRoute ? keepInboxFooter : undefined}
-            onBlur={isInboxRoute ? scheduleInboxFooterHide : undefined}
-            onTouchStart={isInboxRoute ? scheduleInboxFooterHide : undefined}
+          <nav
+            className={`cms-mobile-bottom-nav cms-mobile-bottom-nav--dock ${isCourseStudent ? 'cms-mobile-bottom-nav--brand' : ''} ${isTabletOrLarger ? '' : 'md:hidden'} ${footerShown ? 'pointer-events-auto' : 'pointer-events-none'}`}
+            aria-label="Điều hướng chính"
+            aria-hidden={!footerShown}
+            {...((freePortalStudentNav || isTeacherNav) ? { 'data-free-portal-student': true } : {})}
+            style={{
+              ...(isTabletOrLarger
+                ? {
+                  left: '50%',
+                  right: 'auto',
+                  width: 'min(47.5rem, calc(100vw - 2rem))',
+                  transform: footerShown
+                    ? 'translateX(-50%)'
+                    : 'translate(-50%, calc(100% + 1rem))',
+                }
+                : {
+                  left: 'max(0.75rem, env(safe-area-inset-left, 0px))',
+                  right: 'max(0.75rem, env(safe-area-inset-right, 0px))',
+                  width: 'auto',
+                  transform: footerShown ? 'translateY(0)' : 'translateY(calc(100% + 0.5rem))',
+                }),
+              opacity: footerShown ? 1 : 0,
+              visibility: footerShown ? 'visible' : 'hidden',
+              transition: `transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 350ms ease, visibility 0s linear ${footerShown ? '0s' : '450ms'}`,
+            }}
           >
-            {mobileNavItems.map((item) => {
-              const Icon = MOBILE_FOOTER_ICONS[item.key] || item.mobileIcon || item.icon || LayoutDashboard;
-              const active = isActive(item);
-              const isHome = item.key === 'dashboard';
-              const badgeCount = getBadgeCount(item.key);
-              const tone = MOBILE_NAV_TONE_HEX[item.key] || '#16A34A';
-              const iconColor = isHome ? '#FFFFFF' : (active ? '#16A34A' : tone);
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => handleClick(item)}
-                  onTouchStart={() => !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
-                  onMouseEnter={() => !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
-                  onFocus={() => !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={item.label}
-                  tabIndex={footerShown ? 0 : -1}
-                  className={`cms-mobile-bottom-nav__item ${isHome ? 'cms-mobile-bottom-nav__item--home' : 'cms-mobile-bottom-nav__item--card'} ${!isHome && active ? 'cms-mobile-bottom-nav__item--active' : ''}`}
-                >
-                  <span
-                    className={`cms-mobile-bottom-nav__tile ${isHome ? 'cms-mobile-bottom-nav__tile--home' : ''} ${!isHome && active ? 'cms-mobile-bottom-nav__tile--active' : ''}`}
+            <div
+              className="cms-mobile-bottom-nav__track"
+              onMouseEnter={isInboxRoute ? keepInboxFooter : undefined}
+              onMouseLeave={isInboxRoute ? scheduleInboxFooterHide : undefined}
+              onFocus={isInboxRoute ? keepInboxFooter : undefined}
+              onBlur={isInboxRoute ? scheduleInboxFooterHide : undefined}
+              onTouchStart={isInboxRoute ? scheduleInboxFooterHide : undefined}
+            >
+              {mobileNavItems.map((item) => {
+                const Icon = MOBILE_FOOTER_ICONS[item.key] || item.mobileIcon || item.icon || LayoutDashboard;
+                const active = isActive(item);
+                const isHome = item.key === 'dashboard';
+                const badgeCount = getBadgeCount(item.key);
+                const tone = MOBILE_NAV_TONE_HEX[item.key] || '#16A34A';
+                const iconColor = isHome ? '#FFFFFF' : (active ? '#16A34A' : tone);
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => handleClick(item)}
+                    onTouchStart={() => !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
+                    onMouseEnter={() => !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
+                    onFocus={() => !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
+                    aria-current={active ? 'page' : undefined}
+                    aria-label={item.label}
+                    tabIndex={footerShown ? 0 : -1}
+                    className={`cms-mobile-bottom-nav__item ${isHome ? 'cms-mobile-bottom-nav__item--home' : 'cms-mobile-bottom-nav__item--card'} ${!isHome && active ? 'cms-mobile-bottom-nav__item--active' : ''}`}
                   >
-                    <Icon size={isHome ? 28 : 20} color={iconColor} strokeWidth={isHome || active ? 2.5 : 2} aria-hidden="true" />
-                    {badgeCount > 0 ? (
-                      <span className="cms-mobile-bottom-nav__badge">{badgeCount > 99 ? '99+' : badgeCount}</span>
-                    ) : null}
-                    {(itemFreeLocked(item) || (item.key === 'feed' && feedLocked)) ? (
-                      <span className="cms-mobile-bottom-nav__lock" aria-hidden="true">
-                        <Lock size={10} strokeWidth={2.5} />
-                      </span>
-                    ) : null}
-                  </span>
-                  {isHome ? null : (
-                    <span className={`cms-mobile-bottom-nav__label ${active ? 'cms-mobile-bottom-nav__label--active' : ''}`}>
-                      {item.mobileLabel || item.label}
+                    <span
+                      className={`cms-mobile-bottom-nav__tile ${isHome ? 'cms-mobile-bottom-nav__tile--home' : ''} ${!isHome && active ? 'cms-mobile-bottom-nav__tile--active' : ''}`}
+                    >
+                      <Icon size={isHome ? 28 : 20} color={iconColor} strokeWidth={isHome || active ? 2.5 : 2} aria-hidden="true" />
+                      {badgeCount > 0 ? (
+                        <span className="cms-mobile-bottom-nav__badge">{badgeCount > 99 ? '99+' : badgeCount}</span>
+                      ) : null}
+                      {(itemFreeLocked(item) || (item.key === 'feed' && feedLocked)) ? (
+                        <span className="cms-mobile-bottom-nav__lock" aria-hidden="true">
+                          <Lock size={10} strokeWidth={2.5} />
+                        </span>
+                      ) : null}
                     </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
+                    {isHome ? null : (
+                      <span className={`cms-mobile-bottom-nav__label ${active ? 'cms-mobile-bottom-nav__label--active' : ''}`}>
+                        {item.mobileLabel || item.label}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
         )
       )}
 

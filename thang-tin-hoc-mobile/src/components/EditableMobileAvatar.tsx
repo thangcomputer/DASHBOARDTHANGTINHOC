@@ -17,12 +17,15 @@ import { uploadAndUpdateAvatar } from '../services/avatarApi';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
 import { colors } from '../theme/tokens';
 import { isFreePortalMenu } from './FreePortalModals';
+import { HolidayAvatarFrame } from './HolidayAvatarFrame';
 
 export type EditableMobileAvatarProps = {
   size?: number;
   avatar?: string;
   name?: string;
   showBadge?: boolean;
+  showHolidayFrame?: boolean;
+  previewFrame?: string | null;
   style?: StyleProp<ViewStyle>;
   onSuccess?: (url: string) => void;
 };
@@ -32,6 +35,8 @@ export function EditableMobileAvatar({
   avatar,
   name,
   showBadge = true,
+  showHolidayFrame = true,
+  previewFrame,
   style,
   onSuccess,
 }: EditableMobileAvatarProps) {
@@ -136,11 +141,13 @@ export function EditableMobileAvatar({
         )}
       </View>
 
+      {showHolidayFrame && <HolidayAvatarFrame size={size} previewFrame={previewFrame} />}
+
       {showBadge && !uploading && (
         <View
           style={[
             styles.cameraBadge,
-            isBrandStudent && { backgroundColor: '#10B981' },
+            isBrandStudent && { backgroundColor: '#16A34A' },
             {
               width: badgeSize,
               height: badgeSize,
@@ -160,6 +167,7 @@ export function EditableMobileAvatar({
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
+    overflow: 'visible',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -182,6 +190,7 @@ const styles = StyleSheet.create({
   },
   cameraBadge: {
     position: 'absolute',
+    zIndex: 20,
     backgroundColor: colors.brand,
     alignItems: 'center',
     justifyContent: 'center',
@@ -191,6 +200,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 1 },
-    elevation: 4,
+    elevation: 6,
   },
 });

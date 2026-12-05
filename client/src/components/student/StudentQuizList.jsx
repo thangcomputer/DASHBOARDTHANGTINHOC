@@ -190,12 +190,12 @@ export default function StudentQuizList() {
                   type="button"
                   onClick={() => setActiveQuizId(quiz._id)}
                   disabled={!hasSubmitted && (isExpired || notYetOpen)}
-                  className={`mt-4 w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-sm ${
+                  className={`mt-4 w-full py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                     hasSubmitted
-                      ? 'bg-slate-800 hover:bg-slate-900 text-white'
+                      ? 'rounded-full bg-slate-800 hover:bg-slate-900 text-white shadow-sm'
                       : isExpired || notYetOpen
-                      ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      ? 'rounded-full bg-slate-300 text-slate-500 cursor-not-allowed'
+                      : 'dew-btn-primary text-white cursor-pointer'
                   }`}
                 >
                   {hasSubmitted ? (

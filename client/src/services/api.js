@@ -1,5 +1,6 @@
 // ─── API Service - Hệ thống CMS Thắng Tin Học ───────────────────────────────
 import { shareInflight } from './inflightGet.js';
+import { getDeviceAuthFields } from '../utils/deviceFingerprint.js';
 
 export const SOCKET_BASE = import.meta.env.VITE_API_URL || '';
 export const BASE_URL = SOCKET_BASE;
@@ -565,7 +566,11 @@ const tryRefreshAccessToken = async () => {
           'Content-Type': 'application/json',
           ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
         },
-        body: JSON.stringify({ refreshToken: refresh }),
+        body: JSON.stringify({
+          refreshToken: refresh,
+          ...((role === 'student' || role === 'teacher') ? getDeviceAuthFields() : {}),
+          platform: 'web',
+        }),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body?.success || !body.accessToken) {

@@ -7075,8 +7075,7 @@ export function DailyPracticeScreen() {
     const currentXpTotal = stats?.xpTotal;
     if (pathResult && !pathResult.passed) {
       if (typeof currentXpTotal === 'number' && currentXpTotal < finishRematchStakeXp) {
-        if (isDewskillStudent) openAiPackagesModal(null);
-        else setBuyXpOpen(true);
+        openAiPackagesModal(null);
         return;
       }
       setFinishRematchOpen(true);
@@ -7104,8 +7103,7 @@ export function DailyPracticeScreen() {
     });
   };
   const goToBuyXp = () => {
-    if (isDewskillStudent) openAiPackagesModal(null);
-    else setBuyXpOpen(true);
+    openAiPackagesModal(null);
   };
 
   useFocusEffect(useCallback(() => {
@@ -7255,8 +7253,7 @@ export function DailyPracticeScreen() {
             const lockedTestOut = stakePrompt.testOut && !pathCanTestOut;
             setStakePrompt(null);
             if (lockedTestOut) setMeetOfferOpen(true);
-            else if (isDewskillStudent) openAiPackagesModal(null);
-            else setBuyXpOpen(true);
+            else openAiPackagesModal(null);
           }}
         />
       ) : null}
@@ -7270,8 +7267,7 @@ export function DailyPracticeScreen() {
           onCancel={() => { if (!starting) setFinishRematchOpen(false); }}
           onBuyXp={() => {
             setFinishRematchOpen(false);
-            if (isDewskillStudent) openAiPackagesModal(null);
-            else setBuyXpOpen(true);
+            openAiPackagesModal(null);
           }}
           onConfirm={() => {
             setFinishRematchOpen(false);

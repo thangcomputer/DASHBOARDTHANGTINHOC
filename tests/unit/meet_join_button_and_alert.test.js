@@ -56,8 +56,8 @@ test('Mobile HomeScreen & schedule CTAs always label scheduled classes "Vào h�
 
   const features = readUtf8('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
   assert.ok(features.includes("diaryStatus.tone === 'ongoing' && item.meetingUrl"), 'ScheduleScreen diary gates red join button on ongoing status');
-  assert.ok(features.includes("backgroundColor: '#EF4444'"), 'ScheduleScreen diary button turns red when ongoing');
-  assert.ok(features.includes('>Vào học<'), 'ScheduleScreen diary button says "Vào học"');
+  assert.ok(features.includes('variant="danger"') || features.includes("backgroundColor: '#EF4444'"), 'ScheduleScreen diary button turns red when ongoing');
+  assert.ok(features.includes('label="Vào học"') || features.includes('>Vào học<'), 'ScheduleScreen diary button says "Vào học"');
 });
 
 test('Web overview, DuoScheduleCard, StudentDiaryLog & CSS use red live "Vào học" and disabled pre-start button', () => {
@@ -76,7 +76,7 @@ test('Web overview, DuoScheduleCard, StudentDiaryLog & CSS use red live "Vào h�
 
   const diary = readUtf8('client/src/components/student/StudentDiaryLog.jsx');
   assert.ok(diary.includes("const isOngoing = diaryStatus.tone === 'ongoing'"), 'Web StudentDiaryLog separates ongoing vs upcoming');
-  assert.ok(diary.includes('bg-red-500 hover:bg-red-600'), 'Web StudentDiaryLog uses red CTA when ongoing');
+  assert.ok(diary.includes('dew-btn-danger') || diary.includes('bg-red-500 hover:bg-red-600'), 'Web StudentDiaryLog uses red CTA when ongoing');
 });
 
 test('Server cron and Web/Mobile MeetStartAlert enforce 1-minute pre-class reminder window without 60-minute popups', () => {

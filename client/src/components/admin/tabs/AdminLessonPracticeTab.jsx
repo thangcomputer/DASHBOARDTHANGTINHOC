@@ -830,7 +830,7 @@ export default function AdminLessonPracticeTab() {
                       const currentItems = isEditing ? items : [];
                       const qCount = isEditing ? currentItems.length : (unit.questionCount || 0);
                       return (
-                        <li key={unit.id} className={`rounded-xl bg-white p-3 ring-1 ${isEditing ? 'ring-emerald-400 shadow-sm' : 'ring-slate-100'}`}>
+                        <li key={unit.id} className={`scroll-mb-28 rounded-xl bg-white p-3 ring-1 ${isEditing ? 'ring-emerald-400 shadow-sm' : 'ring-slate-100'}`}>
                           <div className="flex items-center gap-2.5">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-emerald-500 to-emerald-700 text-xs font-black text-white">
                               {index + 1}

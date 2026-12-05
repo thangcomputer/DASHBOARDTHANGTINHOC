@@ -57,7 +57,10 @@ import { DewButton } from '../components/dewskill/DewButton';
 import { DewCard } from '../components/dewskill/DewCard';
 import { DewGradientFill } from '../components/dewskill/DewGradientFill';
 import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
+import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascotAvatar';
 import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../components/dewskill/DewMascotCoach';
+import { SeasonalBannerDecor } from '../components/SeasonalBannerDecor';
+import { getSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 import { getStreakCoachLine } from '../utils/dewMascotVoice';
 import { useLanguage } from '../i18n/LanguageContext';
 import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
@@ -967,6 +970,10 @@ export function HomeScreen() {
   const todayGoalPct = Math.min(100, Math.round((todayMinutes / Math.max(1, dailyTargetMinutes)) * 100));
   const todayGoalDone = Boolean(goalObj) && todayGoalPct >= 100;
   const vnHeroClock = getVnHeroClock();
+  const seasonalTheme = useMemo(
+    () => getSeasonalBannerTheme(new Date(nowTick), { isDewSkill: freeMenu }),
+    [nowTick, freeMenu],
+  );
   const primaryTodayClass = todayMobileClasses[0] || null;
   const primaryTask = studentTasks[0] || null;
   const remainingTasks = studentTasks.slice(1);
@@ -1001,224 +1008,238 @@ export function HomeScreen() {
           showJoin={false}
           accent="emerald"
         />
-      ) : freeMenu ? (
-        <View style={styles.dewTopStack}>
-          <DewCard style={[styles.dewHeroCard, { overflow: 'visible', zIndex: 20 }]} contentStyle={styles.dewHeroCardInner}>
-            <View style={[styles.dewHeroTopRow, { zIndex: 30 }]}>
-              <View style={styles.dewHeroIdentityCol}>
-                <Text style={styles.dewHeroGreeting}>{`${vnHeroClock.greeting} · ${vnHeroClock.dateText}`}</Text>
-                <Text style={styles.dewHeroName} numberOfLines={1}>{user?.name || 'Học viên'}</Text>
-                <View style={styles.dewHeroPillsRow}>
-                  <View style={[styles.dewHeroPill, styles.dewHeroPillOrange]}>
-                    <Flame size={12} color="#F59E0B" fill="#FBBF24" />
-                    <Text style={styles.dewHeroPillText}>{`${practiceStats?.streak ?? 0} ngày`}</Text>
+      ) : (() => {
+        const studentSeasonalHeroCard = (
+          <View
+            style={[
+              styles.bHeroCard,
+              {
+                overflow: 'visible',
+                zIndex: 20,
+                backgroundColor: seasonalTheme.mobileGradientColors[0],
+                borderColor: seasonalTheme.borderColor,
+              },
+            ]}
+          >
+            <DewGradientFill colors={seasonalTheme.mobileGradientColors} direction="diagonal" borderRadius={24} />
+            <SeasonalBannerDecor patternType={seasonalTheme.patternType} />
+
+            {seasonalTheme.isHoliday ? (
+              <View style={{ zIndex: 25, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+                <View
+                  style={{
+                    flexShrink: 1,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: seasonalTheme.badgeBorder,
+                    backgroundColor: seasonalTheme.badgeBg,
+                    paddingHorizontal: 10,
+                    paddingVertical: 3,
+                  }}
+                >
+                  <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '800', color: seasonalTheme.badgeTextColor }}>
+                    {seasonalTheme.badgeText}
+                  </Text>
+                </View>
+                <View style={styles.bHeroChipsRow}>
+                  <View style={styles.bStreakBadge}>
+                    <Flame size={12} color="#D97706" fill="#F59E0B" />
+                    <Text style={styles.bStreakBadgeText}>{`${practiceStats?.streak ?? 0} ngày`}</Text>
                   </View>
                   <Pressable
                     onPress={() => setXpShopOpen(true)}
                     accessibilityRole="button"
                     accessibilityLabel="Mở Cửa hàng Đổi XP"
-                    style={[styles.dewHeroPill, styles.dewHeroPillEmerald]}
+                    style={({ pressed }) => [styles.bXpBadge, pressed && styles.pressed]}
                   >
-                    <Zap size={12} color="#22C55E" fill="#4ADE80" />
-                    <Text style={[styles.dewHeroPillText, { color: '#15803D' }]}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
+                    <Zap size={12} color="#FDE047" fill="#FDE047" />
+                    <Text style={styles.bXpBadgeText}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
                   </Pressable>
                 </View>
               </View>
-              <View style={[styles.dewHeroMascotGroup, { zIndex: 30 }]}>
-                <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30 }]}>
-                  {overviewCoach.typedText ? (
-                    <DewMascotCoachBubble
-                      text={overviewCoach.typedText}
-                      isTyping={overviewCoach.isTyping}
-                      isSpeaking={overviewCoach.isSpeaking}
-                      isVisible={overviewCoach.isBubbleVisible}
-                      isFadingOut={overviewCoach.isFadingOut}
-                      floating
-                      anchorWidth={80}
-                      onSpeak={() => overviewCoach.speakNow(true)}
-                      onPress={overviewCoach.revealOrReplay}
-                    />
-                  ) : null}
+            ) : null}
+
+            <View style={[styles.dewHeroTopRow, { zIndex: 30, alignItems: 'center' }]}>
+              <View style={styles.bHeroIdentityCol}>
+                <Text style={[styles.bHeroGreeting, { color: 'rgba(255,255,255,0.88)' }]} numberOfLines={1}>
+                  {`${vnHeroClock.greeting} · ${vnHeroClock.dateText}`}
+                </Text>
+                <Text style={[styles.bHeroName, { fontSize: 18, fontWeight: '800', lineHeight: 23 }]} numberOfLines={1}>
+                  {user?.name || 'Học viên'}
+                </Text>
+                {!seasonalTheme.isHoliday ? (
+                  <View style={[styles.bHeroChipsRow, { flexWrap: 'wrap', marginTop: 4 }]}>
+                    <View style={styles.bStreakBadge}>
+                      <Flame size={12} color="#D97706" fill="#F59E0B" />
+                      <Text style={styles.bStreakBadgeText}>{`${practiceStats?.streak ?? 0} ngày`}</Text>
+                    </View>
+                    <Pressable
+                      onPress={() => setXpShopOpen(true)}
+                      accessibilityRole="button"
+                      accessibilityLabel="Mở Cửa hàng Đổi XP"
+                      style={({ pressed }) => [styles.bXpBadge, pressed && styles.pressed]}
+                    >
+                      <Zap size={12} color="#FDE047" fill="#FDE047" />
+                      <Text style={styles.bXpBadgeText}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </View>
+
+              <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30, width: 60, height: 60, marginTop: 0, marginRight: 0 }]}>
+                {freeMenu && overviewCoach.typedText ? (
+                  <DewMascotCoachBubble
+                    text={overviewCoach.typedText}
+                    isTyping={overviewCoach.isTyping}
+                    isSpeaking={overviewCoach.isSpeaking}
+                    isVisible={overviewCoach.isBubbleVisible}
+                    isFadingOut={overviewCoach.isFadingOut}
+                    floating
+                    anchorWidth={60}
+                    onSpeak={() => overviewCoach.speakNow(true)}
+                    onPress={overviewCoach.revealOrReplay}
+                  />
+                ) : null}
+                {seasonalTheme.isHoliday ? (
+                  <Pressable
+                    onPress={freeMenu ? overviewCoach.summonCoach : undefined}
+                    disabled={!freeMenu}
+                    accessibilityRole={freeMenu ? 'button' : undefined}
+                    style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Image source={seasonalTheme.mascotSource} style={{ width: 58, height: 58 }} resizeMode="contain" />
+                  </Pressable>
+                ) : freeMenu ? (
                   <DewMascotCoachAvatar
-                    size={80}
+                    size={58}
                     userId={user?.id}
                     isTalking={overviewCoach.isTalking}
                     onPress={overviewCoach.summonCoach}
                   />
-                </View>
+                ) : (
+                  <DewSkillMascotAvatar size={58} userId={user?.id} />
+                )}
               </View>
             </View>
 
-            <View style={styles.dewGoalPanel}>
+            <View style={[styles.bGoalPanel, { zIndex: 10, backgroundColor: 'rgba(0, 0, 0, 0.24)' }]}>
               <View style={styles.bGoalHeaderRow}>
                 <View style={styles.bGoalLabelGroup}>
-                  <Target size={13} color="#16A34A" />
-                  <Text style={styles.dewGoalLabelText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}>
+                  <Target size={14} color="#FDE68A" />
+                  <Text style={styles.bGoalLabelText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {goalObj
-                      ? (goalObj.expired
-                        ? `Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ · Chu kỳ kết thúc`
-                        : `Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ · Còn ${goalProgress?.daysLeft ?? 0} ngày`)
-                      : `Mục tiêu: ${formatStudyMinutes(todayMinutes)} hôm nay`}
+                      ? `Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ`
+                      : `Mục tiêu ngày · ${formatStudyMinutes(todayMinutes)}`}
                   </Text>
                 </View>
                 <Pressable
                   onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)}
+                  style={({ pressed }) => [styles.bGoalEditBtn, pressed && styles.pressed]}
                   accessibilityRole="button"
                   accessibilityLabel={goalObj && !goalObj.expired ? 'Đổi mục tiêu học' : 'Đặt mục tiêu học'}
-                  style={styles.dewGoalActionPill}
                 >
-                  <Text style={styles.dewGoalActionText}>{goalObj && !goalObj.expired ? 'Đổi' : 'Đặt'}</Text>
+                  <Text style={styles.bGoalEditText}>{goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}</Text>
                 </Pressable>
               </View>
 
-              <View style={styles.dewGoalTrack}>
+              <View style={styles.bGoalTrack}>
                 <View
                   style={[
                     styles.bGoalFill,
                     {
                       width: `${Math.max(todayGoalPct, todayMinutes > 0 ? 6 : 0)}%`,
-                      backgroundColor: todayGoalDone ? '#22C55E' : '#F97316',
+                      backgroundColor: todayGoalDone ? '#4ADE80' : '#FBBF24',
                     },
                   ]}
                 />
               </View>
-            </View>
-          </DewCard>
 
-          {effectiveLastStudy ? (
-            <View style={styles.dewHeroResumeBox}>
-              <DewGradientFill colors={dewGradients.banner} direction="diagonal" borderRadius={24} />
-              <View pointerEvents="none" style={styles.dewResumeGloss} />
-              <View style={styles.dewHeroResumeInner}>
-                <View style={styles.resumeHeaderRow}>
-                  <View style={styles.dewResumeBadge}>
-                    <Zap size={10} color="#FFFFFF" />
-                    <Text style={styles.dewResumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
-                  </View>
-                  <Text style={styles.dewResumeAgoText}>
-                    {effectiveLastStudy.updatedAt > 0
-                      ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-                      : 'Đang mở'}
-                  </Text>
-                </View>
-
-                <Text style={styles.dewHeroResumeTitle} numberOfLines={2}>
-                  {[
-                    [effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
-                      .filter(Boolean)
-                      .join(' · '),
-                    effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle,
-                  ]
-                    .filter((part, idx, arr) => Boolean(part) && (idx === 0 || part !== arr[0]))
-                    .join(' - ') || 'Tiếp tục bài học'}
+              <View style={styles.bGoalFootRow}>
+                <Text style={styles.bGoalFootText} numberOfLines={1}>
+                  {goalObj
+                    ? (goalObj.expired
+                      ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
+                      : `${todayGoalPct}% · ${periodLabel(goalObj.period)} · Còn ${goalProgress?.daysLeft ?? 0} ngày`)
+                    : 'Đặt mục tiêu giờ học để duy trì tiến độ'}
                 </Text>
-
-                {effectiveLastStudy.atSec > 0 ? (
-                  <View style={styles.dewResumeTimeRow}>
-                    <Clock size={11} color="#F0FDF4" />
-                    <Text style={styles.dewResumeTimeText}>{`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}</Text>
+                {studentHeroChips[0]?.label ? (
+                  <View style={[styles.bNextSessionPill, studentHeroChips[0].live && styles.bNextSessionPillLive]}>
+                    {studentHeroChips[0].live ? <View style={styles.bLiveDot} /> : null}
+                    <Text style={styles.bNextSessionText} numberOfLines={1}>{studentHeroChips[0].label}</Text>
                   </View>
                 ) : null}
+              </View>
+            </View>
+          </View>
+        );
 
-                <View style={styles.dewResumeProgressRow}>
-                  <View style={styles.dewResumeProgressTrack}>
-                    <View
-                      style={[
-                        styles.dewResumeProgressFill,
-                        { width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` },
-                      ]}
-                    />
+        if (!freeMenu) return studentSeasonalHeroCard;
+
+        return (
+          <View style={styles.dewTopStack}>
+            {studentSeasonalHeroCard}
+            {effectiveLastStudy ? (
+              <View style={styles.dewHeroResumeBox}>
+                <DewGradientFill colors={dewGradients.banner} direction="diagonal" borderRadius={24} />
+                <View pointerEvents="none" style={styles.dewResumeGloss} />
+                <View style={styles.dewHeroResumeInner}>
+                  <View style={styles.resumeHeaderRow}>
+                    <View style={styles.dewResumeBadge}>
+                      <Zap size={10} color="#FFFFFF" />
+                      <Text style={styles.dewResumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
+                    </View>
+                    <Text style={styles.dewResumeAgoText}>
+                      {effectiveLastStudy.updatedAt > 0
+                        ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
+                        : 'Đang mở'}
+                    </Text>
                   </View>
-                  <Text style={styles.dewResumePercentText}>{`${effectiveLastStudy.progressPct ?? 0}%`}</Text>
+
+                  <Text style={styles.dewHeroResumeTitle} numberOfLines={2}>
+                    {[
+                      [effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
+                        .filter(Boolean)
+                        .join(' · '),
+                      effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle,
+                    ]
+                      .filter((part, idx, arr) => Boolean(part) && (idx === 0 || part !== arr[0]))
+                      .join(' - ') || 'Tiếp tục bài học'}
+                  </Text>
+
+                  {effectiveLastStudy.atSec > 0 ? (
+                    <View style={styles.dewResumeTimeRow}>
+                      <Clock size={11} color="#F0FDF4" />
+                      <Text style={styles.dewResumeTimeText}>{`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}</Text>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.dewResumeProgressRow}>
+                    <View style={styles.dewResumeProgressTrack}>
+                      <View
+                        style={[
+                          styles.dewResumeProgressFill,
+                          { width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` },
+                        ]}
+                      />
+                    </View>
+                    <Text style={styles.dewResumePercentText}>{`${effectiveLastStudy.progressPct ?? 0}%`}</Text>
+                  </View>
+
+                  <DewButton
+                    variant="white"
+                    size="md"
+                    fullWidth
+                    icon={<Play size={14} color="#166534" fill="#166534" />}
+                    label="Học tiếp ngay"
+                    textStyle={{ color: '#166534', fontWeight: '900' }}
+                    onPress={handleResumeLastStudy}
+                  />
                 </View>
-
-                <DewButton
-                  variant="white"
-                  size="md"
-                  fullWidth
-                  icon={<Play size={14} color="#166534" fill="#166534" />}
-                  label="Học tiếp ngay"
-                  textStyle={{ color: '#166534', fontWeight: '900' }}
-                  onPress={handleResumeLastStudy}
-                />
               </View>
-            </View>
-          ) : null}
-        </View>
-      ) : (
-        <View style={styles.bHeroCard}>
-          <View style={styles.bHeroTopRow}>
-            <View style={styles.bHeroIdentityCol}>
-              <Text style={styles.bHeroGreeting}>{`${vnHeroClock.greeting} · ${vnHeroClock.dateText}`}</Text>
-              <Text style={styles.bHeroName} numberOfLines={1}>{user?.name || 'Học viên'}</Text>
-            </View>
-            <View style={styles.bHeroChipsRow}>
-              <View style={styles.bStreakBadge}>
-                <Flame size={13} color="#D97706" fill="#F59E0B" />
-                <Text style={styles.bStreakBadgeText}>{`${practiceStats?.streak ?? 0} ngày`}</Text>
-              </View>
-              <Pressable
-                onPress={() => setXpShopOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Mở Cửa hàng Đổi XP"
-                style={({ pressed }) => [styles.bXpBadge, pressed && styles.pressed]}
-              >
-                <Zap size={13} color="#FDE047" fill="#FDE047" />
-                <Text style={styles.bXpBadgeText}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
-              </Pressable>
-            </View>
+            ) : null}
           </View>
-
-          <View style={styles.bGoalPanel}>
-            <View style={styles.bGoalHeaderRow}>
-              <View style={styles.bGoalLabelGroup}>
-                <Target size={14} color="#FDE68A" />
-                <Text style={styles.bGoalLabelText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                  {goalObj
-                    ? `Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ`
-                    : `Mục tiêu ngày · ${formatStudyMinutes(todayMinutes)}`}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)}
-                style={({ pressed }) => [styles.bGoalEditBtn, pressed && styles.pressed]}
-                accessibilityRole="button"
-                accessibilityLabel={goalObj && !goalObj.expired ? 'Đổi mục tiêu học' : 'Đặt mục tiêu học'}
-              >
-                <Text style={styles.bGoalEditText}>{goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}</Text>
-              </Pressable>
-            </View>
-
-            <View style={styles.bGoalTrack}>
-              <View
-                style={[
-                  styles.bGoalFill,
-                  {
-                    width: `${Math.max(todayGoalPct, todayMinutes > 0 ? 6 : 0)}%`,
-                    backgroundColor: todayGoalDone ? '#4ADE80' : '#FBBF24',
-                  },
-                ]}
-              />
-            </View>
-
-            <View style={styles.bGoalFootRow}>
-              <Text style={styles.bGoalFootText} numberOfLines={1}>
-                {goalObj
-                  ? (goalObj.expired
-                    ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
-                    : `${todayGoalPct}% · ${periodLabel(goalObj.period)} · Còn ${goalProgress?.daysLeft ?? 0} ngày`)
-                  : 'Đặt mục tiêu giờ học để duy trì tiến độ'}
-              </Text>
-              {studentHeroChips[0]?.label ? (
-                <View style={[styles.bNextSessionPill, studentHeroChips[0].live && styles.bNextSessionPillLive]}>
-                  {studentHeroChips[0].live ? <View style={styles.bLiveDot} /> : null}
-                  <Text style={styles.bNextSessionText} numberOfLines={1}>{studentHeroChips[0].label}</Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-        </View>
-      )}
+        );
+      })()}
 
       {schedules.loading || assignments.loading || students.loading || (isTeacher && teacherMetrics.loading) || (!isTeacher && (profile.loading || quizzes.loading || evaluationActivity.loading))
         ? <LoadingSkeleton rows={1} />
@@ -2197,7 +2218,7 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
   },
   ovSecondaryText: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  screen: { paddingTop: spacing.md, paddingBottom: spacing.xxxl, gap: spacing.lg, backgroundColor: 'transparent' },
+  screen: { paddingTop: spacing.md, paddingBottom: 128, gap: spacing.lg, backgroundColor: 'transparent' },
   studentScreen: { paddingTop: spacing.sm, paddingBottom: spacing.xxxl, gap: 14, backgroundColor: 'transparent' },
   bHeroCard: {
     backgroundColor: '#16A34A',
@@ -2792,7 +2813,7 @@ const styles = StyleSheet.create({
   },
   dewStudentScreen: {
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xl,
+    paddingBottom: 128,
     gap: 14,
     backgroundColor: 'transparent',
   },

@@ -371,6 +371,33 @@ async function gateFixedRegisteredDevice(req, res, user, userRole) {
   }
 }
 
+/** Học viên/giảng viên: làm mới phiên không được đăng ký máy mới và không bỏ qua máy đã thu hồi. */
+async function gateRefreshDevice(req, res, userId, role) {
+  if (!['student', 'teacher'].includes(role)) return true;
+  try {
+    await registeredDeviceService.assertRefreshDevice({
+      userId,
+      role,
+      deviceKey: req.body?.deviceKey || req.body?.deviceFingerprint,
+      deviceSecret: getIncomingDeviceSecret(req, userId),
+      platform: req.body?.platform || (req.headers['x-client-platform'] === 'mobile' ? 'mobile' : 'web'),
+      req,
+    });
+    return true;
+  } catch (err) {
+    if (sendFixedDeviceError(res, err)) return false;
+    if (err.code === 'DEVICE_REFRESH_UNREGISTERED') {
+      res.status(403).json({
+        success: false,
+        code: err.code,
+        message: err.message,
+      });
+      return false;
+    }
+    throw err;
+  }
+}
+
 function sendFixedDeviceError(res, err) {
   if (err.code === 'DEVICE_NOT_REGISTERED_LIMIT_REACHED') {
     res.status(403).json({
@@ -836,6 +863,8 @@ router.post('/refresh', refreshTokenLimiter, policyShadowAuth('refresh'), async 
         return res.status(500).json({ success: false, message: 'Không thể tạo phiên mới.' });
       }
 
+      if (!(await gateRefreshDevice(req, res, decoded.id, decoded.role))) return;
+
       const sessionService = require('../services/mobileAuthSessionService');
       const rotated = await sessionService.rotateRefreshToken({
         sessionId: decoded.sid,
@@ -941,6 +970,8 @@ router.post('/refresh', refreshTokenLimiter, policyShadowAuth('refresh'), async 
     ) {
       return res.status(401).json({ success: false, code: 'TOKEN_VERSION_MISMATCH', message: 'Phiên đã vô hiệu.' });
     }
+
+    if (!(await gateRefreshDevice(req, res, id, role))) return;
 
     await blacklist.add(refreshToken, expSec);
     const { accessToken, refreshToken: newRefresh } = generateTokens(tokenPayload, aud);

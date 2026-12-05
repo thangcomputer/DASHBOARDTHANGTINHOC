@@ -1,9 +1,12 @@
 import { CalendarDays, GraduationCap, Presentation, Sparkles, Video } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import studentHero from '../assets/student-hero.png';
 import teacherHero from '../assets/teacher-hero.png';
 import { isDewSkillAccount } from '../utils/dewskillTheme';
 import DewSkillMascotAvatar from './student/dailyPractice/DewSkillMascotAvatar';
 import { DewMascotCoachAvatar, DewMascotCoachBubble } from './dewskill/DewMascotCoach';
+import SeasonalBannerDecor from './SeasonalBannerDecor';
+import { getSeasonalBannerTheme, resolvePreviewHolidayFromSearch } from '../utils/seasonalBannerTheme';
 
 const VARIANTS = {
   student: {
@@ -108,9 +111,10 @@ export default function WelcomeHero({
   accent,
   coach = null,
 }) {
+  const location = useLocation();
   const isFreePortal = (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'));
   const effectiveAccent = accent || (role === 'teacher' || isFreePortal ? 'emerald' : 'brand');
-  const isDewdropHero = role === 'student' && (isFreePortal || effectiveAccent === 'emerald');
+  const isStudentHero = role === 'student';
   const variant = VARIANTS[role] || VARIANTS.student;
   const theme = ACCENT[effectiveAccent] || ACCENT.brand;
   const { hour, date, dayIndex } = vnNow();
@@ -118,47 +122,94 @@ export default function WelcomeHero({
   const EyebrowIcon = variant.eyebrowIcon;
   const eyebrowLabel = effectiveAccent === 'emerald' ? variant.eyebrowFree : variant.eyebrow;
   const joinClass = `relative isolate flex items-center gap-1.5 whitespace-nowrap rounded-full ${theme.join} px-4 py-2 text-xs font-black text-white transition-all sm:text-sm cursor-pointer`;
+  const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
+  const seasonalTheme = getSeasonalBannerTheme(new Date(), {
+    previewHoliday,
+    isDewSkill: isFreePortal,
+  });
 
-  if (isDewdropHero) {
+  if (isStudentHero) {
+    const isLight = seasonalTheme.isLight;
+    const heroDateLabel = seasonalTheme.isHoliday && seasonalTheme.greetingPrefix
+      ? seasonalTheme.greetingPrefix
+      : greetingFor(hour);
+
     return (
-      <section className="relative min-w-0 flex-1 overflow-visible rounded-[28px] bg-gradient-to-r from-[#D1FAE5]/85 via-[#ECFDF5]/95 to-[#E0F2FE]/85 border border-white shadow-[0_16px_36px_-12px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] p-6 md:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[28px]" aria-hidden="true">
-          <span className="absolute -right-8 top-1/2 -translate-y-1/2 h-56 w-56 rounded-full bg-white/55 blur-xl" />
-          <span className="absolute -right-4 -bottom-10 h-44 w-44 rounded-full border-[3px] border-white/80 bg-white/15" />
-          <span className="dew-water-orb absolute top-4 right-[26%] h-7 w-7 opacity-75" />
-          <span className="dew-water-orb absolute top-8 right-[18%] h-10 w-10 opacity-70" />
-          <span className="dew-water-orb absolute bottom-5 right-[30%] h-5 w-5 opacity-65" />
-          <span className="dew-water-orb absolute top-3 left-[42%] h-5 w-5 opacity-45" />
+      <section
+        data-seasonal-holiday={seasonalTheme.id}
+        style={{
+          background: seasonalTheme.bgGradient,
+          borderColor: seasonalTheme.borderColor,
+        }}
+        className="relative min-w-0 flex-1 overflow-visible rounded-[26px] border p-5 md:px-7 md:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-[0_14px_32px_-12px_rgba(15,23,42,0.14)]"
+      >
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[26px]" aria-hidden="true">
+          <SeasonalBannerDecor patternType={seasonalTheme.patternType} />
         </div>
 
         <div className="relative z-10 min-w-0 flex-1">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md border border-white px-3.5 py-1 text-[11px] font-extrabold tracking-wider text-slate-700 uppercase shadow-[0_4px_12px_-4px_rgba(16,185,129,0.16),inset_0_1px_0_#fff]">
-            <EyebrowIcon size={13} aria-hidden="true" className="text-emerald-600" /> {variant.eyebrowFree}
+          <p
+            style={{
+              backgroundColor: seasonalTheme.badgeBg,
+              color: seasonalTheme.badgeTextColor,
+              borderColor: seasonalTheme.badgeBorder,
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-extrabold tracking-wide shadow-xs"
+          >
+            <EyebrowIcon size={13} aria-hidden="true" />
+            <span>{seasonalTheme.badgeText}</span>
           </p>
-          <p className="mt-3 text-sm md:text-[15px] font-semibold text-slate-700">{greetingFor(hour)} 👋</p>
-          <h1 className="mt-0.5 break-words text-2xl md:text-3xl font-extrabold leading-tight tracking-tight text-[#047857]">
+          <p
+            className="mt-2.5 text-sm md:text-[15px] font-semibold"
+            style={{ color: isLight ? '#475569' : seasonalTheme.subTextColor }}
+          >
+            {heroDateLabel}
+          </p>
+          <h1
+            className="mt-0.5 break-words text-2xl md:text-[28px] font-extrabold leading-tight tracking-tight"
+            style={{ color: seasonalTheme.textColor }}
+          >
             {name || variant.fallbackName}
           </h1>
-          <p className="mt-1.5 flex items-start gap-1.5 text-sm italic text-slate-600">
-            <Sparkles size={14} className="mt-0.5 shrink-0 text-amber-500" aria-hidden="true" /> “{quote}”
+          <p
+            className="mt-1.5 text-sm italic font-medium"
+            style={{ color: seasonalTheme.subTextColor }}
+          >
+            {seasonalTheme.isHoliday ? seasonalTheme.greetingQuote : `“${seasonalTheme.greetingQuote}”`}
           </p>
           <div className="mt-3.5 flex flex-wrap gap-2 text-xs font-bold">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md border border-white px-3.5 py-1.5 text-slate-700 font-bold shadow-[0_4px_10px_-4px_rgba(15,23,42,0.12),inset_0_1px_0_#fff]">
-              <CalendarDays size={13} className="text-emerald-600" aria-hidden="true" />
+            <span
+              style={{
+                backgroundColor: seasonalTheme.chipBg,
+                color: seasonalTheme.chipText,
+                borderColor: seasonalTheme.chipBorder,
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-bold shadow-xs"
+            >
+              <CalendarDays size={13} style={{ color: seasonalTheme.isHoliday ? seasonalTheme.chipText : seasonalTheme.accentColor }} aria-hidden="true" />
               <span className="first-letter:uppercase">{date}</span>
             </span>
             {chips.filter((chip) => chip?.label).map(({ icon: Icon, label, tone }) => (
               <span
                 key={label}
+                style={
+                  tone === 'live'
+                    ? undefined
+                    : {
+                      backgroundColor: seasonalTheme.chipBg,
+                      color: seasonalTheme.chipText,
+                      borderColor: seasonalTheme.chipBorder,
+                    }
+                }
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 ${
                   tone === 'live'
                     ? 'dew-btn-primary text-white font-extrabold'
-                    : 'bg-white/85 backdrop-blur-md border border-white text-slate-700 font-bold shadow-[0_4px_10px_-4px_rgba(15,23,42,0.12),inset_0_1px_0_#fff]'
+                    : 'border font-bold shadow-xs'
                 }`}
               >
                 {tone === 'live'
                   ? <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" aria-hidden="true" />
-                  : Icon && <Icon size={13} className="shrink-0 text-emerald-600" aria-hidden="true" />}
+                  : Icon && <Icon size={13} className="shrink-0" style={{ color: seasonalTheme.isHoliday ? seasonalTheme.chipText : seasonalTheme.accentColor }} aria-hidden="true" />}
                 <span className="truncate">{label}</span>
               </span>
             ))}
@@ -193,30 +244,29 @@ export default function WelcomeHero({
               />
             ) : null}
             <div className="relative flex items-center justify-center">
-              <span aria-hidden="true" className="pointer-events-none absolute h-32 w-32 md:h-40 md:w-40 rounded-full bg-white/70 border border-white/90 shadow-[0_12px_28px_-10px_rgba(16,185,129,0.22)]" />
-              {isDewSkillAccount() && coach ? (
+              {seasonalTheme.isHoliday ? (
+                <img
+                  src={seasonalTheme.mascotImage}
+                  alt={seasonalTheme.badgeText}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
+                  }}
+                  className="pointer-events-none relative w-28 h-28 md:w-32 md:h-32 object-contain drop-shadow-[0_12px_20px_rgba(15,23,42,0.24)]"
+                />
+              ) : isDewSkillAccount() && coach ? (
                 <DewMascotCoachAvatar
-                  size={140}
+                  size={120}
                   isTalking={coach.isTalking}
                   blendOnLight
                   onClick={() => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true))}
-                  className="relative h-[128px] w-[128px] md:h-[144px] md:w-[144px]"
-                />
-              ) : isDewSkillAccount() ? (
-                <DewSkillMascotAvatar
-                  size={152}
-                  blendOnLight
-                  className="pointer-events-none relative h-[136px] w-[136px] md:h-[160px] md:w-[160px]"
+                  className="relative w-28 h-28 md:w-32 md:h-32"
                 />
               ) : (
-                <img
-                  src="/mascot/tot-nghiep-vui-ve.gif"
-                  alt="Mascot DewSkill"
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = variant.image;
-                  }}
-                  className="pointer-events-none relative h-[136px] w-[136px] md:h-[168px] md:w-[168px] object-contain drop-shadow-[0_14px_18px_rgba(16,185,129,0.24)]"
+                <DewSkillMascotAvatar
+                  size={120}
+                  blendOnLight
+                  className="pointer-events-none relative w-28 h-28 md:w-32 md:h-32 drop-shadow-[0_12px_18px_rgba(16,185,129,0.2)]"
                 />
               )}
             </div>

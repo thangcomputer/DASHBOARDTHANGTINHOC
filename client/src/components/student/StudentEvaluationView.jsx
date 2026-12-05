@@ -194,8 +194,8 @@ export const EvaluationView = ({
                                      <button 
                                        key={v.val} 
                                        onClick={() => setPrivateForm(prev => ({ ...prev, satisfied: v.val }))}
-                                       className={`flex-1 py-2 border-2 rounded-xl text-xs cms-min-text-xs font-black transition-all  ${
-                                         privateForm.satisfied === v.val ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-white border-slate-100 text-slate-400 hover:border-emerald-200'
+                                       className={`flex-1 py-2 text-xs cms-min-text-xs font-extrabold transition-all cursor-pointer ${
+                                         privateForm.satisfied === v.val ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-500'
                                        }`}
                                      >
                                        {v.label}
@@ -213,8 +213,8 @@ export const EvaluationView = ({
                                      <button 
                                        key={v.val} 
                                        onClick={() => setPrivateForm(prev => ({ ...prev, lessonClear: v.val }))}
-                                       className={`flex-1 py-2 border-2 rounded-xl text-xs cms-min-text-xs font-black transition-all  ${
-                                         privateForm.lessonClear === v.val ? 'bg-emerald-600 border-emerald-600 text-white shadow-md' : 'bg-white border-slate-100 text-slate-400 hover:border-emerald-200'
+                                       className={`flex-1 py-2 text-xs cms-min-text-xs font-extrabold transition-all cursor-pointer ${
+                                         privateForm.lessonClear === v.val ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-500'
                                        }`}
                                      >
                                        {v.label}

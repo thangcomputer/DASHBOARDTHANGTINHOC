@@ -45,7 +45,7 @@ import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiCli
 import { messageService, notificationService, scheduleService, teacherFinanceService } from '../services/mockService';
 import { LoginScreen } from '../screens/LoginScreen';
 import { EditableMobileAvatar } from '../components/EditableMobileAvatar';
-import { SubscriptionExpiredScreen, SubscriptionStatusCard } from '../components/subscription/SubscriptionRenew';
+import { SubscriptionExpiredScreen } from '../components/subscription/SubscriptionRenew';
 import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
 import { HomeScreen } from '../screens/HomeScreen';
 import { CallScreen } from '../screens/CallScreen';
@@ -1771,12 +1771,12 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                   <Text numberOfLines={1} style={[styles.drawerName, dewdropStyle && styles.drawerNameDew]}>{user?.name || 'Tài khoản'}</Text>
                   <View style={[styles.drawerRoleBadge, isTeacher && styles.drawerRoleBadgeTeacher, dewdropStyle && styles.drawerRoleBadgeDew]}>
                     <Text style={[styles.drawerRole, isTeacher && styles.drawerRoleTeacher, dewdropStyle && styles.drawerRoleDew]}>
-                      {isTeacher ? 'GIẢNG VIÊN' : (freeMenu ? 'HỌC VIÊN DEWSKILL' : 'HỌC VIÊN')}
+                      {isTeacher ? 'GIẢNG VIÊN' : (freeMenu ? 'HỌC VIÊN DEWSKILL' : 'THANGTINHOC')}
                     </Text>
                   </View>
                 </View>
               </View>
-              {freeMenu ? (
+              {!isTeacher ? (
                 <DewAiPlanCard
                   variant="drawer"
                   onOpenPackages={() => {
@@ -1784,7 +1784,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                     openAiPackagesModal(null);
                   }}
                 />
-              ) : (!isTeacher ? <SubscriptionStatusCard compact variant="drawer" /> : null)}
+              ) : null}
             </View>
           </View>
           <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerItems} showsVerticalScrollIndicator={false}>
@@ -1854,7 +1854,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
               ) : null}
             </Pressable>
             <Pressable onPress={() => { closeMenuImmediate(); onSignOut(); }} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel="Đăng xuất">
-              <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}><LogOut size={18} color={dewdropStyle ? '#16A34A' : '#34D399'} /></View>
+              <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerLogoutIconDew]}><LogOut size={18} color={dewdropStyle ? '#DC2626' : '#F87171'} /></View>
               <Text style={[styles.drawerItemText, styles.drawerLogoutText, dewdropStyle && styles.drawerLogoutTextDew]}>Đăng xuất</Text>
             </Pressable>
             <Pressable onPress={toggleSound} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} accessibilityState={{ checked: soundEnabled }}>
@@ -2549,9 +2549,9 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   drawerProfileCardDew: {
-    borderColor: 'rgba(167, 243, 208, 0.75)',
-    backgroundColor: 'rgba(240, 253, 244, 0.9)',
-    shadowColor: '#10B981',
+    borderColor: 'rgba(187, 247, 208, 0.9)',
+    backgroundColor: 'rgba(240, 253, 244, 0.95)',
+    shadowColor: '#16A34A',
     shadowOpacity: 0.1,
   },
   drawerProfileTop: {
@@ -2566,10 +2566,10 @@ const styles = StyleSheet.create({
   drawerNameDew: { color: '#0F172A' },
   drawerRoleBadge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: 'rgba(96, 165, 250, 0.12)' },
   drawerRoleBadgeTeacher: { backgroundColor: 'rgba(251, 191, 36, 0.12)' },
-  drawerRoleBadgeDew: { backgroundColor: '#D1FAE5' },
+  drawerRoleBadgeDew: { backgroundColor: '#DCFCE7' },
   drawerRole: { color: '#93C5FD', fontSize: typography.micro, fontWeight: '700' },
   drawerRoleTeacher: { color: '#FCD34D' },
-  drawerRoleDew: { color: '#047857' },
+  drawerRoleDew: { color: '#15803D' },
   drawerScroll: { flex: 1 },
   drawerItems: { paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.md },
   drawerSection: { gap: spacing.xs },
@@ -2584,14 +2584,15 @@ const styles = StyleSheet.create({
   drawerItemPressed: { backgroundColor: 'rgba(255,255,255,0.12)' },
   drawerItemPressedDew: { backgroundColor: 'rgba(16, 185, 129, 0.12)' },
   drawerItemIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)' },
-  drawerItemIconDew: { borderRadius: 9999, backgroundColor: '#D1FAE5' },
-  drawerItemIconActive: { backgroundColor: '#10B981' },
-  drawerItemIconActiveBrand: { backgroundColor: '#10B981' },
+  drawerItemIconDew: { borderRadius: 9999, backgroundColor: '#DCFCE7' },
+  drawerLogoutIconDew: { borderRadius: 9999, backgroundColor: '#FEF2F2' },
+  drawerItemIconActive: { backgroundColor: '#16A34A' },
+  drawerItemIconActiveBrand: { backgroundColor: '#16A34A' },
   drawerItemIconActiveDew: { borderRadius: 9999, backgroundColor: 'rgba(255,255,255,0.24)' },
   drawerItemText: { flex: 1, color: '#D5DCE7', fontSize: typography.body, fontWeight: '700' },
   drawerItemTextDew: { color: '#0F172A' },
-  drawerLogoutText: { color: '#34D399' },
-  drawerLogoutTextDew: { color: '#059669' },
+  drawerLogoutText: { color: '#F87171' },
+  drawerLogoutTextDew: { color: '#DC2626' },
   drawerItemTextActive: { color: '#FFFFFF', fontWeight: '900' },
   drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
   drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },

@@ -3,7 +3,7 @@ import FreeMeetPlanModal from './dailyPractice/FreeMeetPlanModal';
 import MeetScheduleEmptyState from './MeetScheduleEmptyState';
 import { useStudentSubscription } from './subscription/subscriptionContext';
 import { hasMeetAccessClient } from '../../utils/subscription';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Award, BookOpen, Calendar, CheckCircle2, ChevronRight, ClipboardList, Clock, Code2, Compass, Copy, Cpu, ExternalLink, FileText, Flame, Gamepad2, Gift, Laptop, Monitor, Play, Plus,
   PlayCircle, Presentation, Sheet, Target, Trophy, Video, Zap,
@@ -16,6 +16,9 @@ import { buildCourseOrCertShareData } from '../../../../shared/dailyPractice/sha
 import LearningLeaderboardCard from './LearningLeaderboardCard';
 import { CompactCoursePicker } from './StudentShared';
 import WelcomeHero from '../WelcomeHero';
+import SeasonalBannerDecor from '../SeasonalBannerDecor';
+import { getSeasonalBannerTheme, resolvePreviewHolidayFromSearch } from '../../utils/seasonalBannerTheme';
+import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
 import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../dewskill/DewMascotCoach';
 import { getStreakCoachLine } from '../../utils/dewMascotVoice';
 import { useLanguage } from '../../context/LanguageContext';
@@ -254,6 +257,7 @@ export default function StudentOverviewTab({
   mySchedules = [],
   studyLogs: _studyLogs = [],
 }) {
+  const location = useLocation();
   const navigate = useNavigate();
   const toast = useToast();
   const { enrolledCourses, setActiveCourseId, openAddCourse } = useActiveCourse();
@@ -587,7 +591,6 @@ export default function StudentOverviewTab({
   const freePortalAccount = freePortalUi;
 
   useEffect(() => {
-    if (!freePortalUi) return undefined;
     const loadGoal = () => {
       lessonPracticeApi.student.learningGoal()
         .then((res) => setLearningGoalData(res?.data || null))
@@ -620,7 +623,7 @@ export default function StudentOverviewTab({
       window.removeEventListener(LEARNING_GOAL_CHANGED_EVENT, onChanged);
       window.removeEventListener(STUDY_MINUTE_EVENT, onMinute);
     };
-  }, [freePortalUi]);
+  }, [overviewStudentId]);
 
   const meetAccess = hasMeetAccessClient(portalSub);
   const meetScheduleEmptyMode = freePortalAccount
@@ -861,6 +864,11 @@ export default function StudentOverviewTab({
 
   const { language: appLanguage } = useLanguage();
   const coachLang = appLanguage === 'en' ? 'en' : 'vi';
+  const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
+  const seasonalTheme = useMemo(
+    () => getSeasonalBannerTheme(new Date(nowTick), { previewHoliday, isDewSkill: freePortalUi }),
+    [nowTick, previewHoliday, freePortalUi],
+  );
   const overviewCoachLine = useMemo(() => {
     if (!freePortalUi) return '';
     return getStreakCoachLine({
@@ -888,9 +896,11 @@ export default function StudentOverviewTab({
     speakKey: 'overview-streak-coach',
   });
 
+  const nextChip = heroChips[0] || null;
+
   return (
     <div className={`cms-sd cms-sd-stack min-w-0 lg:!gap-6 lg:mb-0 th-dashboard-overview th-dashboard-overview--student ${freePortalUi ? 'pb-24 md:pb-0' : ''}`}>
-      <header className={freePortalUi ? 'hidden md:flex cms-sd-page !py-0 min-w-0' : 'cms-sd-page !py-0 flex min-w-0'}>
+      <header className="hidden lg:flex cms-sd-page !py-0 min-w-0">
         <WelcomeHero
           role="student"
           name={studentData?.name}
@@ -901,20 +911,57 @@ export default function StudentOverviewTab({
         />
       </header>
 
-      {freePortalUi ? (
-        <div className="md:hidden px-3 pt-2 space-y-3.5">
-          {/* 1. Khối Chào buổi sáng & Mục tiêu (Mobile DewSkill) */}
-          <section className="dew-card !overflow-visible p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <p className="text-xs font-bold text-slate-500 truncate">
-                  {vnGreeting.greeting} · {vnGreeting.dateText}
-                </p>
-                <h1 className="truncate text-xl font-bold tracking-tight text-emerald-700">
-                  {studentData?.name || viewStudent?.name || 'Học viên'}
-                </h1>
+      <div className="lg:hidden px-3 pt-2 space-y-3.5">
+        {/* 1. Banner Chào mừng Mobile (tự động nhận diện ngày thường & ngày lễ cho cả Trung tâm & DewSkill) */}
+        <section
+          data-seasonal-holiday={seasonalTheme.id}
+          style={{ background: seasonalTheme.mobileBgGradient }}
+          className="relative !overflow-visible rounded-[24px] p-4 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.24)] border border-white/25 text-white"
+        >
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]" aria-hidden="true">
+            <SeasonalBannerDecor patternType={seasonalTheme.patternType} compact />
+          </div>
+
+          <div className="relative z-20 flex items-start justify-between gap-2.5">
+            <div className="min-w-0 flex-1 space-y-1.5">
+              {seasonalTheme.isHoliday ? (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    style={{
+                      backgroundColor: seasonalTheme.badgeBg,
+                      color: seasonalTheme.badgeTextColor,
+                      borderColor: seasonalTheme.badgeBorder,
+                    }}
+                    className="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold truncate"
+                  >
+                    {seasonalTheme.badgeText}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-200 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-amber-900">
+                    <Flame size={11} className="text-amber-500 fill-amber-400" aria-hidden="true" />
+                    <span>{practiceStats?.streak ?? 0} ngày</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/student/xp-shop')}
+                    title="Mở Cửa hàng Đổi XP"
+                    className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/30 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-white hover:bg-white/30 active:translate-y-px cursor-pointer"
+                  >
+                    <Zap size={11} className="text-yellow-300 fill-yellow-300" aria-hidden="true" />
+                    <span>{dewStudyXp.toLocaleString('vi-VN')} XP</span>
+                  </button>
+                </div>
+              ) : null}
+
+              <p className="text-xs font-bold text-white/85 truncate">
+                {vnGreeting.greeting} · {vnGreeting.dateText}
+              </p>
+              <h1 className="text-lg font-extrabold leading-tight line-clamp-1 tracking-tight text-white">
+                {studentData?.name || viewStudent?.name || 'Học viên'}
+              </h1>
+
+              {!seasonalTheme.isHoliday ? (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-800">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-200 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-amber-900">
                     <Flame size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
                     <span>{practiceStats?.streak ?? 0} ngày</span>
                   </span>
@@ -922,124 +969,166 @@ export default function StudentOverviewTab({
                     type="button"
                     onClick={() => navigate('/student/xp-shop')}
                     title="Mở Cửa hàng Đổi XP"
-                    className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200/80 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-emerald-700 hover:bg-emerald-100 active:translate-y-px cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/30 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-white hover:bg-white/30 active:translate-y-px cursor-pointer"
                   >
-                    <Zap size={12} className="text-emerald-500 fill-emerald-400" aria-hidden="true" />
+                    <Zap size={12} className="text-yellow-300 fill-yellow-300" aria-hidden="true" />
                     <span>{dewStudyXp.toLocaleString('vi-VN')} XP</span>
                   </button>
                 </div>
-              </div>
-              <div className="relative z-30 shrink-0 -mt-1 -mr-1">
-                {overviewCoach.typedText ? (
-                  <DewMascotCoachBubble
-                    text={overviewCoach.typedText}
-                    isTyping={overviewCoach.isTyping}
-                    isSpeaking={overviewCoach.isSpeaking}
-                    isVisible={overviewCoach.isBubbleVisible}
-                    isFadingOut={overviewCoach.isFadingOut}
-                    floating
-                    onSpeak={() => overviewCoach.speakNow(true)}
-                    onBubbleClick={overviewCoach.revealOrReplay}
-                  />
-                ) : null}
+              ) : null}
+            </div>
+
+            <div className="relative z-30 shrink-0 -mt-1 -mr-0.5">
+              {freePortalUi && overviewCoach.typedText ? (
+                <DewMascotCoachBubble
+                  text={overviewCoach.typedText}
+                  isTyping={overviewCoach.isTyping}
+                  isSpeaking={overviewCoach.isSpeaking}
+                  isVisible={overviewCoach.isBubbleVisible}
+                  isFadingOut={overviewCoach.isFadingOut}
+                  floating
+                  onSpeak={() => overviewCoach.speakNow(true)}
+                  onBubbleClick={overviewCoach.revealOrReplay}
+                />
+              ) : null}
+              {seasonalTheme.isHoliday ? (
+                <img
+                  src={seasonalTheme.mascotImage}
+                  alt={seasonalTheme.badgeText}
+                  onClick={freePortalUi ? overviewCoach.summonCoach : undefined}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
+                  }}
+                  className={`w-14 h-14 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.25)] ${freePortalUi ? 'cursor-pointer' : 'pointer-events-none'}`}
+                />
+              ) : freePortalUi ? (
                 <DewMascotCoachAvatar
-                  size={80}
+                  size={56}
                   isTalking={overviewCoach.isTalking}
                   blendOnLight
                   onClick={overviewCoach.summonCoach}
+                  className="w-14 h-14"
                 />
-              </div>
-            </div>
-
-            <div className="mt-3 rounded-xl bg-white/90 border border-emerald-100/80 px-3 py-2 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 min-w-0 text-[11.5px] font-bold tabular-nums text-slate-700">
-                  <Target size={13} className="shrink-0 text-emerald-600" aria-hidden="true" />
-                  <span className="truncate">
-                    {goalObj
-                      ? `Mục tiêu: ${formatStudyMinutes(todayGoalMin)} / ${goalObj.hoursPerDay} giờ · Còn ${daysLeft} ngày`
-                      : `Mục tiêu: ${formatStudyMinutes(todayGoalMin)} hôm nay`}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={openLearningGoal}
-                  className="shrink-0 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-2xs active:translate-y-px cursor-pointer"
-                >
-                  {goalObj && !goalObj.expired ? 'Đổi' : 'Đặt'}
-                </button>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
-                <div
-                  className={`h-full rounded-full transition-all duration-500 ${todayGoalPct >= 100
-                    ? 'bg-gradient-to-r from-[#4ADE80] to-[#16A34A]'
-                    : 'bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#D97706]'
-                    }`}
-                  style={{ width: `${Math.max(todayGoalPct, todayGoalMin > 0 ? 6 : 0)}%` }}
+              ) : (
+                <DewSkillMascotAvatar
+                  size={56}
+                  blendOnLight
+                  className="pointer-events-none w-14 h-14 drop-shadow-[0_6px_10px_rgba(0,0,0,0.2)]"
                 />
-              </div>
+              )}
             </div>
-          </section>
+          </div>
 
-          {/* 2. Thẻ HỌC TIẾP 1 CHẠM nổi bật (Mobile DewSkill) */}
-          {effectiveLastStudy ? (
-            <section className="rounded-[24px] bg-gradient-to-br from-[#22C55E] via-[#16A34A] to-[#15803D] p-4 text-white shadow-lg relative overflow-hidden space-y-3">
-              <span className="pointer-events-none absolute -top-6 -right-6 h-24 w-24 rounded-full bg-white/15 blur-xl" aria-hidden="true" />
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase text-white">
-                  <Zap size={10} aria-hidden="true" />
-                  HỌC TIẾP 1 CHẠM
-                </span>
-                <span className="text-[11px] font-semibold text-emerald-100">
-                  {effectiveLastStudy.updatedAt > 0 ? formatResumeTimeAgo(effectiveLastStudy.updatedAt) : 'Đang mở'}
+          <div className="relative z-10 mt-3 rounded-2xl bg-black/22 backdrop-blur-sm border border-white/20 px-3 py-2.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 text-xs font-extrabold tabular-nums text-white">
+                <Target size={14} className="shrink-0 text-amber-300" aria-hidden="true" />
+                <span className="truncate">
+                  {goalObj
+                    ? `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)} / ${goalObj.hoursPerDay} giờ`
+                    : `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)}`}
                 </span>
               </div>
-
-              <div className="relative z-10 space-y-1">
-                <h3 className="text-[15px] font-black leading-snug text-white line-clamp-2">
-                  {[
-                    [effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
-                      .filter(Boolean)
-                      .join(' · '),
-                    effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle,
-                  ]
-                    .filter((part, idx, arr) => Boolean(part) && (idx === 0 || part !== arr[0]))
-                    .join(' - ') || 'Tiếp tục bài học'}
-                </h3>
-                {effectiveLastStudy.atSec > 0 ? (
-                  <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-100 tabular-nums">
-                    <Clock size={11} aria-hidden="true" />
-                    <span>Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}</span>
-                  </p>
-                ) : null}
-              </div>
-
-              <div className="relative z-10 flex items-center gap-2.5">
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
-                  <div
-                    className="h-full rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.65)] transition-all duration-500"
-                    style={{ width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` }}
-                  />
-                </div>
-                <span className="text-[11px] font-extrabold text-emerald-50 tabular-nums">
-                  {effectiveLastStudy.progressPct ?? 0}%
-                </span>
-              </div>
-
               <button
                 type="button"
-                onClick={handleOpenLastStudy}
-                className="relative z-10 dew-btn-white w-full py-2.5 px-4 text-sm font-black text-emerald-800 inline-flex items-center justify-center gap-2 cursor-pointer"
+                onClick={openLearningGoal}
+                className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 shadow-xs active:translate-y-px cursor-pointer"
               >
-                <Play size={14} fill="currentColor" aria-hidden="true" />
-                <span>Học tiếp ngay</span>
+                {goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}
               </button>
-            </section>
-          ) : null}
-        </div>
-      ) : null}
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-black/30">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${todayGoalPct >= 100
+                  ? 'bg-gradient-to-r from-[#4ADE80] to-[#22C55E]'
+                  : 'bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#D97706]'
+                  }`}
+                style={{ width: `${Math.max(todayGoalPct, todayGoalMin > 0 ? 6 : 0)}%` }}
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <span className="font-semibold text-white/85 truncate">
+                {goalObj
+                  ? (goalObj.expired
+                    ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
+                    : `Còn ${daysLeft} ngày · ${todayGoalPct}% hôm nay`)
+                  : 'Đặt mục tiêu giờ học để duy trì tiến độ'}
+              </span>
+              {nextChip?.label ? (
+                <span
+                  className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
+                    nextChip.tone === 'live'
+                      ? 'bg-red-600 text-white'
+                      : 'bg-white/15 text-white'
+                  }`}
+                >
+                  {nextChip.tone === 'live' ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-yellow-300" /> : null}
+                  <span className="truncate">{nextChip.label}</span>
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </section>
 
-      <div className={freePortalUi ? 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-sd-page !pt-0 cms-sd-stack lg:!gap-6'}>
+        {/* 2. Thẻ HỌC TIẾP 1 CHẠM nổi bật (Mobile DewSkill) */}
+        {freePortalUi && effectiveLastStudy ? (
+          <section className="rounded-[24px] bg-gradient-to-br from-[#22C55E] via-[#16A34A] to-[#15803D] p-4 text-white shadow-lg relative overflow-hidden space-y-3">
+            <span className="pointer-events-none absolute -top-6 -right-6 h-24 w-24 rounded-full bg-white/15 blur-xl" aria-hidden="true" />
+            <div className="relative z-10 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-sm px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase text-white">
+                <Zap size={10} aria-hidden="true" />
+                HỌC TIẾP 1 CHẠM
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-100">
+                {effectiveLastStudy.updatedAt > 0 ? formatResumeTimeAgo(effectiveLastStudy.updatedAt) : 'Đang mở'}
+              </span>
+            </div>
+
+            <div className="relative z-10 space-y-1">
+              <h3 className="text-[15px] font-black leading-snug text-white line-clamp-2">
+                {[
+                  [effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
+                    .filter(Boolean)
+                    .join(' · '),
+                  effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle,
+                ]
+                  .filter((part, idx, arr) => Boolean(part) && (idx === 0 || part !== arr[0]))
+                  .join(' - ') || 'Tiếp tục bài học'}
+              </h3>
+              {effectiveLastStudy.atSec > 0 ? (
+                <p className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-100 tabular-nums">
+                  <Clock size={11} aria-hidden="true" />
+                  <span>Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}</span>
+                </p>
+              ) : null}
+            </div>
+
+            <div className="relative z-10 flex items-center gap-2.5">
+              <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
+                <div
+                  className="h-full rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.65)] transition-all duration-500"
+                  style={{ width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` }}
+                />
+              </div>
+              <span className="text-[11px] font-extrabold text-emerald-50 tabular-nums">
+                {effectiveLastStudy.progressPct ?? 0}%
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenLastStudy}
+              className="relative z-10 dew-btn-white w-full py-2.5 px-4 text-sm font-black text-emerald-800 inline-flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <Play size={14} fill="currentColor" aria-hidden="true" />
+              <span>Học tiếp ngay</span>
+            </button>
+          </section>
+        ) : null}
+      </div>
+
+      <div className={freePortalUi ? 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
         <div className={freePortalUi ? 'grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
           <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6 xl:col-span-7' : 'flex min-w-0 flex-col gap-4 lg:col-span-7 lg:gap-6'}>
             {freePortalUi ? (

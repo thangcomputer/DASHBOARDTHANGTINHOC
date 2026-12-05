@@ -24,13 +24,13 @@ export default function ThemeModeCard({
         <div className="mb-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-300">
             {isDark ? (
-              <Moon className="h-4 w-4 text-emerald-400" />
+              <Moon className="h-4 w-4 text-[#4ADE80]" />
             ) : (
-              <Sun className="h-4 w-4 text-emerald-600" />
+              <Sun className="h-4 w-4 text-[#16A34A]" />
             )}
             <span>Giao diện</span>
           </div>
-          <span className="rounded-full bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+          <span className="rounded-full bg-[#DCFCE7] dark:bg-emerald-950/70 px-2 py-0.5 text-[11px] font-bold text-[#15803D] dark:text-emerald-300">
             {isDark ? 'Tối' : 'Sáng'}
           </span>
         </div>
@@ -43,29 +43,26 @@ export default function ThemeModeCard({
                 type="button"
                 onClick={() => setTheme(key)}
                 aria-pressed={active}
-                className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
-                  active
-                    ? 'border-emerald-500 bg-emerald-50/90 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950/55 dark:text-emerald-100 shadow-sm ring-1 ring-emerald-500/30 dark:ring-emerald-400/30'
+                className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${active
+                    ? 'border-[#22C55E] bg-[#F0FDF4] text-[#14532D] dark:border-emerald-400 dark:bg-emerald-950/55 dark:text-emerald-100 shadow-sm ring-1 ring-[#22C55E]/30 dark:ring-emerald-400/30'
                     : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
-                }`}
+                  }`}
               >
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                    active
-                      ? 'bg-emerald-600 text-white'
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${active
+                      ? 'dew-btn-primary text-white'
                       : 'bg-white text-slate-500 dark:bg-slate-700 dark:text-slate-300'
-                  }`}
+                    }`}
                 >
                   <Icon className="h-4 w-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
                   <div className="truncate text-xs font-extrabold">{label}</div>
                   <div
-                    className={`truncate text-[10px] font-semibold ${
-                      active
-                        ? 'text-emerald-700/80 dark:text-emerald-200/85'
+                    className={`truncate text-[10px] font-semibold ${active
+                        ? 'text-[#15803D] dark:text-emerald-200/85'
                         : 'text-slate-500 dark:text-slate-400'
-                    }`}
+                      }`}
                   >
                     {sub}
                   </div>
@@ -94,11 +91,10 @@ export default function ThemeModeCard({
         aria-pressed={!isDark}
         aria-label="Giao diện Sáng"
         title="Giao diện Sáng"
-        className={`flex items-center justify-center rounded-full px-2.5 py-1 transition-all cursor-pointer ${
-          !isDark
-            ? 'bg-[#059669] text-white shadow-xs'
+        className={`flex items-center justify-center rounded-full px-2.5 py-1 transition-all cursor-pointer ${!isDark
+            ? 'dew-btn-primary text-white'
             : 'text-amber-300 hover:bg-white/10'
-        }`}
+          }`}
       >
         <Sun size={14} aria-hidden="true" />
       </button>
@@ -108,11 +104,10 @@ export default function ThemeModeCard({
         aria-pressed={isDark}
         aria-label="Giao diện Tối"
         title="Giao diện Tối"
-        className={`flex items-center justify-center rounded-full px-2.5 py-1 transition-all cursor-pointer ${
-          isDark
-            ? 'bg-[#059669] text-white shadow-xs'
+        className={`flex items-center justify-center rounded-full px-2.5 py-1 transition-all cursor-pointer ${isDark
+            ? 'dew-btn-primary text-white'
             : 'text-[#475569] hover:bg-slate-200/60'
-        }`}
+          }`}
       >
         <Moon size={14} aria-hidden="true" />
       </button>

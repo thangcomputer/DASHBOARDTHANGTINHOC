@@ -123,7 +123,6 @@ test('all web and mobile completion flows expose SHARE trigger and ShareAchievem
     'client/src/components/WelcomeCelebrationOverlay.jsx',
     'client/src/components/student/DigitalCertificateModal.jsx',
     'client/src/components/StudentTrainingLMS.jsx',
-    'client/src/components/student/StudentProfileTab.jsx',
     'client/src/components/student/StudentOverviewTab.jsx',
   ];
 

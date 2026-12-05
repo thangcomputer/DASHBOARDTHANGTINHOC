@@ -41,13 +41,14 @@
   --dew-fs-body: 16px;
   --dew-fs-title: 20px;
   --dew-fs-display: 24px;
+  --dew-fs-headline: 28px;
   --dew-fs-hero: 32px;
   --font-size-xs: var(--dew-fs-micro);
   --font-size-sm: var(--dew-fs-caption);
   --font-size-md: var(--dew-fs-body);
   --font-size-lg: var(--dew-fs-title);
-  --font-size-xl: var(--dew-fs-title);
-  --font-size-2xl: var(--dew-fs-display);
+  --font-size-xl: var(--dew-fs-display);
+  --font-size-2xl: var(--dew-fs-headline);
   --font-size-3xl: var(--dew-fs-hero);
   --font-weight-extrabold: 700;
   --font-weight-black: 700;
@@ -635,8 +636,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease, filter 160ms ease !important;
 }
 
-[data-theme="dewskill"] :is(
-  .cms-btn,
+[data-theme="dewskill"] :is(.cms-btn,
   .duo-btn,
   a.duo-btn,
   .btn-primary,
@@ -651,8 +651,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   .dp-quiz-btn-explain,
   .dp-quiz-btn-retry,
   .dp-quiz-btn-continue,
-  .quiz-result-card__button
-):active:not(:disabled):not([aria-disabled='true']) {
+  .quiz-result-card__button):active:not(:disabled):not([aria-disabled='true']) {
   transform: translateY(1px) !important;
   border-bottom-width: 1px !important;
 }
@@ -717,8 +716,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   box-shadow: var(--dew-shadow-btn-danger) !important;
 }
 
-[data-theme="dewskill"] :is(
-  .cms-btn-primary,
+[data-theme="dewskill"] :is(.cms-btn-primary,
   .cms-btn-brand,
   .cms-btn-success,
   .cms-btn-blue,
@@ -734,8 +732,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
   .btn-primary,
   .btn-primary-blue,
   .meet-start-alert__join,
-  .dp-quiz-btn-continue
-)::before {
+  .dp-quiz-btn-continue)::before {
   content: '';
   position: absolute;
   top: 3px;
@@ -1448,4 +1445,38 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   [data-theme="dewskill"] .dew-wink-eye {
     animation: none !important;
   }
+}
+
+/* ── Tự động nâng cấp đồng bộ toàn bộ nút hành động xanh sang Giọt Nước 3D cho mọi tài khoản ── */
+[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node) {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--dew-primary-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.34) !important;
+  border-bottom-color: rgba(21, 128, 61, 0.45) !important;
+  box-shadow: var(--dew-shadow-btn-primary) !important;
+  transition: transform 120ms ease, filter 160ms ease, box-shadow 160ms ease;
+}
+
+[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node)::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 10px;
+  right: 10px;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node):hover {
+  filter: brightness(1.04);
+}
+
+[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node):active {
+  transform: translateY(1px);
+  filter: brightness(0.98);
 }

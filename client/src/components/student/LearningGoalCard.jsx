@@ -77,9 +77,9 @@ export default function LearningGoalCard() {
 
   if (!goal) {
     return (
-      <section className="flex h-full min-w-0 flex-col justify-center gap-3 overflow-hidden rounded-2xl border p-4 border-emerald-100 bg-gradient-to-r from-emerald-50 to-white">
+      <section className="flex h-full min-w-0 flex-col justify-center gap-3 overflow-hidden rounded-2xl border p-4 border-[#BBF7D0] bg-gradient-to-r from-[#F0FDF4] to-white">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs bg-emerald-600">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs bg-[#16A34A]">
             <Target size={20} />
           </span>
           <div>
@@ -90,7 +90,7 @@ export default function LearningGoalCard() {
         <button
           type="button"
           onClick={openLearningGoal}
-          className="cms-btn !bg-emerald-600 hover:!bg-emerald-700 !border-b-[#059669] self-start !py-1.5 !px-3 text-xs text-white"
+          className="dew-btn-primary self-start py-1.5 px-4 text-xs font-extrabold text-white cursor-pointer"
         >
           Đặt mục tiêu
         </button>

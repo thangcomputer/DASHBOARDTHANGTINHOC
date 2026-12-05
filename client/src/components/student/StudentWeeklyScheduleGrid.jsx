@@ -112,7 +112,7 @@ export default function StudentWeeklyScheduleGrid({
     <div className="bg-white rounded-[24px] border border-slate-200/80 shadow-sm overflow-hidden" aria-label="Lịch học theo tuần">
       <div className="p-4 sm:p-5 space-y-3.5 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-emerald-50 text-emerald-600 border-emerald-100">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]">
             <Table2 size={18} />
           </div>
           <h3 className="text-base font-black text-slate-900 tracking-tight">
@@ -130,10 +130,10 @@ export default function StudentWeeklyScheduleGrid({
               }`}
             >
               <span className="text-slate-400 font-bold shrink-0">Khóa học</span>
-              <span className="flex-1 truncate font-black uppercase tracking-wide text-xs sm:text-sm text-center sm:text-left pl-2 text-[#059669]">
+              <span className="flex-1 truncate font-black uppercase tracking-wide text-xs sm:text-sm text-center sm:text-left pl-2 text-[#15803D]">
                 {currentCourse}
               </span>
-              <ChevronDown size={16} className={`transition-transform text-emerald-600 ${showCoursePicker ? 'rotate-180' : ''}`} />
+              <ChevronDown size={16} className={`transition-transform text-[#16A34A] ${showCoursePicker ? 'rotate-180' : ''}`} />
             </button>
             {showCoursePicker && (
               <ul className="absolute left-0 right-0 top-full z-30 mt-1 max-h-60 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">

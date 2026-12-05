@@ -6,6 +6,7 @@ import { authAPI } from '../services/api';
 import { useToast } from '../utils/useToast';
 import { useData } from '../context/DataContext';
 import DewSkillMascotAvatar from './student/dailyPractice/DewSkillMascotAvatar';
+import HolidayAvatarFrame from './HolidayAvatarFrame';
 
 export default function EditableAvatar({
   avatar,
@@ -19,6 +20,9 @@ export default function EditableAvatar({
   editable = true,
   mobileStyle = false,
   useMascotFallback = false,
+  blankPlaceholder = false,
+  showHolidayFrame = true,
+  previewFrame,
 }) {
   const toast = useToast();
   const dataCtx = useData();
@@ -39,7 +43,7 @@ export default function EditableAvatar({
       try { return JSON.parse(localStorage.getItem('student_user') || '{}')?.freePortal === true; } catch { return false; }
     })())
   );
-  const showMascotFallback = Boolean(useMascotFallback || isFreePortal);
+  const showMascotFallback = blankPlaceholder ? false : Boolean(useMascotFallback || isFreePortal);
   const _isBrandStudent = role === 'student' && !isFreePortal;
   const cameraBadgeBg = 'bg-[#10B981]';
 
@@ -203,7 +207,7 @@ export default function EditableAvatar({
       role={editable ? 'button' : undefined}
       tabIndex={editable ? 0 : undefined}
       aria-label={editable ? 'Đổi ảnh đại diện' : name || 'Avatar'}
-      className={`group relative ${editable ? 'cursor-pointer' : ''} ${mobileStyle ? 'overflow-visible' : 'overflow-hidden'} select-none ${className}`}
+      className={`group relative ${editable ? 'cursor-pointer' : ''} overflow-visible select-none ${className}`}
       title={editable ? 'Rê vào và bấm để đổi ảnh đại diện' : name || 'Avatar'}
     >
       {editable && (
@@ -303,6 +307,7 @@ export default function EditableAvatar({
               </div>
             )}
           </div>
+          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} />}
           {editable && !loading && (
             <span
               className={`pointer-events-none absolute -bottom-[1px] -right-[1px] z-20 flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-white ${cameraBadgeBg} shadow-[0_1px_3px_rgba(0,0,0,0.3)]`}
@@ -314,37 +319,44 @@ export default function EditableAvatar({
         </>
       ) : (
         <>
-          {hasCustomAvatar ? (
-            <img
-              key={displayAvatar}
-              src={displayAvatar}
-              alt={name || 'Avatar'}
-              onError={() => setImgFailed(true)}
-              className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
-            />
-          ) : showMascotFallback ? (
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#E0F2FE] p-1">
-              <DewSkillMascotAvatar size={68} blendOnLight className="h-full w-full" />
-            </div>
-          ) : (
-            <img
-              src={fallbackAvatar}
-              alt={name || 'Avatar'}
-              className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
-            />
-          )}
-          {editable && (
-            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center text-center text-white z-10 p-0.5 pointer-events-none">
-              {loading ? (
-                <Loader2 size={16} className="animate-spin text-white shrink-0" />
-              ) : (
-                <div className="flex flex-col items-center justify-center w-full h-full text-center leading-none gap-0.5">
-                  <Camera size={15} className="drop-shadow text-white shrink-0" />
-                  <span className="text-[9px] font-extrabold tracking-tight text-white drop-shadow text-center block w-full whitespace-nowrap leading-none">Đổi ảnh</span>
-                </div>
-              )}
-            </div>
-          )}
+          <div className="relative h-full w-full overflow-hidden rounded-full">
+            {hasCustomAvatar ? (
+              <img
+                key={displayAvatar}
+                src={displayAvatar}
+                alt={name || 'Avatar'}
+                onError={() => setImgFailed(true)}
+                className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
+              />
+            ) : showMascotFallback ? (
+              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#E0F2FE] p-1">
+                <DewSkillMascotAvatar size={68} blendOnLight className="h-full w-full" />
+              </div>
+            ) : blankPlaceholder ? (
+              <div className="flex h-full w-full items-center justify-center bg-[#E2E8F0] text-[#64748B] dark:bg-slate-800 dark:text-slate-300">
+                <UserRound size={34} strokeWidth={1.8} />
+              </div>
+            ) : (
+              <img
+                src={fallbackAvatar}
+                alt={name || 'Avatar'}
+                className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
+              />
+            )}
+            {editable && (
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center text-center text-white z-10 p-0.5 pointer-events-none">
+                {loading ? (
+                  <Loader2 size={16} className="animate-spin text-white shrink-0" />
+                ) : (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-center leading-none gap-0.5">
+                    <Camera size={15} className="drop-shadow text-white shrink-0" />
+                    <span className="text-[9px] font-extrabold tracking-tight text-white drop-shadow text-center block w-full whitespace-nowrap leading-none">Đổi ảnh</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} />}
         </>
       )}
     </div>

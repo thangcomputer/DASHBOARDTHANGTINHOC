@@ -37,15 +37,20 @@ test('Web student profile unifies all 7 Dewdrop sections across Center and DewSk
 
   const webProfile = read('client/src/components/student/StudentProfileTab.jsx');
   assert.match(webProfile, /data-theme="dewskill"/);
-  assert.match(webProfile, /useMascotFallback/);
+  assert.match(webProfile, /blankPlaceholder/);
+  assert.doesNotMatch(webProfile, /useMascotFallback/);
   assert.match(webProfile, /data-dewskill-profile-mascot="true"/);
-  assert.match(webProfile, /Mascot đồng hành/);
-  assert.match(webProfile, /Đổi phụ kiện/);
+  assert.doesNotMatch(webProfile, /Chỉnh sửa hồ sơ/);
+  assert.doesNotMatch(webProfile, /Mascot đồng hành/);
+  assert.match(webProfile, /Hồ sơ cá nhân[\s\S]*?Đổi phụ kiện/);
   assert.match(webProfile, /Gói hỗ trợ AI/);
-  assert.match(webProfile, /Khóa học đã đăng ký/);
-  assert.match(webProfile, /Môn học &amp; Chứng nhận/);
+  assert.doesNotMatch(webProfile, /Khóa học &amp; Chứng nhận/);
+  assert.doesNotMatch(webProfile, /courseCertTab/);
+  assert.doesNotMatch(webProfile, /toggleSection\('freeSubjects'\)/);
+  assert.doesNotMatch(webProfile, /Khóa học đã đăng ký/);
+  assert.doesNotMatch(webProfile, /Môn học &amp; Chứng nhận/);
+  assert.doesNotMatch(webProfile, /Đăng ký thêm khóa/);
   assert.match(webProfile, /Lịch sử thanh toán/);
-  assert.match(webProfile, /\{isFreePortal\s*&&\s*\(\s*<button[\s\S]*?openAddCourse\(\)[\s\S]*?Đăng ký thêm khóa/);
   assert.doesNotMatch(webProfile, /isFreePortal\s*\?\s*openAddCourse\(\)\s*:\s*navigate\('\/student\/center-info'\)/);
   assert.match(webProfile, /Thông tin cá nhân/);
   assert.match(webProfile, /Cài đặt và hỗ trợ/);
@@ -61,15 +66,20 @@ test('Mobile student profile unifies all 7 sections and 7-row menu while preserv
   const mobProfile = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
   assert.doesNotMatch(mobProfile, /<SubscriptionStatusCard\s*\/>/);
   assert.match(mobProfile, /\{!isTeacher \? <DewScreenBackdrop \/> : null\}/);
-  assert.match(mobProfile, /useMascotFallback=\{!isTeacher\}/);
+  assert.match(mobProfile, /blankPlaceholder/);
+  assert.doesNotMatch(mobProfile, /useMascotFallback=\{!isTeacher\}/);
   assert.match(mobProfile, /HỒ SƠ CÁ NHÂN/);
-  assert.match(mobProfile, /MASCOT ĐỒNG HÀNH/);
-  assert.match(mobProfile, /Đổi phụ kiện/);
+  assert.doesNotMatch(mobProfile, /label=\{width < 380 \? 'Chỉnh sửa' : 'Chỉnh sửa hồ sơ'\}/);
+  assert.doesNotMatch(mobProfile, /MASCOT ĐỒNG HÀNH/);
+  assert.match(mobProfile, /studentProfileHero[\s\S]*?Đổi phụ kiện/);
   assert.match(mobProfile, /Gói hỗ trợ AI/);
-  assert.match(mobProfile, /Khóa học đã đăng ký/);
-  assert.match(mobProfile, /\{isFreePortal\s*\?\s*\(\s*<DewButton[\s\S]*?Đăng ký thêm khóa[\s\S]*?navigation\.navigate\('StudentCourses'\)/);
+  assert.doesNotMatch(mobProfile, /Khóa học &amp; Chứng nhận/);
+  assert.doesNotMatch(mobProfile, /courseCertTab/);
+  assert.doesNotMatch(mobProfile, /toggleStudentSection\('subjects'\)/);
+  assert.doesNotMatch(mobProfile, /Khóa học đã đăng ký/);
+  assert.doesNotMatch(mobProfile, /Đăng ký thêm khóa/);
   assert.doesNotMatch(mobProfile, /navigation\.navigate\(isFreePortal\s*\?\s*'StudentCourses'\s*:\s*'CenterInfo'\)/);
-  assert.match(mobProfile, /Môn học &amp; Chứng nhận/);
+  assert.doesNotMatch(mobProfile, /Môn học &amp; Chứng nhận/);
   assert.match(mobProfile, /Lịch sử thanh toán/);
   assert.match(mobProfile, /title="Thông tin cá nhân"/);
   assert.match(mobProfile, /title="Cài đặt và hỗ trợ"/);
@@ -85,8 +95,18 @@ test('Home, Daily Practice & XP Shop use studyXpTotal uniformly and sync realtim
   assert.match(mobHome, /if \(typeof detail\.studyXpTotal === 'number'\) patch\.studyXpTotal = detail\.studyXpTotal;/);
 
   const mobHero = read('thang-tin-hoc-mobile/src/components/dailyPractice/DailyPracticeHero.tsx');
-  assert.match(mobHero, /<Text style=\{styles\.statLabel\}>Tích lũy<\/Text>[\s\S]*?\{studyXp\.toLocaleString\('vi-VN'\)\}/);
-  assert.doesNotMatch(mobHero, /<Text style=\{styles\.statLabel\}>Tích lũy<\/Text>[\s\S]*?stats\?\.xpTotal/);
+  assert.match(mobHero, /useAiQuota\(\{\s*autoFetch:\s*true\s*\}\)/);
+  assert.match(mobHero, /Hỗ trợ AI/);
+  assert.match(mobHero, /<Text style=\{styles\.statLabel\}>XP Học tập · Đổi<\/Text>[\s\S]*?\{studyXp\.toLocaleString\('vi-VN'\)\}/);
+  assert.doesNotMatch(mobHero, /<Text style=\{styles\.statLabel\}>XP Học tập · Đổi<\/Text>[\s\S]*?stats\?\.xpTotal/);
+
+  const rootNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
+  assert.match(rootNav, /\{!isTeacher \?\s*\(\s*<DewAiPlanCard/);
+  assert.match(rootNav, /'THANGTINHOC'/);
+  assert.doesNotMatch(rootNav, /<SubscriptionStatusCard compact/);
+
+  const quickAi = read('thang-tin-hoc-mobile/src/components/QuickAiPopupModal.tsx');
+  assert.match(quickAi, /role === 'student' && aiPlanCard\.isSubscribed/);
 
   const mobDpApi = read('thang-tin-hoc-mobile/src/services/dailyPracticeApi.ts');
   assert.match(mobDpApi, /typeof obj\.studyXpTotal === 'number'/);

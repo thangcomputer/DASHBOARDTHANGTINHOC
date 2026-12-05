@@ -15,6 +15,7 @@ import {
   type LearningGoalData,
 } from '../services/learningGoalApi';
 import { colors, spacing, theme, createThemedStyles } from '../theme/tokens';
+import { DewButton } from './dewskill/DewButton';
 
 function percent(value?: number, target?: number) {
   if (!target) return 0;
@@ -75,15 +76,13 @@ export function LearningGoalCard() {
     return (
       <View style={[styles.card, styles.emptyCard]}>
         <View style={styles.headRow}>
-          <View style={styles.icon}><Target size={18} color="#059669" /></View>
+          <View style={styles.icon}><Target size={18} color="#16A34A" /></View>
           <View style={styles.flex}>
             <Text style={styles.title}>Bạn chưa đặt mục tiêu học</Text>
             <Text style={styles.meta}>Đặt mục tiêu để theo dõi số giờ học mỗi ngày.</Text>
           </View>
         </View>
-        <Pressable onPress={openGoal} style={styles.primary} accessibilityRole="button">
-          <Text style={styles.primaryText}>Đặt mục tiêu</Text>
-        </Pressable>
+        <DewButton variant="primary" size="sm" fullWidth label="Đặt mục tiêu" onPress={openGoal} />
       </View>
     );
   }
@@ -100,7 +99,7 @@ export function LearningGoalCard() {
       {/* 1. Header: Icon + Tiêu đề + Nút Đổi */}
       <View style={styles.headRow}>
         <View style={styles.icon}>
-          <Target size={18} color="#059669" />
+          <Target size={18} color="#16A34A" />
         </View>
         <View style={styles.flex}>
           <Text numberOfLines={1} style={styles.title}>
@@ -239,13 +238,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     padding: 14,
     gap: 12,
   },
-  emptyCard: { borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
+  emptyCard: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   icon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F0FDF4',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -279,12 +278,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   metricLabelText: { color: '#334155', fontSize: 13, fontWeight: '800' },
   metricValue: { color: colors.ink, fontSize: 13, fontWeight: '900' },
   metricPct: { color: colors.muted, fontSize: 12, fontWeight: '600' },
-  metricPctDone: { color: '#059669', fontSize: 12, fontWeight: '800' },
+  metricPctDone: { color: '#16A34A', fontSize: 12, fontWeight: '800' },
   track: { height: 8, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 999 },
   subMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   subMetaText: { color: colors.muted, fontSize: 11, fontWeight: '600' },
-  doneText: { color: '#059669', fontSize: 11, fontWeight: '800' },
+  doneText: { color: '#16A34A', fontSize: 11, fontWeight: '800' },
   evidence: {
     gap: 8,
     borderTopWidth: StyleSheet.hairlineWidth,

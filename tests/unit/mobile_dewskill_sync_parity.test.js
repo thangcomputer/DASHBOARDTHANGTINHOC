@@ -112,7 +112,7 @@ test('DewSkill theme and APIs are strictly isolated to DewSkill student accounts
 
   const rootNav = readMobile('navigation/RootNavigator.tsx');
   assert.match(rootNav, /isFreePortalMenu/);
-  assert.match(rootNav, /<SubscriptionStatusCard compact variant="drawer" \/>/);
+  assert.doesNotMatch(rootNav, /<SubscriptionStatusCard compact variant="drawer" \/>/);
 
   const homeSrc = readMobile('screens/HomeScreen.tsx');
   assert.match(homeSrc, /<DewScreenBackdrop/);
@@ -321,7 +321,7 @@ test('Header AI pill, Resources, and Exam Room match Mobile DewSkill upgrades', 
     path.resolve(__dirname, '../../client/src/components/ui/AiSearchPillButton.jsx'),
     'utf8',
   );
-  assert.match(webAiPill, /isDewSkill.*dew-btn-primary/s, 'Web AiSearchPillButton must apply dew-btn-primary for DewSkill accounts');
+  assert.match(webAiPill, /ai-search-pill-btn__badge\s+dew-btn-primary/, 'Web AiSearchPillButton must apply dew-btn-primary across all accounts');
 
   const dewCss = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/styles/dewskill-dewdrop.css'),
@@ -389,10 +389,12 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
   assert.match(featureSrc, /dewDayStripGrid/, 'ScheduleScreen must render 7-day pill strip for DewSkill instead of horizontal scrollbar table');
   assert.match(featureSrc, /Hôm nay chưa có lịch Meet/, 'ScheduleScreen must show DewSkill Mascot empty state when no Meet slot exists');
   assert.match(featureSrc, /Tự luyện 15 phút ngay/, 'ScheduleScreen empty state must provide direct practice CTA');
-  assert.match(featureSrc, /useMascotFallback=\{!isTeacher\}/, 'ProfileScreen must use Mascot fallback avatar for student accounts without photo');
+  assert.match(featureSrc, /blankPlaceholder/, 'ProfileScreen must leave student profile avatar blank until student uploads a photo');
+  assert.doesNotMatch(featureSrc, /useMascotFallback=\{!isTeacher\}/, 'ProfileScreen must not show mascot fallback in student avatar slot');
   assert.doesNotMatch(featureSrc, /<Text style=\{styles\.dewUnlimitedPillText\}>Unlimited<\/Text>/, 'ProfileScreen must localize Unlimited badge to Không giới hạn');
   assert.match(featureSrc, /Không giới hạn/, 'ProfileScreen must show Không giới hạn badge');
-  assert.match(featureSrc, /dewAiCardGoldOuter/, 'ProfileScreen must render golden droplet gradient AI card when subscribed');
+  assert.match(featureSrc, /styles\.dewUnlimitedPill/, 'ProfileScreen must render soft amber Không giới hạn pill matching Web');
+  assert.match(featureSrc, /variant="primary"[\s\S]*?label=\{aiPlanCard\.isSubscribed \? 'Gia hạn' : 'Nâng cấp'\}/, 'ProfileScreen must render glossy green Gia hạn / Nâng cấp DewButton matching Web');
   assert.match(featureSrc, /dewNotifFilterRow/, 'NotificationsScreen must show Tất cả | Học tập | Tài chính filter tabs for DewSkill');
   assert.match(featureSrc, /Đọc tất cả/, 'NotificationsScreen must provide Đọc tất cả button for DewSkill');
 

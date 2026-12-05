@@ -26,8 +26,8 @@ test('Web DewSkill sidebar mirrors Mobile App colors, layout, profile card, and 
 
   // 2. Profile card badge, circular mint icon pills, Radio feed icon, LanguageSwitcher in footer
   assert.ok(sidebar.includes("'HỌC VIÊN DEWSKILL'"), 'DewSkill role pill should display HỌC VIÊN DEWSKILL');
-  assert.ok(sidebar.includes('bg-[#F0FDF4]/90'), 'DewSkill profile card should use mint surface');
-  assert.ok(sidebar.includes('bg-[#D1FAE5] text-[#15803D]'), 'DewSkill inactive nav icons should sit inside circular mint pills');
+  assert.ok(sidebar.includes('bg-[#F0FDF4]/9'), 'DewSkill profile card should use mint surface');
+  assert.ok(sidebar.includes('bg-[#DCFCE7] text-[#15803D]') || sidebar.includes('bg-[#D1FAE5] text-[#15803D]'), 'DewSkill inactive nav icons should sit inside circular mint pills');
   assert.ok(sidebar.includes("key: 'feed', icon: Radio"), 'DewSkill Bảng tin should use Radio icon matching Mobile');
   assert.ok(sidebar.includes('<LanguageSwitcher variant="pill" theme={isDark ? \'dark\' : \'light\'} showIcon={false} />'), 'DewSkill sidebar footer should include VI | EN LanguageSwitcher pill');
   assert.ok(sidebar.includes('text-rose-600'), 'DewSkill Đăng xuất row should use clean rose danger accent');

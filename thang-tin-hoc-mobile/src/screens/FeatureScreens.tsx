@@ -8,9 +8,9 @@ import {
   ArrowRight, Award, Ban, Bell, BookOpen, BookText, CalendarDays, Camera, Check, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, Clock, Clock3, Crown, Download, FileSpreadsheet,
   FileText, Film, GraduationCap, History, KeyRound, Landmark, Laptop, Link2, Lock, LogOut, Mail, MapPin, MessageCircle, MoreHorizontal, Phone, Plus, QrCode, RefreshCw, Save, ScanFace, Search, Send, Settings, Shield, Smartphone, Sparkles, Table2, Target, Trash2, UserRound, Users, Vibrate, Video, Volume2, WalletCards, X,
 } from 'lucide-react-native';
-import { DigitalCertificateModal } from '../components/DigitalCertificateModal';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
+import { HolidayAvatarFrame } from '../components/HolidayAvatarFrame';
 import { useAppTheme } from '../theme/ThemeContext';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -36,7 +36,7 @@ import type { DemoSoftwareLink } from '../types';
 import type { AppStackParamList, MainTabsParamList } from '../navigation/types';
 import type { AppNotification, Assignment, Conversation, DemoGradeRecord, DemoStudent, DemoUser, LearningMaterial, ScheduleItem } from '../types';
 import type { TeacherProfile, TeacherProfileUpdate } from '../services/teacherApi';
-import { getStudentCertExamScores, updateStudentProfile } from '../services/studentApi';
+import { updateStudentProfile } from '../services/studentApi';
 import { buildDirectConversationId } from '../services/messageApi';
 import {
   DEFAULT_MOBILE_PUSH_PREFERENCES,
@@ -59,13 +59,12 @@ import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { Mascot } from '../components/dailyPractice/Mascot';
 import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascotAvatar';
 import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
-import { hydrateDewSkillMascotCache, useDewSkillMascotState } from '../utils/dewMascotStore';
+import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
 import { dailyPracticeApi } from '../services/dailyPracticeApi';
 import { dewGradients } from '../theme/dewskillTokens';
 import { formatAiPlanExpiry, deriveSidebarAiPlan } from '../data/aiPackagesData';
 import { useAiQuota } from '../hooks/useAiQuota';
 import { AI_PLAN_UPDATED_EVENT } from '../services/aiSupportApi';
-import { getCourseVideoCatalog } from '../services/courseVideoApi';
 import {
   dewskillClassApi,
   formatCourseExpiryDate,
@@ -997,15 +996,14 @@ export function ScheduleScreen() {
             <Text style={styles.resourceLockedDesc}>
               Lịch học trực tiếp 1 kèm 1 cùng Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
             </Text>
-            <Pressable
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
               onPress={() => DeviceEventEmitter.emit('mobile:open-free-lock-modal')}
-              style={styles.resourceLockedCtaBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Đăng ký gói khóa học để mở khóa"
-            >
-              <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.resourceLockedCtaText}>Đăng ký gói khóa học để mở khóa</Text>
-            </Pressable>
+            />
           </View>
         </View>
       </AppScreen>
@@ -1036,7 +1034,7 @@ export function ScheduleScreen() {
           {courseProfile.error ? <ErrorState onRetry={courseProfile.reload} /> : null}
           <Card style={styles.weeklyGridCard}>
             <View style={styles.weeklyGridHeading}>
-              <View style={[styles.scheduleOverviewIcon, isBrandStudent && { backgroundColor: '#ECFDF5' }]}><Table2 size={18} color={isBrandStudent ? '#059669' : theme.brand} /></View>
+              <View style={[styles.scheduleOverviewIcon, { backgroundColor: '#F0FDF4' }]}><Table2 size={18} color="#16A34A" /></View>
               <View style={styles.weeklyGridHeadingCopy}>
                 <Text style={styles.weeklyGridTitle}>Lịch học theo tuần</Text>
               </View>
@@ -1049,20 +1047,20 @@ export function ScheduleScreen() {
               accessibilityState={{ expanded: showStudentCoursePicker }}
             >
               <Text style={styles.courseFilterSelectLabel}>Khóa học</Text>
-              <Text numberOfLines={1} style={[styles.courseFilterSelectValue, isBrandStudent && { color: '#059669' }]}>
+              <Text numberOfLines={1} style={[styles.courseFilterSelectValue, { color: '#15803D' }]}>
                 {activeStudentCourse || 'Chưa có khóa học'}
               </Text>
-              <ChevronDown size={16} color={isBrandStudent ? '#059669' : theme.brand} />
+              <ChevronDown size={16} color="#16A34A" />
             </Pressable>
-            <View style={[styles.teacherWeekRange, isBrandStudent && { backgroundColor: '#ECFDF5', borderColor: '#D1FAE5' }]}>
+            <View style={[styles.teacherWeekRange, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
               <Pressable onPress={() => setWeekOffset((value) => value - 1)} style={styles.teacherWeekRangeArrow} accessibilityRole="button" accessibilityLabel="Tuần trước">
-                <ChevronLeft size={16} color={isBrandStudent ? '#059669' : theme.brand} />
+                <ChevronLeft size={16} color="#16A34A" />
               </Pressable>
               <Pressable onPress={() => setWeekOffset(0)} accessibilityRole="button" accessibilityLabel="Về tuần hiện tại">
-                <Text style={[styles.teacherWeekRangeLabel, isBrandStudent && { color: '#059669' }]}>{weekLabel}</Text>
+                <Text style={[styles.teacherWeekRangeLabel, { color: '#15803D' }]}>{weekLabel}</Text>
               </Pressable>
               <Pressable onPress={() => setWeekOffset((value) => value + 1)} style={styles.teacherWeekRangeArrow} accessibilityRole="button" accessibilityLabel="Tuần sau">
-                <ChevronRight size={16} color={isBrandStudent ? '#059669' : theme.brand} />
+                <ChevronRight size={16} color="#16A34A" />
               </Pressable>
             </View>
             {isDewStudent ? (
@@ -1193,20 +1191,20 @@ export function ScheduleScreen() {
                         styles.teacherCompactDayCell,
                         styles.compactWeekHeaderCell,
                         styles.studentCompactWeekHeaderCell,
-                        day.dateKey === todayKey && (isBrandStudent ? { backgroundColor: '#ECFDF5' } : styles.weekGridTodayCell)
+                        day.dateKey === todayKey && { backgroundColor: '#F0FDF4' }
                       ]}>
                         <Text style={[
                           styles.teacherCompactDayText,
-                          day.dateKey === todayKey && (isBrandStudent ? { color: '#059669' } : styles.weekGridTodayText)
+                          day.dateKey === todayKey && { color: '#16A34A' }
                         ]}>
                           {index === 6 ? 'CN' : `T${index + 2}`}
                         </Text>
                         <Text style={[
                           styles.teacherCompactDateText,
-                          day.dateKey === todayKey && (isBrandStudent ? { color: '#059669' } : styles.weekGridTodayText)
+                          day.dateKey === todayKey && { color: '#16A34A' }
                         ]}>{day.day}</Text>
                         <View style={styles.teacherCompactSort}>
-                          <Text style={[styles.teacherCompactSortText, day.dateKey === todayKey && isBrandStudent && { color: '#059669' }]}>Giờ</Text>
+                          <Text style={[styles.teacherCompactSortText, day.dateKey === todayKey && { color: '#16A34A' }]}>Giờ</Text>
                         </View>
                       </View>
                     ))}
@@ -1214,20 +1212,32 @@ export function ScheduleScreen() {
                   <View style={styles.compactWeekRow}>
                     {weekDays.map((day) => {
                       const item = scheduleItems.find((scheduled) => scheduled.date === day.dateKey && matchesScheduleCourse(scheduled, activeStudentCourse, user?.course));
-                      const slotStatus = item?.status === 'completed'
+                      const isCancelled = item?.status === 'cancelled';
+                      const isCompleted = item?.status === 'completed';
+                      const isOverdue = Boolean(item && !isCancelled && !isCompleted && isOverdueAttendance(item));
+                      const slotStatus = isCompleted
                         ? 'Đã học'
-                        : item?.status === 'cancelled'
+                        : isCancelled
                           ? 'Đã hủy'
-                          : item && isOverdueAttendance(item)
+                          : isOverdue
                             ? 'Trễ'
                             : 'Đã xếp';
-                      const slotStatusStyle = item?.status === 'completed'
-                        ? styles.weekGridCompletedCell
-                        : item?.status === 'cancelled'
-                          ? styles.weekGridCancelledCell
-                          : item
-                            ? (isBrandStudent ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' } : styles.weekGridBookedCell)
-                            : undefined;
+                      const slotStatusStyle = isCompleted
+                        ? { backgroundColor: '#DCFCE7', borderColor: '#86EFAC' }
+                        : isCancelled
+                          ? { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }
+                          : isOverdue
+                            ? { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }
+                            : item
+                              ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
+                              : undefined;
+                      const slotTextColor = isCancelled
+                        ? '#94A3B8'
+                        : isOverdue
+                          ? '#DC2626'
+                          : isCompleted
+                            ? '#15803D'
+                            : '#16A34A';
                       const time = item?.time.match(/\d{1,2}:\d{2}/)?.[0];
                       return item ? (
                         <Pressable
@@ -1237,19 +1247,18 @@ export function ScheduleScreen() {
                             styles.teacherCompactDayCell,
                             styles.compactWeekSlotCell,
                             slotStatusStyle,
-                            day.dateKey === todayKey && (isBrandStudent ? { backgroundColor: '#ECFDF5' } : styles.weekGridTodayColumn)
                           ]}
                           accessibilityRole="button"
                           accessibilityLabel={`${activeStudentCourse}, ${day.weekday} ${day.day}, ${item.time}, ${slotStatus}`}
                         >
-                          <Text numberOfLines={1} style={[styles.teacherCompactTime, isBrandStudent ? { color: '#059669', fontWeight: '800' } : styles.weekGridBookedText]}>{time}</Text>
-                          <Text numberOfLines={1} style={[styles.teacherCompactStatus, isBrandStudent && { color: '#059669' }]}>{slotStatus}</Text>
+                          <Text numberOfLines={1} style={[styles.teacherCompactTime, { color: slotTextColor, fontWeight: '800' }]}>{time}</Text>
+                          <Text numberOfLines={1} style={[styles.teacherCompactStatus, { color: slotTextColor }]}>{slotStatus}</Text>
                         </Pressable>
                       ) : (
                         <View key={day.dateKey} style={[
                           styles.teacherCompactDayCell,
                           styles.compactWeekSlotCell,
-                          day.dateKey === todayKey && (isBrandStudent ? { backgroundColor: '#ECFDF5' } : styles.weekGridTodayColumn)
+                          day.dateKey === todayKey && { backgroundColor: '#F0FDF4' }
                         ]}>
                           <Text style={styles.teacherCompactTime}>-</Text>
                         </View>
@@ -1727,8 +1736,8 @@ export function ScheduleScreen() {
         !isTeacher && !resource.loading && !resource.error ? (
           <Card style={styles.studentDiaryCard}>
             <View style={styles.studentDiaryHeading}>
-              <View style={[styles.diaryHeadingIcon, isBrandStudent && { backgroundColor: '#ECFDF5' }]}>
-                <BookText size={16} color={isBrandStudent ? '#059669' : theme.brand} />
+              <View style={[styles.diaryHeadingIcon, { backgroundColor: '#F0FDF4' }]}>
+                <BookText size={16} color="#16A34A" />
               </View>
               <View style={styles.weeklyGridHeadingCopy}>
                 <Text style={styles.weeklyGridTitle}>Nhật ký học tập</Text>
@@ -1792,59 +1801,50 @@ export function ScheduleScreen() {
                     {item.status === 'upcoming' ? (
                       <View style={styles.studentDiaryActions}>
                         {item.isMeetClass && item.meetingUrl ? (
-                          <Pressable
+                          <DewButton
+                            variant="primary"
+                            size="xs"
+                            label="Vào Meet"
                             onPress={() => { void openAssignmentLink(item.meetingUrl, 'Lớp Google Meet'); }}
-                            style={[styles.studentDiaryJoinButton, { backgroundColor: '#059669' }]}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Vào Meet ${item.courseName || item.title}`}
-                          >
-                            <Text style={styles.studentDiaryJoinButtonText}>Vào Meet</Text>
-                          </Pressable>
+                          />
                         ) : (diaryStatus.tone === 'ongoing' && item.meetingUrl) ? (
-                          <Pressable
+                          <DewButton
+                            variant="danger"
+                            size="xs"
+                            label="Vào học"
                             onPress={() => { void openAssignmentLink(item.meetingUrl, 'Lớp học'); }}
-                            style={[styles.studentDiaryJoinButton, { backgroundColor: '#EF4444' }]}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Vào học ${item.courseName || item.title}`}
-                          >
-                            <Text style={styles.studentDiaryJoinButtonText}>Vào học</Text>
-                          </Pressable>
+                          />
                         ) : (diaryStatus.tone === 'upcoming') ? (
-                          <Pressable
+                          <DewButton
+                            variant="white"
+                            size="xs"
+                            label="Vào học"
                             disabled
-                            style={[styles.studentDiaryJoinButton, { backgroundColor: '#E2E8F0', opacity: 0.75 }]}
-                            accessibilityRole="button"
-                            accessibilityState={{ disabled: true }}
-                            accessibilityLabel="Chưa đến giờ vào lớp"
-                          >
-                            <Text style={[styles.studentDiaryJoinButtonText, { color: '#94A3B8' }]}>Vào học</Text>
-                          </Pressable>
+                            onPress={() => {}}
+                          />
                         ) : null}
                         {!item.isMeetClass && item.attendanceConfirmPending ? (
-                          <Pressable
+                          <DewButton
+                            variant="primary"
+                            size="xs"
+                            label="Xác nhận điểm danh"
                             onPress={() => {
                               setSelectedId(item.id);
                               setTimeout(() => screenScrollRef.current?.scrollToEnd({ animated: true }), 120);
                             }}
-                            style={[styles.studentDiaryJoinButton, { backgroundColor: '#059669' }]}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Xác nhận điểm danh ${item.courseName || item.title}`}
-                          >
-                            <Text style={styles.studentDiaryJoinButtonText}>Xác nhận điểm danh</Text>
-                          </Pressable>
+                          />
                         ) : null}
                         {!item.isMeetClass ? (
-                          <Pressable
+                          <DewButton
+                            variant="white"
+                            size="xs"
+                            label="Ghi chú / Đổi lịch"
                             onPress={() => {
                               setSelectedId(item.id);
                               setStudentNote(item.studentNote || '');
                               setShowStudentNote(true);
                             }}
-                            style={[styles.studentDiaryNoteButton, isBrandStudent && { borderColor: '#059669' }]}
-                            accessibilityRole="button"
-                          >
-                            <Text style={[styles.studentDiaryNoteButtonText, isBrandStudent && { color: '#059669' }]}>Ghi chú / Đổi lịch</Text>
-                          </Pressable>
+                          />
                         ) : null}
                       </View>
                     ) : null}
@@ -2983,15 +2983,14 @@ export function AssignmentsScreen({
             <Text style={styles.resourceLockedDesc}>
               Tính năng giao bài và nộp bài tập chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
             </Text>
-            <Pressable
+            <DewButton
+              variant="primary"
+              size="md"
+              fullWidth
+              icon={<Sparkles size={16} color="#FFFFFF" />}
+              label="Đăng ký gói khóa học để mở khóa"
               onPress={() => DeviceEventEmitter.emit('mobile:open-free-lock-modal')}
-              style={styles.resourceLockedCtaBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Đăng ký gói khóa học để mở khóa"
-            >
-              <Sparkles size={16} color="#FFFFFF" />
-              <Text style={styles.resourceLockedCtaText}>Đăng ký gói khóa học để mở khóa</Text>
-            </Pressable>
+            />
           </View>
         </View>
       </AppScreen>
@@ -5154,17 +5153,8 @@ export function ProfileScreen() {
   }, []);
   const [previewStudentUpdates, setPreviewStudentUpdates] = useState<Record<string, string>>({});
   const [openStudentSections, setOpenStudentSections] = useState({
-    courses: true,
-    subjects: true,
     devices: false,
   });
-  const [certificateEnrollment, setCertificateEnrollment] = useState<{
-    id: string;
-    courseName: string;
-    teacherName?: string;
-    progress?: number;
-    avgGrade?: number;
-  } | null>(null);
   const studentProfileLoader = useCallback(
     async () => {
       if (isTeacher) {
@@ -5199,149 +5189,21 @@ export function ProfileScreen() {
   const isFreePortal = isFreePortalMenu(user);
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortal);
   const [mascotShopOpen, setMascotShopOpen] = useState(false);
-  const mascotState = useDewSkillMascotState(user?.id);
   useEffect(() => {
     if (isTeacher) return;
     if (user?.id) void hydrateDewSkillMascotCache(user.id);
     dailyPracticeApi.overview().catch(() => { });
   }, [isTeacher, user?.id]);
-  const enrollments = studentProfile?.enrollments || [];
-  const [dewClasses, setDewClasses] = useState<DewSkillClassItem[]>([]);
   const [dewPurchases, setDewPurchases] = useState<DewSkillPurchaseHistoryItem[]>([]);
-  const [showAllDewCourses, setShowAllDewCourses] = useState(false);
   const [showAllAiHistory, setShowAllAiHistory] = useState(false);
-  const [showAllSubjects, setShowAllSubjects] = useState(false);
   const [showAllPurchases, setShowAllPurchases] = useState(false);
-  const [subjectsLoading, setSubjectsLoading] = useState(false);
-  const [subjectItems, setSubjectItems] = useState<Array<{
-    key: string;
-    id: string;
-    name: string;
-    done: number;
-    total: number;
-    unitLabel: string;
-    pct: number;
-    completed: boolean;
-    avgGrade?: number | null;
-    hrefType: 'dailyPractice' | 'lesson' | 'exam';
-    subjectId?: string;
-    topicId?: string;
-  }>>([]);
 
   const loadStudentExtras = useCallback(() => {
     if (isTeacher || user?.previewMode) return;
-    if (isFreePortal) {
-      dewskillClassApi.myVisible()
-        .then((res) => setDewClasses(Array.isArray(res?.data) ? res.data : []))
-        .catch(() => { });
-    }
     dewskillClassApi.myPurchaseHistory()
       .then((res) => setDewPurchases(Array.isArray(res?.data) ? res.data : []))
       .catch(() => { });
-
-    setSubjectsLoading(true);
-    const catalogPromise = getCourseVideoCatalog().catch(() => ({ subjects: [], courses: [] }));
-    const pathPromise = isFreePortal
-      ? dailyPracticeApi.path().catch(() => ({ topics: [] }))
-      : Promise.resolve({ topics: [] });
-    const examScoresPromise = (!isFreePortal && user?.role === 'student' && user?.id)
-      ? getStudentCertExamScores(user).catch(() => [])
-      : Promise.resolve([]);
-
-    void Promise.all([pathPromise, catalogPromise, examScoresPromise])
-      .then(([pathData, catalogData, examScores]) => {
-        const seen = new Set<string>();
-        const norm = (val: string) => val.trim().replace(/\s+/g, ' ').toLowerCase();
-        const rows: Array<{
-          key: string;
-          id: string;
-          name: string;
-          done: number;
-          total: number;
-          unitLabel: string;
-          pct: number;
-          completed: boolean;
-          avgGrade?: number | null;
-          hrefType: 'dailyPractice' | 'lesson' | 'exam';
-          subjectId?: string;
-          topicId?: string;
-        }> = [];
-
-        if (isFreePortal) {
-          (pathData?.topics || []).forEach((item) => {
-            const id = String(item?.topic?.id || '').trim();
-            const name = String(item?.topic?.name || '').trim();
-            if (!id || !name) return;
-            seen.add(norm(name));
-            const total = Number(item.totalUnits) || 0;
-            const done = Math.min(total, Number(item.completedUnits) || 0);
-            const completed = total > 0 && done >= total;
-            const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-            rows.push({
-              key: `path-${id}`,
-              id,
-              name,
-              done,
-              total,
-              unitLabel: 'chặng',
-              pct,
-              completed,
-              hrefType: 'dailyPractice',
-              topicId: id,
-            });
-          });
-        }
-
-        (catalogData?.subjects || []).forEach((subj) => {
-          const total = Number(subj?.totalUnitCount) || 0;
-          if (!subj?.opened || total <= 0) return;
-          const id = String(subj.id || '').trim();
-          const name = String(subj.name || '').trim();
-          if (!id || !name || seen.has(norm(name))) return;
-          seen.add(norm(name));
-          const done = Math.min(total, Number(subj.completedUnitCount) || 0);
-          const completed = total > 0 && done >= total;
-          const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
-          rows.push({
-            key: `lesson-${id}`,
-            id,
-            name,
-            done,
-            total,
-            unitLabel: 'bài',
-            pct,
-            completed,
-            hrefType: 'lesson',
-            subjectId: id,
-          });
-        });
-
-        if (!isFreePortal) {
-          (examScores || []).forEach((scoreRow) => {
-            const name = String(scoreRow.label || '').trim();
-            if (!scoreRow.id || !name || seen.has(norm(name))) return;
-            seen.add(norm(name));
-            const completed = scoreRow.status === 'dat';
-            rows.push({
-              key: `exam-${scoreRow.id}`,
-              id: scoreRow.id,
-              name,
-              done: completed ? 1 : 0,
-              total: 1,
-              unitLabel: 'kỳ thi',
-              pct: completed ? 100 : 0,
-              completed,
-              avgGrade: scoreRow.essayScore ?? null,
-              hrefType: 'exam',
-            });
-          });
-        }
-
-        rows.sort((a, b) => Number(b.completed) - Number(a.completed) || b.pct - a.pct);
-        setSubjectItems(rows);
-      })
-      .finally(() => setSubjectsLoading(false));
-  }, [isFreePortal, isTeacher, user]);
+  }, [isTeacher, user?.previewMode]);
 
   useFocusEffect(useCallback(() => {
     loadStudentExtras();
@@ -5358,10 +5220,6 @@ export function ProfileScreen() {
     return () => subs.forEach((s) => s.remove());
   }, [isTeacher, loadStudentExtras]);
 
-  const dewOwnedCourses = useMemo(
-    () => dewClasses.filter((cls) => cls.accessLevel === 'full'),
-    [dewClasses],
-  );
   const aiPlanCard = useMemo(
     () =>
       deriveSidebarAiPlan({
@@ -5439,8 +5297,6 @@ export function ProfileScreen() {
       url: process.env.EXPO_PUBLIC_SUPPORT_URL || '',
     },
   ].filter((item) => item.url.trim());
-  const completedSubjectCount = subjectItems.filter((item) => item.completed).length;
-  const studentCourseList = isFreePortal ? dewOwnedCourses : enrollments;
   const supportSettingsBody = !user?.previewMode ? (
     <View style={{ paddingHorizontal: isTeacher ? spacing.lg : 0, paddingTop: spacing.xs, paddingBottom: spacing.sm }}>
       <LanguageSwitcher variant="card" />
@@ -5959,470 +5815,117 @@ export function ProfileScreen() {
       ) : (
         <>
           {/* ── 1. Thẻ Hero HỒ SƠ CÁ NHÂN ── */}
-          <Card style={styles.studentProfileHero}>
+          <Card style={width < 390 ? { ...styles.studentProfileHero, gap: 10, padding: 14 } : styles.studentProfileHero}>
             <EditableMobileAvatar
               name={studentText('name', user?.name || 'Học viên')}
               avatar={user?.avatar || (typeof profileStudent?.avatar === 'string' ? profileStudent.avatar : undefined)}
-              size={76}
+              size={width < 390 ? 64 : 76}
               color={user?.avatarColor}
-              useMascotFallback={!isTeacher}
+              blankPlaceholder
             />
-            <View style={styles.studentProfileHeroCopy}>
+            <View style={[styles.studentProfileHeroCopy, { minWidth: 0 }]}>
               <Text style={[styles.studentProfileHeroEyebrow, { color: '#0F766E' }]}>HỒ SƠ CÁ NHÂN</Text>
               <Text numberOfLines={2} style={styles.studentProfileHeroName}>{studentText('name', user?.name || 'Học viên')}</Text>
               <Text style={styles.studentProfileHeroSubtitle}>Chạm vào ảnh để thay đổi ảnh đại diện</Text>
             </View>
             <DewButton
-              variant="white"
+              variant="primary"
               size="xs"
-              icon={<Settings size={13} color="#047857" />}
-              label={width < 380 ? 'Chỉnh sửa' : 'Chỉnh sửa hồ sơ'}
-              onPress={() => setShowStudentProfileForm(true)}
+              label="Đổi phụ kiện"
+              onPress={() => setMascotShopOpen(true)}
             />
           </Card>
 
-          {/* ── 2. MASCOT ĐỒNG HÀNH ── */}
-          <DewCard>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-              <DewSkillMascotAvatar size={62} userId={user?.id} framed />
+          {/* ── 3. Gói hỗ trợ AI & Lịch sử gia hạn ── */}
+          <DewCard accent="none">
+            <View style={styles.studentProfileSectionHeader}>
+              <View style={styles.studentProfileSectionTitle}>
+                <Crown size={17} color="#F59E0B" />
+                <Text style={styles.studentProfileSectionText}>Gói hỗ trợ AI</Text>
+              </View>
+              {aiPlanCard.isSubscribed ? (
+                <View style={styles.dewUnlimitedPill}>
+                  <Text style={styles.dewUnlimitedPillText}>Không giới hạn</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <View style={styles.dewAiInnerBox}>
+              <View
+                style={[
+                  styles.dewAiIconSquare,
+                  {
+                    backgroundColor: aiPlanCard.isSubscribed
+                      ? '#F59E0B'
+                      : aiPlanCard.quotaPercent <= 0
+                        ? '#EF4444'
+                        : aiPlanCard.quotaPercent <= 20
+                          ? '#F97316'
+                          : '#10B981',
+                  },
+                ]}
+              >
+                <Sparkles size={20} color="#FFFFFF" />
+              </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#047857', letterSpacing: 0.6 }}>
-                  MASCOT ĐỒNG HÀNH
+                <Text numberOfLines={1} style={styles.dewAiTitle}>
+                  {aiPlanCard.isSubscribed ? aiPlanCard.planName : 'Gói AI Miễn phí'}
                 </Text>
-                <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
-                  {mascotState.mascot.name}
-                </Text>
-                <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '500', color: '#64748B' }}>
-                  {isFreePortal ? 'Hiển thị đồng bộ toàn tài khoản DewSkill' : 'Hiển thị đồng bộ toàn tài khoản học viên'}
+                <Text
+                  numberOfLines={2}
+                  style={[
+                    styles.dewAiStatusText,
+                    {
+                      color: aiPlanCard.isSubscribed
+                        ? '#B45309'
+                        : aiPlanCard.quotaPercent <= 0
+                          ? '#DC2626'
+                          : aiPlanCard.quotaPercent <= 20
+                            ? '#EA580C'
+                            : '#059669',
+                    },
+                  ]}
+                >
+                  {aiPlanCard.isSubscribed
+                    ? `${aiExpiryText ? `Hạn đến ${aiExpiryText} · ` : ''}${aiPlanCard.remainingDays > 0 ? `Còn ${aiPlanCard.remainingDays} ngày sử dụng` : `Còn ${aiPlanCard.remainingHours} giờ`}`
+                    : aiPlanCard.quotaPercent > 0
+                      ? `Còn ${aiPlanCard.quotaPercent}% dung lượng AI hôm nay`
+                      : 'Đã hết dung lượng AI hôm nay'}
                 </Text>
               </View>
               <DewButton
                 variant="primary"
                 size="xs"
-                label="Đổi phụ kiện"
-                onPress={() => setMascotShopOpen(true)}
+                label={aiPlanCard.isSubscribed ? 'Gia hạn' : 'Nâng cấp'}
+                onPress={() => aiQuota.openPackagesModal(null)}
               />
             </View>
-          </DewCard>
 
-          {/* ── 3. Gói hỗ trợ AI & Lịch sử gia hạn ── */}
-          <DewCard
-            accent={aiPlanCard.isSubscribed ? 'none' : 'amber'}
-            style={aiPlanCard.isSubscribed ? styles.dewAiCardGoldOuter : undefined}
-            contentStyle={aiPlanCard.isSubscribed ? styles.dewAiCardGoldContent : undefined}
-          >
-            {aiPlanCard.isSubscribed ? (
-              <DewGradientFill
-                colors={['#FEF08A', '#FBBF24', '#D97706']}
-                direction="diagonal"
-                borderRadius={26}
-              />
-            ) : null}
-            <View style={aiPlanCard.isSubscribed ? styles.dewAiGoldFg : undefined}>
-              <View style={styles.studentProfileSectionHeader}>
-                <View style={styles.studentProfileSectionTitle}>
-                  <Crown size={17} color={aiPlanCard.isSubscribed ? '#78350F' : '#F59E0B'} />
-                  <Text style={[styles.studentProfileSectionText, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
-                    Gói hỗ trợ AI
-                  </Text>
-                </View>
-                {aiPlanCard.isSubscribed ? (
-                  <View style={styles.dewUnlimitedPillGold}>
-                    <Text style={styles.dewUnlimitedPillGoldText}>Không giới hạn</Text>
+            {aiHistory.length > 0 ? (
+              <View style={styles.dewHistoryWrap}>
+                <Text style={styles.dewHistoryTitle}>Lịch sử gia hạn</Text>
+                {(showAllAiHistory ? aiHistory : aiHistory.slice(0, 1)).map((h, idx) => (
+                  <View key={h.id || String(idx)} style={styles.dewHistoryRow}>
+                    <Text numberOfLines={1} style={styles.dewHistoryLabel}>
+                      {`${h.source === 'code' ? 'Mã kích hoạt' : h.source === 'admin' ? 'Trung tâm cập nhật' : 'Thanh toán'} · ${h.planLabel || h.plan || 'Gói hỗ trợ AI'}`}
+                    </Text>
+                    <Text style={styles.dewHistoryDate}>
+                      {h.createdAt ? new Date(h.createdAt).toLocaleDateString('vi-VN') : '-'}
+                    </Text>
                   </View>
+                ))}
+                {aiHistory.length > 1 ? (
+                  <Pressable onPress={() => setShowAllAiHistory((prev) => !prev)}>
+                    <Text style={styles.dewToggleLink}>
+                      {showAllAiHistory ? 'Thu gọn' : `Xem thêm (${aiHistory.length - 1})`}
+                    </Text>
+                  </Pressable>
                 ) : null}
               </View>
-
-              <View style={[styles.dewAiInnerBox, aiPlanCard.isSubscribed && styles.dewAiInnerBoxGold]}>
-                <View
-                  style={[
-                    styles.dewAiIconSquare,
-                    {
-                      backgroundColor: aiPlanCard.isSubscribed
-                        ? 'rgba(255, 255, 255, 0.88)'
-                        : aiPlanCard.quotaPercent <= 0
-                          ? '#EF4444'
-                          : aiPlanCard.quotaPercent <= 20
-                            ? '#F97316'
-                            : '#10B981',
-                    },
-                  ]}
-                >
-                  <Sparkles size={20} color={aiPlanCard.isSubscribed ? '#D97706' : '#FFFFFF'} />
-                </View>
-                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                  <Text numberOfLines={1} style={[styles.dewAiTitle, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
-                    {aiPlanCard.isSubscribed ? aiPlanCard.planName : 'Gói AI Miễn phí'}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    style={[
-                      styles.dewAiStatusText,
-                      {
-                        color: aiPlanCard.isSubscribed
-                          ? '#78350F'
-                          : aiPlanCard.quotaPercent <= 0
-                            ? '#DC2626'
-                            : aiPlanCard.quotaPercent <= 20
-                              ? '#EA580C'
-                              : '#059669',
-                      },
-                    ]}
-                  >
-                    {aiPlanCard.isSubscribed
-                      ? `${aiExpiryText ? `Hạn đến ${aiExpiryText} · ` : ''}${aiPlanCard.remainingDays > 0 ? `Còn ${aiPlanCard.remainingDays} ngày sử dụng` : `Còn ${aiPlanCard.remainingHours} giờ`}`
-                      : aiPlanCard.quotaPercent > 0
-                        ? `Còn ${aiPlanCard.quotaPercent}% dung lượng AI hôm nay`
-                        : 'Đã hết dung lượng AI hôm nay'}
-                  </Text>
-                </View>
-                <DewButton
-                  variant={aiPlanCard.isSubscribed ? 'white' : 'primary'}
-                  size="xs"
-                  label={aiPlanCard.isSubscribed ? 'Gia hạn' : 'Nâng cấp'}
-                  onPress={() => aiQuota.openPackagesModal(null)}
-                />
-              </View>
-
-              {aiHistory.length > 0 ? (
-                <View style={[styles.dewHistoryWrap, aiPlanCard.isSubscribed && { borderTopColor: 'rgba(120, 53, 15, 0.16)' }]}>
-                  <Text style={[styles.dewHistoryTitle, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
-                    Lịch sử gia hạn
-                  </Text>
-                  {(showAllAiHistory ? aiHistory : aiHistory.slice(0, 1)).map((h, idx) => (
-                    <View key={h.id || String(idx)} style={styles.dewHistoryRow}>
-                      <Text numberOfLines={1} style={[styles.dewHistoryLabel, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
-                        {`${h.source === 'code' ? 'Mã kích hoạt' : h.source === 'admin' ? 'Trung tâm cập nhật' : 'Thanh toán'} · ${h.planLabel || h.plan || 'Gói hỗ trợ AI'}`}
-                      </Text>
-                      <Text style={[styles.dewHistoryDate, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
-                        {h.createdAt ? new Date(h.createdAt).toLocaleDateString('vi-VN') : '-'}
-                      </Text>
-                    </View>
-                  ))}
-                  {aiHistory.length > 1 ? (
-                    <Pressable onPress={() => setShowAllAiHistory((prev) => !prev)}>
-                      <Text style={[styles.dewToggleLink, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
-                        {showAllAiHistory ? 'Thu gọn' : `Xem thêm (${aiHistory.length - 1})`}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              ) : null}
-            </View>
-          </DewCard>
-
-          {/* ── 4. Khóa học đã đăng ký (thống nhất DewSkill & Trung tâm) ── */}
-          <DewCard accent="emerald">
-            <View style={[styles.studentProfileSectionHeader, !openStudentSections.courses && { borderBottomWidth: 0 }]}>
-              <Pressable
-                onPress={() => toggleStudentSection('courses')}
-                style={styles.studentProfileSectionTitle}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: openStudentSections.courses }}
-              >
-                <GraduationCap size={17} color="#059669" />
-                <Text numberOfLines={1} style={styles.studentProfileSectionText}>
-                  {`Khóa học đã đăng ký (${studentCourseList.length})`}
-                </Text>
-                <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
-                  {openStudentSections.courses ? 'Thu gọn' : 'Xem'}
-                </Text>
-                <ChevronDown
-                  size={16}
-                  color={colors.muted}
-                  style={openStudentSections.courses ? styles.studentProfileChevronOpen : undefined}
-                />
-              </Pressable>
-              {isFreePortal ? (
-                <DewButton
-                  variant="primary"
-                  size="xs"
-                  label={width < 390 ? '+ Đăng ký thêm' : '+ Đăng ký thêm khóa'}
-                  onPress={() => navigation.navigate('StudentCourses')}
-                />
-              ) : null}
-            </View>
-
-            {openStudentSections.courses ? (
-              studentCourseList.length === 0 ? (
-                <View style={{ paddingVertical: 12, alignItems: 'center', gap: 4 }}>
-                  <Text style={styles.dewAiTitle}>Bạn chưa đăng ký khóa học nào</Text>
-                  <Text style={[styles.metaText, { textAlign: 'center' }]}>
-                    {isFreePortal
-                      ? 'Chọn lớp học phù hợp để bắt đầu luyện tập hoặc học thử miễn phí Chặng 1.'
-                      : 'Khóa học được phân công tại Trung tâm sẽ hiển thị tại đây.'}
-                  </Text>
-                </View>
-              ) : isFreePortal ? (
-                <View style={{ gap: 10 }}>
-                  {(showAllDewCourses ? dewOwnedCourses : dewOwnedCourses.slice(0, 1)).map((cls) => {
-                    const timeInfo = getCourseTimeRemaining(cls.accessExpiresAt);
-                    const durationMonths = Math.max(1, Number(cls.durationMonths) || 12);
-                    const firstTopic = cls.dailyPracticeTopicIds?.[0] || cls.topicIds?.[0];
-                    const topicId = String(firstTopic?._id || '').trim();
-                    return (
-                      <View key={cls._id} style={styles.dewOwnedCourseBox}>
-                        <View style={styles.rowBetween}>
-                          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                              <Text numberOfLines={2} style={styles.dewAiTitle}>{cls.name}</Text>
-                              <View style={styles.dewOwnedCourseTag}>
-                                <Text style={styles.dewOwnedCourseTagText}>Đã kích hoạt ✓</Text>
-                              </View>
-                              {cls.includesMeet !== false ? (
-                                <View style={styles.dewMeetTag}>
-                                  <Text style={styles.dewMeetTagText}>Có học Meet GV</Text>
-                                </View>
-                              ) : null}
-                            </View>
-                          </View>
-                          <DewButton
-                            variant="primary"
-                            size="xs"
-                            label="Vào học"
-                            rightIcon={<ArrowRight size={12} color="#FFFFFF" />}
-                            onPress={() => navigation.navigate('MainTabs', {
-                              screen: 'DailyPractice',
-                              params: topicId ? { topicId } : undefined,
-                            })}
-                          />
-                        </View>
-                        <View style={[styles.dewExpiryPill, timeInfo.isExpiringSoon ? styles.dewExpiryWarn : styles.dewExpiryOk]}>
-                          <Text style={[styles.dewExpiryText, { color: timeInfo.isExpiringSoon ? '#92400E' : '#065F46' }]}>
-                            {`Gói ${durationMonths} tháng · ${timeInfo.detailNote}`}
-                          </Text>
-                          <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
-                            Hết hạn sẽ khóa &amp; đặt lại về ban đầu
-                          </Text>
-                        </View>
-                      </View>
-                    );
-                  })}
-                  {dewOwnedCourses.length > 1 ? (
-                    <Pressable onPress={() => setShowAllDewCourses((prev) => !prev)}>
-                      <Text style={styles.dewToggleLink}>
-                        {showAllDewCourses ? 'Thu gọn' : `Xem thêm (${dewOwnedCourses.length - 1})`}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {(showAllDewCourses ? enrollments : enrollments.slice(0, 1)).map((enrollment) => {
-                    const total = enrollment.totalSessions ?? 12;
-                    const done = enrollment.completedSessions ?? 0;
-                    const pct = enrollment.progress ?? (total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0);
-                    const isCancelled = enrollment.status === 'Thôi học' || enrollment.status === 'Tạm dừng';
-                    const isDone = !isCancelled && (pct >= 100 || String(enrollment.status || '').toLowerCase().includes('hoàn thành'));
-                    const hasPaidInfo = enrollment.paidAmount != null || enrollment.tuitionAmount != null;
-                    const isPaidCourse = enrollment.tuitionAmount != null && enrollment.tuitionAmount > 0
-                      ? (enrollment.paidAmount ?? 0) >= enrollment.tuitionAmount
-                      : Boolean((enrollment.paidAmount ?? 0) > 0);
-                    return (
-                      <View
-                        key={enrollment.id}
-                        style={[
-                          styles.dewOwnedCourseBox,
-                          isCancelled && { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-                        ]}
-                      >
-                        <View style={styles.rowBetween}>
-                          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                              <Text numberOfLines={2} style={styles.dewAiTitle}>{enrollment.courseName}</Text>
-                              <View
-                                style={[
-                                  styles.dewOwnedCourseTag,
-                                  isCancelled
-                                    ? { backgroundColor: '#FFE4E6' }
-                                    : isDone
-                                      ? { backgroundColor: '#E0F2FE' }
-                                      : null,
-                                ]}
-                              >
-                                <Text
-                                  style={[
-                                    styles.dewOwnedCourseTagText,
-                                    isCancelled
-                                      ? { color: '#BE123C' }
-                                      : isDone
-                                        ? { color: '#0369A1' }
-                                        : null,
-                                  ]}
-                                >
-                                  {isCancelled ? enrollment.status : (isDone ? 'Hoàn thành ✓' : 'Đang học ✓')}
-                                </Text>
-                              </View>
-                              {!isCancelled && hasPaidInfo ? (
-                                <View
-                                  style={[
-                                    styles.dewMeetTag,
-                                    !isPaidCourse && { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
-                                  ]}
-                                >
-                                  <Text
-                                    style={[
-                                      styles.dewMeetTagText,
-                                      !isPaidCourse && { color: '#92400E' },
-                                    ]}
-                                  >
-                                    {isPaidCourse ? 'Đã đóng HP' : 'Chưa đóng HP'}
-                                  </Text>
-                                </View>
-                              ) : null}
-                            </View>
-                            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#64748B' }}>
-                              {`GV: ${enrollment.teacherName || 'Chưa phân công'} · ${done}/${total} buổi · ${pct}%${Number(enrollment.avgGrade) > 0 ? ` · ${enrollment.avgGrade} TB` : ''}`}
-                            </Text>
-                          </View>
-                          {!isCancelled ? (
-                            <DewButton
-                              variant="primary"
-                              size="xs"
-                              label="Vào học"
-                              rightIcon={<ArrowRight size={12} color="#FFFFFF" />}
-                              onPress={() => navigation.navigate('StudentLearning')}
-                            />
-                          ) : null}
-                        </View>
-                        <View style={[styles.dewExpiryPill, styles.dewExpiryOk, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
-                          <Clock size={12} color="#065F46" />
-                          <Text style={[styles.dewExpiryText, { color: '#065F46', flex: 1 }]}>
-                            {`Lộ trình ${total} buổi · Đã học ${done} buổi${enrollment.registeredAt ? ` · ĐK: ${enrollment.registeredAt}` : ''}`}
-                          </Text>
-                        </View>
-                        <View style={styles.dewProgressTrack}>
-                          <View style={[styles.dewProgressFill, { width: `${pct}%` }]} />
-                        </View>
-                        {isDone ? (
-                          <Pressable
-                            onPress={() => setCertificateEnrollment(enrollment)}
-                            style={styles.profileCertButton}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Xem chứng nhận QR khóa ${enrollment.courseName}`}
-                          >
-                            <QrCode size={14} color="#047857" />
-                            <Text style={styles.profileCertButtonText}>Xem chứng nhận QR</Text>
-                          </Pressable>
-                        ) : null}
-                      </View>
-                    );
-                  })}
-                  {enrollments.length > 1 ? (
-                    <Pressable onPress={() => setShowAllDewCourses((prev) => !prev)}>
-                      <Text style={styles.dewToggleLink}>
-                        {showAllDewCourses ? 'Thu gọn' : `Xem thêm (${enrollments.length - 1})`}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              )
             ) : null}
           </DewCard>
 
-          {/* ── 5. Môn học & Chứng nhận ── */}
-          <DewCard>
-            <Pressable
-              onPress={() => toggleStudentSection('subjects')}
-              style={[styles.studentProfileSectionHeader, !openStudentSections.subjects && { borderBottomWidth: 0 }]}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: openStudentSections.subjects }}
-            >
-              <View style={styles.studentProfileSectionTitle}>
-                <Award size={17} color="#059669" />
-                <Text numberOfLines={1} style={styles.studentProfileSectionText}>Môn học &amp; Chứng nhận</Text>
-                <View style={styles.dewOwnedCourseTag}>
-                  <Text style={styles.dewOwnedCourseTagText}>{`${completedSubjectCount}/${subjectItems.length} xong`}</Text>
-                </View>
-              </View>
-              <ChevronDown
-                size={16}
-                color={colors.muted}
-                style={openStudentSections.subjects ? styles.studentProfileChevronOpen : undefined}
-              />
-            </Pressable>
-
-            {openStudentSections.subjects ? (
-              subjectsLoading && subjectItems.length === 0 ? (
-                <Text style={[styles.metaText, { textAlign: 'center', paddingVertical: 14 }]}>
-                  Đang tải tiến độ môn học...
-                </Text>
-              ) : subjectItems.length === 0 ? (
-                <View style={{ paddingVertical: 14, alignItems: 'center', gap: 4 }}>
-                  <Text style={styles.dewAiTitle}>Chưa có môn học</Text>
-                  <Text style={[styles.metaText, { textAlign: 'center' }]}>
-                    Hoàn thành từng môn học để mở khóa tải chứng nhận.
-                  </Text>
-                </View>
-              ) : (
-                <View style={{ gap: 10 }}>
-                  {(showAllSubjects ? subjectItems : subjectItems.slice(0, 1)).map((sub) => (
-                    <View key={sub.key} style={styles.dewSubjectItemBox}>
-                      <View style={styles.rowBetween}>
-                        <Text numberOfLines={1} style={[styles.dewAiTitle, { flex: 1 }]}>{sub.name}</Text>
-                        <View style={[styles.dewOwnedCourseTag, !sub.completed && { backgroundColor: '#F1F5F9' }]}>
-                          <Text style={[styles.dewOwnedCourseTagText, !sub.completed && { color: '#475569' }]}>
-                            {sub.completed ? 'Đã học xong' : (sub.done > 0 ? 'Đang học' : 'Chưa học')}
-                          </Text>
-                        </View>
-                      </View>
-                      <View style={styles.dewProgressTrack}>
-                        <View style={[styles.dewProgressFill, { width: `${sub.pct}%` }]} />
-                      </View>
-                      <View style={styles.rowBetween}>
-                        <Text style={styles.metaText}>{`${sub.done}/${sub.total} ${sub.unitLabel} · Tiến độ ${sub.pct}%`}</Text>
-                        {sub.completed ? (
-                          <Pressable
-                            onPress={() => setCertificateEnrollment({
-                              id: sub.id,
-                              courseName: sub.name,
-                              teacherName: 'Trung tâm Thắng Tin Học',
-                              progress: 100,
-                              avgGrade: sub.avgGrade ?? undefined,
-                            })}
-                            style={styles.profileCertButton}
-                            accessibilityRole="button"
-                          >
-                            <QrCode size={13} color="#047857" />
-                            <Text style={styles.profileCertButtonText}>Xem &amp; tải chứng nhận</Text>
-                          </Pressable>
-                        ) : (
-                          <Pressable
-                            onPress={() => {
-                              if (sub.hrefType === 'dailyPractice') {
-                                navigation.navigate('MainTabs', {
-                                  screen: 'DailyPractice',
-                                  params: sub.topicId ? { topicId: sub.topicId } : undefined,
-                                });
-                              } else if (sub.hrefType === 'lesson') {
-                                navigation.navigate('CourseVideos', sub.subjectId ? { resumeSubjectId: sub.subjectId } : undefined);
-                              } else {
-                                navigation.navigate('StudentExam');
-                              }
-                            }}
-                            style={styles.dewSubjectLockBtn}
-                            accessibilityRole="button"
-                          >
-                            <Lock size={11} color="#64748B" />
-                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>Học xong để tải</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                    </View>
-                  ))}
-                  {subjectItems.length > 1 ? (
-                    <Pressable onPress={() => setShowAllSubjects((prev) => !prev)}>
-                      <Text style={styles.dewToggleLink}>
-                        {showAllSubjects ? 'Thu gọn' : `Xem thêm (${subjectItems.length - 1})`}
-                      </Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-              )
-            ) : null}
-          </DewCard>
-
-          {/* ── 6. Lịch sử thanh toán ── */}
+          {/* ── 4. Lịch sử thanh toán ── */}
           <DewCard>
             <View style={styles.studentProfileSectionHeader}>
               <View style={styles.studentProfileSectionTitle}>
@@ -6722,18 +6225,6 @@ export function ProfileScreen() {
           </View>
         </View>
       </Modal>
-      <DigitalCertificateModal
-        visible={Boolean(certificateEnrollment)}
-        onClose={() => setCertificateEnrollment(null)}
-        studentName={studentText('name', user?.name || 'Học viên')}
-        studentCode={typeof profileStudent?.studentCode === 'string' ? profileStudent.studentCode : (user?.code || '')}
-        studentId={String(user?.id || user?._id || '')}
-        courseId={certificateEnrollment?.id || ''}
-        courseTitle={certificateEnrollment?.courseName || ''}
-        instructorName={certificateEnrollment?.teacherName || 'Trung tâm Thắng Tin Học'}
-        completionRate={certificateEnrollment?.progress ?? 100}
-        avgGrade={certificateEnrollment?.avgGrade ?? null}
-      />
     </AppScreen>
   );
 }
@@ -6744,12 +6235,18 @@ function EditableMobileAvatar({
   size,
   color,
   useMascotFallback = false,
+  blankPlaceholder = false,
+  showHolidayFrame = true,
+  previewFrame,
 }: {
   name: string;
   avatar?: string;
   size: number;
   color?: string;
   useMascotFallback?: boolean;
+  blankPlaceholder?: boolean;
+  showHolidayFrame?: boolean;
+  previewFrame?: string | null;
 }) {
   const { user, updateAvatar } = useAuth();
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
@@ -6816,7 +6313,7 @@ function EditableMobileAvatar({
       accessibilityLabel={uploading ? 'Đang tải ảnh đại diện' : 'Đổi ảnh đại diện'}
       accessibilityState={{ disabled: uploading }}
     >
-      {useMascotFallback && !avatar ? (
+      {useMascotFallback && !blankPlaceholder && !avatar ? (
         <View
           style={{
             width: size,
@@ -6832,6 +6329,21 @@ function EditableMobileAvatar({
         >
           <DewSkillMascotAvatar size={Math.max(44, size - 8)} userId={user?.id} />
         </View>
+      ) : blankPlaceholder && !imageSource ? (
+        <View
+          style={{
+            width: size,
+            height: size,
+            borderRadius: size / 2,
+            backgroundColor: '#E2E8F0',
+            borderWidth: 2,
+            borderColor: '#FFFFFF',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <UserRound size={Math.round(size * 0.44)} color="#64748B" strokeWidth={1.8} />
+        </View>
       ) : (
         <Avatar
           name={name}
@@ -6841,7 +6353,8 @@ function EditableMobileAvatar({
           imageSource={imageSource}
         />
       )}
-      <View style={[styles.editableAvatarCamera, isBrandStudent && { backgroundColor: '#059669' }]}>
+      {showHolidayFrame && <HolidayAvatarFrame size={size} previewFrame={previewFrame} />}
+      <View style={[styles.editableAvatarCamera, { backgroundColor: '#16A34A' }]}>
         {uploading ? <Text style={styles.editableAvatarLoading}>…</Text> : <Camera size={14} color="#FFFFFF" />}
       </View>
     </Pressable>
@@ -8110,13 +7623,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   teacherDiaryStatusFilters: { width: '100%', flexDirection: 'row', alignItems: 'stretch', gap: 7 },
   teacherDiaryStatusFilter: { flex: 1, minWidth: 0, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 8, borderWidth: 1, borderColor: '#FED7AA', borderRadius: 12, backgroundColor: '#FFF7ED' },
   teacherDiaryPendingFilterActive: { borderColor: '#C2410C', backgroundColor: '#C2410C', shadowColor: '#C2410C', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
-  teacherDiaryConfirmationFilter: { minWidth: 104, borderColor: '#A7F3D0', backgroundColor: '#ECFDF5' },
-  teacherDiaryConfirmationFilterActive: { borderColor: '#047857', backgroundColor: '#047857', shadowColor: '#047857', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+  teacherDiaryConfirmationFilter: { minWidth: 104, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  teacherDiaryConfirmationFilterActive: { borderColor: '#16A34A', backgroundColor: '#16A34A', shadowColor: '#16A34A', shadowOpacity: 0.16, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   teacherDiaryStatusFilterText: { flexShrink: 1, color: '#9A3412', fontSize: typography.micro, fontWeight: '800' },
-  teacherDiaryConfirmationFilterText: { color: '#047857' },
+  teacherDiaryConfirmationFilterText: { color: '#15803D' },
   teacherDiaryStatusFilterTextActive: { color: colors.surface },
   teacherDiaryStatusCount: { minWidth: 20, height: 20, textAlign: 'center', textAlignVertical: 'center', overflow: 'hidden', paddingHorizontal: 4, borderRadius: radius.pill, backgroundColor: '#FFEDD5', color: '#9A3412', fontSize: typography.micro, fontWeight: '900' },
-  teacherDiaryConfirmationCount: { backgroundColor: '#D1FAE5', color: '#047857' },
+  teacherDiaryConfirmationCount: { backgroundColor: '#DCFCE7', color: '#15803D' },
   teacherDiaryStatusCountActive: { backgroundColor: 'rgba(255,255,255,0.2)', color: colors.surface },
   teacherDiarySession: { gap: spacing.sm, marginHorizontal: spacing.md, marginBottom: spacing.sm, padding: spacing.sm, borderColor: '#E8EDF4', borderRadius: radius.md, backgroundColor: colors.surface },
   teacherDiarySessionCancelled: { borderColor: '#FECDD3', backgroundColor: '#FFFBFC' },
@@ -8676,7 +8189,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentProfileHeroName: { color: colors.ink, fontSize: typography.heading, fontWeight: '900' },
   studentProfileHeroSubtitle: { color: colors.muted, fontSize: typography.caption },
   editableAvatar: { position: 'relative', overflow: 'visible', alignItems: 'center', justifyContent: 'center' },
-  editableAvatarCamera: { position: 'absolute', right: 0, bottom: 0, width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface, borderRadius: radius.pill, backgroundColor: '#0FAF9F' },
+  editableAvatarCamera: { position: 'absolute', right: 0, bottom: 0, zIndex: 20, elevation: 6, width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface, borderRadius: radius.pill, backgroundColor: '#16A34A' },
   editableAvatarLoading: { color: colors.surface, fontSize: typography.caption, fontWeight: '900' },
   teacherProfileHero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, backgroundColor: colors.brandDark, borderColor: colors.brandDark },
   teacherProfileEyebrow: { color: '#D1FAE5', fontSize: typography.caption, fontWeight: '800', letterSpacing: 1 },
@@ -9153,37 +8666,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     flexWrap: 'wrap',
-  },
-  dewProgressTrack: {
-    height: 8,
-    width: '100%',
-    borderRadius: 999,
-    backgroundColor: '#E9EFF0',
-    overflow: 'hidden',
-  },
-  dewProgressFill: {
-    height: '100%',
-    borderRadius: 999,
-    backgroundColor: '#10B981',
-  },
-  dewSubjectItemBox: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    padding: 12,
-    gap: 8,
-  },
-  dewSubjectLockBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
   },
   dewHistoryItemRow: {
     flexDirection: 'row',

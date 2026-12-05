@@ -511,7 +511,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
             <button
               type="button"
               onClick={() => setShowConfirmModal(true)}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition shadow-md shadow-emerald-900/30 flex items-center gap-1.5"
+              className="dew-btn-primary px-4 py-2 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Send size={14} /> Nộp bài
             </button>
@@ -659,7 +659,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                   type="button"
                   disabled={submitting}
                   onClick={submitAnswers}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-md"
+                  className="dew-btn-primary flex-1 py-2.5 text-white text-xs font-bold cursor-pointer"
                 >
                   {submitting ? 'Đang nộp...' : 'Nộp bài ngay'}
                 </button>
@@ -690,7 +690,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                   type="button"
                   disabled={submitting}
                   onClick={confirmExitForfeit}
-                  className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-md"
+                  className="dew-btn-danger flex-1 py-2.5 text-white text-xs font-bold cursor-pointer"
                 >
                   {submitting ? 'Đang ghi nhận...' : 'Đồng ý thoát (Rớt)'}
                 </button>

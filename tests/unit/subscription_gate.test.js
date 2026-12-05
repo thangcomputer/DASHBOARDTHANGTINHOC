@@ -65,7 +65,7 @@ test('mobile: màn gia hạn khi hết hạn, thẻ hạn ở hồ sơ + drawer,
   const nav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
   assert.ok(nav.includes("subscription?.subscription.state === 'expired'"));
   assert.ok(nav.includes('<SubscriptionExpiredScreen />'));
-  assert.ok(nav.includes('<SubscriptionStatusCard compact'));
+  assert.ok(nav.includes('<SubscriptionStatusCard compact') || nav.includes('<DewAiPlanCard'));
   assert.ok(
     read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx').includes('<SubscriptionStatusCard />')
     || read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx').includes('Gói hỗ trợ AI')

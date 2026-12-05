@@ -690,7 +690,7 @@ export function QuickAiPopupModal({
             setAiDailyQuota(res.dailyQuota);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     };
     syncQuotaStatus();
     const subPlan = DeviceEventEmitter.addListener(AI_PLAN_UPDATED_EVENT, syncQuotaStatus);
@@ -713,7 +713,7 @@ export function QuickAiPopupModal({
       }),
     [aiQuota.aiPlan, aiQuota.aiQuotaPercent, aiQuota.isPaidUnlimited],
   );
-  const isDewSubscribed = isDewStudent && aiPlanCard.isSubscribed;
+  const isDewSubscribed = role === 'student' && aiPlanCard.isSubscribed;
   const freeLocked = role === 'student' && isFreePortalLocked(user);
   const isFreeTierStudent = role === 'student' && freeLocked;
   const questionQuotaApplies = Boolean(
@@ -775,7 +775,7 @@ export function QuickAiPopupModal({
     let active = true;
     getMobileSoundEnabled()
       .then((enabled) => { if (active) setSoundEnabled(enabled); })
-      .catch(() => {});
+      .catch(() => { });
     const unsub = subscribeToMobileSoundPreference((enabled) => setSoundEnabled(enabled));
     return () => {
       active = false;
@@ -883,7 +883,7 @@ export function QuickAiPopupModal({
       onSelect: () => {
         const next = !soundEnabled;
         if (next) triggerMobileHaptic('light');
-        void setMobileSoundEnabled(next).then(() => setSoundEnabled(next)).catch(() => {});
+        void setMobileSoundEnabled(next).then(() => setSoundEnabled(next)).catch(() => { });
       },
     },
     {
@@ -1276,7 +1276,7 @@ export function QuickAiPopupModal({
               emitAiQuotaUpdated({ ...st.dailyQuota, _origin: 'quick_modal' });
             }
           })
-          .catch(() => {});
+          .catch(() => { });
         return;
       }
       const errMsg = err instanceof Error ? err.message.toLowerCase() : '';

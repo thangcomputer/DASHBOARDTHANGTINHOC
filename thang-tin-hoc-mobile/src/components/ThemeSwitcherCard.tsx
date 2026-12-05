@@ -4,6 +4,8 @@ import { Moon, Sun } from 'lucide-react-native';
 import { RawText } from '../i18n/reactNativeTranslated';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAppTheme, type ThemeMode } from '../theme/ThemeContext';
+import { dewGradients } from '../theme/dewskillTokens';
+import { DewGradientFill } from './dewskill/DewGradientFill';
 
 interface ThemeSwitcherCardProps {
   variant?: 'pill' | 'card';
@@ -55,6 +57,9 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
                     active && styles.iconBoxActive,
                   ]}
                 >
+                  {active ? (
+                    <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={9} />
+                  ) : null}
                   <Icon
                     size={16}
                     color={active ? '#FFFFFF' : isDark ? (key === 'light' ? '#FBBF24' : '#CBD5E1') : '#475569'}
@@ -89,7 +94,13 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
         onPress={() => setTheme('light')}
         style={[styles.pillBtn, !isDark && styles.pillBtnActive]}
       >
-        <Sun size={14} color={!isDark ? '#FFFFFF' : '#FBBF24'} />
+        {!isDark ? (
+          <>
+            <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
+            <View pointerEvents="none" style={styles.pillGloss} />
+          </>
+        ) : null}
+        <Sun size={14} color={!isDark ? '#FFFFFF' : '#FBBF24'} style={styles.pillIcon} />
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -98,7 +109,13 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
         onPress={() => setTheme('dark')}
         style={[styles.pillBtn, isDark && styles.pillBtnActive]}
       >
-        <Moon size={14} color={isDark ? '#FFFFFF' : '#475569'} />
+        {isDark ? (
+          <>
+            <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
+            <View pointerEvents="none" style={styles.pillGloss} />
+          </>
+        ) : null}
+        <Moon size={14} color={isDark ? '#FFFFFF' : '#475569'} style={styles.pillIcon} />
       </Pressable>
     </View>
   );
@@ -122,14 +139,36 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   pillBtn: {
-    paddingHorizontal: 9,
+    position: 'relative',
+    overflow: 'hidden',
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pillBtnActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  pillGloss: {
+    position: 'absolute',
+    top: 2,
+    left: 5,
+    right: 5,
+    height: '42%',
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.34)',
+  },
+  pillIcon: {
+    position: 'relative',
+    zIndex: 1,
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -159,18 +198,18 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   cardBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#DCFCE7',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
   cardBadgeDark: {
-    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+    backgroundColor: 'rgba(34, 197, 94, 0.18)',
   },
   cardBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   cardBadgeTextDark: {
     color: '#6EE7B7',
@@ -196,14 +235,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#182234',
   },
   cardOptionActive: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
   },
   cardOptionActiveDark: {
-    borderColor: '#34D399',
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderColor: '#4ADE80',
+    backgroundColor: 'rgba(34, 197, 94, 0.16)',
   },
   iconBox: {
+    position: 'relative',
+    overflow: 'hidden',
     width: 30,
     height: 30,
     borderRadius: 9,
@@ -215,7 +256,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#334155',
   },
   iconBoxActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
   },
   optionTextWrap: {
     flex: 1,
@@ -230,7 +271,7 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
   },
   optionLabelActive: {
-    color: '#065F46',
+    color: '#14532D',
   },
   optionLabelActiveDark: {
     color: '#A7F3D0',

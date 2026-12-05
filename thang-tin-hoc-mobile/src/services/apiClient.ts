@@ -1,6 +1,7 @@
 import { DeviceEventEmitter, Platform, type ImageSourcePropType } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { clearAllRequestCaches } from '../utils/requestCache';
+import { getMobileDeviceAuthFields } from '../utils/deviceRegistry';
 
 export type MobileApiTokens = {
   accessToken: string;
@@ -283,11 +284,18 @@ async function rotateTokens() {
       };
       const cookie = cookieHeader(csrf);
       if (cookie) headers.Cookie = cookie;
+      const device = await getMobileDeviceAuthFields();
       const response = await fetchWithTimeout(apiUrl('/auth/refresh'), {
         method: 'POST',
         credentials: 'include',
         headers,
-        body: JSON.stringify({ refreshToken: tokens?.refreshToken }),
+        body: JSON.stringify({
+          refreshToken: tokens?.refreshToken,
+          deviceKey: device.deviceKey,
+          deviceFingerprint: device.deviceFingerprint,
+          deviceSecret: device.deviceSecret,
+          platform: Platform.OS === 'web' ? 'web' : 'mobile',
+        }),
       });
       const payload = await parseResponse(response);
       if (typeof payload.accessToken !== 'string' || typeof payload.refreshToken !== 'string') {

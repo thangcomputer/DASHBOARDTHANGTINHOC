@@ -2174,7 +2174,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 }`
                 : isImmersivePage
                   ? 'flex-1 min-h-0 w-full overflow-hidden flex flex-col p-0'
-                  : `flex-1 min-h-0 cms-page-gutter cms-shell-gutter py-3 sm:py-4 lg:px-0 lg:py-0 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0${isFreePortalStudent ? ' student-canvas-bg' : ''}`
+                  : `flex-1 min-h-0 cms-page-gutter cms-shell-gutter py-3 sm:py-4 lg:px-0 lg:py-0 w-full max-w-full overflow-x-hidden overflow-y-auto overscroll-y-contain pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0 scroll-pb-[calc(9.5rem+env(safe-area-inset-bottom,0px))]${isFreePortalStudent ? ' student-canvas-bg' : ''}`
             }
             style={isInboxPage
               ? { paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }

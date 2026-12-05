@@ -10,6 +10,8 @@ const {
   claimInMemory,
   hashSecret,
   verifyExistingDeviceProof,
+  assertRefreshOnKnownDevice,
+  LIMIT_MESSAGE,
 } = require('../../services/registeredDeviceService');
 
 test('device A and B register, C is rejected even after A and B log out of sessions', () => {
@@ -129,5 +131,43 @@ test('cross-browser and incognito logins on the same physical PC pass proof whil
       ua: { os: 'Không rõ HĐH', deviceType: 'unknown' },
     }),
     { ok: false, needsNewBrowserSecret: false },
+  );
+});
+
+test('refresh does not open a new device slot and rejects a third device', () => {
+  const secret = 'secret-a';
+  const rows = [{
+    deviceKey: 'device-a',
+    slot: 1,
+    status: 'active',
+    secretHash: hashSecret(secret),
+    secretHashes: [],
+    platform: 'web',
+    os: 'Windows',
+    deviceType: 'desktop',
+  }, {
+    deviceKey: 'device-b',
+    slot: 2,
+    status: 'active',
+    secretHash: hashSecret('secret-b'),
+    secretHashes: [],
+    platform: 'web',
+    os: 'Windows',
+    deviceType: 'desktop',
+  }];
+
+  const ok = assertRefreshOnKnownDevice(rows, {
+    deviceKey: 'device-a',
+    deviceSecret: secret,
+    platform: 'web',
+    ua: { os: 'Windows', deviceType: 'desktop' },
+  });
+  assert.equal(ok.legacy, false);
+
+  assert.equal(assertRefreshOnKnownDevice([], { deviceKey: '', deviceSecret: '' }).legacy, true);
+
+  assert.throws(
+    () => assertRefreshOnKnownDevice(rows, { deviceKey: 'device-c', deviceSecret: 'x', platform: 'mobile', ua: null }),
+    (err) => err.code === 'DEVICE_NOT_REGISTERED_LIMIT_REACHED' && err.message === LIMIT_MESSAGE,
   );
 });

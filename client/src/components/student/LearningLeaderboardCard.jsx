@@ -218,29 +218,26 @@ export default function LearningLeaderboardCard() {
               return (
                 <div key={tier.key} className="contents">
                   <div
-                    className={`flex flex-col items-center shrink-0 ${
-                      isLocked ? 'opacity-75 hover:opacity-100 transition' : 'transition'
-                    }`}
+                    className={`flex flex-col items-center shrink-0 ${isLocked ? 'opacity-75 hover:opacity-100 transition' : 'transition'
+                      }`}
                   >
                     <div className="flex h-14 items-center justify-center">
                       <div
-                        className={`flex items-center justify-center rounded-full transition-all ${
-                          isCurrent
-                            ? 'w-[52px] h-[52px] ring-2 ring-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.28)] p-1 bg-amber-50/60'
-                            : 'w-12 h-12'
-                        }`}
+                        className={`flex items-center justify-center rounded-full transition-all ${isCurrent
+                          ? 'w-[52px] h-[52px] ring-2 ring-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.28)] p-1 bg-amber-50/60'
+                          : 'w-12 h-12'
+                          }`}
                       >
                         <RankBadgeIcon tier={tier.key} size={44} active={isCurrent} />
                       </div>
                     </div>
                     <span
-                      className={`mt-1.5 text-[11px] sm:text-xs whitespace-nowrap leading-none ${
-                        isCurrent
-                          ? 'font-bold text-slate-900'
-                          : isPassed
-                            ? 'font-semibold text-slate-700'
-                            : 'font-semibold text-slate-500'
-                      }`}
+                      className={`mt-1.5 text-[11px] sm:text-xs whitespace-nowrap leading-none ${isCurrent
+                        ? 'font-bold text-slate-900'
+                        : isPassed
+                          ? 'font-semibold text-slate-700'
+                          : 'font-semibold text-slate-500'
+                        }`}
                     >
                       {tier.name}
                     </span>
@@ -281,7 +278,7 @@ export default function LearningLeaderboardCard() {
         ) : null}
 
         {data && !top.length ? (
-          <div className="mt-4 rounded-xl bg-emerald-50/60 border border-emerald-100 px-4 py-3.5 flex items-center justify-between gap-4">
+          <div className="mt-4 rounded-xl bg-[#F0FDF4]/85 border border-[#BBF7D0] px-4 py-3.5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <PodiumOneIcon size={32} className="shrink-0" />
               <div className="min-w-0">
@@ -294,7 +291,7 @@ export default function LearningLeaderboardCard() {
             <button
               type="button"
               onClick={handleStartLearning}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-semibold whitespace-nowrap shrink-0 transition cursor-pointer"
+              className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Vào học ngay</span>
               <ArrowRight size={15} aria-hidden="true" />
@@ -307,7 +304,7 @@ export default function LearningLeaderboardCard() {
                 key={`${row.rank}-${row.name}`}
                 className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition ${
                   row.isMe
-                    ? 'bg-emerald-50/75 border-emerald-300/80'
+                    ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
                     : 'bg-white border-slate-100 hover:bg-slate-50/80'
                 }`}
               >
@@ -318,7 +315,7 @@ export default function LearningLeaderboardCard() {
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="text-sm font-bold text-slate-900 truncate">{row.name}</span>
                       {row.isMe ? (
-                        <span className="shrink-0 bg-emerald-600 text-white text-[10.5px] font-semibold px-2 py-0.5 rounded-full">
+                        <span className="shrink-0 bg-[#16A34A] text-white text-[10.5px] font-semibold px-2 py-0.5 rounded-full">
                           Bạn
                         </span>
                       ) : null}
@@ -331,7 +328,7 @@ export default function LearningLeaderboardCard() {
                 <div className="text-right text-xs sm:text-sm tabular-nums whitespace-nowrap shrink-0 text-slate-600">
                   <span>{row.goalDays}/{data?.daysSoFar || 7} ngày</span>
                   <span aria-hidden="true"> · </span>
-                  <strong className="font-bold text-emerald-700">{formatStudyMinutes(row.minutes)}</strong>
+                  <strong className="font-bold text-[#15803D]">{formatStudyMinutes(row.minutes)}</strong>
                 </div>
               </li>
             ))}
@@ -373,29 +370,26 @@ export default function LearningLeaderboardCard() {
               return (
                 <div key={tier.key} className="contents">
                   <div
-                    className={`flex flex-col items-center shrink-0 ${
-                      isLocked ? 'opacity-75 hover:opacity-100 transition' : 'transition'
-                    }`}
+                    className={`flex flex-col items-center shrink-0 ${isLocked ? 'opacity-75 hover:opacity-100 transition' : 'transition'
+                      }`}
                   >
                     <div className="flex h-[50px] items-center justify-center">
                       <div
-                        className={`flex items-center justify-center rounded-full transition-all ${
-                          isCurrent
-                            ? 'w-[50px] h-[50px] ring-2 ring-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.28)] p-1 bg-amber-50/60'
-                            : 'w-11 h-11'
-                        }`}
+                        className={`flex items-center justify-center rounded-full transition-all ${isCurrent
+                          ? 'w-[50px] h-[50px] ring-2 ring-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.28)] p-1 bg-amber-50/60'
+                          : 'w-11 h-11'
+                          }`}
                       >
                         <RankBadgeIcon tier={tier.key} size={40} active={isCurrent} />
                       </div>
                     </div>
                     <span
-                      className={`mt-1.5 text-[11px] sm:text-xs whitespace-nowrap leading-none ${
-                        isCurrent
-                          ? 'font-bold text-slate-900'
-                          : isPassed
-                            ? 'font-semibold text-slate-700'
-                            : 'font-semibold text-slate-500'
-                      }`}
+                      className={`mt-1.5 text-[11px] sm:text-xs whitespace-nowrap leading-none ${isCurrent
+                        ? 'font-bold text-slate-900'
+                        : isPassed
+                          ? 'font-semibold text-slate-700'
+                          : 'font-semibold text-slate-500'
+                        }`}
                     >
                       {tier.name}
                     </span>
@@ -436,7 +430,7 @@ export default function LearningLeaderboardCard() {
         ) : null}
 
         {data && !top.length ? (
-          <div className="mt-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100 px-4 py-4 text-center">
+          <div className="mt-3.5 rounded-xl bg-[#F0FDF4]/85 border border-[#BBF7D0] px-4 py-4 text-center">
             <div className="flex justify-center">
               <PodiumOneIcon size={32} />
             </div>
@@ -447,7 +441,7 @@ export default function LearningLeaderboardCard() {
             <button
               type="button"
               onClick={handleStartLearning}
-              className="mt-3 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 active:scale-95 text-white text-xs font-semibold whitespace-nowrap transition cursor-pointer"
+              className="dew-btn-primary mt-3 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-white text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               <span>Vào học ngay</span>
               <ArrowRight size={14} aria-hidden="true" />
@@ -460,7 +454,7 @@ export default function LearningLeaderboardCard() {
                 key={`${row.rank}-${row.name}`}
                 className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border ${
                   row.isMe
-                    ? 'bg-emerald-50/75 border-emerald-300/80'
+                    ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
                     : 'bg-slate-50/60 border-slate-100'
                 }`}
               >

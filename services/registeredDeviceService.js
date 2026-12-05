@@ -5,7 +5,8 @@ const RegisteredDevice = require('../models/RegisteredDevice');
 const { parseUserAgent } = require('./deviceSessionService');
 const { detectOsFamily } = require('./studentKnownDevices');
 
-const LIMIT_MESSAGE = 'Tài khoản này đã được đăng ký trên 2 thiết bị cố định. Bạn không thể đăng nhập bằng thiết bị khác. Vui lòng liên hệ trung tâm nếu cần thay đổi thiết bị.';
+const LIMIT_MESSAGE = 'Tài khoản đã đạt giới hạn 2 thiết bị được phép sử dụng. Vui lòng sử dụng một trong các thiết bị đã đăng ký hoặc liên hệ quản trị viên để được hỗ trợ.';
+const REFRESH_UNREGISTERED_MESSAGE = 'Phiên không thuộc thiết bị đã đăng ký. Vui lòng đăng nhập lại.';
 
 function deviceError(code, message, status = 403) {
   const err = new Error(message);
@@ -246,6 +247,41 @@ async function claimLoginDevice({
   throw deviceError('DEVICE_NOT_REGISTERED_LIMIT_REACHED', LIMIT_MESSAGE);
 }
 
+/**
+ * Refresh chỉ được đi tiếp trên thiết bị đã đăng ký.
+ * Không mở slot mới. Tài khoản chưa có bản ghi thiết bị (dữ liệu cũ) vẫn làm mới được.
+ */
+function assertRefreshOnKnownDevice(rows, { deviceKey, deviceSecret, platform = 'web', ua = null } = {}) {
+  const active = (Array.isArray(rows) ? rows : []).filter((row) => row && row.status !== 'revoked');
+  if (!active.length) return { legacy: true };
+  const key = normalizeKey(deviceKey);
+  if (!key) throw deviceError('DEVICE_KEY_REQUIRED', 'Thiếu định danh thiết bị', 400);
+  const mine = active.find((row) => row.deviceKey === key);
+  if (!mine) {
+    const decision = decideRegisteredDeviceAccess(active, key, true);
+    if (!decision.allow) throw deviceError(decision.code, LIMIT_MESSAGE);
+    throw deviceError('DEVICE_REFRESH_UNREGISTERED', REFRESH_UNREGISTERED_MESSAGE, 403);
+  }
+  if (!verifyExistingDeviceProof(mine, { deviceSecret, platform, ua }).ok) {
+    throw deviceError(
+      'DEVICE_PROOF_INVALID',
+      'Không xác minh được thiết bị đã đăng ký. Nếu bạn đã xóa dữ liệu trình duyệt, hãy liên hệ trung tâm.',
+    );
+  }
+  return { legacy: false, slot: mine.slot };
+}
+
+async function assertRefreshDevice({ userId, role, deviceKey, deviceSecret, platform = 'web', req = null }) {
+  if (!['student', 'teacher'].includes(role)) return { skipped: true };
+  const rows = await RegisteredDevice.find({
+    userId: String(userId),
+    role,
+    status: 'active',
+  }).lean();
+  const ua = parseUserAgent(req?.headers?.['user-agent'] || '');
+  return assertRefreshOnKnownDevice(rows, { deviceKey, deviceSecret, platform, ua });
+}
+
 async function listForAccount(userId, role) {
   return RegisteredDevice.find({
     userId: String(userId),
@@ -282,7 +318,10 @@ async function resetAllForAccount({ userId, role }, { model = RegisteredDevice }
 
 module.exports = {
   LIMIT_MESSAGE,
+  REFRESH_UNREGISTERED_MESSAGE,
   decideRegisteredDeviceAccess,
+  assertRefreshOnKnownDevice,
+  assertRefreshDevice,
   claimInMemory,
   previewLoginDevice,
   claimLoginDevice,

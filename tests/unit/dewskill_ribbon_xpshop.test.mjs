@@ -208,7 +208,7 @@ test('DewSkillXPShop, DewSkillMascotAvatar & 4 vị trí đồng bộ Web + Mobi
   // 4 vị trí Web đều dùng Mascot avatar (trực tiếp hoặc qua DewMascotCoachAvatar) & giữ nguyên Center
   assert.ok(overviewCmp.includes('DewMascotCoachAvatar') || overviewCmp.includes('DewSkillMascotAvatar'));
   assert.ok(stageHeaderCmp.includes('DewMascotCoachAvatar') || stageHeaderCmp.includes('DewSkillMascotAvatar'));
-  assert.ok(profileCmp.includes('DewSkillMascotAvatar') && profileCmp.includes('Đổi phụ kiện'));
+  assert.ok(profileCmp.includes('data-dewskill-profile-mascot') && profileCmp.includes('Đổi phụ kiện'));
   assert.ok(editableAvatarCmp.includes('isFreePortal') && editableAvatarCmp.includes('<DewSkillMascotAvatar'));
   assert.ok(completionModalCmp.includes('isDewSkillAccount()') && completionModalCmp.includes('<DewFinishMascotSvg'));
   assert.ok(streakModalCmp.includes('<DewSkillMascotAvatar'));

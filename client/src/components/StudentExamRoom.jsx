@@ -267,7 +267,7 @@ const SubjectCard = ({
               <button
                 type="button"
                 onClick={() => onStart(subject.id)}
-                className="w-full h-full min-h-[40px] px-2.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 shadow-md shadow-emerald-100 cursor-pointer"
+                className="dew-btn-primary w-full h-full min-h-[40px] px-3 py-2 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {(subject.attemptCount || 0) > 0 || canRetry ? <><Play size={14} className="shrink-0" /> Thi lại</> : 'Vào thi ngay'}
               </button>
@@ -275,7 +275,7 @@ const SubjectCard = ({
               <button
                 type="button"
                 onClick={() => onStart(subject.id)}
-                className="w-full h-full min-h-[40px] px-2.5 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 shadow-md shadow-orange-100 cursor-pointer"
+                className="dew-btn-amber w-full h-full min-h-[40px] px-3 py-2 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Play size={14} className="shrink-0" />
                 <span>Tiếp tục thi</span>

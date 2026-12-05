@@ -2,6 +2,8 @@ import React from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Search } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
+import { dewGradients } from '../../theme/dewskillTokens';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
 
 type Props = {
   onPress: () => void;
@@ -12,9 +14,8 @@ type Props = {
 };
 
 /**
- * Mẫu 2 - Viên thuốc gọn 1 khối ([🔍 | AI]) trên Header Mobile App:
- * - DewSkill: viền xanh lá non + nút AI Xanh Linh Vật (#16A34A)
- * - Trung tâm: giữ nguyên 100% emerald gốc (#059669)
+ * Viên thuốc gọn 1 khối ([🔍 | AI]) trên Header Mobile App —
+ * Đồng bộ nút AI Giọt Nước 3D (DewDrop Leaf-Green) cho mọi tài khoản.
  */
 export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props) {
   const { isDark } = useAppTheme();
@@ -49,11 +50,12 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
         accessibilityLabel="Mở Trợ lý AI DewSkill"
         style={({ pressed }) => [
           styles.aiBtn,
-          styles.aiBtnDew,
           webNoOutline,
           pressed && styles.aiBtnDewPressed,
         ]}
       >
+        <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={14} />
+        <View pointerEvents="none" style={styles.aiGloss} />
         <Text style={styles.aiBtnText}>AI</Text>
       </Pressable>
     </View>
@@ -67,14 +69,14 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(167, 243, 208, 0.9)',
+    borderColor: 'rgba(187, 247, 208, 0.95)',
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
+    shadowColor: '#15803D',
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   pillDew: {
     borderColor: 'rgba(187, 247, 208, 0.95)',
@@ -108,25 +110,39 @@ const styles = StyleSheet.create({
     backgroundColor: '#334155',
   },
   aiBtn: {
+    position: 'relative',
+    overflow: 'hidden',
     height: 28,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+    borderBottomColor: 'rgba(21, 128, 61, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  aiBtnDew: {
-    backgroundColor: '#16A34A',
-  },
-  aiBtnPressed: {
-    backgroundColor: '#047857',
-    transform: [{ scale: 0.95 }],
+  aiGloss: {
+    position: 'absolute',
+    top: 2,
+    left: 6,
+    right: 6,
+    height: '42%',
+    borderRadius: 9999,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
   },
   aiBtnDewPressed: {
-    backgroundColor: '#15803D',
-    transform: [{ scale: 0.95 }],
+    transform: [{ scale: 0.96 }],
+    opacity: 0.94,
   },
   aiBtnText: {
+    position: 'relative',
+    zIndex: 1,
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '700',

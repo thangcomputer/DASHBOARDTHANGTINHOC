@@ -144,12 +144,12 @@ export const droplet = {
 } as const;
 
 export const typography = {
-  hero: 28,
+  hero: 32,
   display: 24,
   title: 20,
-  heading: 17,
+  heading: 18,
   subheading: 16,
-  body: 15,
+  body: 16,
   small: 14,
   secondary: 13,
   caption: 12,

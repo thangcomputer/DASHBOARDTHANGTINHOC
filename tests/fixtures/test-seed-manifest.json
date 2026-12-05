@@ -5,11 +5,67 @@
   "runtimeStudentCountUnchanged": true,
   "cleared": [
     {
-      "name": "paymentsessions",
+      "name": "schedules",
       "deleted": 0
     },
     {
-      "name": "userdevicesessions",
+      "name": "employees",
+      "deleted": 0
+    },
+    {
+      "name": "conversationvisibilities",
+      "deleted": 0
+    },
+    {
+      "name": "counters",
+      "deleted": 0
+    },
+    {
+      "name": "evaluations",
+      "deleted": 0
+    },
+    {
+      "name": "dewskillclasspurchaselogs",
+      "deleted": 0
+    },
+    {
+      "name": "lessonunits",
+      "deleted": 0
+    },
+    {
+      "name": "sepaywebhookevents",
+      "deleted": 0
+    },
+    {
+      "name": "teachers",
+      "deleted": 0
+    },
+    {
+      "name": "teacherpayrollstatements",
+      "deleted": 0
+    },
+    {
+      "name": "lmslearnerprogresses",
+      "deleted": 0
+    },
+    {
+      "name": "feedpostreports",
+      "deleted": 0
+    },
+    {
+      "name": "trainingcourses",
+      "deleted": 0
+    },
+    {
+      "name": "lessonanswers",
+      "deleted": 0
+    },
+    {
+      "name": "teacherassignmentsegments",
+      "deleted": 0
+    },
+    {
+      "name": "lessonsubjects",
       "deleted": 0
     },
     {
@@ -17,43 +73,255 @@
       "deleted": 0
     },
     {
-      "name": "authsessions",
+      "name": "reportdefinitions",
       "deleted": 0
     },
     {
-      "name": "teachers",
-      "deleted": 4
-    },
-    {
-      "name": "schedules",
+      "name": "conversationaiautoreplies",
       "deleted": 0
     },
     {
-      "name": "courses",
-      "deleted": 2
-    },
-    {
-      "name": "lessonsubjects",
-      "deleted": 1
-    },
-    {
-      "name": "registereddevices",
+      "name": "formsubmissions",
       "deleted": 0
     },
     {
-      "name": "lessonunits",
-      "deleted": 1
+      "name": "aiquickaskdailystats",
+      "deleted": 0
+    },
+    {
+      "name": "userblocks",
+      "deleted": 0
+    },
+    {
+      "name": "dewskillclasses",
+      "deleted": 0
+    },
+    {
+      "name": "attendancemakeuprequests",
+      "deleted": 0
     },
     {
       "name": "notifications",
       "deleted": 0
     },
     {
-      "name": "messages",
+      "name": "transactions",
       "deleted": 0
     },
     {
-      "name": "students",
+      "name": "schedulehistories",
+      "deleted": 0
+    },
+    {
+      "name": "callhistories",
+      "deleted": 0
+    },
+    {
+      "name": "videocoursepurchases",
+      "deleted": 0
+    },
+    {
+      "name": "communicationpreferences",
+      "deleted": 0
+    },
+    {
+      "name": "meetclasses",
+      "deleted": 0
+    },
+    {
+      "name": "paymentsessions",
+      "deleted": 0
+    },
+    {
+      "name": "studentcertprepaccesses",
+      "deleted": 0
+    },
+    {
+      "name": "userdevicesessions",
+      "deleted": 0
+    },
+    {
+      "name": "teachingguides",
+      "deleted": 0
+    },
+    {
+      "name": "payrolllogs",
+      "deleted": 0
+    },
+    {
+      "name": "workflowinstances",
+      "deleted": 0
+    },
+    {
+      "name": "courses",
+      "deleted": 0
+    },
+    {
+      "name": "centeroverviews",
+      "deleted": 0
+    },
+    {
+      "name": "proctorevents",
+      "deleted": 0
+    },
+    {
+      "name": "aisupportsessions",
+      "deleted": 0
+    },
+    {
+      "name": "authsessions",
+      "deleted": 0
+    },
+    {
+      "name": "auditlogs",
+      "deleted": 0
+    },
+    {
+      "name": "clienttelemetryevents",
+      "deleted": 6
+    },
+    {
+      "name": "certpreplevels",
+      "deleted": 0
+    },
+    {
+      "name": "studentdewskillclassaccesses",
+      "deleted": 0
+    },
+    {
+      "name": "registereddevices",
+      "deleted": 0
+    },
+    {
+      "name": "lmscoursereviews",
+      "deleted": 0
+    },
+    {
+      "name": "blogposts",
+      "deleted": 0
+    },
+    {
+      "name": "dailypracticexppackprices",
+      "deleted": 0
+    },
+    {
+      "name": "certprepsessions",
+      "deleted": 0
+    },
+    {
+      "name": "lmslessonqas",
+      "deleted": 0
+    },
+    {
+      "name": "systemlogs",
+      "deleted": 0
+    },
+    {
+      "name": "dailypracticetopics",
+      "deleted": 0
+    },
+    {
+      "name": "systemsettings",
+      "deleted": 1
+    },
+    {
+      "name": "fileassets",
+      "deleted": 0
+    },
+    {
+      "name": "dailypracticesessions",
+      "deleted": 0
+    },
+    {
+      "name": "activationcodes",
+      "deleted": 0
+    },
+    {
+      "name": "lmsxpgrants",
+      "deleted": 0
+    },
+    {
+      "name": "aiquickaskfeedbacks",
+      "deleted": 0
+    },
+    {
+      "name": "certpreptests",
+      "deleted": 0
+    },
+    {
+      "name": "lessonitems",
+      "deleted": 0
+    },
+    {
+      "name": "certprepquestions",
+      "deleted": 0
+    },
+    {
+      "name": "mobilebillingtransactions",
+      "deleted": 0
+    },
+    {
+      "name": "ledgerentries",
+      "deleted": 0
+    },
+    {
+      "name": "aiautoreplytasks",
+      "deleted": 0
+    },
+    {
+      "name": "outboxevents",
+      "deleted": 0
+    },
+    {
+      "name": "dailypracticequestions",
+      "deleted": 0
+    },
+    {
+      "name": "feedposts",
+      "deleted": 0
+    },
+    {
+      "name": "backupjobs",
+      "deleted": 0
+    },
+    {
+      "name": "dailypracticepathprogresses",
+      "deleted": 0
+    },
+    {
+      "name": "mobilepushtokens",
+      "deleted": 0
+    },
+    {
+      "name": "invoices",
+      "deleted": 0
+    },
+    {
+      "name": "learninggoals",
+      "deleted": 0
+    },
+    {
+      "name": "trainingprogresses",
+      "deleted": 0
+    },
+    {
+      "name": "lessonunitprogresses",
+      "deleted": 0
+    },
+    {
+      "name": "centerinfoitems",
+      "deleted": 0
+    },
+    {
+      "name": "certprepenrollmentmappings",
+      "deleted": 0
+    },
+    {
+      "name": "lmsxpsettings",
+      "deleted": 0
+    },
+    {
+      "name": "branches",
       "deleted": 0
     },
     {
@@ -61,7 +329,71 @@
       "deleted": 0
     },
     {
-      "name": "mobilepushtokens",
+      "name": "studyresumepoints",
+      "deleted": 0
+    },
+    {
+      "name": "formdefinitions",
+      "deleted": 0
+    },
+    {
+      "name": "blogtopics",
+      "deleted": 0
+    },
+    {
+      "name": "students",
+      "deleted": 0
+    },
+    {
+      "name": "groups",
+      "deleted": 0
+    },
+    {
+      "name": "subscriptionlogs",
+      "deleted": 0
+    },
+    {
+      "name": "tenants",
+      "deleted": 1
+    },
+    {
+      "name": "certprepcourses",
+      "deleted": 0
+    },
+    {
+      "name": "passwordresetotps",
+      "deleted": 0
+    },
+    {
+      "name": "lessonquizzes",
+      "deleted": 0
+    },
+    {
+      "name": "examresults",
+      "deleted": 0
+    },
+    {
+      "name": "submissions",
+      "deleted": 0
+    },
+    {
+      "name": "messages",
+      "deleted": 0
+    },
+    {
+      "name": "freeportalsubmissions",
+      "deleted": 0
+    },
+    {
+      "name": "traininglessons",
+      "deleted": 0
+    },
+    {
+      "name": "dailypracticeunits",
+      "deleted": 0
+    },
+    {
+      "name": "studytimelogs",
       "deleted": 0
     }
   ],
@@ -73,31 +405,31 @@
     "messages": 2
   },
   "seeded": {
-    "adminId": "6b0b05595ead987ee2d94fb1",
+    "adminId": "6b1401fba937ce661bb64078",
     "teacherIds": [
-      "6b0b05595ead987ee2d94fb2",
-      "6b0b05595ead987ee2d94fb3",
-      "6b0b05595ead987ee2d94fb4"
+      "6b1401fba937ce661bb64079",
+      "6b1401fba937ce661bb6407a",
+      "6b1401fba937ce661bb6407b"
     ],
     "studentIds": [
-      "6b0b05595ead987ee2d94fb9",
-      "6b0b05595ead987ee2d94fbe",
-      "6b0b05595ead987ee2d94fc3",
-      "6b0b05595ead987ee2d94fc8",
-      "6b0b05595ead987ee2d94fcd",
-      "6b0b05595ead987ee2d94fd2",
-      "6b0b05595ead987ee2d94fd7",
-      "6b0b05595ead987ee2d94fdc",
-      "6b0b055a5ead987ee2d94fe1",
-      "6b0b055a5ead987ee2d94fe6"
+      "6b1401fba937ce661bb64080",
+      "6b1401fca937ce661bb64085",
+      "6b1401fca937ce661bb6408a",
+      "6b1401fca937ce661bb6408f",
+      "6b1401fca937ce661bb64094",
+      "6b1401fca937ce661bb64099",
+      "6b1401fca937ce661bb6409e",
+      "6b1401fca937ce661bb640a3",
+      "6b1401fca937ce661bb640a8",
+      "6b1401fda937ce661bb640ad"
     ],
     "courseIds": [
-      "6b0b05595ead987ee2d94fb5",
-      "6b0b05595ead987ee2d94fb6"
+      "6b1401fba937ce661bb6407c",
+      "6b1401fba937ce661bb6407d"
     ],
-    "lessonSubjectId": "6b0b05595ead987ee2d94fb7",
-    "lessonUnitId": "6b0b05595ead987ee2d94fb8",
-    "assignmentId": "6b0b055a5ead987ee2d94fed",
+    "lessonSubjectId": "6b1401fba937ce661bb6407e",
+    "lessonUnitId": "6b1401fba937ce661bb6407f",
+    "assignmentId": "6b1401fda937ce661bb640b4",
     "linksOk": true,
     "device": {
       "firstSlot": 1,
@@ -108,5 +440,5 @@
     },
     "xpRule": 60
   },
-  "password": "Test@12345"
+  "password": ""
 }

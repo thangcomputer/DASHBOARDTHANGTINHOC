@@ -270,11 +270,17 @@ export function StudentExamScreen() {
     setSubmitConfirmationVisible(true);
   };
 
-  const tabs: Array<{ key: RoomTab; title: string; subtitle: string; Icon: typeof Trophy; tone: string }> = [
-    { key: 'quiz', title: 'Trắc nghiệm buổi học', subtitle: 'Bài do giảng viên giao theo buổi học', Icon: Trophy, tone: '#059669' },
-    { key: 'cert', title: 'Thi chứng nhận môn học', subtitle: 'Thi có camera · theo tiến độ khóa học', Icon: Monitor, tone: '#2563EB' },
-    { key: 'scores', title: 'Xem điểm của tôi', subtitle: 'Nhật ký điểm trắc nghiệm & chứng nhận', Icon: Award, tone: '#EA580C' },
-    { key: 'mos-ic3', title: 'MOS / IC3', subtitle: 'Ôn tập và luyện thi chứng nhận', Icon: GraduationCap, tone: '#7C3AED' },
+  const tabs: Array<{
+    key: RoomTab;
+    title: string;
+    subtitle: string;
+    Icon: typeof Trophy;
+    colors: readonly string[];
+  }> = [
+    { key: 'quiz', title: 'Trắc nghiệm buổi học', subtitle: 'Bài do giảng viên giao theo buổi học', Icon: Trophy, colors: ['#4ADE80', '#22C55E', '#16A34A'] },
+    { key: 'cert', title: 'Thi chứng nhận môn học', subtitle: 'Thi có camera · theo tiến độ khóa học', Icon: Monitor, colors: ['#60A5FA', '#3B82F6', '#2563EB'] },
+    { key: 'scores', title: 'Xem điểm của tôi', subtitle: 'Nhật ký điểm trắc nghiệm & chứng nhận', Icon: Award, colors: ['#FB923C', '#F97316', '#EA580C'] },
+    { key: 'mos-ic3', title: 'MOS / IC3', subtitle: 'Ôn tập và luyện thi chứng nhận', Icon: GraduationCap, colors: ['#A78BFA', '#8B5CF6', '#7C3AED'] },
   ];
 
   const dewTabs: Array<{
@@ -289,7 +295,7 @@ export function StudentExamScreen() {
         title: 'Bài kiểm tra chặng',
         subtitle: 'Ôn tập tổng hợp theo từng chặng',
         Icon: Trophy,
-        colors: ['#34D399', '#10B981', '#059669'],
+        colors: ['#4ADE80', '#22C55E', '#16A34A'],
       },
       {
         key: 'mos-ic3',
@@ -361,9 +367,13 @@ export function StudentExamScreen() {
                     style={{ borderRadius: 12, minHeight: 40, paddingHorizontal: 14 }}
                   />
                 ) : null}
-                <Pressable onPress={closeQuiz} style={[styles.resultBackButton, { flex: 1 }]} accessibilityRole="button">
-                  <Text style={styles.primaryButtonText}>Quay lại danh sách</Text>
-                </Pressable>
+                <DewButton
+                  variant="primary"
+                  size="sm"
+                  label="Quay lại danh sách"
+                  onPress={closeQuiz}
+                  style={{ flex: 1 }}
+                />
               </View>
             </Card>
             <ShareAchievementModal
@@ -552,24 +562,22 @@ export function StudentExamScreen() {
                 Bạn đã hoàn thành {Object.keys(answers).length}/{quizDetail.questions.length} câu. Bạn có chắc chắn muốn nộp bài ngay?
               </Text>
               <View style={styles.submitModalActions}>
-                <Pressable
+                <DewButton
+                  variant="white"
+                  size="sm"
+                  label="Làm tiếp"
                   onPress={() => setSubmitConfirmationVisible(false)}
-                  style={styles.submitModalCancel}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.submitModalCancelText}>Làm tiếp</Text>
-                </Pressable>
-                <Pressable
+                />
+                <DewButton
+                  variant="primary"
+                  size="sm"
+                  loading={submitting}
+                  label={submitting ? 'Đang nộp...' : 'Nộp bài ngay'}
                   onPress={() => {
                     setSubmitConfirmationVisible(false);
                     void submitAnswers();
                   }}
-                  disabled={submitting}
-                  style={[styles.submitModalConfirm, submitting && styles.disabledButton]}
-                  accessibilityRole="button"
-                >
-                  <Text style={styles.primaryButtonText}>{submitting ? 'Đang nộp...' : 'Nộp bài ngay'}</Text>
-                </Pressable>
+                />
               </View>
             </View>
           </View>
@@ -660,11 +668,11 @@ export function StudentExamScreen() {
             </Text>
           </View>
         ) : (
-          <View style={[styles.tabGrid, columns === 2 && styles.tabGridWide]}>
-            {tabs.map(({ key, title, subtitle, Icon, tone }) => {
+          <View style={styles.dewExamListWrap}>
+            {tabs.map(({ key, title, subtitle, Icon, colors: badgeColors }) => {
               const isCertification = key === 'cert';
               return (
-                <View key={key} style={[styles.tabCardWrap, columns === 2 && styles.tabCardWrapWide]}>
+                <View key={key} style={styles.tabCardWrap}>
                   <Pressable
                     onPress={() => isCertification ? null : key === 'mos-ic3'
                       ? navigation.navigate('CertPrepCatalog')
@@ -673,14 +681,24 @@ export function StudentExamScreen() {
                     accessibilityRole="button"
                     accessibilityState={{ disabled: isCertification }}
                     accessibilityLabel={isCertification ? `${title}, chỉ sử dụng trên máy tính` : title}
-                    style={[styles.tabCard, isCertification && styles.tabCardDisabled]}
+                    style={({ pressed }) => [
+                      isCertification && styles.tabCardDisabled,
+                      pressed && !isCertification && { transform: [{ scale: 0.99 }], opacity: 0.94 },
+                    ]}
                   >
-                    <View style={[styles.tabIcon, { backgroundColor: tone }]}><Icon size={25} color="#FFFFFF" strokeWidth={2.2} /></View>
-                    <View style={styles.flex}>
-                      <Text style={styles.tabTitle}>{title}</Text>
-                      <Text style={styles.tabSubtitle}>{isCertification ? 'Chỉ làm bài trên máy tính' : subtitle}</Text>
-                    </View>
-                    <ChevronRight size={19} color={colors.muted} />
+                    <DewCard style={styles.dewExamCard} contentStyle={styles.dewExamCardContent}>
+                      <View style={styles.dewExamIconWrap}>
+                        <DewGradientFill colors={badgeColors} direction="diagonal" borderRadius={16} />
+                        <View pointerEvents="none" style={styles.dewExamIconFg}>
+                          <Icon size={25} color="#FFFFFF" strokeWidth={2.2} />
+                        </View>
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={styles.dewExamCardTitle}>{title}</Text>
+                        <Text style={styles.dewExamCardSub}>{isCertification ? 'Chỉ làm bài trên máy tính' : subtitle}</Text>
+                      </View>
+                      <ChevronRight size={19} color="#64748B" />
+                    </DewCard>
                   </Pressable>
                   {isCertification ? (
                     <View pointerEvents="none" style={styles.certificationVeil}>
@@ -701,7 +719,7 @@ export function StudentExamScreen() {
           ) : error ? (
             <Card style={styles.stateCard}>
               <AlertCircle size={30} color={colors.red} /><Text style={styles.stateTitle}>Không tải được danh sách</Text><Text style={styles.examMuted}>{error}</Text>
-              <Pressable onPress={() => void loadQuizzes()} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Thử lại</Text></Pressable>
+              <DewButton variant="primary" size="sm" label="Thử lại" onPress={() => void loadQuizzes()} />
             </Card>
           ) : quizzes.length === 0 ? (
             <EmptyState title="Hiện chưa có bài trắc nghiệm mới nào" message="Khi giảng viên giao bài thi buổi học, danh sách sẽ hiển thị tại đây." />
@@ -746,17 +764,38 @@ export function StudentExamScreen() {
                         <Text style={styles.scoreText}>{submission?.score ?? 0}%{!submission?.forfeit ? ` (${submission?.correctCount ?? 0}/${submission?.totalQuestions ?? 0} câu)` : ''}</Text>
                       </View>
                     ) : null}
-                    <Pressable
-                      onPress={() => void openQuiz(quiz)}
-                      disabled={isPreview || (!hasSubmitted && (expired || notYetOpen))}
-                      style={[styles.quizAction, hasSubmitted ? styles.reviewAction : expired || notYetOpen ? styles.lockedAction : styles.startAction]}
-                      accessibilityRole="button"
-                    >
-                      {hasSubmitted ? <CheckCircle size={15} color="#FFFFFF" /> : expired || notYetOpen ? <Clock size={15} color="#475569" /> : <Play size={15} color="#FFFFFF" />}
-                      <Text style={[styles.quizActionText, (expired || notYetOpen) && !hasSubmitted && styles.lockedActionText]}>
-                        {hasSubmitted ? `Xem lại bài thi (${submission?.score ?? 0}%)` : notYetOpen ? 'Chưa đến giờ' : expired ? 'Đã hết hạn' : 'Bắt đầu thi trắc nghiệm'}
-                      </Text>
-                    </Pressable>
+                    {hasSubmitted ? (
+                      <Pressable
+                        onPress={() => void openQuiz(quiz)}
+                        disabled={isPreview}
+                        style={[styles.quizAction, styles.reviewAction]}
+                        accessibilityRole="button"
+                      >
+                        <CheckCircle size={15} color="#FFFFFF" />
+                        <Text style={styles.quizActionText}>{`Xem lại bài thi (${submission?.score ?? 0}%)`}</Text>
+                      </Pressable>
+                    ) : expired || notYetOpen ? (
+                      <Pressable
+                        disabled
+                        style={[styles.quizAction, styles.lockedAction]}
+                        accessibilityRole="button"
+                      >
+                        <Clock size={15} color="#475569" />
+                        <Text style={[styles.quizActionText, styles.lockedActionText]}>
+                          {notYetOpen ? 'Chưa đến giờ' : 'Đã hết hạn'}
+                        </Text>
+                      </Pressable>
+                    ) : (
+                      <DewButton
+                        variant="primary"
+                        size="sm"
+                        fullWidth
+                        disabled={isPreview}
+                        icon={<Play size={15} color="#FFFFFF" />}
+                        label="Bắt đầu thi trắc nghiệm"
+                        onPress={() => void openQuiz(quiz)}
+                      />
+                    )}
                   </Card>
                 );
               })}
@@ -804,7 +843,7 @@ export function StudentExamScreen() {
       ) : activeTab === 'cert' ? (
         <Card style={styles.disabledInfo}><Monitor size={24} color={colors.muted} /><Text style={styles.sectionTitle}>Thi chứng nhận chỉ trên máy tính</Text><Text style={styles.examMuted}>Để bảo đảm camera và giám sát bài thi, hãy mở Phòng thi trên máy tính.</Text></Card>
       ) : (
-        <Card style={styles.disabledInfo}><GraduationCap size={24} color={colors.purple} /><Text style={styles.sectionTitle}>MOS / IC3</Text><Text style={styles.examMuted}>Mở mục ôn tập chứng nhận để xem đề luyện tập.</Text><Pressable onPress={() => navigation.navigate('CertPrepCatalog')} style={styles.primaryButton}><Text style={styles.primaryButtonText}>Mở ôn tập MOS / IC3</Text></Pressable></Card>
+        <Card style={styles.disabledInfo}><GraduationCap size={24} color={colors.purple} /><Text style={styles.sectionTitle}>MOS / IC3</Text><Text style={styles.examMuted}>Mở mục ôn tập chứng nhận để xem đề luyện tập.</Text><DewButton variant="primary" size="sm" label="Mở ôn tập MOS / IC3" onPress={() => navigation.navigate('CertPrepCatalog')} /></Card>
       )) : null}
     </AppScreen>
   );

@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { RawText } from '../i18n/reactNativeTranslated';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAppTheme } from '../theme/ThemeContext';
+import { dewGradients } from '../theme/dewskillTokens';
+import { DewGradientFill } from './dewskill/DewGradientFill';
 
 interface LanguageSwitcherProps {
   variant?: 'pill' | 'card';
@@ -87,6 +89,12 @@ export default function LanguageSwitcher({
             onPress={() => setLanguage(code)}
             style={[styles.pillBtn, active && styles.pillBtnActive]}
           >
+            {active ? (
+              <>
+                <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
+                <View pointerEvents="none" style={styles.pillGloss} />
+              </>
+            ) : null}
             <RawText
               style={[
                 styles.pillText,
@@ -121,14 +129,34 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   pillBtn: {
-    paddingHorizontal: 8,
+    position: 'relative',
+    overflow: 'hidden',
+    paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
   },
   pillBtnActive: {
-    backgroundColor: '#059669',
+    backgroundColor: '#16A34A',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.34)',
+    shadowColor: '#16A34A',
+    shadowOpacity: 0.28,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  pillGloss: {
+    position: 'absolute',
+    top: 2,
+    left: 5,
+    right: 5,
+    height: '42%',
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.34)',
   },
   pillText: {
+    position: 'relative',
+    zIndex: 1,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.4,
@@ -170,18 +198,18 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   cardBadge: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#DCFCE7',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
   cardBadgeDark: {
-    backgroundColor: 'rgba(16, 185, 129, 0.18)',
+    backgroundColor: 'rgba(34, 197, 94, 0.18)',
   },
   cardBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#047857',
+    color: '#15803D',
   },
   cardBadgeTextDark: {
     color: '#6EE7B7',
@@ -207,12 +235,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#182234',
   },
   cardOptionActive: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#22C55E',
+    backgroundColor: '#F0FDF4',
   },
   cardOptionActiveDark: {
-    borderColor: '#34D399',
-    backgroundColor: 'rgba(16, 185, 129, 0.16)',
+    borderColor: '#4ADE80',
+    backgroundColor: 'rgba(34, 197, 94, 0.16)',
   },
   flag: {
     fontSize: 20,
@@ -230,7 +258,7 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
   },
   optionLabelActive: {
-    color: '#065F46',
+    color: '#14532D',
   },
   optionLabelActiveDark: {
     color: '#A7F3D0',

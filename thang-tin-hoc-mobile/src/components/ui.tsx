@@ -530,7 +530,7 @@ export function SectionHeading({
       <Text style={styles.sectionTitle}>{title}</Text>
       {action ? (
         <Pressable onPress={onPress} accessibilityRole="button">
-          <Text style={[styles.sectionAction, isBrandStudent && { color: '#059669' }]}>{action}</Text>
+          <Text style={[styles.sectionAction, isBrandStudent && { color: '#16A34A' }]}>{action}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -553,7 +553,7 @@ const badgePalette: Record<string, { backgroundColor: string; color: string }> =
   'Chưa nhận': { backgroundColor: colors.goldSoft, color: '#9A6C0A' },
   'Tốt': { backgroundColor: colors.greenSoft, color: colors.green },
   'Có mặt': { backgroundColor: colors.greenSoft, color: colors.green },
-  'Điểm danh': { backgroundColor: '#D1FAE5', color: '#047857' },
+  'Điểm danh': { backgroundColor: '#DCFCE7', color: '#15803D' },
   'Đã điểm danh': { backgroundColor: colors.greenSoft, color: colors.green },
   'Đã điểm danh bù': { backgroundColor: colors.greenSoft, color: colors.green },
   'Đã xác nhận': { backgroundColor: colors.greenSoft, color: colors.green },
@@ -568,7 +568,7 @@ const badgePalette: Record<string, { backgroundColor: string; color: string }> =
 export function StatusBadge({ label, compact = false }: { label: string; compact?: boolean }) {
   const isBrandStudent = useIsBrandStudent();
   const basePalette = badgePalette[label] || { backgroundColor: colors.canvas, color: colors.muted };
-  const palette = isBrandStudent && label === 'upcoming' ? { backgroundColor: '#ECFDF5', color: '#047857' } : basePalette;
+  const palette = isBrandStudent && label === 'upcoming' ? { backgroundColor: '#F0FDF4', color: '#15803D' } : basePalette;
   const displayLabel = ({
     upcoming: 'Sắp tới',
     completed: 'Hoàn thành',
@@ -712,7 +712,7 @@ export function EmptyState({ title, message }: { title: string; message: string 
   const isBrandStudent = useIsBrandStudent();
   return (
     <Card style={styles.stateCard}>
-      <View style={[styles.stateIcon, isBrandStudent && !isDark && { backgroundColor: '#ECFDF5' }]}><Inbox size={22} color={isDark ? darkColors.brand : (isBrandStudent ? '#059669' : theme.brand)} /></View>
+      <View style={[styles.stateIcon, isBrandStudent && !isDark && { backgroundColor: '#F0FDF4' }]}><Inbox size={22} color={isDark ? darkColors.brand : (isBrandStudent ? '#16A34A' : theme.brand)} /></View>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateMessage}>{message}</Text>
     </Card>
@@ -759,7 +759,7 @@ export function ProgressBar({ value }: { value: number }) {
       accessibilityValue={{ min: 0, max: 100, now: value }}
       accessibilityLabel={`Tiến độ ${value}%`}
     >
-      <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, value))}%` }, isBrandStudent && { backgroundColor: '#10B981' }]} />
+      <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, value))}%` }, isBrandStudent && { backgroundColor: '#22C55E' }]} />
     </View>
   );
 }
@@ -870,11 +870,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   topBarNeoPressed: { boxShadow: droplet.buttonPressed },
   notificationBell: { position: 'relative' },
   notificationUnreadBadge: { position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
-  notificationUnreadBadgeBrand: { backgroundColor: '#10B981' },
+  notificationUnreadBadgeBrand: { backgroundColor: '#16A34A' },
   notificationUnreadBadgeText: { color: '#FFFFFF', fontSize: 8, lineHeight: 11, fontWeight: '800' },
   fill: { flex: 1 },
-  screenContent: { paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.68)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.86)', borderRadius: 18, shadowColor: '#0F172A', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
+  screenContent: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: 'rgba(34, 197, 94, 0.18)', borderRadius: 18, shadowColor: '#15803D', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
   headerAndroid: { backgroundColor: 'rgba(255,255,255,0.92)' },
   headerDark: { backgroundColor: 'rgba(17, 24, 39, 0.92)', borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#000000', shadowOpacity: 0.35 },
   headerCentered: { justifyContent: 'center' },

@@ -48,9 +48,18 @@ async function fetchStudents([, scope, arg]) {
     };
   }
   if (scope === 'teacher') {
-    const res = await api.students.getAll({ limit: 300 });
+    const students = [];
+    let page = 1;
+    while (page <= 20) {
+      const res = await api.students.getAll({ limit: 100, page });
+      const batch = res?.success && Array.isArray(res.data) ? res.data : [];
+      students.push(...batch);
+      const totalPages = Number(res?.totalPages) || 1;
+      if (!batch.length || batch.length < 100 || page >= totalPages) break;
+      page += 1;
+    }
     return {
-      students: res?.success ? res.data.map(mapStudent) : [],
+      students: students.map(mapStudent),
       pagination: EMPTY_PAGINATION,
     };
   }
