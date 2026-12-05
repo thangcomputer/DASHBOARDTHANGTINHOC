@@ -5,7 +5,7 @@ import {
   GraduationCap, Award, Headphones, LogIn, Monitor, Clock,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { setTokens, clearOtherRoleSessions, ensureCsrfToken, API_BASE } from '../services/api';
+import { setTokens, clearOtherRoleSessions, ensureCsrfToken, API_BASE, SOCKET_BASE } from '../services/api';
 import { unlockAudio } from '../utils/sound';
 import NavArrow from './ui/NavArrow';
 import { getDeviceAuthFields, rememberDeviceSecret } from '../utils/deviceFingerprint';
@@ -56,7 +56,7 @@ const LoginPage = ({ onLogin }) => {
   const [showForgot, setShowForgot] = useState(false);
   const [forgotRole, setForgotRole] = useState('student');
 
-  const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
+  const API = SOCKET_BASE;
 
   useEffect(() => {
     fetch(`${API}/api/settings/web`)
@@ -243,7 +243,15 @@ const LoginPage = ({ onLogin }) => {
           <div className="w-full max-w-md space-y-3 sm:space-y-3.5 z-10 my-auto mx-auto cms-login-autoscale-right">
             <div className="flex justify-center animate-in fade-in zoom-in duration-700">
               <div className="inline-flex items-center justify-center rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-[0_10px_30px_rgba(16,185,129,0.22)] ring-1 ring-emerald-400/30 transition-transform duration-300 hover:-translate-y-0.5">
-                <img src={dynamicLogo || "/logo-thang-tin-hoc.svg"} alt="Thắng Tin Học" className="h-7 sm:h-8 max-w-[170px] object-contain" />
+                <img
+                  src={dynamicLogo || "/logo-thang-tin-hoc.svg"}
+                  alt="Thắng Tin Học"
+                  className="h-7 sm:h-8 max-w-[170px] object-contain"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/logo-thang-tin-hoc.svg';
+                  }}
+                />
               </div>
             </div>
 

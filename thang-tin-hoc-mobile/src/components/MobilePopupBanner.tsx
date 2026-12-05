@@ -13,6 +13,7 @@ import { X } from 'lucide-react-native';
 import { mobileApiRequest, resolveMobilePublicUrl } from '../services/apiClient';
 import { DuoButton } from './duo/DuoButton';
 import { colors, spacing, typography } from '../theme/tokens';
+import { setMobileOverlay, setMobileOverlayCheckPending } from '../utils/mobileOverlayGate';
 
 const STORAGE_PREFIX = 'cms_popup_seen_';
 
@@ -32,28 +33,45 @@ export function MobilePopupBanner({ role = 'student' }: { role?: string }) {
     let cancelled = false;
     const today = new Date().toISOString().slice(0, 10);
     const storageKey = `${STORAGE_PREFIX}${role}_${today}`;
+    setMobileOverlayCheckPending('mobile-popup-banner-check', true);
 
-    AsyncStorage.getItem(storageKey).then((seen) => {
-      if (seen || cancelled) return;
+    AsyncStorage.getItem(storageKey)
+      .then((seen) => {
+        if (seen || cancelled) {
+          if (!cancelled) setMobileOverlayCheckPending('mobile-popup-banner-check', false);
+          return;
+        }
 
-      mobileApiRequest<{ success: boolean; data?: PopupData }>('/settings/popup')
-        .then((res) => {
-          if (cancelled || !res?.success || !res.data) return;
-          const { isActive, targetRole, title, content, imageUrl } = res.data;
-          if (!isActive) return;
-          if (targetRole !== 'all' && targetRole !== role) return;
-          if (!title && !content && !imageUrl) return;
+        return mobileApiRequest<{ success: boolean; data?: PopupData }>('/settings/popup')
+          .then((res) => {
+            if (cancelled || !res?.success || !res.data) return;
+            const { isActive, targetRole, title, content, imageUrl } = res.data;
+            if (!isActive) return;
+            if (targetRole !== 'all' && targetRole !== role) return;
+            if (!title && !content && !imageUrl) return;
 
-          setPopup(res.data);
-          setVisible(true);
-        })
-        .catch(() => {});
-    });
+            setPopup(res.data);
+            setVisible(true);
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (!cancelled) setMobileOverlayCheckPending('mobile-popup-banner-check', false);
+          });
+      })
+      .catch(() => {
+        if (!cancelled) setMobileOverlayCheckPending('mobile-popup-banner-check', false);
+      });
 
     return () => {
       cancelled = true;
+      setMobileOverlayCheckPending('mobile-popup-banner-check', false);
     };
   }, [role]);
+
+  useEffect(() => {
+    setMobileOverlay('mobile-popup-banner', Boolean(visible && popup));
+    return () => setMobileOverlay('mobile-popup-banner', false);
+  }, [visible, popup]);
 
   const handleClose = async () => {
     const today = new Date().toISOString().slice(0, 10);

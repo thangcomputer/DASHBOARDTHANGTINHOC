@@ -3,35 +3,16 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { Lock, Sparkles } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
 import { hasRealCourseEnrollment } from '../../../utils/enrollments';
+import {
+  readStudentSession,
+  isFreePortalLocked,
+  resolveStudentSession,
+  isStudentSchedulesApiBlocked,
+} from '../../../utils/freePortalSession';
 import { useStudentSubscription } from '../subscription/subscriptionContext';
 
+export { isFreePortalLocked, resolveStudentSession, isStudentSchedulesApiBlocked };
 export const FREE_HIDDEN_KEYS = new Set(['news', 'evaluation', 'center-info', 'lesson-practice']);
-
-export function isFreePortalLocked(session) {
-  return session?.role === 'student' && session?.freePortal === true && session?.freeUnlocked !== true;
-}
-
-/** HV miễn phí: session React hoặc `student_user` trong localStorage. */
-export function resolveStudentSession(session) {
-  if (session?.freePortal === true) return session;
-  const stored = readStudentSession();
-  return stored?.role === 'student' ? (stored || session) : session;
-}
-
-/** Khớp middleware - freePortal chưa có khóa 1 kèm 1 thì `/api/schedules` luôn 403. */
-export function isStudentSchedulesApiBlocked(session) {
-  const source = resolveStudentSession(session);
-  if (source?.role !== 'student' || source?.freePortal !== true) return false;
-  return !hasRealCourseEnrollment(source);
-}
-
-function readStudentSession() {
-  try {
-    return JSON.parse(localStorage.getItem('student_user') || 'null');
-  } catch {
-    return null;
-  }
-}
 
 export function useFreePortalLock(session) {
   const [stored, setStored] = useState(readStudentSession);

@@ -120,7 +120,7 @@ test('DewSkill theme and APIs are strictly isolated to DewSkill student accounts
   assert.match(rootNav, /<DewAiPlanCard/, 'RootNavigator drawer must keep DewAiPlanCard');
 
   const featureSrc = readMobile('screens/FeatureScreens.tsx');
-  assert.match(featureSrc, /\{isFreePortal \? <DewScreenBackdrop/);
+  assert.match(featureSrc, /\{!isTeacher \? <DewScreenBackdrop/);
 
   const uiSrc = readMobile('components/ui.tsx');
   assert.match(uiSrc, /styles\.brandingTopBarDew/);
@@ -389,7 +389,7 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
   assert.match(featureSrc, /dewDayStripGrid/, 'ScheduleScreen must render 7-day pill strip for DewSkill instead of horizontal scrollbar table');
   assert.match(featureSrc, /Hôm nay chưa có lịch Meet/, 'ScheduleScreen must show DewSkill Mascot empty state when no Meet slot exists');
   assert.match(featureSrc, /Tự luyện 15 phút ngay/, 'ScheduleScreen empty state must provide direct practice CTA');
-  assert.match(featureSrc, /useMascotFallback=\{isFreePortal\}/, 'ProfileScreen must use Mascot fallback avatar for DewSkill accounts without photo');
+  assert.match(featureSrc, /useMascotFallback=\{!isTeacher\}/, 'ProfileScreen must use Mascot fallback avatar for student accounts without photo');
   assert.doesNotMatch(featureSrc, /<Text style=\{styles\.dewUnlimitedPillText\}>Unlimited<\/Text>/, 'ProfileScreen must localize Unlimited badge to Không giới hạn');
   assert.match(featureSrc, /Không giới hạn/, 'ProfileScreen must show Không giới hạn badge');
   assert.match(featureSrc, /dewAiCardGoldOuter/, 'ProfileScreen must render golden droplet gradient AI card when subscribed');

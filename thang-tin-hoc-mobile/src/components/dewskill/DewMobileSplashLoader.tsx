@@ -14,6 +14,7 @@ import { DewGradientFill } from './DewGradientFill';
 import { peekCachedBrandAssets } from '../../services/webSettingsApi';
 import { isFreePortalMenu } from '../../utils/freePortalHelper';
 import { getLearnerCallName } from '../../utils/dewMascotVoice';
+import { setMobileOverlay } from '../../utils/mobileOverlayGate';
 import type { DemoUser } from '../../types';
 
 const DEWSKILL_LOGO = require('../../../assets/logo.webp');
@@ -305,6 +306,11 @@ export function DewMobileSplashLoader({
       blinkLoop.stop();
     };
   }, [shouldShow, user?.id, blinkScaleY, bounceAnim, containerOpacity, containerScale, progressAnim, ripple1, ripple2]);
+
+  useEffect(() => {
+    setMobileOverlay('dew-mobile-splash', Boolean(shouldShow && visible));
+    return () => setMobileOverlay('dew-mobile-splash', false);
+  }, [shouldShow, visible]);
 
   if (!shouldShow || !visible) return null;
 

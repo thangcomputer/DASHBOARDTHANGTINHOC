@@ -38,7 +38,7 @@ describe('Mobile App vs Web App feature & API parity', () => {
     assert.match(featureScreens, /Vào lớp Google Meet/);
   });
 
-  it('includes all 3 XP shop boost items and DewSkill-only XP shop entry points', () => {
+  it('includes all 3 XP shop boost items and student XP shop entry points', () => {
     const catalogJson = JSON.parse(read('shared/dailyPractice/xpShopCatalog.json'));
     const boostIds = catalogJson.filter((i) => i.category === 'boost').map((i) => i.id);
     assert.deepEqual(boostIds, ['ice_shield', 'double_xp_15m', 'streak_recovery']);
@@ -55,7 +55,7 @@ describe('Mobile App vs Web App feature & API parity', () => {
 
     const nav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
     assert.match(nav, /DewSkillXpShopOverlayHost/);
-    assert.match(nav, /isDewSkillAccount\(user\)/);
+    assert.match(nav, /user\.role === 'student'/);
     assert.match(nav, /destination === 'DewXpShop'/);
     assert.match(nav, /openXpShopModal\(\)/);
 

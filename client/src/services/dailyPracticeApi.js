@@ -1,7 +1,6 @@
 import { apiFetch, keepalivePost } from './api';
 import { LEARNING_GOAL_CHANGED_EVENT } from '../utils/learningGoal';
 import { setDewSkillMascotState } from '../utils/dewMascotAccessory';
-import { isDewSkillAccount } from '../utils/dewskillTheme';
 import { emitAiQuotaUpdated } from '../components/ui/AiUsageIndicator';
 
 export const DAILY_PRACTICE_STATS_EVENT = 'cms:daily-practice-stats';
@@ -53,27 +52,25 @@ async function parse(res, emitStats = false) {
     if (typeof payload.profileXp === 'number') statsPatch.xpTotal = payload.profileXp;
     if (typeof payload.purchasedXp === 'number') statsPatch.purchasedXp = payload.purchasedXp;
     if (typeof payload.dailyXp === 'number') statsPatch.dailyXp = payload.dailyXp;
-    if (isDewSkillAccount()) {
-      const ownedList = Array.isArray(payload.ownedMascotIds)
-        ? payload.ownedMascotIds
-        : (Array.isArray(payload.ownedMascotAccessories)
-          ? payload.ownedMascotAccessories
-          : (Array.isArray(statsPatch.ownedMascotIds)
-            ? statsPatch.ownedMascotIds
-            : (Array.isArray(statsPatch.ownedMascotAccessories) ? statsPatch.ownedMascotAccessories : null)));
-      const equipped = typeof payload.equippedMascotId === 'string'
-        ? payload.equippedMascotId
-        : (typeof payload.equippedMascotAccessory === 'string'
-          ? payload.equippedMascotAccessory
-          : (typeof statsPatch.equippedMascotId === 'string'
-            ? statsPatch.equippedMascotId
-            : (typeof statsPatch.equippedMascotAccessory === 'string' ? statsPatch.equippedMascotAccessory : null)));
-      if (ownedList !== null || equipped !== null) {
-        setDewSkillMascotState({
-          ...(ownedList !== null ? { ownedMascotIds: ownedList } : {}),
-          ...(equipped !== null ? { equippedMascotId: equipped } : {}),
-        });
-      }
+    const ownedList = Array.isArray(payload.ownedMascotIds)
+      ? payload.ownedMascotIds
+      : (Array.isArray(payload.ownedMascotAccessories)
+        ? payload.ownedMascotAccessories
+        : (Array.isArray(statsPatch.ownedMascotIds)
+          ? statsPatch.ownedMascotIds
+          : (Array.isArray(statsPatch.ownedMascotAccessories) ? statsPatch.ownedMascotAccessories : null)));
+    const equipped = typeof payload.equippedMascotId === 'string'
+      ? payload.equippedMascotId
+      : (typeof payload.equippedMascotAccessory === 'string'
+        ? payload.equippedMascotAccessory
+        : (typeof statsPatch.equippedMascotId === 'string'
+          ? statsPatch.equippedMascotId
+          : (typeof statsPatch.equippedMascotAccessory === 'string' ? statsPatch.equippedMascotAccessory : null)));
+    if (ownedList !== null || equipped !== null) {
+      setDewSkillMascotState({
+        ...(ownedList !== null ? { ownedMascotIds: ownedList } : {}),
+        ...(equipped !== null ? { equippedMascotId: equipped } : {}),
+      });
     }
     if (Object.keys(statsPatch).length > 0) {
       emitDailyPracticeStats(statsPatch);

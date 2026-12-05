@@ -3,7 +3,7 @@ import api from '../services/api';
 import { mapStudent, mapSchedule } from '../lib/entityMaps';
 import { useSocket } from './SocketContext';
 import { loadState } from './dataStorage';
-import { isFreePortalLocked, isStudentSchedulesApiBlocked } from '../components/student/dailyPractice/FreeFeatureLock';
+import { isFreePortalLocked, isStudentSchedulesApiBlocked } from '../utils/freePortalSession';
 
 /**
  * Background sync, system logs for DataProvider.

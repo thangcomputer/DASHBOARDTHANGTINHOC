@@ -95,8 +95,8 @@ async function buildFourWayReconciliation({
       .lean(),
     Student.find({
       ...bf,
-      appSource: { $ne: 'dewskill' },
-      registrationType: { $ne: 'dewskill_free' },
+      accountType: { $ne: 'dewskill' },
+      freePortal: { $ne: true },
       $or: [
         { paidAt: { $gte: start, $lt: end } },
         { 'enrollments.paidAt': { $gte: start, $lt: end } },

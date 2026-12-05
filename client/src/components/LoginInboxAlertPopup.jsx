@@ -9,7 +9,12 @@ import {
   getScheduleDisplayKind,
   normalizeScheduleDate,
 } from '../utils/scheduleTime';
-import { LOGIN_OVERLAY_EVENT, getActiveLoginOverlayIds } from '../utils/loginOverlayGate';
+import {
+  LOGIN_OVERLAY_EVENT,
+  getActiveLoginOverlayIds,
+  setLoginOverlay,
+  setLoginOverlayCheckPending,
+} from '../utils/loginOverlayGate';
 import { visibleInboxUnread } from '../lib/inboxUnread';
 import { LMS_PLAYER_OPEN_EVENT, isLmsPlayerOpen } from '../utils/lmsPlayerOverlay';
 import { isFreePortalLocked, isStudentSchedulesApiBlocked } from './student/dailyPractice/FreeFeatureLock';
@@ -127,6 +132,7 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
   const location = useLocation();
   const { getConversations, getSchedulesByStudent, syncMessages } = useData();
   const [payload, setPayload] = useState(null);
+  const [decided, setDecided] = useState(false);
   const [extraBlock, setExtraBlock] = useState(false);
   const [lmsOpen, setLmsOpen] = useState(() => isLmsPlayerOpen());
   const [lmsNudge, setLmsNudge] = useState(0);
@@ -157,7 +163,7 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
 
   useEffect(() => {
     const syncFromGate = () => {
-      const ids = getActiveLoginOverlayIds();
+      const ids = getActiveLoginOverlayIds().filter((id) => id !== 'login-inbox-alert');
       const next = {};
       ids.forEach((id) => { next[id] = true; });
       extrasRef.current = next;
@@ -165,7 +171,7 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
     };
     const onOverlay = (e) => {
       const id = String(e?.detail?.id || '');
-      if (!id) return;
+      if (!id || id.startsWith('pending:') || id === 'login-inbox-alert') return;
       extrasRef.current[id] = Boolean(e.detail?.open);
       if (!e.detail?.open) delete extrasRef.current[id];
       setExtraBlock(Object.values(extrasRef.current).some(Boolean));
@@ -174,6 +180,18 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
     window.addEventListener(LOGIN_OVERLAY_EVENT, onOverlay);
     return () => window.removeEventListener(LOGIN_OVERLAY_EVENT, onOverlay);
   }, []);
+
+  useEffect(() => {
+    const pendingCheck = Boolean(userId) && !isQuietPath(location.pathname) && !decided;
+    setLoginOverlayCheckPending('login-inbox-alert-checking', pendingCheck);
+    return () => setLoginOverlayCheckPending('login-inbox-alert-checking', false);
+  }, [userId, location.pathname, decided]);
+
+  useEffect(() => {
+    const open = Boolean(payload && !busy);
+    setLoginOverlay('login-inbox-alert', open);
+    return () => setLoginOverlay('login-inbox-alert', false);
+  }, [payload, busy]);
 
   useEffect(() => {
     if (busy || !userId || decidedRef.current) return undefined;
@@ -234,6 +252,7 @@ export default function LoginInboxAlertPopup({ role, userId, adminRole = '', blo
 
       if (cancelled || decidedRef.current) return;
       decidedRef.current = true;
+      setDecided(true);
 
       const ack = readAck(userId);
       const ackedUnread = ack.unread;

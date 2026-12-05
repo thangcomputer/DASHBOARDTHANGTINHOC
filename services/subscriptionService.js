@@ -670,6 +670,8 @@ async function fulfillSubscriptionPayment({ session, amount }) {
     student: { _id: student._id, branchId: session.branchId || student.branchId || null },
     amount,
     courseName: `Gia hạn tài khoản ${PLAN_LABELS[session.plan]}`,
+    ecosystem: 'dewskill',
+    businessLine: 'dewskill_class',
     source: 'sepay_session',
     sourceRef: session.sessionId,
     idempotencyKey: `payment:sepay:subscription:${session.sessionId}`,

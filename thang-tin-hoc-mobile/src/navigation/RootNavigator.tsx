@@ -83,7 +83,7 @@ import { DewGradientFill } from '../components/dewskill/DewGradientFill';
 import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/dewskill/DewMobileSplashLoader';
 import { OPEN_AI_PACKAGES_EVENT, openAiPackagesModal } from '../services/aiSupportApi';
 import { OPEN_XP_SHOP_EVENT, openXpShopModal } from '../services/dailyPracticeApi';
-import { isDewSkillAccount } from '../utils/dewskillTheme';
+import { setMobileOverlay } from '../utils/mobileOverlayGate';
 import { playDewNotificationSound } from '../utils/dewNotificationSounds';
 import { dewGradients } from '../theme/dewskillTokens';
 import { KineticDotsLoader } from '../components/KineticDotsLoader';
@@ -277,7 +277,7 @@ const DewSkillXpShopOverlayHost = React.memo(function DewSkillXpShopOverlayHost(
   user: DemoUser | null;
 }) {
   const [open, setOpen] = useState(false);
-  const canUseXpShop = Boolean(user && user.role === 'student' && isDewSkillAccount(user));
+  const canUseXpShop = Boolean(user && user.role === 'student');
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener(OPEN_XP_SHOP_EVENT, () => {
@@ -818,6 +818,22 @@ export function RootNavigator() {
     void refreshUser();
     void refreshSubscription();
   }, [refreshSubscription, refreshUser]);
+  useEffect(() => {
+    setMobileOverlay('session-restore', Boolean(isRestoringSession));
+    return () => setMobileOverlay('session-restore', false);
+  }, [isRestoringSession]);
+  useEffect(() => {
+    setMobileOverlay('force-password-reset', Boolean(user?.mustChangePassword));
+    return () => setMobileOverlay('force-password-reset', false);
+  }, [user?.mustChangePassword]);
+  useEffect(() => {
+    setMobileOverlay('free-survey', Boolean(user && !user.mustChangePassword && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed));
+    return () => setMobileOverlay('free-survey', false);
+  }, [user, surveyDismissed]);
+  useEffect(() => {
+    setMobileOverlay('incoming-call', Boolean(incomingCall));
+    return () => setMobileOverlay('incoming-call', false);
+  }, [incomingCall]);
   if (isRestoringSession) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? darkColors.canvas : colors.canvas }}>

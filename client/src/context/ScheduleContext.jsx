@@ -3,7 +3,7 @@ import useSWR from 'swr';
 import api from '../services/api';
 import { mapSchedule } from '../lib/entityMaps';
 import { useSocket } from './SocketContext';
-import { isStudentSchedulesApiBlocked } from '../components/student/dailyPractice/FreeFeatureLock';
+import { isStudentSchedulesApiBlocked } from '../utils/freePortalSession';
 
 const ScheduleContext = createContext(null);
 

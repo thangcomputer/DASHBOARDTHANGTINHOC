@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { LockKeyhole, LogOut } from 'lucide-react';
 import PinPad from './PinPad';
+import { setLoginOverlay } from '../../utils/loginOverlayGate';
 import {
   PIN_CHANGED_EVENT,
   PIN_LOCK_NOW_EVENT,
@@ -46,6 +47,11 @@ export default function PinLockGate({ userKey, userName = '', onLogout }) {
     setAttempts(0);
     setResetKey((key) => key + 1);
   }, [userKey]);
+
+  useEffect(() => {
+    setLoginOverlay('pin-lock', Boolean(locked));
+    return () => setLoginOverlay('pin-lock', false);
+  }, [locked]);
 
   useEffect(() => {
     const current = readPinConfig(userKey);

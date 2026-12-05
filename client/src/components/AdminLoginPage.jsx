@@ -331,7 +331,15 @@ const AdminLoginPage = ({ onLogin }) => {
           <div className="w-full max-w-md space-y-6 z-10 my-auto mx-auto">
             <div className="flex justify-center animate-in fade-in zoom-in duration-700">
               <div className="cms-login-logo">
-                <img src={dynamicLogo || "/logo-thang-tin-hoc.svg"} alt="Thắng Tin Học" className="h-11 sm:h-12 max-w-[200px] object-contain" />
+                <img
+                  src={dynamicLogo || "/logo-thang-tin-hoc.svg"}
+                  alt="Thắng Tin Học"
+                  className="h-11 sm:h-12 max-w-[200px] object-contain"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/logo-thang-tin-hoc.svg';
+                  }}
+                />
                 <span className="cms-login-shine" aria-hidden="true" />
               </div>
             </div>

@@ -4823,7 +4823,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           onBlur={stopInboxTyping}
                           onKeyDown={handleKeyPress}
                           onPaste={handlePaste}
-                          className="min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none"
+                          className="cms-chat-composer-input min-w-0 flex-1 border-0 bg-transparent py-2.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none"
                           placeholder={pendingImage ? "Nhập thêm lời nhắn rồi nhấn Gửi..." : "Nhập tin nhắn..."}
                         />
                         <StickerPicker

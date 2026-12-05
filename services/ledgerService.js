@@ -30,7 +30,12 @@ function inferLedgerClassification(payload = {}) {
     else if (source === 'daily_practice_xp' || purchaseType === 'daily_practice_xp') businessLine = 'xp_pack';
     else if (source === 'mobile_iap' || purchaseType === 'mobile_iap') businessLine = 'iap';
     else if (source === 'ai_package' || purchaseType === 'ai_package') businessLine = 'ai_package';
-    else if (source === 'dewskill_class' || purchaseType === 'lesson_practice_course') businessLine = 'dewskill_class';
+    else if (
+      source === 'dewskill_class'
+      || purchaseType === 'lesson_practice_course'
+      || purchaseType === 'dewskill_class'
+      || purchaseType === 'subscription_renewal'
+    ) businessLine = 'dewskill_class';
     else if (type === 'payment' || type === 'refund' || type === 'discount' || type === 'coupon') businessLine = 'tuition';
     else businessLine = 'other';
   }
@@ -759,28 +764,54 @@ async function getStudentFinanceCard(studentId) {
       .reduce((s, e) => s + (Number(e.price) || 0), 0)
     : (student.paid ? 0 : (Number(student.price) || 0));
 
-  const ledger = await sumFinancialRevenue({ studentId });
+  const [ledger, linesRes] = await Promise.all([
+    sumFinancialRevenue({ studentId }),
+    listLedgerEntries({
+      studentId,
+      type: 'payment,refund,discount,coupon,adjustment',
+      limit: 200,
+    }),
+  ]);
+  const lines = linesRes.items || [];
   const ledgerPayments = ledger.payments || 0;
   const refundedCashOut = ledger.refunds || 0;
+  const discounts = ledger.discounts || 0;
   const netCollected = Math.max(0, ledgerPayments - refundedCashOut);
-  // Tiền đã thu còn gắn khóa hiệu lực (hủy ≠ vẫn "đã thanh toán" trên card)
-  const activePaidCash = enrollments.length
-    ? enrollments
-      .filter((e) => {
-        const st = String(e.status || 'active');
-        if (st === 'cancelled' || st === 'refunded') return false;
-        return e.paid === true || e.paid === 'Đã đóng phí' || e.paid === 'true' || e.paid === 1;
-      })
-      .reduce((s, e) => s + (Number(e.price) || 0), 0)
-    : (student.paid ? (Number(student.price) || 0) : 0);
-  // Còn phải đóng = giá khóa còn hiệu lực − đã thu trên khóa active
-  const outstanding = Math.max(0, activeCourseValue - activePaidCash);
 
-  const { items: lines } = await listLedgerEntries({
-    studentId,
-    type: 'payment,refund,discount,coupon,adjustment',
-    limit: 100,
+  const partialByEnrollment = new Map();
+  for (const line of lines) {
+    if (line.status === 'void' || line.isSimulated) continue;
+    const eid = line.enrollmentId ? String(line.enrollmentId) : '';
+    if (!eid) continue;
+    const prev = partialByEnrollment.get(eid) || 0;
+    if (line.type === 'payment') partialByEnrollment.set(eid, prev + (Number(line.amount) || 0));
+    else if (line.type === 'refund') partialByEnrollment.set(eid, prev - (Number(line.amount) || 0));
+  }
+
+  // Tiền đã thu còn gắn khóa hiệu lực (hủy/hoàn tiền ≠ vẫn "đã thanh toán" trên card; hỗ trợ thu từng phần)
+  const activeEnrollments = enrollments.filter((e) => {
+    const st = String(e.status || 'active');
+    return st !== 'cancelled' && st !== 'refunded';
   });
+  let activePaidCash = activeEnrollments.length
+    ? activeEnrollments.reduce((sum, e) => {
+      const price = Math.max(0, Number(e.price) || 0);
+      const isFullPaid = e.paid === true || e.paid === 'Đã đóng phí' || e.paid === 'true' || e.paid === 1;
+      if (isFullPaid) return sum + price;
+      const eid = e._id ? String(e._id) : '';
+      const ledgerForEnr = eid ? Math.max(0, partialByEnrollment.get(eid) || 0) : 0;
+      const fieldPaid = Math.max(0, Number(e.paidAmount) || 0);
+      const partial = Math.min(price, Math.max(ledgerForEnr, fieldPaid));
+      return sum + partial;
+    }, 0)
+    : (student.paid ? (Number(student.price) || 0) : Math.min(activeCourseValue, Math.max(0, Number(student.paidAmount) || 0)));
+
+  if (enrollments.length && activeEnrollments.length === 1 && activePaidCash === 0 && (Number(student.paidAmount) || 0) > 0) {
+    activePaidCash = Math.min(activeCourseValue, Math.max(0, Number(student.paidAmount) || 0));
+  }
+
+  // Còn phải đóng = giá khóa còn hiệu lực − đã thu trên khóa active − giảm giá/khuyến mãi
+  const outstanding = Math.max(0, activeCourseValue - activePaidCash - discounts);
 
   return {
     studentId: String(student._id),
@@ -792,6 +823,7 @@ async function getStudentFinanceCard(studentId) {
     /** Gross ledger (mọi PAYMENT từng ghi) - đối soát */
     ledgerPayments,
     refundedCashOut,
+    discounts,
     activeCourseValue,
     netCollected,
     outstanding,
@@ -803,6 +835,7 @@ async function getStudentFinanceCard(studentId) {
       price: Number(e.price) || 0,
       status: e.status || 'active',
       paid: !!e.paid,
+      paidAmount: Number(e.paidAmount) || 0,
       refundedAmount: Number(e.refundedAmount) || 0,
     })),
   };

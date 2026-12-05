@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   Animated,
   Easing,
@@ -24,75 +23,20 @@ import {
   speakMascot,
   type DewVoiceLang,
 } from '../../utils/dewMascotVoice';
+import {
+  AUTO_SPOKEN_KEYS,
+  ensureSpokenKeysHydrated,
+  hasSpokenKeySync,
+  markSpokenKeyPersisted,
+} from '../../utils/coachSpokenStore';
+import {
+  hasAnyMobileOverlayOrCheck,
+  subscribeMobileOverlays,
+} from '../../utils/mobileOverlayGate';
 
-const COACH_SPOKEN_STORAGE_KEY = 'dew_coach_spoken_v1';
-const AUTO_SPOKEN_KEYS = new Set<string>();
 const BUBBLE_FADE_MS = 4700;
 const BUBBLE_HIDE_MS = 5000;
-let spokenHydrated = false;
-let spokenHydratePromise: Promise<void> | null = null;
-
-function readWebPersistedKeys(): string[] {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return [];
-  try {
-    const raw = window.localStorage.getItem(COACH_SPOKEN_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter((k): k is string => typeof k === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-async function ensureSpokenKeysHydrated(): Promise<void> {
-  if (spokenHydrated) return;
-  if (Platform.OS === 'web') {
-    readWebPersistedKeys().forEach((k) => AUTO_SPOKEN_KEYS.add(k));
-    spokenHydrated = true;
-    return;
-  }
-  if (!spokenHydratePromise) {
-    spokenHydratePromise = AsyncStorage.getItem(COACH_SPOKEN_STORAGE_KEY)
-      .then((raw) => {
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (Array.isArray(parsed)) {
-          parsed.forEach((k) => {
-            if (typeof k === 'string') AUTO_SPOKEN_KEYS.add(k);
-          });
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        spokenHydrated = true;
-      });
-  }
-  await spokenHydratePromise;
-}
-
-function hasSpokenKeySync(persistKey: string): boolean {
-  if (!persistKey) return false;
-  if (AUTO_SPOKEN_KEYS.has(persistKey)) return true;
-  if (Platform.OS === 'web') {
-    readWebPersistedKeys().forEach((k) => AUTO_SPOKEN_KEYS.add(k));
-    spokenHydrated = true;
-    return AUTO_SPOKEN_KEYS.has(persistKey);
-  }
-  return false;
-}
-
-function markSpokenKeyPersisted(persistKey: string): void {
-  if (!persistKey) return;
-  AUTO_SPOKEN_KEYS.add(persistKey);
-  const list = Array.from(AUTO_SPOKEN_KEYS).slice(-120);
-  if (Platform.OS === 'web' && typeof window !== 'undefined') {
-    try {
-      window.localStorage.setItem(COACH_SPOKEN_STORAGE_KEY, JSON.stringify(list));
-    } catch {
-      // ignore storage quota errors
-    }
-    return;
-  }
-  void AsyncStorage.setItem(COACH_SPOKEN_STORAGE_KEY, JSON.stringify(list)).catch(() => {});
-}
+const OVERLAY_SETTLE_DELAY_MS = 650;
 
 export function useDewMascotCoach({
   message = '',
@@ -111,11 +55,19 @@ export function useDewMascotCoach({
   const cleanMsg = String(message || '').trim();
   const userScope = String(user?.id || user?.phone || 'guest');
   const persistKey = `${userScope}:${String(speakKey || 'coach').trim() || 'coach'}`;
+  const suppressFirstLogin = autoSpeak && Boolean(user?.isFirstLoginSession === true || user?.isFirstLogin === true);
+
+  const [overlaysCleared, setOverlaysCleared] = useState(() => (
+    !autoSpeak || suppressFirstLogin || !hasAnyMobileOverlayOrCheck()
+  ));
+  const [manualOpen, setManualOpen] = useState(false);
+  const canAutoPresent = manualOpen || (!suppressFirstLogin && (!autoSpeak || overlaysCleared));
+
   const [visibleLen, setVisibleLen] = useState(() => (
-    cleanMsg && hasSpokenKeySync(persistKey) ? cleanMsg.length : 0
+    cleanMsg && canAutoPresent && hasSpokenKeySync(persistKey) ? cleanMsg.length : 0
   ));
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isBubbleVisible, setIsBubbleVisible] = useState(() => Boolean(cleanMsg));
+  const [isBubbleVisible, setIsBubbleVisible] = useState(() => Boolean(cleanMsg && canAutoPresent));
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [bubbleCycle, setBubbleCycle] = useState(0);
   const [typewriterRun, setTypewriterRun] = useState(0);
@@ -133,9 +85,46 @@ export function useDewMascotCoach({
     };
   }, []);
 
-  // Mở bong bóng mỗi khi mới vào trang hoặc vừa đổi chặng / đổi câu thoại
+  // Chờ tất cả splash, popup, modal & kiểm tra đầu phiên đóng hoàn toàn rồi mới cho chào
   useEffect(() => {
-    if (!cleanMsg) {
+    if (!autoSpeak || suppressFirstLogin) {
+      setOverlaysCleared(!suppressFirstLogin);
+      return undefined;
+    }
+    let settleTimer: ReturnType<typeof setTimeout> | null = null;
+    const evaluate = () => {
+      if (hasAnyMobileOverlayOrCheck()) {
+        if (settleTimer) {
+          clearTimeout(settleTimer);
+          settleTimer = null;
+        }
+        setOverlaysCleared(false);
+        if (speakingOwnedRef.current) {
+          speakingOwnedRef.current = false;
+          cancelMascotSpeech();
+          if (mountedRef.current) setIsSpeaking(false);
+        }
+        return;
+      }
+      if (settleTimer) return;
+      settleTimer = setTimeout(() => {
+        settleTimer = null;
+        if (mountedRef.current && !hasAnyMobileOverlayOrCheck()) {
+          setOverlaysCleared(true);
+        }
+      }, OVERLAY_SETTLE_DELAY_MS);
+    };
+    evaluate();
+    const unsubscribe = subscribeMobileOverlays(evaluate);
+    return () => {
+      unsubscribe();
+      if (settleTimer) clearTimeout(settleTimer);
+    };
+  }, [autoSpeak, suppressFirstLogin, persistKey]);
+
+  // Mở bong bóng mỗi khi được phép hiển thị hoặc vừa đổi chặng / đổi câu thoại
+  useEffect(() => {
+    if (!cleanMsg || !canAutoPresent) {
       setIsBubbleVisible(false);
       setIsFadingOut(false);
       return;
@@ -143,11 +132,11 @@ export function useDewMascotCoach({
     setIsBubbleVisible(true);
     setIsFadingOut(false);
     setBubbleCycle((c) => c + 1);
-  }, [cleanMsg, persistKey]);
+  }, [cleanMsg, persistKey, canAutoPresent]);
 
-  // Bộ đếm tự ẩn tối đa 10 giây: 9.7s mờ dần, 10s ẩn hẳn
+  // Bộ đếm tự ẩn tối đa 5 giây khi bong bóng đang hiện
   useEffect(() => {
-    if (!isBubbleVisible || !cleanMsg) return undefined;
+    if (!isBubbleVisible || !cleanMsg || !canAutoPresent) return undefined;
     setIsFadingOut(false);
     const fadeTimer = setTimeout(() => {
       if (mountedRef.current) setIsFadingOut(true);
@@ -161,10 +150,10 @@ export function useDewMascotCoach({
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
     };
-  }, [isBubbleVisible, cleanMsg, bubbleCycle]);
+  }, [isBubbleVisible, cleanMsg, bubbleCycle, canAutoPresent]);
 
   useEffect(() => {
-    if (!cleanMsg) {
+    if (!cleanMsg || !canAutoPresent) {
       setVisibleLen(0);
       return undefined;
     }
@@ -196,10 +185,11 @@ export function useDewMascotCoach({
       cancelled = true;
       if (timer) clearInterval(timer);
     };
-  }, [cleanMsg, charIntervalMs, persistKey, typewriterRun]);
+  }, [cleanMsg, charIntervalMs, persistKey, typewriterRun, canAutoPresent]);
 
   const speakNow = useCallback((force = true, options?: { replayTypewriter?: boolean }) => {
     if (!cleanMsg) return;
+    setManualOpen(true);
     setIsBubbleVisible(true);
     setIsFadingOut(false);
     setBubbleCycle((c) => c + 1);
@@ -229,16 +219,18 @@ export function useDewMascotCoach({
   }, [speakNow]);
 
   useEffect(() => {
-    if (!autoSpeak || !cleanMsg) return undefined;
+    if (!autoSpeak || !cleanMsg || suppressFirstLogin || !overlaysCleared) return undefined;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
 
     void ensureSpokenKeysHydrated().then(() => {
       if (cancelled || !mountedRef.current) return;
+      if (hasAnyMobileOverlayOrCheck()) return;
       if (AUTO_SPOKEN_KEYS.has(persistKey)) return;
 
       timer = setTimeout(() => {
         if (cancelled || !mountedRef.current) return;
+        if (hasAnyMobileOverlayOrCheck()) return;
         if (AUTO_SPOKEN_KEYS.has(persistKey)) return;
         markSpokenKeyPersisted(persistKey);
         if (!isDewVoiceEnabled()) return;
@@ -263,7 +255,7 @@ export function useDewMascotCoach({
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [autoSpeak, cleanMsg, lang, persistKey]);
+  }, [autoSpeak, cleanMsg, lang, persistKey, suppressFirstLogin, overlaysCleared]);
 
   const isTyping = cleanMsg.length > 0 && visibleLen < cleanMsg.length;
   const typedText = cleanMsg.slice(0, visibleLen);

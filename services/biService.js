@@ -115,7 +115,7 @@ async function getOverview({
     const includeDew = includeDewskill || ecosystem === 'dewskill' || ecosystem === 'all';
     const centerStudentBf = includeDew
       ? { ...bf }
-      : { ...bf, appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
+      : { ...bf, accountType: { $ne: 'dewskill' }, freePortal: { $ne: true } };
     const txFilter = bf.branchId ? { status: 'pending', branchId: bf.branchId } : { status: 'pending' };
     const upcomingFrom = vnStartOfDay(new Date());
 

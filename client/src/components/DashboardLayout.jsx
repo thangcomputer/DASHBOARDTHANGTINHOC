@@ -63,7 +63,8 @@ import { isFreePortalSelfRegistrationStudent } from '../utils/enrollments';
 import { PENDING_TEACHER_QUIZ_DETAIL_KEY } from './teacher/teacherQuizKeys';
 import { RATING_CRITERIA } from '../context/useDataRatings';
 import NavArrow from './ui/NavArrow';
-import { setLoginOverlay } from '../utils/loginOverlayGate';
+import { setLoginOverlay, setLoginOverlayCheckPending } from '../utils/loginOverlayGate';
+import { resetCoachSpokenSession } from './dewskill/DewMascotCoach';
 import { hasPermission, PERMISSIONS } from '../constants/permissions';
 import PinLockGate from './pinLock/PinLockGate';
 import PinLockSettingsModal from './pinLock/PinLockSettingsModal';
@@ -877,14 +878,20 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     (endsAt) => (myId ? `cms_goal_expired_dismissed:${myId}:${endsAt || ''}` : ''),
     [myId]
   );
+  const [learningGoalLoaded, setLearningGoalLoaded] = useState(false);
   const learningGoalRef = React.useRef(null);
   learningGoalRef.current = learningGoalData?.goal || null;
   useEffect(() => {
-    if (role !== 'student' || !myId) return undefined;
+    if (role !== 'student' || !myId) {
+      setLearningGoalLoaded(true);
+      return undefined;
+    }
     let cancelled = false;
+    setLearningGoalLoaded(false);
     lessonPracticeApi.student.learningGoal()
       .then((res) => { if (!cancelled) setLearningGoalData(res?.data || { goal: null }); })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => { if (!cancelled) setLearningGoalLoaded(true); });
     const onOpen = () => setLearningGoalOpen(true);
     const onChanged = (event) => { if (event.detail) setLearningGoalData(event.detail); };
     const onPartCompleted = () => {
@@ -940,16 +947,28 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   // HV: nhắc luyện tập hằng ngày - một lần mỗi ngày, sau popup chào mừng / mục tiêu học, khi hôm nay chưa luyện.
   const [dailyReminder, setDailyReminder] = useState(null);
   const [dailyReminderOpen, setDailyReminderOpen] = useState(false);
+  const [dailyReminderLoaded, setDailyReminderLoaded] = useState(false);
   const dailyReminderKey = myId ? `cms_daily_practice_reminder:${myId}` : '';
 
   useEffect(() => {
-    if (role !== 'student' || !myId) return undefined;
+    if (role !== 'student' || !myId) {
+      setDailyReminderLoaded(true);
+      return undefined;
+    }
     let cancelled = false;
+    setDailyReminderLoaded(false);
     dailyPracticeApi.student.overview()
       .then((data) => { if (!cancelled) setDailyReminder(data || null); })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => { if (!cancelled) setDailyReminderLoaded(true); });
     return () => { cancelled = true; };
   }, [role, myId]);
+
+  useEffect(() => {
+    const checking = role === 'student' && Boolean(myId) && (!learningGoalLoaded || !dailyReminderLoaded);
+    setLoginOverlayCheckPending('dashboard-student-reminders', checking);
+    return () => setLoginOverlayCheckPending('dashboard-student-reminders', false);
+  }, [role, myId, learningGoalLoaded, dailyReminderLoaded]);
 
   useEffect(() => {
     if (role !== 'student' || !dailyReminder || dailyReminderOpen || !dailyReminderKey) return;
@@ -1528,6 +1547,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
 
   const pinUserKey = myId ? `${role}:${myId}` : '';
   const handleLogout = () => {
+    resetCoachSpokenSession();
     if (pinUserKey) {
       clearLastActive(pinUserKey);
       setLockedFlag(pinUserKey, false);
@@ -1582,6 +1602,26 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   useEffect(() => {
     setLoginOverlay('admin-quick-popup', Boolean(adminQuickPopup));
   }, [adminQuickPopup]);
+  useEffect(() => {
+    setLoginOverlay('free-survey', Boolean(showFreeSurvey));
+    return () => setLoginOverlay('free-survey', false);
+  }, [showFreeSurvey]);
+  useEffect(() => {
+    setLoginOverlay('free-unlock-show', Boolean(freeUnlockShow));
+    return () => setLoginOverlay('free-unlock-show', false);
+  }, [freeUnlockShow]);
+  useEffect(() => {
+    setLoginOverlay('learning-goal', role === 'student' && Boolean(learningGoalOpen));
+    return () => setLoginOverlay('learning-goal', false);
+  }, [role, learningGoalOpen]);
+  useEffect(() => {
+    setLoginOverlay('daily-practice-reminder', role === 'student' && Boolean(dailyReminderOpen));
+    return () => setLoginOverlay('daily-practice-reminder', false);
+  }, [role, dailyReminderOpen]);
+  useEffect(() => {
+    setLoginOverlay('notif-detail-modal', Boolean(notifDetailModal));
+    return () => setLoginOverlay('notif-detail-modal', false);
+  }, [notifDetailModal]);
 
   const notifRef = React.useRef(null);
   const bellRef = React.useRef(null);

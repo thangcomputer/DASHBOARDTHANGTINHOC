@@ -17,6 +17,7 @@ import { resolveMobilePublicUrl } from '../services/apiClient';
 import { SOCKET_EVENTS } from '../services/socketService';
 import type { StreakHonorPayload } from '../services/courseVideoApi';
 import { isFreePortalMenu } from './FreePortalModals';
+import { setMobileOverlay } from '../utils/mobileOverlayGate';
 import type { DemoUser } from '../types';
 
 const AUTO_HIDE_MS = 3000;
@@ -34,6 +35,11 @@ export function StreakHonorPopup({ user }: { user: DemoUser | null }) {
 
   const enabled = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
   const current = queue[0] || null;
+
+  useEffect(() => {
+    setMobileOverlay('streak-honor', Boolean(enabled && current));
+    return () => setMobileOverlay('streak-honor', false);
+  }, [enabled, current]);
 
   const enqueue = useCallback((raw?: StreakHonorPayload | null) => {
     if (!enabled || !raw || !raw.studentName) return;

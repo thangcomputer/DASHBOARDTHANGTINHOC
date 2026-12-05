@@ -30,6 +30,7 @@ const {
   buildStudentLockedResponse,
 } = require('../services/studentKnownDevices');
 const { socialOAuthDisabled } = require('../utils/googleOAuthDisabled');
+const { resolveFirstLoginSession } = require('../utils/firstLoginSession');
 const { statusOf: subscriptionStatusOf, getXpConfig: getSubscriptionXpConfig } = require('../services/subscriptionService');
 const { freePortalFlags, FREE_COURSE_NAME, saveFreeSurvey } = require('../services/freePortal');
 const freePortalSocial = require('../services/freePortalSocial');
@@ -1050,7 +1051,9 @@ router.post('/login', loginLimiter, policyShadowAuth('login'), async (req, res) 
 
     // Lưu refresh token + tokenVersion vào DB
     user.refreshToken = refreshToken;
+    const isFirstLoginSession = resolveFirstLoginSession(user);
     user.lastLogin = new Date();
+    user.loginCount = Math.max(0, Number(user.loginCount) || 0) + 1;
     if (userRole === 'student') user.lastAccessAt = new Date();
     clearUserLoginFailures(user);
     user.markModified('tokenVersion');  // Force Mongoose to persist new field
@@ -1098,6 +1101,8 @@ router.post('/login', loginLimiter, policyShadowAuth('login'), async (req, res) 
           specialty: user.specialty,
           subjectIds: Array.isArray(user.subjectIds) ? user.subjectIds : [],
           isFirstLogin: !!user.isFirstLogin,
+          isFirstLoginSession,
+          loginCount: user.loginCount,
           mustChangePassword: !!user.mustChangePassword,
           showWelcomeCelebration: user.welcomeCelebrationSeen === false,
         }
@@ -1106,6 +1111,8 @@ router.post('/login', loginLimiter, policyShadowAuth('login'), async (req, res) 
           remainingSessions: user.remainingSessions,
           grade: user.grade,
           isFirstLogin: !!user.isFirstLogin,
+          isFirstLoginSession,
+          loginCount: user.loginCount,
           mustChangePassword: !!user.mustChangePassword,
           showWelcomeCelebration: user.welcomeCelebrationSeen === false,
           subscription: subscriptionStatusOf(user, new Date(), await getSubscriptionXpConfig()),
@@ -1279,7 +1286,10 @@ router.post('/login/public', loginLimiter, policyShadowAuth('login_public'), asy
     };
     const { accessToken, refreshToken } = generateTokens(tokenPayload, 'public');
 
-    user.refreshToken = refreshToken; user.lastLogin = new Date();
+    const isFirstLoginSession = resolveFirstLoginSession(user);
+    user.refreshToken = refreshToken;
+    user.lastLogin = new Date();
+    user.loginCount = Math.max(0, Number(user.loginCount) || 0) + 1;
     if (userRole === 'student') user.lastAccessAt = new Date();
     clearUserLoginFailures(user);
     user.markModified('tokenVersion');
@@ -1310,6 +1320,8 @@ router.post('/login/public', loginLimiter, policyShadowAuth('login_public'), asy
           course: user.course,
           remainingSessions: user.remainingSessions,
           isFirstLogin: !!user.isFirstLogin,
+          isFirstLoginSession,
+          loginCount: user.loginCount,
           mustChangePassword: !!user.mustChangePassword,
           // HV + GV: hiện pháo hoa ngay lúc login (trước đây chỉ student → GV phải chờ /me)
           showWelcomeCelebration:
@@ -1436,7 +1448,9 @@ router.post('/login/mobile', loginLimiter, policyShadowAuth('login_public'), asy
     if (!(await gateFixedRegisteredDevice(req, res, user, userRole))) return;
     if (!(await confirmOrKickActiveSession(req, res, user, userRole, mobileFp))) return;
 
+    const isFirstLoginSession = resolveFirstLoginSession(user);
     user.lastLogin = new Date();
+    user.loginCount = Math.max(0, Number(user.loginCount) || 0) + 1;
     if (userRole === 'student') user.lastAccessAt = new Date();
     clearUserLoginFailures(user);
     user.markModified('tokenVersion');
@@ -1495,6 +1509,8 @@ router.post('/login/mobile', loginLimiter, policyShadowAuth('login_public'), asy
           course: user.course,
           remainingSessions: user.remainingSessions,
           isFirstLogin: !!user.isFirstLogin,
+          isFirstLoginSession,
+          loginCount: user.loginCount,
           mustChangePassword: !!user.mustChangePassword,
           showWelcomeCelebration:
             (userRole === 'student' || userRole === 'teacher')
@@ -2927,6 +2943,7 @@ router.get('/me', authMiddleware, policyShadowAuth('me'), async (req, res) => {
         avatar: user.avatar || '',
         gender: user.gender || '',
         isFirstLogin: !!user.isFirstLogin,
+        loginCount: Number(user.loginCount) || 0,
         mustChangePassword: !!user.mustChangePassword,
         showWelcomeCelebration:
           (decoded.role === 'student' || decoded.role === 'teacher')
@@ -3204,7 +3221,9 @@ router.post('/forgot-password/verify', sensitiveFlowLimiter, policyShadowAuth('f
     user.tokenVersion = newTokenVersion;
     user.mustChangePassword = true;
     clearUserLoginFailures(user);
+    const isFirstLoginSession = resolveFirstLoginSession(user);
     user.lastLogin = new Date();
+    user.loginCount = Math.max(0, Number(user.loginCount) || 0) + 1;
     if (userRole === 'student') user.lastAccessAt = new Date();
     user.markModified('tokenVersion');
 
@@ -3283,6 +3302,8 @@ router.post('/forgot-password/verify', sensitiveFlowLimiter, policyShadowAuth('f
             course: user.course,
             remainingSessions: user.remainingSessions,
             isFirstLogin: !!user.isFirstLogin,
+            isFirstLoginSession,
+            loginCount: user.loginCount,
             mustChangePassword: true,
             showWelcomeCelebration:
               (userRole === 'student' || userRole === 'teacher')
@@ -3363,6 +3384,8 @@ router.post('/forgot-password/verify', sensitiveFlowLimiter, policyShadowAuth('f
           course: user.course,
           remainingSessions: user.remainingSessions,
           isFirstLogin: !!user.isFirstLogin,
+          isFirstLoginSession,
+          loginCount: user.loginCount,
           mustChangePassword: true,
           showWelcomeCelebration:
             (userRole === 'student' || userRole === 'teacher')

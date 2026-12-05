@@ -8,11 +8,39 @@ import {
   isDewVoiceEnabled,
   speakMascot,
 } from '../../utils/dewMascotVoice';
+import {
+  hasAnyBlockingStartupOverlay,
+  subscribeLoginOverlays,
+} from '../../utils/loginOverlayGate';
 
 const COACH_SPOKEN_STORAGE_KEY = 'dew_coach_spoken_v1';
 const AUTO_SPOKEN_KEYS = new Set();
 const BUBBLE_FADE_MS = 4700;
 const BUBBLE_HIDE_MS = 5000;
+const OVERLAY_SETTLE_DELAY_MS = 650;
+
+export function resetCoachSpokenSession() {
+  AUTO_SPOKEN_KEYS.clear();
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(COACH_SPOKEN_STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
+  }
+}
+
+function isFirstLoginSessionUser() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem('student_user');
+    if (!raw) return false;
+    const u = JSON.parse(raw);
+    return u?.isFirstLoginSession === true || u?.isFirstLogin === true;
+  } catch {
+    return false;
+  }
+}
 
 function getCurrentCoachUserScope() {
   if (typeof window === 'undefined') return 'guest';
@@ -77,11 +105,18 @@ export function useDewMascotCoach({
 } = {}) {
   const cleanMsg = String(message || '').trim();
   const persistKey = resolveCoachPersistKey(speakKey);
+  const suppressFirstLogin = autoSpeak && isFirstLoginSessionUser();
+  const [overlaysCleared, setOverlaysCleared] = useState(() => (
+    !autoSpeak || suppressFirstLogin || !hasAnyBlockingStartupOverlay()
+  ));
+  const [manualOpen, setManualOpen] = useState(false);
+  const canAutoPresent = manualOpen || (!suppressFirstLogin && (!autoSpeak || overlaysCleared));
+
   const [visibleLen, setVisibleLen] = useState(() => (
-    cleanMsg && hasCoachSpokenOnce(persistKey) ? cleanMsg.length : 0
+    cleanMsg && canAutoPresent && hasCoachSpokenOnce(persistKey) ? cleanMsg.length : 0
   ));
   const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isBubbleVisible, setIsBubbleVisible] = useState(() => Boolean(cleanMsg));
+  const [isBubbleVisible, setIsBubbleVisible] = useState(() => Boolean(cleanMsg && canAutoPresent));
   const [isFadingOut, setIsFadingOut] = useState(false);
   const [bubbleCycle, setBubbleCycle] = useState(0);
   const [typewriterRun, setTypewriterRun] = useState(0);
@@ -99,9 +134,46 @@ export function useDewMascotCoach({
     };
   }, []);
 
-  // Mở lại bong bóng mỗi khi mới vào trang hoặc vừa đổi chặng / đổi câu thoại
+  // Chờ tất cả splash, popup, modal & tác vụ kiểm tra đầu phiên đóng hoàn toàn rồi mới cho chào
   useEffect(() => {
-    if (!cleanMsg) {
+    if (!autoSpeak || suppressFirstLogin) {
+      setOverlaysCleared(!suppressFirstLogin);
+      return undefined;
+    }
+    let settleTimer = null;
+    const evaluate = () => {
+      if (hasAnyBlockingStartupOverlay()) {
+        if (settleTimer) {
+          window.clearTimeout(settleTimer);
+          settleTimer = null;
+        }
+        setOverlaysCleared(false);
+        if (speakingOwnedRef.current) {
+          speakingOwnedRef.current = false;
+          cancelMascotSpeech();
+          if (mountedRef.current) setIsSpeaking(false);
+        }
+        return;
+      }
+      if (settleTimer) return;
+      settleTimer = window.setTimeout(() => {
+        settleTimer = null;
+        if (mountedRef.current && !hasAnyBlockingStartupOverlay()) {
+          setOverlaysCleared(true);
+        }
+      }, OVERLAY_SETTLE_DELAY_MS);
+    };
+    evaluate();
+    const unsubscribe = subscribeLoginOverlays(evaluate);
+    return () => {
+      unsubscribe();
+      if (settleTimer) window.clearTimeout(settleTimer);
+    };
+  }, [autoSpeak, suppressFirstLogin, persistKey]);
+
+  // Mở lại bong bóng mỗi khi được phép hiển thị hoặc vừa đổi chặng / đổi câu thoại
+  useEffect(() => {
+    if (!cleanMsg || !canAutoPresent) {
       setIsBubbleVisible(false);
       setIsFadingOut(false);
       return;
@@ -109,11 +181,11 @@ export function useDewMascotCoach({
     setIsBubbleVisible(true);
     setIsFadingOut(false);
     setBubbleCycle((c) => c + 1);
-  }, [cleanMsg, persistKey]);
+  }, [cleanMsg, persistKey, canAutoPresent]);
 
-  // Bộ đếm tự ẩn tối đa 10 giây: 9.7s mờ dần, 10s ẩn hẳn để trả lại không gian thoáng
+  // Bộ đếm tự ẩn tối đa 5 giây khi bong bóng đang hiện
   useEffect(() => {
-    if (!isBubbleVisible || !cleanMsg) return undefined;
+    if (!isBubbleVisible || !cleanMsg || !canAutoPresent) return undefined;
     setIsFadingOut(false);
     const fadeTimer = window.setTimeout(() => {
       if (mountedRef.current) setIsFadingOut(true);
@@ -127,11 +199,11 @@ export function useDewMascotCoach({
       window.clearTimeout(fadeTimer);
       window.clearTimeout(hideTimer);
     };
-  }, [isBubbleVisible, cleanMsg, bubbleCycle]);
+  }, [isBubbleVisible, cleanMsg, bubbleCycle, canAutoPresent]);
 
-  // Typewriter effect: chạy lần đầu vào trang hoặc khi người dùng bấm Hạt Nước gọi lại
+  // Typewriter effect: chạy lần đầu sau khi mọi popup đã ẩn hoặc khi người dùng bấm Hạt Nước gọi lại
   useEffect(() => {
-    if (!cleanMsg) {
+    if (!cleanMsg || !canAutoPresent) {
       setVisibleLen(0);
       return undefined;
     }
@@ -151,10 +223,11 @@ export function useDewMascotCoach({
       }
     }, charIntervalMs);
     return () => window.clearInterval(timer);
-  }, [cleanMsg, charIntervalMs, persistKey, typewriterRun]);
+  }, [cleanMsg, charIntervalMs, persistKey, typewriterRun, canAutoPresent]);
 
   const speakNow = useCallback((force = true, { replayTypewriter = false } = {}) => {
     if (!cleanMsg) return;
+    setManualOpen(true);
     setIsBubbleVisible(true);
     setIsFadingOut(false);
     setBubbleCycle((c) => c + 1);
@@ -179,18 +252,18 @@ export function useDewMascotCoach({
     }
   }, [cleanMsg, lang]);
 
-  // Chạm vào Hạt Nước: gọi lại bong bóng, gõ chữ + đọc lại và đếm lại 10 giây tự ẩn
+  // Chạm vào Hạt Nước: gọi lại bong bóng, gõ chữ + đọc lại và đếm lại thời gian tự ẩn
   const summonCoach = useCallback(() => {
     speakNow(true, { replayTypewriter: true });
   }, [speakNow]);
 
-  // Tự động đọc đúng 1 lần duy nhất khi vào trang (lưu localStorage để load lại trang không nói nữa)
+  // Tự động đọc đúng 1 lần duy nhất sau khi popup đầu phiên ẩn hết (chỉ tài khoản cũ; tài khoản mới không tự đọc lần đầu)
   useEffect(() => {
-    if (!autoSpeak || !cleanMsg) return undefined;
+    if (!autoSpeak || !cleanMsg || suppressFirstLogin || !overlaysCleared) return undefined;
     if (hasCoachSpokenOnce(persistKey)) return undefined;
 
     const timer = window.setTimeout(() => {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || hasAnyBlockingStartupOverlay()) return;
       if (hasCoachSpokenOnce(persistKey)) return;
       markCoachSpokenOnce(persistKey);
       if (!isDewVoiceEnabled()) return;
@@ -210,7 +283,7 @@ export function useDewMascotCoach({
       }
     }, 260);
     return () => window.clearTimeout(timer);
-  }, [autoSpeak, cleanMsg, lang, persistKey]);
+  }, [autoSpeak, cleanMsg, lang, persistKey, suppressFirstLogin, overlaysCleared]);
 
   const isTyping = cleanMsg.length > 0 && visibleLen < cleanMsg.length;
   const typedText = cleanMsg.slice(0, visibleLen);

@@ -1602,7 +1602,7 @@ function ChatWindow({
                           : (isAiPeer ? 'Hỏi tin học, Office, MOS, LMS…' : 'Nhập tin nhắn...')
                 }
                 disabled={uploading || sending || questionBlocked}
-                className="min-w-0 flex-1 border-0 bg-transparent py-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none"
+                className="cms-chat-composer-input min-w-0 flex-1 border-0 bg-transparent py-2 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:outline-none focus-visible:outline-none"
               />
               {!isAiPeer ? (
                 <StickerPicker
@@ -1615,40 +1615,40 @@ function ChatWindow({
                 />
               ) : null}
             </div>
-          <AiAutoReplyComposerControl
-            compact
-            conversationId={tab.id}
-            visible={showAiAutoReplyButton || canManageAiAutoReply}
-            eligible={canManageAiAutoReply}
-            ineligibleReason={aiAutoReplyIneligibleReason}
-            isAdminViewer={isAdminViewer}
-            state={aiAutoReplyState}
-            onStateChange={onAiAutoReplyStateChange}
-          />
-          <button type="submit" disabled={(!text.trim() && !pendingImage) || uploading || sending || questionBlocked} className="cms-fm-send shrink-0" aria-label={sending ? 'Đang xử lý' : 'Gửi'}>
-            {uploading || sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
-          </button>
-        </div>
-        {isAiPeer && !talkingToHuman ? (
-        <AiUsageIndicator
-          applies={questionQuota?.applies ?? (viewerRole === 'student' || viewerRole === 'teacher')}
-          percentLeft={questionLimited ? questionLeft : 100}
-          resetInMs={questionQuota?.resetInMs}
-          resetsAt={questionQuota?.resetsAt}
-          imageDisallowed={imageDisallowed}
-          isEn={language === 'en'}
-          className="mt-1 pl-1"
-        />
-      ) : null}
-    </form>
-  )
-}
+            <AiAutoReplyComposerControl
+              compact
+              conversationId={tab.id}
+              visible={showAiAutoReplyButton || canManageAiAutoReply}
+              eligible={canManageAiAutoReply}
+              ineligibleReason={aiAutoReplyIneligibleReason}
+              isAdminViewer={isAdminViewer}
+              state={aiAutoReplyState}
+              onStateChange={onAiAutoReplyStateChange}
+            />
+            <button type="submit" disabled={(!text.trim() && !pendingImage) || uploading || sending || questionBlocked} className="cms-fm-send shrink-0" aria-label={sending ? 'Đang xử lý' : 'Gửi'}>
+              {uploading || sending ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+            </button>
+          </div>
+          {isAiPeer && !talkingToHuman ? (
+            <AiUsageIndicator
+              applies={questionQuota?.applies ?? (viewerRole === 'student' || viewerRole === 'teacher')}
+              percentLeft={questionLimited ? questionLeft : 100}
+              resetInMs={questionQuota?.resetInMs}
+              resetsAt={questionQuota?.resetsAt}
+              imageDisallowed={imageDisallowed}
+              isEn={language === 'en'}
+              className="mt-1 pl-1"
+            />
+          ) : null}
+        </form>
+      )
+      }
 
-<ScheduleMessagePreviewModal
-  open={!!schedulePreview}
-  data={schedulePreview}
-  onClose={() => setSchedulePreview(null)}
-/>
+      <ScheduleMessagePreviewModal
+        open={!!schedulePreview}
+        data={schedulePreview}
+        onClose={() => setSchedulePreview(null)}
+      />
     </div >
   );
 }
@@ -2502,7 +2502,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
             readOnlyReason: String(res.readOnlyReason || ''),
           });
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => { alive = false; };
   }, [openWindowId, openWindow?.user?.id, openWindow?.user?.isGroup, fmContacts]);

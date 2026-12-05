@@ -45,6 +45,8 @@ export type DemoUser = {
   } | null;
   needsFreeSurvey?: boolean;
   isFirstLogin?: boolean;
+  isFirstLoginSession?: boolean;
+  loginCount?: number;
   mustChangePassword?: boolean;
   enrollments?: DemoEnrollment[];
   videoOrders?: DemoVideoOrder[];

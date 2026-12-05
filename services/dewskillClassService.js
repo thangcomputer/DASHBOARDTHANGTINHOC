@@ -1511,6 +1511,8 @@ async function fulfillClassPurchase({ session, amount, grantedBy = 'sepay', io =
       student: { _id: student._id, branchId: session.branchId || student.branchId || null },
       amount: paidAmt,
       courseName: cls.name,
+      ecosystem: 'dewskill',
+      businessLine: 'dewskill_class',
       source: 'sepay_session',
       sourceRef: session.sessionId,
       idempotencyKey: `payment:sepay:dewskill-class:${session.sessionId}`,
@@ -1856,7 +1858,7 @@ async function listMyPurchaseHistory(studentId) {
   const LedgerEntry = require('../models/LedgerEntry');
   const aiPackageService = require('./aiPackageService');
 
-  const [logs, accessRows, aiLedgerRows, studentDoc] = await Promise.all([
+  const [logs, accessRows, aiLedgerRows, tuitionLedgerRows, studentDoc] = await Promise.all([
     DewskillClassPurchaseLog.find({ studentId: sid }).sort({ createdAt: -1 }).limit(50).lean(),
     StudentDewskillClassAccess.find({
       studentId: sid,
@@ -1868,6 +1870,15 @@ async function listMyPurchaseHistory(studentId) {
     LedgerEntry.find({ studentId: sid, status: 'posted', 'metadata.purchaseType': 'ai_package' })
       .sort({ createdAt: -1 })
       .limit(30)
+      .lean(),
+    LedgerEntry.find({
+      studentId: sid,
+      type: 'payment',
+      status: 'posted',
+      'metadata.purchaseType': { $nin: ['ai_package', 'dewskill_class'] },
+    })
+      .sort({ postedAt: -1, createdAt: -1 })
+      .limit(50)
       .lean(),
     Student.findById(sid).select('aiPlan').lean(),
   ]);
@@ -2006,7 +2017,42 @@ async function listMyPurchaseHistory(studentId) {
     }
   }
 
-  return items.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+  for (const led of tuitionLedgerRows) {
+    const sessId = String(led.metadata?.sessionId || led.sourceRef || '').trim();
+    if (sessId && seenSessionIds.has(sessId)) continue;
+    if (sessId) seenSessionIds.add(sessId);
+    const rawMethod = String(led.metadata?.paymentMethod || '').toLowerCase();
+    const source = rawMethod === 'cash'
+      ? 'cash'
+      : rawMethod === 'code'
+        ? 'code'
+        : rawMethod === 'admin'
+          ? 'admin'
+          : 'payment';
+    const createdAt = led.postedAt || led.createdAt;
+    items.push({
+      id: `tuition-${String(led._id)}`,
+      purchaseType: 'tuition',
+      classId: '',
+      planId: '',
+      courseName: led.courseName || 'Học phí Trung tâm',
+      courseCode: '',
+      source,
+      amount: Number(led.amount || 0),
+      durationMonths: 0,
+      durationLabel: 'Học phí Trung tâm',
+      includesMeet: false,
+      paymentRef: led.metadata?.ref || '',
+      activationCode: '',
+      startsAt: createdAt,
+      expiresAt: null,
+      status: 'paid',
+      note: led.note || 'Thanh toán học phí Trung tâm',
+      createdAt,
+    });
+  }
+
+  return items.sort((a, b) => new Date(b.createdAt || b.startsAt || 0).getTime() - new Date(a.createdAt || a.startsAt || 0).getTime());
 }
 
 module.exports = {

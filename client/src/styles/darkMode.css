@@ -551,11 +551,17 @@
   }
 
   html[data-theme="dark"] .cms-hr-input,
-  html[data-theme="dark"] .cms-chat-composer-input,
   html[data-theme="dark"] .cms-fm-input {
     background-color: #0f172a !important;
     color: #f8fafc !important;
     border-color: rgba(148, 163, 184, 0.28) !important;
+  }
+
+  html[data-theme="dark"] .cms-chat-composer-input {
+    background-color: transparent !important;
+    border: 0 !important;
+    color: #f8fafc !important;
+    box-shadow: none !important;
   }
 
   html[data-theme="dark"] .cms-profile-soft {

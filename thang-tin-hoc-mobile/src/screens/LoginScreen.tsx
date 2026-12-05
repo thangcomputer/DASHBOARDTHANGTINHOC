@@ -235,7 +235,7 @@ export function LoginScreen() {
 
   useEffect(() => {
     setLoginLogoFailed(false);
-  }, [role, mode]);
+  }, [role, mode, brandAssets?.centerMobileLogoUrl, brandAssets?.dewskillMobileLogoUrl]);
 
   useEffect(() => {
     let alive = true;
@@ -463,7 +463,7 @@ export function LoginScreen() {
         setRegisterCooldown(Number(res.resendAfterSec || 45));
         setRegisterOtpCode('');
         setRegisterOtpStep(true);
-    } catch (reason) {
+      } catch (reason) {
         if (reason instanceof MobileApiError && (reason.code === 'ACCOUNT_ALREADY_EXISTS' || reason.status === 409)) {
           setErrorCode('ACCOUNT_ALREADY_EXISTS');
         }
@@ -559,25 +559,25 @@ export function LoginScreen() {
           <View style={styles.pageContainer}>
             {/* ── 1. TOP BAR: Logo động theo thương hiệu (DewSkill / Trung tâm) | VI EN ── */}
             <View style={styles.topBar}>
-              <View style={styles.topBarBrand}>
-                {(() => {
-                  const isCenterRole = mode === 'login' && role === 'teacher';
-                  const remoteLogo = isCenterRole
-                    ? (brandAssets?.centerMobileLogoUrl || '')
-                    : (brandAssets?.dewskillMobileLogoUrl || '');
-                  const fallbackLogo = isCenterRole ? CENTER_LOGO : DEWSKILL_LOGO;
-                  return (
+              {(() => {
+                const isCenterRole = mode === 'login' && role === 'teacher';
+                const remoteLogo = isCenterRole
+                  ? (brandAssets?.centerMobileLogoUrl || '')
+                  : (brandAssets?.dewskillMobileLogoUrl || '');
+                const fallbackLogo = isCenterRole ? CENTER_LOGO : DEWSKILL_LOGO;
+                return (
+                  <View style={styles.topBarBrand}>
                     <Image
                       source={remoteLogo && !loginLogoFailed ? { uri: remoteLogo } : fallbackLogo}
-                      style={styles.topBarLogo}
+                      style={isCenterRole ? styles.topBarLogoCenter : styles.topBarLogo}
                       resizeMode="contain"
                       accessibilityLabel={isCenterRole ? 'Logo Thắng Tin Học' : 'Logo DewSkill'}
                       onError={() => setLoginLogoFailed(true)}
                     />
-                  );
-                })()}
-                <Text style={styles.topBarSub}>Thắng Tin Học</Text>
-              </View>
+                    {!isCenterRole ? <Text style={styles.topBarSub}>Thắng Tin Học</Text> : null}
+                  </View>
+                );
+              })()}
               <LanguageSwitcher variant="pill" theme="light" />
             </View>
 
@@ -867,7 +867,7 @@ export function LoginScreen() {
                       >
                         <UserRound size={17} color={focused === 'phone' ? loginPalette.brand : loginPalette.subtle} />
                         <TextInput
-              value={phone}
+                          value={phone}
                           onChangeText={(value) => { setPhone(value); setErrorCode(''); resetLoginLockHint(); }}
                           placeholder="0912345678 hoặc ten@gmail.com"
                           placeholderTextColor={loginPalette.subtle}
@@ -904,34 +904,34 @@ export function LoginScreen() {
                       >
                         <Lock size={17} color={focused === 'password' ? loginPalette.brand : loginPalette.subtle} />
                         <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Nhập mật khẩu"
+                          value={password}
+                          onChangeText={setPassword}
+                          placeholder="Nhập mật khẩu"
                           placeholderTextColor={loginPalette.subtle}
-                secureTextEntry={!showPassword}
-                autoComplete="password"
-                textContentType="password"
+                          secureTextEntry={!showPassword}
+                          autoComplete="password"
+                          textContentType="password"
                           onFocus={() => setFocused('password')}
                           onBlur={() => setFocused(null)}
                           onSubmitEditing={() => { void submit(); }}
                           returnKeyType="go"
                           style={styles.input}
-                accessibilityLabel="Mật khẩu"
-              />
-              <Pressable
-                onPress={() => setShowPassword((shown) => !shown)}
-                hitSlop={10}
-                style={({ pressed }) => [styles.eyeBtn, pressed && styles.eyeBtnPressed]}
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-              >
-                {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
-              </Pressable>
-            </View>
+                          accessibilityLabel="Mật khẩu"
+                        />
+                        <Pressable
+                          onPress={() => setShowPassword((shown) => !shown)}
+                          hitSlop={10}
+                          style={({ pressed }) => [styles.eyeBtn, pressed && styles.eyeBtnPressed]}
+                          accessibilityRole="button"
+                          accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        >
+                          {showPassword ? <EyeOff size={18} color="#94A3B8" /> : <Eye size={18} color="#94A3B8" />}
+                        </Pressable>
+                      </View>
                     </View>
 
                     {mode === 'login' && biometricInfo?.enrolled ? (
-            <Pressable
+                      <Pressable
                         onPress={() => setSaveBiometric((prev) => !prev)}
                         style={styles.biometricRememberRow}
                         accessibilityRole="checkbox"
@@ -991,7 +991,7 @@ export function LoginScreen() {
                     ) : null}
                   </>
                 )}
-          </View>
+              </View>
 
               {/* ── 4. THANH HỌC THỬ GỌN 1 DÒNG ── */}
               {mode === 'register' ? (
@@ -1480,18 +1480,24 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   topBarBrand: {
-    alignItems: 'flex-start',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 42,
   },
   topBarLogo: {
-    width: 110,
-    height: 30,
+    width: 102,
+    height: 34,
+  },
+  topBarLogoCenter: {
+    width: 128,
+    height: 32,
   },
   topBarSub: {
     fontSize: 11,
     fontWeight: '500',
     color: 'rgba(4, 120, 87, 0.8)',
-    marginTop: 1,
-    marginLeft: 2,
+    marginTop: 2,
+    textAlign: 'center',
   },
   welcomeCenter: {
     marginTop: 12,

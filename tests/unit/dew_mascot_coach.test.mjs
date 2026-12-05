@@ -82,8 +82,9 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
   assert.match(webCoach, /opacity-0 -translate-y-1 scale-95 pointer-events-none/);
 
   const mobileCoach = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/components/dewskill/DewMascotCoach.tsx'), 'utf8');
-  assert.match(mobileCoach, /dew_coach_spoken_v1/);
-  assert.match(mobileCoach, /AsyncStorage\.getItem\(COACH_SPOKEN_STORAGE_KEY\)/);
+  const mobileSpokenStore = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/utils/coachSpokenStore.ts'), 'utf8');
+  assert.match(mobileSpokenStore, /dew_coach_spoken_v1/);
+  assert.match(mobileSpokenStore, /AsyncStorage\.getItem\(COACH_SPOKEN_STORAGE_KEY\)/);
   assert.match(mobileCoach, /ensureSpokenKeysHydrated/);
   assert.match(mobileCoach, /BUBBLE_FADE_MS = 4700/);
   assert.match(mobileCoach, /BUBBLE_HIDE_MS = 5000/);

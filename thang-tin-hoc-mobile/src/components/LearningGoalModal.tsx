@@ -12,6 +12,7 @@ import { DailyPracticeReminder } from './dailyPractice/DailyPracticeReminder';
 import { DuoButton } from './duo/DuoButton';
 import { useAuth } from '../app/AuthContext';
 import { isFreePortalMenu } from '../utils/freePortalHelper';
+import { setMobileOverlay, setMobileOverlayCheckPending } from '../utils/mobileOverlayGate';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
   LEARNING_GOAL_HOURS,
@@ -65,9 +66,20 @@ const DROPLETS = [
 export function LearningGoalHost({ user }: { user: DemoUser }) {
   const enabled = user.role === 'student' && !user.previewMode;
   const [data, setData] = useState<LearningGoalData | null>(null);
+  const [goalLoaded, setGoalLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [pinLocked, setPinLocked] = useState(isPinLockedNow());
   const dismissedRef = useRef(false);
+
+  useEffect(() => {
+    setMobileOverlayCheckPending('learning-goal-check', Boolean(enabled && !goalLoaded));
+    return () => setMobileOverlayCheckPending('learning-goal-check', false);
+  }, [enabled, goalLoaded]);
+
+  useEffect(() => {
+    setMobileOverlay('learning-goal', Boolean(enabled && open && !pinLocked));
+    return () => setMobileOverlay('learning-goal', false);
+  }, [enabled, open, pinLocked]);
 
   useEffect(() => {
     const subscription = DeviceEventEmitter.addListener(PIN_LOCK_STATE_EVENT, (locked: boolean) => setPinLocked(Boolean(locked)));
@@ -79,7 +91,10 @@ export function LearningGoalHost({ user }: { user: DemoUser }) {
   }, [pinLocked]);
 
   const load = useCallback(() => {
-    getLearningGoal().then(setData).catch(() => { });
+    getLearningGoal()
+      .then(setData)
+      .catch(() => { })
+      .finally(() => setGoalLoaded(true));
   }, []);
 
   useEffect(() => {

@@ -207,6 +207,7 @@ const TeacherSchema = new mongoose.Schema(
 
     // ── Bảo mật ───────────────────────────────────────────────────
     lastLogin: { type: Date },
+    loginCount: { type: Number, default: 0 },
     loginAttempts: { type: Number, default: 0 },
     lockUntil: { type: Date },
     refreshToken: { type: String, select: false },

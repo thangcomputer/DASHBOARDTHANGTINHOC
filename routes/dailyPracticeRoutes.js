@@ -200,9 +200,9 @@ router.post('/my/sessions/:id/finish', ...requireStudent, handle((req) => servic
 router.post('/my/sessions/:id/abandon', ...requireStudent, handle((req) => service.abandonSession(userId(req), req.params.id)));
 router.post('/my/spaced-review/start', ...requireStudent, handle((req) => service.startSpacedReviewSession(userId(req))));
 router.post('/my/referral/redeem', ...requireStudent, handle((req) => service.redeemReferralCode(userId(req), req.body?.code, { io: req.app.get('io') })));
-router.get('/my/shop', ...requireDewskillPath, handle((req) => service.getXpShopState(userId(req))));
-router.post('/my/shop/redeem', ...requireDewskillPath, handle((req) => service.redeemXpShopItem(userId(req), String(req.body?.itemId || ''))));
-router.post('/my/shop/equip', ...requireDewskillPath, handle((req) => service.equipMascotAccessory(userId(req), String(req.body?.accessoryId || ''))));
+router.get('/my/shop', ...requireStudent, handle((req) => service.getXpShopState(userId(req))));
+router.post('/my/shop/redeem', ...requireStudent, handle((req) => service.redeemXpShopItem(userId(req), String(req.body?.itemId || ''))));
+router.post('/my/shop/equip', ...requireStudent, handle((req) => service.equipMascotAccessory(userId(req), String(req.body?.accessoryId || ''))));
 router.get('/my/related-topics', ...requireStudent, handle((req) => service.relatedTopics({
   subjectId: String(req.query?.subjectId || ''),
   unitId: String(req.query?.unitId || ''),

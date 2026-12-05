@@ -301,13 +301,18 @@ test('Đổi mật khẩu, Hồ sơ học viên, Khóa mã PIN & Tin nhắn dùn
   const inboxCode = read('client/src/components/Inbox.jsx');
 
   assert.ok(layoutCode.includes('dew-btn-primary'));
-  for (const code of [pinCode, profileCode, inboxCode]) {
+  for (const code of [pinCode, inboxCode]) {
     assert.ok(code.includes('getDewSkillThemeAttr'));
     assert.ok(code.includes('data-theme={'));
     assert.equal(code.includes('data-theme="dewskill"'), false);
     assert.ok(code.includes('dew-btn-primary'));
     assert.ok(code.includes('dew-btn-white'));
   }
+  assert.ok(profileCode.includes('getDewSkillThemeAttr'));
+  assert.ok(profileCode.includes('data-theme="dewskill"'));
+  assert.ok(profileCode.includes('data-account-theme={themeAttr}'));
+  assert.ok(profileCode.includes('dew-btn-primary'));
+  assert.ok(profileCode.includes('dew-btn-white'));
 });
 
 test('Luyện tập (Web, Mobile & Backend) không bị chặn nhầm sang modal Gói Hỏi AI khi đủ điều kiện làm bài', () => {

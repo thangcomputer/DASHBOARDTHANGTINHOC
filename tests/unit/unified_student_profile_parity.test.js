@@ -1,0 +1,73 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '../..');
+
+function read(relPath) {
+  return fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+}
+
+test('Backend allows all students to access mascot/XP shop while keeping DewSkill path isolated', () => {
+  const routesSrc = read('routes/dailyPracticeRoutes.js');
+  assert.match(routesSrc, /router\.get\('\/my\/shop',\s*\.\.\.requireStudent,/);
+  assert.match(routesSrc, /router\.post\('\/my\/shop\/redeem',\s*\.\.\.requireStudent,/);
+  assert.match(routesSrc, /router\.post\('\/my\/shop\/equip',\s*\.\.\.requireStudent,/);
+  assert.match(routesSrc, /router\.put\('\/my\/path\/active-topic',\s*\.\.\.requireDewskillPath,/);
+
+  const classServiceSrc = read('services/dewskillClassService.js');
+  assert.match(classServiceSrc, /tuitionLedgerRows/);
+  assert.match(classServiceSrc, /'metadata\.purchaseType':\s*\{\s*\$nin:\s*\['ai_package',\s*'dewskill_class'\]\s*\}/);
+  assert.match(classServiceSrc, /purchaseType:\s*'tuition'/);
+  assert.match(classServiceSrc, /if \(sessId && seenSessionIds\.has\(sessId\)\) continue;/);
+});
+
+test('Web student profile unifies all 7 Dewdrop sections across Center and DewSkill accounts', () => {
+  const dpApi = read('client/src/services/dailyPracticeApi.js');
+  assert.doesNotMatch(dpApi, /if \(isDewSkillAccount\(\)\)\s*\{\s*const ownedList/);
+
+  const editableAvatar = read('client/src/components/EditableAvatar.jsx');
+  assert.match(editableAvatar, /useMascotFallback\s*=\s*false/);
+  assert.match(editableAvatar, /showMascotFallback/);
+
+  const xpShop = read('client/src/components/student/dailyPractice/DewSkillXPShop.jsx');
+  assert.match(xpShop, /data-theme="dewskill"/);
+  assert.doesNotMatch(xpShop, /if \(!isDewSkill\)\s*return\s*<Navigate/);
+
+  const webProfile = read('client/src/components/student/StudentProfileTab.jsx');
+  assert.match(webProfile, /data-theme="dewskill"/);
+  assert.match(webProfile, /useMascotFallback/);
+  assert.match(webProfile, /data-dewskill-profile-mascot="true"/);
+  assert.match(webProfile, /Mascot đồng hành/);
+  assert.match(webProfile, /Đổi phụ kiện/);
+  assert.match(webProfile, /Gói hỗ trợ AI/);
+  assert.match(webProfile, /Khóa học đã đăng ký/);
+  assert.match(webProfile, /Môn học &amp; Chứng nhận/);
+  assert.match(webProfile, /Lịch sử thanh toán/);
+  assert.match(webProfile, /Thông tin cá nhân/);
+  assert.match(webProfile, /Cài đặt và hỗ trợ/);
+});
+
+test('Mobile student profile unifies all 7 sections and 7-row menu while preserving Teacher profile', () => {
+  const classApi = read('thang-tin-hoc-mobile/src/services/dewskillClassApi.ts');
+  assert.match(classApi, /purchaseType\?:\s*'course'\s*\|\s*'ai_package'\s*\|\s*'tuition'/);
+
+  const rootNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
+  assert.match(rootNav, /const canUseXpShop = Boolean\(user && user\.role === 'student'\);/);
+
+  const mobProfile = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
+  assert.doesNotMatch(mobProfile, /<SubscriptionStatusCard\s*\/>/);
+  assert.match(mobProfile, /\{!isTeacher \? <DewScreenBackdrop \/> : null\}/);
+  assert.match(mobProfile, /useMascotFallback=\{!isTeacher\}/);
+  assert.match(mobProfile, /HỒ SƠ CÁ NHÂN/);
+  assert.match(mobProfile, /MASCOT ĐỒNG HÀNH/);
+  assert.match(mobProfile, /Đổi phụ kiện/);
+  assert.match(mobProfile, /Gói hỗ trợ AI/);
+  assert.match(mobProfile, /Khóa học đã đăng ký/);
+  assert.match(mobProfile, /Môn học &amp; Chứng nhận/);
+  assert.match(mobProfile, /Lịch sử thanh toán/);
+  assert.match(mobProfile, /title="Thông tin cá nhân"/);
+  assert.match(mobProfile, /title="Cài đặt và hỗ trợ"/);
+  assert.match(mobProfile, /\{isTeacher && !user\?\.previewMode \?/);
+});

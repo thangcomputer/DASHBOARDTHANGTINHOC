@@ -6,7 +6,7 @@ import { loadState } from './dataStorage';
 import { resolveMessagingActor, normalizeMessage } from '../lib/messagingIdentity';
 import { sortConversationsByLastMessageAt } from '../lib/conversationList';
 import { isAiSupportConversationId } from '../utils/aiSupport';
-import { isFreePortalLocked } from '../components/student/dailyPractice/FreeFeatureLock';
+import { isFreePortalLocked } from '../utils/freePortalSession';
 
 /** Tin người thật chưa đọc - bỏ hệ thống / AI / thu hồi (khớp badge “cần xử lý”). */
 function countsAsHumanUnread(msg, viewerId) {

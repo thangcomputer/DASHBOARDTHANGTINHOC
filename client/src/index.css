@@ -4698,11 +4698,13 @@ button.cms-profile-logout:active,
 }
 
 .cms-chat-composer-input {
-  height: 42px;
-  min-height: 42px;
-  border: 1px solid #cbd5e1;
-  border-radius: 21px;
-  background: #ffffff;
+  height: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
   font-size: 14px;
 }
 
@@ -7313,6 +7315,16 @@ body .cms-login-role.is-active {
   color: #fff;
   font-size: 16px;
   font-weight: 600;
+}
+
+.cms-login-input:focus,
+.cms-login-input:focus-visible,
+.cms-login-field input:focus,
+.cms-login-field input:focus-visible,
+.dewskill-input:focus,
+.dewskill-input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
 }
 
 .cms-login-input::placeholder {

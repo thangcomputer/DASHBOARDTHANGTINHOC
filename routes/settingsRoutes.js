@@ -376,15 +376,46 @@ function emitWebBrandingUpdated(req, settings) {
   emitSystemWide(io, 'web-settings:updated', extractPublicBrandingFields(settings));
 }
 
+const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
+
+function resolveExistingUploadUrl(url) {
+  const clean = String(url || '').trim();
+  if (!clean) return '';
+  if (!clean.startsWith('/uploads/')) return clean;
+  const rel = clean.slice('/uploads/'.length).split('?')[0].split('#')[0];
+  if (!rel) return '';
+  const diskPath = path.resolve(UPLOADS_ROOT, rel);
+  if (!diskPath.startsWith(`${UPLOADS_ROOT}${path.sep}`)) return '';
+  try {
+    return fs.existsSync(diskPath) ? clean : '';
+  } catch {
+    return '';
+  }
+}
+
+function filterExistingBanners(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((item) => {
+    if (!item || typeof item !== 'object') return false;
+    const img = String(item.imageUrl || '').trim();
+    if (!img || !img.startsWith('/uploads/')) return true;
+    return Boolean(resolveExistingUploadUrl(img));
+  });
+}
+
 // ── GET /api/settings/web ── PUBLIC - Logo, Loading style, Staff popup ────────
 // Frontend gọi ngay khi khởi tạo App để render loading screen + logo
 router.get('/web', ...settingsGuard('public_read'), async (req, res) => {
   try {
     const settings = await getSettings();
+    const rawBranding = extractPublicBrandingFields(settings);
+    const branding = Object.fromEntries(
+      Object.entries(rawBranding).map(([k, v]) => [k, resolveExistingUploadUrl(v)]),
+    );
     return res.json({
       success: true,
       data: {
-        ...extractPublicBrandingFields(settings),
+        ...branding,
         loadingStyle: settings.loadingStyle || 1,
         staffPopup: {
           isActive: settings.staffPopup?.isActive || false,
@@ -392,12 +423,12 @@ router.get('/web', ...settingsGuard('public_read'), async (req, res) => {
           content: settings.staffPopup?.content || '',
           updatedAt: settings.staffPopup?.updatedAt || null,
         },
-        invoiceLogoUrl: settings.invoiceLogoUrl || '',
-        invoiceSignatureUrl: settings.invoiceSignatureUrl || '',
+        invoiceLogoUrl: resolveExistingUploadUrl(settings.invoiceLogoUrl || ''),
+        invoiceSignatureUrl: resolveExistingUploadUrl(settings.invoiceSignatureUrl || ''),
         invoiceStampText: settings.invoiceStampText || 'ĐÃ THANH TOÁN',
-        studentBanners: settings.studentBanners || [],
+        studentBanners: filterExistingBanners(settings.studentBanners),
         studentBannerSpeed: settings.studentBannerSpeed || 5,
-        teacherBanners: settings.teacherBanners || [],
+        teacherBanners: filterExistingBanners(settings.teacherBanners),
         teacherBannerSpeed: settings.teacherBannerSpeed || 5,
       },
     });

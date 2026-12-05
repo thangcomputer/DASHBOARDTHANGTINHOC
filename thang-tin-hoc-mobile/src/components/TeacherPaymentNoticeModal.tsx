@@ -10,6 +10,7 @@ import {
   type TeacherPaymentNotice,
 } from '../services/teacherPaymentNoticeApi';
 import { colors, radius, spacing } from '../theme/tokens';
+import { setMobileOverlay } from '../utils/mobileOverlayGate';
 import type { DemoUser } from '../types';
 
 function formatVnd(value: number) {
@@ -27,6 +28,11 @@ export function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoU
     return () => subscription.remove();
   }, []);
   const current = queue[0] || null;
+
+  useEffect(() => {
+    setMobileOverlay('teacher-payment-notice', Boolean(enabled && current && !pinLocked));
+    return () => setMobileOverlay('teacher-payment-notice', false);
+  }, [enabled, current, pinLocked]);
   const pop = useRef(new Animated.Value(0)).current;
   const drops = useRef([0, 1, 2, 3, 4].map(() => new Animated.Value(0))).current;
 

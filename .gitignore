@@ -84,4 +84,7 @@ landingpage-dewskill/
 # Internal AI Knowledge Base (never commit)
 ai-knowledge/
 
+# Local test dataset credentials (never commit)
+TEST_DATA_CREDENTIALS.md
+
 

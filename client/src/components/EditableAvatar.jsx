@@ -18,6 +18,7 @@ export default function EditableAvatar({
   onSuccess,
   editable = true,
   mobileStyle = false,
+  useMascotFallback = false,
 }) {
   const toast = useToast();
   const dataCtx = useData();
@@ -38,6 +39,7 @@ export default function EditableAvatar({
       try { return JSON.parse(localStorage.getItem('student_user') || '{}')?.freePortal === true; } catch { return false; }
     })())
   );
+  const showMascotFallback = Boolean(useMascotFallback || isFreePortal);
   const _isBrandStudent = role === 'student' && !isFreePortal;
   const cameraBadgeBg = 'bg-[#10B981]';
 
@@ -281,7 +283,7 @@ export default function EditableAvatar({
       )}
       {mobileStyle ? (
         <>
-          <div className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${isFreePortal ? 'border-emerald-200/90 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
+          <div className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${showMascotFallback ? 'border-emerald-200/90 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
             {hasCustomAvatar ? (
               <img
                 key={displayAvatar}
@@ -290,7 +292,7 @@ export default function EditableAvatar({
                 onError={() => setImgFailed(true)}
                 className={`h-full w-full object-cover ${imgClassName}`}
               />
-            ) : isFreePortal ? (
+            ) : showMascotFallback ? (
               <DewSkillMascotAvatar size={44} className="h-full w-full p-0.5" />
             ) : (
               <UserRound size={23} color="#FFFFFF" />
@@ -320,7 +322,7 @@ export default function EditableAvatar({
               onError={() => setImgFailed(true)}
               className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
             />
-          ) : isFreePortal ? (
+          ) : showMascotFallback ? (
             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#E0F2FE] p-1">
               <DewSkillMascotAvatar size={68} blendOnLight className="h-full w-full" />
             </div>

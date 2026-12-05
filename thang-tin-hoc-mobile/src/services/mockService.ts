@@ -685,6 +685,8 @@ async function finalizeMobileAuthSession(
     accountType: typeof rawUser.accountType === 'string' ? rawUser.accountType : undefined,
     needsFreeSurvey: rawUser.needsFreeSurvey === true,
     isFirstLogin: rawUser.isFirstLogin === true,
+    isFirstLoginSession: rawUser.isFirstLoginSession === true,
+    loginCount: typeof rawUser.loginCount === 'number' ? rawUser.loginCount : undefined,
     mustChangePassword: rawUser.mustChangePassword === true,
   };
   const session: MobileStoredSession<DemoUser> = {

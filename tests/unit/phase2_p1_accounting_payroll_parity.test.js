@@ -292,7 +292,8 @@ test('P1 HIGH-09/13/MED-05: BI Overview tách DewSkill, fix studentsUnpaid & Tra
     assert.equal(overview.kpis.studentsTotal, 10);
     assert.equal(overview.kpis.studentsPaid, 7);
     assert.equal(overview.kpis.studentsUnpaid, 3);
-    assert.equal(capturedQueries.studentCounts[0].registrationType.$ne, 'dewskill_free');
+    assert.equal(capturedQueries.studentCounts[0].accountType.$ne, 'dewskill');
+    assert.equal(capturedQueries.studentCounts[0].freePortal.$ne, true);
     assert.equal(String(capturedQueries.tx[0].branchId), String(branchOid));
     assert.deepEqual(capturedQueries.exam[0].studentId.$in, ['stu1', 'stu2']);
   } finally {

@@ -130,7 +130,7 @@ router.get('/revenue', guard('revenue'), async (req, res) => {
     const includeDewskill = req.query.includeDewskill === 'true' || ecosystem === 'dewskill' || ecosystem === 'all';
     const baseFilter = includeDewskill
       ? { ...scope.filter }
-      : { ...scope.filter, appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
+      : { ...scope.filter, accountType: { $ne: 'dewskill' }, freePortal: { $ne: true } };
     const branchId = scope.branchId;
 
     const [current, previous, allTime, timeSeries, byBranchRaw, newStudents] = await Promise.all([
@@ -232,7 +232,7 @@ router.get('/enrollment', guard('enrollment'), async (req, res) => {
     const includeDewskill = req.query.includeDewskill === 'true';
     const baseFilter = includeDewskill
       ? { ...scope.filter }
-      : { ...scope.filter, appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
+      : { ...scope.filter, accountType: { $ne: 'dewskill' }, freePortal: { $ne: true } };
 
     const students = await Student.find({
       ...baseFilter,
@@ -348,7 +348,7 @@ router.get('/branches', guard('branches'), async (req, res) => {
 
     const ecosystem = req.query.ecosystem || 'center';
     const includeSimulated = req.query.includeSimulated === 'true';
-    const centerStudentScope = { appSource: { $ne: 'dewskill' }, registrationType: { $ne: 'dewskill_free' } };
+    const centerStudentScope = { accountType: { $ne: 'dewskill' }, freePortal: { $ne: true } };
 
     const result = await Promise.all(branches.map(async (br) => {
       const [studentCount, paidCount, revenueRes, scheduleCount] = await Promise.all([

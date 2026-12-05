@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Clock, Flame, Loader2, Lock, Shield, X } from 'lucide-react';
 import {
   XP_SHOP_BOOST_ITEMS,
@@ -17,7 +17,7 @@ import {
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { setDewSkillMascotState, useDewSkillMascotState } from '../../../utils/dewMascotAccessory';
 import { dewSound } from '../../../utils/dewSound';
-import { getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
+import { isDewSkillAccount } from '../../../utils/dewskillTheme';
 import { useToast } from '../../../utils/useToast';
 import DewSkillMascotAvatar from './DewSkillMascotAvatar';
 
@@ -172,10 +172,9 @@ export default function DewSkillXPShop() {
   }, [toast]);
 
   useEffect(() => {
-    if (!isDewSkill) return undefined;
     void loadShop();
     return undefined;
-  }, [isDewSkill, loadShop]);
+  }, [loadShop]);
 
   useEffect(() => {
     setDoubleXpSec(getDoubleXpRemainingSeconds(shop?.doubleXpUntil));
@@ -185,10 +184,6 @@ export default function DewSkillXPShop() {
     }, 1000);
     return () => window.clearInterval(timer);
   }, [shop?.doubleXpUntil]);
-
-  if (!isDewSkill) {
-    return <Navigate to="/student" replace />;
-  }
 
   const userXP = Math.max(0, Number(shop?.userXP ?? shop?.studyXpTotal) || 0);
   const streakFreezeCount = Math.max(0, Number(shop?.streakFreezeCount) || 0);
@@ -264,7 +259,8 @@ export default function DewSkillXPShop() {
 
   return (
     <div
-      data-theme={getDewSkillThemeAttr()}
+      data-theme="dewskill"
+      data-account-type={isDewSkill ? 'dewskill' : 'center'}
       className="dew-student-theme dew-page-bg relative min-h-[calc(100dvh-2rem)] overflow-hidden rounded-2xl px-4 py-5 sm:px-6 sm:py-7 lg:min-h-0 lg:overflow-visible lg:rounded-none lg:px-0 lg:py-0 lg:!bg-none lg:!bg-transparent"
     >
       {/* Giọt nước 3D nền */}
@@ -426,9 +422,8 @@ export default function DewSkillXPShop() {
                     <article
                       key={item.id}
                       data-mascot-card={item.id}
-                      className={`dew-card flex items-center gap-3.5 rounded-2xl p-4 ${
-                        equipped ? 'ring-2 ring-emerald-500/60' : ''
-                      }`}
+                      className={`dew-card flex items-center gap-3.5 rounded-2xl p-4 ${equipped ? 'ring-2 ring-emerald-500/60' : ''
+                        }`}
                     >
                       <div className="flex h-20 w-20 shrink-0 items-center justify-center sm:h-24 sm:w-24">
                         <img

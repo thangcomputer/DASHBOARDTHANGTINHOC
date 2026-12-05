@@ -14,6 +14,7 @@ import { X } from 'lucide-react';
 import api from '../services/api';
 import {
   setLoginOverlay,
+  setLoginOverlayCheckPending,
   hasBlockingLoginOverlay,
   subscribeLoginOverlays,
 } from '../utils/loginOverlayGate';
@@ -25,15 +26,20 @@ export default function PopupBanner({ role }) {
   const [visible, setVisible] = useState(false);
   const ownId = `popup-banner-${role}`;
   const pendingId = `${ownId}-pending`;
+  const checkPendingId = `${ownId}-checking`;
   const closedRef = useRef(false);
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10);
     const storageKey = `${SESSION_KEY}${role}_${today}`;
 
-    if (sessionStorage.getItem(storageKey)) return undefined;
+    if (sessionStorage.getItem(storageKey)) {
+      setLoginOverlayCheckPending(checkPendingId, false);
+      return undefined;
+    }
 
     let cancelled = false;
+    setLoginOverlayCheckPending(checkPendingId, true);
     api.settings.getPopup()
       .then((res) => {
         if (cancelled || !res.success) return;
@@ -45,10 +51,16 @@ export default function PopupBanner({ role }) {
 
         setPopup({ title, content, imageUrl });
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoginOverlayCheckPending(checkPendingId, false);
+      });
 
-    return () => { cancelled = true; };
-  }, [role]);
+    return () => {
+      cancelled = true;
+      setLoginOverlayCheckPending(checkPendingId, false);
+    };
+  }, [role, checkPendingId]);
 
   // Giữ chỗ trong hàng đợi khi đã có nội dung nhưng chưa được phép hiện
   useEffect(() => {

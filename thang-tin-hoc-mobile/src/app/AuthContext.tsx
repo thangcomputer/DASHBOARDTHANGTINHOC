@@ -11,7 +11,8 @@ import { subscriptionApi, type StudentSubscription, type SubscriptionOverview } 
 import type { DemoUser, UserRole } from '../types';
 import { themeState } from '../theme/tokens';
 import { isFreePortalMenu } from '../utils/freePortalHelper';
-import { clearConversationDrafts } from '../screens/MessageScreens';
+import { clearConversationDrafts } from '../utils/conversationDrafts';
+import { resetCoachSpokenSession } from '../utils/coachSpokenStore';
 
 type AuthContextValue = {
   user: DemoUser | null;
@@ -455,6 +456,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     },
     async signOut() {
       clearConversationDrafts();
+      resetCoachSpokenSession();
       disconnectSocket();
       try {
         try {

@@ -320,7 +320,9 @@ const StudentSchema = new mongoose.Schema(
     tokenVersion: { type: Number, default: 0 },   // ⭐ Anti-sharing: tăng mỗi lần login
     loginAttempts: { type: Number, default: 0 },
     loginLockUntil: { type: Date, default: null },
+    lastLogin: { type: Date, default: null },
     lastAccessAt: { type: Date, default: null },
+    loginCount: { type: Number, default: 0 },
     refreshToken: { type: String, select: false }, // Refresh token rotation (server-side)
     deviceFingerprint: { type: String, default: null, select: false }, // ⭐ Device lock: fingerprint máy đang đăng nhập
     /** Lịch sử thiết bị đăng nhập (HV). Logout chỉ xóa deviceFingerprint phiên hiện tại, không xóa mảng này. */

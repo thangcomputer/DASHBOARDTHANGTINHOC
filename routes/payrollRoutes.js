@@ -29,15 +29,17 @@ async function hasFinanceWriteAuthority(req) {
   const role = String(req.user?.role || '').toLowerCase();
   if (!['admin', 'staff'].includes(role)) return false;
   if (req.user?.id === 'admin' || isPlatformSuperOrHighAdmin(req)) return true;
-  if (userHasPermission(req.user, PERMISSIONS.MANAGE_FINANCE)) return true;
+  if (await userHasPermission(req.user, PERMISSIONS.MANAGE_FINANCE)) return true;
   const userDoc = await Teacher.findById(req.user.id).select('adminRole permissions').lean().catch(() => null);
   if (['SUPER_ADMIN', 'HIGH_ADMIN'].includes(String(userDoc?.adminRole || '').toUpperCase())) return true;
   return Array.isArray(userDoc?.permissions) && userDoc.permissions.includes(PERMISSIONS.MANAGE_FINANCE);
 }
 
 async function hasFinanceReadAuthority(req) {
+  const role = String(req.user?.role || '').toLowerCase();
+  if (!['admin', 'staff'].includes(role)) return false;
   if (await hasFinanceWriteAuthority(req)) return true;
-  if (userHasPermission(req.user, PERMISSIONS.VIEW_BRANCH_REVENUE)) return true;
+  if (await userHasPermission(req.user, PERMISSIONS.VIEW_BRANCH_REVENUE)) return true;
   const userDoc = await Teacher.findById(req.user.id).select('permissions').lean().catch(() => null);
   return Array.isArray(userDoc?.permissions) && userDoc.permissions.includes(PERMISSIONS.VIEW_BRANCH_REVENUE);
 }
@@ -267,5 +269,7 @@ router.put('/:id/lock', authMiddleware, branchFilter, async (req, res) => {
     return res.status(err.status || 500).json({ success: false, code: err.code, message: err.message });
   }
 });
+
+router._testHelpers = { hasFinanceWriteAuthority, hasFinanceReadAuthority };
 
 module.exports = router;

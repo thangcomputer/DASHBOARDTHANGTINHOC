@@ -144,13 +144,22 @@ export type DewSkillPaymentSession = {
 export type DewSkillPurchaseHistoryItem = {
   id?: string;
   _id?: string;
+  purchaseType?: 'course' | 'ai_package' | 'tuition' | string;
   classId?: string;
+  planId?: string;
   courseName?: string;
   courseCode?: string;
   source?: string;
   amount?: number;
   durationMonths?: number;
+  durationLabel?: string;
+  includesMeet?: boolean;
+  paymentRef?: string;
+  activationCode?: string;
+  startsAt?: string | null;
   expiresAt?: string | null;
+  status?: string;
+  note?: string;
   paidAt?: string;
   createdAt?: string;
 };

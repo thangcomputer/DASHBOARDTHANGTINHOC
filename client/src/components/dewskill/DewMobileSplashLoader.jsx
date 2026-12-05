@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { isDewSkillAccount } from '../../utils/dewskillTheme';
 import { getLearnerCallName } from '../../utils/dewMascotVoice';
+import { setLoginOverlay } from '../../utils/loginOverlayGate';
 
 export const DEW_SPLASH_SEEN_KEY = 'dew_mobile_splash_seen';
 const HOLD_MS = 1200;
@@ -240,6 +241,11 @@ export default function DewMobileSplashLoader({
       if (unmountTimer) window.clearTimeout(unmountTimer);
     };
   }, [isDewSkill, triggerKey, user?.id, user?._id]);
+
+  useEffect(() => {
+    setLoginOverlay('dew-mobile-splash', Boolean(isDewSkill && visible));
+    return () => setLoginOverlay('dew-mobile-splash', false);
+  }, [isDewSkill, visible]);
 
   if (!isDewSkill || !visible) return null;
 

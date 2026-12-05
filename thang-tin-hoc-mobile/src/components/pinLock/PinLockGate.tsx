@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LockKeyhole, LogOut } from 'lucide-react-native';
 import { colors } from '../../theme/tokens';
+import { setMobileOverlay, setMobileOverlayCheckPending } from '../../utils/mobileOverlayGate';
 import { PinPad } from './PinPad';
 import {
   PIN_CHANGED_EVENT,
@@ -45,6 +46,8 @@ export function PinLockGate({
 
   useEffect(() => {
     setPinLockedState(locked);
+    setMobileOverlay('pin-lock', Boolean(locked));
+    return () => setMobileOverlay('pin-lock', false);
   }, [locked]);
   useEffect(() => () => setPinLockedState(false), []);
 
@@ -71,18 +74,26 @@ export function PinLockGate({
     let active = true;
     setPinActivityUser(userKey);
     setLocked(false);
+    setMobileOverlayCheckPending('pin-lock-check', true);
     void (async () => {
-      const current = await readPinConfig(userKey);
-      if (!active) return;
-      configRef.current = current;
-      setConfig(current);
-      const lastActive = await readLastActive(userKey);
-      if (!lastActive) await markActive(userKey);
-      if (current && ((await isLockedFlag(userKey)) || isIdleExpired(lastActive, current.timeoutMinutes))) {
-        if (active) await lock();
+      try {
+        const current = await readPinConfig(userKey);
+        if (!active) return;
+        configRef.current = current;
+        setConfig(current);
+        const lastActive = await readLastActive(userKey);
+        if (!lastActive) await markActive(userKey);
+        if (current && ((await isLockedFlag(userKey)) || isIdleExpired(lastActive, current.timeoutMinutes))) {
+          if (active) await lock();
+        }
+      } finally {
+        setMobileOverlayCheckPending('pin-lock-check', false);
       }
     })();
-    return () => { active = false; };
+    return () => {
+      active = false;
+      setMobileOverlayCheckPending('pin-lock-check', false);
+    };
   }, [lock, userKey]);
 
   useEffect(() => {

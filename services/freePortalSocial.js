@@ -11,6 +11,7 @@ const { assertUniqueContact } = require('../utils/uniqueContact');
 const deviceSessionService = require('./deviceSessionService');
 const { revokeMobileSessionsForUser } = require('./mobileAuthSessionSecurity');
 const socketHub = require('../config/socketHub');
+const { resolveFirstLoginSession } = require('../utils/firstLoginSession');
 
 const PROVIDERS = {
   google: 'googleId',
@@ -259,10 +260,12 @@ async function issueSession(student, fingerprint, req = null) {
   const refreshToken = jwt.sign(payload, process.env.JWT_REFRESH_SECRET, {
     expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
   });
+  const isFirstLoginSession = resolveFirstLoginSession(fresh);
   fresh.tokenVersion = tokenVersion;
   fresh.refreshToken = refreshToken;
   fresh.lastLogin = new Date();
   fresh.lastAccessAt = new Date();
+  fresh.loginCount = Math.max(0, Number(fresh.loginCount) || 0) + 1;
   fresh.loginAttempts = 0;
   fresh.loginLockUntil = null;
   if (fingerprint) fresh.deviceFingerprint = String(fingerprint).slice(0, 200);
@@ -316,6 +319,8 @@ async function issueSession(student, fingerprint, req = null) {
       avatar: fresh.avatar || '',
       gender: fresh.gender || '',
       isFirstLogin: Boolean(fresh.isFirstLogin),
+      isFirstLoginSession,
+      loginCount: fresh.loginCount,
       mustChangePassword: Boolean(fresh.mustChangePassword),
       showWelcomeCelebration: fresh.welcomeCelebrationSeen === false,
       ...freePortalFlags(fresh),

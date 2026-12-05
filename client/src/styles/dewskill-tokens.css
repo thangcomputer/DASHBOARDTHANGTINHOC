@@ -863,9 +863,22 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
 }
 
 /* Universal keyboard focus-visible & disabled states inside DewSkill */
-[data-theme="dewskill"] :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+[data-theme="dewskill"] :is(button, a, input, select, textarea, [tabindex]):not(.outline-none):not(.cms-chat-composer-input):not(.cms-login-input):not(.dewskill-input):focus-visible {
   outline: 2px solid var(--dew-primary-600);
   outline-offset: 2px;
+}
+
+.cms-chat-composer-input:focus,
+.cms-chat-composer-input:focus-visible,
+[data-theme="dewskill"] .cms-chat-composer-input:focus,
+[data-theme="dewskill"] .cms-chat-composer-input:focus-visible,
+.cms-login-input:focus,
+.cms-login-input:focus-visible,
+[data-theme="dewskill"] .cms-login-input:focus,
+[data-theme="dewskill"] .cms-login-input:focus-visible {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 [data-theme="dewskill"] button:disabled:not(.dew-orb-node) {

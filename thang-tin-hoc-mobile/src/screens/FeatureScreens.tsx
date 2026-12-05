@@ -5,8 +5,8 @@ import Svg, { Defs, LinearGradient as SvgLinearGradient, Path as SvgPath, Rect a
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  Award, Ban, Bell, BookOpen, BookText, CalendarDays, Camera, Check, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, Clock3, Download, FileSpreadsheet,
-  FileText, Film, GraduationCap, KeyRound, Landmark, Laptop, Link2, Lock, LogOut, Mail, MapPin, MessageCircle, MoreHorizontal, Phone, Plus, QrCode, RefreshCw, Save, ScanFace, Search, Send, Settings, Shield, Smartphone, Sparkles, Table2, Target, Trash2, UserRound, Users, Vibrate, Volume2, WalletCards, X,
+  ArrowRight, Award, Ban, Bell, BookOpen, BookText, CalendarDays, Camera, Check, CheckCircle, ChevronDown, ChevronLeft, ChevronRight, Clock, Clock3, Crown, Download, FileSpreadsheet,
+  FileText, Film, GraduationCap, History, KeyRound, Landmark, Laptop, Link2, Lock, LogOut, Mail, MapPin, MessageCircle, MoreHorizontal, Phone, Plus, QrCode, RefreshCw, Save, ScanFace, Search, Send, Settings, Shield, Smartphone, Sparkles, Table2, Target, Trash2, UserRound, Users, Vibrate, Video, Volume2, WalletCards, X,
 } from 'lucide-react-native';
 import { DigitalCertificateModal } from '../components/DigitalCertificateModal';
 import LanguageSwitcher from '../components/LanguageSwitcher';
@@ -36,7 +36,7 @@ import type { DemoSoftwareLink } from '../types';
 import type { AppStackParamList, MainTabsParamList } from '../navigation/types';
 import type { AppNotification, Assignment, Conversation, DemoGradeRecord, DemoStudent, DemoUser, LearningMaterial, ScheduleItem } from '../types';
 import type { TeacherProfile, TeacherProfileUpdate } from '../services/teacherApi';
-import { updateStudentProfile } from '../services/studentApi';
+import { getStudentCertExamScores, updateStudentProfile } from '../services/studentApi';
 import { buildDirectConversationId } from '../services/messageApi';
 import {
   DEFAULT_MOBILE_PUSH_PREFERENCES,
@@ -50,7 +50,6 @@ import {
 import { clearBiometricCredential, getBiometricAvailability, type BiometricAvailability } from '../services/biometricAuth';
 import { checkAndApplyOtaUpdate, getOtaUpdateInfo, reloadAppForOtaUpdate } from '../services/otaUpdates';
 import { PinLockSettingsModal } from '../components/pinLock/PinLockSettingsModal';
-import { SubscriptionStatusCard } from '../components/subscription/SubscriptionRenew';
 import { restoreMobileBillingPurchases } from '../services/subscriptionApi';
 import { DuoButton } from '../components/duo/DuoButton';
 import { DewButton } from '../components/dewskill/DewButton';
@@ -65,8 +64,11 @@ import { dailyPracticeApi } from '../services/dailyPracticeApi';
 import { dewGradients } from '../theme/dewskillTokens';
 import { formatAiPlanExpiry, deriveSidebarAiPlan } from '../data/aiPackagesData';
 import { useAiQuota } from '../hooks/useAiQuota';
+import { AI_PLAN_UPDATED_EVENT } from '../services/aiSupportApi';
+import { getCourseVideoCatalog } from '../services/courseVideoApi';
 import {
   dewskillClassApi,
+  formatCourseExpiryDate,
   formatPriceVnd,
   getCourseTimeRemaining,
   type DewSkillClassItem,
@@ -5086,6 +5088,7 @@ export function GradesScreen() {
 }
 
 export function ProfileScreen() {
+  const { width } = useWindowDimensions();
   const { user, signOut, subscription, refreshSubscription, refreshUser } = useAuth();
   const { language } = useLanguage();
   const navigation = useNavigation<Navigation>();
@@ -5151,7 +5154,8 @@ export function ProfileScreen() {
   }, []);
   const [previewStudentUpdates, setPreviewStudentUpdates] = useState<Record<string, string>>({});
   const [openStudentSections, setOpenStudentSections] = useState({
-    courses: false,
+    courses: true,
+    subjects: true,
     devices: false,
   });
   const [certificateEnrollment, setCertificateEnrollment] = useState<{
@@ -5197,39 +5201,162 @@ export function ProfileScreen() {
   const [mascotShopOpen, setMascotShopOpen] = useState(false);
   const mascotState = useDewSkillMascotState(user?.id);
   useEffect(() => {
-    if (!isFreePortal) return;
+    if (isTeacher) return;
     if (user?.id) void hydrateDewSkillMascotCache(user.id);
     dailyPracticeApi.overview().catch(() => { });
-  }, [isFreePortal, user?.id]);
+  }, [isTeacher, user?.id]);
   const enrollments = studentProfile?.enrollments || [];
   const [dewClasses, setDewClasses] = useState<DewSkillClassItem[]>([]);
   const [dewPurchases, setDewPurchases] = useState<DewSkillPurchaseHistoryItem[]>([]);
   const [showAllDewCourses, setShowAllDewCourses] = useState(false);
   const [showAllAiHistory, setShowAllAiHistory] = useState(false);
+  const [showAllSubjects, setShowAllSubjects] = useState(false);
+  const [showAllPurchases, setShowAllPurchases] = useState(false);
+  const [subjectsLoading, setSubjectsLoading] = useState(false);
+  const [subjectItems, setSubjectItems] = useState<Array<{
+    key: string;
+    id: string;
+    name: string;
+    done: number;
+    total: number;
+    unitLabel: string;
+    pct: number;
+    completed: boolean;
+    avgGrade?: number | null;
+    hrefType: 'dailyPractice' | 'lesson' | 'exam';
+    subjectId?: string;
+    topicId?: string;
+  }>>([]);
 
-  const loadDewSkillProfileData = useCallback(() => {
-    if (isTeacher || !isFreePortal || user?.previewMode) return;
-    dewskillClassApi.myVisible()
-      .then((res) => setDewClasses(Array.isArray(res?.data) ? res.data : []))
-      .catch(() => { });
+  const loadStudentExtras = useCallback(() => {
+    if (isTeacher || user?.previewMode) return;
+    if (isFreePortal) {
+      dewskillClassApi.myVisible()
+        .then((res) => setDewClasses(Array.isArray(res?.data) ? res.data : []))
+        .catch(() => { });
+    }
     dewskillClassApi.myPurchaseHistory()
       .then((res) => setDewPurchases(Array.isArray(res?.data) ? res.data : []))
       .catch(() => { });
-  }, [isFreePortal, isTeacher, user?.previewMode]);
+
+    setSubjectsLoading(true);
+    const catalogPromise = getCourseVideoCatalog().catch(() => ({ subjects: [], courses: [] }));
+    const pathPromise = isFreePortal
+      ? dailyPracticeApi.path().catch(() => ({ topics: [] }))
+      : Promise.resolve({ topics: [] });
+    const examScoresPromise = (!isFreePortal && user?.role === 'student' && user?.id)
+      ? getStudentCertExamScores(user).catch(() => [])
+      : Promise.resolve([]);
+
+    void Promise.all([pathPromise, catalogPromise, examScoresPromise])
+      .then(([pathData, catalogData, examScores]) => {
+        const seen = new Set<string>();
+        const norm = (val: string) => val.trim().replace(/\s+/g, ' ').toLowerCase();
+        const rows: Array<{
+          key: string;
+          id: string;
+          name: string;
+          done: number;
+          total: number;
+          unitLabel: string;
+          pct: number;
+          completed: boolean;
+          avgGrade?: number | null;
+          hrefType: 'dailyPractice' | 'lesson' | 'exam';
+          subjectId?: string;
+          topicId?: string;
+        }> = [];
+
+        if (isFreePortal) {
+          (pathData?.topics || []).forEach((item) => {
+            const id = String(item?.topic?.id || '').trim();
+            const name = String(item?.topic?.name || '').trim();
+            if (!id || !name) return;
+            seen.add(norm(name));
+            const total = Number(item.totalUnits) || 0;
+            const done = Math.min(total, Number(item.completedUnits) || 0);
+            const completed = total > 0 && done >= total;
+            const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+            rows.push({
+              key: `path-${id}`,
+              id,
+              name,
+              done,
+              total,
+              unitLabel: 'chặng',
+              pct,
+              completed,
+              hrefType: 'dailyPractice',
+              topicId: id,
+            });
+          });
+        }
+
+        (catalogData?.subjects || []).forEach((subj) => {
+          const total = Number(subj?.totalUnitCount) || 0;
+          if (!subj?.opened || total <= 0) return;
+          const id = String(subj.id || '').trim();
+          const name = String(subj.name || '').trim();
+          if (!id || !name || seen.has(norm(name))) return;
+          seen.add(norm(name));
+          const done = Math.min(total, Number(subj.completedUnitCount) || 0);
+          const completed = total > 0 && done >= total;
+          const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+          rows.push({
+            key: `lesson-${id}`,
+            id,
+            name,
+            done,
+            total,
+            unitLabel: 'bài',
+            pct,
+            completed,
+            hrefType: 'lesson',
+            subjectId: id,
+          });
+        });
+
+        if (!isFreePortal) {
+          (examScores || []).forEach((scoreRow) => {
+            const name = String(scoreRow.label || '').trim();
+            if (!scoreRow.id || !name || seen.has(norm(name))) return;
+            seen.add(norm(name));
+            const completed = scoreRow.status === 'dat';
+            rows.push({
+              key: `exam-${scoreRow.id}`,
+              id: scoreRow.id,
+              name,
+              done: completed ? 1 : 0,
+              total: 1,
+              unitLabel: 'kỳ thi',
+              pct: completed ? 100 : 0,
+              completed,
+              avgGrade: scoreRow.essayScore ?? null,
+              hrefType: 'exam',
+            });
+          });
+        }
+
+        rows.sort((a, b) => Number(b.completed) - Number(a.completed) || b.pct - a.pct);
+        setSubjectItems(rows);
+      })
+      .finally(() => setSubjectsLoading(false));
+  }, [isFreePortal, isTeacher, user]);
 
   useFocusEffect(useCallback(() => {
-    loadDewSkillProfileData();
-  }, [loadDewSkillProfileData]));
+    loadStudentExtras();
+  }, [loadStudentExtras]));
 
   useEffect(() => {
-    if (isTeacher || !isFreePortal) return undefined;
+    if (isTeacher) return undefined;
     const subs = [
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, loadDewSkillProfileData),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, loadDewSkillProfileData),
-      DeviceEventEmitter.addListener('mobile:free-portal-unlocked', loadDewSkillProfileData),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_PAID, loadStudentExtras),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.DEWSKILL_CLASS_EXPIRED, loadStudentExtras),
+      DeviceEventEmitter.addListener(AI_PLAN_UPDATED_EVENT, loadStudentExtras),
+      DeviceEventEmitter.addListener('mobile:free-portal-unlocked', loadStudentExtras),
     ];
     return () => subs.forEach((s) => s.remove());
-  }, [isFreePortal, isTeacher, loadDewSkillProfileData]);
+  }, [isTeacher, loadStudentExtras]);
 
   const dewOwnedCourses = useMemo(
     () => dewClasses.filter((cls) => cls.accessLevel === 'full'),
@@ -5312,9 +5439,484 @@ export function ProfileScreen() {
       url: process.env.EXPO_PUBLIC_SUPPORT_URL || '',
     },
   ].filter((item) => item.url.trim());
+  const completedSubjectCount = subjectItems.filter((item) => item.completed).length;
+  const studentCourseList = isFreePortal ? dewOwnedCourses : enrollments;
+  const supportSettingsBody = !user?.previewMode ? (
+    <View style={{ paddingHorizontal: isTeacher ? spacing.lg : 0, paddingTop: spacing.xs, paddingBottom: spacing.sm }}>
+      <LanguageSwitcher variant="card" />
+      <ThemeSwitcherCard variant="card" />
+      <View
+        style={{
+          marginTop: 10,
+          marginBottom: 8,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
+          backgroundColor: isDarkMode ? '#0A1F18' : '#ECFDF5',
+          padding: 12,
+          gap: 10,
+        }}
+      >
+        <Text style={{ fontSize: 11, fontWeight: '800', color: isDarkMode ? '#6EE7B7' : '#065F46', letterSpacing: 0.4 }}>
+          ÂM THANH, GIỌNG ĐỌC &amp; RUNG PHẢN HỒI
+        </Text>
+
+        {(() => {
+          const nameSource = isTeacher ? (profileTeacher || user) : (profileStudent || user);
+          const hasRealName = hasRealLearnerName(nameSource);
+          const callNameLabel = getLearnerCallName(nameSource, language);
+          return (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                borderRadius: 12,
+                backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+                <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
+                  <UserRound size={16} color={isDarkMode ? '#34D399' : '#059669'} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>
+                    Tên gọi:{' '}
+                    <Text style={{ color: hasRealName ? (isDarkMode ? '#6EE7B7' : '#047857') : '#D97706', fontWeight: '800' }}>
+                      {callNameLabel}
+                    </Text>
+                  </Text>
+                  <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+                    {hasRealName
+                      ? 'Hạt Nước gọi đúng tên này khi khen & động viên'
+                      : isTeacher
+                        ? 'Tên hiển thị dùng khi đọc lời nhắc & động viên'
+                        : 'Tài khoản đang lưu SĐT/email - chạm để đặt tên thật'}
+                  </Text>
+                </View>
+              </View>
+              {!isTeacher ? (
+                <Pressable
+                  onPress={() => setShowStudentProfileForm(true)}
+                  style={{
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
+                    backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={{ fontSize: 11.5, fontWeight: '800', color: isDarkMode ? '#A7F3D0' : '#065F46' }}>
+                    {hasRealName ? 'Đổi tên' : 'Đặt tên'}
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          );
+        })()}
+
+        <View
+          style={{
+            gap: 10,
+            borderRadius: 12,
+            backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
+                <Volume2 size={16} color={isDarkMode ? '#34D399' : '#059669'} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Giọng đọc Hạt Nước</Text>
+                <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
+                  {`Đọc khen & động viên · giọng ${dewVoiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'}`}
+                </Text>
+              </View>
+            </View>
+            <Switch
+              value={dewVoiceEnabled}
+              onValueChange={() => setDewVoiceEnabled(toggleDewVoiceEnabled())}
+              trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {dewVoiceEnabled ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                borderTopWidth: 1,
+                borderTopColor: isDarkMode ? '#1E293B' : '#ECFDF5',
+                paddingTop: 8,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {([
+                  { id: 'nam', label: 'Miền Nam' },
+                  { id: 'bac', label: 'Miền Bắc' },
+                ] as const).map((opt) => {
+                  const active = dewVoiceRegion === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => setDewVoiceRegionState(setDewVoiceRegion(opt.id))}
+                      style={{
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? '#16A34A' : (isDarkMode ? '#065F46' : '#A7F3D0'),
+                        backgroundColor: active ? '#16A34A' : (isDarkMode ? '#064E3B' : '#ECFDF5'),
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#A7F3D0' : '#065F46') }}>
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                {([
+                  { id: 'female', label: 'Nữ' },
+                  { id: 'male', label: 'Nam' },
+                ] as const).map((opt) => {
+                  const active = dewVoiceGender === opt.id;
+                  return (
+                    <Pressable
+                      key={opt.id}
+                      onPress={() => setDewVoiceGender(saveDewVoiceGender(opt.id))}
+                      style={{
+                        borderRadius: 999,
+                        borderWidth: 1,
+                        borderColor: active ? '#16A34A' : (isDarkMode ? '#065F46' : '#A7F3D0'),
+                        backgroundColor: active ? '#16A34A' : (isDarkMode ? '#064E3B' : '#ECFDF5'),
+                        paddingHorizontal: 10,
+                        paddingVertical: 5,
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#A7F3D0' : '#065F46') }}>
+                        {opt.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+        </View>
+
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            borderRadius: 12,
+            backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+            <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
+              <Vibrate size={16} color={isDarkMode ? '#34D399' : '#059669'} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Rung phản hồi</Text>
+              <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Rung nhẹ khi chọn đáp án đúng, combo &amp; hoàn thành</Text>
+            </View>
+          </View>
+          <Switch
+            value={dewHapticsEnabled}
+            onValueChange={() => setDewHapticsEnabled(toggleHapticsEnabled())}
+            trackColor={{ false: '#CBD5E1', true: '#10B981' }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <View
+          style={{
+            borderRadius: 12,
+            backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+            gap: 10,
+          }}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
+              <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
+                <Bell size={16} color={isDarkMode ? '#34D399' : '#16A34A'} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Âm thanh thông báo</Text>
+                <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Tiếng giọt nước khi có thông báo, tin nhắn &amp; thưởng XP</Text>
+              </View>
+            </View>
+            <Switch
+              value={dewNotifSoundEnabled}
+              onValueChange={(next) => {
+                const saved = setNotifSoundEnabled(next);
+                setDewNotifSoundEnabled(saved);
+                void setMobileSoundEnabled(saved).catch(() => { });
+                if (saved) void playDewNotificationSound(dewNotifSoundId);
+              }}
+              trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={{ gap: 8, opacity: dewNotifSoundEnabled ? 1 : 0.6 }}>
+            {DEW_NOTIFICATION_SOUNDS.map((sound) => {
+              const selected = dewNotifSoundId === sound.id;
+              return (
+                <Pressable
+                  key={sound.id}
+                  onPress={() => {
+                    const saved = setSelectedNotifSoundId(sound.id);
+                    setDewNotifSoundId(saved);
+                    void playDewNotificationSound(saved);
+                  }}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    borderRadius: 999,
+                    borderWidth: 1.5,
+                    borderColor: selected ? '#22C55E' : (isDarkMode ? '#334155' : '#E2E8F0'),
+                    backgroundColor: selected ? (isDarkMode ? '#064E3B' : '#F0FDF4') : (isDarkMode ? '#1E293B' : '#F8FAFC'),
+                    paddingHorizontal: 14,
+                    paddingVertical: 9,
+                  }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: '800',
+                        color: selected ? (isDarkMode ? '#6EE7B7' : '#15803D') : (isDarkMode ? '#F1F5F9' : '#0F172A'),
+                      }}
+                    >
+                      {sound.name}
+                    </Text>
+                    <Text numberOfLines={1} style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 1 }}>
+                      {sound.description}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      void playDewNotificationSound(sound.id);
+                    }}
+                    hitSlop={6}
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 999,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: selected ? '#16A34A' : (isDarkMode ? '#0F172A' : '#FFFFFF'),
+                      borderWidth: selected ? 0 : 1,
+                      borderColor: isDarkMode ? '#334155' : '#E2E8F0',
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Nghe thử ${sound.name}`}
+                  >
+                    <Volume2 size={14} color={selected ? '#FFFFFF' : '#16A34A'} />
+                  </Pressable>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </View>
+      <MenuRow
+        icon={<Bell size={18} color={theme.brand} />}
+        title={enablingPush ? 'Đang bật thông báo…' : 'Bật thông báo trên thiết bị'}
+        subtitle={Platform.OS === 'web' ? 'Bật quyền thông báo cho trình duyệt này' : 'Chỉ hỏi quyền khi bạn chọn bật'}
+        onPress={() => { void enablePush(); }}
+      />
+      <MenuRow
+        icon={<Settings size={18} color={theme.brand} />}
+        title="Cài đặt loại thông báo & nhắc lịch"
+        subtitle="Bật/tắt từng loại sự kiện (24h, 60m, 15m, tin nhắn, học phí…)"
+        onPress={() => setShowPushSettingsModal(true)}
+      />
+      {Platform.OS !== 'web' ? (
+        <MenuRow
+          icon={<Sparkles size={18} color="#2563EB" />}
+          title="Thử thông báo phân loại & nút nhanh"
+          subtitle="Gửi thử kênh Lịch học có nút Vào Meet / Xem lịch"
+          onPress={() => {
+            void scheduleCategorizedLocalNotification({
+              category: 'schedule',
+              title: 'Nhắc lịch học sắp bắt đầu',
+              body: 'Lớp Thực hành Excel buổi tối bắt đầu sau 15 phút.',
+              data: { category: 'schedule', deepLink: 'thangtinhoc://schedule' },
+            }).then(() => {
+              Alert.alert('Đã gửi thông báo thử', 'Hãy kiểm tra khay thông báo của điện thoại để thấy nút hành động nhanh.');
+            }).catch((err: unknown) => {
+              Alert.alert('Thông báo', err instanceof Error ? err.message : 'Chưa bật quyền thông báo.');
+            });
+          }}
+        />
+      ) : null}
+      {Platform.OS !== 'web' ? (
+        <MenuRow
+          icon={<ScanFace size={18} color="#059669" />}
+          title={`Đăng nhập ${biometricInfo?.label || 'Vân tay / Face ID'}`}
+          subtitle={
+            biometricInfo?.hasSavedCredential
+              ? `Đang bật cho ${biometricInfo.savedDisplayName || biometricInfo.savedContact} • Chạm để quản lý`
+              : biometricInfo?.enrolled
+                ? 'Chưa kích hoạt - Chọn "Lưu Vân tay/Face ID" khi đăng nhập lại'
+                : 'Thiết bị chưa bật Face ID / Vân tay'
+          }
+          onPress={() => {
+            if (biometricInfo?.hasSavedCredential) {
+              Alert.alert(
+                'Quản lý đăng nhập sinh trắc học',
+                `Đang lưu đăng nhập nhanh cho ${biometricInfo.savedContact}.`,
+                [
+                  { text: 'Đóng', style: 'cancel' },
+                  {
+                    text: 'Tắt & xóa dữ liệu lưu',
+                    style: 'destructive',
+                    onPress: () => {
+                      void clearBiometricCredential().then(() => getBiometricAvailability()).then((next) => {
+                        setBiometricInfo(next);
+                      });
+                    },
+                  },
+                ],
+              );
+            } else {
+              Alert.alert(
+                'Đăng nhập sinh trắc học',
+                biometricInfo?.enrolled
+                  ? 'Khi đăng xuất và đăng nhập bằng mật khẩu, hãy giữ chọn "Lưu Face ID / Vân tay" để mở khóa 1 chạm ở lần sau.'
+                  : 'Hãy cài đặt Face ID hoặc Vân tay trong phần Cài đặt của điện thoại trước.',
+              );
+            }
+          }}
+        />
+      ) : null}
+      <MenuRow
+        icon={<RefreshCw size={18} color="#7C3AED" />}
+        title={checkingOta ? 'Đang kiểm tra bản cập nhật OTA…' : 'Cập nhật ứng dụng (EAS Update OTA)'}
+        subtitle={`Phiên bản ${otaInfo.appVersion} • Kênh ${otaInfo.channel}${otaInfo.updateId ? ` (${otaInfo.updateId.slice(0, 8)})` : ''}`}
+        onPress={() => {
+          if (checkingOta) return;
+          setCheckingOta(true);
+          void checkAndApplyOtaUpdate().then((res) => {
+            if (res.requiresReload) {
+              Alert.alert('Có bản cập nhật mới', res.message, [
+                { text: 'Để sau', style: 'cancel' },
+                { text: 'Khởi động lại ngay', onPress: () => { void reloadAppForOtaUpdate(); } },
+              ]);
+            } else {
+              Alert.alert('EAS Update OTA', res.message);
+            }
+          }).finally(() => setCheckingOta(false));
+        }}
+        borderless={false}
+      />
+      {!isTeacher ? (
+        <MenuRow
+          icon={<WalletCards size={18} color="#059669" />}
+          title={restoringPurchases ? 'Đang khôi phục giao dịch mua…' : 'Khôi phục giao dịch mua'}
+          subtitle="Đồng bộ lại khóa học và gói thuê bao đã kích hoạt"
+          onPress={() => {
+            if (restoringPurchases) return;
+            setRestoringPurchases(true);
+            void restoreMobileBillingPurchases()
+              .then(async (res) => {
+                await refreshSubscription();
+                studentProfileResource.reload();
+                Alert.alert('Khôi phục giao dịch mua', res.message);
+              })
+              .catch((error: unknown) => {
+                Alert.alert('Không thể khôi phục', error instanceof Error ? error.message : 'Vui lòng thử lại.');
+              })
+              .finally(() => setRestoringPurchases(false));
+          }}
+          borderless={false}
+        />
+      ) : null}
+      <MenuRow
+        icon={<FileText size={18} color={theme.brand} />}
+        title="Điều khoản sử dụng"
+        subtitle="Xem quy định tài khoản, học liệu và thanh toán trong ứng dụng"
+        onPress={() => navigation.navigate('LegalDocument', { tab: 'terms' })}
+        borderless={false}
+      />
+      <MenuRow
+        icon={<Shield size={18} color={theme.brand} />}
+        title="Chính sách quyền riêng tư & bảo mật"
+        subtitle="Cách bảo vệ dữ liệu và quyền Micro, Camera, Face ID"
+        onPress={() => navigation.navigate('LegalDocument', { tab: 'privacy' })}
+        borderless={false}
+      />
+      {configuredLinks.map((item) => (
+        <MenuRow
+          key={item.title}
+          icon={<Link2 size={18} color={theme.brand} />}
+          title={item.title}
+          onPress={() => openConfiguredUrl(item.url, item.title)}
+          borderless={false}
+        />
+      ))}
+      <MenuRow
+        icon={<Trash2 size={18} color={colors.red} />}
+        title="Xóa tài khoản vĩnh viễn"
+        subtitle="Xóa hồ sơ cá nhân, lịch học và tin nhắn khỏi hệ thống"
+        onPress={() => setShowDeleteAccountForm(true)}
+        borderless
+      />
+      {!configuredLinks.length ? (
+        <Text style={styles.note}>Liên kết quyền riêng tư, điều khoản và hỗ trợ đang chờ Trung tâm cấu hình.</Text>
+      ) : null}
+    </View>
+  ) : null;
   return (
-    <AppScreen safeAreaStyle={isFreePortal ? { backgroundColor: '#EAF9F5' } : undefined}>
-      {isFreePortal ? <DewScreenBackdrop /> : null}
+    <AppScreen safeAreaStyle={!isTeacher ? { backgroundColor: isDarkMode ? colors.canvas : '#EAF9F5' } : undefined}>
+      {!isTeacher ? <DewScreenBackdrop /> : null}
       <AppHeader title="Hồ sơ" subtitle={isTeacher ? 'Thông tin hồ sơ giảng viên' : 'Thông tin tài khoản học viên'} icon={UserRound} />
       {studentProfileResource.loading ? <LoadingSkeleton /> : null}
       {studentProfileResource.error ? <ErrorState onRetry={studentProfileResource.reload} /> : null}
@@ -5356,314 +5958,566 @@ export function ProfileScreen() {
         </>
       ) : (
         <>
+          {/* ── 1. Thẻ Hero HỒ SƠ CÁ NHÂN ── */}
           <Card style={styles.studentProfileHero}>
             <EditableMobileAvatar
               name={studentText('name', user?.name || 'Học viên')}
               avatar={user?.avatar || (typeof profileStudent?.avatar === 'string' ? profileStudent.avatar : undefined)}
               size={76}
               color={user?.avatarColor}
-              useMascotFallback={isFreePortal}
+              useMascotFallback={!isTeacher}
             />
             <View style={styles.studentProfileHeroCopy}>
-              <Text style={[styles.studentProfileHeroEyebrow, isBrandStudent && { color: '#059669' }]}>Hồ sơ cá nhân</Text>
-              <Text style={styles.studentProfileHeroName}>{studentText('name', user?.name || 'Học viên')}</Text>
+              <Text style={[styles.studentProfileHeroEyebrow, { color: '#0F766E' }]}>HỒ SƠ CÁ NHÂN</Text>
+              <Text numberOfLines={2} style={styles.studentProfileHeroName}>{studentText('name', user?.name || 'Học viên')}</Text>
               <Text style={styles.studentProfileHeroSubtitle}>Chạm vào ảnh để thay đổi ảnh đại diện</Text>
             </View>
-            {isFreePortal ? (
-              <DewButton
-                variant="white"
-                size="xs"
-                label="Chỉnh sửa"
-                onPress={() => setShowStudentProfileForm(true)}
-              />
-            ) : null}
+            <DewButton
+              variant="white"
+              size="xs"
+              icon={<Settings size={13} color="#047857" />}
+              label={width < 380 ? 'Chỉnh sửa' : 'Chỉnh sửa hồ sơ'}
+              onPress={() => setShowStudentProfileForm(true)}
+            />
           </Card>
 
-          {isFreePortal ? (
-            <>
-              <DewCard>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                  <DewSkillMascotAvatar size={62} userId={user?.id} framed />
-                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                    <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#047857', letterSpacing: 0.6 }}>
-                      MASCOT ĐỒNG HÀNH
-                    </Text>
-                    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
-                      {mascotState.mascot.name}
-                    </Text>
-                    <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '500', color: '#64748B' }}>
-                      Đồng bộ toàn tài khoản DewSkill
-                    </Text>
-                  </View>
-                  <DewButton
-                    variant="primary"
-                    size="xs"
-                    label="Đổi phụ kiện"
-                    onPress={() => setMascotShopOpen(true)}
-                  />
+          {/* ── 2. MASCOT ĐỒNG HÀNH ── */}
+          <DewCard>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <DewSkillMascotAvatar size={62} userId={user?.id} framed />
+              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                <Text style={{ fontSize: 10.5, fontWeight: '900', color: '#047857', letterSpacing: 0.6 }}>
+                  MASCOT ĐỒNG HÀNH
+                </Text>
+                <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: '800', color: '#0F172A' }}>
+                  {mascotState.mascot.name}
+                </Text>
+                <Text numberOfLines={1} style={{ fontSize: 11.5, fontWeight: '500', color: '#64748B' }}>
+                  {isFreePortal ? 'Hiển thị đồng bộ toàn tài khoản DewSkill' : 'Hiển thị đồng bộ toàn tài khoản học viên'}
+                </Text>
+              </View>
+              <DewButton
+                variant="primary"
+                size="xs"
+                label="Đổi phụ kiện"
+                onPress={() => setMascotShopOpen(true)}
+              />
+            </View>
+          </DewCard>
+
+          {/* ── 3. Gói hỗ trợ AI & Lịch sử gia hạn ── */}
+          <DewCard
+            accent={aiPlanCard.isSubscribed ? 'none' : 'amber'}
+            style={aiPlanCard.isSubscribed ? styles.dewAiCardGoldOuter : undefined}
+            contentStyle={aiPlanCard.isSubscribed ? styles.dewAiCardGoldContent : undefined}
+          >
+            {aiPlanCard.isSubscribed ? (
+              <DewGradientFill
+                colors={['#FEF08A', '#FBBF24', '#D97706']}
+                direction="diagonal"
+                borderRadius={26}
+              />
+            ) : null}
+            <View style={aiPlanCard.isSubscribed ? styles.dewAiGoldFg : undefined}>
+              <View style={styles.studentProfileSectionHeader}>
+                <View style={styles.studentProfileSectionTitle}>
+                  <Crown size={17} color={aiPlanCard.isSubscribed ? '#78350F' : '#F59E0B'} />
+                  <Text style={[styles.studentProfileSectionText, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
+                    Gói hỗ trợ AI
+                  </Text>
                 </View>
-              </DewCard>
-
-              {/* Khối Gói hỗ trợ AI đồng bộ Web StudentProfileTab */}
-              <DewCard
-                accent={aiPlanCard.isSubscribed ? 'none' : 'amber'}
-                style={aiPlanCard.isSubscribed ? styles.dewAiCardGoldOuter : undefined}
-                contentStyle={aiPlanCard.isSubscribed ? styles.dewAiCardGoldContent : undefined}
-              >
                 {aiPlanCard.isSubscribed ? (
-                  <DewGradientFill
-                    colors={['#FEF08A', '#FBBF24', '#D97706']}
-                    direction="diagonal"
-                    borderRadius={26}
-                  />
+                  <View style={styles.dewUnlimitedPillGold}>
+                    <Text style={styles.dewUnlimitedPillGoldText}>Không giới hạn</Text>
+                  </View>
                 ) : null}
-                <View style={aiPlanCard.isSubscribed ? styles.dewAiGoldFg : undefined}>
-                  <View style={styles.studentProfileSectionHeader}>
-                    <View style={styles.studentProfileSectionTitle}>
-                      <Sparkles size={17} color={aiPlanCard.isSubscribed ? '#78350F' : '#F59E0B'} />
-                      <Text style={[styles.studentProfileSectionText, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
-                        Gói hỗ trợ AI
-                      </Text>
-                    </View>
-                    {aiPlanCard.isSubscribed ? (
-                      <View style={styles.dewUnlimitedPillGold}>
-                        <Text style={styles.dewUnlimitedPillGoldText}>Không giới hạn</Text>
-                      </View>
-                    ) : null}
-                  </View>
+              </View>
 
-                  <View style={[styles.dewAiInnerBox, aiPlanCard.isSubscribed && styles.dewAiInnerBoxGold]}>
-                    <View
-                      style={[
-                        styles.dewAiIconSquare,
-                        {
-                          backgroundColor: aiPlanCard.isSubscribed
-                            ? 'rgba(255, 255, 255, 0.88)'
-                            : aiPlanCard.quotaPercent <= 0
-                              ? '#EF4444'
-                              : aiPlanCard.quotaPercent <= 20
-                                ? '#F97316'
-                                : '#10B981',
-                        },
-                      ]}
-                    >
-                      <Sparkles size={20} color={aiPlanCard.isSubscribed ? '#D97706' : '#FFFFFF'} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text numberOfLines={1} style={[styles.dewAiTitle, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
-                        {aiPlanCard.isSubscribed ? aiPlanCard.planName : 'Gói AI Miễn phí'}
-                      </Text>
-                      <Text
-                        numberOfLines={2}
-                        style={[
-                          styles.dewAiStatusText,
-                          {
-                            color: aiPlanCard.isSubscribed
-                              ? '#78350F'
-                              : aiPlanCard.quotaPercent <= 0
-                                ? '#DC2626'
-                                : aiPlanCard.quotaPercent <= 20
-                                  ? '#EA580C'
-                                  : '#059669',
-                          },
-                        ]}
-                      >
-                        {aiPlanCard.isSubscribed
-                          ? `${aiExpiryText ? `Hạn đến ${aiExpiryText} · ` : ''}${aiPlanCard.remainingDays > 0 ? `Còn ${aiPlanCard.remainingDays} ngày sử dụng` : `Còn ${aiPlanCard.remainingHours} giờ`}`
-                          : aiPlanCard.quotaPercent > 0
-                            ? `Còn ${aiPlanCard.quotaPercent}% dung lượng AI hôm nay`
-                            : 'Đã hết dung lượng AI hôm nay'}
-                      </Text>
-                    </View>
-                    <DewButton
-                      variant={aiPlanCard.isSubscribed ? 'white' : 'primary'}
-                      size="xs"
-                      label={aiPlanCard.isSubscribed ? 'Gia hạn' : 'Nâng cấp'}
-                      onPress={() => aiQuota.openPackagesModal(null)}
-                    />
-                  </View>
+              <View style={[styles.dewAiInnerBox, aiPlanCard.isSubscribed && styles.dewAiInnerBoxGold]}>
+                <View
+                  style={[
+                    styles.dewAiIconSquare,
+                    {
+                      backgroundColor: aiPlanCard.isSubscribed
+                        ? 'rgba(255, 255, 255, 0.88)'
+                        : aiPlanCard.quotaPercent <= 0
+                          ? '#EF4444'
+                          : aiPlanCard.quotaPercent <= 20
+                            ? '#F97316'
+                            : '#10B981',
+                    },
+                  ]}
+                >
+                  <Sparkles size={20} color={aiPlanCard.isSubscribed ? '#D97706' : '#FFFFFF'} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <Text numberOfLines={1} style={[styles.dewAiTitle, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
+                    {aiPlanCard.isSubscribed ? aiPlanCard.planName : 'Gói AI Miễn phí'}
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={[
+                      styles.dewAiStatusText,
+                      {
+                        color: aiPlanCard.isSubscribed
+                          ? '#78350F'
+                          : aiPlanCard.quotaPercent <= 0
+                            ? '#DC2626'
+                            : aiPlanCard.quotaPercent <= 20
+                              ? '#EA580C'
+                              : '#059669',
+                      },
+                    ]}
+                  >
+                    {aiPlanCard.isSubscribed
+                      ? `${aiExpiryText ? `Hạn đến ${aiExpiryText} · ` : ''}${aiPlanCard.remainingDays > 0 ? `Còn ${aiPlanCard.remainingDays} ngày sử dụng` : `Còn ${aiPlanCard.remainingHours} giờ`}`
+                      : aiPlanCard.quotaPercent > 0
+                        ? `Còn ${aiPlanCard.quotaPercent}% dung lượng AI hôm nay`
+                        : 'Đã hết dung lượng AI hôm nay'}
+                  </Text>
+                </View>
+                <DewButton
+                  variant={aiPlanCard.isSubscribed ? 'white' : 'primary'}
+                  size="xs"
+                  label={aiPlanCard.isSubscribed ? 'Gia hạn' : 'Nâng cấp'}
+                  onPress={() => aiQuota.openPackagesModal(null)}
+                />
+              </View>
 
-                  {aiHistory.length > 0 ? (
-                    <View style={[styles.dewHistoryWrap, aiPlanCard.isSubscribed && { borderTopColor: 'rgba(120, 53, 15, 0.16)' }]}>
-                      <Text style={[styles.dewHistoryTitle, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
-                        Lịch sử gia hạn
+              {aiHistory.length > 0 ? (
+                <View style={[styles.dewHistoryWrap, aiPlanCard.isSubscribed && { borderTopColor: 'rgba(120, 53, 15, 0.16)' }]}>
+                  <Text style={[styles.dewHistoryTitle, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
+                    Lịch sử gia hạn
+                  </Text>
+                  {(showAllAiHistory ? aiHistory : aiHistory.slice(0, 1)).map((h, idx) => (
+                    <View key={h.id || String(idx)} style={styles.dewHistoryRow}>
+                      <Text numberOfLines={1} style={[styles.dewHistoryLabel, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
+                        {`${h.source === 'code' ? 'Mã kích hoạt' : h.source === 'admin' ? 'Trung tâm cập nhật' : 'Thanh toán'} · ${h.planLabel || h.plan || 'Gói hỗ trợ AI'}`}
                       </Text>
-                      {(showAllAiHistory ? aiHistory : aiHistory.slice(0, 1)).map((h, idx) => (
-                        <View key={h.id || String(idx)} style={styles.dewHistoryRow}>
-                          <Text numberOfLines={1} style={[styles.dewHistoryLabel, aiPlanCard.isSubscribed && { color: '#451A03' }]}>
-                            {`${h.source === 'code' ? 'Mã kích hoạt' : h.source === 'admin' ? 'Trung tâm cập nhật' : 'Thanh toán'} · ${h.planLabel || h.plan || 'Gói hỗ trợ AI'}`}
-                          </Text>
-                          <Text style={[styles.dewHistoryDate, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
-                            {h.createdAt ? new Date(h.createdAt).toLocaleDateString('vi-VN') : '-'}
-                          </Text>
-                        </View>
-                      ))}
-                      {aiHistory.length > 1 ? (
-                        <Pressable onPress={() => setShowAllAiHistory((prev) => !prev)}>
-                          <Text style={[styles.dewToggleLink, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
-                            {showAllAiHistory ? 'Thu gọn' : `Xem thêm (${aiHistory.length - 1})`}
-                          </Text>
-                        </Pressable>
-                      ) : null}
+                      <Text style={[styles.dewHistoryDate, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
+                        {h.createdAt ? new Date(h.createdAt).toLocaleDateString('vi-VN') : '-'}
+                      </Text>
                     </View>
+                  ))}
+                  {aiHistory.length > 1 ? (
+                    <Pressable onPress={() => setShowAllAiHistory((prev) => !prev)}>
+                      <Text style={[styles.dewToggleLink, aiPlanCard.isSubscribed && { color: '#78350F' }]}>
+                        {showAllAiHistory ? 'Thu gọn' : `Xem thêm (${aiHistory.length - 1})`}
+                      </Text>
+                    </Pressable>
                   ) : null}
                 </View>
-              </DewCard>
+              ) : null}
+            </View>
+          </DewCard>
 
-              {/* Khối Khóa học đã đăng ký (DewSkill) đồng bộ Web StudentProfileTab */}
-              <DewCard accent="emerald">
-                <View style={styles.studentProfileSectionHeader}>
-                  <View style={styles.studentProfileSectionTitle}>
-                    <GraduationCap size={17} color="#059669" />
-                    <Text style={styles.studentProfileSectionText}>
-                      {`Khóa học đã đăng ký (${dewOwnedCourses.length})`}
-                    </Text>
-                  </View>
-                  <DewButton
-                    variant="primary"
-                    size="xs"
-                    label="+ Đăng ký thêm"
-                    onPress={() => navigation.navigate('StudentCourses')}
-                  />
+          {/* ── 4. Khóa học đã đăng ký (thống nhất DewSkill & Trung tâm) ── */}
+          <DewCard accent="emerald">
+            <View style={[styles.studentProfileSectionHeader, !openStudentSections.courses && { borderBottomWidth: 0 }]}>
+              <Pressable
+                onPress={() => toggleStudentSection('courses')}
+                style={styles.studentProfileSectionTitle}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: openStudentSections.courses }}
+              >
+                <GraduationCap size={17} color="#059669" />
+                <Text numberOfLines={1} style={styles.studentProfileSectionText}>
+                  {`Khóa học đã đăng ký (${studentCourseList.length})`}
+                </Text>
+                <Text style={{ fontSize: 11, fontWeight: '700', color: '#059669' }}>
+                  {openStudentSections.courses ? 'Thu gọn' : 'Xem'}
+                </Text>
+                <ChevronDown
+                  size={16}
+                  color={colors.muted}
+                  style={openStudentSections.courses ? styles.studentProfileChevronOpen : undefined}
+                />
+              </Pressable>
+              <DewButton
+                variant="primary"
+                size="xs"
+                label={width < 390 ? '+ Đăng ký thêm' : '+ Đăng ký thêm khóa'}
+                onPress={() => navigation.navigate(isFreePortal ? 'StudentCourses' : 'CenterInfo')}
+              />
+            </View>
+
+            {openStudentSections.courses ? (
+              studentCourseList.length === 0 ? (
+                <View style={{ paddingVertical: 12, alignItems: 'center', gap: 4 }}>
+                  <Text style={styles.dewAiTitle}>Bạn chưa đăng ký khóa học nào</Text>
+                  <Text style={[styles.metaText, { textAlign: 'center' }]}>
+                    {isFreePortal
+                      ? 'Chọn lớp học phù hợp để bắt đầu luyện tập hoặc học thử miễn phí Chặng 1.'
+                      : 'Khóa học được phân công tại Trung tâm sẽ hiển thị tại đây.'}
+                  </Text>
                 </View>
-
-                {dewOwnedCourses.length === 0 ? (
-                  <View style={{ paddingVertical: 8, gap: 6 }}>
-                    <Text style={styles.dewAiTitle}>Bạn chưa đăng ký khóa học nào</Text>
-                    <Text style={styles.metaText}>
-                      Chọn lớp học phù hợp để bắt đầu luyện tập hoặc học thử miễn phí Chặng 1.
-                    </Text>
-                  </View>
-                ) : (
-                  <View style={{ gap: 10 }}>
-                    {(showAllDewCourses ? dewOwnedCourses : dewOwnedCourses.slice(0, 2)).map((cls) => {
-                      const timeInfo = getCourseTimeRemaining(cls.accessExpiresAt);
-                      const durationMonths = Math.max(1, Number(cls.durationMonths) || 12);
-                      const firstTopic = cls.dailyPracticeTopicIds?.[0] || cls.topicIds?.[0];
-                      const topicId = String(firstTopic?._id || '').trim();
-                      return (
-                        <View key={cls._id} style={styles.dewOwnedCourseBox}>
-                          <View style={styles.rowBetween}>
-                            <Text numberOfLines={2} style={[styles.dewAiTitle, { flex: 1 }]}>{cls.name}</Text>
-                            <View style={styles.dewOwnedCourseTag}>
-                              <Text style={styles.dewOwnedCourseTagText}>Đã kích hoạt ✓</Text>
-                            </View>
-                          </View>
-                          <View style={styles.dewCourseMetaRow}>
-                            <View style={[styles.dewExpiryPill, timeInfo.isExpiringSoon ? styles.dewExpiryWarn : styles.dewExpiryOk]}>
-                              <Text style={[styles.dewExpiryText, { color: timeInfo.isExpiringSoon ? '#92400E' : '#065F46' }]}>
-                                {`Gói ${durationMonths} tháng · ${timeInfo.detailNote}`}
-                              </Text>
-                            </View>
-                            {cls.includesMeet !== false ? (
-                              <View style={styles.dewMeetTag}>
-                                <Text style={styles.dewMeetTagText}>Có học Meet GV</Text>
+              ) : isFreePortal ? (
+                <View style={{ gap: 10 }}>
+                  {(showAllDewCourses ? dewOwnedCourses : dewOwnedCourses.slice(0, 1)).map((cls) => {
+                    const timeInfo = getCourseTimeRemaining(cls.accessExpiresAt);
+                    const durationMonths = Math.max(1, Number(cls.durationMonths) || 12);
+                    const firstTopic = cls.dailyPracticeTopicIds?.[0] || cls.topicIds?.[0];
+                    const topicId = String(firstTopic?._id || '').trim();
+                    return (
+                      <View key={cls._id} style={styles.dewOwnedCourseBox}>
+                        <View style={styles.rowBetween}>
+                          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                              <Text numberOfLines={2} style={styles.dewAiTitle}>{cls.name}</Text>
+                              <View style={styles.dewOwnedCourseTag}>
+                                <Text style={styles.dewOwnedCourseTagText}>Đã kích hoạt ✓</Text>
                               </View>
-                            ) : null}
+                              {cls.includesMeet !== false ? (
+                                <View style={styles.dewMeetTag}>
+                                  <Text style={styles.dewMeetTagText}>Có học Meet GV</Text>
+                                </View>
+                              ) : null}
+                            </View>
                           </View>
-                          <View style={{ alignItems: 'flex-end' }}>
+                          <DewButton
+                            variant="primary"
+                            size="xs"
+                            label="Vào học"
+                            rightIcon={<ArrowRight size={12} color="#FFFFFF" />}
+                            onPress={() => navigation.navigate('MainTabs', {
+                              screen: 'DailyPractice',
+                              params: topicId ? { topicId } : undefined,
+                            })}
+                          />
+                        </View>
+                        <View style={[styles.dewExpiryPill, timeInfo.isExpiringSoon ? styles.dewExpiryWarn : styles.dewExpiryOk]}>
+                          <Text style={[styles.dewExpiryText, { color: timeInfo.isExpiringSoon ? '#92400E' : '#065F46' }]}>
+                            {`Gói ${durationMonths} tháng · ${timeInfo.detailNote}`}
+                          </Text>
+                          <Text style={{ fontSize: 10.5, color: '#64748B', marginTop: 2 }}>
+                            Hết hạn sẽ khóa &amp; đặt lại về ban đầu
+                          </Text>
+                        </View>
+                      </View>
+                    );
+                  })}
+                  {dewOwnedCourses.length > 1 ? (
+                    <Pressable onPress={() => setShowAllDewCourses((prev) => !prev)}>
+                      <Text style={styles.dewToggleLink}>
+                        {showAllDewCourses ? 'Thu gọn' : `Xem thêm (${dewOwnedCourses.length - 1})`}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {(showAllDewCourses ? enrollments : enrollments.slice(0, 1)).map((enrollment) => {
+                    const total = enrollment.totalSessions ?? 12;
+                    const done = enrollment.completedSessions ?? 0;
+                    const pct = enrollment.progress ?? (total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0);
+                    const isCancelled = enrollment.status === 'Thôi học' || enrollment.status === 'Tạm dừng';
+                    const isDone = !isCancelled && (pct >= 100 || String(enrollment.status || '').toLowerCase().includes('hoàn thành'));
+                    const hasPaidInfo = enrollment.paidAmount != null || enrollment.tuitionAmount != null;
+                    const isPaidCourse = enrollment.tuitionAmount != null && enrollment.tuitionAmount > 0
+                      ? (enrollment.paidAmount ?? 0) >= enrollment.tuitionAmount
+                      : Boolean((enrollment.paidAmount ?? 0) > 0);
+                    return (
+                      <View
+                        key={enrollment.id}
+                        style={[
+                          styles.dewOwnedCourseBox,
+                          isCancelled && { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+                        ]}
+                      >
+                        <View style={styles.rowBetween}>
+                          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+                              <Text numberOfLines={2} style={styles.dewAiTitle}>{enrollment.courseName}</Text>
+                              <View
+                                style={[
+                                  styles.dewOwnedCourseTag,
+                                  isCancelled
+                                    ? { backgroundColor: '#FFE4E6' }
+                                    : isDone
+                                      ? { backgroundColor: '#E0F2FE' }
+                                      : null,
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.dewOwnedCourseTagText,
+                                    isCancelled
+                                      ? { color: '#BE123C' }
+                                      : isDone
+                                        ? { color: '#0369A1' }
+                                        : null,
+                                  ]}
+                                >
+                                  {isCancelled ? enrollment.status : (isDone ? 'Hoàn thành ✓' : 'Đang học ✓')}
+                                </Text>
+                              </View>
+                              {!isCancelled && hasPaidInfo ? (
+                                <View
+                                  style={[
+                                    styles.dewMeetTag,
+                                    !isPaidCourse && { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
+                                  ]}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.dewMeetTagText,
+                                      !isPaidCourse && { color: '#92400E' },
+                                    ]}
+                                  >
+                                    {isPaidCourse ? 'Đã đóng HP' : 'Chưa đóng HP'}
+                                  </Text>
+                                </View>
+                              ) : null}
+                            </View>
+                            <Text style={{ fontSize: 11.5, fontWeight: '600', color: '#64748B' }}>
+                              {`GV: ${enrollment.teacherName || 'Chưa phân công'} · ${done}/${total} buổi · ${pct}%${Number(enrollment.avgGrade) > 0 ? ` · ${enrollment.avgGrade} TB` : ''}`}
+                            </Text>
+                          </View>
+                          {!isCancelled ? (
                             <DewButton
                               variant="primary"
                               size="xs"
                               label="Vào học"
-                              rightIcon={<ChevronRight size={13} color="#FFFFFF" />}
-                              onPress={() => navigation.navigate('MainTabs', {
-                                screen: 'DailyPractice',
-                                params: topicId ? { topicId } : undefined,
-                              })}
+                              rightIcon={<ArrowRight size={12} color="#FFFFFF" />}
+                              onPress={() => navigation.navigate('StudentLearning')}
                             />
+                          ) : null}
+                        </View>
+                        <View style={[styles.dewExpiryPill, styles.dewExpiryOk, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}>
+                          <Clock size={12} color="#065F46" />
+                          <Text style={[styles.dewExpiryText, { color: '#065F46', flex: 1 }]}>
+                            {`Lộ trình ${total} buổi · Đã học ${done} buổi${enrollment.registeredAt ? ` · ĐK: ${enrollment.registeredAt}` : ''}`}
+                          </Text>
+                        </View>
+                        <View style={styles.dewProgressTrack}>
+                          <View style={[styles.dewProgressFill, { width: `${pct}%` }]} />
+                        </View>
+                        {isDone ? (
+                          <Pressable
+                            onPress={() => setCertificateEnrollment(enrollment)}
+                            style={styles.profileCertButton}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Xem chứng nhận QR khóa ${enrollment.courseName}`}
+                          >
+                            <QrCode size={14} color="#047857" />
+                            <Text style={styles.profileCertButtonText}>Xem chứng nhận QR</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                  {enrollments.length > 1 ? (
+                    <Pressable onPress={() => setShowAllDewCourses((prev) => !prev)}>
+                      <Text style={styles.dewToggleLink}>
+                        {showAllDewCourses ? 'Thu gọn' : `Xem thêm (${enrollments.length - 1})`}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              )
+            ) : null}
+          </DewCard>
+
+          {/* ── 5. Môn học & Chứng nhận ── */}
+          <DewCard>
+            <Pressable
+              onPress={() => toggleStudentSection('subjects')}
+              style={[styles.studentProfileSectionHeader, !openStudentSections.subjects && { borderBottomWidth: 0 }]}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: openStudentSections.subjects }}
+            >
+              <View style={styles.studentProfileSectionTitle}>
+                <Award size={17} color="#059669" />
+                <Text numberOfLines={1} style={styles.studentProfileSectionText}>Môn học &amp; Chứng nhận</Text>
+                <View style={styles.dewOwnedCourseTag}>
+                  <Text style={styles.dewOwnedCourseTagText}>{`${completedSubjectCount}/${subjectItems.length} xong`}</Text>
+                </View>
+              </View>
+              <ChevronDown
+                size={16}
+                color={colors.muted}
+                style={openStudentSections.subjects ? styles.studentProfileChevronOpen : undefined}
+              />
+            </Pressable>
+
+            {openStudentSections.subjects ? (
+              subjectsLoading && subjectItems.length === 0 ? (
+                <Text style={[styles.metaText, { textAlign: 'center', paddingVertical: 14 }]}>
+                  Đang tải tiến độ môn học...
+                </Text>
+              ) : subjectItems.length === 0 ? (
+                <View style={{ paddingVertical: 14, alignItems: 'center', gap: 4 }}>
+                  <Text style={styles.dewAiTitle}>Chưa có môn học</Text>
+                  <Text style={[styles.metaText, { textAlign: 'center' }]}>
+                    Hoàn thành từng môn học để mở khóa tải chứng nhận.
+                  </Text>
+                </View>
+              ) : (
+                <View style={{ gap: 10 }}>
+                  {(showAllSubjects ? subjectItems : subjectItems.slice(0, 1)).map((sub) => (
+                    <View key={sub.key} style={styles.dewSubjectItemBox}>
+                      <View style={styles.rowBetween}>
+                        <Text numberOfLines={1} style={[styles.dewAiTitle, { flex: 1 }]}>{sub.name}</Text>
+                        <View style={[styles.dewOwnedCourseTag, !sub.completed && { backgroundColor: '#F1F5F9' }]}>
+                          <Text style={[styles.dewOwnedCourseTagText, !sub.completed && { color: '#475569' }]}>
+                            {sub.completed ? 'Đã học xong' : (sub.done > 0 ? 'Đang học' : 'Chưa học')}
+                          </Text>
+                        </View>
+                      </View>
+                      <View style={styles.dewProgressTrack}>
+                        <View style={[styles.dewProgressFill, { width: `${sub.pct}%` }]} />
+                      </View>
+                      <View style={styles.rowBetween}>
+                        <Text style={styles.metaText}>{`${sub.done}/${sub.total} ${sub.unitLabel} · Tiến độ ${sub.pct}%`}</Text>
+                        {sub.completed ? (
+                          <Pressable
+                            onPress={() => setCertificateEnrollment({
+                              id: sub.id,
+                              courseName: sub.name,
+                              teacherName: 'Trung tâm Thắng Tin Học',
+                              progress: 100,
+                              avgGrade: sub.avgGrade ?? undefined,
+                            })}
+                            style={styles.profileCertButton}
+                            accessibilityRole="button"
+                          >
+                            <QrCode size={13} color="#047857" />
+                            <Text style={styles.profileCertButtonText}>Xem &amp; tải chứng nhận</Text>
+                          </Pressable>
+                        ) : (
+                          <Pressable
+                            onPress={() => {
+                              if (sub.hrefType === 'dailyPractice') {
+                                navigation.navigate('MainTabs', {
+                                  screen: 'DailyPractice',
+                                  params: sub.topicId ? { topicId: sub.topicId } : undefined,
+                                });
+                              } else if (sub.hrefType === 'lesson') {
+                                navigation.navigate('CourseVideos', sub.subjectId ? { resumeSubjectId: sub.subjectId } : undefined);
+                              } else {
+                                navigation.navigate('StudentExam');
+                              }
+                            }}
+                            style={styles.dewSubjectLockBtn}
+                            accessibilityRole="button"
+                          >
+                            <Lock size={11} color="#64748B" />
+                            <Text style={{ fontSize: 11, fontWeight: '700', color: '#475569' }}>Học xong để tải</Text>
+                          </Pressable>
+                        )}
+                      </View>
+                    </View>
+                  ))}
+                  {subjectItems.length > 1 ? (
+                    <Pressable onPress={() => setShowAllSubjects((prev) => !prev)}>
+                      <Text style={styles.dewToggleLink}>
+                        {showAllSubjects ? 'Thu gọn' : `Xem thêm (${subjectItems.length - 1})`}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              )
+            ) : null}
+          </DewCard>
+
+          {/* ── 6. Lịch sử thanh toán ── */}
+          <DewCard>
+            <View style={styles.studentProfileSectionHeader}>
+              <View style={styles.studentProfileSectionTitle}>
+                <History size={17} color="#059669" />
+                <Text style={styles.studentProfileSectionText}>Lịch sử thanh toán</Text>
+              </View>
+              <View style={styles.dewOwnedCourseTag}>
+                <Text style={styles.dewOwnedCourseTagText}>{`${dewPurchases.length} giao dịch`}</Text>
+              </View>
+            </View>
+
+            {dewPurchases.length === 0 ? (
+              <Text style={[styles.metaText, { textAlign: 'center', paddingVertical: 10 }]}>
+                Chưa có lịch sử thanh toán. Khi đăng ký khóa học hoặc Gói AI, thông tin sẽ được lưu tại đây.
+              </Text>
+            ) : (
+              <View style={{ gap: 10 }}>
+                {(showAllPurchases ? dewPurchases : dewPurchases.slice(0, 1)).map((item, idx) => {
+                  const isAi = item.purchaseType === 'ai_package';
+                  const isTuition = item.purchaseType === 'tuition';
+                  const sourceLabel = item.source === 'code'
+                    ? 'Mã kích hoạt'
+                    : item.source === 'admin'
+                      ? 'Trung tâm cấp'
+                      : item.source === 'cash'
+                        ? 'Tiền mặt'
+                        : 'Chuyển khoản QR';
+                  const timeLeft = getCourseTimeRemaining(item.expiresAt || undefined);
+                  const isExpired = !isTuition && (item.status === 'expired' || timeLeft.isExpired);
+                  const durationText = item.durationLabel || `${item.durationMonths || 12} tháng`;
+                  const typeLabel = isTuition ? 'Học phí' : (isAi ? 'Gói AI' : 'Khóa học');
+                  const statusLabel = isTuition
+                    ? 'Đã thanh toán'
+                    : isExpired
+                      ? (isAi ? 'Đã hết hạn' : 'Đã hết hạn · Đã đặt lại')
+                      : timeLeft.shortNote;
+                  const buyDateText = formatCourseExpiryDate(item.startsAt || item.paidAt || item.createdAt) || '-';
+                  const expDateText = item.expiresAt ? formatCourseExpiryDate(item.expiresAt) : '';
+
+                  return (
+                    <View key={item.id || item._id || String(idx)} style={styles.dewHistoryItemRow}>
+                      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 5 }}>
+                          <View
+                            style={[
+                              styles.dewPurchaseTypeBadge,
+                              isAi
+                                ? { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }
+                                : isTuition
+                                  ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }
+                                  : { backgroundColor: '#F0F9FF', borderColor: '#BAE6FD' },
+                            ]}
+                          >
+                            <Text
+                              style={{
+                                fontSize: 10,
+                                fontWeight: '800',
+                                color: isAi ? '#B45309' : isTuition ? '#047857' : '#0369A1',
+                              }}
+                            >
+                              {typeLabel}
+                            </Text>
+                          </View>
+                          <Text numberOfLines={1} style={[styles.dewAiTitle, { fontSize: 13, flexShrink: 1 }]}>
+                            {item.courseName || 'Giao dịch'}
+                          </Text>
+                          <View style={[styles.dewOwnedCourseTag, isExpired && { backgroundColor: '#FFE4E6' }]}>
+                            <Text style={[styles.dewOwnedCourseTagText, isExpired && { color: '#BE123C' }]}>
+                              {statusLabel}
+                            </Text>
                           </View>
                         </View>
-                      );
-                    })}
-                    {dewOwnedCourses.length > 2 ? (
-                      <Pressable onPress={() => setShowAllDewCourses((prev) => !prev)}>
-                        <Text style={styles.dewToggleLink}>
-                          {showAllDewCourses ? 'Thu gọn' : `Xem thêm (${dewOwnedCourses.length - 2})`}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                )}
-
-                {dewPurchases.length > 0 ? (
-                  <View style={styles.dewHistoryWrap}>
-                    <Text style={styles.dewHistoryTitle}>Lịch sử đăng ký khóa học</Text>
-                    {dewPurchases.slice(0, 3).map((item, idx) => (
-                      <View key={item.id || item._id || String(idx)} style={styles.dewHistoryRow}>
-                        <Text numberOfLines={1} style={styles.dewHistoryLabel}>
-                          {`${item.courseName || 'Khóa học DewSkill'}${item.amount ? ` · ${formatPriceVnd(item.amount)}` : ''}`}
-                        </Text>
-                        <Text style={styles.dewHistoryDate}>
-                          {(item.paidAt || item.createdAt)
-                            ? new Date(item.paidAt || item.createdAt || '').toLocaleDateString('vi-VN')
-                            : '-'}
+                        <Text numberOfLines={2} style={{ fontSize: 11.5, color: '#64748B', fontWeight: '500' }}>
+                          {`${sourceLabel}${item.amount ? ` · ${formatPriceVnd(item.amount)}` : ''}${isTuition ? ' · Học phí Trung tâm' : ` · Gói ${durationText}`}${!isTuition ? (isAi ? ' · Hỏi AI Không giới hạn' : (item.includesMeet !== false ? ' · Có học Meet GV' : '')) : ''}`}
                         </Text>
                       </View>
-                    ))}
-                  </View>
-                ) : null}
-              </DewCard>
-            </>
-          ) : (
-            <SubscriptionStatusCard />
-          )}
-          {!isFreePortal ? (
-            <Card style={styles.studentProfileSection}>
-              <View style={styles.studentProfileSectionHeader}>
-                <View style={styles.studentProfileSectionTitle}>
-                  <UserRound size={16} color={isBrandStudent ? '#059669' : colors.green} />
-                  <Text style={styles.studentProfileSectionText}>Thông tin cá nhân</Text>
-                </View>
-                <Pressable
-                  onPress={() => setShowStudentProfileForm(true)}
-                  style={[styles.profileEditButton, isBrandStudent && { backgroundColor: '#ECFDF5' }]}
-                  accessibilityRole="button"
-                >
-                  <Settings size={14} color={isBrandStudent ? '#059669' : theme.brand} />
-                  <Text style={[styles.profileEditButtonText, isBrandStudent && { color: '#059669' }]}>Chỉnh sửa</Text>
-                </Pressable>
-              </View>
-            </Card>
-          ) : null}
-          {!isFreePortal && (
-            <Card style={styles.profileDetails}>
-              <Pressable onPress={() => toggleStudentSection('courses')} style={styles.studentProfileSectionHeader} accessibilityRole="button" accessibilityState={{ expanded: openStudentSections.courses }}>
-                <View style={styles.studentProfileSectionTitle}>
-                  <BookOpen size={16} color={colors.blue} />
-                  <Text style={styles.studentProfileSectionText}>Khóa học đã đăng ký</Text>
-                  <Text style={styles.studentProfileCount}>{enrollments.length}</Text>
-                </View>
-                <ChevronDown size={17} color={colors.muted} style={openStudentSections.courses ? styles.studentProfileChevronOpen : undefined} />
-              </Pressable>
-              {openStudentSections.courses ? enrollments.length ? enrollments.map((enrollment) => {
-                const isDone = (enrollment.progress ?? 0) >= 100
-                  || String(enrollment.status || '').toLowerCase().includes('hoàn thành');
-                return (
-                  <View key={enrollment.id} style={styles.profileCourse}>
-                    <View style={styles.rowBetween}><Text style={styles.cardTitle}>{enrollment.courseName}</Text><StatusBadge label={enrollment.status} /></View>
-                    <Text style={styles.metaText}>GV: {enrollment.teacherName || 'Chưa phân công'}{enrollment.registeredAt ? ` · ${enrollment.registeredAt}` : ''}</Text>
-                    {enrollment.progress != null ? <ProgressBar value={enrollment.progress} /> : null}
-                    <View style={styles.studentCourseProgressMeta}>
-                      <Text style={styles.metaText}>{enrollment.completedSessions ?? 0}/{enrollment.totalSessions ?? 0} buổi · Tiến độ {enrollment.progress ?? 0}%</Text>
-                      <Text style={styles.studentCourseGrade}>{enrollment.avgGrade ?? 0} TB</Text>
+                      <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: '#64748B' }}>{`Mua: ${buyDateText}`}</Text>
+                        {expDateText ? (
+                          <Text style={{ fontSize: 11, fontWeight: '700', color: isExpired ? '#DC2626' : '#047857' }}>
+                            {`Hạn: ${expDateText}`}
+                          </Text>
+                        ) : null}
+                      </View>
                     </View>
-                    {isDone ? (
-                      <Pressable
-                        onPress={() => setCertificateEnrollment(enrollment)}
-                        style={styles.profileCertButton}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Xem chứng nhận QR khóa ${enrollment.courseName}`}
-                      >
-                        <QrCode size={14} color="#047857" />
-                        <Text style={styles.profileCertButtonText}>Xem chứng nhận QR</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                );
-              }) : <EmptyState title="Chưa có khóa học" message="Khóa học được phân công sẽ hiển thị tại đây." /> : null}
-            </Card>
-          )}
+                  );
+                })}
+                {dewPurchases.length > 1 ? (
+                  <Pressable onPress={() => setShowAllPurchases((prev) => !prev)}>
+                    <Text style={styles.dewToggleLink}>
+                      {showAllPurchases ? 'Thu gọn' : `Xem thêm (${dewPurchases.length - 1})`}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            )}
+          </DewCard>
         </>
       )}
       {isTeacher ? (
@@ -5685,16 +6539,17 @@ export function ProfileScreen() {
           : '';
         return (
           <Card style={styles.menuCard}>
-            <MenuRow icon={<Settings size={18} color={isBrandStudent ? '#10B981' : theme.brand} />} title="Thay đổi mật khẩu" subtitle="Cập nhật mật khẩu đăng nhập" onPress={() => setShowPasswordForm(true)} />
-            <MenuRow icon={<KeyRound size={18} color={isBrandStudent ? '#10B981' : theme.brand} />} title="Khóa mã PIN" subtitle="Tự khóa màn hình khi không thao tác" onPress={() => setShowPinSettings(true)} />
-            <MenuRow icon={<Target size={18} color={isBrandStudent ? '#10B981' : theme.brand} />} title="Mục tiêu học" subtitle="Đặt hoặc đổi số giờ học mỗi ngày" onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)} />
-            <MenuRow icon={<Users size={18} color={isBrandStudent ? '#10B981' : theme.brand} />} title="Liên hệ Trung tâm" subtitle="Thông tin trung tâm" onPress={() => navigation.navigate('CenterInfo')} />
+            <MenuRow icon={<UserRound size={18} color="#10B981" />} title="Thông tin cá nhân" subtitle="Xem và chỉnh sửa họ tên, liên hệ, hồ sơ" onPress={() => setShowStudentProfileForm(true)} />
+            <MenuRow icon={<Settings size={18} color="#10B981" />} title="Thay đổi mật khẩu" subtitle="Cập nhật mật khẩu đăng nhập" onPress={() => setShowPasswordForm(true)} />
+            <MenuRow icon={<KeyRound size={18} color="#10B981" />} title="Khóa mã PIN" subtitle="Tự khóa màn hình khi không thao tác" onPress={() => setShowPinSettings(true)} />
+            <MenuRow icon={<Target size={18} color="#10B981" />} title="Mục tiêu học" subtitle="Đặt hoặc đổi số giờ học mỗi ngày" onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)} />
+            <MenuRow icon={<Users size={18} color="#10B981" />} title="Liên hệ Trung tâm" subtitle="Thông tin trung tâm" onPress={() => navigation.navigate('CenterInfo')} />
             <MenuRow
-              icon={<Shield size={18} color={isBrandStudent ? '#10B981' : theme.brand} />}
+              icon={<Shield size={18} color="#10B981" />}
               title="Thiết bị đã đăng nhập"
               subtitle={`${deviceCount}/3 thiết bị được phép • Bảo vệ tài khoản`}
               onPress={() => toggleStudentSection('devices')}
-              borderless={!openStudentSections.devices}
+              borderless={!openStudentSections.devices && Boolean(user?.previewMode)}
             />
             {openStudentSections.devices ? (
               <View style={styles.devicePanelWrap}>
@@ -5724,13 +6579,25 @@ export function ProfileScreen() {
                 </View>
               </View>
             ) : null}
+            {!user?.previewMode ? (
+              <>
+                <MenuRow
+                  icon={<Settings size={18} color="#10B981" />}
+                  title="Cài đặt và hỗ trợ"
+                  subtitle="Ngôn ngữ, thông báo thiết bị & hỗ trợ"
+                  onPress={() => setShowSupportSettings((prev) => !prev)}
+                  borderless={!showSupportSettings}
+                />
+                {showSupportSettings ? supportSettingsBody : null}
+              </>
+            ) : null}
           </Card>
         );
       })()}
       {showPinSettings && user ? (
         <PinLockSettingsModal userKey={pinUserKey(user)} onClose={() => setShowPinSettings(false)} isBrandStudent={isBrandStudent} />
       ) : null}
-      {!user?.previewMode ? (
+      {isTeacher && !user?.previewMode ? (
         <Card style={styles.profileDetails}>
           <Pressable
             onPress={() => setShowSupportSettings((prev) => !prev)}
@@ -5740,487 +6607,15 @@ export function ProfileScreen() {
             accessibilityState={{ expanded: showSupportSettings }}
           >
             <View style={styles.studentProfileSectionTitle}>
-              <Settings size={16} color={isBrandStudent ? '#059669' : theme.brand} />
+              <Settings size={16} color={theme.brand} />
               <Text style={styles.studentProfileSectionText}>Cài đặt và hỗ trợ</Text>
             </View>
             <ChevronDown size={17} color={colors.muted} style={showSupportSettings ? styles.studentProfileChevronOpen : undefined} />
           </Pressable>
-          {showSupportSettings ? (
-            <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.sm }}>
-              <LanguageSwitcher variant="card" />
-              <ThemeSwitcherCard variant="card" />
-              <View
-                style={{
-                  marginTop: 10,
-                  marginBottom: 8,
-                  borderRadius: 16,
-                  borderWidth: 1,
-                  borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
-                  backgroundColor: isDarkMode ? '#0A1F18' : '#ECFDF5',
-                  padding: 12,
-                  gap: 10,
-                }}
-              >
-                <Text style={{ fontSize: 11, fontWeight: '800', color: isDarkMode ? '#6EE7B7' : '#065F46', letterSpacing: 0.4 }}>
-                  ÂM THANH, GIỌNG ĐỌC &amp; RUNG PHẢN HỒI
-                </Text>
-
-                {(() => {
-                  const nameSource = isTeacher ? (profileTeacher || user) : (profileStudent || user);
-                  const hasRealName = hasRealLearnerName(nameSource);
-                  const callNameLabel = getLearnerCallName(nameSource, language);
-                  return (
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        borderRadius: 12,
-                        backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                        paddingHorizontal: 12,
-                        paddingVertical: 10,
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                        <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
-                          <UserRound size={16} color={isDarkMode ? '#34D399' : '#059669'} />
-                        </View>
-                        <View style={{ flex: 1, minWidth: 0 }}>
-                          <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>
-                            Tên gọi:{' '}
-                            <Text style={{ color: hasRealName ? (isDarkMode ? '#6EE7B7' : '#047857') : '#D97706', fontWeight: '800' }}>
-                              {callNameLabel}
-                            </Text>
-                          </Text>
-                          <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-                            {hasRealName
-                              ? 'Hạt Nước gọi đúng tên này khi khen & động viên'
-                              : isTeacher
-                                ? 'Tên hiển thị dùng khi đọc lời nhắc & động viên'
-                                : 'Tài khoản đang lưu SĐT/email - chạm để đặt tên thật'}
-                          </Text>
-                        </View>
-                      </View>
-                      {!isTeacher ? (
-                        <Pressable
-                          onPress={() => setShowStudentProfileForm(true)}
-                          style={{
-                            borderRadius: 999,
-                            borderWidth: 1,
-                            borderColor: isDarkMode ? '#065F46' : '#A7F3D0',
-                            backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5',
-                            paddingHorizontal: 10,
-                            paddingVertical: 6,
-                          }}
-                          accessibilityRole="button"
-                        >
-                          <Text style={{ fontSize: 11.5, fontWeight: '800', color: isDarkMode ? '#A7F3D0' : '#065F46' }}>
-                            {hasRealName ? 'Đổi tên' : 'Đặt tên'}
-                          </Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  );
-                })()}
-
-                <View
-                  style={{
-                    gap: 10,
-                    borderRadius: 12,
-                    backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                  }}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
-                        <Volume2 size={16} color={isDarkMode ? '#34D399' : '#059669'} />
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Giọng đọc Hạt Nước</Text>
-                        <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>
-                          {`Đọc khen & động viên · giọng ${dewVoiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'}`}
-                        </Text>
-                      </View>
-                    </View>
-                    <Switch
-                      value={dewVoiceEnabled}
-                      onValueChange={() => setDewVoiceEnabled(toggleDewVoiceEnabled())}
-                      trackColor={{ false: '#CBD5E1', true: '#10B981' }}
-                      thumbColor="#FFFFFF"
-                    />
-                  </View>
-
-                  {dewVoiceEnabled ? (
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 8,
-                        borderTopWidth: 1,
-                        borderTopColor: isDarkMode ? '#1E293B' : '#ECFDF5',
-                        paddingTop: 8,
-                      }}
-                    >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        {([
-                          { id: 'nam', label: 'Miền Nam' },
-                          { id: 'bac', label: 'Miền Bắc' },
-                        ] as const).map((opt) => {
-                          const active = dewVoiceRegion === opt.id;
-                          return (
-                            <Pressable
-                              key={opt.id}
-                              onPress={() => setDewVoiceRegionState(setDewVoiceRegion(opt.id))}
-                              style={{
-                                borderRadius: 999,
-                                borderWidth: 1,
-                                borderColor: active ? '#16A34A' : (isDarkMode ? '#065F46' : '#A7F3D0'),
-                                backgroundColor: active ? '#16A34A' : (isDarkMode ? '#064E3B' : '#ECFDF5'),
-                                paddingHorizontal: 10,
-                                paddingVertical: 5,
-                              }}
-                              accessibilityRole="button"
-                              accessibilityState={{ selected: active }}
-                            >
-                              <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#A7F3D0' : '#065F46') }}>
-                                {opt.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                        {([
-                          { id: 'female', label: 'Nữ' },
-                          { id: 'male', label: 'Nam' },
-                        ] as const).map((opt) => {
-                          const active = dewVoiceGender === opt.id;
-                          return (
-                            <Pressable
-                              key={opt.id}
-                              onPress={() => setDewVoiceGender(saveDewVoiceGender(opt.id))}
-                              style={{
-                                borderRadius: 999,
-                                borderWidth: 1,
-                                borderColor: active ? '#16A34A' : (isDarkMode ? '#065F46' : '#A7F3D0'),
-                                backgroundColor: active ? '#16A34A' : (isDarkMode ? '#064E3B' : '#ECFDF5'),
-                                paddingHorizontal: 10,
-                                paddingVertical: 5,
-                              }}
-                              accessibilityRole="button"
-                              accessibilityState={{ selected: active }}
-                            >
-                              <Text style={{ fontSize: 11.5, fontWeight: '800', color: active ? '#FFFFFF' : (isDarkMode ? '#A7F3D0' : '#065F46') }}>
-                                {opt.label}
-                              </Text>
-                            </Pressable>
-                          );
-                        })}
-                      </View>
-                    </View>
-                  ) : null}
-                </View>
-
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10,
-                    borderRadius: 12,
-                    backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                    <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#ECFDF5', alignItems: 'center', justifyContent: 'center' }}>
-                      <Vibrate size={16} color={isDarkMode ? '#34D399' : '#059669'} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Rung phản hồi</Text>
-                      <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Rung nhẹ khi chọn đáp án đúng, combo &amp; hoàn thành</Text>
-                    </View>
-                  </View>
-                  <Switch
-                    value={dewHapticsEnabled}
-                    onValueChange={() => setDewHapticsEnabled(toggleHapticsEnabled())}
-                    trackColor={{ false: '#CBD5E1', true: '#10B981' }}
-                    thumbColor="#FFFFFF"
-                  />
-                </View>
-
-                <View
-                  style={{
-                    borderRadius: 12,
-                    backgroundColor: isDarkMode ? '#111827' : '#FFFFFF',
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                    gap: 10,
-                  }}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 }}>
-                      <View style={{ width: 32, height: 32, borderRadius: 10, backgroundColor: isDarkMode ? '#064E3B' : '#F0FDF4', alignItems: 'center', justifyContent: 'center' }}>
-                        <Bell size={16} color={isDarkMode ? '#34D399' : '#16A34A'} />
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0 }}>
-                        <Text style={{ fontSize: 13.5, fontWeight: '700', color: isDarkMode ? '#F1F5F9' : '#0F172A' }}>Âm thanh thông báo</Text>
-                        <Text style={{ fontSize: 11.5, color: isDarkMode ? '#94A3B8' : '#64748B' }}>Tiếng giọt nước khi có thông báo, tin nhắn &amp; thưởng XP</Text>
-                      </View>
-                    </View>
-                    <Switch
-                      value={dewNotifSoundEnabled}
-                      onValueChange={(next) => {
-                        const saved = setNotifSoundEnabled(next);
-                        setDewNotifSoundEnabled(saved);
-                        void setMobileSoundEnabled(saved).catch(() => { });
-                        if (saved) void playDewNotificationSound(dewNotifSoundId);
-                      }}
-                      trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
-                      thumbColor="#FFFFFF"
-                    />
-                  </View>
-
-                  <View style={{ gap: 8, opacity: dewNotifSoundEnabled ? 1 : 0.6 }}>
-                    {DEW_NOTIFICATION_SOUNDS.map((sound) => {
-                      const selected = dewNotifSoundId === sound.id;
-                      return (
-                        <Pressable
-                          key={sound.id}
-                          onPress={() => {
-                            const saved = setSelectedNotifSoundId(sound.id);
-                            setDewNotifSoundId(saved);
-                            void playDewNotificationSound(saved);
-                          }}
-                          style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 10,
-                            borderRadius: 999,
-                            borderWidth: 1.5,
-                            borderColor: selected ? '#22C55E' : (isDarkMode ? '#334155' : '#E2E8F0'),
-                            backgroundColor: selected ? (isDarkMode ? '#064E3B' : '#F0FDF4') : (isDarkMode ? '#1E293B' : '#F8FAFC'),
-                            paddingHorizontal: 14,
-                            paddingVertical: 9,
-                          }}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected }}
-                        >
-                          <View style={{ flex: 1, minWidth: 0 }}>
-                            <Text
-                              numberOfLines={1}
-                              style={{
-                                fontSize: 12.5,
-                                fontWeight: '800',
-                                color: selected ? (isDarkMode ? '#6EE7B7' : '#15803D') : (isDarkMode ? '#F1F5F9' : '#0F172A'),
-                              }}
-                            >
-                              {sound.name}
-                            </Text>
-                            <Text numberOfLines={1} style={{ fontSize: 11, color: isDarkMode ? '#94A3B8' : '#64748B', marginTop: 1 }}>
-                              {sound.description}
-                            </Text>
-                          </View>
-                          <Pressable
-                            onPress={(e) => {
-                              e.stopPropagation();
-                              void playDewNotificationSound(sound.id);
-                            }}
-                            hitSlop={6}
-                            style={{
-                              width: 30,
-                              height: 30,
-                              borderRadius: 999,
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              backgroundColor: selected ? '#16A34A' : (isDarkMode ? '#0F172A' : '#FFFFFF'),
-                              borderWidth: selected ? 0 : 1,
-                              borderColor: isDarkMode ? '#334155' : '#E2E8F0',
-                            }}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Nghe thử ${sound.name}`}
-                          >
-                            <Volume2 size={14} color={selected ? '#FFFFFF' : '#16A34A'} />
-                          </Pressable>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              </View>
-              <MenuRow
-                icon={<Bell size={18} color={theme.brand} />}
-                title={enablingPush ? 'Đang bật thông báo…' : 'Bật thông báo trên thiết bị'}
-                subtitle={Platform.OS === 'web' ? 'Bật quyền thông báo cho trình duyệt này' : 'Chỉ hỏi quyền khi bạn chọn bật'}
-                onPress={() => { void enablePush(); }}
-              />
-              <MenuRow
-                icon={<Settings size={18} color={theme.brand} />}
-                title="Cài đặt loại thông báo & nhắc lịch"
-                subtitle="Bật/tắt từng loại sự kiện (24h, 60m, 15m, tin nhắn, học phí…)"
-                onPress={() => setShowPushSettingsModal(true)}
-              />
-              {Platform.OS !== 'web' ? (
-                <MenuRow
-                  icon={<Sparkles size={18} color="#2563EB" />}
-                  title="Thử thông báo phân loại & nút nhanh"
-                  subtitle="Gửi thử kênh Lịch học có nút Vào Meet / Xem lịch"
-                  onPress={() => {
-                    void scheduleCategorizedLocalNotification({
-                      category: 'schedule',
-                      title: 'Nhắc lịch học sắp bắt đầu',
-                      body: 'Lớp Thực hành Excel buổi tối bắt đầu sau 15 phút.',
-                      data: { category: 'schedule', deepLink: 'thangtinhoc://schedule' },
-                    }).then(() => {
-                      Alert.alert('Đã gửi thông báo thử', 'Hãy kiểm tra khay thông báo của điện thoại để thấy nút hành động nhanh.');
-                    }).catch((err: unknown) => {
-                      Alert.alert('Thông báo', err instanceof Error ? err.message : 'Chưa bật quyền thông báo.');
-                    });
-                  }}
-                />
-              ) : null}
-              {Platform.OS !== 'web' ? (
-                <MenuRow
-                  icon={<ScanFace size={18} color="#059669" />}
-                  title={`Đăng nhập ${biometricInfo?.label || 'Vân tay / Face ID'}`}
-                  subtitle={
-                    biometricInfo?.hasSavedCredential
-                      ? `Đang bật cho ${biometricInfo.savedDisplayName || biometricInfo.savedContact} • Chạm để quản lý`
-                      : biometricInfo?.enrolled
-                        ? 'Chưa kích hoạt - Chọn "Lưu Vân tay/Face ID" khi đăng nhập lại'
-                        : 'Thiết bị chưa bật Face ID / Vân tay'
-                  }
-                  onPress={() => {
-                    if (biometricInfo?.hasSavedCredential) {
-                      Alert.alert(
-                        'Quản lý đăng nhập sinh trắc học',
-                        `Đang lưu đăng nhập nhanh cho ${biometricInfo.savedContact}.`,
-                        [
-                          { text: 'Đóng', style: 'cancel' },
-                          {
-                            text: 'Tắt & xóa dữ liệu lưu',
-                            style: 'destructive',
-                            onPress: () => {
-                              void clearBiometricCredential().then(() => getBiometricAvailability()).then((next) => {
-                                setBiometricInfo(next);
-                              });
-                            },
-                          },
-                        ],
-                      );
-                    } else {
-                      Alert.alert(
-                        'Đăng nhập sinh trắc học',
-                        biometricInfo?.enrolled
-                          ? 'Khi đăng xuất và đăng nhập bằng mật khẩu, hãy giữ chọn "Lưu Face ID / Vân tay" để mở khóa 1 chạm ở lần sau.'
-                          : 'Hãy cài đặt Face ID hoặc Vân tay trong phần Cài đặt của điện thoại trước.',
-                      );
-                    }
-                  }}
-                />
-              ) : null}
-              <MenuRow
-                icon={<RefreshCw size={18} color="#7C3AED" />}
-                title={checkingOta ? 'Đang kiểm tra bản cập nhật OTA…' : 'Cập nhật ứng dụng (EAS Update OTA)'}
-                subtitle={`Phiên bản ${otaInfo.appVersion} • Kênh ${otaInfo.channel}${otaInfo.updateId ? ` (${otaInfo.updateId.slice(0, 8)})` : ''}`}
-                onPress={() => {
-                  if (checkingOta) return;
-                  setCheckingOta(true);
-                  void checkAndApplyOtaUpdate().then((res) => {
-                    if (res.requiresReload) {
-                      Alert.alert('Có bản cập nhật mới', res.message, [
-                        { text: 'Để sau', style: 'cancel' },
-                        { text: 'Khởi động lại ngay', onPress: () => { void reloadAppForOtaUpdate(); } },
-                      ]);
-                    } else {
-                      Alert.alert('EAS Update OTA', res.message);
-                    }
-                  }).finally(() => setCheckingOta(false));
-                }}
-                borderless={false}
-              />
-              {!isTeacher ? (
-                <MenuRow
-                  icon={<WalletCards size={18} color="#059669" />}
-                  title={restoringPurchases ? 'Đang khôi phục giao dịch mua…' : 'Khôi phục giao dịch mua'}
-                  subtitle="Đồng bộ lại khóa học và gói thuê bao đã kích hoạt"
-                  onPress={() => {
-                    if (restoringPurchases) return;
-                    setRestoringPurchases(true);
-                    void restoreMobileBillingPurchases()
-                      .then(async (res) => {
-                        await refreshSubscription();
-                        studentProfileResource.reload();
-                        Alert.alert('Khôi phục giao dịch mua', res.message);
-                      })
-                      .catch((error: unknown) => {
-                        Alert.alert('Không thể khôi phục', error instanceof Error ? error.message : 'Vui lòng thử lại.');
-                      })
-                      .finally(() => setRestoringPurchases(false));
-                  }}
-                  borderless={false}
-                />
-              ) : null}
-              <MenuRow
-                icon={<FileText size={18} color={theme.brand} />}
-                title="Điều khoản sử dụng"
-                subtitle="Xem quy định tài khoản, học liệu và thanh toán trong ứng dụng"
-                onPress={() => navigation.navigate('LegalDocument', { tab: 'terms' })}
-                borderless={false}
-              />
-              <MenuRow
-                icon={<Shield size={18} color={theme.brand} />}
-                title="Chính sách quyền riêng tư & bảo mật"
-                subtitle="Cách bảo vệ dữ liệu và quyền Micro, Camera, Face ID"
-                onPress={() => navigation.navigate('LegalDocument', { tab: 'privacy' })}
-                borderless={false}
-              />
-              {configuredLinks.map((item) => (
-                <MenuRow
-                  key={item.title}
-                  icon={<Link2 size={18} color={theme.brand} />}
-                  title={item.title}
-                  onPress={() => openConfiguredUrl(item.url, item.title)}
-                  borderless={false}
-                />
-              ))}
-              <MenuRow
-                icon={<Trash2 size={18} color={colors.red} />}
-                title="Xóa tài khoản vĩnh viễn"
-                subtitle="Xóa hồ sơ cá nhân, lịch học và tin nhắn khỏi hệ thống"
-                onPress={() => setShowDeleteAccountForm(true)}
-                borderless
-              />
-              {!configuredLinks.length ? (
-                <Text style={styles.note}>Liên kết quyền riêng tư, điều khoản và hỗ trợ đang chờ Trung tâm cấu hình.</Text>
-              ) : null}
-            </View>
-          ) : null}
+          {showSupportSettings ? supportSettingsBody : null}
         </Card>
       ) : null}
-      {isFreePortal ? (
+      {!isTeacher ? (
         <DewButton
           variant="white"
           size="md"
@@ -6278,7 +6673,7 @@ export function ProfileScreen() {
           isBrandStudent={isBrandStudent}
         />
       ) : null}
-      {isFreePortal ? (
+      {!isTeacher ? (
         <DewSkillXPShopModal
           visible={mascotShopOpen}
           userId={user?.id}
@@ -6433,7 +6828,7 @@ function EditableMobileAvatar({
             overflow: 'hidden',
           }}
         >
-          <DewSkillMascotAvatar size={Math.max(44, size - 8)} />
+          <DewSkillMascotAvatar size={Math.max(44, size - 8)} userId={user?.id} />
         </View>
       ) : (
         <Avatar
@@ -8756,5 +9151,51 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     flexWrap: 'wrap',
+  },
+  dewProgressTrack: {
+    height: 8,
+    width: '100%',
+    borderRadius: 999,
+    backgroundColor: '#E9EFF0',
+    overflow: 'hidden',
+  },
+  dewProgressFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#10B981',
+  },
+  dewSubjectItemBox: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+    gap: 8,
+  },
+  dewSubjectLockBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  dewHistoryItemRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#F1F5F9',
+    paddingVertical: 8,
+  },
+  dewPurchaseTypeBadge: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
   },
 }));

@@ -101,12 +101,12 @@ import {
   matchesChatStickerSearch,
   STICKER_CATEGORIES,
 } from '../utils/chatStickers';
+import { conversationDrafts, clearConversationDrafts as clearStoredConversationDrafts } from '../utils/conversationDrafts';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 type PickerTab = 'emoji' | 'sticker' | 'gif' | 'attachment';
-const conversationDrafts = new Map<string, string>();
 export function clearConversationDrafts() {
-  conversationDrafts.clear();
+  clearStoredConversationDrafts();
 }
 const aiSupportStatuses = Object.values(AI_SUPPORT_STATUS) as AiSupportStatus[];
 
@@ -6353,7 +6353,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   composerTools: { flexDirection: 'row', alignItems: 'center', gap: 1, flexShrink: 0 },
   composerIcon: { width: 30, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
   composerInputPill: { flex: 1, minWidth: 0, height: 42, minHeight: 42, flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 21, paddingHorizontal: 10 },
-  composerTextInput: { flex: 1, minWidth: 0, height: 40, color: '#1E293B', fontSize: typography.small, lineHeight: 20, paddingTop: Platform.OS === 'web' ? 10 : 0, paddingBottom: 0, paddingHorizontal: 0, textAlignVertical: 'center' },
+  composerTextInput: { flex: 1, minWidth: 0, height: 40, color: '#1E293B', fontSize: typography.small, lineHeight: 20, paddingTop: Platform.OS === 'web' ? 10 : 0, paddingBottom: 0, paddingHorizontal: 0, textAlignVertical: 'center', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as never) : {}) },
   composerEmoji: { width: 26, height: 38, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   composerAiBtn: { height: 38, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 19, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   composerAiBtnActive: { borderColor: '#6EE7B7', backgroundColor: '#ECFDF5' },

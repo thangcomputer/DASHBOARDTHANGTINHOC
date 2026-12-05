@@ -7,6 +7,7 @@ import { dailyPracticeApi, reminderCopy, type DpStats } from '../../services/dai
 import { colors, radius, spacing, theme, createThemedStyles } from '../../theme/tokens';
 import { Mascot } from './Mascot';
 import { useGameSounds } from './useGameSounds';
+import { setMobileOverlay, setMobileOverlayCheckPending } from '../../utils/mobileOverlayGate';
 
 const STORAGE_PREFIX = 'mobile_daily_practice_reminder:';
 
@@ -23,6 +24,7 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
   const play = useGameSounds();
   const [data, setData] = useState<{ stats: DpStats; topicCount: number } | null>(null);
   const [open, setOpen] = useState(false);
+  const [checked, setChecked] = useState(false);
   const checkedRef = useRef(false);
   const enter = useRef(new Animated.Value(0)).current;
 
@@ -30,14 +32,32 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
     let active = true;
     dailyPracticeApi.overview()
       .then((overview) => { if (active) setData({ stats: overview.stats, topicCount: overview.topics.length }); })
-      .catch(() => {});
+      .catch(() => { if (active) setChecked(true); });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
+    setMobileOverlayCheckPending('daily-reminder-check', !checked);
+    return () => setMobileOverlayCheckPending('daily-reminder-check', false);
+  }, [checked]);
+
+  useEffect(() => {
+    setMobileOverlay('daily-practice-reminder', Boolean(open && ready && data));
+    return () => setMobileOverlay('daily-practice-reminder', false);
+  }, [open, ready, data]);
+
+  useEffect(() => {
     if (!ready || !data || checkedRef.current) return;
-    if (data.stats.playedToday || !data.topicCount) return;
-    if (navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === 'DailyPractice') return;
+    if (data.stats.playedToday || !data.topicCount) {
+      checkedRef.current = true;
+      setChecked(true);
+      return;
+    }
+    if (navigationRef.isReady() && navigationRef.getCurrentRoute()?.name === 'DailyPractice') {
+      checkedRef.current = true;
+      setChecked(true);
+      return;
+    }
     checkedRef.current = true;
     const key = `${STORAGE_PREFIX}${userId}`;
     const today = vnTodayKey();
@@ -49,7 +69,8 @@ export function DailyPracticeReminder({ userId, ready }: { userId: string; ready
         play(data.stats.streakState === 'lost' ? 'sad' : 'hint');
         Animated.spring(enter, { toValue: 1, friction: 7, tension: 90, useNativeDriver: Platform.OS !== 'web' }).start();
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setChecked(true));
   }, [data, enter, play, ready, userId]);
 
   if (!open || !ready || !data) return null;

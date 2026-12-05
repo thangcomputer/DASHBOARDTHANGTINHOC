@@ -766,10 +766,41 @@ async function apiFetchCore(endpoint, options = {}) {
   return apiFetch(endpoint, { ...options, _retried: true });
 }
 
+function attachSafeJson(res) {
+  if (!res || typeof res.text !== 'function' || res._safeJsonAttached) return res;
+  const origClone = typeof res.clone === 'function' ? res.clone.bind(res) : null;
+  Object.defineProperty(res, '_safeJsonAttached', { value: true });
+  res.json = async () => {
+    const text = await res.text();
+    if (!text || !text.trim()) {
+      return res.ok
+        ? { success: true }
+        : { success: false, message: `Máy chủ tạm thời không phản hồi (HTTP ${res.status || 502})`, status: res.status };
+    }
+    try {
+      return JSON.parse(text);
+    } catch {
+      return {
+        success: false,
+        message: res.ok
+          ? 'Phản hồi từ máy chủ không hợp lệ'
+          : `Máy chủ tạm thời không phản hồi (HTTP ${res.status || 502})`,
+        status: res.status,
+      };
+    }
+  };
+  if (origClone) {
+    res.clone = () => attachSafeJson(origClone());
+  }
+  return res;
+}
+
 export const apiFetch = async (endpoint, options = {}) => {
   const key = apiFetchCoalesceKey(endpoint, options);
-  if (!key) return apiFetchCore(endpoint, options);
-  return shareInflight(key, () => apiFetchCore(endpoint, options));
+  const res = key
+    ? await shareInflight(key, () => apiFetchCore(endpoint, options))
+    : await apiFetchCore(endpoint, options);
+  return attachSafeJson(res);
 };
 
 export const callHistoryAPI = {
