@@ -1260,6 +1260,18 @@ export default function VideoLessonWorkspace({
     : (exercisesList.length > 0 ? exercisesDoneCount : (completedSet.has(`${node?.key}:${activeDiff}:content`) ? 1 : 0));
   const headerProgressPct = headerTotal > 0 ? Math.round((headerDone / headerTotal) * 100) : 0;
   const timelinePct = duration > 0 ? Math.max(0, Math.min(100, (currentTime / duration) * 100)) : 0;
+  const currentCheck = checkpoints[selectedQuestionIdx] || checkpoints[0] || null;
+  const isCurrentPassed = currentCheck ? passedIds.has(currentCheck.id) : false;
+  const isCurrentUnlocked = currentCheck
+    ? (isCurrentPassed || unlockedByTimeIds.has(currentCheck.id) || currentTime >= currentCheck.atSec)
+    : false;
+  const currentFeedback = currentCheck ? (feedbackById[currentCheck.id] || null) : null;
+  const currentPicked = currentCheck ? (pickedChoicesById[currentCheck.id] ?? null) : null;
+  const currentText = currentCheck ? (answerTextsById[currentCheck.id] || '') : '';
+  const currentGrading = currentCheck ? gradingId === currentCheck.id : false;
+  const gradingBusy = Boolean(gradingId);
+  const unlockTargetSec = currentCheck?.atSec || 1;
+  const unlockProgressPct = Math.max(0, Math.min(100, Math.round((Math.min(currentTime, unlockTargetSec) / unlockTargetSec) * 100)));
 
   return createPortal(
     <div
@@ -1622,7 +1634,7 @@ export default function VideoLessonWorkspace({
             </section>
           ) : null}
 
-          {/* Khối 2: Câu hỏi kiểm tra nhanh hiển thị nhiều câu dạng lưới 2 cột */}
+          {/* Khối 2: Câu hỏi kiểm tra nhanh (hàng tab câu ở trên + lưới đáp án 2 cột bên dưới) */}
           {hasRealMediaOrNoCustomOnly ? (
             <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1635,133 +1647,152 @@ export default function VideoLessonWorkspace({
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Hàng pill chọn Câu 1..N */}
+              <div className="mt-3 flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
                 {checkpoints.map((chk, idx) => {
                   const done = passedIds.has(chk.id);
-                  const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
                   const selected = idx === selectedQuestionIdx;
-                  const cardFeedback = feedbackById[chk.id] || null;
-                  const cardPicked = pickedChoicesById[chk.id] ?? null;
-                  const cardText = answerTextsById[chk.id] || '';
-                  const cardGrading = gradingId === chk.id;
-                  const gradingBusy = Boolean(gradingId);
+                  const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
 
                   return (
-                    <article
+                    <button
                       key={chk.id}
+                      type="button"
                       onClick={() => setSelectedQuestionIdx(idx)}
-                      className={`flex flex-col rounded-2xl p-4 transition-all ${done || selected
-                        ? 'border-2 border-emerald-400 bg-emerald-50/45 shadow-sm'
-                        : unlocked
-                          ? 'border border-slate-200 bg-white hover:border-emerald-200'
-                          : 'border border-slate-200/80 bg-slate-50/75'}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold tabular-nums transition cursor-pointer ${selected
+                        ? 'border-emerald-500 bg-emerald-600 text-white shadow-[0_4px_12px_rgba(16,185,129,0.32)]'
+                        : done
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300'
+                          : unlocked
+                            ? 'border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
+                            : 'border-slate-200/80 bg-slate-50 text-slate-500 hover:bg-slate-100'}`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-black text-slate-900">Câu {idx + 1}</span>
-                        {done ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10.5px] font-bold text-white">
-                            <CheckCircle2 size={11} strokeWidth={2.2} /> Đã trả lời đúng
-                          </span>
-                        ) : unlocked ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/90 px-2.5 py-0.5 text-[10.5px] font-bold tabular-nums text-amber-800">
-                            <Sparkles size={10} strokeWidth={2} /> Mốc {formatClock(chk.atSec)} · +{VIDEO_CHECK_ANSWER_XP} XP
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[10.5px] font-bold tabular-nums text-slate-600">
-                            <Lock size={10} strokeWidth={2} /> Mốc {formatClock(chk.atSec)}
-                          </span>
-                        )}
-                      </div>
-
-                      <p className="mt-1.5 text-[13.5px] font-bold leading-snug text-slate-900 sm:text-sm">
-                        {chk.prompt}
-                      </p>
-
-                      {chk.kind === 'text' ? (
-                        <div className="mt-2.5 space-y-2">
-                          <input
-                            type="text"
-                            disabled={!unlocked || done || gradingBusy}
-                            value={cardText}
-                            onChange={(e) => setAnswerTextsById((prev) => ({ ...prev, [chk.id]: e.target.value }))}
-                            placeholder={unlocked ? 'Nhập câu trả lời của em...' : `Xem đến ${formatClock(chk.atSec)} để mở khóa`}
-                            className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100/80 disabled:opacity-65"
-                          />
-                          {unlocked && !done ? (
-                            <button
-                              type="button"
-                              disabled={gradingBusy || !cardText.trim()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSubmitQuestion(null, idx);
-                              }}
-                              className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                            >
-                              {cardGrading ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : <CheckCircle2 size={14} strokeWidth={2} />}
-                              <span>{cardGrading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}</span>
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <div className="mt-2.5 space-y-2">
-                          {(chk.choices || []).map((choice, cIdx) => {
-                            const expectedIdx = chk.reviewChoiceIndex ?? chk.correctIndex;
-                            const isCorrectOption = done && expectedIdx != null && cIdx === Number(expectedIdx);
-                            const isPicked = cardPicked === cIdx || isCorrectOption;
-
-                            return (
-                              <button
-                                key={cIdx}
-                                type="button"
-                                disabled={!unlocked || done || gradingBusy}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSubmitQuestion(cIdx, idx);
-                                }}
-                                className={`flex w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left text-[13px] font-semibold transition ${isPicked
-                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                                  : !unlocked
-                                    ? 'cursor-not-allowed border-slate-200/80 bg-white/70 text-slate-400 opacity-60'
-                                    : 'cursor-pointer border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/35'} disabled:cursor-default`}
-                              >
-                                <span className={`shrink-0 font-bold ${isPicked ? 'text-emerald-700' : !unlocked ? 'text-slate-400' : 'text-slate-700'}`}>
-                                  {String.fromCharCode(65 + cIdx)}.
-                                </span>
-                                <span className="min-w-0 flex-1 leading-snug">{choice}</span>
-                                {isCorrectOption || (done && cardPicked === cIdx) ? (
-                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                                    <Check size={12} strokeWidth={2.4} />
-                                  </span>
-                                ) : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                      {cardFeedback ? (
-                        <div
-                          className={`mt-2.5 rounded-xl border px-3 py-2 text-xs font-bold ${cardFeedback.type === 'success'
-                            ? 'border-emerald-200 bg-emerald-100/80 text-emerald-900'
-                            : 'border-rose-200 bg-rose-50 text-rose-700'}`}
-                        >
-                          {cardFeedback.text}
-                        </div>
-                      ) : !done && chk.hint ? (
-                        <p className="mt-2.5 rounded-xl bg-amber-50/90 px-3 py-2 text-xs font-semibold text-amber-800">
-                          Gợi ý: {chk.hint}
-                        </p>
+                      {done ? (
+                        <Check size={12} strokeWidth={2.4} />
+                      ) : !unlocked ? (
+                        <Lock size={11} strokeWidth={2.2} />
                       ) : null}
-
-                      {!unlocked ? (
-                        <p className="mt-2 text-[11.5px] font-semibold text-slate-500">
-                          Xem video đến mốc {formatClock(chk.atSec)} để mở câu này.
-                        </p>
-                      ) : null}
-                    </article>
+                      <span>Câu {idx + 1}</span>
+                    </button>
                   );
                 })}
               </div>
+
+              {/* Nội dung câu hỏi đang chọn */}
+              {currentCheck && !isCurrentUnlocked ? (
+                <div className="mt-4 space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/45 p-5 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm ring-1 ring-emerald-200">
+                    <Lock size={20} />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="text-sm font-black text-slate-900">
+                      Xem video đến mốc {formatClock(unlockTargetSec)} để mở Câu {selectedQuestionIdx + 1}
+                    </h4>
+                    <p className="text-xs font-semibold tabular-nums text-slate-500">
+                      Đã xem {formatClock(Math.min(currentTime, unlockTargetSec))} / {formatClock(unlockTargetSec)} — xem tới đâu câu trắc nghiệm mở tới đó.
+                    </p>
+                  </div>
+                  <div className="mx-auto h-2 w-full max-w-sm overflow-hidden rounded-full bg-white p-0.5 shadow-inner">
+                    <div
+                      className="h-full rounded-full bg-emerald-600 transition-all duration-200"
+                      style={{ width: `${Math.max(unlockProgressPct, 4)}%` }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={playVideo}
+                    className="dew-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold cursor-pointer"
+                  >
+                    <Play size={14} fill="currentColor" />
+                    <span>{isPlaying ? 'Đang phát video...' : 'Tiếp tục xem video'}</span>
+                  </button>
+                </div>
+              ) : currentCheck ? (
+                <div className="mt-4 space-y-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="min-w-0 flex-1 text-[15px] font-bold leading-relaxed text-slate-900">
+                      {currentCheck.prompt}
+                    </p>
+                    {isCurrentPassed ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        <CheckCircle2 size={11} strokeWidth={2.2} /> Đã trả lời đúng
+                      </span>
+                    ) : (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100/90 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-800">
+                        <Sparkles size={10} strokeWidth={2} /> Mốc {formatClock(currentCheck.atSec)} · +{VIDEO_CHECK_ANSWER_XP} XP
+                      </span>
+                    )}
+                  </div>
+
+                  {currentCheck.kind === 'text' ? (
+                    <div className="space-y-2.5">
+                      <input
+                        type="text"
+                        disabled={isCurrentPassed || gradingBusy}
+                        value={currentText}
+                        onChange={(e) => setAnswerTextsById((prev) => ({ ...prev, [currentCheck.id]: e.target.value }))}
+                        placeholder="Nhập câu trả lời của em..."
+                        className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                      />
+                      {!isCurrentPassed ? (
+                        <button
+                          type="button"
+                          disabled={gradingBusy || !currentText.trim()}
+                          onClick={() => handleSubmitQuestion(null, selectedQuestionIdx)}
+                          className="dew-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                        >
+                          {currentGrading ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : <CheckCircle2 size={14} strokeWidth={2} />}
+                          <span>{currentGrading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      {(currentCheck.choices || []).map((choice, cIdx) => {
+                        const expectedIdx = currentCheck.reviewChoiceIndex ?? currentCheck.correctIndex;
+                        const isCorrectOption = isCurrentPassed && expectedIdx != null && cIdx === Number(expectedIdx);
+                        const isPicked = currentPicked === cIdx || isCorrectOption;
+
+                        return (
+                          <button
+                            key={cIdx}
+                            type="button"
+                            disabled={isCurrentPassed || gradingBusy}
+                            onClick={() => handleSubmitQuestion(cIdx, selectedQuestionIdx)}
+                            className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition ${isPicked
+                              ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                              : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'} disabled:cursor-default`}
+                          >
+                            <span className={`shrink-0 font-bold ${isPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
+                              {String.fromCharCode(65 + cIdx)}.
+                            </span>
+                            <span className="min-w-0 flex-1 leading-snug">{choice}</span>
+                            {isCorrectOption || (isCurrentPassed && currentPicked === cIdx) ? (
+                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                                <Check size={12} strokeWidth={2.4} />
+                              </span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {currentFeedback ? (
+                    <div
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs font-bold ${currentFeedback.type === 'success'
+                        ? 'border-emerald-200 bg-emerald-100/80 text-emerald-900'
+                        : 'border-rose-200 bg-rose-50 text-rose-700'}`}
+                    >
+                      {currentFeedback.text}
+                    </div>
+                  ) : !isCurrentPassed && currentCheck.hint ? (
+                    <p className="max-w-xl rounded-xl bg-amber-50/90 px-3.5 py-2.5 text-xs font-semibold text-amber-800">
+                      Gợi ý: {currentCheck.hint}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
 
               <div className="mt-4 flex items-center justify-center gap-2 border-t border-slate-100/90 pt-3">
                 <img
