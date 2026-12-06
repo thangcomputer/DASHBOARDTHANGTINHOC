@@ -6,6 +6,12 @@ const logger = require('../config/logger');
 const PasswordResetOtp = require('../models/PasswordResetOtp');
 const { normalizeVNPhone, maskPhone } = require('../utils/phoneIdentity');
 const { sendEmail, isEmailConfigured } = require('./messaging/email');
+const {
+  escapeHtml,
+  resolveEmailBrand,
+  getBrandMeta,
+  buildOtpEmailPayload,
+} = require('./messaging/otpEmailTemplate');
 const { sendSms, isSmsConfigured } = require('./messaging/sms');
 
 const OTP_TTL_MS = 5 * 60 * 1000;
@@ -20,15 +26,6 @@ const cleanupTimer = setInterval(() => {
   }
 }, 60 * 1000);
 if (typeof cleanupTimer.unref === 'function') cleanupTimer.unref();
-
-function escapeHtml(raw) {
-  return String(raw || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 function hashOtp(salt, otp) {
   return crypto.createHmac('sha256', String(salt)).update(String(otp || '').trim()).digest('hex');
@@ -53,35 +50,27 @@ function maskEmail(email) {
   return `${s.slice(0, 2)}***@${s.slice(at + 1)}`;
 }
 
-function buildResetEmailHtml({ name, roleLabel, otp }) {
-  const safeName = escapeHtml(name || 'bạn');
+function buildForgotPasswordEmailPayload({ user, roleLabel, cleanRole, otp }) {
+  const brand = resolveEmailBrand({ user, role: cleanRole });
+  const meta = getBrandMeta(brand);
   const safeRole = escapeHtml(roleLabel);
-  return `
-    <div style="max-width:540px;margin:0 auto;font-family:'Segoe UI',Helvetica,Arial,sans-serif;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
-      <div style="background:linear-gradient(135deg,#064e3b 0%,#059669 65%,#10b981 100%);padding:26px 24px;text-align:center;">
-        <h1 style="color:#ffffff;margin:0;font-size:22px;font-weight:900;letter-spacing:0.4px;">Thắng Tin Học · LMS</h1>
-        <p style="color:#d1fae5;margin:6px 0 0;font-size:13px;font-weight:600;">Xác thực khôi phục mật khẩu (${safeRole})</p>
-      </div>
-      <div style="padding:26px 24px;color:#0f172a;">
-        <p style="font-size:15px;margin:0 0 10px;color:#334155;">Xin chào <strong>${safeName}</strong>,</p>
-        <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 18px;">
-          Hệ thống vừa nhận được yêu cầu khôi phục mật khẩu cho tài khoản <strong>${safeRole}</strong> của bạn. Hãy nhập mã xác nhận 6 số bên dưới vào ứng dụng để đăng nhập và đặt lại mật khẩu mới:
-        </p>
-        <div style="background:#ecfdf5;border:1.5px solid #a7f3d0;border-radius:14px;padding:18px;text-align:center;margin:0 0 18px;">
-          <span style="font-size:11px;font-weight:800;letter-spacing:1px;color:#047857;text-transform:uppercase;display:block;margin-bottom:6px;">MÃ XÁC NHẬN ĐỔI MẬT KHẨU</span>
-          <span style="font-size:32px;font-weight:900;letter-spacing:8px;color:#065f46;font-family:Consolas,monaco,monospace;display:inline-block;padding-left:8px;">${otp}</span>
-          <span style="font-size:12px;color:#059669;display:block;margin-top:8px;font-weight:600;">Có hiệu lực trong 5 phút</span>
-        </div>
-        <p style="font-size:12px;line-height:1.55;color:#64748b;margin:0;">
-          • Tuyệt đối không chia sẻ mã này cho bất kỳ ai.<br/>
-          • Nếu bạn không thực hiện yêu cầu này, bạn có thể bỏ qua email này an toàn.
-        </p>
-      </div>
-      <div style="background:#f8fafc;padding:14px 24px;border-top:1px solid #e2e8f0;text-align:center;font-size:11px;color:#94a3b8;">
-        <p style="margin:0;">© Thắng Tin Học · Hệ thống đào tạo Tin học văn phòng &amp; MOS</p>
-      </div>
-    </div>
-  `;
+  const brandDesc = brand === 'dewskill' ? 'DewSkill' : 'Thắng Tin Học';
+  return buildOtpEmailPayload({
+    brand,
+    recipientName: user?.name || 'bạn',
+    badgeLabel: `Khôi phục mật khẩu · ${roleLabel}`,
+    heading: 'Đặt lại mật khẩu tài khoản',
+    introHtml: `Hệ thống vừa nhận được yêu cầu khôi phục mật khẩu cho tài khoản <strong>${safeRole}</strong> trên <strong>${escapeHtml(brandDesc)}</strong>. Hãy nhập mã xác nhận 6 số bên dưới vào ứng dụng để đăng nhập và đặt lại mật khẩu mới:`,
+    codeLabel: 'Mã xác nhận đổi mật khẩu',
+    otp,
+    expiryMinutes: 5,
+    securityBullets: [
+      'Tuyệt đối không chia sẻ mã xác nhận này cho bất kỳ ai.',
+      'Nếu bạn không thực hiện yêu cầu khôi phục mật khẩu, bạn có thể bỏ qua email này an toàn.',
+    ],
+    subject: `${meta.subjectPrefix} Mã xác nhận đặt lại mật khẩu: ${otp}`,
+    text: `${meta.subjectPrefix} Ma xac nhan dat lai mat khau (${roleLabel}): ${otp}. Hieu luc 5 phut. Tuyet doi khong chia se ma nay.`,
+  });
 }
 
 async function getChallengeRecord(challengeKey) {
@@ -192,12 +181,12 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
   let fallbackToLinkedEmail = false;
   let maskedDeliveryTarget = contactType === 'email' ? maskEmail(normalizedContact) : maskPhone(normalizedContact);
 
+  const emailPayload = buildForgotPasswordEmailPayload({ user, roleLabel, cleanRole, otp });
+
   if (contactType === 'email') {
     const emailRes = await sendEmail({
       to: normalizedContact,
-      subject: `[Thắng Tin Học] Mã xác nhận đặt lại mật khẩu: ${otp}`,
-      text: `[Thang Tin Hoc] Ma xac nhan dat lai mat khau (${roleLabel}): ${otp}. Hieu luc 5 phut. Tuyet doi khong chia se ma nay.`,
-      html: buildResetEmailHtml({ name: user.name, roleLabel, otp }),
+      ...emailPayload,
     });
     if (emailRes?.ok) sentVia.push('email');
     else errors.push({ channel: 'email', reason: emailRes?.reason || 'failed' });
@@ -218,9 +207,7 @@ async function createAndSendForgotPasswordOtp({ user, role, contactType, contact
       if (hasLinkedEmail && isEmailConfigured()) {
         const backupEmailRes = await sendEmail({
           to: linkedEmail,
-          subject: `[Thắng Tin Học] Mã xác nhận đặt lại mật khẩu: ${otp}`,
-          text: `[Thang Tin Hoc] Ma xac nhan dat lai mat khau (${roleLabel}): ${otp}. Hieu luc 5 phut.`,
-          html: buildResetEmailHtml({ name: user.name, roleLabel, otp }),
+          ...emailPayload,
         });
         if (backupEmailRes?.ok) {
           sentVia.push('email');

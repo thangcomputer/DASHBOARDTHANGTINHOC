@@ -5,6 +5,7 @@ const logger = require('../config/logger');
 const { normalizeVNPhone, maskPhone } = require('../utils/phoneIdentity');
 const { sendZaloText } = require('./messaging/zaloOa');
 const { sendEmail, isEmailConfigured } = require('./messaging/email');
+const { getBrandMeta, buildOtpEmailPayload } = require('./messaging/otpEmailTemplate');
 
 const OTP_TTL_MS = 5 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 30 * 1000;
@@ -71,25 +72,28 @@ async function deliverOtpChannels({ channel = 'both', phone = '', email = '', ot
     }
   }
 
-  const safeUserName = escapeHtml(userName);
-
   if (wantEmail) {
     try {
+      const meta = getBrandMeta('center');
+      const emailPayload = buildOtpEmailPayload({
+        brand: 'center',
+        recipientName: userName,
+        badgeLabel: 'Bảo mật 2 lớp (2FA)',
+        heading: 'Mã xác thực đăng nhập quản trị',
+        introHtml: 'Hệ thống ghi nhận yêu cầu xác thực bảo mật 2 lớp (2FA) cho tài khoản quản trị của bạn trên <strong>Thắng Tin Học</strong>. Vui lòng nhập mã OTP bên dưới:',
+        codeLabel: 'Mã OTP xác thực 2FA',
+        otp,
+        expiryMinutes: 5,
+        securityBullets: [
+          'Tuyệt đối không chia sẻ mã OTP này cho bất kỳ ai, kể cả nhân viên hỗ trợ.',
+          'Nếu không phải bạn thực hiện, vui lòng đổi mật khẩu quản trị và đăng xuất các thiết bị lạ ngay lập tức.',
+        ],
+        subject: `${meta.subjectPrefix} Mã OTP xác thực 2 lớp (2FA): ${otp}`,
+        text: textMsg,
+      });
       const eRes = await sendEmail({
         to: cleanEmail,
-        subject: `[Thắng Tin Học] Mã OTP xác thực 2 lớp (2FA): ${otp}`,
-        text: textMsg,
-        html: `
-          <div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;background:#ffffff">
-            <p style="font-size:12px;font-weight:700;color:#059669;text-transform:uppercase;letter-spacing:1px;margin:0 0 8px">Bảo mật 2 lớp (2FA)</p>
-            <h2 style="margin:0 0 12px;color:#0f172a;font-size:20px">Mã xác thực quản trị</h2>
-            <p style="color:#475569;font-size:14px;line-height:1.6">Xin chào <strong>${safeUserName}</strong>, mã OTP để xác thực đăng nhập/thiết lập bảo mật 2 lớp của bạn là:</p>
-            <div style="margin:20px 0;padding:16px;text-align:center;background:#f0fdf4;border:1px dashed #10b981;border-radius:12px">
-              <span style="font-size:32px;font-weight:900;letter-spacing:8px;color:#047857">${otp}</span>
-            </div>
-            <p style="color:#64748b;font-size:12px;margin:0">Mã có hiệu lực trong <strong>5 phút</strong>. Nếu không phải bạn thực hiện, vui lòng đổi mật khẩu quản trị và đăng xuất các thiết bị lạ ngay lập tức.</p>
-          </div>
-        `,
+        ...emailPayload,
       });
       if (eRes?.ok) {
         sentVia.push('email');

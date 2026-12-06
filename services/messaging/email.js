@@ -60,8 +60,18 @@ function getTransporter() {
   return { transporter, from: cfg.from };
 }
 
+function resolveFromHeader(defaultFrom, fromName) {
+  const cleanName = String(fromName || '').replace(/[\r\n"<>]/g, '').trim();
+  if (!cleanName) return defaultFrom;
+  const raw = String(defaultFrom || '').trim();
+  const match = raw.match(/<([^>]+)>/);
+  const addr = match ? match[1].trim() : raw;
+  if (!addr || !addr.includes('@')) return defaultFrom;
+  return `"${cleanName}" <${addr}>`;
+}
+
 /**
- * @param {{ to: string, subject: string, text: string, html?: string, attachments?: any[] }} opts
+ * @param {{ to: string, subject: string, text: string, html?: string, attachments?: any[], fromName?: string }} opts
  */
 async function sendEmail(opts) {
   const ready = getTransporter();
@@ -73,7 +83,7 @@ async function sendEmail(opts) {
 
   try {
     await ready.transporter.sendMail({
-      from: ready.from,
+      from: resolveFromHeader(ready.from, opts.fromName),
       to: opts.to,
       subject: opts.subject,
       text: opts.text,
@@ -87,4 +97,4 @@ async function sendEmail(opts) {
   }
 }
 
-module.exports = { isEmailConfigured, sendEmail };
+module.exports = { isEmailConfigured, sendEmail, resolveFromHeader };

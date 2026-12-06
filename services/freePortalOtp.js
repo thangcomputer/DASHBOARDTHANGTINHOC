@@ -7,6 +7,7 @@ const Student = require('../models/Student');
 const { FREE_COURSE_NAME } = require('./freePortal');
 const { issueSession } = require('./freePortalSocial');
 const { sendEmail, isEmailConfigured } = require('./messaging/email');
+const { getBrandMeta, buildOtpEmailPayload } = require('./messaging/otpEmailTemplate');
 const { sendSms, isSmsConfigured } = require('./messaging/sms');
 const { normalizeVNPhone } = require('../utils/phoneIdentity');
 const { assertUniqueContact } = require('../utils/uniqueContact');
@@ -28,43 +29,24 @@ setInterval(() => {
   }
 }, 120000).unref();
 
-function escapeHtml(raw) {
-  return String(raw || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function renderOtpHtml(name, otp) {
-  const safeName = escapeHtml(name);
-  return `
-    <div style="max-width:540px;margin:0 auto;font-family:'Segoe UI',Helvetica,Arial,sans-serif;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
-      <div style="background:linear-gradient(135deg,#064e3b 0%,#047857 60%,#10b981 100%);padding:28px 24px;text-align:center;">
-        <h1 style="color:#ffffff;margin:0;font-size:24px;font-weight:900;letter-spacing:0.5px;">DewSkill · Thắng Tin Học</h1>
-        <p style="color:#a7f3d0;margin:6px 0 0;font-size:13px;font-weight:600;">Xác thực đăng ký tài khoản học tập</p>
-      </div>
-      <div style="padding:28px 24px;color:#1e293b;">
-        <p style="font-size:15px;margin:0 0 12px;color:#334155;">Xin chào <strong>${safeName}</strong>,</p>
-        <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 20px;">
-          Cảm ơn bạn đã đăng ký tài khoản tại <strong>Thắng Tin Học / DewSkill</strong>. Vui lòng nhập mã xác thực 6 chữ số dưới đây để hoàn tất kích hoạt và vào học ngay:
-        </p>
-        <div style="background:#ecfdf5;border:2px dashed #10b981;border-radius:12px;padding:18px;text-align:center;margin:0 0 20px;">
-          <span style="font-size:11px;font-weight:800;letter-spacing:1px;color:#047857;text-transform:uppercase;display:block;margin-bottom:6px;">MÃ XÁC THỰC ĐĂNG KÝ</span>
-          <span style="font-size:32px;font-weight:900;letter-spacing:8px;color:#065f46;font-family:Consolas,monaco,monospace;display:inline-block;padding-left:8px;">${otp}</span>
-          <span style="font-size:12px;color:#059669;display:block;margin-top:6px;font-weight:600;">Có hiệu lực trong vòng 5 phút</span>
-        </div>
-        <p style="font-size:12px;line-height:1.5;color:#64748b;margin:0 0 8px;">
-          • Vui lòng không chia sẻ mã này cho bất kỳ ai để đảm bảo an toàn tài khoản.<br/>
-          • Nếu bạn không yêu cầu tạo tài khoản này, vui lòng bỏ qua email.
-        </p>
-      </div>
-      <div style="background:#f8fafc;padding:16px 24px;border-top:1px solid #e2e8f0;text-align:center;font-size:11px;color:#94a3b8;">
-        <p style="margin:0;">© Thắng Tin Học • DewSkill LMS</p>
-      </div>
-    </div>
-  `;
+function buildRegisterOtpEmailPayload({ name, otp }) {
+  const meta = getBrandMeta('dewskill');
+  return buildOtpEmailPayload({
+    brand: 'dewskill',
+    recipientName: name || 'bạn',
+    badgeLabel: 'Đăng ký tài khoản DewSkill',
+    heading: 'Chào mừng bạn đến với DewSkill!',
+    introHtml: 'Cảm ơn bạn đã đăng ký tài khoản học tập tại <strong>DewSkill</strong>. Vui lòng nhập mã xác thực 6 chữ số bên dưới để hoàn tất kích hoạt và bắt đầu học ngay:',
+    codeLabel: 'Mã xác thực đăng ký',
+    otp,
+    expiryMinutes: 5,
+    securityBullets: [
+      'Vui lòng không chia sẻ mã này cho bất kỳ ai để đảm bảo an toàn tài khoản.',
+      'Nếu bạn không thực hiện yêu cầu tạo tài khoản này, vui lòng bỏ qua email.',
+    ],
+    subject: `${meta.subjectPrefix} Mã xác thực đăng ký tài khoản: ${otp}`,
+    text: `${meta.subjectPrefix} Xin chao ${name}, ma xac thuc dang ky cua ban la: ${otp}. Hieu luc 5 phut.`,
+  });
 }
 
 function resolveContactInput({ identifier, email, phone }) {
@@ -109,15 +91,14 @@ function parseAgeOptional(age) {
 }
 
 async function dispatchRegistrationOtp({ contactType, email, phone, name, otp }) {
+  const emailPayload = buildRegisterOtpEmailPayload({ name, otp });
   if (contactType === 'email') {
     const configured = isEmailConfigured();
     let sent = false;
     if (configured) {
       const res = await sendEmail({
         to: email,
-        subject: `[Thắng Tin Học] Mã xác thực đăng ký tài khoản: ${otp}`,
-        text: `[Thang Tin Hoc] Xin chao ${name}, ma xac thuc dang ky cua ban la: ${otp}. Hieu luc 5 phut.`,
-        html: renderOtpHtml(name, otp),
+        ...emailPayload,
       });
       sent = Boolean(res?.ok);
       if (!sent) {
@@ -145,9 +126,7 @@ async function dispatchRegistrationOtp({ contactType, email, phone, name, otp })
   if ((!configured || !sent) && email && EMAIL_RE.test(email) && isEmailConfigured()) {
     const emailRes = await sendEmail({
       to: email,
-      subject: `[Thắng Tin Học] Mã xác thực đăng ký tài khoản: ${otp}`,
-      text: `[Thang Tin Hoc] Xin chao ${name}, ma xac thuc dang ky cua ban la: ${otp}. Hieu luc 5 phut.`,
-      html: renderOtpHtml(name, otp),
+      ...emailPayload,
     });
     if (emailRes?.ok) {
       return { channel: 'email', channelConfigured: true, delivered: true, fallbackToLinkedEmail: true };
