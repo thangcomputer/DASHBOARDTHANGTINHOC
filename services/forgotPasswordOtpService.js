@@ -54,20 +54,13 @@ function buildForgotPasswordEmailPayload({ user, roleLabel, cleanRole, otp }) {
   const brand = resolveEmailBrand({ user, role: cleanRole });
   const meta = getBrandMeta(brand);
   const safeRole = escapeHtml(roleLabel);
-  const brandDesc = brand === 'dewskill' ? 'DewSkill' : 'Thắng Tin Học';
   return buildOtpEmailPayload({
     brand,
     recipientName: user?.name || 'bạn',
-    badgeLabel: `Khôi phục mật khẩu · ${roleLabel}`,
-    heading: 'Đặt lại mật khẩu tài khoản',
-    introHtml: `Hệ thống vừa nhận được yêu cầu khôi phục mật khẩu cho tài khoản <strong>${safeRole}</strong> trên <strong>${escapeHtml(brandDesc)}</strong>. Hãy nhập mã xác nhận 6 số bên dưới vào ứng dụng để đăng nhập và đặt lại mật khẩu mới:`,
-    codeLabel: 'Mã xác nhận đổi mật khẩu',
+    introHtml: `Mã OTP khôi phục mật khẩu tài khoản <strong>${safeRole} · <span style="color:${meta.brandHighlight};">${escapeHtml(meta.name)}</span></strong> của bạn là:`,
     otp,
     expiryMinutes: 5,
-    securityBullets: [
-      'Tuyệt đối không chia sẻ mã xác nhận này cho bất kỳ ai.',
-      'Nếu bạn không thực hiện yêu cầu khôi phục mật khẩu, bạn có thể bỏ qua email này an toàn.',
-    ],
+    securityNotice: 'Vui lòng không chia sẻ mã OTP này với bất kỳ ai để đảm bảo an toàn tài khoản của bạn.',
     subject: `${meta.subjectPrefix} Mã xác nhận đặt lại mật khẩu: ${otp}`,
     text: `${meta.subjectPrefix} Ma xac nhan dat lai mat khau (${roleLabel}): ${otp}. Hieu luc 5 phut. Tuyet doi khong chia se ma nay.`,
   });

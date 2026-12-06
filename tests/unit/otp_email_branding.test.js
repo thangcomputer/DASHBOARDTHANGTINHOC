@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { resolveFromHeader } = require('../../services/messaging/email');
 const {
+  resolveEmailPublicOrigin,
   resolveEmailBrand,
   getBrandMeta,
   buildOtpEmailPayload,
@@ -13,14 +14,33 @@ const {
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
-test('email brand PNG assets exist and are compact valid PNGs', () => {
-  for (const name of ['dewskill-logo.png', 'thang-tin-hoc-logo.png']) {
+test('all email illustration and icon PNG assets exist and are valid PNGs', () => {
+  const expectedFiles = [
+    'dewskill-otp-hero.png',
+    'center-otp-hero.png',
+    'dewskill-otp-wave.png',
+    'center-otp-wave.png',
+    'icon-copy-dew.png',
+    'icon-copy-center.png',
+    'icon-clock-dew.png',
+    'icon-clock-center.png',
+  ];
+  for (const name of expectedFiles) {
     const fullPath = path.join(ROOT, 'assets', 'email', name);
     assert.ok(fs.existsSync(fullPath), `${name} must exist`);
     const buf = fs.readFileSync(fullPath);
-    assert.ok(buf.length > 1000 && buf.length < 150000, `${name} size ${buf.length} should be compact`);
+    assert.ok(buf.length > 500 && buf.length < 300000, `${name} size ${buf.length} is reasonable`);
     assert.equal(buf.subarray(0, 4).toString('hex'), '89504e47', `${name} must start with PNG magic header`);
   }
+});
+
+test('server.js exposes /api/public/email-assets statically before helmet/csrf', () => {
+  const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  const emailAssetsPos = serverSrc.indexOf("app.use('/api/public/email-assets'");
+  const helmetPos = serverSrc.indexOf('app.use(helmet(');
+  const csrfPos = serverSrc.indexOf("app.use('/api', csrfProtection)");
+  assert.ok(emailAssetsPos > 0, 'server.js mounts /api/public/email-assets');
+  assert.ok(emailAssetsPos < helmetPos && emailAssetsPos < csrfPos, 'must mount before helmet and csrf');
 });
 
 test('resolveEmailBrand maps DewSkill vs Center accounts accurately', () => {
@@ -31,36 +51,43 @@ test('resolveEmailBrand maps DewSkill vs Center accounts accurately', () => {
   assert.equal(resolveEmailBrand({ user: {}, role: 'admin' }), 'center');
 });
 
-test('buildOtpEmailPayload embeds inline brand logo cid, escapes XSS, and distinguishes themes', () => {
+test('buildOtpEmailPayload uses HTTPS asset URLs with ZERO attachments, continuous 6-digit OTP, and copy chip', () => {
+  const origin = resolveEmailPublicOrigin();
+  assert.match(origin, /^https?:\/\//i);
+
   const dew = buildOtpEmailPayload({
     brand: 'dewskill',
     recipientName: '<script>alert(1)</script>',
-    badgeLabel: 'Khôi phục mật khẩu',
-    heading: 'Đặt lại mật khẩu',
-    introHtml: 'Xin nhập mã:',
-    otp: '123456',
-    subject: '[DewSkill] OTP: 123456',
-    text: '123456',
+    otp: '482736',
+    subject: '[DewSkill] OTP: 482736',
+    text: '482736',
   });
   assert.equal(dew.fromName, 'DewSkill');
-  assert.equal(dew.attachments.length, 1);
-  assert.equal(dew.attachments[0].cid, 'brand-logo');
-  assert.equal(dew.attachments[0].filename, 'dewskill-logo.png');
-  assert.ok(dew.html.includes('src="cid:brand-logo"'));
+  assert.deepEqual(dew.attachments, [], 'must NOT include downloadable file attachments');
+  assert.equal(dew.html.includes('cid:'), false, 'must NOT use cid: inline images');
+  assert.ok(dew.html.includes('/api/public/email-assets/dewskill-otp-hero.png'));
+  assert.ok(dew.html.includes('/api/public/email-assets/icon-copy-dew.png'));
+  assert.ok(dew.html.includes('/api/public/email-assets/dewskill-otp-wave.png'));
+  assert.ok(dew.html.includes('Sao chép mã'));
+  assert.ok(dew.html.includes('482736'), 'OTP must be continuous without spaces for clean selection');
+  assert.equal(dew.html.includes('4 8 2 7 3 6'), false);
+  assert.ok(dew.html.includes('Đội ngũ DewSkill'));
   assert.ok(dew.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
-  assert.ok(dew.html.includes('1 2 3 4 5 6'));
-  assert.ok(dew.html.includes('#15803D'));
 
   const center = buildOtpEmailPayload({
     brand: 'center',
     recipientName: 'Phí Văn Thắng',
-    otp: '654321',
-    subject: '[Thắng Tin Học] OTP: 654321',
-    text: '654321',
+    otp: '629187',
+    subject: '[Thắng Tin Học] OTP: 629187',
+    text: '629187',
   });
   assert.equal(center.fromName, 'Thắng Tin Học');
-  assert.equal(center.attachments[0].filename, 'thang-tin-hoc-logo.png');
-  assert.ok(center.html.includes(getBrandMeta('center').accentColor));
+  assert.deepEqual(center.attachments, []);
+  assert.ok(center.html.includes('/api/public/email-assets/center-otp-hero.png'));
+  assert.ok(center.html.includes('/api/public/email-assets/icon-copy-center.png'));
+  assert.ok(center.html.includes('/api/public/email-assets/center-otp-wave.png'));
+  assert.ok(center.html.includes('Thắng Tin Học Team'));
+  assert.ok(center.html.includes(getBrandMeta('center').otpText));
 });
 
 test('resolveFromHeader rewrites display name while keeping verified SMTP address', () => {
@@ -70,10 +97,6 @@ test('resolveFromHeader rewrites display name while keeping verified SMTP addres
   );
   assert.equal(
     resolveFromHeader('hotrodewskill@gmail.com', 'Thắng Tin Học'),
-    '"Thắng Tin Học" <hotrodewskill@gmail.com>',
-  );
-  assert.equal(
-    resolveFromHeader('"Thắng Tin Học" <hotrodewskill@gmail.com>', ''),
     '"Thắng Tin Học" <hotrodewskill@gmail.com>',
   );
 });

@@ -34,16 +34,10 @@ function buildRegisterOtpEmailPayload({ name, otp }) {
   return buildOtpEmailPayload({
     brand: 'dewskill',
     recipientName: name || 'bạn',
-    badgeLabel: 'Đăng ký tài khoản DewSkill',
-    heading: 'Chào mừng bạn đến với DewSkill!',
-    introHtml: 'Cảm ơn bạn đã đăng ký tài khoản học tập tại <strong>DewSkill</strong>. Vui lòng nhập mã xác thực 6 chữ số bên dưới để hoàn tất kích hoạt và bắt đầu học ngay:',
-    codeLabel: 'Mã xác thực đăng ký',
+    introHtml: `Mã OTP xác thực đăng ký tài khoản <strong style="color:${meta.brandHighlight};">DewSkill</strong> của bạn là:`,
     otp,
     expiryMinutes: 5,
-    securityBullets: [
-      'Vui lòng không chia sẻ mã này cho bất kỳ ai để đảm bảo an toàn tài khoản.',
-      'Nếu bạn không thực hiện yêu cầu tạo tài khoản này, vui lòng bỏ qua email.',
-    ],
+    securityNotice: 'Vui lòng không chia sẻ mã OTP này với bất kỳ ai để đảm bảo an toàn tài khoản của bạn.',
     subject: `${meta.subjectPrefix} Mã xác thực đăng ký tài khoản: ${otp}`,
     text: `${meta.subjectPrefix} Xin chao ${name}, ma xac thuc dang ky cua ban la: ${otp}. Hieu luc 5 phut.`,
   });

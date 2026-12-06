@@ -78,16 +78,10 @@ async function deliverOtpChannels({ channel = 'both', phone = '', email = '', ot
       const emailPayload = buildOtpEmailPayload({
         brand: 'center',
         recipientName: userName,
-        badgeLabel: 'Bảo mật 2 lớp (2FA)',
-        heading: 'Mã xác thực đăng nhập quản trị',
-        introHtml: 'Hệ thống ghi nhận yêu cầu xác thực bảo mật 2 lớp (2FA) cho tài khoản quản trị của bạn trên <strong>Thắng Tin Học</strong>. Vui lòng nhập mã OTP bên dưới:',
-        codeLabel: 'Mã OTP xác thực 2FA',
+        introHtml: `Mã OTP xác thực 2 lớp (2FA) tài khoản quản trị <strong style="color:${meta.brandHighlight};">Thắng Tin Học</strong> của bạn là:`,
         otp,
         expiryMinutes: 5,
-        securityBullets: [
-          'Tuyệt đối không chia sẻ mã OTP này cho bất kỳ ai, kể cả nhân viên hỗ trợ.',
-          'Nếu không phải bạn thực hiện, vui lòng đổi mật khẩu quản trị và đăng xuất các thiết bị lạ ngay lập tức.',
-        ],
+        securityNotice: 'Vui lòng không chia sẻ mã OTP này với bất kỳ ai để đảm bảo an toàn tài khoản quản trị của bạn.',
         subject: `${meta.subjectPrefix} Mã OTP xác thực 2 lớp (2FA): ${otp}`,
         text: textMsg,
       });

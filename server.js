@@ -149,6 +149,12 @@ app.use('/uploads', uploadsAuthMiddleware, (req, res, next) => {
   next();
 }, express.static(path.join(__dirname, 'uploads')));
 
+app.use('/api/public/email-assets', (_req, res, next) => {
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+  next();
+}, express.static(path.join(__dirname, 'assets', 'email')));
+
 app.use(helmet({
   contentSecurityPolicy: isProd ? {
     useDefaults: true,
