@@ -132,9 +132,17 @@ describe('Messaging hardening', { concurrency: false }, () => {
 
   it('includes mobile sessions in online presence without duplicating users', () => {
     const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+    const presenceSrc = fs.readFileSync(path.join(ROOT, 'services/presenceScoping.js'), 'utf8');
+    const { buildScopedPresencePayloads } = require('../../services/presenceScoping');
     assert.ok(src.includes('const presenceKey = socket.sessionId ? `${key}:mobile:${socket.sessionId}` : key'));
-    assert.ok(src.includes('const fullByUser = new Map()'));
-    assert.ok(src.includes('if (!fullByUser.has(key)) fullByUser.set(key, row)'));
+    assert.ok(src.includes('buildScopedPresencePayloads'));
+    assert.ok(presenceSrc.includes('const fullByUser = new Map()'));
+    assert.ok(presenceSrc.includes('if (!fullByUser.has(key))'));
+    const { full } = buildScopedPresencePayloads([
+      { userId: 'u1', role: 'teacher', name: 'GV Web', branchId: 'b1' },
+      { userId: 'u1', role: 'teacher', name: 'GV Mobile', branchId: 'b1' },
+    ]);
+    assert.equal(full.length, 1);
     const studentList = fs.readFileSync(path.join(ROOT, 'client/src/components/teacher/TeacherStudentsTab.jsx'), 'utf8');
     const detailCard = fs.readFileSync(path.join(ROOT, 'client/src/components/teacher/TeacherStudentCard.jsx'), 'utf8');
     assert.ok(studentList.includes('Trực tuyến'));
