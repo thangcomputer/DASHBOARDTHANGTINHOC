@@ -27,20 +27,17 @@ test('ERROR_CODES are stable', () => {
 
 test('assertScheduleDateNotPast rejects days before today', () => {
   const { assertScheduleDateNotPast } = require('../../services/schedulingValidation');
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  yesterday.setHours(12, 0, 0, 0);
+  const dayMs = 24 * 60 * 60 * 1000;
+  const yesterday = new Date(Date.now() - dayMs);
   assert.throws(
     () => assertScheduleDateNotPast(yesterday),
     (err) => err.code === 'SCHEDULE_DATE_PAST' && err.status === 409,
   );
 
   const today = new Date();
-  today.setHours(0, 0, 0, 0);
   assert.doesNotThrow(() => assertScheduleDateNotPast(today));
 
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
+  const tomorrow = new Date(Date.now() + dayMs);
   assert.doesNotThrow(() => assertScheduleDateNotPast(tomorrow));
 });
 

@@ -110,7 +110,9 @@ test('DewMascotCoachAvatar aligns talking mouth per mascot on Web and Mobile wit
   assert.doesNotMatch(webCoach, /left-1\/2 top-\[60%\]/);
 
   const webAnim = fs.readFileSync(path.join(rootDir, 'client/src/styles/dewskill-dewdrop.css'), 'utf8');
-  assert.doesNotMatch(webAnim, /@keyframes dewCoachMouth[\s\S]*?translate\(-50%/);
+  const mouthKeyframes = webAnim.match(/@keyframes\s+dewCoachMouth\s*\{[\s\S]*?\n\}/);
+  assert.ok(mouthKeyframes, 'Expected @keyframes dewCoachMouth block');
+  assert.doesNotMatch(mouthKeyframes[0], /translate\(-50%/);
 
   const mobileMascots = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/constants/dewskillMascots.ts'), 'utf8');
   assert.equal((mobileMascots.match(/mouth:\s*\{/g) || []).length, 6);

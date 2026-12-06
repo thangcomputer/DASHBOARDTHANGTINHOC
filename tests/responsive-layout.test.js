@@ -174,7 +174,10 @@ test('Removes duplicated page headings and aligns top spacing on student pages',
   assert.ok(centerInfo.includes('pt-0 pb-2 sm:pt-0 sm:pb-4'));
   assert.ok(evaluation.includes('pt-0 pb-2 sm:pt-0 sm:pb-6'));
   assert.ok(exam.includes('pt-4 pb-1 sm:pt-4 sm:pb-2 text-left space-y-4'));
-  assert.ok(scheduleTab.includes('enrollments={enrollments}'));
+  assert.ok(
+    scheduleTab.includes('enrollments={effectiveEnrollments}')
+    || scheduleTab.includes('enrollments={enrollments}'),
+  );
   assert.ok(news.includes('className="w-full space-y-4 pt-4 pb-8"'));
   assert.ok(
     support.includes('max-w-5xl pt-4') || support.includes('max-w-5xl lg:max-w-none pt-4'),

@@ -42,8 +42,8 @@ test('mobile tab bars share one droplet nav item with a round home button', () =
   const navigator = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
   const ui = read('thang-tin-hoc-mobile/src/components/ui.tsx');
 
-  assert.ok((navigator.match(/<NavTabContent/g) || []).length >= 2);
-  assert.ok(navigator.includes("isHome={name === 'Home'}"));
+  assert.ok((navigator.match(/<StudentFiveTabBar/g) || []).length >= 2);
+  assert.ok(navigator.includes('<NavTabContent'));
   assert.ok(navigator.includes("isHome={route.name === 'Home'}"));
   assert.ok(navigator.includes('navTileHome: { width: 54, height: 54, borderWidth: 2'));
   assert.ok(navigator.includes('isHome ? styles.navItemHome : styles.navItemCard'));

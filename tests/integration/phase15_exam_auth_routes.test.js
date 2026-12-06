@@ -266,7 +266,7 @@ test('Phase 1.5 live auth and exam route matrix', async (t) => {
   await t.test('unregistered accounts return ACCOUNT_NOT_FOUND while internal login and wrong password fail safely', async () => {
     const notFoundAttempts = [
       () => publicLogin('unknown.phase15@example.test', 'StudentPass!1', 'student'),
-      () => publicLogin('0977777777', 'StudentPass!1', 'student'),
+      () => publicLogin('0977777779', 'StudentPass!1', 'student'),
       () => publicLogin('0962345678', 'Duplicate!1', 'student'),
       () => publicLogin('0942345678', 'AdminPass!1', 'student'),
     ];
