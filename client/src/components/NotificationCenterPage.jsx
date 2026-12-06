@@ -73,6 +73,26 @@ function formatTime(t) {
   return d.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
 }
 
+const STUDENT_SPA_ROUTE_PREFIXES = [
+  '/student/exam',
+  '/student/inbox',
+  '/student/notifications',
+  '/student/news',
+  '/student/feed',
+  '/student/daily-practice',
+  '/student/cert-prep',
+  '/student/courses',
+  '/student/support',
+  '/student/center-info',
+  '/student/xp-shop',
+  '/student/ai-packages',
+  '/student/lesson-practice',
+];
+
+function isStudentSpaPath(pathname) {
+  return STUDENT_SPA_ROUTE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+}
+
 function resolveNavPath(path, notif) {
   if (!path) return null;
   let targetPath = path;
@@ -82,11 +102,12 @@ function resolveNavPath(path, notif) {
       targetPath = urlObj.pathname + urlObj.search + urlObj.hash;
     } catch { /* ignore */ }
   }
-  if (targetPath.startsWith('/admin/') && targetPath !== '/admin/inbox' && targetPath !== '/admin/notifications' && !targetPath.includes('#')) {
+  const targetPathname = targetPath.split(/[?#]/, 1)[0];
+  if (targetPath.startsWith('/admin/') && targetPathname !== '/admin/inbox' && targetPathname !== '/admin/notifications' && targetPathname !== '/admin/news' && targetPathname !== '/admin/feed' && !targetPath.includes('/news/') && !targetPath.includes('#')) {
     targetPath = '/admin#' + targetPath.replace('/admin/', '');
-  } else if (targetPath.startsWith('/student/') && !['/student/exam', '/student/inbox', '/student/notifications'].includes(targetPath) && !targetPath.includes('#')) {
+  } else if (targetPath.startsWith('/student/') && !isStudentSpaPath(targetPathname) && !targetPath.includes('#')) {
     targetPath = '/student#' + targetPath.replace('/student/', '');
-  } else if (targetPath.startsWith('/teacher/') && !['/teacher/test', '/teacher/finance', '/teacher/inbox', '/teacher/profile', '/teacher/notifications'].includes(targetPath) && !targetPath.includes('#')) {
+  } else if (targetPath.startsWith('/teacher/') && !['/teacher/test', '/teacher/finance', '/teacher/inbox', '/teacher/profile', '/teacher/notifications', '/teacher/news', '/teacher/feed'].includes(targetPathname) && !targetPath.includes('/news/') && !targetPath.includes('#')) {
     targetPath = '/teacher#' + targetPath.replace('/teacher/', '');
   }
   if (
@@ -402,11 +423,15 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
       navigate(`/${role}/inbox`);
       return;
     }
+    if (role === 'student' && String(n.type || '').toLowerCase() === 'exam' && n.payload?.quizId) {
+      navigate('/student/exam');
+      return;
+    }
     if (path && role === 'teacher' && String(path).includes('evaluationId=')) {
       await openTeacherRatingDetail(n);
       return;
     }
-    if (path && !n.payload?.kind) {
+    if (path && path !== `/${role}/notifications` && (role === 'student' || !n.payload?.kind)) {
       navigate(path);
     } else {
       setSelectedNotif(n);

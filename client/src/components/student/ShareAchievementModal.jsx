@@ -297,7 +297,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
       role="dialog"
       aria-modal="true"
       aria-label="Chia sẻ thành tích lên nền tảng khác"
-      className="fixed inset-0 z-[10050] flex flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-[#0B253A]/90 via-[#083344]/92 to-[#042F2E]/95 p-4 backdrop-blur-xl"
+      className="fixed inset-0 z-[100050] flex flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-[#0B253A]/90 via-[#083344]/92 to-[#042F2E]/95 p-4 backdrop-blur-xl"
       onClick={onClose}
     >
       <button

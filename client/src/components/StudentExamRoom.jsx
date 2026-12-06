@@ -333,7 +333,7 @@ const SubjectCard = ({
 };
 
 // ─── Score Modal ──────────────────────────────────────────────────────────────
-const ScoreModal = ({ subjects, onClose, inline = false }) => {
+const ScoreModal = ({ subjects, onClose, inline = false, examSubjectsCatalog = [] }) => {
   const [activeTab, setActiveTab] = React.useState('quizzes'); // trắc nghiệm trước
   const [quizzes, setQuizzes] = React.useState([]);
   const [loadingQuizzes, setLoadingQuizzes] = React.useState(false);
@@ -389,7 +389,7 @@ const ScoreModal = ({ subjects, onClose, inline = false }) => {
       <div className="p-4 sm:p-5 space-y-2.5 max-h-[65vh] overflow-y-auto">
         {activeTab === 'cert' ? (
           subjects.map(s => {
-            const meta = getExamSubjectMeta(s.id);
+            const meta = getExamSubjectMeta(s.id, examSubjectsCatalog);
             const tn = s.tracNghiem;
             const tnPct = tn ? Math.round((tn.score / tn.total) * 100) : null;
             const hasEssay = s.thucHanh === 'da_nop';
@@ -802,7 +802,7 @@ const StudentExamRoom = ({
           <StudentQuizList />
         ) : roomTab === 'scores' ? (
           <div className="mt-4 sm:mt-6">
-            <ScoreModal subjects={subjects} inline />
+            <ScoreModal subjects={subjects} examSubjectsCatalog={examSubjectsCatalog} inline />
           </div>
         ) : (
           <>

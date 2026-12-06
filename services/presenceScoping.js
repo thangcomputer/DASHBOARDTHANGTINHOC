@@ -98,6 +98,7 @@ function buildScopedPresencePayloads(allPresence = []) {
 
   const full = [...fullByUser.values()];
   const admins = full.filter(isOpsPresenceUser);
+  const onlineTeacherById = new Map(onlineTeachers.map((t) => [String(t.userId), t]));
 
   const byBranchRaw = new Map();
   for (const user of allPresence) {
@@ -110,11 +111,21 @@ function buildScopedPresencePayloads(allPresence = []) {
   const byBranchRoom = new Map();
   for (const [bid, users] of byBranchRaw.entries()) {
     const room = bid === '_none' ? 'presence_none' : `presence_${bid}`;
-    // Keep student-to-student online visibility hidden in presence_* rooms.
+    // Keep student-to-student online visibility hidden in presence_* rooms,
+    // while including online assigned teachers (supports cross-branch teachers).
     const localRows = bid === '_none'
       ? users.filter((u) => u.role === 'teacher').map(mapOnlineUser)
       : users.filter((u) => u.role !== 'student').map(mapOnlineUser);
-    byBranchRoom.set(room, dedupePresenceRows([...localRows, ...admins]));
+    const assignedTeachersForStudents = [];
+    for (const u of users) {
+      if (u.role !== 'student') continue;
+      for (const tid of (Array.isArray(u.assignedTeacherIds) ? u.assignedTeacherIds : [])) {
+        const clean = String(tid || '').trim();
+        const t = clean ? onlineTeacherById.get(clean) : null;
+        if (t) assignedTeachersForStudents.push(t);
+      }
+    }
+    byBranchRoom.set(room, dedupePresenceRows([...localRows, ...assignedTeachersForStudents, ...admins]));
   }
 
   const byTeacherRoom = new Map();

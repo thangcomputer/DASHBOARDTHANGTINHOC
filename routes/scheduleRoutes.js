@@ -2728,7 +2728,7 @@ router.get('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('lis
       return res.status(400).json({ success: false, message: 'ID lịch không hợp lệ' });
     }
     const schedule = await Schedule.findById(id).select(
-      'studentNote hasUnreadStudentNote studentId teacherId branchId studentName course date startTime endTime status',
+      'studentNote hasUnreadStudentNote studentId teacherId branchId studentName teacherName course date startTime endTime status studentConfirmStatus studentConfirmSentAt studentConfirmDeadlineAt studentConfirmedAt studentDisputeReason adminRejectReason sessionOrdinalPreview sessionTotalPreview',
     );
     if (!schedule) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy lịch học' });

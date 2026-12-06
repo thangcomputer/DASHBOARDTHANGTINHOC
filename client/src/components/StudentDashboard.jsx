@@ -914,9 +914,9 @@ const StudentDashboard = () => {
           milestone={activeMilestone}
           startStep={activeMilestone === 'course_end' ? courseEndStartStep : undefined}
           studentId={STUDENT_ID}
-          teacherId={studentData.teacherId}
-          teacherName={studentData.teacher}
-          courseName={studentData.course}
+          teacherId={viewStudent?.teacherId || studentData.teacherId}
+          teacherName={viewStudent?.teacher || studentData.teacher}
+          courseName={viewStudent?.course || studentData.course}
           onClose={() => setActiveMilestone(null)}
           onSubmit={async (payload) => {
             await submitPrivateEvaluation(payload);
@@ -948,7 +948,7 @@ const StudentDashboard = () => {
             setIsEditingRating(false);
             setRatingCriteria((prev) => ({ ...prev, ...criteria }));
             setRatingComment(comment || '');
-            const targetTeacherId = studentData.teacherId;
+            const targetTeacherId = viewStudent?.teacherId || studentData.teacherId;
             if (!targetTeacherId || !api?.evaluations?.getByTeacher) return;
             api.evaluations.getByTeacher(targetTeacherId).then((res) => {
               if (res.success && res.data) {

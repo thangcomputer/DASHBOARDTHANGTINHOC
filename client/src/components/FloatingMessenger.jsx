@@ -526,6 +526,7 @@ function ChatWindow({
   const imageRef = useRef(null);
   const attachmentRef = useRef(null);
   const stickerSendingRef = useRef(false);
+  const submitLockRef = useRef(false);
   const typingTimerRef = useRef(null);
   const typingActiveRef = useRef(false);
   const [winSize, setWinSize] = useState(readFmSize);
@@ -851,56 +852,65 @@ function ChatWindow({
     e?.preventDefault?.();
     if (readOnly) return;
     const body = text.trim();
-    if (uploading || sending) return;
+    if (uploading || sending || submitLockRef.current) return;
     if (questionBlocked) {
       toast.error('Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại). Bấm Cần nhân viên hỗ trợ nếu vẫn cần giúp.');
       return;
     }
     if (!body && !pendingImage) return;
-    if (typingActiveRef.current && onTypingStop) {
-      typingActiveRef.current = false;
-      onTypingStop(tab.id);
-    }
-    if (pendingImage?.file) {
-      setUploading(true);
-      try {
-        const ok = await onSendFile(tab, pendingImage.file, body);
-        if (ok !== false) {
-          setText('');
-          clearPendingImage();
-        }
-      } catch (err) {
-        toast?.error(err?.message || 'Gửi ảnh thất bại');
-      } finally {
-        setUploading(false);
-      }
-      return;
-    }
-    if (pendingImage?.existingFileUrl && onSendExistingImage) {
-      setUploading(true);
-      try {
-        const ok = await onSendExistingImage(
-          tab,
-          pendingImage.existingFileUrl,
-          body,
-          pendingImage.name || '',
-        );
-        if (ok !== false) {
-          setText('');
-          clearPendingImage();
-        }
-      } catch (err) {
-        toast?.error(err?.message || 'Gửi ảnh thất bại');
-      } finally {
-        setUploading(false);
-      }
-      return;
-    }
+    submitLockRef.current = true;
     try {
-      const sent = await onSend(tab, body);
-      if (sent !== false) setText('');
-    } catch (err) {
-      toast?.error(err?.message || 'Gửi tin nhắn thất bại');
+      if (typingActiveRef.current && onTypingStop) {
+        typingActiveRef.current = false;
+        onTypingStop(tab.id);
+      }
+      if (pendingImage?.file) {
+        setUploading(true);
+        try {
+          const ok = await onSendFile(tab, pendingImage.file, body);
+          if (ok !== false) {
+            setText('');
+            clearPendingImage();
+          }
+        } catch (err) {
+          toast?.error(err?.message || 'Gửi ảnh thất bại');
+        } finally {
+          setUploading(false);
+        }
+        return;
+      }
+      if (pendingImage?.existingFileUrl && onSendExistingImage) {
+        setUploading(true);
+        try {
+          const ok = await onSendExistingImage(
+            tab,
+            pendingImage.existingFileUrl,
+            body,
+            pendingImage.name || '',
+          );
+          if (ok !== false) {
+            setText('');
+            clearPendingImage();
+          }
+        } catch (err) {
+          toast?.error(err?.message || 'Gửi ảnh thất bại');
+        } finally {
+          setUploading(false);
+        }
+        return;
+      }
+      setText('');
+      try {
+        const sent = await onSend(tab, body);
+        if (sent === false) {
+          setText((cur) => (cur ? cur : body));
+        }
+      } catch (err) {
+        setText((cur) => (cur ? cur : body));
+        toast?.error(err?.message || 'Gửi tin nhắn thất bại');
+      }
+    } finally {
+      submitLockRef.current = false;
     }
   };
 
@@ -1541,7 +1551,7 @@ function ChatWindow({
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50 !shadow-none"
                   >
                     <ImagePlus size={15} className="shrink-0 text-emerald-600" />
-                    <span>{imageDisallowed ? 'Không hỗ trợ ảnh (gói miễn phí)' : (imageBlocked ? 'Hết hạn mức AI hôm nay' : `Gửi hình ảnh${Number.isFinite(aiImageLeft) ? ` (còn ${aiImageLeft}%)` : ''}`)}</span>
+                    <span>{imageDisallowed ? 'Không hỗ trợ ảnh (gói miễn phí)' : (imageBlocked ? 'Hết hạn mức AI hôm nay' : `Gửi hình ảnh${aiImageLimited && Number.isFinite(aiImageLeft) ? ` (còn ${aiImageLeft}%)` : ''}`)}</span>
                   </button>
                   <button
                     type="button"
@@ -1584,8 +1594,10 @@ function ChatWindow({
                 onFocus={handleInputFocus}
                 onBlur={handleInputBlur}
                 onKeyDown={(e) => {
+                  if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) return;
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
+                    if (e.repeat || submitLockRef.current) return;
                     submit(e);
                   }
                 }}
@@ -2095,7 +2107,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
         if (initialPrompt && meId) {
           try {
             const cid = buildAiSupportConversationId(meRole, meId);
-            sessionStorage.setItem(`${FM_DRAFT_KEY_PREFIX}_${encodeURIComponent(meId)}_${encodeURIComponent(cid)}`, initialPrompt);
+            localStorage.setItem(`${FM_DRAFT_KEY_PREFIX}_${encodeURIComponent(meId)}_${encodeURIComponent(cid)}`, initialPrompt);
           } catch { /* ignore */ }
         }
         void handleOpenAiSupport();

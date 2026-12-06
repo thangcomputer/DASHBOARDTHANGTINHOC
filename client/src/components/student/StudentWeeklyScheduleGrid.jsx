@@ -107,21 +107,20 @@ export default function StudentWeeklyScheduleGrid({
   const { byCourseDay, meetByDay } = useMemo(() => {
     const map = {};
     const meetMap = {};
+    const sortByStart = (arr) => arr.sort((a, b) => String(a?.startTime || '').localeCompare(String(b?.startTime || '')));
     (schedules || []).forEach((sch) => {
       const course = courseKeyOf(sch.course || sch.courseName || student?.course);
       const day = normalizeScheduleDate(sch.date);
       const key = `${course.toLowerCase()}|${day}`;
-      const prev = map[key];
-      if (!prev || (String(prev.status) === 'cancelled' && String(sch.status) !== 'cancelled')) {
-        map[key] = sch;
-      }
+      if (!map[key]) map[key] = [];
+      map[key].push(sch);
       if (sch.isMeetClass && day) {
-        const prevMeet = meetMap[day];
-        if (!prevMeet || (String(prevMeet.status) === 'cancelled' && String(sch.status) !== 'cancelled')) {
-          meetMap[day] = sch;
-        }
+        if (!meetMap[day]) meetMap[day] = [];
+        meetMap[day].push(sch);
       }
     });
+    Object.values(map).forEach(sortByStart);
+    Object.values(meetMap).forEach(sortByStart);
     return { byCourseDay: map, meetByDay: meetMap };
   }, [schedules, student?.course]);
 
@@ -238,9 +237,10 @@ export default function StudentWeeklyScheduleGrid({
           <tbody>
             <tr>
               {dateKeys.map((dateKey) => {
-                const sch = (currentCourse ? byCourseDay[`${currentCourse.toLowerCase()}|${dateKey}`] : null) || meetByDay[dateKey];
+                const courseSessions = currentCourse ? (byCourseDay[`${currentCourse.toLowerCase()}|${dateKey}`] || []) : [];
+                const daySessions = courseSessions.length ? courseSessions : (meetByDay[dateKey] || []);
                 const isToday = dateKey === todayKey;
-                if (!sch) {
+                if (!daySessions.length) {
                   return (
                     <td key={dateKey} className={`px-1 py-3 text-center border-r border-slate-100 last:border-r-0 ${
                       isToday ? 'bg-emerald-50/30' : ''
@@ -251,53 +251,61 @@ export default function StudentWeeklyScheduleGrid({
                     </td>
                   );
                 }
-                const kind = getScheduleDisplayKind(sch);
-                const tone = KIND_CELL[kind] || KIND_CELL.upcoming;
-                const confirmStatus = String(sch.studentConfirmStatus || '').toLowerCase();
-                const awaitingConfirm = !sch.isMeetClass && String(sch.status) === 'scheduled'
-                  && (confirmStatus === 'pending' || confirmStatus === 'confirm_expired');
-                const clickable = awaitingConfirm || (String(sch.status) === 'scheduled' && typeof onOpenSession === 'function');
-                const hasNote = Boolean(String(sch.studentNote || '').trim());
-                const hoverHint = sch.isMeetClass
-                  ? (sch.meetingUrl ? 'Mở link Google Meet' : (sch.title || 'Lớp Google Meet'))
-                  : awaitingConfirm
-                    ? 'Bấm để xác nhận điểm danh'
-                    : hasNote ? 'Chỉnh sửa ghi chú' : 'Thêm ghi chú';
-                const teacherHint = sch.isMeetClass
-                  ? (sch.teacherName || 'Lớp Google Meet')
-                  : (sch.teacherName ? `GV: ${sch.teacherName}` : '');
 
                 return (
-                  <td key={dateKey} className={`px-1 py-2 border-r border-slate-100 last:border-r-0 ${
+                  <td key={dateKey} className={`px-1 py-2 align-top border-r border-slate-100 last:border-r-0 ${
                     isToday ? 'bg-emerald-50/30' : ''
                   }`}>
-                    <button
-                      type="button"
-                      disabled={!clickable}
-                      onClick={() => {
-                        if (awaitingConfirm) {
-                          window.dispatchEvent(new CustomEvent('cms:open-student-attendance-confirm', {
-                            detail: { scheduleId: String(sch._id || sch.id) },
-                          }));
-                          return;
-                        }
-                        onOpenSession?.(sch);
-                      }}
-                      title={clickable ? [hoverHint, teacherHint].filter(Boolean).join(' · ') : teacherHint || undefined}
-                      className={`group relative w-full min-h-[38px] px-1 py-1 rounded-xl border flex flex-col items-center justify-center text-center transition ${tone} ${
-                        clickable ? 'hover:brightness-95 cursor-pointer active:scale-95' : 'cursor-default'
-                      }`}
-                    >
-                      {hasNote && (
-                        <span
-                          className="absolute -top-1 -right-1 z-[1] w-3.5 h-3.5 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm pointer-events-none"
-                          aria-hidden="true"
-                        >
-                          <StickyNote size={8} strokeWidth={2.5} />
-                        </span>
-                      )}
-                      <span className="text-[11px] font-black leading-tight">{slotLabel(sch)}</span>
-                    </button>
+                    <div className="flex flex-col gap-1.5">
+                      {daySessions.map((sch, idx) => {
+                        const kind = getScheduleDisplayKind(sch);
+                        const tone = KIND_CELL[kind] || KIND_CELL.upcoming;
+                        const confirmStatus = String(sch.studentConfirmStatus || '').toLowerCase();
+                        const awaitingConfirm = !sch.isMeetClass && String(sch.status) === 'scheduled'
+                          && (confirmStatus === 'pending' || confirmStatus === 'confirm_expired');
+                        const clickable = awaitingConfirm || (String(sch.status) === 'scheduled' && typeof onOpenSession === 'function');
+                        const hasNote = Boolean(String(sch.studentNote || '').trim());
+                        const hoverHint = sch.isMeetClass
+                          ? (sch.meetingUrl ? 'Mở link Google Meet' : (sch.title || 'Lớp Google Meet'))
+                          : awaitingConfirm
+                            ? 'Bấm để xác nhận điểm danh'
+                            : hasNote ? 'Chỉnh sửa ghi chú' : 'Thêm ghi chú';
+                        const teacherHint = sch.isMeetClass
+                          ? (sch.teacherName || 'Lớp Google Meet')
+                          : (sch.teacherName ? `GV: ${sch.teacherName}` : '');
+
+                        return (
+                          <button
+                            key={String(sch._id || sch.id || `${dateKey}-${idx}`)}
+                            type="button"
+                            disabled={!clickable}
+                            onClick={() => {
+                              if (awaitingConfirm) {
+                                window.dispatchEvent(new CustomEvent('cms:open-student-attendance-confirm', {
+                                  detail: { scheduleId: String(sch._id || sch.id) },
+                                }));
+                                return;
+                              }
+                              onOpenSession?.(sch);
+                            }}
+                            title={clickable ? [hoverHint, teacherHint].filter(Boolean).join(' · ') : teacherHint || undefined}
+                            className={`group relative w-full min-h-[38px] px-1 py-1 rounded-xl border flex flex-col items-center justify-center text-center transition ${tone} ${
+                              clickable ? 'hover:brightness-95 cursor-pointer active:scale-95' : 'cursor-default'
+                            }`}
+                          >
+                            {hasNote && (
+                              <span
+                                className="absolute -top-1 -right-1 z-[1] w-3.5 h-3.5 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm pointer-events-none"
+                                aria-hidden="true"
+                              >
+                                <StickyNote size={8} strokeWidth={2.5} />
+                              </span>
+                            )}
+                            <span className="text-[11px] font-black leading-tight">{slotLabel(sch)}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </td>
                 );
               })}

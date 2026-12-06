@@ -1635,7 +1635,7 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
         const canonicalZalo = trimmedZalo ? normalizeVNPhone(trimmedZalo) : '';
         if (canonicalZalo) {
           safeBody.zalo = canonicalZalo;
-          if (safeBody.phone === undefined && (!current.phone || req.user.role === 'student')) {
+          if (safeBody.phone === undefined && !current.phone) {
             safeBody.phone = canonicalZalo;
           }
         } else {

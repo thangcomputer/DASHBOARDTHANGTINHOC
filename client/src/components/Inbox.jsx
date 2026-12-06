@@ -829,6 +829,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
   const [messages, setMessages] = useState([]);
   const [callHistoryState, setCallHistoryState] = useState({ conversationId: '', calls: [] });
+  const sendingRef = useRef(false);
+  const [isSending, setIsSending] = useState(false);
   const [conversationDrafts, setConversationDrafts] = useState({});
   const activeDraftStorageKey = getConversationDraftStorageKey(currentUserId, activeConv?.id);
   const newMsg = activeDraftStorageKey
@@ -856,6 +858,22 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     } catch (error) {
       console.warn('Không thể xóa bản nháp tin nhắn đã gửi:', error);
       toast.error('Không thể xóa bản nháp đã gửi khỏi thiết bị này.');
+    }
+  };
+  const restoreConversationDraftIfEmpty = (key, draftText) => {
+    if (!key || !draftText) return;
+    let restored = false;
+    setConversationDrafts((current) => {
+      if (String(current[key] || '').trim()) return current;
+      restored = true;
+      return { ...current, [key]: draftText };
+    });
+    if (restored) {
+      try {
+        if (!window.sessionStorage.getItem(key)) {
+          window.sessionStorage.setItem(key, draftText);
+        }
+      } catch { /* ignore storage restore errors */ }
     }
   };
   const [replyMessage, setReplyMessage] = useState(null);
@@ -2661,93 +2679,107 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
   const handleSend = async (messageOverride, payloadOverride = null) => {
     if (conversationReadOnly) return false;
+    if (sendingRef.current) return false;
     const hasMessageOverride = typeof messageOverride === 'string' && Boolean(messageOverride);
     const sendingDraftKey = activeDraftStorageKey;
     const contentText = hasMessageOverride ? messageOverride.trim() : newMsg.trim();
-    if ((!contentText && !pendingImage) || !activeConv || (hasMessageOverride && pendingImage)) return false;
+    const savedPendingImage = pendingImage;
+    const savedReply = replyMessage;
+    if ((!contentText && !savedPendingImage) || !activeConv || (hasMessageOverride && savedPendingImage)) return false;
+
+    sendingRef.current = true;
+    setIsSending(true);
     stopInboxTyping();
-    const replyPayload = replyMessage
-      ? { replyTo: { ...replyMessage } }
+    const replyPayload = savedReply
+      ? { replyTo: { ...savedReply } }
       : undefined;
     const messagePayload = { ...(replyPayload || {}), ...(payloadOverride || {}) };
 
-    if (activeConv.isAiHandoff) {
-      if (!contentText && !pendingImage) return false;
-      try {
-        await sendHandoffReply({
+    // Xóa ô nhập liệu ngay lập tức để tránh cảm giác gửi chậm hoặc bấm Enter lần nữa gây trùng tin.
+    if (!hasMessageOverride) clearConversationDraft(sendingDraftKey);
+    if (savedPendingImage) setPendingImage(null);
+    if (savedReply) setReplyMessage(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+
+    try {
+      if (activeConv.isAiHandoff) {
+        try {
+          await sendHandoffReply({
+            content: contentText,
+            fileUrl: savedPendingImage?.url || '',
+            fileName: savedPendingImage?.fileName || '',
+            messageType: savedPendingImage ? 'image' : 'text',
+          });
+          window.dispatchEvent(new Event('cms-chat-message-sent'));
+          return true;
+        } catch (err) {
+          toast.error(err.message || 'Không gửi được');
+          if (!hasMessageOverride && contentText) restoreConversationDraftIfEmpty(sendingDraftKey, contentText);
+          if (savedPendingImage) setPendingImage((cur) => cur || savedPendingImage);
+          if (savedReply) setReplyMessage((cur) => cur || savedReply);
+          return false;
+        }
+      }
+
+      let sendSucceeded = true;
+      if (savedPendingImage) {
+        const { isGroup: sendIsGroup, groupId: sendGroupId } = resolveGroupSendFlags(activeConv);
+        const msgData = {
+          conversationId: activeConv.id,
+          senderId: currentUserId,
+          senderName: currentUserName,
+          senderRole: currentUserRole,
+          receiverId: activeConv.user.id,
+          receiverName: activeConv.user.name,
+          receiverRole: sendIsGroup ? 'group' : activeConv.user.role,
+          content: contentText || '[Hình ảnh]',
+          messageType: 'image',
+          fileUrl: savedPendingImage.url,
+          fileName: savedPendingImage.fileName,
+          isGroup: sendIsGroup,
+          groupId: sendGroupId,
+          payload: Object.keys(messagePayload).length ? messagePayload : undefined,
+        };
+        const sentImg = await ctxSendMessage(msgData);
+        if (sentImg?.failed) {
+          toast.error(sentImg.failReason || 'Không gửi được tin nhắn');
+          if (contentText) restoreConversationDraftIfEmpty(sendingDraftKey, contentText);
+          setPendingImage((cur) => cur || savedPendingImage);
+          if (savedReply) setReplyMessage((cur) => cur || savedReply);
+          sendSucceeded = false;
+        }
+      } else if (contentText) {
+        const { isGroup: sendIsGroup, groupId: sendGroupId } = resolveGroupSendFlags(activeConv);
+        const msgData = {
+          conversationId: activeConv.id,
+          senderId: currentUserId,
+          senderName: currentUserName,
+          senderRole: currentUserRole,
+          receiverId: activeConv.user.id,
+          receiverName: activeConv.user.name,
+          receiverRole: sendIsGroup ? 'group' : activeConv.user.role,
           content: contentText,
-          fileUrl: pendingImage?.url || '',
-          fileName: pendingImage?.fileName || '',
-          messageType: pendingImage ? 'image' : 'text',
-        });
-        if (!hasMessageOverride) clearConversationDraft(sendingDraftKey);
-        setPendingImage(null);
-        setReplyMessage(null);
-        window.dispatchEvent(new Event('cms-chat-message-sent'));
-        return true;
-      } catch (err) {
-        toast.error(err.message || 'Không gửi được');
-        return false;
+          messageType: 'text',
+          isGroup: sendIsGroup,
+          groupId: sendGroupId,
+          payload: Object.keys(messagePayload).length ? messagePayload : undefined,
+        };
+        const sent = await ctxSendMessage(msgData);
+        if (sent?.failed) {
+          toast.error(sent.failReason || 'Không gửi được tin nhắn');
+          if (!hasMessageOverride) restoreConversationDraftIfEmpty(sendingDraftKey, contentText);
+          if (savedReply) setReplyMessage((cur) => cur || savedReply);
+          sendSucceeded = false;
+        }
       }
-    }
 
-    let sendSucceeded = true;
-    if (pendingImage) {
-      const { isGroup: sendIsGroup, groupId: sendGroupId } = resolveGroupSendFlags(activeConv);
-      const msgData = {
-        conversationId: activeConv.id,
-        senderId: currentUserId,
-        senderName: currentUserName,
-        senderRole: currentUserRole,
-        receiverId: activeConv.user.id,
-        receiverName: activeConv.user.name,
-        receiverRole: sendIsGroup ? 'group' : activeConv.user.role,
-        content: contentText || '[Hình ảnh]',
-        messageType: 'image',
-        fileUrl: pendingImage.url,
-        fileName: pendingImage.fileName,
-        isGroup: sendIsGroup,
-        groupId: sendGroupId,
-        payload: Object.keys(messagePayload).length ? messagePayload : undefined,
-      };
-      const sentImg = await ctxSendMessage(msgData);
-      if (sentImg?.failed) {
-        toast.error(sentImg.failReason || 'Không gửi được tin nhắn');
-        sendSucceeded = false;
-      } else {
-        clearConversationDraft(sendingDraftKey);
-        setPendingImage(null);
-        setReplyMessage(null);
-      }
-    } else if (contentText) {
-      const { isGroup: sendIsGroup, groupId: sendGroupId } = resolveGroupSendFlags(activeConv);
-      const msgData = {
-        conversationId: activeConv.id,
-        senderId: currentUserId,
-        senderName: currentUserName,
-        senderRole: currentUserRole,
-        receiverId: activeConv.user.id,
-        receiverName: activeConv.user.name,
-        receiverRole: sendIsGroup ? 'group' : activeConv.user.role,
-        content: contentText,
-        messageType: 'text',
-        isGroup: sendIsGroup,
-        groupId: sendGroupId,
-        payload: Object.keys(messagePayload).length ? messagePayload : undefined,
-      };
-      const sent = await ctxSendMessage(msgData);
-      if (sent?.failed) {
-        toast.error(sent.failReason || 'Không gửi được tin nhắn');
-        sendSucceeded = false;
-      } else {
-        if (!hasMessageOverride) clearConversationDraft(sendingDraftKey);
-        setReplyMessage(null);
-      }
+      if (sendSucceeded) window.dispatchEvent(new Event('cms-chat-message-sent'));
+      setTimeout(() => inputRef.current?.focus(), 50);
+      return sendSucceeded;
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
     }
-
-    if (sendSucceeded) window.dispatchEvent(new Event('cms-chat-message-sent'));
-    setTimeout(() => inputRef.current?.focus(), 50);
-    return sendSucceeded;
   };
 
   const handleStickerSend = async (sticker) => {
@@ -2915,8 +2947,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, []);
 
   const handleKeyPress = (e) => {
+    if (e.nativeEvent?.isComposing || e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+      if (e.repeat || sendingRef.current) return;
       handleSend();
     }
   };
@@ -4860,7 +4894,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     />
                     <button
                       onClick={() => handleSend()}
-                      disabled={!newMsg.trim() && !pendingImage}
+                      disabled={isSending || (!newMsg.trim() && !pendingImage)}
                       className="dew-btn-primary cms-chat-composer-send h-10 w-10 flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-45"
                       title="Gửi tin nhắn"
                     >

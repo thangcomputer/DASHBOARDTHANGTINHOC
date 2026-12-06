@@ -162,11 +162,13 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
   const [hoveredDropIdx, setHoveredDropIdx] = useState(null);
   const dragMetaRef = useRef(null);
   const reorderRef = useRef(null);
+  const optionsRef = useRef(question.options);
+  optionsRef.current = question.options;
 
   useEffect(() => {
     setChoiceIds([]);
     setText('');
-    setDragOrder((question.options || []).map((o) => o.id));
+    setDragOrder((optionsRef.current || []).map((o) => o.id));
     setMatchAnswer(null);
     setSortAnswer(null);
     setPoint(null);
@@ -174,7 +176,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
     dragMetaRef.current = null;
     setDraggingItem(null);
     setHoveredDropIdx(null);
-  }, [question]);
+  }, [question?.id]);
 
   useEffect(() => {
     if (wrongAttemptSeq > 0) setDirtySinceWrong(false);
@@ -636,7 +638,17 @@ function LessonView({
   const [lastXpDelta, setLastXpDelta] = useState(0);
   const [outOfXpModalOpen, setOutOfXpModalOpen] = useState(false);
 
-  const activeUnitData = detailUnit?.id === unit.id ? detailUnit : unit;
+  const activeUnitData = detailUnit?.id === unit.id
+    ? {
+      ...detailUnit,
+      status: unit.status ?? detailUnit.status,
+      videoDone: unit.videoDone ?? detailUnit.videoDone,
+      noteDone: unit.noteDone ?? detailUnit.noteDone,
+      videoDoneIds: unit.videoDoneIds || detailUnit.videoDoneIds || [],
+      noteDoneIds: unit.noteDoneIds || detailUnit.noteDoneIds || [],
+      practiceDone: unit.practiceDone ?? detailUnit.practiceDone,
+    }
+    : unit;
   const selectedVideo = videos.find((v) => v.id === videoId) || videos[0] || null;
   const selectedContent = contents.find((c) => c.id === contentId) || contents[0] || null;
   const isReviewUnit = activeUnitData.status === 'completed';
@@ -1550,6 +1562,9 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
   const { studentTrainingData } = useData();
   const requestedSubjectId = searchParams.get('subjectId') || '';
   const lessonUnitId = searchParams.get('lesson') || searchParams.get('unitId') || '';
+  const stageIntent = searchParams.get('practice') === 'stage'
+    ? 'practice'
+    : (searchParams.get('watch') === 'stage' ? 'watch' : '');
 
   const [subjects, setSubjects] = useState([]);
   const [activeSubjectId, setActiveSubjectId] = useState('');
@@ -1619,6 +1634,27 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
   const visibleUnits = unitsSubjectId === activeSubjectId ? units : [];
   const lessonIndex = lessonUnitId ? visibleUnits.findIndex((u) => u.id === lessonUnitId) : -1;
   const lessonUnit = lessonIndex >= 0 ? visibleUnits[lessonIndex] : null;
+
+  useEffect(() => {
+    if (!stageIntent || lessonUnitId || !activeSubjectId || !visibleUnits.length) return;
+    const target = stageIntent === 'watch'
+      ? (visibleUnits.find((u) => !u.videoDone)
+        || visibleUnits.find((u) => u.status !== 'completed')
+        || visibleUnits[0])
+      : (visibleUnits.find((u) => u.videoDone && !u.practiceDone)
+        || visibleUnits.find((u) => u.status !== 'completed')
+        || visibleUnits[0]);
+    if (!target) return;
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.delete('practice');
+      next.delete('watch');
+      next.set('subjectId', activeSubjectId);
+      next.delete('unitId');
+      next.set('lesson', target.id);
+      return next;
+    }, { replace: true });
+  }, [stageIntent, lessonUnitId, activeSubjectId, visibleUnits, setSearchParams]);
 
   useEffect(() => {
     if (!onSummaryChange) return;

@@ -71,6 +71,17 @@ test('buildScopedPresencePayloads gives each teacher their online assigned stude
       `${room} must never expose online students to other students`,
     );
   }
+
+  const b2Rows = byBranchRoom.get('presence_b2') || [];
+  assert.ok(
+    b2Rows.some((r) => r.role === 'teacher' && r.userId === 'teacher-1'),
+    'presence_b2 includes cross-branch assigned online teacher-1 for stu-cross',
+  );
+  const noneRows = byBranchRoom.get('presence_none') || [];
+  assert.ok(
+    noneRows.some((r) => r.role === 'teacher' && r.userId === 'teacher-1'),
+    'presence_none includes assigned online teacher-1 for stu-branchless-web',
+  );
 });
 
 test('server.js wires assignedTeacherIds and routes teacher presence exclusively through teacher_<id> rooms', () => {

@@ -503,9 +503,12 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ bootstrap 1 lần khi mount
   }, []);
 
+  const getAssignKey = (a, idx) => String(a?._id || a?.id || idx);
+
   const handleFileChange = async (assignmentObj, idx, file) => {
     if (!file) return;
-    setUploadingAssignId(idx);
+    const assignKey = getAssignKey(assignmentObj, idx);
+    setUploadingAssignId(assignKey);
     try {
       const res = await api.assignments.uploadFile(file);
       if (res.success) {
@@ -524,7 +527,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
         if (submitRes.success) {
           setLocalSubmissions(prev => ({
             ...prev,
-            [idx]: { fileName: file.name, date: new Date().toISOString() }
+            [assignKey]: { fileName: file.name, date: new Date().toISOString() }
           }));
           toast?.success('Nộp bài thành công!');
         } else {
@@ -573,7 +576,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
   /** Bài tập chưa nộp - đã nộp/chấm điểm thì không tính badge tab */
   const pendingAssignmentCount = useMemo(() => {
     const list = trainingData?.assignments || [];
-    return list.filter((a, idx) => !a.mySubmission && !localSubmissions[idx]).length;
+    return list.filter((a, idx) => !a.mySubmission && !localSubmissions[String(a?._id || a?.id || idx)]).length;
   }, [trainingData?.assignments, localSubmissions]);
 
   // Lấy tiến độ khóa học từ server (TrainingProgress) - không dùng localStorage SoT
@@ -2123,7 +2126,8 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                     {visibleAssignments.map((a, idx) => {
-                      const submission = a.mySubmission || localSubmissions[idx];
+                      const assignKey = getAssignKey(a, idx);
+                      const submission = a.mySubmission || localSubmissions[assignKey];
                       const d = String(a.difficulty || 'easy').toLowerCase();
                       const meta = d === 'hard'
                         ? { label: 'Khó', cls: 'bg-rose-100 text-rose-700 border-rose-200' }
@@ -2197,27 +2201,27 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                             ) : null}
                             <label
                               className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-extrabold text-white cursor-pointer transition ${
-                                uploadingAssignId === idx
+                                uploadingAssignId === assignKey
                                   ? 'bg-sky-400 cursor-not-allowed'
                                   : submission
                                     ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_10px_20px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_rgba(255,255,255,0.65)]'
                                     : 'bg-gradient-to-b from-sky-400 via-sky-500 to-blue-600 shadow-[0_10px_20px_-6px_rgba(2,132,199,0.45),inset_0_2px_0_rgba(255,255,255,0.65)] hover:brightness-105'
                               }`}
                             >
-                              {uploadingAssignId === idx ? (
+                              {uploadingAssignId === assignKey ? (
                                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
                               ) : submission ? (
                                 <CheckCircle2 size={14} />
                               ) : (
                                 <PenLine size={14} />
                               )}
-                              <span>{uploadingAssignId === idx ? 'Đang tải...' : submission ? 'Đã nộp · Nộp lại' : 'Làm bài ngay'}</span>
+                              <span>{uploadingAssignId === assignKey ? 'Đang tải...' : submission ? 'Đã nộp · Nộp lại' : 'Làm bài ngay'}</span>
                               <input
                                 type="file"
                                 className="hidden"
                                 accept=".zip,.rar,.pdf,.doc,.docx,.xls,.xlsx"
                                 onChange={(e) => handleFileChange(a, idx, e.target.files[0])}
-                                disabled={uploadingAssignId === idx}
+                                disabled={uploadingAssignId === assignKey}
                               />
                             </label>
                           </div>
@@ -2229,7 +2233,8 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
               ) : (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                   {visibleAssignments.map((a, idx) => {
-                    const submission = a.mySubmission || localSubmissions[idx];
+                    const assignKey = getAssignKey(a, idx);
+                    const submission = a.mySubmission || localSubmissions[assignKey];
                     let targetDate = null;
                     let isLate = false;
                     if (a.deadline) {
@@ -2328,16 +2333,32 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                           ) : null}
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <a href={a.fileUrl || '#'} target="_blank" className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl hover:border-slate-300 hover:bg-slate-50 font-semibold text-sm transition-all shadow-sm">
-                              <LinkIcon size={15} /> Tải đề bài
-                            </a>
+                            {a.fileUrl ? (/^https?:\/\//i.test(String(a.fileUrl)) ? (
+                              <a href={resolveMediaUrl(a.fileUrl)} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl hover:border-slate-300 hover:bg-slate-50 font-semibold text-sm transition-all shadow-sm">
+                                <LinkIcon size={15} /> Tải đề bài
+                              </a>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  try {
+                                    await downloadMediaFile(a.fileUrl, a.fileOriginalName || a.title);
+                                  } catch (err) {
+                                    toast.error(err?.message || 'Không tải được đề bài');
+                                  }
+                                }}
+                                className="flex items-center justify-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl hover:border-slate-300 hover:bg-slate-50 font-semibold text-sm transition-all shadow-sm cursor-pointer"
+                              >
+                                <Download size={15} /> Tải đề bài
+                              </button>
+                            )) : null}
                             {(() => {
                               if (!submission) {
                                 return (
-                                  <label className={`${lmsBtn('primary', { size: 'sm', className: `text-sm ${uploadingAssignId === idx ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}` })}`}>
-                                    {uploadingAssignId === idx ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <UploadCloud size={16} />}
-                                    {uploadingAssignId === idx ? 'Đang tải...' : 'Nộp bài tập'}
-                                    <input type="file" className="hidden" accept=".zip,.rar,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => handleFileChange(a, idx, e.target.files[0])} disabled={uploadingAssignId === idx} />
+                                  <label className={`${lmsBtn('primary', { size: 'sm', className: `text-sm ${uploadingAssignId === assignKey ? 'cursor-not-allowed opacity-80' : 'cursor-pointer'}` })}`}>
+                                    {uploadingAssignId === assignKey ? <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <UploadCloud size={16} />}
+                                    {uploadingAssignId === assignKey ? 'Đang tải...' : 'Nộp bài tập'}
+                                    <input type="file" className="hidden" accept=".zip,.rar,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => handleFileChange(a, idx, e.target.files[0])} disabled={uploadingAssignId === assignKey} />
                                   </label>
                                 );
                               }
@@ -2364,10 +2385,10 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                                       Đã nộp bài
                                     </div>
                                   )}
-                                  <label className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${isGraded ? 'bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60' : uploadingAssignId === idx ? 'bg-orange-50 border border-orange-200 text-orange-600 cursor-not-allowed opacity-50' : 'bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200 cursor-pointer shadow-sm'}`}>
-                                    {uploadingAssignId === idx ? <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" /> : <RefreshCw size={16} />}
-                                    {uploadingAssignId === idx ? 'Đang tải...' : 'Nộp lại'}
-                                    <input type="file" className="hidden" accept=".zip,.rar,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => handleFileChange(a, idx, e.target.files[0])} disabled={uploadingAssignId === idx || isGraded} />
+                                  <label className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${isGraded ? 'bg-slate-50 border border-slate-200 text-slate-400 cursor-not-allowed opacity-60' : uploadingAssignId === assignKey ? 'bg-orange-50 border border-orange-200 text-orange-600 cursor-not-allowed opacity-50' : 'bg-orange-50 hover:bg-orange-100 text-orange-600 border border-orange-200 cursor-pointer shadow-sm'}`}>
+                                    {uploadingAssignId === assignKey ? <div className="w-4 h-4 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" /> : <RefreshCw size={16} />}
+                                    {uploadingAssignId === assignKey ? 'Đang tải...' : 'Nộp lại'}
+                                    <input type="file" className="hidden" accept=".zip,.rar,.pdf,.doc,.docx,.xls,.xlsx" onChange={(e) => handleFileChange(a, idx, e.target.files[0])} disabled={uploadingAssignId === assignKey || isGraded} />
                                   </label>
                                 </>
                               );

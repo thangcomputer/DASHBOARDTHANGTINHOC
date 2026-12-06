@@ -2720,9 +2720,25 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                               }
 
                               const targetPathname = targetPath.split(/[?#]/, 1)[0];
+                              const studentSpaRoutes = [
+                                '/student/exam',
+                                '/student/inbox',
+                                '/student/notifications',
+                                '/student/news',
+                                '/student/feed',
+                                '/student/daily-practice',
+                                '/student/cert-prep',
+                                '/student/courses',
+                                '/student/support',
+                                '/student/center-info',
+                                '/student/xp-shop',
+                                '/student/ai-packages',
+                                '/student/lesson-practice',
+                              ];
+                              const isStudentSpa = studentSpaRoutes.some((p) => targetPathname === p || targetPathname.startsWith(`${p}/`));
                               if (targetPath.startsWith('/admin/') && !['/admin/inbox', '/admin/news', '/admin/feed'].includes(targetPathname) && !targetPath.includes('/news/') && !targetPath.includes('#')) {
                                 targetPath = '/admin#' + targetPath.replace('/admin/', '');
-                              } else if (targetPath.startsWith('/student/') && !['/student/exam', '/student/inbox', '/student/notifications', '/student/news', '/student/feed'].includes(targetPathname) && !targetPath.includes('/news/') && !targetPath.includes('#')) {
+                              } else if (targetPath.startsWith('/student/') && !isStudentSpa && !targetPath.includes('/news/') && !targetPath.includes('#')) {
                                 targetPath = '/student#' + targetPath.replace('/student/', '');
                               } else if (targetPath.startsWith('/teacher/') && !['/teacher/test', '/teacher/finance', '/teacher/inbox', '/teacher/profile', '/teacher/news', '/teacher/feed'].includes(targetPathname) && !targetPath.includes('/news/') && !targetPath.includes('#')) {
                                 targetPath = '/teacher#' + targetPath.replace('/teacher/', '');

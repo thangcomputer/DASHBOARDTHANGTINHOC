@@ -60,8 +60,13 @@ export const EvaluationView = ({
   const { showModal } = useModal();
   const [privateForm, setPrivateForm] = useState({ satisfied: 'yes', lessonClear: 'yes', comment: '' });
   const [activeTab, setActiveTab] = useState('admin'); // 'admin' | 'teacher'
-  const [selectedRateTeacherId, setSelectedRateTeacherId] = useState('');
+  const [selectedRateTeacherId, setSelectedRateTeacherId] = useState(() => String(studentData?.teacherId || ''));
   const [mineEvals, setMineEvals] = useState(() => (Array.isArray(milestoneEvals) ? milestoneEvals : []));
+
+  useEffect(() => {
+    const tid = String(studentData?.teacherId || '');
+    if (tid) setSelectedRateTeacherId(tid);
+  }, [studentData?.teacherId]);
 
   useEffect(() => {
     if (Array.isArray(milestoneEvals) && milestoneEvals.length) {
