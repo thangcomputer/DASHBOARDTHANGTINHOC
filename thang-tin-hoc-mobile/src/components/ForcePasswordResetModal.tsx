@@ -19,14 +19,15 @@ import { brandScale, ink, semantic, surface } from '../theme/tokens';
 type Props = {
   visible: boolean;
   userName?: string;
+  isFirstLogin?: boolean;
   onCompleted: () => Promise<void>;
   onSignOut: () => void;
 };
 
 /**
- * Màn hình / Modal bắt buộc đặt mật khẩu mới ngay sau khi vào app bằng mã OTP Quên mật khẩu.
+ * Màn hình / Modal bắt buộc đặt mật khẩu mới ngay sau khi vào app (OTP Quên mật khẩu hoặc đăng ký OAuth lần đầu).
  */
-export function ForcePasswordResetModal({ visible, userName, onCompleted, onSignOut }: Props) {
+export function ForcePasswordResetModal({ visible, userName, isFirstLogin = false, onCompleted, onSignOut }: Props) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -85,9 +86,13 @@ export function ForcePasswordResetModal({ visible, userName, onCompleted, onSign
                 <Lock size={20} color="#FFFFFF" />
               </View>
               <View style={styles.headerCopy}>
-                <Text style={styles.headerTitle}>Đặt lại mật khẩu mới</Text>
+                <Text style={styles.headerTitle}>
+                  {isFirstLogin ? 'Tạo mật khẩu mới' : 'Đặt lại mật khẩu mới'}
+                </Text>
                 <Text style={styles.headerSubtitle} numberOfLines={1}>
-                  {userName ? `Xin chào ${userName} · Xác thực OTP thành công` : 'Xác thực OTP thành công'}
+                  {isFirstLogin
+                    ? (userName ? `Xin chào ${userName} · Tạo mật khẩu bảo vệ tài khoản` : 'Tạo mật khẩu bảo vệ tài khoản')
+                    : (userName ? `Xin chào ${userName} · Xác thực OTP thành công` : 'Xác thực OTP thành công')}
                 </Text>
               </View>
             </View>

@@ -336,7 +336,10 @@ async function findByProvider(profile) {
   const email = String(profile.email || '').trim().toLowerCase();
   if (!email) return null;
 
-  const byEmail = await Student.findOne({ email, freePortal: true });
+  const byEmail = await Student.findOne({
+    email,
+    $or: [{ freePortal: true }, { accountType: 'dewskill' }],
+  });
   if (!byEmail) return null;
   if (byEmail[field] && byEmail[field] !== profile.providerId) return null;
 
@@ -380,8 +383,8 @@ async function exchangeTicket(token, fingerprint, req = null) {
       accountType: 'dewskill',
       freePortal: true,
       freeUnlocked: false,
-      isFirstLogin: false,
-      mustChangePassword: false,
+      isFirstLogin: true,
+      mustChangePassword: true,
       enrollments: [{
         courseName: FREE_COURSE_NAME,
         price: 0,
@@ -473,8 +476,8 @@ async function completeProfile({ token, name, age, phone, email, fingerprint, re
     accountType: 'dewskill',
     freePortal: true,
     freeUnlocked: false,
-    isFirstLogin: false,
-    mustChangePassword: false,
+    isFirstLogin: true,
+    mustChangePassword: true,
     enrollments: [{
       courseName: FREE_COURSE_NAME,
       price: 0,

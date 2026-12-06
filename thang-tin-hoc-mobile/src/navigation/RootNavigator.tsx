@@ -857,6 +857,7 @@ export function RootNavigator() {
       <ForcePasswordResetModal
         visible={Boolean(user.mustChangePassword)}
         userName={user.name}
+        isFirstLogin={Boolean(user.isFirstLogin)}
         onCompleted={markPasswordChanged}
         onSignOut={handleSignOut}
       />

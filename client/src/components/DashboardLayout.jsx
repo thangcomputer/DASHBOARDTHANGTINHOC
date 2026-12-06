@@ -3117,6 +3117,7 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
   const [success, setSuccess] = React.useState(false);
 
   const isOtpReset = session?.mustChangePassword === true;
+  const isSocialFirstSetup = Boolean(isOtpReset && session?.isFirstLogin === true);
   const skipOldPassword = isOtpReset;
 
   React.useEffect(() => {
@@ -3209,7 +3210,13 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
         >
           <h3 id="change-password-title" className="text-white font-black text-lg flex items-center gap-2">
             <Lock size={20} aria-hidden="true" />
-            {isOtpReset ? 'Đặt lại mật khẩu mới' : session?.isFirstLogin === true ? 'Tạo mật khẩu cá nhân' : 'Đổi mật khẩu'}
+            {isSocialFirstSetup
+              ? 'Tạo mật khẩu cho tài khoản'
+              : isOtpReset
+                ? 'Đặt lại mật khẩu mới'
+                : session?.isFirstLogin === true
+                  ? 'Tạo mật khẩu cá nhân'
+                  : 'Đổi mật khẩu'}
           </h3>
           {!isOtpReset ? (
             <button
@@ -3239,7 +3246,9 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 flex items-start gap-2.5">
                   <ShieldCheck size={17} className="text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="text-xs font-semibold text-emerald-800 leading-relaxed">
-                    Xác thực OTP thành công. Hãy tạo mật khẩu mới để bảo vệ tài khoản và tiếp tục sử dụng hệ thống.
+                    {isSocialFirstSetup
+                      ? 'Đăng ký bằng Google / Facebook thành công. Hãy tạo mật khẩu cá nhân để bảo vệ tài khoản và dùng cho các lần đăng nhập sau.'
+                      : 'Xác thực OTP thành công. Hãy tạo mật khẩu mới để bảo vệ tài khoản và tiếp tục sử dụng hệ thống.'}
                   </p>
                 </div>
               ) : null}
