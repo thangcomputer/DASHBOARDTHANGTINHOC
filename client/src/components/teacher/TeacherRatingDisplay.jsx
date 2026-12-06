@@ -25,7 +25,7 @@ export function formatMaskedPhone(phoneStr, fallbackName = '', students = []) {
   return '098*******';
 }
 
-export const TeacherRatingDisplay = ({ rating, RATING_CRITERIA, students = [], reviewsScrollLimit = 0 }) => {
+export const TeacherRatingDisplay = ({ rating, RATING_CRITERIA, students = [], reviewsScrollLimit = 0, wide = false }) => {
   if (!rating || rating.count === 0) return null;
 
   const StarIcons = ({ count, max = 5 }) => (
@@ -42,9 +42,44 @@ export const TeacherRatingDisplay = ({ rating, RATING_CRITERIA, students = [], r
   );
 
   /** ~3 card đánh giá (có tag) rồi scroll; 0 = không giới hạn */
-  const reviewsListClass = reviewsScrollLimit > 0
-    ? 'space-y-2.5 sm:space-y-3 max-h-[22rem] overflow-y-auto overscroll-contain pr-1'
-    : 'space-y-2.5 sm:space-y-3';
+  const reviewsListClass = wide
+    ? (reviewsScrollLimit > 0
+      ? 'grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3 max-h-[22rem] overflow-y-auto overscroll-contain pr-1'
+      : 'grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3')
+    : (reviewsScrollLimit > 0
+      ? 'space-y-2.5 sm:space-y-3 max-h-[22rem] overflow-y-auto overscroll-contain pr-1'
+      : 'space-y-2.5 sm:space-y-3');
+
+  const summaryBlock = (
+    <div className={wide
+      ? 'flex items-center gap-3.5 rounded-2xl border border-amber-100/80 bg-amber-50/40 p-3.5'
+      : 'flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5'}
+    >
+      <div className="text-center shrink-0 w-[4.5rem] sm:w-auto">
+        <p className="text-2xl sm:text-4xl font-black text-amber-600 tabular-nums leading-none">{rating.avg}</p>
+        <div className="mt-1">
+          <StarIcons count={rating.avg} />
+        </div>
+        <p className="text-[10px] sm:text-xs text-slate-400 mt-1">{rating.count} đánh giá</p>
+      </div>
+      <div className="flex-1 min-w-0 max-w-[14rem] sm:max-w-none mx-auto sm:mx-0 space-y-1.5">
+        {[5, 4, 3, 2, 1].map((star) => {
+          const count = rating.ratings.filter((r) => Math.round(r.criteria?.stars) === star).length;
+          const pct = rating.count > 0 ? (count / rating.count) * 100 : 0;
+          return (
+            <div key={star} className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
+              <span className="w-3 text-right text-slate-500 tabular-nums shrink-0">{star}</span>
+              <Star size={10} className="text-amber-400 fill-amber-400 shrink-0" aria-hidden="true" />
+              <div className="flex-1 h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden min-w-0">
+                <div className="h-full bg-amber-400 rounded-full transition-all" style={{ width: `${pct}%` }} />
+              </div>
+              <span className="w-4 text-right text-slate-400 tabular-nums shrink-0">{count}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
@@ -55,33 +90,9 @@ export const TeacherRatingDisplay = ({ rating, RATING_CRITERIA, students = [], r
         </h3>
       </div>
       <div className="p-4 sm:p-5">
-        <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-5">
-          <div className="text-center shrink-0 w-[4.5rem] sm:w-auto">
-            <p className="text-2xl sm:text-4xl font-black text-amber-600 tabular-nums leading-none">{rating.avg}</p>
-            <div className="mt-1">
-              <StarIcons count={rating.avg} />
-            </div>
-            <p className="text-[10px] sm:text-xs text-slate-400 mt-1">{rating.count} đánh giá</p>
-          </div>
-          <div className="flex-1 min-w-0 max-w-[14rem] sm:max-w-none mx-auto sm:mx-0 space-y-1.5">
-            {[5, 4, 3, 2, 1].map((star) => {
-              const count = rating.ratings.filter((r) => Math.round(r.criteria?.stars) === star).length;
-              const pct = rating.count > 0 ? (count / rating.count) * 100 : 0;
-              return (
-                <div key={star} className="flex items-center gap-1.5 sm:gap-2 text-[10px] sm:text-xs">
-                  <span className="w-3 text-right text-slate-500 tabular-nums shrink-0">{star}</span>
-                  <Star size={10} className="text-amber-400 fill-amber-400 shrink-0" aria-hidden="true" />
-                  <div className="flex-1 h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden min-w-0">
-                    <div className="h-full bg-amber-400 rounded-full transition-all" style={{ width: `${pct}%` }} />
-                  </div>
-                  <span className="w-4 text-right text-slate-400 tabular-nums shrink-0">{count}</span>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className={reviewsListClass}>
+        <div className={wide ? 'grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4 sm:gap-5 items-start' : ''}>
+          {summaryBlock}
+          <div className={reviewsListClass}>
           {rating.ratings.map((r, idx) => (
             <div key={idx} className="bg-slate-50 rounded-xl p-3 sm:p-4 shadow-sm border border-slate-100/80">
               <div className="flex items-center justify-between gap-2 mb-2">
@@ -128,6 +139,7 @@ export const TeacherRatingDisplay = ({ rating, RATING_CRITERIA, students = [], r
               {r.comment && <p className="text-[11px] sm:text-xs text-slate-600 italic leading-relaxed">&ldquo;{r.comment}&rdquo;</p>}
             </div>
           ))}
+          </div>
         </div>
       </div>
     </div>

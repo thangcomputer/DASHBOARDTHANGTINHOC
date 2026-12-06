@@ -35,6 +35,11 @@ test('Tổng quan giảng viên (web): cần xử lý chỉ hiện việc tồn,
   assert.ok(overview.includes("String(s.studentConfirmStatus || 'none') !== 'pending'"), 'ca đã gửi xác nhận không tính là chưa điểm danh');
   assert.ok(overview.includes("String(s?.status || '') === 'completed'"), 'buổi đã dạy = đã xác nhận');
   assert.ok(overview.includes('Lịch dạy hôm nay'));
+  assert.ok(overview.includes('xl:grid-cols-2 gap-4 sm:gap-5 items-stretch'), 'khối Học viên phân công và Lịch dạy hôm nay giãn đều chiều cao');
+  assert.ok(overview.includes('activeStudents.slice(0, 12)'), 'hiện nhiều học viên hơn với khung cuộn cân chiều cao lịch dạy');
+  assert.ok(overview.includes('reviewsScrollLimit={3} wide'), 'Đánh giá từ học viên hiển thị full-width 2 cột review để không dư khoảng trắng');
+  const gridCloseIdx = overview.indexOf('Cảnh báo học viên có nguy cơ bỏ học');
+  assert.ok(overview.indexOf('reviewsScrollLimit={3} wide') < gridCloseIdx, 'Đánh giá từ học viên nằm ngay trên Cảnh báo bỏ học');
 });
 
 test('Trang chủ mobile: cùng bố cục, bỏ khối trùng (thẻ lớp, KPI, tài liệu, truy cập nhanh, hỗ trợ)', () => {

@@ -390,11 +390,11 @@ export default function TeacherOverviewTab({
         </section>
       </div>
 
-      {/* ── Học viên / Lịch dạy / Đánh giá ── */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-start">
+      {/* ── Học viên / Lịch dạy ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5 items-stretch">
 
-        {/* Cột 1: Học viên được phân công - hiện ~5, scroll thêm */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full">
+        {/* Cột 1: Học viên được phân công - hiện ~5-6, scroll thêm */}
+        <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full h-full">
           <div className="flex items-center justify-between gap-2 min-w-0 pb-2 border-b border-slate-100 shrink-0">
             <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-800 flex items-center gap-2 min-w-0">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-sm shrink-0">
@@ -412,8 +412,8 @@ export default function TeacherOverviewTab({
             </button>
           </div>
 
-          <div className="space-y-2.5 min-h-0">
-            {activeStudents.slice(0, 3).map((s) => {
+          <div className="space-y-2.5 flex-1 min-h-0 max-h-[26rem] overflow-y-auto overscroll-contain pr-1">
+            {activeStudents.slice(0, 12).map((s) => {
               const done = s.completedSessions != null
                 ? Math.max(0, Number(s.completedSessions) || 0)
                 : Math.max(0, (Number(s.totalSessions) || 12) - (Number(s.remainingSessions) || 0));
@@ -475,7 +475,7 @@ export default function TeacherOverviewTab({
         </div>
 
         {/* Cột 2: Lịch dạy hôm nay (từ danh sách ca đã khử trùng theo lịch thật) */}
-        <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full">
+        <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full h-full">
           <div className="flex items-center justify-between gap-2 min-w-0 pb-2 border-b border-slate-100 shrink-0">
             <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-800 flex items-center gap-2 min-w-0">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-200 shrink-0">
@@ -493,7 +493,7 @@ export default function TeacherOverviewTab({
             </button>
           </div>
 
-          <div className="space-y-2.5 min-h-0">
+          <div className="space-y-2.5 flex-1 min-h-0 max-h-[26rem] overflow-y-auto overscroll-contain pr-1">
             {todaySessions.map(({ sch, studentName, courseName, timeRange, weekday, dateLabel, live, statusText, badgeClass }) => {
               const rowKey = String(sch._id || sch.id || `${sch.date}-${sch.startTime}-${studentName}`);
               return (
@@ -547,12 +547,14 @@ export default function TeacherOverviewTab({
             )}
           </div>
         </div>
-
-        {/* Cột 3: Đánh giá từ học viên - list hiện ~3, scroll thêm */}
-        <div className="min-w-0 w-full">
-          <TeacherRatingDisplay rating={teacherRating} RATING_CRITERIA={RATING_CRITERIA} students={students} reviewsScrollLimit={3} />
-        </div>
       </div>
+
+      {/* Đánh giá từ học viên - full width, bố cục ngang 2 cột tránh khoảng trắng */}
+      {teacherRating?.count > 0 && (
+        <div className="min-w-0 w-full">
+          <TeacherRatingDisplay rating={teacherRating} RATING_CRITERIA={RATING_CRITERIA} students={students} reviewsScrollLimit={3} wide />
+        </div>
+      )}
 
       {/* Bảng cảnh báo học viên có nguy cơ bỏ học */}
       <section className="rounded-3xl border border-amber-200/80 bg-white p-4 sm:p-5 shadow-sm">
