@@ -3183,7 +3183,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 />
                 {searchFocused && search.trim() && contactSearchSuggestions.length > 0 && (
                   <ul
-                    className="absolute left-0 right-0 top-full mt-1 z-30 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
+                    className="absolute left-0 right-0 top-full mt-1 z-50 max-h-64 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
                     role="listbox"
                   >
                     {contactSearchSuggestions.map((c) => (
@@ -3258,7 +3258,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
           </div>
 
           {/* Conversation list */}
-          <div className={`flex-1 min-h-0 overflow-y-auto px-3 py-2.5 overscroll-contain ${
+          <div className={`relative z-0 isolate flex-1 min-h-0 overflow-y-auto px-3 py-2.5 overscroll-contain ${
             isDewInbox
               ? 'bg-transparent'
               : (currentUserRole === 'teacher' ? 'bg-[#F5F8FC] space-y-1' : 'bg-white space-y-1')
@@ -3314,17 +3314,17 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           : 'bg-[#ECFDF5]/75 hover:bg-[#DCFCE7]/60'
                       }`}
                     >
-                      <div className="relative shrink-0">
-                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#22C55E] to-[#059669] border-2 border-white shadow-xs flex items-center justify-center text-white">
+                      <div className="relative shrink-0 isolate">
+                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#22C55E] to-[#059669] border-2 border-white shadow-xs flex items-center justify-center text-white relative z-[1]">
                           <Bot size={22} strokeWidth={2.3} aria-hidden="true" />
                         </div>
                         <span
-                          className="absolute -bottom-0.5 -right-1 z-20 px-1.5 h-4 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] text-[9px] font-black leading-none flex items-center justify-center shadow-xs"
+                          className="absolute -bottom-0.5 -right-1 z-[2] px-1.5 h-4 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] text-[9px] font-black leading-none flex items-center justify-center shadow-xs"
                         >
                           AI
                         </span>
                         <span
-                          className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-[#10B981] rounded-full border-2 border-white z-30"
+                          className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-[#10B981] rounded-full border-2 border-white z-[3]"
                           title="Trực tuyến 24/7"
                           aria-hidden="true"
                         />
@@ -3374,8 +3374,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           }`
                           : `cms-chat-conv-row group border border-slate-100 bg-white shadow-sm ${activeConv?.id === conv.id ? 'cms-chat-conv-row-active' : 'hover:bg-gray-50'}`}
                       >
-                        <div className="relative shrink-0">
-                          <div className={`${isDewInbox ? 'w-11 h-11' : 'w-12 h-12 sm:w-[52px] sm:h-[52px]'} rounded-full flex items-center justify-center text-white text-sm font-semibold relative z-10 overflow-hidden ${isGroup ? 'cms-chat-group-badge bg-emerald-500' : 'bg-white ring-2 shadow-sm ' + (
+                        <div className="relative shrink-0 isolate">
+                          <div className={`${isDewInbox ? 'w-11 h-11' : 'w-12 h-12 sm:w-[52px] sm:h-[52px]'} rounded-full flex items-center justify-center text-white text-sm font-semibold relative z-[1] overflow-hidden ${isGroup ? 'cms-chat-group-badge bg-emerald-500' : 'bg-white ring-2 shadow-sm ' + (
                             conv.user.role === 'teacher' ? 'ring-amber-400/80'
                               : conv.user.role === 'student' ? 'ring-sky-400/80'
                                 : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'ring-blue-400/80'
@@ -3409,7 +3409,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           </div>
                           {!isGroup && (
                             <span
-                              className={`absolute -bottom-0.5 -right-0.5 z-20 text-[8px] px-1 min-w-[18px] h-4 rounded-md font-black leading-none flex items-center justify-center shadow-sm border border-white ${conv.user.role === 'teacher' ? 'bg-amber-500 text-white'
+                              className={`absolute -bottom-0.5 -right-0.5 z-[2] text-[8px] px-1 min-w-[18px] h-4 rounded-md font-black leading-none flex items-center justify-center shadow-sm border border-white ${conv.user.role === 'teacher' ? 'bg-amber-500 text-white'
                                 : conv.user.role === 'student' ? 'bg-sky-500 text-white'
                                   : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'bg-blue-600 text-white'
                                     : String(conv.user.adminRole || '').toUpperCase() === 'STAFF' || conv.user.role === 'staff' ? 'bg-slate-600 text-white'
@@ -3428,7 +3428,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           )}
                           {!isGroup && peerOnline && (
                             <span
-                              className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white z-30 shadow-sm"
+                              className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white z-[3] shadow-sm"
                               title="Đang online"
                               aria-label="Đang online"
                             />

@@ -53,6 +53,9 @@ async function upsertPresence(key, user) {
     avatar: user.avatar || '',
     branchId: user.branchId || null,
     branchCode: user.branchCode || '',
+    assignedTeacherIds: Array.isArray(user.assignedTeacherIds)
+      ? [...new Set(user.assignedTeacherIds.map((id) => String(id || '')).filter(Boolean))]
+      : [],
     connectedAt: user.connectedAt || new Date().toISOString(),
     socketId: user.socketId || '',
     instanceId: process.env.INSTANCE_ID || process.pid,

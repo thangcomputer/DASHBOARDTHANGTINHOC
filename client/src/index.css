@@ -4255,7 +4255,7 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 .cms-chat-search-sticky {
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 40;
   background: var(--cms-surface);
   border-bottom: 1px solid var(--cms-border);
   padding: 18px 16px 14px;

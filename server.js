@@ -67,6 +67,10 @@ const io = new Server(server, {
 
 const { attachSocketIoAdapter } = require('./config/socketIoAdapter');
 const presenceStore = require('./config/presenceStore');
+const {
+  extractAssignedTeacherIds,
+  buildScopedPresencePayloads,
+} = require('./services/presenceScoping');
 
 /** Compat Map-like view cho authRoutes / legacy */
 const onlineUsers = {
@@ -332,20 +336,9 @@ function trimLastSeenMap() {
   }
 }
 
-function mapOnlineUser(u) {
-  return {
-    userId: u.userId,
-    role: u.role,
-    adminRole: u.adminRole || null,
-    name: u.name,
-    avatar: u.avatar || '',
-    branchId: u.branchId,
-    connectedAt: u.connectedAt,
-  };
-}
-
 /** Presence theo chi nhánh - Super/High/Staff/Support nhận full list qua ALL_*.
- *  Teacher/Student nhận list scoped theo presence_<branchId> / presence_none.
+ *  Teacher nhận payload qua teacher_<id> gồm GV/nhân sự + các HV được phân công cho mình đang online.
+ *  Student nhận list scoped theo presence_<branchId> / presence_none (ẩn hoàn toàn HV khác).
  *  Ops roles must not join presence_* (see register) or the second emit overwrites. */
 function broadcastOnlinePresence() {
   const sockets = io?.sockets?.sockets;
@@ -353,44 +346,15 @@ function broadcastOnlinePresence() {
     presenceStore.dropOfflineSockets((socketId) => sockets.has(socketId));
   }
   const all = presenceStore.listPresence();
-  const fullByUser = new Map();
-  for (const user of all) {
-    const row = mapOnlineUser(user);
-    const key = `${row.role}_${row.userId}`;
-    if (!fullByUser.has(key)) fullByUser.set(key, row);
-  }
-  const full = [...fullByUser.values()];
+  const { full, byBranchRoom, byTeacherRoom } = buildScopedPresencePayloads(all);
+
   io.to('ALL_ADMIN').to('ALL_STAFF').to('ALL_SUPPORT').emit('users:online', full);
 
-  const byBranch = new Map();
-  for (const u of all) {
-    const bid = u.branchId ? String(u.branchId) : '_none';
-    if (!byBranch.has(bid)) byBranch.set(bid, []);
-    byBranch.get(bid).push(u);
+  for (const [teacherRoom, teacherPayload] of byTeacherRoom.entries()) {
+    io.to(teacherRoom).emit('users:online', teacherPayload);
   }
 
-  for (const [bid, users] of byBranch.entries()) {
-    const room = bid === '_none' ? 'presence_none' : `presence_${bid}`;
-    const admins = full.filter((x) => (
-      x.role === 'admin'
-      || x.role === 'staff'
-      || x.role === 'support'
-      || x.adminRole === 'STAFF'
-      || x.adminRole === 'SUPPORT'
-      || x.userId === 'admin'
-    ));
-    // Không lộ danh sách học viên online sang học viên khác (nhất là DewSkill presence_none); chỉ phát nhân sự hỗ trợ/GV cùng phạm vi
-    const localRows = bid === '_none'
-      ? users.filter((u) => u.role === 'teacher').map(mapOnlineUser)
-      : users.filter((u) => u.role !== 'student').map(mapOnlineUser);
-    const seen = new Set();
-    const payload = [];
-    for (const row of [...localRows, ...admins]) {
-      const k = `${row.role}_${row.userId}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      payload.push(row);
-    }
+  for (const [room, payload] of byBranchRoom.entries()) {
     io.to(room).emit('users:online', payload);
   }
 }
@@ -504,6 +468,35 @@ io.on('connection', (socket) => {
     const resolvedBranchId = socket.user.branchId || null;
     const resolvedBranchCode = socket.user.branchCode || '';
 
+    let assignedTeacherIds = [];
+    if (messagingRole === 'student') {
+      if (mongoose.Types.ObjectId.isValid(userId)) {
+        const Student = require('./models/Student');
+        const Teacher = require('./models/Teacher');
+        const [studentDoc, linkedTeachers] = await Promise.all([
+          Student.findByIdAndUpdate(userId, { $set: { lastAccessAt: new Date() } })
+            .select('accountType freePortal teacherId enrollments.teacherId enrollments.status')
+            .lean()
+            .catch(() => null),
+          Teacher.find({ assignedStudents: userId })
+            .select('_id')
+            .lean()
+            .catch(() => []),
+        ]);
+        if (studentDoc && studentDoc.accountType !== 'dewskill' && studentDoc.freePortal !== true) {
+          socket.join('CENTER_STUDENTS');
+        }
+        assignedTeacherIds = extractAssignedTeacherIds(
+          studentDoc,
+          (Array.isArray(linkedTeachers) ? linkedTeachers : []).map((t) => t._id),
+        );
+      } else if (socket.user.teacherId) {
+        assignedTeacherIds = [String(socket.user.teacherId)];
+      }
+    } else if (messagingRole === 'teacher') {
+      socket.join(`teacher_${userId}`);
+    }
+
     const presenceKey = socket.sessionId ? `${key}:mobile:${socket.sessionId}` : key;
     await presenceStore.upsertPresence(presenceKey, {
       socketId: socket.id,
@@ -514,23 +507,11 @@ io.on('connection', (socket) => {
       avatar: socket.user.avatar || '',
       branchId: resolvedBranchId,
       branchCode: resolvedBranchCode,
+      assignedTeacherIds,
       connectedAt: new Date().toISOString(),
     });
 
     console.log(`👤 Online (Verified): ${name} (${messagingRole}) - ${key}`);
-
-    if (messagingRole === 'student' && mongoose.Types.ObjectId.isValid(userId)) {
-      const Student = require('./models/Student');
-      Student.findByIdAndUpdate(userId, { $set: { lastAccessAt: new Date() } })
-        .select('accountType freePortal')
-        .lean()
-        .then((doc) => {
-          if (doc && doc.accountType !== 'dewskill' && doc.freePortal !== true) {
-            socket.join('CENTER_STUDENTS');
-          }
-        })
-        .catch(() => {});
-    }
 
     // Join rooms for Centralized Notification Service
     socket.join(userId);           // Unique user room
@@ -556,8 +537,8 @@ io.on('connection', (socket) => {
       }
 
       // STAFF / SUPPORT / SUPER / HIGH already get the full presence list via ALL_*.
-      // Do NOT also join presence_* - the branch emit would overwrite FE state and drop
-      // branchless / cross-branch peers (e.g. Staff cannot see online Teacher with no branchId).
+      // Teacher gets scoped list (ops + branch teachers + assigned students) via teacher_<id>.
+      // Do NOT also join presence_* for Ops/Teacher - the student branch emit would overwrite FE state.
       const getsFullPresence = (
         userId === 'admin'
         || socket.user?.adminRole === 'SUPER_ADMIN'
@@ -574,11 +555,13 @@ io.on('connection', (socket) => {
         // Chỉ STAFF/Admin quản lý chi nhánh mới vào room vận hành branch_<id> (tránh lộ aiPackage:paid & data:refresh cho HV/GV)
         if (getsFullPresence) {
           socket.join(`branch_${bid}`);
-        } else {
+        } else if (messagingRole !== 'teacher') {
           socket.join(`presence_${bid}`);
         }
       } else if (!getsFullPresence) {
-        socket.join('presence_none');
+        if (messagingRole !== 'teacher') {
+          socket.join('presence_none');
+        }
       }
 
       if (resolvedBranchCode) {
