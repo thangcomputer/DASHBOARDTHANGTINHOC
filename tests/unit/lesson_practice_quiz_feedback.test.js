@@ -116,6 +116,32 @@ test('review grading uses only the backend-confirmed answer for supported object
   }, { x: 50, y: 30 }), true);
   assert.equal(gradePracticeReviewAnswer({
     ...confirmed,
+    id: 'sort',
+    type: 'sort',
+    correctGroups: [
+      { name: 'Home', items: ['Bold', 'Paste'] },
+      { name: 'Insert', items: ['Table'] },
+    ],
+    answer: { placements: { Bold: 'Home', Paste: 'Home', Table: 'Insert' } },
+  }, {
+    entries: [
+      { item: 'Bold', group: 'Home' },
+      { item: 'Paste', group: 'Home' },
+      { item: 'Table', group: 'Insert' },
+    ],
+  }), true);
+  assert.equal(gradePracticeReviewAnswer({
+    ...confirmed,
+    id: 'sort-wrong',
+    type: 'sort',
+    correctGroups: [
+      { name: 'Home', items: ['Bold'] },
+      { name: 'Insert', items: ['Table'] },
+    ],
+    answer: { placements: { Bold: 'Home', Table: 'Insert' } },
+  }, { placements: { Bold: 'Insert', Table: 'Home' } }), false);
+  assert.equal(gradePracticeReviewAnswer({
+    ...confirmed,
     id: 'written',
     type: 'written',
     answer: { text: 'đáp án đã được AI chấm' },

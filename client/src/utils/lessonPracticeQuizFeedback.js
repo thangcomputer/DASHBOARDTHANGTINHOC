@@ -82,6 +82,9 @@ export function isPracticeReviewSupported(item) {
       && new Set(item.answer.order.map(String)).size === optionIds.size
       && item.answer.order.every((id) => optionIds.has(String(id)));
   }
+  if (item.type === 'sort') {
+    return Array.isArray(item.correctGroups) && item.correctGroups.length > 0;
+  }
   if (item.type === 'hotspot') {
     return [item.answer.x, item.answer.y, item.region?.x, item.region?.y, item.region?.w, item.region?.h]
       .every((value) => value !== null && value !== '' && Number.isFinite(Number(value)));
@@ -145,6 +148,35 @@ export function gradePracticeReviewAnswer(item, submitted) {
       && order.length === expected.length
       && order.every((id) => validIds.has(id))
       && order.every((id, index) => id === expected[index]);
+  }
+  if (item.type === 'sort') {
+    const groups = Array.isArray(item.correctGroups) ? item.correctGroups : [];
+    const expectedEntries = groups.flatMap((group) => (
+      (Array.isArray(group?.items) ? group.items : []).map((entry) => [
+        String(entry || '').trim().toLowerCase(),
+        String(group?.name || '').trim().toLowerCase(),
+      ])
+    ));
+    if (!expectedEntries.length) return false;
+    const givenMap = new Map();
+    if (Array.isArray(submitted.entries) && submitted.entries.length > 0) {
+      submitted.entries.forEach((entry) => {
+        if (entry && typeof entry === 'object') {
+          givenMap.set(
+            String(entry.item || '').trim().toLowerCase(),
+            String(entry.group || '').trim().toLowerCase(),
+          );
+        }
+      });
+    } else if (submitted.placements && typeof submitted.placements === 'object' && !Array.isArray(submitted.placements)) {
+      Object.entries(submitted.placements).forEach(([entry, groupName]) => {
+        givenMap.set(
+          String(entry || '').trim().toLowerCase(),
+          String(groupName || '').trim().toLowerCase(),
+        );
+      });
+    }
+    return expectedEntries.every(([entryKey, groupKey]) => givenMap.get(entryKey) === groupKey);
   }
   if (item.type === 'hotspot') {
     return isPointInReviewRegion(submitted.x, submitted.y, item.region);

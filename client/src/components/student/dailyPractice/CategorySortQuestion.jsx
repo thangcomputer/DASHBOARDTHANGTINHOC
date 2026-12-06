@@ -68,9 +68,21 @@ function detectDropZoneAtPoint(clientX, clientY) {
  * Câu hỏi phân loại thẻ vào nhóm theo phong cách Giọt Nước 3D (Dewdrop Glossy).
  * Hỗ trợ kéo–thả bằng pointer có preview bay sắc nét + khung đích phát sáng + click-to-place.
  */
-export default function CategorySortQuestion({ question, reveal, result, onChange }) {
+export default function CategorySortQuestion({
+  question,
+  reveal,
+  result,
+  onChange,
+  initialPlaced = null,
+  disabled = false,
+  onInteract = null,
+}) {
   const locked = Boolean(result);
-  const [placed, setPlaced] = useState({});
+  const [placed, setPlaced] = useState(() => (
+    initialPlaced && typeof initialPlaced === 'object' && !Array.isArray(initialPlaced)
+      ? initialPlaced
+      : {}
+  ));
   const [selectedItem, setSelectedItem] = useState(null);
   const [dragState, setDragState] = useState(null);
   const [activeDropZone, setActiveDropZone] = useState(null);
@@ -78,6 +90,11 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
   const lockedItem = reveal?.item || null;
   const dragRef = useRef(null);
   const handlersRef = useRef({});
+
+  useEffect(() => {
+    if (!locked || !initialPlaced || typeof initialPlaced !== 'object' || Array.isArray(initialPlaced)) return;
+    setPlaced(initialPlaced);
+  }, [locked, initialPlaced]);
 
   useEffect(() => {
     if (!lockedItem?.name || !lockedItem?.group) return;
@@ -98,8 +115,9 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
   }, [placed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeItemInGroup = (item, group) => {
-    if (locked || !group) return;
+    if (locked || disabled || !group) return;
     if (lockedItem && item === lockedItem.name) return;
+    onInteract?.();
     setPlaced((prev) => {
       if (prev[item] === group) return prev;
       return { ...prev, [item]: group };
@@ -107,8 +125,9 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
   };
 
   const removeItemToTray = (item) => {
-    if (locked) return;
+    if (locked || disabled) return;
     if (lockedItem && item === lockedItem.name) return;
+    onInteract?.();
     setPlaced((prev) => {
       if (!prev[item]) return prev;
       const next = { ...prev };
@@ -129,7 +148,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
       setSelectedItem(null);
     },
     onTap: (item) => {
-      if (locked) return;
+      if (locked || disabled) return;
       if (lockedItem && item === lockedItem.name) return;
       gameSounds.tap();
       setSelectedItem((prev) => (prev === item ? null : item));
@@ -229,7 +248,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
   }, []);
 
   const startDrag = (event, item, fromGroup = null) => {
-    if (locked || event.button > 0) return;
+    if (locked || disabled || event.button > 0) return;
     if (lockedItem && item === lockedItem.name) return;
     if (event.target.closest('[data-remove-chip]')) return;
     if (event.pointerType === 'mouse') {
@@ -262,9 +281,10 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
   const bankItems = items.filter((item) => !placed[item]);
   const draggingItem = dragState?.item || null;
   const showTrayActive = Boolean(dragState?.fromGroup && activeDropZone === TRAY_DROP_ID);
+  const portalHost = typeof document !== 'undefined' ? (document.fullscreenElement || document.body) : null;
 
   return (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${disabled && !locked ? 'opacity-50 pointer-events-none' : ''}`}>
       <div className={`grid gap-3.5 ${groups.length > 2 ? 'sm:grid-cols-3' : 'grid-cols-2'}`}>
         {groups.map((group, groupIndex) => {
           const theme = resolveGroupTheme(group, groupIndex);
@@ -279,7 +299,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
               data-drop-group={group}
               role="presentation"
               onClick={() => {
-                if (!selectedItem || locked) return;
+                if (!selectedItem || locked || disabled) return;
                 placeItemInGroup(selectedItem, group);
                 gameSounds.drop();
                 setSelectedItem(null);
@@ -391,7 +411,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
         <div
           data-drop-tray="true"
           onClick={() => {
-            if (selectedItem && placed[selectedItem]) {
+            if (selectedItem && placed[selectedItem] && !disabled) {
               gameSounds.tap();
               removeItemToTray(selectedItem);
               setSelectedItem(null);
@@ -438,7 +458,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
         </div>
       )}
 
-      {dragState
+      {dragState && portalHost
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
@@ -455,7 +475,7 @@ export default function CategorySortQuestion({ question, reveal, result, onChang
             <GripVertical size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <span>{dragState.item}</span>
           </div>,
-          document.body,
+          portalHost,
         )
         : null}
     </div>

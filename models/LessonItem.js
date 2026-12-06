@@ -17,7 +17,7 @@ const lessonItemSchema = new mongoose.Schema({
   subjectId: { type: mongoose.Schema.Types.ObjectId, ref: 'LessonSubject', required: true, index: true },
   practiceGroupId: { type: String, default: '' },
   videoId: { type: String, default: '' },
-  type: { type: String, enum: ['image_view', 'hotspot', 'mcq', 'multi', 'match', 'drag', 'written'], required: true },
+  type: { type: String, enum: ['image_view', 'hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written'], required: true },
   sortOrder: { type: Number, default: 0 },
   prompt: { type: String, default: '' },
   imageUrl: { type: String, default: '' },
@@ -32,6 +32,13 @@ const lessonItemSchema = new mongoose.Schema({
       id: { type: String, required: true },
       left: { type: String, default: '' },
       right: { type: String, default: '' },
+    }],
+    default: undefined,
+  },
+  groups: {
+    type: [{
+      name: { type: String, required: true },
+      items: { type: [String], default: [] },
     }],
     default: undefined,
   },

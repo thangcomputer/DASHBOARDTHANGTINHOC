@@ -31,10 +31,12 @@ test('Center and DewSkill student video lesson pages use 1-column flow with ques
     assert.ok(footerMatch[0].includes('Tiếp tục bài học'));
 
     const quizSection = src.slice(
-      src.indexOf('Câu hỏi kiểm tra nhanh'),
-      src.indexOf('Tóm tắt thao tác nhanh'),
+      src.lastIndexOf('Câu hỏi kiểm tra nhanh'),
+      src.lastIndexOf('Tóm tắt thao tác nhanh'),
     );
     assert.equal(quizSection.includes('Tiếp tục bài học'), false, 'Quiz card must not render Tiếp tục bài học button');
+    assert.equal(quizSection.includes('Tiếp tục xem video'), false, 'Locked question button must not say Tiếp tục xem video');
+    assert.equal(quizSection.includes('Chờ câu hỏi tiếp theo'), true, 'Locked question button must say Chờ câu hỏi tiếp theo');
   }
 });
 
@@ -44,4 +46,17 @@ test('DashboardLayout hides global mobile bottom dock when viewing a lesson via 
     layoutSrc,
     /isLessonPracticeCoursePage\s*=[\s\S]*\/student\/daily-practice[\s\S]*new URLSearchParams\(location\.search\)\.get\('unitId'\)/,
   );
+});
+
+test('InlineNonMcqInput drag questions support mouse/touch pointer drag-and-drop alongside arrow buttons', () => {
+  const centerSrc = read('client/src/components/student/lessonPractice/LessonPracticeCatalogPage.jsx');
+  assert.match(centerSrc, /import \{ createPortal \} from 'react-dom'/);
+  assert.match(centerSrc, /GripVertical/);
+  assert.match(centerSrc, /data-inline-drop-order=\{idx\}/);
+  assert.match(centerSrc, /onPointerDown=\{dragDisabled \? undefined : \(e\) => startRowDrag\(e, oid, idx, rowText\)\}/);
+  assert.match(centerSrc, /window\.addEventListener\('pointermove', handlePointerMove, \{ passive: false \}\)/);
+  assert.match(centerSrc, /window\.addEventListener\('pointerup', handlePointerUp\)/);
+  assert.match(centerSrc, /window\.addEventListener\('pointercancel', handlePointerCancel\)/);
+  assert.match(centerSrc, /onPointerDown=\{\(e\) => e\.stopPropagation\(\)\}/);
+  assert.match(centerSrc, /createPortal\(/);
 });

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Eye, Lightbulb, Loader2, Maximize2, Minimize2, Move, Play, RotateCcw, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
-import CmsSelect from '../../ui/CmsSelect';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { buildLessonPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { resolveMediaUrl } from '../../../services/api';
 import { SOUND_MUTE_CHANGED_EVENT, gameSounds, isSoundMuted, playLessonCorrectSound, playLessonTick, playLessonWrongSound, setSoundMuted, unlockAudio } from '../../../utils/sound';
 import { useFocusMode } from '../../../utils/focusMode';
 import { remainingPracticeSeconds, resolvePracticeClock, resolvePracticeGroupTimeLimit, restorePracticeClockSession } from '../../../utils/lessonPracticeClock';
+import { LessonPracticeMatchInput, LessonPracticeSortInput } from './LessonPracticeInteractiveInputs';
 import {
   advancePracticeAttemptStats,
   addPracticeWrongQuestionId,
@@ -87,8 +87,8 @@ function Explanation({ item }) {
   );
 }
 
-const PRACTICE_TYPES = new Set(['mcq', 'multi', 'match', 'drag', 'hotspot', 'written']);
-const COOLDOWN_QUESTION_TYPES = new Set(['mcq', 'multi', 'match', 'drag', 'hotspot']);
+const PRACTICE_TYPES = new Set(['mcq', 'multi', 'match', 'drag', 'sort', 'hotspot', 'written']);
+const COOLDOWN_QUESTION_TYPES = new Set(['mcq', 'multi', 'match', 'drag', 'sort', 'hotspot']);
 
 function formatClock(seconds) {
   const safe = Math.max(0, Number(seconds) || 0);
@@ -406,9 +406,8 @@ function QuestionCard({
   const [showHint, setShowHint] = useState(false);
   const [choiceId, setChoiceId] = useState(reviewMode ? '' : item.answer?.choiceId || '');
   const [choiceIds, setChoiceIds] = useState(reviewMode ? [] : item.answer?.choiceIds || []);
-  const [matches, setMatches] = useState(() => (
-    reviewMode ? {} : Object.fromEntries((item.answer?.matches || []).map((row) => [row.leftId, row.rightId]))
-  ));
+  const [matchAnswer, setMatchAnswer] = useState(null);
+  const [sortAnswer, setSortAnswer] = useState(null);
   const [order, setOrder] = useState(() => (
     reviewMode ? [...(item.options || [])].reverse() : item.options || []
   ));
@@ -477,14 +476,16 @@ function QuestionCard({
     : item.type === 'multi'
       ? choiceIds.length > 0
       : item.type === 'match'
-        ? (item.lefts || []).length > 0 && item.lefts.every((left) => !!matches[left.id])
-        : item.type === 'drag'
-          ? hasReordered
-          : item.type === 'hotspot'
-            ? !!point
-            : item.type === 'written'
-              ? !!text.trim()
-              : false;
+        ? Boolean(matchAnswer && matchAnswer.length === (item.lefts || []).length)
+        : item.type === 'sort'
+          ? Boolean(sortAnswer)
+          : item.type === 'drag'
+            ? hasReordered
+            : item.type === 'hotspot'
+              ? !!point
+              : item.type === 'written'
+                ? !!text.trim()
+                : false;
 
   questionKeyRef.current = {
     active: open && !frozen && !busy && item.type === 'mcq',
@@ -622,24 +623,26 @@ function QuestionCard({
         </div>
       )}
       {item.type === 'match' && (
-        <div className="space-y-2">
-          {(item.lefts || []).map((left) => (
-            <div key={left.id} className="grid items-center gap-2 sm:grid-cols-2">
-              <p className="rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-800">{left.text}</p>
-              <CmsSelect
-                disabled={frozen}
-                value={done ? (item.answer?.matches || []).find((row) => row.leftId === left.id)?.rightId || '' : (matches[left.id] || '')}
-                onChange={(e) => setMatches((current) => ({ ...current, [left.id]: e.target.value }))}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm"
-              >
-                <option value="">Chọn đáp án</option>
-                {(item.rights || []).map((right) => (
-                  <option key={right.id} value={right.id}>{right.text}</option>
-                ))}
-              </CmsSelect>
-            </div>
-          ))}
-        </div>
+        <LessonPracticeMatchInput
+          key={`${item.id}-${reviewMode ? 'rev' : 'live'}`}
+          question={item}
+          confirmed={done}
+          disabled={frozen && !done}
+          reviewMode={reviewMode}
+          reviewResult={reviewResult}
+          onChange={setMatchAnswer}
+        />
+      )}
+      {item.type === 'sort' && (
+        <LessonPracticeSortInput
+          key={`${item.id}-${reviewMode ? 'rev' : 'live'}`}
+          question={item}
+          confirmed={done}
+          disabled={frozen && !done}
+          reviewMode={reviewMode}
+          reviewResult={reviewResult}
+          onChange={setSortAnswer}
+        />
       )}
       {item.type === 'drag' && (
         <div className="space-y-1.5">
@@ -718,8 +721,10 @@ function QuestionCard({
                 : item.type === 'multi'
                   ? { choiceIds }
                   : item.type === 'match'
-                    ? { matches: (item.lefts || []).map((left) => ({ leftId: left.id, rightId: matches[left.id] || '' })) }
-                    : item.type === 'drag'
+                    ? { matches: matchAnswer || [] }
+                    : item.type === 'sort'
+                      ? (sortAnswer || {})
+                      : item.type === 'drag'
                       ? { order: order.map((row) => row.id) }
                       : item.type === 'hotspot'
                         ? point || {}

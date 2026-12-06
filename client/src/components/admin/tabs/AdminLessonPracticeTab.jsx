@@ -34,11 +34,14 @@ const LABEL = 'mb-1 block text-xs font-bold text-slate-600';
 const TYPES = [
   { id: 'mcq', label: 'Trắc nghiệm 1 đáp án' },
   { id: 'multi', label: 'Chọn nhiều đáp án' },
-  { id: 'match', label: 'Ghép đáp án' },
+  { id: 'match', label: 'Ghép cặp' },
+  { id: 'sort', label: 'Phân loại' },
   { id: 'drag', label: 'Kéo thả thứ tự' },
   { id: 'written', label: 'Tự ghi AI chấm' },
   { id: 'hotspot', label: 'Chọn vùng ảnh' },
 ];
+
+const GROUP_DOT_COLORS = ['bg-sky-500', 'bg-purple-500', 'bg-orange-500', 'bg-emerald-500'];
 
 function newOption() {
   const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `opt-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -48,6 +51,41 @@ function newOption() {
 function newPair() {
   const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `pair-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   return { id, left: '', right: '' };
+}
+
+function newGroup() {
+  const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `grp-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  return { id, name: '', itemsText: '', items: [] };
+}
+
+function parseGroupItems(raw) {
+  return String(raw || '')
+    .split(/[,;\n]+/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
+function hydrateSortGroups(groups) {
+  if (!Array.isArray(groups) || !groups.length) return [newGroup(), newGroup()];
+  return groups.map((group) => {
+    const items = Array.isArray(group?.items) ? group.items.map((x) => String(x || '').trim()).filter(Boolean) : [];
+    const itemsText = typeof group?.itemsText === 'string' ? group.itemsText : items.join(', ');
+    return {
+      id: group?.id || newGroup().id,
+      name: String(group?.name || ''),
+      itemsText,
+      items,
+    };
+  });
+}
+
+function serializeSortGroups(groups) {
+  return (Array.isArray(groups) ? groups : []).map((group) => ({
+    name: String(group?.name || '').trim(),
+    items: typeof group?.itemsText === 'string'
+      ? parseGroupItems(group.itemsText)
+      : (Array.isArray(group?.items) ? group.items.map((x) => String(x || '').trim()).filter(Boolean) : []),
+  }));
 }
 
 function newContentId() {
@@ -89,6 +127,7 @@ function blankItem(practiceGroupId = '', videoId = '') {
     correctOptionIds: [],
     options,
     pairs: [newPair(), newPair()],
+    groups: [newGroup(), newGroup()],
     region: null,
     timeLimitSec: 0,
     checkpointSec: 0,
@@ -108,6 +147,7 @@ function draftHasContent(item) {
     || String(item.modelAnswer || '').trim()
     || item.options?.some((option) => String(option.text || '').trim())
     || item.pairs?.some((pair) => String(pair.left || '').trim() || String(pair.right || '').trim())
+    || item.groups?.some((group) => String(group.name || '').trim() || String(group.itemsText || '').trim() || (group.items || []).length)
     || item.region,
   );
 }
@@ -559,6 +599,7 @@ export default function AdminLessonPracticeTab() {
           videoId: item.videoId || '',
           checkpointSec: Number(item.checkpointSec) || 0,
           practiceGroupId: item.practiceGroupId || editingUnit.id,
+          ...(item.type === 'sort' ? { groups: serializeSortGroups(item.groups) } : {}),
         };
         if (String(item.id).startsWith('pending-')) {
           const created = await lessonPracticeApi.admin.createItem(editingUnit.id, body);
@@ -1072,6 +1113,7 @@ export default function AdminLessonPracticeTab() {
                                               videoId: vKey,
                                               options: item.options?.length ? item.options : blankItem().options,
                                               pairs: item.pairs?.length ? item.pairs : blankItem().pairs,
+                                              groups: hydrateSortGroups(item.groups),
                                               correctOptionIds: item.correctOptionIds || [],
                                               region: item.region || null,
                                             })}
@@ -1120,7 +1162,13 @@ export default function AdminLessonPracticeTab() {
                                         const addAnother = event.nativeEvent.submitter?.dataset?.next === '1';
                                         const entryId = draft.id || `pending-${newContentId()}`;
                                         const resolvedVid = resolveAdminItemVideoKey(draft, unitVideosList);
-                                        const staged = { ...draft, id: entryId, videoId: resolvedVid, practiceGroupId: draft.practiceGroupId || primaryPracticeGroupId };
+                                        const staged = {
+                                          ...draft,
+                                          id: entryId,
+                                          videoId: resolvedVid,
+                                          practiceGroupId: draft.practiceGroupId || primaryPracticeGroupId,
+                                          ...(draft.type === 'sort' ? { groups: serializeSortGroups(draft.groups) } : {}),
+                                        };
                                         setItems((rows) => (rows.some((row) => row.id === entryId)
                                           ? rows.map((row) => (row.id === entryId ? staged : row))
                                           : [...rows, staged]));
@@ -1274,6 +1322,7 @@ export default function AdminLessonPracticeTab() {
                                       )}
                                       {draft.type === 'match' && (
                                         <div className="space-y-1.5">
+                                          <p className="text-xs text-slate-500">Nhập các cặp tương ứng (vế trái ↔ vế phải). Học viên sẽ kéo thả thẻ vế phải vào đúng vế trái.</p>
                                           {draft.pairs.map((pair, idx) => (
                                             <div key={pair.id} className="grid gap-1.5 sm:grid-cols-2">
                                               <input
@@ -1296,6 +1345,74 @@ export default function AdminLessonPracticeTab() {
                                             )}
                                             {draft.pairs.length > 2 && (
                                               <button type="button" className="text-xs font-bold text-slate-600 !shadow-none" onClick={() => setDraft({ ...draft, pairs: draft.pairs.slice(0, -1) })}>- Bớt cặp</button>
+                                            )}
+                                          </div>
+                                        </div>
+                                      )}
+                                      {draft.type === 'sort' && (
+                                        <div className="space-y-2">
+                                          <p className="text-xs text-slate-500">
+                                            Tạo 2–4 nhóm (VD: Home, Insert, Layout) và nhập các thẻ thuộc từng nhóm, cách nhau bằng dấu phẩy. Học viên sẽ kéo thả thẻ vào đúng nhóm.
+                                          </p>
+                                          {(draft.groups || []).map((group, gIdx) => {
+                                            const parsedChips = parseGroupItems(group.itemsText ?? (group.items || []).join(', '));
+                                            const dotClass = GROUP_DOT_COLORS[gIdx % GROUP_DOT_COLORS.length];
+                                            return (
+                                              <div key={group.id || gIdx} className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-2.5">
+                                                <div className="flex flex-wrap items-center gap-1.5 sm:flex-nowrap">
+                                                  <span className={`h-3 w-3 shrink-0 rounded-full ${dotClass}`} aria-hidden="true" />
+                                                  <input
+                                                    value={group.name}
+                                                    onChange={(e) => setDraft({
+                                                      ...draft,
+                                                      groups: (draft.groups || []).map((row, idx) => (idx === gIdx ? { ...row, name: e.target.value } : row)),
+                                                    })}
+                                                    placeholder={`Tên nhóm ${gIdx + 1} (VD: Home)`}
+                                                    className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm font-bold sm:w-44"
+                                                  />
+                                                  <input
+                                                    value={group.itemsText ?? (group.items || []).join(', ')}
+                                                    onChange={(e) => setDraft({
+                                                      ...draft,
+                                                      groups: (draft.groups || []).map((row, idx) => (idx === gIdx ? { ...row, itemsText: e.target.value } : row)),
+                                                    })}
+                                                    placeholder="Thẻ thuộc nhóm, cách nhau dấu phẩy (VD: Bold, Paste)"
+                                                    className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm"
+                                                  />
+                                                  <button
+                                                    type="button"
+                                                    disabled={(draft.groups || []).length <= 2}
+                                                    aria-label={`Xóa nhóm ${gIdx + 1}`}
+                                                    onClick={() => setDraft({
+                                                      ...draft,
+                                                      groups: (draft.groups || []).filter((_, idx) => idx !== gIdx),
+                                                    })}
+                                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-30 !shadow-none"
+                                                  >
+                                                    <Trash2 size={14} />
+                                                  </button>
+                                                </div>
+                                                {parsedChips.length > 0 && (
+                                                  <div className="flex flex-wrap gap-1 pl-4">
+                                                    {parsedChips.map((chip, cIdx) => (
+                                                      <span key={`${chip}-${cIdx}`} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                                                        {chip}
+                                                      </span>
+                                                    ))}
+                                                  </div>
+                                                )}
+                                              </div>
+                                            );
+                                          })}
+                                          <div className="flex gap-3">
+                                            {(draft.groups || []).length < 4 && (
+                                              <button
+                                                type="button"
+                                                className="text-xs font-bold text-emerald-700 !shadow-none"
+                                                onClick={() => setDraft({ ...draft, groups: [...(draft.groups || []), newGroup()] })}
+                                              >
+                                                + Thêm nhóm
+                                              </button>
                                             )}
                                           </div>
                                         </div>

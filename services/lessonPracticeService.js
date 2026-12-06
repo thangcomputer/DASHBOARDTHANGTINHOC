@@ -138,6 +138,7 @@ function mapItemAdmin(doc) {
     correctOptionId: doc.correctOptionId || '',
     correctOptionIds: doc.correctOptionIds || [],
     pairs: doc.pairs || [],
+    groups: doc.groups || [],
     rubric: doc.rubric || '',
     modelAnswer: doc.modelAnswer || '',
     hint: doc.hint || '',
@@ -1452,7 +1453,7 @@ async function resetPractice(studentId, unitId, practiceGroupId = '') {
   const { unit } = await loadStudentUnit(studentId, unitId);
   const quizQuery = {
     unitId: unit._id,
-    type: { $in: ['mcq', 'multi', 'match', 'drag', 'hotspot', 'written'] },
+    type: { $in: ['mcq', 'multi', 'match', 'drag', 'sort', 'hotspot', 'written'] },
   };
   if (practiceGroupId) {
     quizQuery.practiceGroupId = practiceGroupId === String(unit._id)

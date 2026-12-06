@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import {
   ArrowDown,
@@ -11,6 +12,7 @@ import {
   CircleHelp,
   Clock,
   Gamepad2,
+  GripVertical,
   Hourglass,
   Loader2,
   Lock,
@@ -22,7 +24,6 @@ import {
   Zap,
 } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
-import CmsSelect from '../../ui/CmsSelect';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT, emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import { GameSoundManager } from '../../../utils/sound';
 import { resolveMediaUrl } from '../../../services/api';
@@ -32,9 +33,10 @@ import { DEFAULT_LEARNING_GUIDE_HTML, getLearningGuideVideoEmbedUrl } from '../.
 import DailyPracticeSubjectBar from '../dailyPractice/DailyPracticeSubjectBar';
 import Mascot from '../dailyPractice/Mascot';
 import { VideoPane, NotePane } from './LessonPracticeContentPanes';
+import { LessonPracticeMatchInput, LessonPracticeSortInput } from './LessonPracticeInteractiveInputs';
 import '../dailyPractice/dailyPracticeDew.css';
 
-const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'written']);
+const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written']);
 
 function formatClock(secs) {
   const s = Math.max(0, Math.floor(Number(secs) || 0));
@@ -152,17 +154,26 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
   const [choiceIds, setChoiceIds] = useState([]);
   const [text, setText] = useState('');
   const [dragOrder, setDragOrder] = useState(() => (question.options || []).map((o) => o.id));
-  const [matches, setMatches] = useState(() => (question.lefts || []).map((l) => ({ leftId: l.id, rightId: '' })));
+  const [matchAnswer, setMatchAnswer] = useState(null);
+  const [sortAnswer, setSortAnswer] = useState(null);
   const [point, setPoint] = useState(null);
   const [dirtySinceWrong, setDirtySinceWrong] = useState(false);
+  const [draggingItem, setDraggingItem] = useState(null);
+  const [hoveredDropIdx, setHoveredDropIdx] = useState(null);
+  const dragMetaRef = useRef(null);
+  const reorderRef = useRef(null);
 
   useEffect(() => {
     setChoiceIds([]);
     setText('');
     setDragOrder((question.options || []).map((o) => o.id));
-    setMatches((question.lefts || []).map((l) => ({ leftId: l.id, rightId: '' })));
+    setMatchAnswer(null);
+    setSortAnswer(null);
     setPoint(null);
     setDirtySinceWrong(false);
+    dragMetaRef.current = null;
+    setDraggingItem(null);
+    setHoveredDropIdx(null);
   }, [question]);
 
   useEffect(() => {
@@ -171,6 +182,127 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
 
   const confirmed = question.confirmed === true;
   const waiting = retryMode && retryWaitSec > 0;
+
+  useEffect(() => {
+    if (!confirmed) return;
+    dragMetaRef.current = null;
+    setDraggingItem(null);
+    setHoveredDropIdx(null);
+    if (typeof document !== 'undefined') document.body.style.userSelect = '';
+  }, [confirmed]);
+
+  reorderRef.current = (fromIdx, toIdx) => {
+    if (!Number.isInteger(fromIdx) || !Number.isInteger(toIdx) || fromIdx === toIdx) return;
+    setDirtySinceWrong(true);
+    setDragOrder((cur) => {
+      if (fromIdx < 0 || fromIdx >= cur.length || toIdx < 0 || toIdx >= cur.length) return cur;
+      const next = [...cur];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const setBodyDragging = (active) => {
+      document.body.style.userSelect = active ? 'none' : '';
+    };
+
+    const handlePointerMove = (event) => {
+      const current = dragMetaRef.current;
+      if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
+      if (!current.moved) {
+        const dx = event.clientX - current.startX;
+        const dy = event.clientY - current.startY;
+        if (Math.hypot(dx, dy) <= 4) return;
+        current.moved = true;
+        setBodyDragging(true);
+      }
+      event.preventDefault();
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-inline-drop-order]');
+      const nextHover = target ? Number(target.getAttribute('data-inline-drop-order')) : null;
+      setHoveredDropIdx(Number.isFinite(nextHover) ? nextHover : null);
+      setDraggingItem({
+        oid: current.oid,
+        idx: current.idx,
+        text: current.text,
+        x: event.clientX - current.offsetX,
+        y: event.clientY - current.offsetY,
+        width: current.width,
+      });
+    };
+
+    const handlePointerUp = (event) => {
+      const current = dragMetaRef.current;
+      if (!current) return;
+      if (event.pointerId !== undefined && current.pointerId !== undefined && event.pointerId !== current.pointerId) {
+        return;
+      }
+      dragMetaRef.current = null;
+      setBodyDragging(false);
+      setDraggingItem(null);
+      setHoveredDropIdx(null);
+      if (!current.moved) return;
+
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-inline-drop-order]');
+      const nextIdx = target ? Number(target.getAttribute('data-inline-drop-order')) : null;
+      if (Number.isInteger(nextIdx)) {
+        reorderRef.current?.(current.idx, nextIdx);
+      }
+    };
+
+    const handlePointerCancel = (event) => {
+      const current = dragMetaRef.current;
+      if (
+        event?.type !== 'blur'
+        && current?.pointerId !== undefined
+        && event?.pointerId !== undefined
+        && event.pointerId !== current.pointerId
+      ) {
+        return;
+      }
+      dragMetaRef.current = null;
+      setBodyDragging(false);
+      setDraggingItem(null);
+      setHoveredDropIdx(null);
+    };
+
+    window.addEventListener('pointermove', handlePointerMove, { passive: false });
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerCancel);
+    window.addEventListener('blur', handlePointerCancel);
+    return () => {
+      setBodyDragging(false);
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointercancel', handlePointerCancel);
+      window.removeEventListener('blur', handlePointerCancel);
+    };
+  }, []);
+
+  const startRowDrag = (event, oid, idx, textValue) => {
+    if (confirmed || waiting || busy || event.button > 0) return;
+    if (event.pointerType === 'mouse') {
+      event.preventDefault();
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    dragMetaRef.current = {
+      oid,
+      idx,
+      text: textValue,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      offsetX: event.clientX - rect.left,
+      offsetY: event.clientY - rect.top,
+      width: rect.width,
+      moved: false,
+    };
+  };
   const actionDisabledBase = busy || waiting || (retryMode && !dirtySinceWrong);
   const submitBtnClass = `inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition ${actionDisabledBase ? 'cursor-not-allowed opacity-45' : 'hover:bg-emerald-700'}`;
   const submitBtnLabel = busy
@@ -258,37 +390,67 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
   if (question.type === 'drag') {
     const mapById = new Map((question.options || []).map((o) => [o.id, o]));
     const orderedIds = confirmed ? (question.options || []).map((o) => o.id) : dragOrder;
+    const dragDisabled = confirmed || waiting || busy;
+    const portalHost = typeof document !== 'undefined' ? (document.fullscreenElement || document.body) : null;
     return (
       <div className="space-y-2.5">
+        {!confirmed && (
+          <p className="text-xs font-semibold text-slate-500">
+            Kéo thả bằng chuột hoặc bấm mũi tên ↑ ↓ để sắp xếp đúng thứ tự
+          </p>
+        )}
         <div className={`space-y-1.5 ${waiting ? 'opacity-50' : ''}`}>
-          {orderedIds.map((oid, idx) => (
-            <div key={oid} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold text-slate-800">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">{idx + 1}</span>
-              <span className="min-w-0 flex-1">{mapById.get(oid)?.text || ''}</span>
-              {!confirmed && (
-                <div className="flex shrink-0 gap-1">
-                  <button
-                    type="button"
-                    disabled={idx === 0 || waiting || busy}
-                    onClick={() => {
-                      setDirtySinceWrong(true);
-                      setDragOrder((cur) => { const n = [...cur]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n; });
-                    }}
-                    className="rounded-lg p-1 text-slate-500 hover:bg-white disabled:opacity-30 !shadow-none"
-                  ><ArrowUp size={14} /></button>
-                  <button
-                    type="button"
-                    disabled={idx === orderedIds.length - 1 || waiting || busy}
-                    onClick={() => {
-                      setDirtySinceWrong(true);
-                      setDragOrder((cur) => { const n = [...cur]; [n[idx], n[idx + 1]] = [n[idx + 1], n[idx]]; return n; });
-                    }}
-                    className="rounded-lg p-1 text-slate-500 hover:bg-white disabled:opacity-30 !shadow-none"
-                  ><ArrowDown size={14} /></button>
-                </div>
-              )}
-            </div>
-          ))}
+          {orderedIds.map((oid, idx) => {
+            const rowText = mapById.get(oid)?.text || '';
+            const isBeingDragged = draggingItem?.oid === oid;
+            const isDropHovered = Boolean(draggingItem && hoveredDropIdx === idx && !isBeingDragged);
+            return (
+              <div
+                key={oid}
+                data-inline-drop-order={idx}
+                data-drag-handle={dragDisabled ? undefined : 'true'}
+                draggable={false}
+                onDragStart={(e) => e.preventDefault()}
+                onPointerDown={dragDisabled ? undefined : (e) => startRowDrag(e, oid, idx, rowText)}
+                style={{ touchAction: dragDisabled ? 'auto' : 'none' }}
+                className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold text-slate-800 select-none transition ${dragDisabled ? '' : 'cursor-grab active:cursor-grabbing'} ${isBeingDragged
+                  ? 'opacity-35 border-dashed border-slate-300 bg-slate-100/70'
+                  : isDropHovered
+                    ? 'border-emerald-400 bg-emerald-50/85 ring-2 ring-emerald-200 scale-[1.01]'
+                    : 'border-slate-200 bg-slate-50 hover:border-emerald-300'}`}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">{idx + 1}</span>
+                {!confirmed && (
+                  <GripVertical size={16} className="shrink-0 text-emerald-600/65" aria-hidden="true" />
+                )}
+                <span className="min-w-0 flex-1">{rowText}</span>
+                {!confirmed && (
+                  <div className="flex shrink-0 gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0 || waiting || busy}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => {
+                        setDirtySinceWrong(true);
+                        setDragOrder((cur) => { const n = [...cur]; [n[idx - 1], n[idx]] = [n[idx], n[idx - 1]]; return n; });
+                      }}
+                      className="rounded-lg p-1 text-slate-500 hover:bg-white disabled:opacity-30 !shadow-none"
+                    ><ArrowUp size={14} /></button>
+                    <button
+                      type="button"
+                      disabled={idx === orderedIds.length - 1 || waiting || busy}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={() => {
+                        setDirtySinceWrong(true);
+                        setDragOrder((cur) => { const n = [...cur]; [n[idx], n[idx + 1]] = [n[idx + 1], n[idx]]; return n; });
+                      }}
+                      className="rounded-lg p-1 text-slate-500 hover:bg-white disabled:opacity-30 !shadow-none"
+                    ><ArrowDown size={14} /></button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
         {!confirmed && (
           <button
@@ -301,56 +463,77 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
             <span>{submitBtnLabel}</span>
           </button>
         )}
+        {draggingItem && portalHost
+          ? createPortal(
+            <div
+              className="flex items-center gap-2 rounded-xl border-2 border-emerald-400 bg-white px-3 py-2 text-sm font-extrabold text-emerald-950 ring-2 ring-emerald-300 shadow-[0_16px_32px_-8px_rgba(16,185,129,0.45)]"
+              style={{
+                position: 'fixed',
+                left: draggingItem.x,
+                top: draggingItem.y,
+                width: draggingItem.width,
+                zIndex: 9999,
+                pointerEvents: 'none',
+              }}
+            >
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">{draggingItem.idx + 1}</span>
+              <GripVertical size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate">{draggingItem.text}</span>
+            </div>,
+            portalHost,
+          )
+          : null}
       </div>
     );
   }
 
   if (question.type === 'match') {
-    const rights = question.rights || [];
-    const shownPairs = confirmed ? (question.pairs || []) : [];
     return (
-      <div className="space-y-2.5">
-        {confirmed ? (
-          <div className="space-y-1.5">
-            {shownPairs.map((pair) => (
-              <div key={pair.id} className="grid grid-cols-2 gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-950">
-                <span>{pair.left}</span>
-                <span>→ {pair.right}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className={`space-y-2 ${waiting ? 'opacity-50' : ''}`}>
-            {(question.lefts || []).map((left) => {
-              const current = matches.find((m) => m.leftId === left.id)?.rightId || '';
-              return (
-                <div key={left.id} className="grid items-center gap-2 sm:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800">{left.text}</div>
-                  <CmsSelect
-                    disabled={waiting || busy}
-                    value={current}
-                    onChange={(e) => {
-                      setDirtySinceWrong(true);
-                      setMatches((cur) => cur.map((m) => (m.leftId === left.id ? { ...m, rightId: e.target.value } : m)));
-                    }}
-                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-slate-800"
-                  >
-                    <option value="">Chọn đáp án ghép...</option>
-                    {rights.map((r) => <option key={r.id} value={r.id}>{r.text}</option>)}
-                  </CmsSelect>
-                </div>
-              );
-            })}
-            <button
-              type="button"
-              disabled={actionDisabledBase || matches.some((m) => !m.rightId)}
-              onClick={() => onSubmit({ matches })}
-              className={`${submitBtnClass} ${matches.some((m) => !m.rightId) ? 'opacity-45 cursor-not-allowed' : ''}`}
-            >
-              {retryMode && <RotateCcw size={15} />}
-              <span>{submitBtnLabel}</span>
-            </button>
-          </div>
+      <div className="space-y-3">
+        <LessonPracticeMatchInput
+          key={question.id}
+          question={question}
+          confirmed={confirmed}
+          disabled={waiting || busy}
+          onChange={setMatchAnswer}
+          onInteract={() => setDirtySinceWrong(true)}
+        />
+        {!confirmed && (
+          <button
+            type="button"
+            disabled={actionDisabledBase || !matchAnswer}
+            onClick={() => matchAnswer && onSubmit({ matches: matchAnswer })}
+            className={`${submitBtnClass} ${!matchAnswer ? 'opacity-45 cursor-not-allowed' : ''}`}
+          >
+            {retryMode && <RotateCcw size={15} />}
+            <span>{submitBtnLabel}</span>
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (question.type === 'sort') {
+    return (
+      <div className="space-y-3">
+        <LessonPracticeSortInput
+          key={question.id}
+          question={question}
+          confirmed={confirmed}
+          disabled={waiting || busy}
+          onChange={setSortAnswer}
+          onInteract={() => setDirtySinceWrong(true)}
+        />
+        {!confirmed && (
+          <button
+            type="button"
+            disabled={actionDisabledBase || !sortAnswer}
+            onClick={() => sortAnswer && onSubmit(sortAnswer)}
+            className={`${submitBtnClass} ${!sortAnswer ? 'opacity-45 cursor-not-allowed' : ''}`}
+          >
+            {retryMode && <RotateCcw size={15} />}
+            <span>{submitBtnLabel}</span>
+          </button>
         )}
       </div>
     );
@@ -1174,7 +1357,7 @@ function LessonView({
                       onClick={() => playerControlRef.current?.play?.()}
                       className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
                     >
-                      <Play size={14} fill="currentColor" /> Tiếp tục xem video
+                      <Play size={14} fill="currentColor" /> Chờ câu hỏi tiếp theo
                     </button>
                   )}
                 </div>

@@ -1704,7 +1704,7 @@ export default function VideoLessonWorkspace({
                     className="dew-btn-primary inline-flex items-center justify-center gap-2 px-5 py-2 text-xs font-semibold cursor-pointer"
                   >
                     <Play size={14} fill="currentColor" />
-                    <span>{isPlaying ? 'Đang phát video...' : 'Tiếp tục xem video'}</span>
+                    <span>Chờ câu hỏi tiếp theo</span>
                   </button>
                 </div>
               ) : currentCheck ? (

@@ -35,6 +35,9 @@ export default function MatchingQuestionCard({
   reveal,
   result,
   onChange,
+  initialAssign = null,
+  disabled = false,
+  onInteract = null,
   standalone = false,
   onHint,
   onSubmit,
@@ -44,7 +47,11 @@ export default function MatchingQuestionCard({
   const locked = Boolean(result);
   const lefts = question?.lefts || [];
   const rights = question?.rights || [];
-  const [assign, setAssign] = useState(() => lefts.map(() => null));
+  const [assign, setAssign] = useState(() => (
+    Array.isArray(initialAssign) && initialAssign.length === lefts.length
+      ? initialAssign
+      : lefts.map(() => null)
+  ));
   const [selected, setSelected] = useState(null);
   const [draggingCard, setDraggingCard] = useState(null);
   const [hoveredSlotIndex, setHoveredSlotIndex] = useState(null);
@@ -54,6 +61,11 @@ export default function MatchingQuestionCard({
   const lockedIndex = lockedPair ? lefts.indexOf(lockedPair.left) : -1;
   const dragRef = useRef(null);
   const handlersRef = useRef({});
+
+  useEffect(() => {
+    if (!locked || !Array.isArray(initialAssign) || initialAssign.length !== lefts.length) return;
+    setAssign(initialAssign);
+  }, [locked, initialAssign, lefts.length]);
 
   useEffect(() => {
     if (lockedIndex < 0) return;
@@ -71,7 +83,8 @@ export default function MatchingQuestionCard({
   }, [assign]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const placeIntoSlot = (cardLabel, targetSlot, fromSlot = null) => {
-    if (locked || targetSlot === lockedIndex || targetSlot < 0 || targetSlot >= lefts.length) return;
+    if (locked || disabled || targetSlot === lockedIndex || targetSlot < 0 || targetSlot >= lefts.length) return;
+    onInteract?.();
     setAssign((prev) => {
       const next = [...prev];
       const existingAtTarget = next[targetSlot];
@@ -91,7 +104,8 @@ export default function MatchingQuestionCard({
   };
 
   const removeSlotToTray = (slotIndex) => {
-    if (locked || slotIndex === lockedIndex || slotIndex < 0 || slotIndex >= lefts.length) return;
+    if (locked || disabled || slotIndex === lockedIndex || slotIndex < 0 || slotIndex >= lefts.length) return;
+    onInteract?.();
     setAssign((prev) => prev.map((value, index) => (index === slotIndex ? null : value)));
   };
 
@@ -99,7 +113,7 @@ export default function MatchingQuestionCard({
     placeIntoSlot,
     removeSlotToTray,
     handleTap: (label, fromSlot) => {
-      if (locked) return;
+      if (locked || disabled) return;
       if (isDewSkillAccount()) triggerDewHaptic('tap');
       if (selected) {
         if (selected === label) {
@@ -216,7 +230,7 @@ export default function MatchingQuestionCard({
   }, []);
 
   const startDrag = (event, label, fromSlot = null) => {
-    if (locked || event.button > 0) return;
+    if (locked || disabled || event.button > 0) return;
     if (event.target.closest('[data-remove-slot]')) return;
     if (event.pointerType === 'mouse') {
       event.preventDefault();
@@ -240,9 +254,10 @@ export default function MatchingQuestionCard({
   const firstOkIndex = locked ? lefts.findIndex((left, index) => correctMap.get(left) === assign[index]) : -1;
   const canSubmit = assign.every(Boolean);
   const isDragging = Boolean(draggingCard);
+  const portalHost = typeof document !== 'undefined' ? (document.fullscreenElement || document.body) : null;
 
   const matchingBody = (
-    <div className="space-y-4">
+    <div className={`space-y-4 ${disabled && !locked ? 'opacity-50 pointer-events-none' : ''}`}>
       {/* Lưới 2 cột: Trái pill xanh dương→chàm, Phải ô thả kính mờ nét đứt xanh ngọc */}
       <div className="space-y-2.5">
         {lefts.map((left, index) => {
@@ -347,7 +362,7 @@ export default function MatchingQuestionCard({
                 onDragStart={(event) => event.preventDefault()}
                 onPointerDown={hasMovableValue ? (event) => startDrag(event, value, index) : undefined}
                 onClick={
-                  !hasMovableValue && !locked && !isRevealLocked
+                  !hasMovableValue && !locked && !disabled && !isRevealLocked
                     ? () => {
                       if (!selected) return;
                       const selectedFromSlot = assign.indexOf(selected);
@@ -358,7 +373,7 @@ export default function MatchingQuestionCard({
                     : undefined
                 }
                 onKeyDown={(event) => {
-                  if (locked || isRevealLocked) return;
+                  if (locked || disabled || isRevealLocked) return;
                   if (event.key !== 'Enter' && event.key !== ' ') return;
                   event.preventDefault();
                   if (selected) {
@@ -493,7 +508,7 @@ export default function MatchingQuestionCard({
         </div>
       ) : null}
 
-      {draggingCard
+      {draggingCard && portalHost
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
@@ -510,7 +525,7 @@ export default function MatchingQuestionCard({
             <GripVertical size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <span>{draggingCard.label}</span>
           </div>,
-          document.body,
+          portalHost,
         )
         : null}
     </div>

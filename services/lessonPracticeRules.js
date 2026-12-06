@@ -1,7 +1,27 @@
 'use strict';
 
-const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'written']);
-const RETRY_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag']);
+const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written']);
+const RETRY_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort']);
+
+function normText(value) {
+  return String(value || '').trim().toLowerCase();
+}
+
+function stableShuffleStrings(list, seed) {
+  const hashEntry = (entry) => {
+    const str = `${seed || ''}:${entry}`;
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  };
+  return [...list].sort((a, b) => {
+    const diff = hashEntry(a) - hashEntry(b);
+    return diff !== 0 ? diff : String(a).localeCompare(String(b));
+  });
+}
 
 function clampPercent(n) {
   const x = Number(n);
@@ -247,6 +267,14 @@ function publicItem(item) {
     base.rights = pairs.map((pair) => ({ id: pair.id, text: pair.right || '' }))
       .sort((a, b) => String(a.id).localeCompare(String(b.id)));
   }
+  if (item.type === 'sort') {
+    const groups = Array.isArray(item.groups) ? item.groups : [];
+    base.groups = groups.map((g) => String(g?.name || ''));
+    const allItems = groups
+      .flatMap((g) => (Array.isArray(g?.items) ? g.items : []).map((x) => String(x || '')))
+      .filter(Boolean);
+    base.items = stableShuffleStrings(allItems, base.id);
+  }
   return base;
 }
 
@@ -263,6 +291,12 @@ function withConfirmedAnswer(item, answerDoc) {
   if (item.type === 'drag') view.options = optionViews(item);
   if (item.type === 'match') {
     view.pairs = (item.pairs || []).map((pair) => ({ id: pair.id, left: pair.left || '', right: pair.right || '' }));
+  }
+  if (item.type === 'sort') {
+    view.correctGroups = (item.groups || []).map((g) => ({
+      name: String(g?.name || ''),
+      items: (Array.isArray(g?.items) ? g.items : []).map((x) => String(x || '')),
+    }));
   }
   if (item.type === 'hotspot' && item.region) {
     view.region = {
@@ -340,6 +374,48 @@ function gradeObjective(item, body) {
       explanation: item.explanation || (correct ? 'Bạn xếp đúng.' : 'Thứ tự chưa đúng.'),
     };
   }
+  if (item.type === 'sort') {
+    const groups = Array.isArray(item.groups) ? item.groups : [];
+    const expected = groups.flatMap((group) => (
+      (Array.isArray(group?.items) ? group.items : []).map((entry) => ({
+        item: String(entry || ''),
+        group: String(group?.name || ''),
+      }))
+    ));
+    const canonicalGroupByNorm = new Map(groups.map((g) => [normText(g?.name), String(g?.name || '')]));
+    const givenMap = new Map();
+    if (Array.isArray(body?.entries) && body.entries.length > 0) {
+      body.entries.forEach((entry) => {
+        if (entry && typeof entry === 'object') {
+          givenMap.set(normText(entry.item), normText(entry.group));
+        }
+      });
+    } else if (body?.placements && typeof body.placements === 'object' && !Array.isArray(body.placements)) {
+      Object.entries(body.placements).forEach(([label, groupName]) => {
+        givenMap.set(normText(label), normText(groupName));
+      });
+    }
+    if (!expected.length || expected.some(({ item: label }) => {
+      const pickedGroupNorm = givenMap.get(normText(label));
+      return !pickedGroupNorm || !canonicalGroupByNorm.has(pickedGroupNorm);
+    })) {
+      const err = new Error('Hãy phân loại đủ tất cả các thẻ');
+      err.status = 400;
+      throw err;
+    }
+    const correct = expected.every(({ item: label, group }) => givenMap.get(normText(label)) === normText(group));
+    const placements = {};
+    const entries = expected.map(({ item: label }) => {
+      const canonicalGroup = canonicalGroupByNorm.get(givenMap.get(normText(label))) || '';
+      placements[label] = canonicalGroup;
+      return { item: label, group: canonicalGroup };
+    });
+    return {
+      correct,
+      answer: { placements, entries },
+      explanation: item.explanation || (correct ? 'Bạn phân loại đúng.' : 'Phân loại chưa đúng.'),
+    };
+  }
   if (item.type === 'hotspot') {
     const x = clampPercent(body?.x);
     const y = clampPercent(body?.y);
@@ -371,7 +447,7 @@ function cleanOptions(body) {
 
 function validateItemPayload(body) {
   const type = String(body?.type || '');
-  if (!['image_view', 'hotspot', 'mcq', 'multi', 'match', 'drag', 'written'].includes(type)) {
+  if (!['image_view', 'hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written'].includes(type)) {
     return 'Loại nội dung không hợp lệ';
   }
   const imageUrl = String(body?.imageUrl || '').trim();
@@ -407,6 +483,30 @@ function validateItemPayload(body) {
       return 'Mỗi cặp cần đủ hai vế';
     }
   }
+  if (type === 'sort') {
+    if (!prompt) return 'Câu phân loại cần nội dung';
+    const groups = Array.isArray(body?.groups) ? body.groups : [];
+    if (groups.length < 2 || groups.length > 4) return 'Cần từ 2 đến 4 nhóm phân loại';
+    const seenGroups = new Set();
+    const seenItems = new Set();
+    let totalItems = 0;
+    for (const group of groups) {
+      const name = String(group?.name || '').trim();
+      if (!name) return 'Mỗi nhóm cần có tên';
+      const groupKey = normText(name);
+      if (seenGroups.has(groupKey)) return 'Tên các nhóm không được trùng nhau';
+      seenGroups.add(groupKey);
+      const items = (Array.isArray(group?.items) ? group.items : []).map((x) => String(x || '').trim()).filter(Boolean);
+      if (!items.length) return 'Mỗi nhóm cần ít nhất 1 thẻ';
+      for (const entry of items) {
+        const itemKey = normText(entry);
+        if (seenItems.has(itemKey)) return 'Các thẻ phân loại không được trùng nhau';
+        seenItems.add(itemKey);
+        totalItems += 1;
+      }
+    }
+    if (totalItems > 16) return 'Tối đa 16 thẻ phân loại';
+  }
   if (type === 'written') {
     if (!prompt) return 'Câu tự ghi cần nội dung';
     if (!String(body?.rubric || '').trim() && !String(body?.modelAnswer || '').trim()) {
@@ -437,6 +537,7 @@ function normalizeItem(body) {
     correctOptionIds: [],
     options: [],
     pairs: [],
+    groups: [],
     region: undefined,
   };
   if (type === 'hotspot') {
@@ -461,6 +562,16 @@ function normalizeItem(body) {
       left: String(pair.left || '').trim(),
       right: String(pair.right || '').trim(),
     }));
+  }
+  if (type === 'sort') {
+    item.groups = (Array.isArray(body.groups) ? body.groups : [])
+      .map((group) => ({
+        name: String(group?.name || '').trim().slice(0, 80),
+        items: (Array.isArray(group?.items) ? group.items : [])
+          .map((entry) => String(entry || '').trim().slice(0, 120))
+          .filter(Boolean),
+      }))
+      .filter((group) => group.name && group.items.length);
   }
   if (type === 'written') {
     item.rubric = String(body.rubric || '').trim();
