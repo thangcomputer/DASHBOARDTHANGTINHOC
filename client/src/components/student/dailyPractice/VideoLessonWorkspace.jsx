@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -18,7 +19,6 @@ import {
   Play,
   RotateCcw,
   Sparkles,
-  UserRound,
   Volume1,
   Volume2,
   VolumeX,
@@ -234,60 +234,6 @@ function buildFallbackCheckpoints(durationSec) {
   ];
 }
 
-function CrystalPadlockSvg() {
-  return (
-    <svg
-      viewBox="0 0 96 108"
-      className="mx-auto h-20 w-20 drop-shadow-[0_12px_20px_rgba(16,185,129,0.22)]"
-      fill="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="dewLockShackle" x1="28" y1="10" x2="68" y2="50" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F8FAFC" />
-          <stop offset="50%" stopColor="#CBD5E1" />
-          <stop offset="100%" stopColor="#E2E8F0" />
-        </linearGradient>
-        <linearGradient id="dewLockBody" x1="18" y1="38" x2="78" y2="96" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
-          <stop offset="45%" stopColor="#D1FAE5" stopOpacity="0.88" />
-          <stop offset="100%" stopColor="#A7F3D0" stopOpacity="0.92" />
-        </linearGradient>
-        <radialGradient id="dewLockGloss" cx="35%" cy="28%" r="55%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-          <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id="dewLockHole" x1="48" y1="54" x2="48" y2="79" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#065F46" />
-          <stop offset="100%" stopColor="#047857" />
-        </linearGradient>
-      </defs>
-      {/* Móc khóa kim loại pha lê */}
-      <path
-        d="M31 44V30C31 19.5066 38.6112 11 48 11C57.3888 11 65 19.5066 65 30V44"
-        stroke="url(#dewLockShackle)"
-        strokeWidth="9.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M33 42V30C33 20.8 39.7 13.5 48 13.5C56.3 13.5 63 20.8 63 30V42"
-        stroke="#FFFFFF"
-        strokeOpacity="0.72"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      {/* Thân khóa tròn pha lê */}
-      <circle cx="48" cy="65" r="28" fill="url(#dewLockBody)" stroke="#FFFFFF" strokeWidth="3" />
-      <circle cx="48" cy="65" r="27" fill="url(#dewLockGloss)" />
-      {/* Lỗ khóa */}
-      <circle cx="48" cy="61" r="6" fill="url(#dewLockHole)" />
-      <path d="M44.6 64.5H51.4L53 76.5C53 77.6 52.1 78.5 51 78.5H45C43.9 78.5 43 77.6 43 76.5L44.6 64.5Z" fill="url(#dewLockHole)" />
-      {/* Điểm sáng thủy tinh */}
-      <ellipse cx="36" cy="51" rx="7" ry="4" transform="rotate(-28 36 51)" fill="#FFFFFF" fillOpacity="0.78" />
-    </svg>
-  );
-}
-
 function DemoDesktopPreview({ isPlaying, currentTime }) {
   const showStartMenu = currentTime >= 5;
   return (
@@ -433,10 +379,10 @@ export default function VideoLessonWorkspace({
   const [selectedQuestionIdx, setSelectedQuestionIdx] = useState(0);
   const autoPickedInitialTabRef = useRef(false);
   const [unlockedByTimeIds, setUnlockedByTimeIds] = useState(() => new Set());
-  const [pickedChoice, setPickedChoice] = useState(null);
-  const [answerText, setAnswerText] = useState('');
-  const [grading, setGrading] = useState(false);
-  const [feedback, setFeedback] = useState(null); // { type: 'success' | 'error', text: string }
+  const [pickedChoicesById, setPickedChoicesById] = useState({});
+  const [answerTextsById, setAnswerTextsById] = useState({});
+  const [gradingId, setGradingId] = useState('');
+  const [feedbackById, setFeedbackById] = useState({}); // { [questionId]: { type: 'success' | 'error', text: string } }
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
@@ -633,12 +579,12 @@ export default function VideoLessonWorkspace({
     }
   }, [unitVideosData?.passedCheckIds, matchedServerVideo?.id, matchedServerVideo?.state, checkpoints]);
 
-  // Reset trạng thái chọn câu trả lời khi chuyển tab câu hỏi hoặc đổi mức độ
+  // Reset đáp án tạm khi đổi mức độ hoặc đổi bài/chặng
   useEffect(() => {
-    setPickedChoice(null);
-    setAnswerText('');
-    setFeedback(null);
-  }, [selectedQuestionIdx, activeDiff]);
+    setPickedChoicesById({});
+    setAnswerTextsById({});
+    setFeedbackById({});
+  }, [activeDiff, unit?.id, node?.key]);
 
   // Đổi mức độ sẽ reset thời gian video về 0
   useEffect(() => {
@@ -1131,12 +1077,6 @@ export default function VideoLessonWorkspace({
     } catch { /* ignore */ }
   };
 
-  const activeQuestion = checkpoints[selectedQuestionIdx] || checkpoints[0];
-  const isActivePassed = activeQuestion ? passedIds.has(activeQuestion.id) : false;
-  const isActiveTimeUnlocked = activeQuestion
-    ? (isActivePassed || unlockedByTimeIds.has(activeQuestion.id) || currentTime >= activeQuestion.atSec)
-    : false;
-
   const handleCorrectAnswerResume = useCallback((questionId) => {
     const nextPassed = new Set(passedIdsRef.current);
     nextPassed.add(questionId);
@@ -1144,12 +1084,15 @@ export default function VideoLessonWorkspace({
     setPassedIds(nextPassed);
 
     const hasRemainingFootage = durationRef.current <= 0 || currentTimeRef.current < durationRef.current - 0.4;
-    setFeedback({
-      type: 'success',
-      text: hasRemainingFootage
-        ? `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP · Đang tiếp tục phát video...`
-        : `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP.`,
-    });
+    setFeedbackById((prev) => ({
+      ...prev,
+      [questionId]: {
+        type: 'success',
+        text: hasRemainingFootage
+          ? `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP · Đang tiếp tục phát video...`
+          : `Chính xác! Bạn vừa nhận +${VIDEO_CHECK_ANSWER_XP} XP.`,
+      },
+    }));
 
     clearAutoResumeTimers();
     if (hasRemainingFootage) {
@@ -1168,19 +1111,32 @@ export default function VideoLessonWorkspace({
     }
   }, [checkpoints, clearAutoResumeTimers, resumePlaybackWithoutRestart]);
 
-  const handleSubmitQuestion = async (choiceOverride = null) => {
-    if (!activeQuestion || grading || isActivePassed) return;
+  const handleSubmitQuestion = async (choiceOverride = null, targetIdx = null) => {
+    const activeQuestion = targetIdx !== null
+      ? (checkpoints[targetIdx] || checkpoints[0])
+      : (checkpoints[selectedQuestionIdx] || checkpoints[0]);
+    if (!activeQuestion || gradingId || passedIds.has(activeQuestion.id)) return;
+    if (targetIdx !== null && targetIdx !== selectedQuestionIdx) {
+      setSelectedQuestionIdx(targetIdx);
+    }
     const isChoice = activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0);
-    const chosenIndex = choiceOverride !== null ? choiceOverride : pickedChoice;
+    const currentPicked = pickedChoicesById[activeQuestion.id] ?? null;
+    const currentAnswerText = answerTextsById[activeQuestion.id] || '';
+    const chosenIndex = choiceOverride !== null ? choiceOverride : currentPicked;
     if (isChoice && chosenIndex == null) return;
-    if (!isChoice && !answerText.trim()) return;
+    if (!isChoice && !currentAnswerText.trim()) return;
 
     if (isChoice && choiceOverride !== null) {
-      setPickedChoice(choiceOverride);
+      setPickedChoicesById((prev) => ({ ...prev, [activeQuestion.id]: choiceOverride }));
     }
 
-    setGrading(true);
-    setFeedback(null);
+    setGradingId(activeQuestion.id);
+    setFeedbackById((prev) => {
+      if (!prev[activeQuestion.id]) return prev;
+      const next = { ...prev };
+      delete next[activeQuestion.id];
+      return next;
+    });
 
     try {
       if (!activeQuestion.isLocalFallback && matchedServerVideo?.id) {
@@ -1188,7 +1144,7 @@ export default function VideoLessonWorkspace({
           unit.id,
           matchedServerVideo.id,
           activeQuestion.id,
-          { choiceIndex: chosenIndex, text: answerText },
+          { choiceIndex: chosenIndex, text: currentAnswerText },
         );
         const nextDisplayXp = typeof res?.studyXpTotal === 'number' ? res.studyXpTotal : res?.profileXp;
         if (typeof nextDisplayXp === 'number') {
@@ -1207,8 +1163,11 @@ export default function VideoLessonWorkspace({
           handleCorrectAnswerResume(activeQuestion.id);
         } else {
           gameSounds.wrong();
-          setPickedChoice(null);
-          setFeedback({ type: 'error', text: res?.hint || 'Đáp án chưa chính xác, em thử chọn lại nhé!' });
+          setPickedChoicesById((prev) => ({ ...prev, [activeQuestion.id]: null }));
+          setFeedbackById((prev) => ({
+            ...prev,
+            [activeQuestion.id]: { type: 'error', text: res?.hint || 'Đáp án chưa chính xác, em thử chọn lại nhé!' },
+          }));
         }
         return;
       }
@@ -1216,23 +1175,29 @@ export default function VideoLessonWorkspace({
       // Chấm điểm cục bộ cho bộ câu hỏi minh họa khi video chưa cấu hình check trên server
       const isCorrect = isChoice
         ? chosenIndex === (Number(activeQuestion.correctIndex) || 0)
-        : answerText.trim().length > 0;
+        : currentAnswerText.trim().length > 0;
       if (isCorrect) {
         gameSounds.win();
         setUserXP((prev) => prev + VIDEO_CHECK_ANSWER_XP);
         handleCorrectAnswerResume(activeQuestion.id);
       } else {
         gameSounds.wrong();
-        setPickedChoice(null);
-        setFeedback({ type: 'error', text: activeQuestion.hint || 'Chưa đúng rồi, em xem lại nội dung và chọn đáp án khác nhé!' });
+        setPickedChoicesById((prev) => ({ ...prev, [activeQuestion.id]: null }));
+        setFeedbackById((prev) => ({
+          ...prev,
+          [activeQuestion.id]: { type: 'error', text: activeQuestion.hint || 'Chưa đúng rồi, em xem lại nội dung và chọn đáp án khác nhé!' },
+        }));
       }
     } catch (err) {
       if (err?.status === 402) {
         window.dispatchEvent(new CustomEvent(err?.suggestedAction === 'upgrade_plan' || err?.isFreeTier ? 'cms:open-upgrade-plan' : 'cms:open-buy-xp'));
       }
-      setFeedback({ type: 'error', text: err?.message || 'Chưa chấm được câu trả lời, thử lại nhé.' });
+      setFeedbackById((prev) => ({
+        ...prev,
+        [activeQuestion.id]: { type: 'error', text: err?.message || 'Chưa chấm được câu trả lời, thử lại nhé.' },
+      }));
     } finally {
-      setGrading(false);
+      setGradingId('');
     }
   };
 
@@ -1294,14 +1259,12 @@ export default function VideoLessonWorkspace({
     ? answeredCount
     : (exercisesList.length > 0 ? exercisesDoneCount : (completedSet.has(`${node?.key}:${activeDiff}:content`) ? 1 : 0));
   const headerProgressPct = headerTotal > 0 ? Math.round((headerDone / headerTotal) * 100) : 0;
-  const unlockTargetSec = activeQuestion?.atSec || 1;
-  const unlockProgressPct = Math.max(0, Math.min(100, Math.round((Math.min(currentTime, unlockTargetSec) / unlockTargetSec) * 100)));
   const timelinePct = duration > 0 ? Math.max(0, Math.min(100, (currentTime / duration) * 100)) : 0;
 
   return createPortal(
     <div
       data-theme={getDewSkillThemeAttr()}
-      className="fixed inset-0 z-[9200] overflow-y-auto lms-canvas dew-student-theme bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5] px-3 py-4 sm:px-6 sm:py-6"
+      className="fixed inset-0 z-[9200] flex flex-col overflow-hidden lms-canvas dew-student-theme bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]"
       role="dialog"
       aria-modal="true"
       aria-label="Không gian học bài DewSkill"
@@ -1313,8 +1276,9 @@ export default function VideoLessonWorkspace({
         <div className="dew-water-orb bottom-12 left-10 h-10 w-10 opacity-50" />
       </div>
 
-      {/* 1. Thanh Header kính nổi trên cùng */}
-      <header className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 rounded-full border border-white bg-white/88 px-5 py-3 shadow-[0_12px_30px_-10px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] backdrop-blur-2xl">
+      <div className="relative z-10 flex-1 min-h-0 overflow-y-auto px-3 pt-4 pb-8 sm:px-6 sm:pt-6">
+        {/* 1. Thanh Header kính nổi trên cùng */}
+        <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 rounded-full border border-white bg-white/88 px-5 py-3 shadow-[0_12px_30px_-10px_rgba(16,185,129,0.16),inset_0_2px_0_#fff] backdrop-blur-2xl">
         {/* Trái */}
         <div className="flex min-w-0 items-center gap-3.5">
           <button
@@ -1370,10 +1334,8 @@ export default function VideoLessonWorkspace({
         </div>
       </header>
 
-      {/* 2. Bố cục 2 cột (nếu chỉ có bài tập thì căn giữa 1 cột gọn) */}
-      <main className="relative z-10 mx-auto mt-5 grid max-w-7xl grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* CỘT TRÁI */}
-        <div className={`space-y-5 ${hasRealMediaOrNoCustomOnly ? 'lg:col-span-7' : !showSummaryCard ? 'lg:col-span-12 mx-auto w-full max-w-3xl' : 'lg:col-span-12'}`}>
+      {/* 2. Bố cục 1 cột dọc: Video -> Câu hỏi kiểm tra nhanh (2 cột) -> Tóm tắt thao tác nhanh */}
+      <main className="mx-auto mt-5 flex max-w-5xl flex-col gap-5">
           {/* Card Video bài giảng */}
           {hasRealMediaOrNoCustomOnly ? (
             <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
@@ -1478,7 +1440,7 @@ export default function VideoLessonWorkspace({
                             e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(ytId)}/hqdefault.jpg`;
                           }
                         }}
-                        className="h-full w-full object-cover opacity-90"
+                        className="h-full w-full object-contain opacity-90"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/45" />
                     </div>
@@ -1660,7 +1622,163 @@ export default function VideoLessonWorkspace({
             </section>
           ) : null}
 
-          {/* Card Tóm tắt thao tác nhanh (mặc định thu gọn, bấm Xem thêm để mở chi tiết) */}
+          {/* Khối 2: Câu hỏi kiểm tra nhanh hiển thị nhiều câu dạng lưới 2 cột */}
+          {hasRealMediaOrNoCustomOnly ? (
+            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-slate-900">
+                  <HelpCircle size={18} strokeWidth={2} className="text-emerald-600" />
+                  <h3 className="text-base font-bold tracking-tight">Câu hỏi kiểm tra nhanh</h3>
+                </div>
+                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-black tabular-nums text-emerald-700">
+                  {answeredCount}/{totalQuestions} câu
+                </span>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                {checkpoints.map((chk, idx) => {
+                  const done = passedIds.has(chk.id);
+                  const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
+                  const selected = idx === selectedQuestionIdx;
+                  const cardFeedback = feedbackById[chk.id] || null;
+                  const cardPicked = pickedChoicesById[chk.id] ?? null;
+                  const cardText = answerTextsById[chk.id] || '';
+                  const cardGrading = gradingId === chk.id;
+                  const gradingBusy = Boolean(gradingId);
+
+                  return (
+                    <article
+                      key={chk.id}
+                      onClick={() => setSelectedQuestionIdx(idx)}
+                      className={`flex flex-col rounded-2xl p-4 transition-all ${done || selected
+                        ? 'border-2 border-emerald-400 bg-emerald-50/45 shadow-sm'
+                        : unlocked
+                          ? 'border border-slate-200 bg-white hover:border-emerald-200'
+                          : 'border border-slate-200/80 bg-slate-50/75'}`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-black text-slate-900">Câu {idx + 1}</span>
+                        {done ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10.5px] font-bold text-white">
+                            <CheckCircle2 size={11} strokeWidth={2.2} /> Đã trả lời đúng
+                          </span>
+                        ) : unlocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/90 px-2.5 py-0.5 text-[10.5px] font-bold tabular-nums text-amber-800">
+                            <Sparkles size={10} strokeWidth={2} /> Mốc {formatClock(chk.atSec)} · +{VIDEO_CHECK_ANSWER_XP} XP
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[10.5px] font-bold tabular-nums text-slate-600">
+                            <Lock size={10} strokeWidth={2} /> Mốc {formatClock(chk.atSec)}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="mt-1.5 text-[13.5px] font-bold leading-snug text-slate-900 sm:text-sm">
+                        {chk.prompt}
+                      </p>
+
+                      {chk.kind === 'text' ? (
+                        <div className="mt-2.5 space-y-2">
+                          <input
+                            type="text"
+                            disabled={!unlocked || done || gradingBusy}
+                            value={cardText}
+                            onChange={(e) => setAnswerTextsById((prev) => ({ ...prev, [chk.id]: e.target.value }))}
+                            placeholder={unlocked ? 'Nhập câu trả lời của em...' : `Xem đến ${formatClock(chk.atSec)} để mở khóa`}
+                            className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 disabled:cursor-not-allowed disabled:bg-slate-100/80 disabled:opacity-65"
+                          />
+                          {unlocked && !done ? (
+                            <button
+                              type="button"
+                              disabled={gradingBusy || !cardText.trim()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleSubmitQuestion(null, idx);
+                              }}
+                              className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                            >
+                              {cardGrading ? <Loader2 size={14} strokeWidth={2} className="animate-spin" /> : <CheckCircle2 size={14} strokeWidth={2} />}
+                              <span>{cardGrading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}</span>
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <div className="mt-2.5 space-y-2">
+                          {(chk.choices || []).map((choice, cIdx) => {
+                            const expectedIdx = chk.reviewChoiceIndex ?? chk.correctIndex;
+                            const isCorrectOption = done && expectedIdx != null && cIdx === Number(expectedIdx);
+                            const isPicked = cardPicked === cIdx || isCorrectOption;
+
+                            return (
+                              <button
+                                key={cIdx}
+                                type="button"
+                                disabled={!unlocked || done || gradingBusy}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSubmitQuestion(cIdx, idx);
+                                }}
+                                className={`flex w-full items-center gap-2.5 rounded-full border px-3.5 py-2 text-left text-[13px] font-semibold transition ${isPicked
+                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                                  : !unlocked
+                                    ? 'cursor-not-allowed border-slate-200/80 bg-white/70 text-slate-400 opacity-60'
+                                    : 'cursor-pointer border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/35'} disabled:cursor-default`}
+                              >
+                                <span className={`shrink-0 font-bold ${isPicked ? 'text-emerald-700' : !unlocked ? 'text-slate-400' : 'text-slate-700'}`}>
+                                  {String.fromCharCode(65 + cIdx)}.
+                                </span>
+                                <span className="min-w-0 flex-1 leading-snug">{choice}</span>
+                                {isCorrectOption || (done && cardPicked === cIdx) ? (
+                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                                    <Check size={12} strokeWidth={2.4} />
+                                  </span>
+                                ) : null}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {cardFeedback ? (
+                        <div
+                          className={`mt-2.5 rounded-xl border px-3 py-2 text-xs font-bold ${cardFeedback.type === 'success'
+                            ? 'border-emerald-200 bg-emerald-100/80 text-emerald-900'
+                            : 'border-rose-200 bg-rose-50 text-rose-700'}`}
+                        >
+                          {cardFeedback.text}
+                        </div>
+                      ) : !done && chk.hint ? (
+                        <p className="mt-2.5 rounded-xl bg-amber-50/90 px-3 py-2 text-xs font-semibold text-amber-800">
+                          Gợi ý: {chk.hint}
+                        </p>
+                      ) : null}
+
+                      {!unlocked ? (
+                        <p className="mt-2 text-[11.5px] font-semibold text-slate-500">
+                          Xem video đến mốc {formatClock(chk.atSec)} để mở câu này.
+                        </p>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+
+              <div className="mt-4 flex items-center justify-center gap-2 border-t border-slate-100/90 pt-3">
+                <img
+                  src={allQuestionsDone ? '/mascot/om-trai-tim-vui.gif' : '/mascot/nang-dong.gif'}
+                  alt="DewSkill Mascot"
+                  className="h-6 w-6 shrink-0 object-contain"
+                />
+                <p className="text-[11.5px] font-bold text-slate-600">
+                  {allQuestionsDone
+                    ? 'Tuyệt vời! Bạn đã đạt 100% Vòng 1 · Giọt nước 1 đã xanh hoàn chỉnh.'
+                    : `Hoàn thành đủ ${totalQuestions} câu để đạt 100% Vòng 1`}
+                </p>
+              </div>
+            </section>
+          ) : null}
+
+          {/* Card Tóm tắt thao tác nhanh (đặt ở dưới câu hỏi) */}
           {showSummaryCard ? (
             <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1791,241 +1909,40 @@ export default function VideoLessonWorkspace({
               </div>
             </div>
           ) : null}
+        </main>
+      </div>
+
+      {/* Thanh điều hướng cố định ở đáy màn hình */}
+      <footer
+        data-lesson-fixed-footer
+        className="relative z-20 shrink-0 border-t border-emerald-100/90 bg-white/92 px-3 py-3 shadow-[0_-10px_28px_-14px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:px-6"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+      >
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              pauseVideo();
+              onClose?.();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 cursor-pointer"
+          >
+            <ArrowLeft size={16} /> Bài trước
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              pauseVideo();
+              if (onStartNextStage) onStartNextStage();
+              else onClose?.();
+            }}
+            className="dew-btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-md transition cursor-pointer"
+          >
+            <span>Tiếp tục bài học</span>
+            <ArrowRight size={16} />
+          </button>
         </div>
-
-        {/* CỘT PHẢI */}
-        {hasRealMediaOrNoCustomOnly ? (
-          <div className="lg:col-span-5 lg:sticky lg:top-4 h-fit">
-            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-slate-900">
-                  <HelpCircle size={17} strokeWidth={2} className="text-emerald-600" />
-                  <h3 className="text-[15px] font-bold tracking-tight">Câu hỏi kiểm tra nhanh</h3>
-                </div>
-
-                {/* Hàng tab các mốc câu hỏi nằm gọn cùng dòng tiêu đề */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {checkpoints.map((chk, idx) => {
-                    const done = passedIds.has(chk.id);
-                    const selected = idx === selectedQuestionIdx;
-                    const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
-
-                    return (
-                      <button
-                        key={chk.id}
-                        type="button"
-                        onClick={() => setSelectedQuestionIdx(idx)}
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-bold tabular-nums transition cursor-pointer ${done
-                            ? selected
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : 'border border-emerald-200 bg-emerald-50/90 text-emerald-700 hover:bg-emerald-100/80'
-                            : selected
-                              ? 'bg-emerald-600 text-white shadow-xs'
-                              : unlocked
-                                ? 'border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100'
-                                : 'border border-slate-200/80 bg-slate-100/85 text-slate-500 hover:bg-slate-200/70'
-                          }`}
-                      >
-                        {done ? (
-                          <Check size={11} strokeWidth={2} />
-                        ) : selected ? (
-                          <UserRound size={11} strokeWidth={2} />
-                        ) : !unlocked ? (
-                          <Lock size={10} strokeWidth={2} />
-                        ) : null}
-                        <span>Câu {idx + 1}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Nội dung bên trong Card Phải */}
-              {activeQuestion && !isActiveTimeUnlocked ? (
-                /* Trạng thái khóa theo thời gian */
-                <div className="mt-3 rounded-xl border border-emerald-100/90 bg-emerald-50/55 p-4 text-center">
-                  <CrystalPadlockSvg />
-
-                  <h4 className="mt-2 text-sm font-bold text-slate-900 sm:text-[15px]">
-                    Xem video đến mốc {formatClock(unlockTargetSec)} để mở Câu {selectedQuestionIdx + 1}
-                  </h4>
-                  <p className="mt-1 text-xs font-medium leading-relaxed tabular-nums text-slate-500">
-                    Đã xem {formatClock(Math.min(currentTime, unlockTargetSec))} / {formatClock(unlockTargetSec)} - xem tới đâu câu trắc nghiệm mở tới đó.
-                  </p>
-
-                  {/* Thanh tiến độ mini */}
-                  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/90 p-0.5 shadow-inner">
-                    <div
-                      className="h-full rounded-full bg-emerald-600 transition-all duration-200"
-                      style={{ width: `${Math.max(unlockProgressPct, 4)}%` }}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={playVideo}
-                    className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold cursor-pointer"
-                  >
-                    <Play size={14} fill="currentColor" />
-                    <span>{isPlaying ? 'Đang phát video...' : 'Tiếp tục xem video'}</span>
-                  </button>
-                </div>
-              ) : activeQuestion ? (
-                /* Trạng thái câu hỏi đã mở khóa */
-                <div className="mt-3 rounded-xl border border-emerald-100/90 bg-emerald-50/45 p-3.5">
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-emerald-800">
-                      Mốc {formatClock(activeQuestion.atSec)}
-                    </span>
-                    {isActivePassed ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10.5px] font-bold text-white">
-                        <CheckCircle2 size={11} strokeWidth={2} /> Đã trả lời đúng
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/90 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-amber-800">
-                        <Sparkles size={10} strokeWidth={2} /> +{VIDEO_CHECK_ANSWER_XP} XP
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-[13.5px] font-bold leading-snug text-slate-900 sm:text-sm">
-                    {activeQuestion.prompt}
-                  </p>
-
-                  {activeQuestion.kind === 'text' ? (
-                    <input
-                      type="text"
-                      disabled={isActivePassed || grading}
-                      value={answerText}
-                      onChange={(e) => setAnswerText(e.target.value)}
-                      placeholder="Nhập câu trả lời của em..."
-                      className="mt-2.5 w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                    />
-                  ) : (
-                    <div className="mt-2.5 space-y-1.5">
-                      {(activeQuestion.choices || []).map((choice, cIdx) => {
-                        const expectedIdx = activeQuestion.reviewChoiceIndex ?? activeQuestion.correctIndex;
-                        const isCorrectOption = isActivePassed && expectedIdx != null && cIdx === Number(expectedIdx);
-                        const isPicked = pickedChoice === cIdx || isCorrectOption;
-
-                        return (
-                          <button
-                            key={cIdx}
-                            type="button"
-                            disabled={isActivePassed || grading}
-                            onClick={() => handleSubmitQuestion(cIdx)}
-                            className={`flex w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-left text-[13px] font-semibold transition cursor-pointer disabled:cursor-default ${isPicked
-                                ? 'border-emerald-500 bg-emerald-50/95 text-emerald-950 ring-2 ring-emerald-200/70'
-                                : 'border-slate-200/80 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/30 active:translate-y-px'
-                              }`}
-                          >
-                            <span
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition ${isPicked
-                                  ? 'bg-emerald-600 text-white shadow-xs'
-                                  : 'bg-slate-100 text-slate-600'
-                                }`}
-                            >
-                              {String.fromCharCode(65 + cIdx)}
-                            </span>
-                            <span className="min-w-0 flex-1">{choice}</span>
-                            {isCorrectOption || (isActivePassed && pickedChoice === cIdx) ? (
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                                <Check size={12} strokeWidth={2} />
-                              </span>
-                            ) : null}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-
-                  {feedback ? (
-                    <div
-                      className={`mt-2 rounded-xl border px-3 py-1.5 text-xs font-bold ${feedback.type === 'success'
-                          ? 'border-emerald-200 bg-emerald-100/80 text-emerald-900'
-                          : 'border-rose-200 bg-rose-50 text-rose-700'
-                        }`}
-                    >
-                      {feedback.text}
-                    </div>
-                  ) : null}
-
-                  {!isActivePassed ? (
-                    activeQuestion.kind === 'text' ? (
-                      <button
-                        type="button"
-                        disabled={grading || !answerText.trim()}
-                        onClick={() => handleSubmitQuestion()}
-                        className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
-                      >
-                        {grading ? <Loader2 size={15} strokeWidth={2} className="animate-spin" /> : <CheckCircle2 size={15} strokeWidth={2} />}
-                        <span>{grading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}</span>
-                      </button>
-                    ) : (
-                      <p className="mt-2 text-center text-[11px] font-semibold text-emerald-700/85">
-                        {grading ? 'Đang chấm đáp án...' : 'Chạm chọn trực tiếp 1 đáp án ở trên để nhận +5 XP'}
-                      </p>
-                    )
-                  ) : allQuestionsDone ? (
-                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          seekVideoTo(0);
-                          playVideo();
-                        }}
-                        className="dew-btn-white inline-flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-semibold cursor-pointer"
-                      >
-                        <RotateCcw size={13} strokeWidth={2} />
-                        <span>Xem lại video</span>
-                      </button>
-                      {onStartNextStage ? (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            pauseVideo();
-                            onStartNextStage();
-                          }}
-                          className="dew-btn-primary inline-flex flex-1 items-center justify-center gap-1.5 py-2 text-xs font-semibold cursor-pointer"
-                        >
-                          <span>Sang Vòng 2: Luyện tập</span>
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const nextIdx = checkpoints.findIndex((c) => !passedIds.has(c.id));
-                        if (nextIdx >= 0) setSelectedQuestionIdx(nextIdx);
-                        playVideo();
-                      }}
-                      className="dew-btn-primary mt-3 inline-flex w-full items-center justify-center gap-2 py-2.5 text-xs font-semibold cursor-pointer"
-                    >
-                      <Play size={14} fill="currentColor" />
-                      <span>Tiếp tục xem video</span>
-                    </button>
-                  )}
-                </div>
-              ) : null}
-
-              {/* Chân card phải */}
-              <div className="mt-3 flex items-center justify-center gap-2 border-t border-slate-100/90 pt-2.5">
-                <img
-                  src={allQuestionsDone ? '/mascot/om-trai-tim-vui.gif' : '/mascot/nang-dong.gif'}
-                  alt="DewSkill Mascot"
-                  className="h-6 w-6 shrink-0 object-contain"
-                />
-                <p className="text-[11.5px] font-bold text-slate-600">
-                  {allQuestionsDone
-                    ? 'Tuyệt vời! Bạn đã đạt 100% Vòng 1 · Giọt nước 1 đã xanh hoàn chỉnh.'
-                    : `Hoàn thành đủ ${totalQuestions} câu để đạt 100% Vòng 1`}
-                </p>
-              </div>
-            </section>
-          </div>
-        ) : null}
-      </main>
+      </footer>
     </div>,
     document.body,
   );

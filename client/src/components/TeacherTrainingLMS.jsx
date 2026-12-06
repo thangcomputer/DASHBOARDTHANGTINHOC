@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Play, CheckCircle, Lock, ChevronRight, Clock, Award, BookOpen,
   ArrowLeft, Shield, Users, BarChart2, RefreshCw, GraduationCap,
@@ -656,7 +657,7 @@ const YouTubePlayerSecure = ({
                   e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(yId)}/hqdefault.jpg`;
                 }
               }}
-              className="h-full w-full object-cover opacity-90"
+              className="h-full w-full object-contain opacity-90"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/45" />
           </div>
@@ -1559,8 +1560,8 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
   }
 
   // ── PLAYER VIEW ─────────────────────────────────────────────────────────────
-  return (
-    <div className="fixed inset-0 z-[100] flex flex-col w-screen h-screen bg-[#0d1117] text-white overflow-hidden" data-lms-ui>
+  const playerView = (
+    <div className="fixed inset-0 z-[100] flex flex-col w-full h-[100dvh] max-h-[100dvh] bg-[#0d1117] text-white overflow-hidden" data-theme="dewskill" data-lms-ui>
 
       {/* ─── TOPBAR ───────────────────────────────────────────────────────────── */}
       <div className="relative flex-shrink-0 z-50" style={{ background: 'linear-gradient(180deg,#090e18 0%,#0d1117 100%)' }}>
@@ -1611,7 +1612,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
 
           <div className="bg-[#0b1018]">
             <div className="px-0 sm:px-4 pt-0 sm:pt-3 pb-0 sm:pb-2 flex justify-center w-full bg-black/40">
-              <div className="relative w-full rounded-none sm:rounded-2xl overflow-hidden bg-black shadow-2xl shadow-black/80 h-[calc(48dvh+40px)] sm:h-[calc(54dvh+40px)] lg:h-[min(calc(56dvh+40px),660px)]">
+              <div className="relative w-full aspect-video max-h-[68dvh] lg:max-h-[min(66dvh,640px)] max-w-[min(100%,calc(68dvh*16/9))] lg:max-w-[min(100%,calc(min(66dvh,640px)*16/9))] rounded-none sm:rounded-2xl overflow-hidden bg-black shadow-2xl shadow-black/80">
                 <YouTubePlayerSecure
                   key={currentLesson?._id}
                   videoId={resolveLessonVideoUrl(currentLesson)}
@@ -1802,6 +1803,8 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
       `}} />
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(playerView, document.body) : playerView;
 };
 
 export default TeacherTrainingLMS;

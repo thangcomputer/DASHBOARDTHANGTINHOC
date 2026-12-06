@@ -1942,7 +1942,13 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const isInboxPage = location.pathname.includes('/inbox');
   const isBiPage = location.pathname.includes('/bi');
   const isLessonPracticeCoursePage = role === 'student'
-    && /^\/student\/lesson-practice\/(subjects|units)\//.test(location.pathname);
+    && (
+      /^\/student\/lesson-practice\/(subjects|units)\//.test(location.pathname)
+      || (
+        (location.pathname === '/student/daily-practice' || location.pathname === '/student/lesson-practice')
+        && Boolean(new URLSearchParams(location.search).get('unitId') || new URLSearchParams(location.search).get('lesson'))
+      )
+    );
   const isImmersivePage =
     isInboxPage
     || isBiPage
@@ -2022,7 +2028,8 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const showMobileFooter = mobileFooterVisible
     && !mobileFooterInputFocused
     && !isLessonPracticeCoursePage
-    && !practiceSessionActive;
+    && !practiceSessionActive
+    && !lmsPlayerOpen;
   const mobileScrollChromeHidden = mobileFooterHiddenRouteKey === mobileFooterRouteKey
     && !mobileFooterInputFocused
     && !isLessonPracticeCoursePage

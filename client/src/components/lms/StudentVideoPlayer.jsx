@@ -691,9 +691,8 @@ export const StudentVideoPlayer = ({
         {yId ? (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity duration-300 ${
-              !isPlaying || overlayVisible || hasEnded ? 'opacity-100' : 'opacity-0'
-            }`}
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity duration-300 ${!isPlaying || overlayVisible || hasEnded ? 'opacity-100' : 'opacity-0'
+              }`}
           >
             <img
               src={`https://i.ytimg.com/vi/${encodeURIComponent(yId)}/maxresdefault.jpg`}
@@ -708,7 +707,7 @@ export const StudentVideoPlayer = ({
                   e.currentTarget.src = `https://i.ytimg.com/vi/${encodeURIComponent(yId)}/hqdefault.jpg`;
                 }
               }}
-              className="h-full w-full object-cover opacity-90"
+              className="h-full w-full object-contain opacity-90"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-slate-950/45" />
           </div>
