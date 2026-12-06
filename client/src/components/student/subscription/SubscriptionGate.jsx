@@ -193,14 +193,20 @@ export default function SubscriptionGate({ session, children }) {
           || sub.meetLifetime
         ),
       );
-      if (shouldUnlock) {
+      if (sub) {
         try {
           const raw = localStorage.getItem('student_user');
           const parsed = raw ? JSON.parse(raw) : null;
-          if (parsed && parsed.freePortal === true && parsed.freeUnlocked !== true) {
-            localStorage.setItem('student_user', JSON.stringify({ ...parsed, freeUnlocked: true }));
-            window.dispatchEvent(new CustomEvent('free-portal-unlocked'));
-            window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));
+          if (parsed && (parsed.freePortal === true || parsed.accountType === 'dewskill')) {
+            if (shouldUnlock && parsed.freeUnlocked !== true) {
+              localStorage.setItem('student_user', JSON.stringify({ ...parsed, freeUnlocked: true }));
+              window.dispatchEvent(new CustomEvent('free-portal-unlocked'));
+              window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));
+            } else if (!shouldUnlock && parsed.freeUnlocked === true) {
+              localStorage.setItem('student_user', JSON.stringify({ ...parsed, freeUnlocked: false }));
+              window.dispatchEvent(new CustomEvent('free-portal-locked'));
+              window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: false } }));
+            }
           }
         } catch { /* ignore */ }
       }

@@ -31,7 +31,7 @@ import { formatLmsTimestamp } from '../../utils/lmsLessonUi';
 import { isScheduleOngoingNow, getScheduleDisplayKind, normalizeScheduleDate } from '../../utils/scheduleTime';
 import { isFreePortalCourseName, isFreePortalSelfRegistrationStudent } from '../../utils/enrollments';
 import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
-import { isFreePortalLocked } from './dailyPractice/FreeFeatureLock';
+import { isFreePortalLocked, useFreePortalLock } from './dailyPractice/FreeFeatureLock';
 import meetClassApi from '../../services/meetClassApi';
 import { DuoButton, DuoDailyQuestsCard } from '../duo';
 import { pickActivePathTopic } from './dailyPractice/PathView';
@@ -278,6 +278,10 @@ export default function StudentOverviewTab({
   const [lastStudy, setLastStudy] = useState(() => readLastStudySession(overviewStudentId));
   const subCtx = useStudentSubscription();
   const portalSub = subCtx?.subscription;
+  const portalSession = (() => {
+    try { return JSON.parse(localStorage.getItem('student_user') || 'null'); } catch { return null; }
+  })();
+  const freePortalLocked = useFreePortalLock(portalSession);
 
   useEffect(() => {
     const refreshLastStudy = () => setLastStudy(readLastStudySession(overviewStudentId));
@@ -347,7 +351,7 @@ export default function StudentOverviewTab({
       cancelled = true;
       window.removeEventListener('free-portal-unlocked', onUnlock);
     };
-  }, []);
+  }, [freePortalLocked]);
 
   useEffect(() => {
     const load = () => {
@@ -390,12 +394,6 @@ export default function StudentOverviewTab({
       document.removeEventListener('visibilitychange', onFocus);
     };
   }, []);
-
-  let portalSession = null;
-  try {
-    portalSession = JSON.parse(localStorage.getItem('student_user') || 'null');
-  } catch { /* ignore */ }
-  const practiceLocked = isFreePortalLocked(portalSession);
 
   const ongoingSchedule = useMemo(() => {
     void nowTick;
@@ -589,6 +587,7 @@ export default function StudentOverviewTab({
   );
   const accentIconClass = 'text-emerald-600';
   const freePortalAccount = freePortalUi;
+  const practiceLocked = portalSub?.state === 'expired' && !freePortalAccount;
 
   useEffect(() => {
     const loadGoal = () => {
@@ -633,7 +632,7 @@ export default function StudentOverviewTab({
         ? 'purchase'
         : 'default')
     : 'default';
-  const canOpenScheduleTab = meetScheduleEmptyMode === 'default' && !freePortalAccount;
+  const canOpenScheduleTab = meetScheduleEmptyMode === 'default' && (!freePortalAccount || meetAccess);
 
   const practiceStats = practice?.stats;
   const dewStudyXp = Number(practiceStats?.studyXpTotal ?? practiceStats?.xpTotal ?? 0);

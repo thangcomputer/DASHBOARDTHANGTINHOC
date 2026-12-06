@@ -62,8 +62,12 @@ function normalizeRequestPath(req) {
   return raw.length > 1 ? raw.replace(/\/+$/, '') : (raw || '/');
 }
 
+function isDewskillStudent(student) {
+  return Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
+}
+
 function isFreePortalRequestBlocked(req, student) {
-  if (!student?.freePortal || hasRealCourseEnrollment(student)) return false;
+  if (!isDewskillStudent(student) || hasRealCourseEnrollment(student)) return false;
   const url = normalizeRequestPath(req);
   if (url === '/api/evaluations/mine') return false;
   const hidden = [
@@ -71,7 +75,9 @@ function isFreePortalRequestBlocked(req, student) {
     '/api/evaluations',
   ];
   if (hidden.some((prefix) => url === prefix || url.startsWith(`${prefix}/`))) return true;
-  if (student.freeUnlocked === true) return false;
+  const unlockedAndValid = student.freeUnlocked === true
+    && (!isSubscriptionExpired(student) || student._hasActiveDewskillClass === true);
+  if (unlockedAndValid) return false;
   if (FREE_PORTAL_QUICK_ASK_PATHS.has(url) || isAiPackagePath(url)) return false;
   if (isStudentExamPath(url)) return true;
   const locked = [
@@ -89,8 +95,9 @@ function isFreePortalRequestBlocked(req, student) {
 function isAllowedWhenExpired(req, student = null) {
   const url = normalizeRequestPath(req);
   if (isStudentExamPath(url)) return false;
-  if (student?.freePortal === true && !hasRealCourseEnrollment(student) && FREE_PORTAL_QUICK_ASK_PATHS.has(url)) {
-    return true;
+  if (isDewskillStudent(student) && !hasRealCourseEnrollment(student)) {
+    if (FREE_PORTAL_QUICK_ASK_PATHS.has(url)) return true;
+    if (url === '/api/daily-practice/my' || url.startsWith('/api/daily-practice/my/')) return true;
   }
   return EXPIRED_ALLOWED_PREFIXES.some((prefix) => url === prefix.replace(/\/$/, '') || url.startsWith(prefix));
 }
@@ -194,8 +201,8 @@ const authMiddleware = async (req, res, next) => {
         if (dbUser.gender !== undefined) req.user.gender = dbUser.gender || '';
         if (decoded.role === 'student') {
           if (
-            dbUser.freePortal === true
-            && dbUser.freeUnlocked !== true
+            isDewskillStudent(dbUser)
+            && (dbUser.freeUnlocked !== true || isSubscriptionExpired(dbUser))
             && mongoose.connection?.readyState === 1
             && mongoose.connection?.db
           ) {
@@ -207,7 +214,8 @@ const authMiddleware = async (req, res, next) => {
               isVisible: { $ne: false },
               $or: [{ expiresAt: null }, { expiresAt: { $gt: now } }],
             }).catch(() => false);
-            if (hasFullClass) {
+            dbUser._hasActiveDewskillClass = Boolean(hasFullClass);
+            if (hasFullClass && dbUser.freeUnlocked !== true) {
               dbUser.freeUnlocked = true;
               unlockFreePortal(dbUser._id).catch(() => {});
             }
@@ -250,7 +258,7 @@ const authMiddleware = async (req, res, next) => {
         });
       }
 
-      if (decoded.role === 'student' && isSubscriptionExpired(dbUser) && !isAllowedWhenExpired(req, dbUser)) {
+      if (decoded.role === 'student' && !dbUser._hasActiveDewskillClass && isSubscriptionExpired(dbUser) && !isAllowedWhenExpired(req, dbUser)) {
         return res.status(403).json({
           success: false,
           code: 'SUBSCRIPTION_EXPIRED',

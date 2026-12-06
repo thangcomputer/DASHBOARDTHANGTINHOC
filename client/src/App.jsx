@@ -515,7 +515,7 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/center-info" element={
           <ErrorBoundary inline>
-            <CenterInfoPage session={session} role="student" />
+            <FreeHiddenRoute session={session}><CenterInfoPage session={session} role="student" /></FreeHiddenRoute>
           </ErrorBoundary>
         } />
         <Route path="/student/support" element={
@@ -527,17 +527,23 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         } />
         <Route path="/student/cert-prep" element={
           <ErrorBoundary inline>
-            <SelfStudyLock><CertPrepCatalogPage /></SelfStudyLock>
+            <FreeFeatureLock session={session}>
+              <SelfStudyLock><CertPrepCatalogPage /></SelfStudyLock>
+            </FreeFeatureLock>
           </ErrorBoundary>
         } />
         <Route path="/student/cert-prep/levels/:levelId" element={
           <ErrorBoundary inline>
-            <SelfStudyLock><CertPrepLevelPage /></SelfStudyLock>
+            <FreeFeatureLock session={session}>
+              <SelfStudyLock><CertPrepLevelPage /></SelfStudyLock>
+            </FreeFeatureLock>
           </ErrorBoundary>
         } />
         <Route path="/student/cert-prep/result/:sessionId" element={
           <ErrorBoundary inline>
-            <SelfStudyLock><CertPrepResult /></SelfStudyLock>
+            <FreeFeatureLock session={session}>
+              <SelfStudyLock><CertPrepResult /></SelfStudyLock>
+            </FreeFeatureLock>
           </ErrorBoundary>
         } />
         <Route path="/student/lesson-practice" element={<LessonPracticeRedirect />} />
@@ -551,12 +557,12 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         <Route path="/student/lesson-practice/units/:unitId" element={<LessonPracticeRedirect />} />
         <Route path="/student/daily-practice" element={
           <ErrorBoundary inline>
-            <SelfStudyLock allowWhenExpired={session?.freePortal === true}><DailyPracticePage /></SelfStudyLock>
+            <SelfStudyLock allowWhenExpired={session?.freePortal === true || session?.accountType === 'dewskill'}><DailyPracticePage /></SelfStudyLock>
           </ErrorBoundary>
         } />
         <Route path="/student/xp-shop" element={
           <ErrorBoundary inline>
-            <SelfStudyLock allowWhenExpired={session?.freePortal === true}><DewSkillXPShop /></SelfStudyLock>
+            <SelfStudyLock allowWhenExpired={session?.freePortal === true || session?.accountType === 'dewskill'}><DewSkillXPShop /></SelfStudyLock>
           </ErrorBoundary>
         } />
       </Route>
@@ -578,7 +584,9 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
         <Guard allowedRoles={['student', 'admin']} session={session}>
           <StudentLearningAccessGate session={session} allowHashes={[]}>
             <ErrorBoundary inline>
-              <SelfStudyLock><CertPrepStudentPlayer /></SelfStudyLock>
+              <FreeFeatureLock session={session}>
+                <SelfStudyLock><CertPrepStudentPlayer /></SelfStudyLock>
+              </FreeFeatureLock>
             </ErrorBoundary>
           </StudentLearningAccessGate>
         </Guard>

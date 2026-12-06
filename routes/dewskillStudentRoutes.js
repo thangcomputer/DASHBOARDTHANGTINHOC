@@ -41,6 +41,17 @@ function isDewskillAccount(student) {
   return Boolean(student && (student.accountType === 'dewskill' || student.freePortal === true));
 }
 
+function inferSubscriptionPlan(planDays, expiresAt) {
+  if (!expiresAt && !(planDays > 0)) return 'lifetime';
+  const days = planDays > 0
+    ? planDays
+    : Math.max(1, Math.round((new Date(expiresAt).getTime() - Date.now()) / 86400000));
+  if (days <= 45) return '1m';
+  if (days <= 120) return '3m';
+  if (days <= 240) return '6m';
+  return '12m';
+}
+
 /**
  * GET /api/dewskill-students
  * Danh sách học viên thuộc hệ sinh thái DewSkill (tách biệt với học viên Trung tâm).
@@ -257,14 +268,15 @@ router.post('/', ...requireDewskillStudentAdmin, async (req, res) => {
     };
 
     if (freeUnlocked) {
-      const expiresAt = body.expiresAt
+      const rawExp = body.expiresAt
         ? new Date(body.expiresAt)
         : (planDays > 0 ? new Date(Date.now() + planDays * 86400000) : null);
+      const validExpiresAt = rawExp && !Number.isNaN(rawExp.getTime()) ? rawExp : null;
       payload.subscription = {
-        status: 'active',
-        planLabel: String(body.planLabel || 'Gói DewSkill').trim(),
+        plan: inferSubscriptionPlan(planDays, validExpiresAt),
         activatedAt: new Date(),
-        ...(expiresAt && !Number.isNaN(expiresAt.getTime()) ? { expiresAt } : {}),
+        expiresAt: validExpiresAt,
+        remindedFor: [],
       };
     }
 
@@ -349,20 +361,22 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
       student.freeUnlocked = unlocked;
       if (unlocked) {
         const planDays = Math.max(0, parseInt(body.planDays, 10) || 0);
-        const expiresAt = body.expiresAt
+        const rawExp = body.expiresAt
           ? new Date(body.expiresAt)
           : (planDays > 0 ? new Date(Date.now() + planDays * 86400000) : student.subscription?.expiresAt || null);
+        const validExpiresAt = rawExp && !Number.isNaN(new Date(rawExp).getTime()) ? new Date(rawExp) : null;
         student.subscription = {
-          ...(student.subscription || {}),
-          status: 'active',
-          planLabel: String(body.planLabel || student.subscription?.planLabel || 'Gói DewSkill').trim(),
+          plan: inferSubscriptionPlan(planDays, validExpiresAt),
           activatedAt: student.subscription?.activatedAt || new Date(),
-          ...(expiresAt && !Number.isNaN(new Date(expiresAt).getTime()) ? { expiresAt: new Date(expiresAt) } : {}),
+          expiresAt: validExpiresAt,
+          remindedFor: [],
         };
       } else {
         student.subscription = {
-          ...(student.subscription || {}),
-          status: 'expired',
+          plan: 'lifetime',
+          activatedAt: null,
+          expiresAt: null,
+          remindedFor: [],
         };
       }
     }
@@ -390,7 +404,7 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
 
     await student.save();
 
-    const accessDocs = await StudentDewskillClassAccess.find({ studentId: student._id, isActive: true })
+    const accessDocs = await StudentDewskillClassAccess.find({ studentId: student._id, isVisible: true })
       .populate('classId', 'name code tier grade track isActive')
       .lean();
 

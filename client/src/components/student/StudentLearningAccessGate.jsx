@@ -42,7 +42,7 @@ export default function StudentLearningAccessGate({
   const mustKick = useMemo(() => {
     if (role === 'admin' || role === 'staff') return false;
     if (role !== 'student') return false;
-    if (student?.freePortal === true || sessionProp?.freePortal === true) return false;
+    if (student?.freePortal === true || sessionProp?.freePortal === true || student?.accountType === 'dewskill' || sessionProp?.accountType === 'dewskill') return false;
     if (isStudentsLoading && !student) return false;
     // Chỉ kick khi đã có hồ sơ và không còn khóa usable (hủy/hoàn/pending…)
     if (student && !hasLearningAccessEnrollment(student)) return true;

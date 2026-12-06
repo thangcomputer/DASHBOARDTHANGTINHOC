@@ -8,7 +8,7 @@ import {
   BarChart2, BookOpen, Play, Filter, GraduationCap
 } from 'lucide-react';
 import { useData } from '../context/DataContext';
-import { getClientEnrollments } from '../utils/enrollments';
+import { getClientEnrollments, isFreePortalCourseName, isPlaceholderCourseName } from '../utils/enrollments';
 import {
   getSubjectIdsForStudent,
   getSubjectIdsForCourseFilter,
@@ -569,11 +569,11 @@ const StudentExamRoom = ({
     enrollments.forEach((e) => {
       if (e.cancelledAt || e.status === 'cancelled' || e.status === 'refunded') return;
       const name = e.courseName || e.name;
-      if (name && !opts.some((o) => o.value === name)) {
+      if (name && !isFreePortalCourseName(name) && !isPlaceholderCourseName(name) && !opts.some((o) => o.value === name)) {
         opts.push({ value: name, label: name });
       }
     });
-    if (opts.length === 1 && student?.course) {
+    if (opts.length === 1 && student?.course && !isFreePortalCourseName(student.course) && !isPlaceholderCourseName(student.course)) {
       opts.push({ value: student.course, label: student.course });
     }
     return opts;

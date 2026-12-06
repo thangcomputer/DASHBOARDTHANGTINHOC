@@ -17,6 +17,7 @@ import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/d
 import { useData } from '../../../context/DataContext';
 import { useSocket } from '../../../context/SocketContext';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
+import { useFreePortalLock } from '../dailyPractice/FreeFeatureLock';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 import { getCourseTimeRemaining } from '../../../utils/courseAccessTime';
 import {
@@ -367,6 +368,7 @@ export default function StudentCoursesCatalogPage() {
   const [slidePaused, setSlidePaused] = useState(false);
 
   const themeAttr = getDewSkillThemeAttr(currentUser);
+  const freeLocked = useFreePortalLock(currentUser);
 
   const loadCatalog = useCallback(async (silent = false) => {
     const isSilent = silent === true;
@@ -857,7 +859,14 @@ export default function StudentCoursesCatalogPage() {
 
                     <button
                       type="button"
-                      onClick={() => navigate(featuredBanner.ctaPath || '/student/support')}
+                      onClick={() => {
+                        const ctaTarget = featuredBanner.ctaPath || '/student/support';
+                        if (freeLocked && ctaTarget === '/student/support') {
+                          scrollToCourses();
+                          return;
+                        }
+                        navigate(ctaTarget);
+                      }}
                       className="dew-btn-white inline-flex max-w-full items-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs cursor-pointer"
                     >
                       <span>{featuredBanner.ctaLabel}</span>

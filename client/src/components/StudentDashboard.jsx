@@ -586,6 +586,7 @@ const StudentDashboard = () => {
 
   // Popup đánh giá mốc: buổi 1 (GV) | hết khóa (trung tâm → GV trong MỘT modal)
   useEffect(() => {
+    if (freeMenu || isFreeStudent) return undefined;
     if (!milestoneEvalsReady) return undefined;
     if (!viewStudent?.id || !viewStudent?.teacherId) return undefined;
     // Đang mở modal - không schedule mở thêm (tránh popup GV trùng sau khi gửi bước trung tâm)
@@ -657,6 +658,8 @@ const StudentDashboard = () => {
     serverMilestoneEvals,
     submittedMilestones,
     STUDENT_ID,
+    freeMenu,
+    isFreeStudent,
   ]);
 
   useEffect(() => {

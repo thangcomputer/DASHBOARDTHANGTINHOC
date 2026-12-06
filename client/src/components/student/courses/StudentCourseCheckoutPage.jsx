@@ -14,6 +14,7 @@ import {
 import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
 import { generateVietQRUrl } from '../../bankSelectUtils';
 import { useSocket } from '../../../context/SocketContext';
+import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { useToast } from '../../../utils/useToast';
 
 const IS_DEV = import.meta.env.DEV;
@@ -23,6 +24,7 @@ export default function StudentCourseCheckoutPage() {
   const navigate = useNavigate();
   const toast = useToast();
   const { socket } = useSocket() || {};
+  const { refreshCourses } = useActiveCourse();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -34,6 +36,7 @@ export default function StudentCourseCheckoutPage() {
 
   const pollRef = useRef(null);
   const timerRef = useRef(null);
+  const unlockedSyncedRef = useRef(false);
 
   const fetchStatus = useCallback(async (silent = true) => {
     if (!sessionId) return;
@@ -113,6 +116,23 @@ export default function StudentCourseCheckoutPage() {
     }
   };
 
+  const isPaid = Boolean(session?.paid || session?.status === 'paid');
+
+  useEffect(() => {
+    if (!isPaid || unlockedSyncedRef.current) return;
+    unlockedSyncedRef.current = true;
+    try {
+      const raw = localStorage.getItem('student_user');
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && (parsed.freePortal === true || parsed.accountType === 'dewskill') && parsed.freeUnlocked !== true) {
+        localStorage.setItem('student_user', JSON.stringify({ ...parsed, freeUnlocked: true }));
+      }
+      window.dispatchEvent(new CustomEvent('free-portal-unlocked'));
+      window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));
+    } catch { /* ignore */ }
+    refreshCourses?.().catch(() => {});
+  }, [isPaid, refreshCourses]);
+
   const bank = session?.bankInfo || {};
   const amount = Number(session?.amount || 0);
   const qrUrl = session?.qrUrl
@@ -146,8 +166,6 @@ export default function StudentCourseCheckoutPage() {
       </div>
     );
   }
-
-  const isPaid = Boolean(session.paid || session.status === 'paid');
 
   if (isPaid) {
     const classTarget = session.classId
