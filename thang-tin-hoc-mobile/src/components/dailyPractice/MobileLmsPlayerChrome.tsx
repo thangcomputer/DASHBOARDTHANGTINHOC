@@ -266,6 +266,12 @@ export function MobileLmsPlayerChrome({
   }, [volPopoverOpen, chromeHovered, chromeTapped]);
 
   const hasCheckpoints = Array.isArray(checkpoints) && checkpoints.length > 0;
+  const isEnded = safeDur > 0 && displayTime >= safeDur - 0.5;
+  const playOrbLabel = isEnded
+    ? 'Xem lại bài học'
+    : displayTime > 0.5
+      ? 'Tiếp tục xem tiếp'
+      : 'Nhấn để bắt đầu học';
   const showBottomChrome = !startOverlayVisible && (
     chromeHovered || chromeTapped || seekingDrag || volDragging || volPopoverOpen
   );
@@ -335,7 +341,7 @@ export function MobileLmsPlayerChrome({
             </Pressable>
           ) : null}
           <View pointerEvents="none">
-            <BrandPlayOrb size={80} iconSize={34} label="Nhấn để bắt đầu học" />
+            <BrandPlayOrb size={80} iconSize={34} label={playOrbLabel} />
           </View>
         </View>
       ) : null}
@@ -355,7 +361,7 @@ export function MobileLmsPlayerChrome({
             <BrandPlayOrb
               size={windowLook ? 76 : 68}
               iconSize={windowLook ? 32 : 28}
-              label={currentTime <= 0.5 ? 'Nhấn để bắt đầu học' : undefined}
+              label={playOrbLabel}
             />
           </View>
         )

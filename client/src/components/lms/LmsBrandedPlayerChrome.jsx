@@ -234,6 +234,24 @@ export default function LmsBrandedPlayerChrome({
   if (!visible) return null;
 
   const VolIcon = muted || volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
+  const playOverlayLabel = hasEnded
+    ? 'Xem lại bài học'
+    : displayTime > 0.5
+      ? 'Tiếp tục xem tiếp'
+      : 'Nhấn để bắt đầu học';
+
+  const renderPlayPill = (interactive) => {
+    const PillTag = interactive ? 'button' : 'span';
+    return (
+      <PillTag
+        {...(interactive ? { type: 'button', onClick: () => onPlay?.() } : {})}
+        className={`mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md transition${interactive ? ' hover:border-green-300/60 hover:bg-slate-900/85 cursor-pointer' : ''}`}
+      >
+        <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
+        <span>{playOverlayLabel}</span>
+      </PillTag>
+    );
+  };
 
   return (
     <>
@@ -268,21 +286,12 @@ export default function LmsBrandedPlayerChrome({
               type="button"
               onClick={() => onPlay?.()}
               className={`lms-play-orb flex items-center justify-center cursor-pointer ${windowLook ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-16 h-16 sm:w-20 sm:h-20'}`}
-              aria-label={hasEnded ? 'Xem lại bài học' : 'Phát video'}
+              aria-label={playOverlayLabel}
             >
               <Play size={windowLook ? 36 : 28} className="relative z-10 text-white ml-1.5 drop-shadow-[0_2px_6px_rgba(21,128,61,0.55)]" fill="white" />
             </button>
           </div>
-          {!windowLook || hasEnded ? (
-            <button
-              type="button"
-              onClick={() => onPlay?.()}
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md transition hover:border-green-300/60 hover:bg-slate-900/85 cursor-pointer"
-            >
-              <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
-              <span>{hasEnded ? 'Xem lại bài học' : 'Nhấn để bắt đầu học'}</span>
-            </button>
-          ) : null}
+          {!windowLook || hasEnded || displayTime > 0.5 ? renderPlayPill(true) : null}
         </div>
       )}
 
@@ -298,17 +307,22 @@ export default function LmsBrandedPlayerChrome({
 
       {!overlayVisible && !isPlaying && !hasEnded && (
         <div
-          className="pointer-events-none absolute inset-0 z-[17] flex items-center justify-center backdrop-blur-[2px]"
+          className="pointer-events-none absolute inset-0 z-[17] flex flex-col items-center justify-center backdrop-blur-[2px]"
           style={{
             background: 'radial-gradient(circle at 50% 50%, rgba(15,23,42,0.75) 0%, rgba(15,23,42,0.52) 55%, rgba(15,23,42,0.35) 100%)',
           }}
           aria-hidden="true"
         >
-          <span
-            className={`lms-play-orb flex items-center justify-center ${windowLook ? 'h-16 w-16 sm:h-20 sm:w-20' : 'h-14 w-14 sm:h-16 sm:w-16'}`}
-          >
-            <Play size={windowLook ? 32 : 26} className="relative z-10 ml-1 text-white drop-shadow-lg" fill="white" />
-          </span>
+          <div className="relative flex items-center justify-center">
+            <span className="lms-play-ripple" />
+            <span className="lms-play-ripple lms-play-ripple--delay" />
+            <span
+              className={`lms-play-orb flex items-center justify-center ${windowLook ? 'h-16 w-16 sm:h-20 sm:w-20' : 'h-14 w-14 sm:h-16 sm:w-16'}`}
+            >
+              <Play size={windowLook ? 32 : 26} className="relative z-10 ml-1 text-white drop-shadow-lg" fill="white" />
+            </span>
+          </div>
+          {renderPlayPill(false)}
         </div>
       )}
 
