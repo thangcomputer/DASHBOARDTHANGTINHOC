@@ -5,6 +5,8 @@ import {
 import {
   Maximize2, Minimize2, Pause, Play, Volume1, Volume2, VolumeX,
 } from 'lucide-react-native';
+import { BrandPlayOrb } from '../BrandPlayOrb';
+import { DewGradientFill } from '../dewskill/DewGradientFill';
 
 type TrackPressEvent = {
   nativeEvent?: {
@@ -332,8 +334,8 @@ export function MobileLmsPlayerChrome({
               {isFullscreen ? <Minimize2 size={16} color="#FFFFFF" /> : <Maximize2 size={16} color="#FFFFFF" />}
             </Pressable>
           ) : null}
-          <View pointerEvents="none" style={[styles.centerPlay, styles.centerPlayWindow]}>
-            <Play size={40} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 6 }} />
+          <View pointerEvents="none">
+            <BrandPlayOrb size={80} iconSize={34} label="Nhấn để bắt đầu học" />
           </View>
         </View>
       ) : null}
@@ -350,14 +352,11 @@ export function MobileLmsPlayerChrome({
           </View>
         ) : (
           <View pointerEvents="none" style={styles.centerPlayWrap}>
-            <View style={[styles.centerPlay, windowLook && styles.centerPlayWindow]}>
-              <Play
-                size={windowLook ? 36 : 34}
-                color="#FFFFFF"
-                fill="#FFFFFF"
-                style={{ marginLeft: windowLook ? 5 : 4 }}
-              />
-            </View>
+            <BrandPlayOrb
+              size={windowLook ? 76 : 68}
+              iconSize={windowLook ? 32 : 28}
+              label={currentTime <= 0.5 ? 'Nhấn để bắt đầu học' : undefined}
+            />
           </View>
         )
       ) : null}
@@ -495,6 +494,7 @@ export function MobileLmsPlayerChrome({
               accessibilityRole="button"
               accessibilityLabel={isPlaying ? 'Tạm dừng' : 'Phát'}
             >
+              <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={17} />
               {isPlaying ? (
                 <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
               ) : (
@@ -832,11 +832,12 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#22C55E',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.34)',
+    borderColor: 'rgba(255,255,255,0.44)',
   },
   timeText: {
     color: '#FFFFFF',

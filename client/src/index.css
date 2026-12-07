@@ -8760,3 +8760,111 @@ body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']
 .dp-feedback-card-in {
   animation: dp-feedback-card-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+/* ============================================================================
+ * LMS Video Player — Glossy 3D Leaf-Green Play Orb & Pulsing Ripples
+ * ============================================================================ */
+@keyframes lmsPlayRipple {
+  0% {
+    transform: scale(1);
+    opacity: 0.58;
+  }
+  100% {
+    transform: scale(1.62);
+    opacity: 0;
+  }
+}
+
+@keyframes lmsPlayBreath {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 34px rgba(34, 197, 94, 0.5), 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 2px 1px rgba(255, 255, 255, 0.55);
+  }
+  50% {
+    transform: scale(1.045);
+    box-shadow: 0 0 46px rgba(74, 222, 128, 0.72), 0 14px 30px rgba(0, 0, 0, 0.46), inset 0 2px 1px rgba(255, 255, 255, 0.65);
+  }
+}
+
+@keyframes lmsPlaySheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.55;
+  }
+  55%, 100% {
+    transform: translateX(180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.lms-play-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid rgba(74, 222, 128, 0.65);
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.24) 0%, rgba(34, 197, 94, 0) 70%);
+  pointer-events: none;
+  animation: lmsPlayRipple 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.lms-play-ripple--delay {
+  animation-delay: 1.2s;
+}
+
+.lms-play-orb {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 48%, #16a34a 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-bottom: 3px solid #15803d;
+  box-shadow: 0 0 34px rgba(34, 197, 94, 0.5), 0 12px 26px rgba(0, 0, 0, 0.42), inset 0 2px 1px rgba(255, 255, 255, 0.55);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 180ms ease, box-shadow 180ms ease;
+  animation: lmsPlayBreath 2.6s ease-in-out infinite;
+}
+
+.lms-play-orb::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 16%;
+  right: 16%;
+  height: 40%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.lms-play-orb::after {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.55) 50%, transparent 100%);
+  pointer-events: none;
+  animation: lmsPlaySheen 3.4s ease-in-out infinite;
+}
+
+.lms-play-orb:hover {
+  animation-play-state: paused;
+  transform: scale(1.08);
+  filter: brightness(1.05);
+  box-shadow: 0 0 48px rgba(74, 222, 128, 0.78), 0 14px 30px rgba(0, 0, 0, 0.48), inset 0 2px 1px rgba(255, 255, 255, 0.65);
+}
+
+.lms-play-orb:active {
+  transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lms-play-ripple,
+  .lms-play-orb,
+  .lms-play-orb::after {
+    animation: none !important;
+  }
+}

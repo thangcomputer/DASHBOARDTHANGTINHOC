@@ -32,6 +32,7 @@ import {
   ChevronUp,
   Clapperboard,
   Download,
+  ExternalLink,
   FilePenLine,
   HelpCircle,
   Lock,
@@ -111,7 +112,13 @@ function formatClock(sec: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function isExternalMediaLink(rawUrl: string) {
+  const trimmed = String(rawUrl || '').trim();
+  return /^https?:\/\//i.test(trimmed) && !/\/uploads\//i.test(trimmed);
+}
+
 function buildMediaDownloadUrl(rawUrl: string, displayName?: string) {
+  if (isExternalMediaLink(rawUrl)) return String(rawUrl || '').trim();
   const base = resolveMobileProtectedUrl(rawUrl);
   if (!base) return '';
   const params: string[] = [];
@@ -888,7 +895,16 @@ export function VideoLessonWorkspace({
   };
 
   const triggerDownloadUrl = (file: DpLevelFile) => {
-    const dlUrl = buildMediaDownloadUrl(file.url, file.name || file.title || 'bai-tap');
+    const raw = String(file.url || '').trim();
+    if (isExternalMediaLink(raw)) {
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        window.open(raw, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      void Linking.openURL(raw);
+      return;
+    }
+    const dlUrl = buildMediaDownloadUrl(raw, file.name || file.title || 'bai-tap');
     if (!dlUrl) return;
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       const a = document.createElement('a');
@@ -1061,7 +1077,8 @@ export function VideoLessonWorkspace({
             <DewGradientFill colors={['#0284C7', '#0EA5E9', '#1D4ED8']} direction="diagonal" borderRadius={14} />
             <View style={styles.demoCenter}>
               <View style={styles.demoPlayCircle}>
-                <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
+                <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={28} />
+                <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
               </View>
               <Text style={styles.demoTitle}>
                 {isPlaying ? 'Đang phát bài giảng minh họa...' : 'Chạm để xem bài giảng minh họa'}
@@ -1129,17 +1146,24 @@ export function VideoLessonWorkspace({
 
           {cfg.files && cfg.files.length > 1 ? (
             <View style={styles.extraFilesRow}>
-              {cfg.files.slice(1).map((f, idx) => (
-                <Pressable
-                  key={f.id || idx}
-                  onPress={() => triggerDownloadUrl(f)}
-                  style={styles.extraFileChip}
-                  accessibilityRole="button"
-                >
-                  <Download size={11} color="#166534" strokeWidth={2} />
-                  <Text numberOfLines={1} style={styles.extraFileChipText}>{f.title || f.name}</Text>
-                </Pressable>
-              ))}
+              {cfg.files.slice(1).map((f, idx) => {
+                const isExternal = isExternalMediaLink(f.url);
+                return (
+                  <Pressable
+                    key={f.id || idx}
+                    onPress={() => triggerDownloadUrl(f)}
+                    style={styles.extraFileChip}
+                    accessibilityRole="button"
+                  >
+                    {isExternal ? (
+                      <ExternalLink size={11} color="#166534" strokeWidth={2} />
+                    ) : (
+                      <Download size={11} color="#166534" strokeWidth={2} />
+                    )}
+                    <Text numberOfLines={1} style={styles.extraFileChipText}>{f.title || f.name}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           ) : null}
         </View>
@@ -1751,10 +1775,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   demoPlayCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(34, 197, 94, 0.92)',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    overflow: 'hidden',
+    backgroundColor: '#22C55E',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.5)',
+    borderBottomWidth: 3,
+    borderBottomColor: '#15803D',
     alignItems: 'center',
     justifyContent: 'center',
   },

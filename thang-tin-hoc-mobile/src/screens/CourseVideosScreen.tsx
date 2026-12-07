@@ -63,6 +63,7 @@ import {
   emitDailyPracticeStats,
 } from '../services/dailyPracticeApi';
 import { Mascot } from '../components/dailyPractice/Mascot';
+import { BrandPlayOrb } from '../components/BrandPlayOrb';
 import { useGameSounds } from '../components/dailyPractice/useGameSounds';
 import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../utils/videoSource';
 import * as VideoPlayerMod from './VideoPlayerFrame';
@@ -1689,17 +1690,14 @@ export function CenterFreePracticePanel({
                   />
                 ) : (
                   <View style={styles.videoStartOverlay}>
-                    <Pressable
-                      onPress={() => { if (playableUrl) setVideoStarted(true); }}
-                      disabled={!playableUrl}
-                      style={[styles.videoStartBtn, !playableUrl && styles.actionDisabled]}
-                    >
-                      <Play size={22} color="#FFFFFF" fill="#FFFFFF" />
-                    </Pressable>
                     <Text numberOfLines={2} style={styles.videoOverlayTitle}>{selectedVideo.title || activeUnit.title}</Text>
-                    <Text style={styles.videoOverlaySub}>
-                      {playableUrl ? 'Nhấn để phát video' : 'Link video chưa hợp lệ'}
-                    </Text>
+                    <BrandPlayOrb
+                      size={66}
+                      iconSize={26}
+                      disabled={!playableUrl}
+                      onPress={() => { if (playableUrl) setVideoStarted(true); }}
+                      label={playableUrl ? 'Nhấn để bắt đầu học' : 'Link video chưa hợp lệ'}
+                    />
                   </View>
                 )}
               </View>
@@ -2141,10 +2139,8 @@ const styles = createThemedStyles(() => StyleSheet.create({
 
   videoCard: { gap: 12, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   videoFrame: { width: '100%', aspectRatio: 16 / 9, overflow: 'hidden', borderRadius: 16, backgroundColor: '#0B1623' },
-  videoStartOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, gap: 8, backgroundColor: '#0B1623' },
-  videoStartBtn: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#22C55E' },
-  videoOverlayTitle: { color: '#FFFFFF', fontSize: 14, fontWeight: '800', textAlign: 'center' },
-  videoOverlaySub: { color: '#94A3B8', fontSize: 12, fontWeight: '600' },
+  videoStartOverlay: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.md, gap: 10, backgroundColor: '#0A1420' },
+  videoOverlayTitle: { color: 'rgba(255,255,255,0.92)', fontSize: 13.5, fontWeight: '800', textAlign: 'center' },
 
   checkpointBarWrap: { gap: 6 },
   checkpointBarTitle: { color: '#334155', fontSize: 12, fontWeight: '800' },

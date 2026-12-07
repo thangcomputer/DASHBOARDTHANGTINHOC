@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Clapperboard,
   Download,
+  ExternalLink,
   FilePenLine,
   HelpCircle,
   Loader2,
@@ -1205,14 +1206,20 @@ export default function VideoLessonWorkspace({
     gameSounds.tap();
     const primaryFile = cfg.files?.[0];
     if (primaryFile?.url) {
-      const a = document.createElement('a');
-      a.href = buildMediaDownloadUrl(primaryFile.url, primaryFile.name || primaryFile.title || 'bai-tap');
-      a.download = primaryFile.name || primaryFile.title || 'bai-tap';
-      a.target = '_blank';
-      a.rel = 'noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const rawUrl = String(primaryFile.url).trim();
+      const isExternal = /^https?:\/\//i.test(rawUrl) && !/\/uploads\//i.test(rawUrl);
+      if (isExternal) {
+        window.open(rawUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        const a = document.createElement('a');
+        a.href = buildMediaDownloadUrl(rawUrl, primaryFile.name || primaryFile.title || 'bai-tap');
+        a.download = primaryFile.name || primaryFile.title || 'bai-tap';
+        a.target = '_blank';
+        a.rel = 'noreferrer';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
     } else {
       // Tạo nhanh file hướng dẫn thực hành .txt nếu chặng chưa đính kèm file mẫu
       const contentText = [
@@ -1868,17 +1875,21 @@ export default function VideoLessonWorkspace({
 
                   {cfg.files?.length > 1 ? (
                     <div className="mt-3 flex flex-wrap gap-2 border-t border-emerald-100/80 pt-3">
-                      {cfg.files.slice(1).map((f, idx) => (
-                        <a
-                          key={f.id || idx}
-                          href={buildMediaDownloadUrl(f.url, f.name)}
-                          download={f.name}
-                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
-                        >
-                          <Download size={11} strokeWidth={2} />
-                          <span>{f.title || f.name}</span>
-                        </a>
-                      ))}
+                      {cfg.files.slice(1).map((f, idx) => {
+                        const rawUrl = String(f.url || '').trim();
+                        const isExternal = /^https?:\/\//i.test(rawUrl) && !/\/uploads\//i.test(rawUrl);
+                        return (
+                          <a
+                            key={f.id || idx}
+                            href={isExternal ? rawUrl : buildMediaDownloadUrl(rawUrl, f.name)}
+                            {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : { download: f.name })}
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
+                          >
+                            {isExternal ? <ExternalLink size={11} strokeWidth={2} /> : <Download size={11} strokeWidth={2} />}
+                            <span>{f.title || f.name}</span>
+                          </a>
+                        );
+                      })}
                     </div>
                   ) : null}
                 </div>
