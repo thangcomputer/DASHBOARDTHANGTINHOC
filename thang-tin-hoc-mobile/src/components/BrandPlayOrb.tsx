@@ -147,12 +147,14 @@ export function BrandPlayOrb({
             },
           ]}
         />
-        <Play
-          size={iconSize}
-          color="#FFFFFF"
-          fill="#FFFFFF"
-          style={{ marginLeft: Math.max(3, Math.round(iconSize * 0.14)) }}
-        />
+        <View style={styles.iconWrap} pointerEvents="none">
+          <Play
+            size={iconSize}
+            color="#FFFFFF"
+            fill="#FFFFFF"
+            style={{ marginLeft: Math.max(3, Math.round(iconSize * 0.14)) }}
+          />
+        </View>
       </View>
     </Animated.View>
   );
@@ -241,7 +243,14 @@ const styles = StyleSheet.create({
   },
   specularArc: {
     position: 'absolute',
+    zIndex: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.34)',
+  },
+  iconWrap: {
+    position: 'relative',
+    zIndex: 3,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   labelPill: {
     marginTop: 14,

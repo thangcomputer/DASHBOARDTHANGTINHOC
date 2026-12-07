@@ -1078,7 +1078,9 @@ export function VideoLessonWorkspace({
             <View style={styles.demoCenter}>
               <View style={styles.demoPlayCircle}>
                 <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={28} />
-                <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
+                <View style={{ position: 'relative', zIndex: 2 }}>
+                  <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
+                </View>
               </View>
               <Text style={styles.demoTitle}>
                 {isPlaying ? 'Đang phát bài giảng minh họa...' : 'Chạm để xem bài giảng minh họa'}

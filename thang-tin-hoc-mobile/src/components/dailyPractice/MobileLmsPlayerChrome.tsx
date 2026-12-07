@@ -501,11 +501,13 @@ export function MobileLmsPlayerChrome({
               accessibilityLabel={isPlaying ? 'Tạm dừng' : 'Phát'}
             >
               <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={17} />
-              {isPlaying ? (
-                <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
-              ) : (
-                <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 2 }} />
-              )}
+              <View style={styles.playBtnIcon} pointerEvents="none">
+                {isPlaying ? (
+                  <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
+                ) : (
+                  <Play size={16} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 2 }} />
+                )}
+              </View>
             </Pressable>
 
             <Text style={styles.timeText}>{formatClock(displayTime)}</Text>
@@ -844,6 +846,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#22C55E',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.44)',
+  },
+  playBtnIcon: {
+    position: 'relative',
+    zIndex: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   timeText: {
     color: '#FFFFFF',
