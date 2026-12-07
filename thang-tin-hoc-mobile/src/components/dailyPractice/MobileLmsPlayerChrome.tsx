@@ -130,6 +130,7 @@ export function MobileLmsPlayerChrome({
   const [centerHudKind, setCenterHudKind] = useState<'play' | 'pause' | null>(null);
   const hudAnim = useRef(new Animated.Value(0)).current;
   const hudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevPlayingRef = useRef(isPlaying);
   const overlayRootRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const progressTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
@@ -150,6 +151,22 @@ export function MobileLmsPlayerChrome({
       setCenterHudKind(null);
     }, 440);
   }, [hudAnim]);
+
+  useEffect(() => {
+    const wasPlaying = prevPlayingRef.current;
+    prevPlayingRef.current = isPlaying;
+    if (!isPlaying || startOverlayVisible) {
+      if (hudTimerRef.current) {
+        clearTimeout(hudTimerRef.current);
+        hudTimerRef.current = null;
+      }
+      setCenterHudKind(null);
+      return;
+    }
+    if (!wasPlaying && isPlaying && !startOverlayVisible) {
+      flashCenterHud('play');
+    }
+  }, [isPlaying, startOverlayVisible, flashCenterHud]);
 
   const wakeChromeTemporarily = useCallback(() => {
     setChromeTapped(true);
@@ -331,10 +348,8 @@ export function MobileLmsPlayerChrome({
               return;
             }
             if (isPlaying) {
-              flashCenterHud('pause');
               onPause();
             } else {
-              flashCenterHud('play');
               onPlay();
             }
           }}
@@ -371,7 +386,7 @@ export function MobileLmsPlayerChrome({
         </View>
       ) : null}
 
-      {centerHudKind ? (
+      {!startOverlayVisible && isPlaying && centerHudKind ? (
         <View pointerEvents="none" style={styles.centerHudWrap}>
           <Animated.View
             style={[

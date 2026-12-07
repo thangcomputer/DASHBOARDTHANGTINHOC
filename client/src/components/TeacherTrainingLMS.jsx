@@ -179,6 +179,7 @@ const YouTubePlayerSecure = ({
   const [playerError, setPlayerError] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [ytPlaybackQuality, setYtPlaybackQuality] = useState('default');
+  const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const maxPosRef = useRef(0);
   const seekGuardRef = useRef(false);
   const eligibilitySentRef = useRef(false);
@@ -193,8 +194,53 @@ const YouTubePlayerSecure = ({
   const volumeRef = useRef(volume);
   const mutedRef = useRef(muted);
   const uiTimeRef = useRef(0);
+  const ytCurtainTimerRef = useRef(null);
+  const pendingPauseRafRef = useRef({ r1: 0, r2: 0 });
   volumeRef.current = volume;
   mutedRef.current = muted;
+
+  const cancelPendingYtPause = useCallback(() => {
+    const { r1, r2 } = pendingPauseRafRef.current;
+    if (r1) window.cancelAnimationFrame(r1);
+    if (r2) window.cancelAnimationFrame(r2);
+    pendingPauseRafRef.current = { r1: 0, r2: 0 };
+  }, []);
+
+  const revealYtCurtainNow = useCallback(() => {
+    if (ytCurtainTimerRef.current) {
+      window.clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+    setYtCurtainVisible(true);
+  }, []);
+
+  const hideYtCurtainSmoothly = useCallback(() => {
+    if (ytCurtainTimerRef.current) return;
+    ytCurtainTimerRef.current = window.setTimeout(() => {
+      ytCurtainTimerRef.current = null;
+      setYtCurtainVisible(false);
+    }, 600);
+  }, []);
+
+  const pauseYoutubeBehindCurtain = useCallback(() => {
+    cancelPendingYtPause();
+    revealYtCurtainNow();
+    setIsPlaying(false);
+    pendingPauseRafRef.current.r1 = window.requestAnimationFrame(() => {
+      pendingPauseRafRef.current.r2 = window.requestAnimationFrame(() => {
+        pendingPauseRafRef.current = { r1: 0, r2: 0 };
+        try { playerRef.current?.pauseVideo?.(); } catch { void 0; }
+      });
+    });
+  }, [cancelPendingYtPause, revealYtCurtainNow]);
+
+  useEffect(() => () => {
+    cancelPendingYtPause();
+    if (ytCurtainTimerRef.current) {
+      window.clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+  }, [cancelPendingYtPause]);
 
   // ── Bộ đếm thực tế ──────────────────────────────────────────────────────────
   const initialLocal = parseInt(sessionStorage.getItem(`lms_watched_${lessonId}`) || "0", 10);
@@ -222,6 +268,8 @@ const YouTubePlayerSecure = ({
     setHasEnded(false);
     setOverlayVisible(true);
     setIsPlaying(false);
+    cancelPendingYtPause();
+    revealYtCurtainNow();
     setCurrentTime(0);
     setPlayerError('');
     setIsReady(false);
@@ -283,9 +331,7 @@ const YouTubePlayerSecure = ({
     const handleVisibilityChange = () => {
       if (document.hidden) {
         setIsTabActive(false);
-        if (playerRef.current?.pauseVideo) {
-          try { playerRef.current.pauseVideo(); } catch { void 0; }
-        }
+        pauseYoutubeBehindCurtain();
       } else {
         setIsTabActive(true);
       }
@@ -295,7 +341,7 @@ const YouTubePlayerSecure = ({
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, []);
+  }, [pauseYoutubeBehindCurtain]);
 
   // ── Khởi tạo YouTube Iframe API - chỉ remount khi đổi bài/video ──
   useEffect(() => {
@@ -509,6 +555,7 @@ const YouTubePlayerSecure = ({
   const handleStateChange = useCallback((event) => {
     const state = event.data;
     if (state === window.YT.PlayerState.PLAYING) {
+      hideYtCurtainSmoothly();
       setOverlayVisible(false);
       setIsPlaying(true);
       setHasEnded(false);
@@ -522,10 +569,12 @@ const YouTubePlayerSecure = ({
     }
     if (state === window.YT.PlayerState.PAUSED) {
       stopCounting();
+      revealYtCurtainNow();
       setIsPlaying(false);
     }
     if (state === window.YT.PlayerState.ENDED) {
       stopCounting();
+      revealYtCurtainNow();
       setIsPlaying(false);
       setHasEnded(true);
       setOverlayVisible(true);
@@ -546,7 +595,7 @@ const YouTubePlayerSecure = ({
         onVideoEnded(actualWatchedRef.current, finalDur);
       }
     }
-  }, [onVideoEnded, onWatchProgress, onSaveProgress, lessonId, startCounting, stopCounting, totalDuration, lessonDuration]);
+  }, [onVideoEnded, onWatchProgress, onSaveProgress, lessonId, startCounting, stopCounting, totalDuration, lessonDuration, hideYtCurtainSmoothly, revealYtCurtainNow]);
   handleStateChangeRef.current = handleStateChange;
 
   const handlePlayClick = useCallback(() => {
@@ -555,13 +604,14 @@ const YouTubePlayerSecure = ({
       return;
     }
     try {
+      cancelPendingYtPause();
       playerRef.current.playVideo();
       setOverlayVisible(false);
       setPlayerError('');
     } catch {
       setPlayerError('Không phát được video. Thử tải lại trang.');
     }
-  }, []);
+  }, [cancelPendingYtPause]);
 
   useEffect(() => {
     clearInterval(uiTickRef.current);
@@ -640,8 +690,8 @@ const YouTubePlayerSecure = ({
         {yId ? (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity duration-300 ${
-              !isPlaying || overlayVisible || hasEnded ? 'opacity-100' : 'opacity-0'
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${
+              ytCurtainVisible || !isPlaying || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
             }`}
           >
             <img
@@ -675,7 +725,7 @@ const YouTubePlayerSecure = ({
           volume={volume}
           muted={muted}
           onPlay={handlePlayClick}
-          onPause={() => playerRef.current?.pauseVideo?.()}
+          onPause={pauseYoutubeBehindCurtain}
           onSeek={(t) => {
             try {
               const unlocked = seekUnlockedRef.current;

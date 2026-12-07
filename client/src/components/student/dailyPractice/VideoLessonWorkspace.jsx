@@ -417,6 +417,14 @@ export default function VideoLessonWorkspace({
   const handleTimeAdvanceRef = useRef(null);
   const syncedSectionsRef = useRef(new Set());
   const videoMarkedRef = useRef(false);
+  const pendingPauseRafRef = useRef({ r1: 0, r2: 0 });
+
+  const cancelPendingYtPause = useCallback(() => {
+    const { r1, r2 } = pendingPauseRafRef.current;
+    if (r1) window.cancelAnimationFrame(r1);
+    if (r2) window.cancelAnimationFrame(r2);
+    pendingPauseRafRef.current = { r1: 0, r2: 0 };
+  }, []);
 
   const wakeControlsTemporarily = useCallback(() => {
     setControlsTapped(true);
@@ -439,13 +447,14 @@ export default function VideoLessonWorkspace({
     ytCurtainTimerRef.current = window.setTimeout(() => {
       ytCurtainTimerRef.current = null;
       setYtCurtainVisible(false);
-    }, 450);
+    }, 600);
   }, []);
 
   useEffect(() => () => {
+    cancelPendingYtPause();
     if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
     if (ytCurtainTimerRef.current) window.clearTimeout(ytCurtainTimerRef.current);
-  }, []);
+  }, [cancelPendingYtPause]);
 
   // Tải XP hiện tại & lắng nghe cập nhật XP (ưu tiên studyXpTotal để khớp ví học tập)
   useEffect(() => {
@@ -754,20 +763,27 @@ export default function VideoLessonWorkspace({
 
   const pauseVideo = useCallback(() => {
     clearAutoResumeTimers();
+    cancelPendingYtPause();
     setIsPlaying(false);
     revealYtCurtainNow();
     if (videoRef.current) {
       try { videoRef.current.pause(); } catch { /* ignore */ }
     }
     if (ytPlayerRef.current?.pauseVideo) {
-      try { ytPlayerRef.current.pauseVideo(); } catch { /* ignore */ }
+      pendingPauseRafRef.current.r1 = window.requestAnimationFrame(() => {
+        pendingPauseRafRef.current.r2 = window.requestAnimationFrame(() => {
+          pendingPauseRafRef.current = { r1: 0, r2: 0 };
+          try { ytPlayerRef.current?.pauseVideo?.(); } catch { /* ignore */ }
+        });
+      });
     }
-  }, [clearAutoResumeTimers, revealYtCurtainNow]);
+  }, [clearAutoResumeTimers, cancelPendingYtPause, revealYtCurtainNow]);
 
   const resumePlaybackWithoutRestart = useCallback(() => {
     const d = durationRef.current;
     const t = currentTimeRef.current;
     if (d > 0 && t >= d - 0.4) return;
+    cancelPendingYtPause();
     setIsPlaying(true);
     if (videoRef.current) {
       videoRef.current.play?.().catch?.(() => { });
@@ -776,9 +792,10 @@ export default function VideoLessonWorkspace({
     if (ytPlayerRef.current?.playVideo) {
       try { ytPlayerRef.current.playVideo(); } catch { /* ignore */ }
     }
-  }, []);
+  }, [cancelPendingYtPause]);
 
   const playVideo = useCallback(() => {
+    cancelPendingYtPause();
     const atEnd = duration > 0 && currentTime >= duration - 0.25;
     if (atEnd) {
       setCurrentTime(0);
@@ -797,7 +814,7 @@ export default function VideoLessonWorkspace({
     if (ytPlayerRef.current?.playVideo) {
       try { ytPlayerRef.current.playVideo(); } catch { /* ignore */ }
     }
-  }, [currentTime, duration]);
+  }, [cancelPendingYtPause, currentTime, duration]);
 
   const seekVideoTo = useCallback((sec) => {
     const safeMax = duration > 0 ? duration : FALLBACK_DEMO_DURATION;

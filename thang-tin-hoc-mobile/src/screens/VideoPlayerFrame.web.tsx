@@ -162,6 +162,7 @@ export function VideoPlayerFrame({
   const [awaitingStart, setAwaitingStart] = useState(appearance === 'window');
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const ytCurtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPauseRafRef = useRef<{ r1: number; r2: number }>({ r1: 0, r2: 0 });
   const volumeRef = useRef(50);
   const mutedRef = useRef(false);
   const [uiProgress, setUiProgress] = useState<VideoPlayerProgress>({
@@ -172,6 +173,39 @@ export function VideoPlayerFrame({
     playing: false,
   });
   const antiSeekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelPendingYtPause = useCallback(() => {
+    const { r1, r2 } = pendingPauseRafRef.current;
+    if (typeof window !== 'undefined') {
+      if (r1) window.cancelAnimationFrame(r1);
+      if (r2) window.cancelAnimationFrame(r2);
+    }
+    pendingPauseRafRef.current = { r1: 0, r2: 0 };
+  }, []);
+
+  const pauseYoutubeBehindCurtain = useCallback(() => {
+    cancelPendingYtPause();
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+    setYtCurtainVisible(true);
+    setUiProgress((prev) => ({ ...prev, playing: false }));
+    if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+      pendingPauseRafRef.current.r1 = window.requestAnimationFrame(() => {
+        pendingPauseRafRef.current.r2 = window.requestAnimationFrame(() => {
+          pendingPauseRafRef.current = { r1: 0, r2: 0 };
+          youtubePlayerRef.current?.pauseVideo?.();
+        });
+      });
+    } else {
+      youtubePlayerRef.current?.pauseVideo?.();
+    }
+  }, [cancelPendingYtPause]);
+
+  useEffect(() => () => {
+    cancelPendingYtPause();
+  }, [cancelPendingYtPause]);
 
   const syncPlayerVolume = useCallback((vol: number, isMuted: boolean) => {
     const n = Math.max(0, Math.min(100, Math.round(vol)));
@@ -264,9 +298,10 @@ export function VideoPlayerFrame({
       getDuration: () => progressRef.current.duration,
       pause: () => {
         if (videoRef.current) videoRef.current.pause();
-        else if (youtubePlayerRef.current) youtubePlayerRef.current.pauseVideo?.();
+        else if (youtubePlayerRef.current) pauseYoutubeBehindCurtain();
       },
       play: () => {
+        cancelPendingYtPause();
         if (videoRef.current) void videoRef.current.play();
         else if (youtubePlayerRef.current) youtubePlayerRef.current.playVideo?.();
       },
@@ -295,7 +330,7 @@ export function VideoPlayerFrame({
           : null;
         if (target >= cpCap - 0.15) {
           if (videoRef.current) videoRef.current.pause();
-          else if (youtubePlayerRef.current) youtubePlayerRef.current.pauseVideo?.();
+          else if (youtubePlayerRef.current) pauseYoutubeBehindCurtain();
         }
         if (videoRef.current) {
           const cur = Number(videoRef.current.currentTime) || 0;
@@ -394,7 +429,7 @@ export function VideoPlayerFrame({
         const clampedT = Math.min(currentTime, cpCap);
         if (playing) {
           if (videoRef.current) videoRef.current.pause();
-          else if (youtubePlayerRef.current) youtubePlayerRef.current.pauseVideo?.();
+          else if (youtubePlayerRef.current) pauseYoutubeBehindCurtain();
           else if (iframeRef.current?.contentWindow) {
             iframeRef.current.contentWindow.postMessage(JSON.stringify({ method: 'pause' }), 'https://player.vimeo.com');
           }
@@ -687,16 +722,22 @@ export function VideoPlayerFrame({
   const togglePlay = () => {
     setAwaitingStart(false);
     if (uiProgress.playing) {
+      if (youtubePlayerRef.current) {
+        pauseYoutubeBehindCurtain();
+        return;
+      }
       setYtCurtainVisible(true);
       setUiProgress((prev) => ({ ...prev, playing: false }));
       playerApiRef?.current?.pause?.();
       return;
     }
+    cancelPendingYtPause();
     const cpCap = typeof maxCpRef.current === 'number' && maxCpRef.current > 0
       ? Math.max(0, maxCpRef.current)
       : Number.POSITIVE_INFINITY;
     if (progressRef.current.currentTime >= cpCap - 0.15) {
-      playerApiRef?.current?.pause?.();
+      if (youtubePlayerRef.current) pauseYoutubeBehindCurtain();
+      else playerApiRef?.current?.pause?.();
       callbackRef.current({ ...progressRef.current, playing: false });
       return;
     }
@@ -752,7 +793,7 @@ export function VideoPlayerFrame({
       ytCurtainTimerRef.current = setTimeout(() => {
         ytCurtainTimerRef.current = null;
         setYtCurtainVisible(false);
-      }, 450);
+      }, 600);
     } else {
       setYtCurtainVisible(true);
     }

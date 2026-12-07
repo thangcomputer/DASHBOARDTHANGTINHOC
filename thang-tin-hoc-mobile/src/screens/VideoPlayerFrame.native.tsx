@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, StatusBar, Text, View } from 'react-native';
+import { Image, Modal, StatusBar, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { MobileLmsPlayerChrome, type VideoCheckpointPin } from '../components/dailyPractice/MobileLmsPlayerChrome';
@@ -485,12 +485,57 @@ export function VideoPlayerFrame({
   const [qualityOptions, setQualityOptions] = useState<string[]>(['default']);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [awaitingStart, setAwaitingStart] = useState(true);
-  const isYouTube = Boolean(youtubeIdFromUrl(videoUrl));
+  const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
+  const [ytPosterFallback, setYtPosterFallback] = useState(false);
+  const ytCurtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const youtubeId = youtubeIdFromUrl(videoUrl);
+  const isYouTube = Boolean(youtubeId);
+
+  const cancelPendingPause = useCallback(() => {
+    if (pendingPauseTimerRef.current) {
+      clearTimeout(pendingPauseTimerRef.current);
+      pendingPauseTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     setAwaitingStart(true);
     setIsFullscreen(false);
-  }, [lessonId, videoUrl]);
+    setYtCurtainVisible(true);
+    setYtPosterFallback(false);
+    cancelPendingPause();
+  }, [lessonId, videoUrl, cancelPendingPause]);
+
+  useEffect(() => {
+    if (!isYouTube) return undefined;
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+    if (uiProgress.playing) {
+      ytCurtainTimerRef.current = setTimeout(() => {
+        ytCurtainTimerRef.current = null;
+        setYtCurtainVisible(false);
+      }, 600);
+    } else {
+      setYtCurtainVisible(true);
+    }
+    return () => {
+      if (ytCurtainTimerRef.current) {
+        clearTimeout(ytCurtainTimerRef.current);
+        ytCurtainTimerRef.current = null;
+      }
+    };
+  }, [isYouTube, uiProgress.playing]);
+
+  useEffect(() => () => {
+    cancelPendingPause();
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+  }, [cancelPendingPause]);
 
   const progressRef = useRef<VideoPlayerProgress>({
     currentTime: 0,
@@ -580,12 +625,33 @@ export function VideoPlayerFrame({
     );
   }, [antiSeekEnabled, done, prefsReady, injectPlayerCommand]);
 
+  const pauseNativeBehindCurtain = useCallback(() => {
+    cancelPendingPause();
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
+    setYtCurtainVisible(true);
+    setUiProgress((prev) => ({ ...prev, playing: false }));
+    if (isYouTube) {
+      pendingPauseTimerRef.current = setTimeout(() => {
+        pendingPauseTimerRef.current = null;
+        injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
+      }, 40);
+    } else {
+      injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
+    }
+  }, [cancelPendingPause, injectPlayerCommand, isYouTube]);
+
   useEffect(() => {
     const api: VideoPlayerApi = {
       getCurrentTime: () => progressRef.current.currentTime,
       getDuration: () => progressRef.current.duration,
-      play: () => injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.play();'),
-      pause: () => injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();'),
+      play: () => {
+        cancelPendingPause();
+        injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.play();');
+      },
+      pause: () => pauseNativeBehindCurtain(),
       seekTo: (sec: number, options?: { allowAdvance?: boolean }) => {
         const target = Math.max(0, Number(sec) || 0);
         const allow = Boolean(options?.allowAdvance);
@@ -598,7 +664,7 @@ export function VideoPlayerFrame({
     return () => {
       if (playerApiRef?.current === api) playerApiRef.current = null;
     };
-  }, [injectPlayerCommand, playerApiRef]);
+  }, [cancelPendingPause, injectPlayerCommand, pauseNativeBehindCurtain, playerApiRef]);
 
   const handleMessage = (event: WebViewMessageEvent) => {
     let message: PlayerMessage;
@@ -631,7 +697,7 @@ export function VideoPlayerFrame({
     const clampedCurT = Math.min(rawCurT, cpCap);
     const hitCpGate = rawCurT >= cpCap - 0.15;
     if (hitCpGate) {
-      injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
+      pauseNativeBehindCurtain();
       if (rawCurT > cpCap + 0.35) {
         injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.seekTo(${cpCap},true);`);
       }
@@ -667,14 +733,14 @@ export function VideoPlayerFrame({
 
   const togglePlay = () => {
     if (uiProgress.playing) {
-      setUiProgress((prev) => ({ ...prev, playing: false }));
-      injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
+      pauseNativeBehindCurtain();
     } else {
+      cancelPendingPause();
       const cpCap = typeof maxCpRef.current === 'number' && maxCpRef.current > 0
         ? Math.max(0, maxCpRef.current)
         : Number.POSITIVE_INFINITY;
       if (progressRef.current.currentTime >= cpCap - 0.15) {
-        injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
+        pauseNativeBehindCurtain();
         onProgressRef.current({ ...progressRef.current, playing: false });
         return;
       }
@@ -691,7 +757,7 @@ export function VideoPlayerFrame({
     injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.seekTo(${target});`);
     setUiProgress((prev) => ({ ...prev, currentTime: target }));
     if (target >= cpCap - 0.15) {
-      injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
+      pauseNativeBehindCurtain();
       onProgressRef.current({ ...progressRef.current, currentTime: target, playing: false });
     }
   };
@@ -786,6 +852,48 @@ export function VideoPlayerFrame({
           originWhitelist={['*']}
           startInLoadingState
         />
+      ) : null}
+      {brandedChrome && isYouTube && youtubeId && !playerError && prefsReady && ytCurtainVisible ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            zIndex: 10,
+            backgroundColor: '#020617',
+            overflow: 'hidden',
+          }}
+        >
+          <Image
+            source={{
+              uri: `https://i.ytimg.com/vi/${encodeURIComponent(youtubeId)}/${ytPosterFallback ? 'hqdefault' : 'maxresdefault'}.jpg`,
+            }}
+            resizeMode="cover"
+            onLoad={(e) => {
+              const w = e?.nativeEvent?.source?.width;
+              if (typeof w === 'number' && w <= 120 && !ytPosterFallback) {
+                setYtPosterFallback(true);
+              }
+            }}
+            onError={() => {
+              if (!ytPosterFallback) setYtPosterFallback(true);
+            }}
+            style={{ width: '100%', height: '100%', opacity: 0.9 }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              right: 0,
+              bottom: 0,
+              left: 0,
+              backgroundColor: 'rgba(2, 6, 23, 0.36)',
+            }}
+          />
+        </View>
       ) : null}
       {youtubeMasks}
       {brandedChrome && !playerError && prefsReady ? (

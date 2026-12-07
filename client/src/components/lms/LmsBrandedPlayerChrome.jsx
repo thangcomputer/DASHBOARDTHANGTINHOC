@@ -141,6 +141,7 @@ export default function LmsBrandedPlayerChrome({
   const preferredMaxOnceRef = useRef(false);
   const noticeTimerRef = useRef(null);
   const hudTimerRef = useRef(null);
+  const prevPlayingRef = useRef(isPlaying);
 
   const flashCenterHud = useCallback((kind) => {
     setCenterHud({ key: Date.now(), kind });
@@ -149,6 +150,22 @@ export default function LmsBrandedPlayerChrome({
       setCenterHud(null);
     }, 460);
   }, []);
+
+  useEffect(() => {
+    const wasPlaying = prevPlayingRef.current;
+    prevPlayingRef.current = isPlaying;
+    if (!isPlaying || overlayVisible) {
+      if (hudTimerRef.current) {
+        clearTimeout(hudTimerRef.current);
+        hudTimerRef.current = null;
+      }
+      setCenterHud(null);
+      return;
+    }
+    if (!wasPlaying && isPlaying && !overlayVisible) {
+      flashCenterHud('play');
+    }
+  }, [isPlaying, overlayVisible, flashCenterHud]);
 
   useEffect(() => () => {
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
@@ -318,17 +335,15 @@ export default function LmsBrandedPlayerChrome({
           style={{ bottom: 72 }}
           onClick={() => {
             if (isPlaying) {
-              flashCenterHud('pause');
               onPause?.();
             } else {
-              flashCenterHud('play');
               onPlay?.();
             }
           }}
         />
       )}
 
-      {!overlayVisible && centerHud ? (
+      {!overlayVisible && isPlaying && centerHud ? (
         <div
           key={centerHud.key}
           className="pointer-events-none absolute inset-0 z-[18] flex items-center justify-center"
