@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import CmsSelect from '../../ui/CmsSelect';
 import { useAdminTab } from '../AdminTabContext';
 import {
   BookOpen, Video, FileText, Download, ClipboardList, Trophy, Plus, HelpCircle,
   Edit3, Trash2, Save, Upload, Loader2, Star, CheckCircle2, X, PlayCircle,
-  GraduationCap, Search, Clock, Layers, FileSpreadsheet, ImagePlus, Link2,
+  GraduationCap, Search, Clock, Layers, FileSpreadsheet, ImagePlus, Link2, RefreshCw,
 } from 'lucide-react';
 import AdminCourseBuilder from '../../AdminCourseBuilder';
 import TeacherQuestionBankPanel from './TeacherQuestionBankPanel';
@@ -13,8 +13,19 @@ import { resolveTeacherExamDate, isTeacherExamDateApproximate, practicalFileDisp
 import api, { apiFetch, buildMediaDownloadUrl, resolveMediaUrl } from '../../../services/api';
 import { trainingUploadDisplayName } from '../utils/trainingUpload';
 import ExamSubjectCheckboxGrid from '../shared/ExamSubjectCheckboxGrid';
-import { BUILTIN_EXAM_SUBJECTS, getExamSubjectOptions } from '../../../utils/examSubjects';
+import { BUILTIN_EXAM_SUBJECTS, getExamSubjectOptions, mapCourseToExamSubjectIds } from '../../../utils/examSubjects';
 import { useData } from '../../../context/DataContext';
+
+function stripTransientVideoFields(item) {
+  if (!item || typeof item !== 'object') return {};
+  const {
+    linkedCatalogCourse: _linked,
+    isCatalogCourse: _isCat,
+    isLegacyTeacherCourse: _isLegacy,
+    ...rest
+  } = item;
+  return rest;
+}
 
 function findTeacherCourseContent(items, course, courses) {
   const courseId = String(course?._id || course?.id || '');
@@ -34,6 +45,68 @@ function findTeacherCourseContent(items, course, courses) {
   });
 }
 
+function buildVideoItemFromCatalogCourse(course, existingItem, subjectCatalog) {
+  const courseId = String(course?._id || course?.id || '');
+  const cleanExisting = stripTransientVideoFields(existingItem);
+  const id = String(cleanExisting?.id || cleanExisting?._id || courseId || `course-${Date.now()}`);
+  const catalogSubjects = Array.isArray(course?.examSubjects) && course.examSubjects.length
+    ? course.examSubjects
+    : mapCourseToExamSubjectIds(course?.name || '', subjectCatalog || BUILTIN_EXAM_SUBJECTS);
+  const examSubjects = catalogSubjects.length
+    ? catalogSubjects
+    : (Array.isArray(cleanExisting?.examSubjects) ? cleanExisting.examSubjects : []);
+
+  return {
+    ...cleanExisting,
+    id,
+    courseId,
+    title: course?.name || cleanExisting?.title || '',
+    name: course?.name || cleanExisting?.name || '',
+    examSubjects,
+    coverImage: course?.thumbnail || cleanExisting?.coverImage || '',
+    desc: cleanExisting?.desc || course?.shortDescription || course?.description || '',
+    chapters: Array.isArray(cleanExisting?.chapters) ? cleanExisting.chapters : [],
+    createdAt: cleanExisting?.createdAt || new Date().toISOString().split('T')[0],
+  };
+}
+
+function mergeCatalogCoursesIntoVideos(currentList, catalogCourses, subjectCatalog) {
+  const baseList = Array.isArray(currentList) ? currentList.map((item) => stripTransientVideoFields(item)) : [];
+  const working = [...baseList];
+  let addedCount = 0;
+  let updatedCount = 0;
+
+  (catalogCourses || []).forEach((course) => {
+    const existing = findTeacherCourseContent(working, course, catalogCourses);
+    const merged = buildVideoItemFromCatalogCourse(course, existing, subjectCatalog);
+    if (existing) {
+      const idx = working.indexOf(existing);
+      if (idx >= 0) working[idx] = merged;
+      updatedCount += 1;
+    } else {
+      working.push(merged);
+      addedCount += 1;
+    }
+  });
+
+  return { nextList: working, addedCount, updatedCount };
+}
+
+function countVideoCourseStats(item) {
+  const chapters = Array.isArray(item?.chapters) ? item.chapters : [];
+  const chapterLessons = chapters.reduce(
+    (sum, chapter) => sum + (Array.isArray(chapter?.lessons) ? chapter.lessons.length : 0),
+    0,
+  );
+  const fallbackLessons = Array.isArray(item?.lessons)
+    ? item.lessons.length
+    : (Array.isArray(item?.videos) ? item.videos.length : 0);
+  return {
+    chaptersCount: chapters.length,
+    lessonsCount: chapterLessons || fallbackLessons,
+  };
+}
+
 export default function AdminTrainingTab({ section }) {
   // GV + training UI state live on AdminTabProvider (useAdminDashboardState / useAdminTeachers).
   // Do not read teachers/safeTeachersList from AdminTrainingContext - it does not provide them.
@@ -46,7 +119,7 @@ export default function AdminTrainingTab({ section }) {
     examSubjectsCatalog,
   } = useAdminTab();
 
-  const { examAdminGroupLabel } = useData();
+  const { examAdminGroupLabel, replaceTrainingCategory } = useData();
 
   const trainingTab = section === 'resources'
     ? ['files', 'softwareLinks'].includes(storedTrainingTab) ? storedTrainingTab : 'files'
@@ -59,57 +132,65 @@ export default function AdminTrainingTab({ section }) {
   const [courseCatalog, setCourseCatalog] = useState([]);
   const [courseCatalogLoading, setCourseCatalogLoading] = useState(false);
   const [courseCatalogError, setCourseCatalogError] = useState('');
+  const [catalogPickerOpen, setCatalogPickerOpen] = useState(false);
+  const [syncingCatalog, setSyncingCatalog] = useState(false);
+
+  const fetchCourseCatalog = useCallback(async () => {
+    setCourseCatalogLoading(true);
+    try {
+      const response = await apiFetch('/courses');
+      const json = await response.json();
+      if (!response.ok || !json?.success) {
+        throw new Error(json?.message || 'Không tải được danh mục khóa học');
+      }
+      const rows = Array.isArray(json.data) ? json.data : [];
+      setCourseCatalog(rows);
+      setCourseCatalogError('');
+      return rows;
+    } catch (error) {
+      setCourseCatalogError(error.message || 'Không tải được danh mục khóa học');
+      return null;
+    } finally {
+      setCourseCatalogLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!['videos', 'files', 'guides'].includes(trainingTab)) return undefined;
     let cancelled = false;
     (async () => {
-      setCourseCatalogLoading(true);
-      try {
-        const response = await apiFetch('/courses');
-        const json = await response.json();
-        if (!response.ok || !json?.success) {
-          throw new Error(json?.message || 'Không tải được danh mục khóa học');
-        }
-        if (!cancelled) {
-          setCourseCatalog(Array.isArray(json.data) ? json.data : []);
-          setCourseCatalogError('');
-        }
-      } catch (error) {
-        if (!cancelled) setCourseCatalogError(error.message || 'Không tải được danh mục khóa học');
-      } finally {
-        if (!cancelled) setCourseCatalogLoading(false);
-      }
+      if (cancelled) return;
+      await fetchCourseCatalog();
     })();
     return () => { cancelled = true; };
-  }, [trainingTab]);
+  }, [trainingTab, fetchCourseCatalog]);
 
   const teacherVideoItems = Array.isArray(trainingData?.videos) ? trainingData.videos : [];
-  const linkedTeacherVideoItems = new Set();
-  const catalogVideoItems = courseCatalog.map((course) => {
-    const courseId = String(course._id || course.id || '');
-    const linkedItem = findTeacherCourseContent(teacherVideoItems, course, courseCatalog);
-    if (linkedItem) linkedTeacherVideoItems.add(linkedItem);
-    const id = String(linkedItem?.id || linkedItem?._id || courseId);
+  const catalogById = new Map(
+    courseCatalog.map((course) => [String(course._id || course.id || ''), course]),
+  );
+  const annotatedTeacherVideoItems = teacherVideoItems.map((item) => {
+    const linkedId = String(item.courseId || item.course_id || '');
+    const fallbackId = String(item.id || item._id || '');
+    const linkedCatalogCourse = (linkedId && catalogById.get(linkedId))
+      || (!linkedId && fallbackId && catalogById.get(fallbackId))
+      || null;
     return {
-      ...linkedItem,
-      id,
-      _id: id,
-      courseId,
-      title: course.name,
-      name: course.name,
-      examSubjects: Array.isArray(course.examSubjects) ? course.examSubjects : [],
-      coverImage: course.thumbnail || linkedItem?.coverImage || '',
-      desc: linkedItem?.desc || course.shortDescription || course.description || '',
-      status: course.status,
-      isCatalogCourse: true,
+      ...item,
+      linkedCatalogCourse,
     };
   });
-  const legacyTeacherVideoItems = teacherVideoItems
-    .filter((item) => !linkedTeacherVideoItems.has(item))
-    .map((item) => ({ ...item, isLegacyTeacherCourse: true }));
+  const catalogMatchMap = new Map(
+    courseCatalog.map((course) => [
+      String(course._id || course.id || ''),
+      findTeacherCourseContent(teacherVideoItems, course, courseCatalog) || null,
+    ]),
+  );
+  const unaddedCatalogCourses = courseCatalog.filter(
+    (course) => !catalogMatchMap.get(String(course._id || course.id || '')),
+  );
   const trainingItems = trainingTab === 'videos'
-    ? [...catalogVideoItems, ...legacyTeacherVideoItems]
+    ? annotatedTeacherVideoItems
     : (trainingData?.[trainingTab] || []);
   const trainingSubjectSource = examSubjectsCatalog || BUILTIN_EXAM_SUBJECTS;
   const courseSubjectIds = new Set(
@@ -126,26 +207,90 @@ export default function AdminTrainingTab({ section }) {
     .filter((id) => courseSubjectIds.has(String(id)));
 
   const saveTeacherCourseContent = async (updatedCourse) => {
-    const courseId = String(updatedCourse.courseId || updatedCourse.id || updatedCourse._id || '');
-    const course = courseCatalog.find((item) => String(item._id || item.id) === courseId);
-    const linkedItem = course ? findTeacherCourseContent(teacherVideoItems, course, courseCatalog) : null;
-    const itemId = String(linkedItem?.id || linkedItem?._id || courseId);
+    const clean = stripTransientVideoFields(updatedCourse);
+    const itemId = String(clean.id || clean._id || '');
+    const courseId = String(clean.courseId || clean.course_id || '');
+    const course = courseId
+      ? courseCatalog.find((item) => String(item._id || item.id) === courseId)
+      : null;
     await updateTrainingItem('videos', itemId, {
-      ...updatedCourse,
+      ...clean,
       id: itemId,
       courseId,
       ...(course ? {
         title: course.name,
         name: course.name,
-        examSubjects: Array.isArray(course.examSubjects) ? course.examSubjects : [],
-        coverImage: course.thumbnail || updatedCourse.coverImage || '',
+        examSubjects: Array.isArray(course.examSubjects) && course.examSubjects.length
+          ? course.examSubjects
+          : clean.examSubjects,
+        coverImage: course.thumbnail || clean.coverImage || '',
       } : {}),
     });
+  };
+
+  const handleSyncAllCatalogCourses = async () => {
+    setSyncingCatalog(true);
+    try {
+      const latestCatalog = await fetchCourseCatalog();
+      if (!latestCatalog) {
+        toast.error('Không tải được danh mục khóa học Admin.');
+        return;
+      }
+      if (latestCatalog.length === 0) {
+        toast.info('Danh mục khóa học Admin hiện chưa có khóa nào.');
+        return;
+      }
+      const summary = mergeCatalogCoursesIntoVideos(teacherVideoItems, latestCatalog, trainingSubjectSource);
+      await replaceTrainingCategory('videos', (currentList) => (
+        mergeCatalogCoursesIntoVideos(currentList, latestCatalog, trainingSubjectSource).nextList
+      ));
+      toast.success(
+        `Đã đồng bộ ${latestCatalog.length} khóa học từ Admin (thêm mới ${summary.addedCount}, cập nhật ${summary.updatedCount}).`,
+      );
+    } catch (err) {
+      toast.error(err?.message || 'Đồng bộ khóa học thất bại');
+    } finally {
+      setSyncingCatalog(false);
+    }
+  };
+
+  const handleAddSingleCatalogCourse = async (course) => {
+    try {
+      const existing = findTeacherCourseContent(teacherVideoItems, course, courseCatalog);
+      const payload = buildVideoItemFromCatalogCourse(course, existing, trainingSubjectSource);
+      if (existing) {
+        const existingId = String(existing.id || existing._id || payload.id);
+        await updateTrainingItem('videos', existingId, { ...payload, id: existingId });
+        toast.success(`Đã cập nhật khóa "${course.name}" từ danh mục Admin.`);
+      } else {
+        await addTrainingItem('videos', payload);
+        toast.success(`Đã thêm khóa "${course.name}" vào Video đào tạo.`);
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Không thêm được khóa học');
+    }
+  };
+
+  const handleAddMissingCatalogCourses = async () => {
+    if (unaddedCatalogCourses.length === 0) return;
+    setSyncingCatalog(true);
+    try {
+      const missingCount = unaddedCatalogCourses.length;
+      await replaceTrainingCategory('videos', (currentList) => (
+        mergeCatalogCoursesIntoVideos(currentList, unaddedCatalogCourses, trainingSubjectSource).nextList
+      ));
+      toast.success(`Đã thêm ${missingCount} khóa học còn thiếu từ danh mục Admin.`);
+    } catch (err) {
+      toast.error(err?.message || 'Không thêm được các khóa còn thiếu');
+    } finally {
+      setSyncingCatalog(false);
+    }
   };
 
   useEffect(() => {
     if (!section) return;
     setTrainingForm(null);
+    setCatalogPickerOpen(false);
     if (section !== 'videos') setCourseBuilderMode(null);
   }, [section, setCourseBuilderMode, setTrainingForm]);
 
@@ -183,10 +328,18 @@ export default function AdminTrainingTab({ section }) {
       {courseBuilderMode && trainingTab === 'videos' ? (
         <AdminCourseBuilder course={courseBuilderMode} onBack={() => setCourseBuilderMode(null)}
           onPatch={async (updatedCourse) => {
-            await saveTeacherCourseContent({ ...updatedCourse, courseId: courseBuilderMode.courseId || courseBuilderMode.id || courseBuilderMode._id });
+            await saveTeacherCourseContent({
+              ...updatedCourse,
+              id: courseBuilderMode.id || courseBuilderMode._id,
+              courseId: courseBuilderMode.courseId || '',
+            });
           }}
           onSave={async (updatedCourse) => {
-            await saveTeacherCourseContent({ ...updatedCourse, courseId: courseBuilderMode.courseId || courseBuilderMode.id || courseBuilderMode._id });
+            await saveTeacherCourseContent({
+              ...updatedCourse,
+              id: courseBuilderMode.id || courseBuilderMode._id,
+              courseId: courseBuilderMode.courseId || '',
+            });
             setCourseBuilderMode(null);
           }}
         />
@@ -288,7 +441,166 @@ export default function AdminTrainingTab({ section }) {
                 <Plus size={15} /> Thêm kết quả thi
               </button>
             )}
+            {trainingTab === 'videos' && (
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-base font-bold text-slate-800">Video đào tạo giảng viên</h3>
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
+                      {teacherVideoItems.length} khóa học
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    {courseCatalogLoading
+                      ? 'Đang tải danh mục khóa học Admin…'
+                      : `Danh mục Admin hiện có ${courseCatalog.length} khóa${unaddedCatalogCourses.length > 0 ? ` · ${unaddedCatalogCourses.length} chưa thêm` : ''}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={syncingCatalog || courseCatalogLoading}
+                    onClick={handleSyncAllCatalogCourses}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-sky-700 hover:bg-sky-100 transition disabled:opacity-60"
+                  >
+                    <RefreshCw size={15} className={syncingCatalog ? 'animate-spin' : ''} />
+                    <span>Đồng bộ khóa Admin</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCatalogPickerOpen((prev) => !prev);
+                      setTrainingForm(null);
+                    }}
+                    className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition ${
+                      catalogPickerOpen
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <BookOpen size={15} />
+                    <span>Chọn khóa Admin</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCatalogPickerOpen(false);
+                      setTrainingForm({
+                        title: '',
+                        desc: '',
+                        coverImage: '',
+                        examSubjects: [],
+                        courseId: '',
+                        chapters: [],
+                      });
+                    }}
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs sm:text-sm font-bold shadow-sm transition"
+                  >
+                    <Plus size={15} />
+                    <span>Tạo khóa video mới</span>
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
+
+          {trainingTab === 'videos' && catalogPickerOpen && (
+            <div className="bg-white rounded-2xl shadow-sm border border-sky-200 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                    <BookOpen size={16} className="text-sky-600" /> Chọn từng khóa học từ danh mục Admin
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Thêm từng khóa Admin có sẵn vào danh sách đào tạo giảng viên hoặc cập nhật thông tin khóa đã liên kết.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {unaddedCatalogCourses.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={syncingCatalog}
+                      onClick={handleAddMissingCatalogCourses}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold transition disabled:opacity-60"
+                    >
+                      <Plus size={14} /> Thêm tất cả chưa có ({unaddedCatalogCourses.length})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCatalogPickerOpen(false)}
+                    className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+                    aria-label="Đóng danh sách khóa Admin"
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+              </div>
+
+              {courseCatalogLoading ? (
+                <div className="py-6 text-center text-xs text-slate-500">Đang tải danh mục khóa học Admin…</div>
+              ) : courseCatalogError ? (
+                <div className="py-4 text-center text-xs text-red-600">{courseCatalogError}</div>
+              ) : courseCatalog.length === 0 ? (
+                <div className="py-6 text-center text-xs text-slate-500">
+                  Danh mục khóa học Admin hiện chưa có khóa nào. Anh vẫn có thể bấm &quot;Tạo khóa video mới&quot; để tự tạo riêng.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1">
+                  {courseCatalog.map((course) => {
+                    const cid = String(course._id || course.id || '');
+                    const matched = catalogMatchMap.get(cid);
+                    const subjectCount = Array.isArray(course.examSubjects) ? course.examSubjects.length : 0;
+                    return (
+                      <div
+                        key={cid}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 overflow-hidden flex items-center justify-center shrink-0">
+                            {course.thumbnail ? (
+                              <img src={resolveMediaUrl(course.thumbnail)} alt="" className="w-full h-full object-cover" />
+                            ) : (
+                              <BookOpen size={17} />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold text-slate-800 truncate">{course.name}</p>
+                            <p className="text-[11px] text-slate-500 truncate">
+                              {subjectCount > 0 ? `${subjectCount} môn học` : 'Chưa gắn môn'}
+                              {course.status && course.status !== 'published' ? ` · ${course.status}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        {matched ? (
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] font-bold text-emerald-700">
+                              <CheckCircle2 size={12} /> Đã có
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleAddSingleCatalogCourse(course)}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
+                            >
+                              Cập nhật
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleAddSingleCatalogCourse(course)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold shrink-0 transition"
+                          >
+                            <Plus size={13} /> Thêm
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Add/Edit Form */}
           {trainingForm && (
@@ -326,6 +638,45 @@ export default function AdminTrainingTab({ section }) {
                       />
                     </div>
                   </>
+                )}
+                {trainingTab === 'videos' && (
+                  <div className="sm:col-span-2">
+                    <label className="text-xs font-bold text-gray-500 block mb-1">Liên kết khóa học Admin (tùy chọn)</label>
+                    <CmsSelect
+                      value={trainingForm.courseId || ''}
+                      onChange={(e) => {
+                        const selectedCourseId = e.target.value;
+                        if (!selectedCourseId) {
+                          setTrainingForm((prev) => ({ ...prev, courseId: '' }));
+                          return;
+                        }
+                        const course = courseCatalog.find((item) => String(item._id || item.id) === selectedCourseId);
+                        if (!course) return;
+                        const mappedSubjects = Array.isArray(course.examSubjects) && course.examSubjects.length
+                          ? course.examSubjects
+                          : mapCourseToExamSubjectIds(course.name || '', trainingSubjectSource);
+                        setTrainingForm((prev) => ({
+                          ...prev,
+                          courseId: selectedCourseId,
+                          title: course.name || prev.title || '',
+                          desc: (!prev.desc || prev.courseId) ? (course.shortDescription || course.description || prev.desc || '') : prev.desc,
+                          coverImage: (!prev.coverImage || prev.courseId) ? (course.thumbnail || prev.coverImage || '') : prev.coverImage,
+                          examSubjects: mappedSubjects.length ? mappedSubjects : (prev.examSubjects || []),
+                        }));
+                      }}
+                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none bg-white"
+                    >
+                      <option value="">— Tự tạo khóa học video riêng (không liên kết) —</option>
+                      {courseCatalog.map((course) => (
+                        <option key={course._id || course.id} value={String(course._id || course.id)}>
+                          {course.name}{course.status && course.status !== 'published' ? ` (${course.status})` : ''}
+                        </option>
+                      ))}
+                    </CmsSelect>
+                    <p className="text-[11px] text-slate-500 mt-1">
+                      Chọn khóa Admin có sẵn để điền nhanh thông tin &amp; môn học, hoặc để trống để tự tạo khóa video riêng.
+                    </p>
+                  </div>
                 )}
                 {trainingTab !== 'softwareLinks' && trainingTab !== 'files' && (
                   <div>
@@ -577,8 +928,38 @@ export default function AdminTrainingTab({ section }) {
                   })()
                   : trainingTab === 'guides'
                     ? { ...trainingForm, examSubjects: selectedGuideSubjects }
-                    : trainingForm;
+                    : trainingTab === 'videos'
+                      ? stripTransientVideoFields(trainingForm)
+                      : trainingForm;
                 if (trainingTab === 'files' && !trainingPayload) return;
+                if (trainingTab === 'videos') {
+                  const cleanCourseId = String(trainingPayload.courseId || '').trim();
+                  const editingId = String(trainingForm.id || trainingForm._id || '');
+                  if (cleanCourseId) {
+                    const duplicate = teacherVideoItems.find((item) => {
+                      const itemId = String(item.id || item._id || '');
+                      if (editingId && itemId === editingId) return false;
+                      const itemCourseId = String(item.courseId || item.course_id || '');
+                      return itemCourseId === cleanCourseId || (!itemCourseId && itemId === cleanCourseId);
+                    });
+                    if (duplicate) {
+                      toast.warning(`Khóa học Admin này đã tồn tại trong danh sách ("${duplicate.title}").`);
+                      return;
+                    }
+                  }
+                  const videoPayload = {
+                    ...trainingPayload,
+                    courseId: cleanCourseId,
+                    chapters: Array.isArray(trainingPayload.chapters) ? trainingPayload.chapters : [],
+                  };
+                  if (trainingForm.id) {
+                    updateTrainingItem('videos', trainingForm.id, videoPayload);
+                  } else {
+                    addTrainingItem('videos', { ...videoPayload, createdAt: new Date().toISOString().split('T')[0] });
+                  }
+                  setTrainingForm(null);
+                  return;
+                }
                 if (trainingForm.id) {
                   updateTrainingItem(trainingTab, trainingForm.id, trainingPayload);
                 } else {
@@ -978,13 +1359,36 @@ export default function AdminTrainingTab({ section }) {
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="font-bold text-[15px] sm:text-base text-gray-800 line-clamp-2">{item.title}</p>
-                        {item.isCatalogCourse && (
-                          <p className="text-xs font-semibold text-sky-700 mt-0.5">Đồng bộ từ danh mục khóa học admin</p>
-                        )}
-                        {item.isLegacyTeacherCourse && (
-                          <p className="text-xs font-semibold text-amber-700 mt-0.5">Nội dung khóa học cũ, chưa liên kết danh mục</p>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-bold text-[15px] sm:text-base text-gray-800 line-clamp-2">{item.title}</p>
+                          {trainingTab === 'videos' && (
+                            item.linkedCatalogCourse ? (
+                              <span className="inline-flex items-center rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-[11px] font-bold text-sky-700">
+                                Đồng bộ từ khóa Admin
+                              </span>
+                            ) : item.courseId ? (
+                              !courseCatalogLoading && !courseCatalogError ? (
+                                <span className="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                                  Khóa Admin đã gỡ khỏi danh mục
+                                </span>
+                              ) : null
+                            ) : (
+                              <span className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                                Khóa video tự tạo
+                              </span>
+                            )
+                          )}
+                        </div>
+                        {trainingTab === 'videos' && (() => {
+                          const { chaptersCount, lessonsCount } = countVideoCourseStats(item);
+                          return (
+                            <p className="text-xs text-slate-500 mt-0.5">
+                              {chaptersCount > 0 || lessonsCount > 0
+                                ? `${chaptersCount} chương · ${lessonsCount} video`
+                                : 'Chưa có bài giảng'}
+                            </p>
+                          );
+                        })()}
                         {trainingTab === 'files' && item.courseName && (
                           <p className="text-xs font-semibold text-sky-700 mt-0.5">Khóa học: {item.courseName}</p>
                         )}
@@ -1009,27 +1413,53 @@ export default function AdminTrainingTab({ section }) {
                           <Layers size={13} /> Giáo trình
                         </button>
                       )}
-                      {(!item.isCatalogCourse || trainingTab !== 'videos') && <button type="button" onClick={() => setTrainingForm({ ...item })}
+                      <button type="button" onClick={() => setTrainingForm(trainingTab === 'videos' ? stripTransientVideoFields(item) : { ...item })}
                         className="cms-btn cms-btn-outline cms-btn-icon text-sky-600" aria-label="Chỉnh sửa" title="Chỉnh sửa"><Edit3 size={16} /></button>
-                      }
-                      {(!item.isCatalogCourse || trainingTab !== 'videos') && <button type="button" onClick={() => setDeleteConfirm({ category: trainingTab, id: item.id, title: item.title })}
+                      <button type="button" onClick={() => setDeleteConfirm({ category: trainingTab, id: item.id, title: item.title })}
                         className="cms-btn cms-btn-outline cms-btn-icon text-red-600" aria-label="Xóa" title="Xóa"><Trash2 size={16} /></button>
-                      }
                     </div>
                   </div>
                 ))
                 )}
-                {trainingTab === 'videos' && courseCatalogLoading && (
-                  <div className="p-8 text-center text-sm text-slate-500">Đang đồng bộ danh mục khóa học…</div>
-                )}
                 {trainingTab === 'videos' && courseCatalogError && (
-                  <div className="p-8 text-center text-sm text-emerald-600">Không thể đồng bộ danh mục khóa học: {courseCatalogError}</div>
+                  <div className="px-4 py-3 text-center text-xs text-amber-700 bg-amber-50 border-t border-amber-100">
+                    Không tải được danh mục khóa học Admin ({courseCatalogError}). Khóa video tự tạo vẫn quản lý bình thường.
+                  </div>
                 )}
-                {trainingTab === 'videos' && !courseCatalogLoading && !courseCatalogError && trainingItems.length === 0 && (
-                  <div className="p-12 text-center text-gray-400">
+                {trainingTab === 'videos' && trainingItems.length === 0 && (
+                  <div className="p-10 sm:p-12 text-center text-gray-500">
                     <BookOpen size={40} className="mx-auto mb-3 text-gray-300" />
-                    <p className="text-sm">Chưa có khóa học trong danh mục admin</p>
-                    <p className="text-xs text-gray-300 mt-1">Tạo khóa ở mục Quản lý Học phí Khóa học để khóa tự xuất hiện tại đây.</p>
+                    <p className="text-sm font-bold text-slate-700">Chưa có khóa học video đào tạo nào</p>
+                    <p className="text-xs text-slate-400 mt-1">
+                      Bấm &quot;Đồng bộ khóa Admin&quot; để lấy tất cả khóa hiện có từ danh mục Admin hoặc tự tạo khóa video mới.
+                    </p>
+                    <div className="mt-4 flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        disabled={syncingCatalog || courseCatalogLoading}
+                        onClick={handleSyncAllCatalogCourses}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-100 transition disabled:opacity-60"
+                      >
+                        <RefreshCw size={14} className={syncingCatalog ? 'animate-spin' : ''} /> Đồng bộ khóa học Admin
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCatalogPickerOpen(false);
+                          setTrainingForm({
+                            title: '',
+                            desc: '',
+                            coverImage: '',
+                            examSubjects: [],
+                            courseId: '',
+                            chapters: [],
+                          });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition"
+                      >
+                        <Plus size={14} /> Tạo khóa video mới
+                      </button>
+                    </div>
                   </div>
                 )}
                 {trainingTab !== 'videos' && trainingTab !== 'questions' && (trainingItems || []).length === 0 && (

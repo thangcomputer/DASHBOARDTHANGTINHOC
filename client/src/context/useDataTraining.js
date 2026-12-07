@@ -503,6 +503,20 @@ export function useDataTraining(currentUser) {
     return persistTrainingData();
   }, [persistTrainingData]);
 
+  const replaceTrainingCategory = useCallback((category, updater) => {
+    setTrainingData((prev) => {
+      const currentList = Array.isArray(prev?.[category]) ? prev[category] : [];
+      const nextList = typeof updater === 'function' ? updater(currentList) : updater;
+      const newData = {
+        ...prev,
+        [category]: Array.isArray(nextList) ? nextList : currentList,
+      };
+      trainingDataRef.current = newData;
+      return newData;
+    });
+    return persistTrainingData();
+  }, [persistTrainingData]);
+
   const addQuestion = useCallback((q) => {
     setQuestions((prev) => [...prev, { ...q, id: `q_${Date.now()}` }]);
   }, []);
@@ -904,6 +918,7 @@ export function useDataTraining(currentUser) {
     addTrainingItem,
     updateTrainingItem,
     removeTrainingItem,
+    replaceTrainingCategory,
     addQuestion,
     addQuestionsBulk,
     updateQuestion,
