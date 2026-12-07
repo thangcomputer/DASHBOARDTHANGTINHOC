@@ -95,6 +95,11 @@ const lessonPracticeApi = {
     fd.append('file', file);
     return uploadWithAuth('/lesson-practice/upload', fd);
   },
+  uploadFile: async (file) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return uploadWithAuth('/lesson-practice/upload-file', fd);
+  },
 };
 
 export default lessonPracticeApi;

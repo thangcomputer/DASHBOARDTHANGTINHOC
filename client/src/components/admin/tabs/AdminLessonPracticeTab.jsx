@@ -6,9 +6,12 @@ import {
   BookOpen,
   CircleHelp,
   Clapperboard,
+  ClipboardList,
   Clock,
   Download,
+  FileText,
   Gamepad2,
+  Link2,
   Loader2,
   NotebookPen,
   Pencil,
@@ -21,7 +24,7 @@ import {
 } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
 import CmsSelect from '../../ui/CmsSelect';
-import { resolveMediaUrl } from '../../../services/api';
+import { downloadMediaFile, resolveMediaUrl } from '../../../services/api';
 import RichTextEditor from '../shared/RichTextEditor';
 import AdminStudentTrainingTab from './AdminStudentTrainingTab';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
@@ -152,6 +155,37 @@ function draftHasContent(item) {
   );
 }
 
+function formatExerciseFileSize(bytes) {
+  const num = Number(bytes) || 0;
+  if (num <= 0) return '';
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const EXERCISE_SIDES = [
+  {
+    field: 'sampleFiles',
+    label: 'File mẫu',
+    hint: 'File kết quả mẫu để học viên xem đối chiếu',
+    uploadLabel: 'Tải file mẫu',
+    emptyText: 'Chưa có file mẫu',
+    wrapClass: 'border-sky-200 bg-sky-50/50',
+    badgeClass: 'bg-sky-100 text-sky-800',
+    btnClass: 'border-sky-300 bg-white text-sky-700 hover:bg-sky-50',
+  },
+  {
+    field: 'workFiles',
+    label: 'File làm',
+    hint: 'File bài tập để học viên tải về máy thực hành',
+    uploadLabel: 'Tải file làm',
+    emptyText: 'Chưa có file làm',
+    wrapClass: 'border-emerald-200 bg-emerald-50/50',
+    badgeClass: 'bg-emerald-100 text-emerald-800',
+    btnClass: 'border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50',
+  },
+];
+
 function normalizeUnitContents(unit) {
   return {
     ...unit,
@@ -161,6 +195,15 @@ function normalizeUnitContents(unit) {
     contents: unit.contents?.length
       ? unit.contents
       : (unit.note ? [{ id: 'legacy-note', title: 'Nội dung 1', content: unit.note }] : []),
+    exercises: Array.isArray(unit.exercises)
+      ? unit.exercises.map((item, idx) => ({
+        id: item?.id || newContentId(),
+        title: String(item?.title || `Bài tập ${idx + 1}`),
+        description: String(item?.description || ''),
+        sampleFiles: Array.isArray(item?.sampleFiles) ? item.sampleFiles : [],
+        workFiles: Array.isArray(item?.workFiles) ? item.workFiles : [],
+      }))
+      : [],
   };
 }
 
@@ -389,8 +432,10 @@ export default function AdminLessonPracticeTab() {
   const [units, setUnits] = useState([]);
   const [unitId, setUnitId] = useState('');
   const [editingUnitId, setEditingUnitId] = useState('');
-  const [editorSubTab, setEditorSubTab] = useState('video'); // video | practice | content
+  const [editorSubTab, setEditorSubTab] = useState('video'); // video | practice | content | exercise
   const [practiceVideoFilter, setPracticeVideoFilter] = useState('all'); // 'all' | 'none' | videoId
+  const [uploadingExerciseKey, setUploadingExerciseKey] = useState('');
+  const [exerciseLinkDraft, setExerciseLinkDraft] = useState(null); // { exerciseId, field, name, url }
   const [items, setItems] = useState([]);
   const [deletedItemIds, setDeletedItemIds] = useState([]);
   const [draft, setDraft] = useState(null);
@@ -487,6 +532,7 @@ export default function AdminLessonPracticeTab() {
   const primaryPracticeGroupId = items[0]?.practiceGroupId || editingUnitId || unitId || '';
 
   function openUnitEditor(targetUnit) {
+    setExerciseLinkDraft(null);
     if (editingUnitId === targetUnit.id) {
       setEditingUnitId('');
       setDraft(null);
@@ -582,6 +628,7 @@ export default function AdminLessonPracticeTab() {
         title,
         videos: editingUnit.videos || [],
         contents: editingUnit.contents || [],
+        exercises: editingUnit.exercises || [],
         antiSeek: editingUnit.antiSeek === true,
         isPreviewAllowed: true,
         timeLimitSec: editingUnit.timeLimitSec || 0,
@@ -622,6 +669,39 @@ export default function AdminLessonPracticeTab() {
       toast.error(err.message || 'Không lưu được bài học');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function uploadExerciseFiles(exerciseId, field, fileList) {
+    const selected = Array.from(fileList || []);
+    if (!selected.length) return;
+    const busyKey = `${exerciseId}:${field}`;
+    setUploadingExerciseKey(busyKey);
+    try {
+      const uploaded = [];
+      for (const file of selected) {
+        const res = await lessonPracticeApi.uploadFile(file);
+        if (!res?.data?.url) throw new Error('Không nhận được đường dẫn file');
+        uploaded.push({
+          id: newContentId(),
+          name: res.data.originalName || file.name,
+          url: res.data.url,
+          size: Number(res.data.size || file.size || 0),
+        });
+      }
+      updateEditingUnit((u) => ({
+        ...u,
+        exercises: (u.exercises || []).map((ex) => (
+          ex.id === exerciseId
+            ? { ...ex, [field]: [...(ex[field] || []), ...uploaded] }
+            : ex
+        )),
+      }));
+      toast.success(`Đã tải lên ${uploaded.length} tệp. Nhấn "Lưu bài học" để lưu thay đổi.`);
+    } catch (err) {
+      toast.error(err?.message || 'Không tải được file bài tập');
+    } finally {
+      setUploadingExerciseKey('');
     }
   }
 
@@ -880,7 +960,7 @@ export default function AdminLessonPracticeTab() {
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-black text-slate-900">{unit.title}</p>
                               <p className="text-[11px] text-slate-500">
-                                {(unit.videos || []).length} video · {qCount} câu luyện tập · {(unit.contents || []).length} nội dung
+                                {(unit.videos || []).length} video · {qCount} câu luyện tập · {(unit.contents || []).length} nội dung · {(unit.exercises || []).length} bài tập
                               </p>
                             </div>
                             <button
@@ -913,23 +993,30 @@ export default function AdminLessonPracticeTab() {
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('video')}
-                                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'video' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'video' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <Clapperboard size={14} /> Xem video ({(editingUnit.videos || []).length})
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('practice')}
-                                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'practice' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'practice' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <Gamepad2 size={14} /> Luyện tập ({items.length} câu)
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('content')}
-                                  className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'content' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'content' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <NotebookPen size={14} /> Nội dung ({(editingUnit.contents || []).length})
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditorSubTab('exercise')}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'exercise' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                >
+                                  <ClipboardList size={14} /> Bài tập ({(editingUnit.exercises || []).length})
                                 </button>
                               </div>
 
@@ -1491,6 +1578,228 @@ export default function AdminLessonPracticeTab() {
                                     className="cms-btn cms-btn-outline !py-1.5 text-xs"
                                   >
                                     <Plus size={14} /> Thêm nội dung
+                                  </button>
+                                </div>
+                              )}
+
+                              {editorSubTab === 'exercise' && (
+                                <div className="space-y-3">
+                                  {(editingUnit.exercises || []).length === 0 ? (
+                                    <p className="rounded-xl border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500">
+                                      Chưa có bài tập. Bấm &quot;+ Thêm bài tập&quot; bên dưới.
+                                    </p>
+                                  ) : (editingUnit.exercises || []).map((exercise, exIdx) => (
+                                    <div key={exercise.id} className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5">
+                                      <div className="space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                          <label className={LABEL} htmlFor={`ex-title-${exercise.id}`}>Tiêu đề làm bài</label>
+                                          <button
+                                            type="button"
+                                            onClick={() => updateEditingUnit((u) => ({
+                                              ...u,
+                                              exercises: (u.exercises || []).filter((row) => row.id !== exercise.id),
+                                            }))}
+                                            aria-label={`Xóa bài tập ${exIdx + 1}`}
+                                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-red-600 hover:bg-red-50 !shadow-none"
+                                          >
+                                            <Trash2 size={14} /> Xóa bài tập
+                                          </button>
+                                        </div>
+                                        <input
+                                          id={`ex-title-${exercise.id}`}
+                                          className={INPUT}
+                                          value={exercise.title}
+                                          onChange={(e) => updateEditingUnit((u) => ({
+                                            ...u,
+                                            exercises: (u.exercises || []).map((row) => (
+                                              row.id === exercise.id ? { ...row, title: e.target.value } : row
+                                            )),
+                                          }))}
+                                          placeholder={`VD: Bài tập thực hành ${exIdx + 1} - Soạn thảo văn bản`}
+                                        />
+                                        <textarea
+                                          rows={2}
+                                          className={INPUT}
+                                          value={exercise.description || ''}
+                                          onChange={(e) => updateEditingUnit((u) => ({
+                                            ...u,
+                                            exercises: (u.exercises || []).map((row) => (
+                                              row.id === exercise.id ? { ...row, description: e.target.value } : row
+                                            )),
+                                          }))}
+                                          placeholder="Hướng dẫn làm bài cho học viên (tùy chọn)..."
+                                        />
+                                      </div>
+
+                                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                        {EXERCISE_SIDES.map((side) => {
+                                          const sideFiles = Array.isArray(exercise[side.field]) ? exercise[side.field] : [];
+                                          const isUploading = uploadingExerciseKey === `${exercise.id}:${side.field}`;
+                                          const linkOpen = exerciseLinkDraft?.exerciseId === exercise.id && exerciseLinkDraft?.field === side.field;
+                                          return (
+                                            <div key={side.field} className={`flex flex-col gap-2 rounded-xl border p-3 ${side.wrapClass}`}>
+                                              <div>
+                                                <div className="flex items-center justify-between gap-2">
+                                                  <span className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-black ${side.badgeClass}`}>
+                                                    {side.label} ({sideFiles.length})
+                                                  </span>
+                                                </div>
+                                                <p className="mt-1 text-[11px] font-medium text-slate-600">{side.hint}</p>
+                                              </div>
+
+                                              {sideFiles.length === 0 ? (
+                                                <p className="rounded-lg border border-dashed border-slate-300/80 bg-white/70 px-3 py-2.5 text-center text-[11px] text-slate-500">
+                                                  {side.emptyText}
+                                                </p>
+                                              ) : (
+                                                <ul className="space-y-1.5">
+                                                  {sideFiles.map((file, fileIdx) => (
+                                                    <li key={file.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                                                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                                                        <FileText size={14} className="shrink-0 text-slate-500" />
+                                                        <div className="min-w-0 flex-1">
+                                                          <p className="truncate font-bold text-slate-800" title={file.name}>{file.name || `Tệp ${fileIdx + 1}`}</p>
+                                                          {formatExerciseFileSize(file.size) ? (
+                                                            <p className="text-[10px] text-slate-400">{formatExerciseFileSize(file.size)}</p>
+                                                          ) : null}
+                                                        </div>
+                                                      </div>
+                                                      <div className="flex shrink-0 items-center gap-1">
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => downloadMediaFile(file.url, file.name)}
+                                                          title="Tải xuống kiểm tra"
+                                                          aria-label={`Tải ${file.name}`}
+                                                          className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 !shadow-none"
+                                                        >
+                                                          <Download size={14} />
+                                                        </button>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() => updateEditingUnit((u) => ({
+                                                            ...u,
+                                                            exercises: (u.exercises || []).map((row) => (
+                                                              row.id === exercise.id
+                                                                ? { ...row, [side.field]: (row[side.field] || []).filter((f) => f.id !== file.id) }
+                                                                : row
+                                                            )),
+                                                          }))}
+                                                          title="Xóa file"
+                                                          aria-label={`Xóa ${file.name}`}
+                                                          className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 !shadow-none"
+                                                        >
+                                                          <Trash2 size={14} />
+                                                        </button>
+                                                      </div>
+                                                    </li>
+                                                  ))}
+                                                </ul>
+                                              )}
+
+                                              {linkOpen && (
+                                                <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2.5">
+                                                  <input
+                                                    className={INPUT}
+                                                    value={exerciseLinkDraft.name}
+                                                    onChange={(e) => setExerciseLinkDraft((prev) => ({ ...prev, name: e.target.value }))}
+                                                    placeholder={`Tên hiển thị (${side.label})`}
+                                                  />
+                                                  <input
+                                                    className={INPUT}
+                                                    value={exerciseLinkDraft.url}
+                                                    onChange={(e) => setExerciseLinkDraft((prev) => ({ ...prev, url: e.target.value }))}
+                                                    placeholder="https://drive.google.com/..."
+                                                  />
+                                                  <div className="flex justify-end gap-1.5">
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => setExerciseLinkDraft(null)}
+                                                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 !shadow-none"
+                                                    >
+                                                      Hủy
+                                                    </button>
+                                                    <button
+                                                      type="button"
+                                                      onClick={() => {
+                                                        const cleanUrl = String(exerciseLinkDraft.url || '').trim();
+                                                        if (!/^https?:\/\//i.test(cleanUrl)) {
+                                                          toast.error('Link cần bắt đầu bằng http:// hoặc https://');
+                                                          return;
+                                                        }
+                                                        const displayName = String(exerciseLinkDraft.name || '').trim() || `${side.label} ${sideFiles.length + 1}`;
+                                                        updateEditingUnit((u) => ({
+                                                          ...u,
+                                                          exercises: (u.exercises || []).map((row) => (
+                                                            row.id === exercise.id
+                                                              ? {
+                                                                ...row,
+                                                                [side.field]: [
+                                                                  ...(row[side.field] || []),
+                                                                  { id: newContentId(), name: displayName, url: cleanUrl, size: 0 },
+                                                                ],
+                                                              }
+                                                              : row
+                                                          )),
+                                                        }));
+                                                        setExerciseLinkDraft(null);
+                                                      }}
+                                                      className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white !shadow-none"
+                                                    >
+                                                      Thêm link
+                                                    </button>
+                                                  </div>
+                                                </div>
+                                              )}
+
+                                              <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                                                <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-extrabold transition ${side.btnClass} ${isUploading ? 'pointer-events-none opacity-60' : ''}`}>
+                                                  {isUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                                                  <span>{isUploading ? 'Đang tải...' : side.uploadLabel}</span>
+                                                  <input
+                                                    type="file"
+                                                    multiple
+                                                    className="hidden"
+                                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.7z,.txt,.csv,.jpg,.jpeg,.png,.webp"
+                                                    onChange={(e) => {
+                                                      const files = e.target.files;
+                                                      void uploadExerciseFiles(exercise.id, side.field, files);
+                                                      e.target.value = '';
+                                                    }}
+                                                  />
+                                                </label>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => setExerciseLinkDraft({ exerciseId: exercise.id, field: side.field, name: '', url: '' })}
+                                                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 !shadow-none"
+                                                >
+                                                  <Link2 size={13} /> Thêm link
+                                                </button>
+                                              </div>
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  ))}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => updateEditingUnit((u) => ({
+                                      ...u,
+                                      exercises: [
+                                        ...(u.exercises || []),
+                                        {
+                                          id: newContentId(),
+                                          title: `Bài tập ${(u.exercises || []).length + 1}`,
+                                          description: '',
+                                          sampleFiles: [],
+                                          workFiles: [],
+                                        },
+                                      ],
+                                    }))}
+                                    className="cms-btn cms-btn-outline !py-1.5 text-xs"
+                                  >
+                                    <Plus size={14} /> Thêm bài tập
                                   </button>
                                 </div>
                               )}

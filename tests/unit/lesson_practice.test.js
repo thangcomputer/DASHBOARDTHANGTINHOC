@@ -10,7 +10,7 @@ const {
   effectiveCoursePrice,
   studentHasCourse,
 } = require('../../services/lessonPracticePurchaseService');
-const { isPreviewUnit } = require('../../services/lessonPracticeService');
+const { isPreviewUnit, normalizeExercises, mapUnit } = require('../../services/lessonPracticeService');
 const {
   calculateDiscountPrice,
   isCourseDiscountActive,
@@ -370,4 +370,57 @@ test('admin progress loader does not read lesson answers', () => {
   assert.equal(body.includes('LessonAnswer'), false);
   assert.equal(body.includes('correct'), false);
   assert.equal(body.includes('explanation'), false);
+});
+
+test('normalizeExercises validates URLs, preserves sample/work files, and mapUnit defaults to empty array', () => {
+  const normalized = normalizeExercises([
+    {
+      id: 'ex-1',
+      title: '  Bài tập định dạng văn bản  ',
+      description: 'Tải file mẫu xem trước rồi làm trên file làm.',
+      sampleFiles: [
+        { id: 's-1', name: 'Ket-qua-mau.pdf', url: '/uploads/lesson-exercises/sample.pdf', size: 2048 },
+        { id: 's-empty', name: 'Trống', url: '' },
+      ],
+      workFiles: [
+        { id: 'w-1', name: 'Bai-tap-lam.docx', url: 'https://example.com/work.docx', size: 4096 },
+      ],
+    },
+    {
+      id: 'ex-empty',
+      title: '',
+      description: '',
+      sampleFiles: [],
+      workFiles: [],
+    },
+  ]);
+
+  assert.equal(normalized.length, 1);
+  assert.equal(normalized[0].title, 'Bài tập định dạng văn bản');
+  assert.equal(normalized[0].sampleFiles.length, 1);
+  assert.equal(normalized[0].sampleFiles[0].name, 'Ket-qua-mau.pdf');
+  assert.equal(normalized[0].workFiles.length, 1);
+  assert.equal(normalized[0].workFiles[0].url, 'https://example.com/work.docx');
+
+  assert.throws(
+    () => normalizeExercises([{
+      id: 'bad-1',
+      title: 'XSS link',
+      sampleFiles: [{ id: 'f1', name: 'bad', url: 'javascript:alert(1)' }],
+      workFiles: [],
+    }]),
+    /http hoặc https/i,
+  );
+
+  const legacyMapped = mapUnit({ _id: 'u1', subjectId: 's1', title: 'Legacy' });
+  assert.deepEqual(legacyMapped.exercises, []);
+
+  const withExercises = mapUnit({
+    _id: 'u2',
+    subjectId: 's1',
+    title: 'Bài 2',
+    exercises: normalized,
+  });
+  assert.equal(withExercises.exercises.length, 1);
+  assert.equal(withExercises.exercises[0].sampleFiles[0].url, '/uploads/lesson-exercises/sample.pdf');
 });

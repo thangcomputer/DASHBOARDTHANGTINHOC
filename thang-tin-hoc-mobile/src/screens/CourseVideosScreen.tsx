@@ -4,6 +4,7 @@ import {
   Alert,
   DeviceEventEmitter,
   Image,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -22,6 +23,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  ClipboardList,
   Clock,
   Code2,
   Cpu,
@@ -66,7 +68,7 @@ import type { VideoPlayerApi, VideoPlayerFrameProps, VideoPlayerProgress } from 
 import { AppHeader, AppScreen, Card, EmptyState, ErrorState, LoadingSkeleton } from '../components/ui';
 import { useAuth } from '../app/AuthContext';
 import { useMockResource } from '../hooks/useMockResource';
-import { getMobileApiBaseUrl, resolveMobilePublicUrl } from '../services/apiClient';
+import { getMobileApiBaseUrl, resolveMobileProtectedUrl, resolveMobilePublicUrl } from '../services/apiClient';
 import {
   confirmCoursePracticeItem,
   getCourseSubjectUnits,
@@ -135,11 +137,33 @@ function unitMetaLabel(unit: LessonPracticeUnit) {
   const v = unit.videos?.filter((row) => String(row?.url || '').trim()).length || 0;
   const q = Number(unit.questionCount ?? unit.items?.length) || 0;
   const c = unit.contents?.length || 0;
+  const ex = unit.exercises?.length || 0;
   if (v) parts.push(`${v} video`);
   if (q) parts.push(`${q} câu hỏi`);
   if (c) parts.push(`${c} nội dung`);
+  if (ex) parts.push(`${ex} bài tập`);
   return parts.length ? parts.join(' · ') : 'Đang cập nhật';
 }
+
+function buildExerciseDownloadUrl(rawUrl: string, fileName: string) {
+  const base = resolveMobileProtectedUrl(rawUrl);
+  if (!base) return '';
+  try {
+    const parsed = new URL(base);
+    if (parsed.pathname.includes('/uploads/')) {
+      parsed.searchParams.set('download', '1');
+      if (fileName) parsed.searchParams.set('downloadAs', fileName);
+    }
+    return parsed.toString();
+  } catch {
+    return base;
+  }
+}
+
+const MOBILE_EXERCISE_COLUMNS = [
+  { field: 'sampleFiles' as const, label: 'File mẫu', hint: 'Xem mẫu để đối chiếu', empty: 'Chưa có file mẫu', tone: 'sample' as const },
+  { field: 'workFiles' as const, label: 'File làm', hint: 'Tải về để làm bài', empty: 'Chưa có file làm', tone: 'work' as const },
+];
 
 function resolveQuestionVideoKey(
   item: LessonPracticeItem,
@@ -874,6 +898,7 @@ export function CenterFreePracticePanel({
 
   const unitVideos = useMemo(() => activeUnit?.videos || [], [activeUnit]);
   const unitContents = useMemo(() => activeUnit?.contents || [], [activeUnit]);
+  const unitExercises = useMemo(() => activeUnit?.exercises || [], [activeUnit]);
   const unitItems = useMemo(
     () => (activeUnit?.items || []).filter((item) => QUESTION_TYPES.has(item.type)),
     [activeUnit],
@@ -1853,6 +1878,80 @@ export function CenterFreePracticePanel({
             </Card>
           ) : null}
 
+          {/* Exercise Download Card */}
+          {unitExercises.length > 0 ? (
+            <Card style={styles.noteSectionCard}>
+              <View style={styles.inline}>
+                <ClipboardList size={17} color="#16A34A" />
+                <Text style={styles.quizCardTitle}>Bài tập thực hành ({unitExercises.length})</Text>
+              </View>
+              {unitExercises.map((exercise, exIdx) => (
+                <View key={exercise.id || exIdx} style={styles.exerciseBlock}>
+                  <Text style={styles.noteTitle}>{exercise.title || `Bài tập ${exIdx + 1}`}</Text>
+                  {exercise.description ? (
+                    <Text style={styles.exerciseDesc}>{exercise.description}</Text>
+                  ) : null}
+                  <View style={contentWidth >= 520 ? styles.exerciseSplitRow : styles.exerciseSplitCol}>
+                    {MOBILE_EXERCISE_COLUMNS.map((col) => {
+                      const files = exercise[col.field] || [];
+                      const isSample = col.tone === 'sample';
+                      return (
+                        <View
+                          key={col.field}
+                          style={[
+                            styles.exerciseColBox,
+                            contentWidth >= 520 ? { flex: 1 } : null,
+                            isSample ? styles.exerciseColSample : styles.exerciseColWork,
+                          ]}
+                        >
+                          <View style={[styles.exerciseBadge, isSample ? styles.exerciseBadgeSample : styles.exerciseBadgeWork]}>
+                            <Text style={[styles.exerciseBadgeText, isSample ? styles.exerciseBadgeTextSample : styles.exerciseBadgeTextWork]}>
+                              {col.label} ({files.length})
+                            </Text>
+                          </View>
+                          <Text style={styles.exerciseColHint}>{col.hint}</Text>
+                          {files.length === 0 ? (
+                            <Text style={styles.exerciseEmptyText}>{col.empty}</Text>
+                          ) : (
+                            files.map((file, fIdx) => {
+                              const fileName = file.name || `${col.label} ${fIdx + 1}`;
+                              return (
+                                <View key={file.id || fIdx} style={styles.exerciseFileRow}>
+                                  <View style={styles.exerciseFileInfo}>
+                                    <FileText size={14} color="#475569" />
+                                    <Text numberOfLines={1} style={styles.exerciseFileName}>{fileName}</Text>
+                                  </View>
+                                  <Pressable
+                                    onPress={() => {
+                                      const dlUrl = buildExerciseDownloadUrl(file.url, fileName);
+                                      if (!dlUrl) {
+                                        Alert.alert('Không có đường dẫn tệp');
+                                        return;
+                                      }
+                                      void Linking.openURL(dlUrl).catch(() => {
+                                        Alert.alert('Không mở được tệp', 'Vui lòng thử lại sau.');
+                                      });
+                                    }}
+                                    style={[styles.exerciseDlBtn, isSample ? styles.exerciseDlBtnSample : styles.exerciseDlBtnWork]}
+                                  >
+                                    <Download size={13} color={isSample ? '#0369A1' : '#15803D'} />
+                                    <Text style={[styles.exerciseDlText, isSample ? styles.exerciseDlTextSample : styles.exerciseDlTextWork]}>
+                                      Tải xuống
+                                    </Text>
+                                  </Pressable>
+                                </View>
+                              );
+                            })
+                          )}
+                        </View>
+                      );
+                    })}
+                  </View>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
           {/* Lesson Footer Nav */}
           <View style={styles.lessonFooterNav}>
             <Pressable
@@ -2114,6 +2213,31 @@ const styles = createThemedStyles(() => StyleSheet.create({
   noteSectionCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#DCFCE7', backgroundColor: '#FFFFFF' },
   noteCard: { gap: spacing.sm, padding: spacing.sm, borderRadius: 14, backgroundColor: '#FFFFFF' },
   noteTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
+
+  exerciseBlock: { gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  exerciseDesc: { color: '#475569', fontSize: 12.5, lineHeight: 18 },
+  exerciseSplitRow: { flexDirection: 'row', gap: 10 },
+  exerciseSplitCol: { flexDirection: 'column', gap: 10 },
+  exerciseColBox: { gap: 6, padding: 10, borderRadius: 12, borderWidth: 1 },
+  exerciseColSample: { borderColor: '#BAE6FD', backgroundColor: '#F0F9FF' },
+  exerciseColWork: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  exerciseBadge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  exerciseBadgeSample: { backgroundColor: '#E0F2FE' },
+  exerciseBadgeWork: { backgroundColor: '#DCFCE7' },
+  exerciseBadgeText: { fontSize: 11.5, fontWeight: '800' },
+  exerciseBadgeTextSample: { color: '#0369A1' },
+  exerciseBadgeTextWork: { color: '#15803D' },
+  exerciseColHint: { color: '#475569', fontSize: 11, fontWeight: '600' },
+  exerciseEmptyText: { color: '#94A3B8', fontSize: 11.5, fontStyle: 'italic', paddingVertical: 4 },
+  exerciseFileRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 9, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
+  exerciseFileInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  exerciseFileName: { flex: 1, color: '#1E293B', fontSize: 12, fontWeight: '700' },
+  exerciseDlBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, borderWidth: 1, backgroundColor: '#FFFFFF' },
+  exerciseDlBtnSample: { borderColor: '#7DD3FC' },
+  exerciseDlBtnWork: { borderColor: '#86EFAC' },
+  exerciseDlText: { fontSize: 11.5, fontWeight: '800' },
+  exerciseDlTextSample: { color: '#0369A1' },
+  exerciseDlTextWork: { color: '#15803D' },
 
   lessonFooterNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   footerPrevBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },

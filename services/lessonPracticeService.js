@@ -80,6 +80,59 @@ function safeHttpUrl(value) {
   return null;
 }
 
+function normalizeExerciseFiles(files, fallbackPrefix = 'Tài liệu') {
+  if (!Array.isArray(files)) return [];
+  const usedIds = new Set();
+  return files.slice(0, 50).flatMap((item, index) => {
+    const rawUrl = String(item?.url || '').trim();
+    if (!rawUrl) return [];
+    const url = safeHttpUrl(rawUrl);
+    if (url == null) {
+      throw httpError(400, `Link ${fallbackPrefix.toLowerCase()} ${index + 1} cần là địa chỉ http hoặc https`);
+    }
+    const baseId = String(item?.id || crypto.randomUUID()).slice(0, 100);
+    const id = usedIds.has(baseId) ? `${baseId}-${index}` : baseId;
+    usedIds.add(id);
+    return [{
+      id,
+      name: String(item?.name || '').trim().slice(0, 240) || `${fallbackPrefix} ${index + 1}`,
+      url,
+      size: Math.max(0, Number(item?.size) || 0),
+    }];
+  });
+}
+
+function normalizeExercises(exercises) {
+  if (!Array.isArray(exercises)) return [];
+  const usedIds = new Set();
+  return exercises.slice(0, 100).flatMap((item, index) => {
+    const title = String(item?.title || '').trim().slice(0, 200);
+    const description = String(item?.description || '').trim().slice(0, 4000);
+    const sampleFiles = normalizeExerciseFiles(item?.sampleFiles, 'File mẫu');
+    const workFiles = normalizeExerciseFiles(item?.workFiles, 'File làm');
+    if (!title && !description && !sampleFiles.length && !workFiles.length) return [];
+    const baseId = String(item?.id || crypto.randomUUID()).slice(0, 100);
+    if (usedIds.has(baseId)) throw httpError(400, 'Mỗi bài tập cần có mã riêng');
+    usedIds.add(baseId);
+    return [{
+      id: baseId,
+      title: title || `Bài tập ${index + 1}`,
+      description,
+      sampleFiles,
+      workFiles,
+    }];
+  });
+}
+
+function mapExerciseFiles(files, fallbackPrefix) {
+  return (Array.isArray(files) ? files : []).map((file, index) => ({
+    id: String(file?.id || `${fallbackPrefix}-${index + 1}`),
+    name: String(file?.name || `${fallbackPrefix} ${index + 1}`),
+    url: String(file?.url || ''),
+    size: Math.max(0, Number(file?.size) || 0),
+  }));
+}
+
 function mapUnit(doc, extra = {}) {
   const videos = Array.isArray(doc.videos) && doc.videos.length
     ? doc.videos
@@ -87,6 +140,7 @@ function mapUnit(doc, extra = {}) {
   const contents = Array.isArray(doc.contents) && doc.contents.length
     ? doc.contents
     : (String(doc.note || '').trim() ? [{ id: 'legacy-note', title: 'Nội dung 1', content: doc.note }] : []);
+  const exercises = Array.isArray(doc.exercises) ? doc.exercises : [];
   return {
     id: String(doc._id),
     subjectId: String(doc.subjectId),
@@ -103,6 +157,13 @@ function mapUnit(doc, extra = {}) {
       id: String(item.id || `note-${index + 1}`),
       title: String(item.title || `Nội dung ${index + 1}`),
       content: String(item.content || ''),
+    })),
+    exercises: exercises.map((item, index) => ({
+      id: String(item.id || `exercise-${index + 1}`),
+      title: String(item.title || `Bài tập ${index + 1}`),
+      description: String(item.description || ''),
+      sampleFiles: mapExerciseFiles(item.sampleFiles, 'File mẫu'),
+      workFiles: mapExerciseFiles(item.workFiles, 'File làm'),
     })),
     contentOrder: Array.isArray(doc.contentOrder) ? doc.contentOrder.map(String) : [],
     antiSeek: doc.antiSeek !== false,
@@ -594,6 +655,9 @@ async function updateUnit(id, body) {
       }];
     });
     doc.note = doc.contents[0]?.content || '';
+  }
+  if (Array.isArray(body.exercises)) {
+    doc.exercises = normalizeExercises(body.exercises);
   }
   if (Array.isArray(body.contentOrder)) {
     const videos = mapUnit(doc).videos;
@@ -1589,6 +1653,7 @@ async function importBackup(payload, courseId = '') {
         practiceTimeLimits: unitEntry.practiceTimeLimits,
         videos: Array.isArray(unitEntry.videos) ? unitEntry.videos : undefined,
         contents: Array.isArray(unitEntry.contents) ? unitEntry.contents : undefined,
+        exercises: Array.isArray(unitEntry.exercises) ? unitEntry.exercises : undefined,
       });
       for (const itemEntry of Array.isArray(unitEntry.items) ? unitEntry.items : []) {
         if (rules.validateItemPayload(itemEntry)) {
@@ -1806,4 +1871,6 @@ module.exports = {
   saveResumePoint,
   getResumePoint,
   relatedLessonForStudent,
+  normalizeExercises,
+  mapUnit,
 };

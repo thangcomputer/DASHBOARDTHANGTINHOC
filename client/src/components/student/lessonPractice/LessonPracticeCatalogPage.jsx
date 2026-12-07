@@ -32,7 +32,7 @@ import { resolveRichHtmlMedia, sanitizeRichHtml } from '../../../utils/htmlConte
 import { DEFAULT_LEARNING_GUIDE_HTML, getLearningGuideVideoEmbedUrl } from '../../../utils/learningGuide';
 import DailyPracticeSubjectBar from '../dailyPractice/DailyPracticeSubjectBar';
 import Mascot from '../dailyPractice/Mascot';
-import { VideoPane, NotePane } from './LessonPracticeContentPanes';
+import { VideoPane, NotePane, ExercisePane } from './LessonPracticeContentPanes';
 import { LessonPracticeMatchInput, LessonPracticeSortInput } from './LessonPracticeInteractiveInputs';
 import '../dailyPractice/dailyPracticeDew.css';
 
@@ -50,9 +50,11 @@ function unitMetaLabel(unit) {
   const v = unit?.videos?.length || 0;
   const q = Number(unit?.questionCount) || 0;
   const c = unit?.contents?.length || 0;
+  const ex = unit?.exercises?.length || 0;
   if (v) parts.push(`${v} video`);
   if (q) parts.push(`${q} câu hỏi`);
   if (c) parts.push(`${c} nội dung`);
+  if (ex) parts.push(`${ex} bài tập`);
   return parts.length ? parts.join(' · ') : 'Đang cập nhật';
 }
 
@@ -641,6 +643,7 @@ function LessonView({
   const activeUnitData = detailUnit?.id === unit.id
     ? {
       ...detailUnit,
+      exercises: Array.isArray(detailUnit.exercises) ? detailUnit.exercises : (unit.exercises || []),
       status: unit.status ?? detailUnit.status,
       videoDone: unit.videoDone ?? detailUnit.videoDone,
       noteDone: unit.noteDone ?? detailUnit.noteDone,
@@ -1519,6 +1522,10 @@ function LessonView({
               onMarkRead={(cid) => markSection(unit.id, 'note', cid)}
             />
           </section>
+        )}
+
+        {(activeUnitData.exercises?.length || 0) > 0 && (
+          <ExercisePane exercises={activeUnitData.exercises} />
         )}
       </div>
 

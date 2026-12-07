@@ -78,6 +78,12 @@ const CATEGORIES = {
     exts: ['.pdf', '.docx'],
     retentionDays: null,
   },
+  lesson_exercises: {
+    dir: 'lesson-exercises',
+    maxBytes: 25 * 1024 * 1024,
+    exts: ['.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.rar', '.7z', '.txt', '.csv', '.jpg', '.jpeg', '.png', '.webp'],
+    retentionDays: null,
+  },
 };
 
 function ensureDir(dir) {

@@ -37,24 +37,29 @@ function sendError(res, err) {
   return res.status(500).json({ success: false, message: 'Lỗi server nội bộ' });
 }
 
-function uploadImage(req, res, next) {
-  let uploader;
-  try {
-    uploader = fileService.createUploader('images');
-  } catch (err) {
-    req.resume();
-    return res.status(err.status || 400).json({ success: false, message: err.message });
-  }
-  uploader.single('file')(req, res, (err) => {
-    if (err) {
-      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(400).json({ success: false, message: 'File quá lớn (tối đa 5MB)' });
-      }
-      return res.status(400).json({ success: false, message: err.message || 'Lỗi upload' });
+function createSingleUploadMiddleware(category, maxSizeMessage) {
+  return (req, res, next) => {
+    let uploader;
+    try {
+      uploader = fileService.createUploader(category);
+    } catch (err) {
+      req.resume();
+      return res.status(err.status || 400).json({ success: false, message: err.message });
     }
-    return next();
-  });
+    return uploader.single('file')(req, res, (err) => {
+      if (err) {
+        if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({ success: false, message: maxSizeMessage });
+        }
+        return res.status(400).json({ success: false, message: err.message || 'Lỗi upload' });
+      }
+      return next();
+    });
+  };
 }
+
+const uploadImage = createSingleUploadMiddleware('images', 'File quá lớn (tối đa 5MB)');
+const uploadExerciseFile = createSingleUploadMiddleware('lesson_exercises', 'File quá lớn (tối đa 25MB)');
 
 router.get('/backup/export', ...requireAdmin, async (req, res) => {
   try {
@@ -216,6 +221,28 @@ router.post('/upload', ...requireAdmin, uploadImage, async (req, res) => {
     return res.status(201).json({
       success: true,
       data: { id: asset._id, url: asset.url, originalName: asset.originalName },
+    });
+  } catch (err) { return sendError(res, err); }
+});
+
+router.post('/upload-file', ...requireAdmin, uploadExerciseFile, async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Chưa chọn file' });
+    const asset = await fileService.registerUploadedFile(req.file, {
+      category: 'lesson_exercises',
+      uploadedBy: String(req.user.id || req.user._id || ''),
+      uploadedByRole: req.user.role || '',
+      relatedType: 'lesson_practice_exercise',
+      relatedId: String(req.body?.relatedId || ''),
+    });
+    return res.status(201).json({
+      success: true,
+      data: {
+        id: asset._id,
+        url: asset.url,
+        originalName: asset.originalName,
+        size: Number(asset.size || req.file.size || 0),
+      },
     });
   } catch (err) { return sendError(res, err); }
 });

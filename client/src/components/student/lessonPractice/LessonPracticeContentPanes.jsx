@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Clapperboard, Lock } from 'lucide-react';
-import { resolveMediaUrl } from '../../../services/api';
+import { CheckCircle2, Clapperboard, ClipboardList, Download, FileText, Loader2, Lock } from 'lucide-react';
+import { downloadMediaFile, resolveMediaUrl } from '../../../services/api';
 import { extractYouTubeId } from '../../../utils/youtubeDuration';
 import { resolveRichHtmlMedia, sanitizeRichHtml } from '../../../utils/htmlContent';
 import StudentVideoPlayer from '../../lms/StudentVideoPlayer';
@@ -450,5 +450,148 @@ export function NotePane({ unit, content, done, onMarkRead }) {
         ) : <span />}
       </div>
     </div>
+  );
+}
+
+function formatFileSizeLabel(bytes) {
+  const num = Number(bytes) || 0;
+  if (num <= 0) return '';
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const STUDENT_EXERCISE_COLUMNS = [
+  {
+    field: 'sampleFiles',
+    label: 'File mẫu',
+    hint: 'File kết quả mẫu để bạn xem đối chiếu',
+    emptyText: 'Chưa có file mẫu',
+    boxClass: 'border-sky-200 bg-sky-50/60',
+    badgeClass: 'bg-sky-100 text-sky-800',
+    btnClass: 'border-sky-300 bg-white text-sky-700 hover:bg-sky-100/70',
+  },
+  {
+    field: 'workFiles',
+    label: 'File làm',
+    hint: 'Tải file bài tập này về máy để thực hành',
+    emptyText: 'Chưa có file làm',
+    boxClass: 'border-emerald-200 bg-emerald-50/60',
+    badgeClass: 'bg-emerald-100 text-emerald-800',
+    btnClass: 'border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-100/70',
+  },
+];
+
+export function ExercisePane({ exercises = [] }) {
+  const [downloadingKey, setDownloadingKey] = useState('');
+  const [downloadError, setDownloadError] = useState('');
+  const list = Array.isArray(exercises) ? exercises : [];
+  if (!list.length) return null;
+
+  const handleDownload = async (key, file, fallbackName) => {
+    setDownloadError('');
+    setDownloadingKey(key);
+    try {
+      await downloadMediaFile(file?.url, file?.name || fallbackName);
+    } catch (err) {
+      setDownloadError(err?.message || 'Không tải được tệp. Vui lòng thử lại.');
+    } finally {
+      setDownloadingKey('');
+    }
+  };
+
+  return (
+    <section className="space-y-3 rounded-[20px] border border-emerald-100 bg-white p-3.5 shadow-sm sm:p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-sm font-black text-slate-900 sm:text-base">
+          <ClipboardList size={17} className="text-emerald-600" />
+          Bài tập thực hành ({list.length})
+        </h3>
+        <span className="text-[11px] font-semibold text-slate-500">
+          Xem File mẫu và tải File làm về máy để thực hành
+        </span>
+      </div>
+
+      {downloadError && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+          {downloadError}
+        </p>
+      )}
+
+      <div className="space-y-3">
+        {list.map((exercise, exIdx) => (
+          <div key={exercise.id || exIdx} className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4">
+            <div>
+              <h4 className="text-sm font-black text-slate-900 sm:text-[15px]">
+                {exercise.title || `Bài tập ${exIdx + 1}`}
+              </h4>
+              {exercise.description ? (
+                <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                  {exercise.description}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {STUDENT_EXERCISE_COLUMNS.map((col) => {
+                const colFiles = Array.isArray(exercise[col.field]) ? exercise[col.field] : [];
+                return (
+                  <div key={col.field} className={`flex flex-col gap-2 rounded-xl border p-3 ${col.boxClass}`}>
+                    <div>
+                      <span className={`inline-flex items-center rounded-lg px-2.5 py-0.5 text-xs font-black ${col.badgeClass}`}>
+                        {col.label} ({colFiles.length})
+                      </span>
+                      <p className="mt-1 text-[11px] font-medium text-slate-600">{col.hint}</p>
+                    </div>
+
+                    {colFiles.length === 0 ? (
+                      <p className="rounded-lg border border-dashed border-slate-300/80 bg-white/80 px-3 py-3 text-center text-xs text-slate-400">
+                        {col.emptyText}
+                      </p>
+                    ) : (
+                      <ul className="space-y-2">
+                        {colFiles.map((file, fileIdx) => {
+                          const key = `${exercise.id || exIdx}:${col.field}:${file.id || fileIdx}`;
+                          const isDownloading = downloadingKey === key;
+                          const sizeLabel = formatFileSizeLabel(file.size);
+                          const displayName = file.name || `${col.label} ${fileIdx + 1}`;
+                          return (
+                            <li
+                              key={file.id || fileIdx}
+                              className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2"
+                            >
+                              <div className="flex min-w-0 flex-1 items-center gap-2">
+                                <FileText size={15} className="shrink-0 text-slate-500" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs font-bold text-slate-800" title={displayName}>
+                                    {displayName}
+                                  </p>
+                                  {sizeLabel ? (
+                                    <p className="text-[10px] text-slate-400">{sizeLabel}</p>
+                                  ) : null}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                disabled={isDownloading}
+                                onClick={() => handleDownload(key, file, displayName)}
+                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition disabled:opacity-60 cursor-pointer ${col.btnClass}`}
+                              >
+                                {isDownloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                                <span>Tải xuống</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

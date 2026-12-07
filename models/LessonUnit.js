@@ -13,6 +13,21 @@ const lessonContentSchema = new mongoose.Schema({
   content: { type: String, default: '' },
 }, { _id: false });
 
+const lessonExerciseFileSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  name: { type: String, default: '' },
+  url: { type: String, default: '' },
+  size: { type: Number, default: 0 },
+}, { _id: false });
+
+const lessonExerciseSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  title: { type: String, default: '' },
+  description: { type: String, default: '' },
+  sampleFiles: { type: [lessonExerciseFileSchema], default: [] },
+  workFiles: { type: [lessonExerciseFileSchema], default: [] },
+}, { _id: false });
+
 const practiceTimeLimitSchema = new mongoose.Schema({
   groupId: { type: String, required: true },
   timeLimitSec: { type: Number, default: 0, min: 0, max: 3600 },
@@ -25,6 +40,7 @@ const lessonUnitSchema = new mongoose.Schema({
   note: { type: String, default: '' },
   videos: { type: [lessonVideoSchema], default: [] },
   contents: { type: [lessonContentSchema], default: [] },
+  exercises: { type: [lessonExerciseSchema], default: [] },
   contentOrder: { type: [String], default: [] },
   antiSeek: { type: Boolean, default: true },
   isPreviewAllowed: { type: Boolean, default: false },

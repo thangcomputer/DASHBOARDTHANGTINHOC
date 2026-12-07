@@ -117,6 +117,21 @@ export type LessonPracticeItem = {
   milestoneSec?: number;
 };
 
+export type LessonPracticeExerciseFile = {
+  id: string;
+  name: string;
+  url: string;
+  size?: number;
+};
+
+export type LessonPracticeExercise = {
+  id: string;
+  title: string;
+  description?: string;
+  sampleFiles?: LessonPracticeExerciseFile[];
+  workFiles?: LessonPracticeExerciseFile[];
+};
+
 export type LessonPracticeUnit = {
   id: string;
   title: string;
@@ -139,6 +154,7 @@ export type LessonPracticeUnit = {
   contentOrder?: string[];
   videos?: Array<{ id: string; title: string; url: string; antiSeek?: boolean }>;
   contents?: Array<{ id: string; title: string; content: string }>;
+  exercises?: LessonPracticeExercise[];
   videoUrl?: string;
   items?: LessonPracticeItem[];
 };
