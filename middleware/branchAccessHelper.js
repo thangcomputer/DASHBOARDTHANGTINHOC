@@ -62,14 +62,6 @@ const resolveStrictBranchFilter = (req) => {
     return { denied: true, filter: { _id: { $in: [] } }, branchIds: [] };
   }
 
-  // HIGH_ADMIN không chọn branch hoặc không có branch cho non-GET hoặc không nằm trong allowlist -> fail-closed
-  if (req?.user?.adminRole === 'HIGH_ADMIN' && !hasExplicitBranch) {
-    const qBranch = req?.query?.branch_id || req?.query?.branchId;
-    if (!(qBranch === 'all' && req?.method === 'GET')) {
-      return { denied: true, filter: { _id: { $in: [] } }, branchIds: [] };
-    }
-  }
-
   if (bf && bf.branchId) {
     if (typeof bf.branchId === 'object' && Array.isArray(bf.branchId.$in)) {
       const ids = bf.branchId.$in.filter(Boolean);

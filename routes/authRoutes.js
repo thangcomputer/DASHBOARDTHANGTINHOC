@@ -3650,7 +3650,7 @@ router.put('/admin/profile', authMiddleware, policyShadowAuth('admin_profile'), 
         sysSettings.adminName = newName;
         changed = true;
         await Teacher.updateMany(
-          { $or: [{ adminRole: 'SUPER_ADMIN' }, { role: 'admin', adminRole: { $ne: 'STAFF' } }] },
+          { $or: [{ adminRole: 'SUPER_ADMIN' }, { role: 'admin', adminRole: { $nin: ['STAFF', 'HIGH_ADMIN', 'SUPPORT'] } }] },
           { $set: { name: newName } }
         );
       }

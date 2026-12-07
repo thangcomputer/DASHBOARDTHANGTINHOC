@@ -126,6 +126,18 @@ test('Step 1: branchAccessHelper fails closed across deny filters, HIGH_ADMIN, S
   assert.equal(isDenyAllBranchFilter({ branchId: { $in: [null] } }), true);
   assert.equal(isDenyAllBranchFilter({ branchId: 'B1' }), false);
 
+  // HIGH_ADMIN với branchFilter: {} trên POST/PUT/DELETE (all-branch mode trong tenant)
+  for (const method of ['PUT', 'POST', 'DELETE']) {
+    const highAllReq = {
+      user: { id: 'ha1', role: 'admin', adminRole: 'HIGH_ADMIN' },
+      branchFilter: {},
+      method,
+    };
+    assert.equal(resolveStrictBranchFilter(highAllReq).denied, false);
+    assert.equal(canAccessBranch(highAllReq, 'B1'), true);
+    assert.equal(canAccessBranch(highAllReq, 'ONLINE_BRANCH'), true);
+  }
+
   // HIGH_ADMIN với branchFilter deny-all
   const deniedReq = {
     user: { id: 'ha1', role: 'admin', adminRole: 'HIGH_ADMIN' },

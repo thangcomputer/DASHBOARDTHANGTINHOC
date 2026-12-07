@@ -290,7 +290,7 @@ test('branchFilter: HIGH_ADMIN + GET + branchId=all (camelCase) → bi allowlist
   }
 });
 
-test('branchFilter: HIGH_ADMIN + GET + branch_id=all → fail-closed outside allowlist', async () => {
+test('branchFilter: HIGH_ADMIN + GET + branch_id=all → all-branches filter across granted routes', async () => {
   const { branchFilter } = require('../../middleware/auth');
   const TeacherOrig = Teacher.findById;
   Teacher.findById = () => ({
@@ -298,8 +298,8 @@ test('branchFilter: HIGH_ADMIN + GET + branch_id=all → fail-closed outside all
       return {
         lean: async () => ({
           adminRole: 'HIGH_ADMIN',
-          branchId: '507f1f77bcf86cd799439099',
-          branchCode: 'CN1',
+          branchId: null,
+          branchCode: '',
         }),
       };
     },
@@ -309,7 +309,7 @@ test('branchFilter: HIGH_ADMIN + GET + branch_id=all → fail-closed outside all
     const req = {
       user: {
         id: '507f1f77bcf86cd799439011',
-        role: 'staff',
+        role: 'admin',
         adminRole: 'HIGH_ADMIN',
       },
       method: 'GET',
@@ -321,14 +321,13 @@ test('branchFilter: HIGH_ADMIN + GET + branch_id=all → fail-closed outside all
     let next = false;
     await branchFilter(req, res, () => { next = true; });
     assert.equal(next, true);
-    assert.equal(String(req.branchFilter.branchId), '507f1f77bcf86cd799439099');
-    assert.equal(req.userBranchId, '507f1f77bcf86cd799439099');
+    assert.deepEqual(req.branchFilter, {});
   } finally {
     Teacher.findById = TeacherOrig;
   }
 });
 
-test('branchFilter: HIGH_ADMIN + POST should not treat branch_id=all as all-branches READ', async () => {
+test('branchFilter: HIGH_ADMIN + write (POST/PUT) without ?branch_id allows all branches within tenant (permission-gated)', async () => {
   const { branchFilter } = require('../../middleware/auth');
   const TeacherOrig = Teacher.findById;
   Teacher.findById = () => ({
@@ -336,18 +335,18 @@ test('branchFilter: HIGH_ADMIN + POST should not treat branch_id=all as all-bran
       return {
         lean: async () => ({
           adminRole: 'HIGH_ADMIN',
-          branchId: '507f1f77bcf86cd799439099',
-          branchCode: 'CN1',
+          branchId: null,
+          branchCode: '',
         }),
       };
     },
   });
 
   try {
-    const req = {
+    const reqPost = {
       user: {
         id: '507f1f77bcf86cd799439011',
-        role: 'staff',
+        role: 'admin',
         adminRole: 'HIGH_ADMIN',
       },
       method: 'POST',
@@ -355,11 +354,46 @@ test('branchFilter: HIGH_ADMIN + POST should not treat branch_id=all as all-bran
       headers: {},
       originalUrl: '/api/employees?branch_id=all',
     };
-    const res = mockRes();
-    let next = false;
-    await branchFilter(req, res, () => { next = true; });
-    assert.equal(next, true);
-    assert.equal(String(req.branchFilter.branchId), '507f1f77bcf86cd799439099');
+    const resPost = mockRes();
+    let nextPost = false;
+    await branchFilter(reqPost, resPost, () => { nextPost = true; });
+    assert.equal(nextPost, true);
+    assert.deepEqual(reqPost.branchFilter, {});
+
+    const reqPutSchedule = {
+      user: {
+        id: '507f1f77bcf86cd799439011',
+        role: 'admin',
+        adminRole: 'HIGH_ADMIN',
+      },
+      method: 'PUT',
+      query: {},
+      headers: {},
+      originalUrl: '/api/schedules/507f1f77bcf86cd799439022',
+    };
+    const resPut = mockRes();
+    let nextPut = false;
+    await branchFilter(reqPutSchedule, resPut, () => { nextPut = true; });
+    assert.equal(nextPut, true);
+    assert.deepEqual(reqPutSchedule.branchFilter, {});
+
+    // Explicit ?branch_id still narrows scope for HIGH_ADMIN
+    const reqScoped = {
+      user: {
+        id: '507f1f77bcf86cd799439011',
+        role: 'admin',
+        adminRole: 'HIGH_ADMIN',
+      },
+      method: 'PUT',
+      query: { branch_id: '507f1f77bcf86cd799439099' },
+      headers: {},
+      originalUrl: '/api/schedules/507f1f77bcf86cd799439022?branch_id=507f1f77bcf86cd799439099',
+    };
+    const resScoped = mockRes();
+    let nextScoped = false;
+    await branchFilter(reqScoped, resScoped, () => { nextScoped = true; });
+    assert.equal(nextScoped, true);
+    assert.equal(String(reqScoped.branchFilter.branchId), '507f1f77bcf86cd799439099');
   } finally {
     Teacher.findById = TeacherOrig;
   }

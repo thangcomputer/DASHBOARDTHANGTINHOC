@@ -308,6 +308,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
   } = useData() || {};
   const canManageStudentAccount = ['admin', 'staff'].includes(String(currentUser?.role || '').toLowerCase())
     || currentUser?.adminRole === 'SUPER_ADMIN'
+    || currentUser?.adminRole === 'HIGH_ADMIN'
     || String(currentUser?.id || currentUser?._id || '') === 'admin';
   const [showAddEnrollment, setShowAddEnrollment] = useState(false);
   const [showWeekScheduleSheet, setShowWeekScheduleSheet] = useState(false);

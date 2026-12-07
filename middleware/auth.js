@@ -571,42 +571,19 @@ const branchFilter = async (req, res, next) => {
         return next();
       }
 
-      // SUPER_ADMIN: toàn hệ thống (có thể thu hẹp bằng ?branch_id)
-      // HIGH_ADMIN: bắt buộc chọn chi nhánh (?branch_id) hoặc dùng branch của tài khoản - không mặc định all-branch
+      // SUPER_ADMIN & HIGH_ADMIN: toàn hệ thống trong tenant hiện tại (có thể thu hẹp bằng ?branch_id),
+      // vẫn kiểm tra chi tiết từng thao tác qua checkPermission(user.permissions) cho HIGH_ADMIN.
       // SUPPORT: scoped theo branch như STAFF (không mở student/finance toàn hệ)
       const isActuallySuper = user.adminRole === 'SUPER_ADMIN';
       const isHighAdmin = user.adminRole === 'HIGH_ADMIN';
       const isSupport = user.adminRole === 'SUPPORT';
       const qBranch = req.query.branch_id || req.query.branchId;
 
-      if (isActuallySuper) {
+      if (isActuallySuper || isHighAdmin) {
         if (qBranch && qBranch !== 'all' && qBranch !== '') {
           req.branchFilter = { branchId: qBranch };
         } else {
           req.branchFilter = {};
-        }
-      } else if (isHighAdmin) {
-        const isApprovedHighAllBranchRead = () => {
-          const url = req.originalUrl || '';
-          // Overview/HR/Teachers/Students/Finance + analytics báo cáo + BI Dashboard
-          // (cùng UI Super khi chọn Tất cả chi nhánh). Không mở messaging/courses/…
-          return /\/(students|teachers|employees|finance|transactions|analytics|bi|evaluations)(\/|\?|$)/.test(url);
-        };
-        if (qBranch && qBranch !== 'all' && qBranch !== '') {
-          req.branchFilter = { branchId: qBranch };
-        } else if (qBranch === 'all' && req.method === 'GET' && isApprovedHighAllBranchRead()) {
-          // HIGH_ADMIN + ?branch_id=all → ALL BRANCHES trong tenant hiện tại
-          // (fail-closed: chỉ áp dụng cho allowlist READ).
-          req.branchFilter = {};
-        } else if (user.branchId) {
-          req.branchFilter = { branchId: user.branchId };
-          req.userBranchId = user.branchId;
-          req.userBranchCode = user.branchCode || '';
-        } else {
-          // HIGH must pick ?branch_id or have account branch (SECURITY_CONTRACT).
-          // Do NOT use { branchId: null } - that only matches unscoped students and
-          // hides HV vừa tạo có branchId thật khi FE gửi branch_id=all.
-          req.branchFilter = { _id: { $in: [] } };
         }
       } else if (isSupport || user.branchId) {
         if (!user.branchId) {

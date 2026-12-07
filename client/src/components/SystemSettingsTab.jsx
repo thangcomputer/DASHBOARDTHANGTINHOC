@@ -77,8 +77,9 @@ export default function SystemSettingsTab() {
   const [showAdminNewPw, setShowAdminNewPw] = useState(false);
   const [adminSaving, setAdminSaving] = useState(false);
   const [adminSuccess, setAdminSuccess] = useState('');
-  // Super Admin MFA (TOTP)
+  // Super Admin & High Admin MFA (TOTP)
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [canManageOwnMfa, setCanManageOwnMfa] = useState(false);
   const [mfaEnabled, setMfaEnabled] = useState(false);
   const [mfaLoading, setMfaLoading] = useState(false);
   const [mfaSetup, setMfaSetup] = useState(null); // { secret, qrDataUrl }
@@ -121,14 +122,17 @@ export default function SystemSettingsTab() {
     try {
       const sess = JSON.parse(localStorage.getItem('admin_user') || localStorage.getItem('staff_user') || '{}');
       if (sess?.name) setAdminName(sess.name);
-      setIsSuperAdmin(sess?.id === 'admin' || sess?.adminRole === 'SUPER_ADMIN');
+      const superFlag = sess?.id === 'admin' || sess?.adminRole === 'SUPER_ADMIN';
+      setIsSuperAdmin(superFlag);
+      setCanManageOwnMfa(superFlag || sess?.adminRole === 'HIGH_ADMIN');
     } catch {
       setIsSuperAdmin(false);
+      setCanManageOwnMfa(false);
     }
   }, []);
 
   useEffect(() => {
-    if (activeSubTab !== 'account' || !isSuperAdmin) return;
+    if (activeSubTab !== 'account' || !canManageOwnMfa) return;
     setMfaLoading(true);
     api.auth.mfaStatus()
       .then((res) => {
@@ -136,7 +140,7 @@ export default function SystemSettingsTab() {
       })
       .catch(() => { })
       .finally(() => setMfaLoading(false));
-  }, [activeSubTab, isSuperAdmin]);
+  }, [activeSubTab, canManageOwnMfa]);
 
 
   const handleSave = async (fields) => {
@@ -394,28 +398,30 @@ export default function SystemSettingsTab() {
           </div>
         </div>
 
-        {/* DANGER ZONE BUTTON */}
-        <button
-          onClick={() => setShowResetModal(true)}
-          disabled={settings.destructiveResetEnabled === false}
-          title={settings.destructiveResetEnabled === false
-            ? 'Đã bị vô hiệu hóa trên production (ALLOW_DESTRUCTIVE_RESET=false)'
-            : 'Danger Zone: xóa toàn bộ dữ liệu hệ thống'}
-          className={`font-bold px-4 py-2.5 rounded-xl text-xs tracking-widest flex items-center justify-center gap-2 shadow-sm relative group overflow-hidden w-full sm:w-auto transition ${settings.destructiveResetEnabled === false
-              ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
-              : 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white'
-            }`}
-        >
-          {settings.destructiveResetEnabled !== false && (
-            <span className="absolute inset-0 bg-red-600 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300"></span>
-          )}
-          <AlertOctagon size={16} className="relative z-10" />
-          <span className="relative z-10">
-            {settings.destructiveResetEnabled === false
-              ? 'Danger Zone: Đã khóa (production)'
-              : 'Làm mới dữ liệu hệ thống'}
-          </span>
-        </button>
+        {/* DANGER ZONE BUTTON (Super Admin only) */}
+        {isSuperAdmin && (
+          <button
+            onClick={() => setShowResetModal(true)}
+            disabled={settings.destructiveResetEnabled === false}
+            title={settings.destructiveResetEnabled === false
+              ? 'Đã bị vô hiệu hóa trên production (ALLOW_DESTRUCTIVE_RESET=false)'
+              : 'Danger Zone: xóa toàn bộ dữ liệu hệ thống'}
+            className={`font-bold px-4 py-2.5 rounded-xl text-xs tracking-widest flex items-center justify-center gap-2 shadow-sm relative group overflow-hidden w-full sm:w-auto transition ${settings.destructiveResetEnabled === false
+                ? 'bg-gray-100 text-gray-400 border border-gray-200 cursor-not-allowed'
+                : 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-600 hover:text-white'
+              }`}
+          >
+            {settings.destructiveResetEnabled !== false && (
+              <span className="absolute inset-0 bg-red-600 translate-y-[100%] group-hover:translate-y-0 transition-transform duration-300"></span>
+            )}
+            <AlertOctagon size={16} className="relative z-10" />
+            <span className="relative z-10">
+              {settings.destructiveResetEnabled === false
+                ? 'Danger Zone: Đã khóa (production)'
+                : 'Làm mới dữ liệu hệ thống'}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Sub-nav ngang + nội dung */}
@@ -785,7 +791,7 @@ export default function SystemSettingsTab() {
           {/* ── TAB 6: TÀI KHOẢN ADMIN ──────────────────────────────────────────── */}
           {activeSubTab === 'account' && (
             <div className="space-y-4 w-full max-w-4xl">
-              <div className={`grid grid-cols-1 gap-3 w-full ${isSuperAdmin ? 'lg:grid-cols-2' : 'lg:max-w-xl'}`}>
+              <div className={`grid grid-cols-1 gap-3 w-full ${canManageOwnMfa ? 'lg:grid-cols-2' : 'lg:max-w-xl'}`}>
               <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3.5 space-y-3 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -890,7 +896,7 @@ export default function SystemSettingsTab() {
                 </div>
               </div>
 
-              {isSuperAdmin && (
+              {canManageOwnMfa && (
                 <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3.5 space-y-2.5 min-w-0 h-fit">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">

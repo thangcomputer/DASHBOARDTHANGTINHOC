@@ -336,7 +336,7 @@ router.get('/posts/:slugOrId', policyShadowBlog('get'), blogCutoverGate('get'), 
     const doc = await BlogPost.findOne(filter);
     if (!doc) return res.status(404).json({ success: false, message: 'Không tìm thấy bài viết' });
 
-    const isAdminSide = req.user?.role === 'admin' || req.user?.role === 'staff' || req.user?.adminRole === 'SUPER_ADMIN' || req.user?.adminRole === 'STAFF';
+    const isAdminSide = req.user?.role === 'admin' || req.user?.role === 'staff' || req.user?.adminRole === 'SUPER_ADMIN' || req.user?.adminRole === 'HIGH_ADMIN' || req.user?.adminRole === 'STAFF';
 
     if (manage) {
       const ok = await userHasPermission(req.user, PERMISSIONS.MANAGE_BLOG);

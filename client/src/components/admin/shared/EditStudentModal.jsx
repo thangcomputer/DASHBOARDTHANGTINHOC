@@ -53,7 +53,8 @@ function clampSessions(total, completed, remaining) {
 export default function EditStudentModal({ student, onSave, onClose, teachers, onResetPassword }) {
   const toast = useToast();
   const API = import.meta.env.VITE_API_URL || '';
-  const { isSuperAdmin, branches } = useBranch();
+  const { isSuperAdmin, isHighAdmin, branches } = useBranch();
+  const canPickBranch = isSuperAdmin || isHighAdmin;
 
   const initialTotal = Number(student.totalSessions) > 0 ? Number(student.totalSessions) : 12;
   const initialCompleted = Math.max(0, Number(student.completedSessions) || 0);
@@ -290,7 +291,7 @@ export default function EditStudentModal({ student, onSave, onClose, teachers, o
               <span className="cms-step__label">Thông tin khóa học</span>
             </div>
 
-            {isSuperAdmin && (
+            {canPickBranch && (
               <div>
                 <label className="cms-label">Cơ sở đăng ký</label>
                 <CmsSelect name="branchId" value={form.branchId || ''} onChange={handleChange} className="cms-input">

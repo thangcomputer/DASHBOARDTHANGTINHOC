@@ -44,8 +44,9 @@ export default function AddStudentModal({
   const TOTAL_PAYMENT_SECS = 900; // 15 phút
 
   const {
-    isSuperAdmin, branches: contextBranches, selectedBranchId, selectedTenantId,
+    isSuperAdmin, isHighAdmin, branches: contextBranches, selectedBranchId, selectedTenantId,
   } = useBranch();
+  const canPickBranch = isSuperAdmin || isHighAdmin;
   const { socket } = useSocket();
 
   // ── Step: 'form' | 'qr' | 'success' ─────────────────────────────────────
@@ -138,7 +139,7 @@ export default function AddStudentModal({
         }
       })
       .catch(() => { });
-  }, [API, isSuperAdmin, selectedBranchId, branches]);
+  }, [API, canPickBranch, selectedBranchId, branches]);
 
   const locationBranches = useMemo(() => {
     const list = Array.isArray(branches) ? branches : [];
@@ -698,7 +699,7 @@ export default function AddStudentModal({
                 </div>
               </div>
 
-              {isSuperAdmin && (
+              {canPickBranch && (
                 <div>
                   <label className="cms-label">Địa điểm (chi nhánh)</label>
                   <p className="text-[11px] text-slate-500 mb-1.5">

@@ -10,14 +10,14 @@
  * Does not create/update/delete branches, invalidate cache, or mutate auth.
  */
 const logger = require('../config/logger');
-const { checkPermission } = require('./auth');
+const { checkAnyPermission } = require('./auth');
 const {
   AUTHORITY,
   getAuthorizationAuthority,
 } = require('../services/policyShadow/cutoverAuthority');
 
 const ADMIN_ACTIONS = new Set(['list_all', 'create', 'update', 'delete']);
-const checkManageStaff = checkPermission('manage_staff');
+const checkManageStaff = checkAnyPermission('manage_staff', 'system_settings');
 
 function denyBranches(res, statusHint, reason) {
   const r = String(reason || '');

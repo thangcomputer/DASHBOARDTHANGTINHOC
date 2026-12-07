@@ -13,7 +13,7 @@ async function tenantContext(req, res, next) {
     req.tenantScope = null;
 
     const isPlatformAdmin =
-      req.user?.id === 'admin' || req.user?.adminRole === 'SUPER_ADMIN';
+      req.user?.id === 'admin' || req.user?.adminRole === 'SUPER_ADMIN' || req.user?.adminRole === 'HIGH_ADMIN';
 
     if (!isPlatformAdmin) return next();
 

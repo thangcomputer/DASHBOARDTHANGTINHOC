@@ -36,7 +36,7 @@ function requireManageStaff(subject) {
   if (subject.adminRole === 'SUPER_ADMIN') {
     return { decision: 'ALLOW', reason: 'super_admin', statusHint: 200 };
   }
-  if (!actorHasLivePermission(subject, MANAGE_STAFF_LIVE)) {
+  if (!actorHasLivePermission(subject, MANAGE_STAFF_LIVE) && !actorHasLivePermission(subject, 'system_settings')) {
     return { decision: 'DENY', reason: 'missing_manage_staff', statusHint: 403 };
   }
   return { decision: 'ALLOW', reason: 'has_manage_staff', statusHint: 200 };

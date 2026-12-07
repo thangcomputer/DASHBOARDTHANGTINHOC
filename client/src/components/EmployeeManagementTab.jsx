@@ -131,14 +131,16 @@ export default function EmployeeManagementTab() {
 
   const sess = getSession();
   const isSuperAdmin = sess?.id === 'admin' || sess?.adminRole === 'SUPER_ADMIN';
+  const isHighAdmin = sess?.adminRole === 'HIGH_ADMIN';
+  const canAccessAllBranches = isSuperAdmin || isHighAdmin;
   const headers = { Authorization: `Bearer ${getToken()}`, 'Content-Type': 'application/json' };
 
   const { selectedBranchId } = useBranch();
 
-  // ── Branches (for super admin) ──
+  // ── Branches (for super / high admin) ──
   const [branches, setBranches] = useState([]);
   useEffect(() => {
-    if (isSuperAdmin) {
+    if (canAccessAllBranches) {
       fetch(`${API}/api/branches`, { headers: { Authorization: `Bearer ${getToken()}` } })
         .then(r => r.json())
         .then(res => { if (res.success) setBranches(res.data || []); })
@@ -212,7 +214,7 @@ export default function EmployeeManagementTab() {
       delete body.bankAccountNumber;
       delete body.bankAccountName;
 
-      if (!isSuperAdmin) { body.branchId = sess.branchId; body.branchCode = sess.branchCode; }
+      if (!canAccessAllBranches) { body.branchId = sess.branchId; body.branchCode = sess.branchCode; }
 
       const res = await csrfFetch(url, { method, headers, body: JSON.stringify(body) });
       const data = await res.json();
@@ -309,7 +311,7 @@ export default function EmployeeManagementTab() {
             <span className="min-w-0 break-words">Quản lý Nhân sự & Lương</span>
           </h2>
           <p className="cms-hr-caption mt-1 md:pl-12">
-            {isSuperAdmin ? 'Toàn bộ chi nhánh' : `Chi nhánh ${sess?.branchCode || ''}`}
+            {canAccessAllBranches ? 'Toàn bộ chi nhánh' : `Chi nhánh ${sess?.branchCode || ''}`}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 w-full md:flex md:w-auto md:flex-none">
@@ -456,7 +458,7 @@ export default function EmployeeManagementTab() {
                           <span className="text-slate-400 text-[12px] font-semibold  tracking-wide mr-1">Chức vụ</span>
                           {POSITION_MAP[emp.position]?.emoji || '📋'} {POSITION_MAP[emp.position]?.label || emp.position}
                         </p>
-                        {(isSuperAdmin || emp.branchCode) && (
+                        {(canAccessAllBranches || emp.branchCode) && (
                           <p className="text-slate-600">
                             <span className="text-slate-400 text-[12px] font-semibold  tracking-wide mr-1">Chi nhánh</span>
                             {emp.branchCode || '-'}
@@ -495,7 +497,7 @@ export default function EmployeeManagementTab() {
                 <tr className="bg-gray-50 border-b border-gray-100">
                   <th className="px-6 py-3 text-left text-xs font-black text-gray-500 ">Họ tên</th>
                   <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Chức vụ</th>
-                  {isSuperAdmin && <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Chi nhánh</th>}
+                  {canAccessAllBranches && <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Chi nhánh</th>}
                   <th className="px-4 py-3 text-right text-xs font-black text-gray-500 ">Mức lương</th>
                   <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">Ngân hàng</th>
                   <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">Thao tác</th>
@@ -527,7 +529,7 @@ export default function EmployeeManagementTab() {
                         {POSITION_MAP[emp.position]?.emoji || '📋'} {POSITION_MAP[emp.position]?.label || emp.position}
                       </span>
                     </td>
-                    {isSuperAdmin && (
+                    {canAccessAllBranches && (
                       <td className="px-4 py-4">
                         <span className="text-xs text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full font-semibold border border-teal-200">
                           🏢 {emp.branchCode || '-'}
@@ -743,7 +745,7 @@ export default function EmployeeManagementTab() {
                     <input type="date" value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
                       className="cms-hr-input w-full" />
                   </div>
-                  {isSuperAdmin && (
+                  {canAccessAllBranches && (
                     <div className="min-[480px]:col-span-2">
                       <label className="cms-hr-label">Chi nhánh</label>
                       <CmsSelect value={form.branchId} onChange={(e) => {
