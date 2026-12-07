@@ -121,7 +121,6 @@ const MENU_CONFIG = {
       { key: 'inbox', section: 'KHÔNG GIAN LÀM VIỆC', icon: MessageSquare, label: 'Hộp thư', path: '/admin/inbox', permission: PERMISSIONS.MANAGE_MESSAGES },
 
       { key: 'students', section: 'HỌC VIÊN TT', icon: Users, label: 'Học viên TT', path: '/admin', hash: 'students', permission: PERMISSIONS.MANAGE_STUDENTS },
-      { key: 'course-catalog', section: 'HỌC VIÊN TT', icon: BookOpen, label: 'Khóa học', path: '/admin', hash: 'course-catalog', permission: [PERMISSIONS.MANAGE_STUDENTS, PERMISSIONS.SYSTEM_SETTINGS, PERMISSIONS.MANAGE_TRAINING] },
       { key: 'lesson-practice', section: 'HỌC VIÊN TT', icon: BookOpen, label: 'Luyện tập tự do', path: '/admin', hash: 'lesson-practice', permission: PERMISSIONS.MANAGE_STUDENT_TRAINING },
       { key: 'student-resources', section: 'HỌC VIÊN TT', icon: FileText, label: 'Tài liệu & Phần mềm', path: '/admin', hash: 'student-resources', permission: PERMISSIONS.MANAGE_STUDENT_TRAINING },
       { key: 'student-training', section: 'HỌC VIÊN TT', icon: Trophy, label: 'Phòng thi', path: '/admin', hash: 'student-training', permission: PERMISSIONS.MANAGE_STUDENT_TRAINING },

@@ -5,7 +5,6 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { loadXlsx } from '../utils/loadXlsx';
 import CmsSelect from './ui/CmsSelect';
 import {
@@ -1038,7 +1037,6 @@ function CourseModal({
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function CoursePricingTab() {
-  const navigate = useNavigate();
   const toast = useToast();
   const { showModal } = useModal();
   const {
@@ -1433,13 +1431,6 @@ export default function CoursePricingTab() {
       {courses.some(publishedWithoutOutline) ? (
         <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3 text-[13px] text-amber-900 leading-relaxed">
           {courses.filter(publishedWithoutOutline).length} khóa đang xuất bản nhưng chưa có dàn ý chương. Học viên vẫn thấy khóa. Việc này không chặn lưu.
-          <button
-            type="button"
-            onClick={() => navigate({ pathname: '/admin', hash: 'course-catalog' })}
-            className="ml-2 font-semibold underline"
-          >
-            Xem bảng khóa học
-          </button>
         </div>
       ) : null}
 

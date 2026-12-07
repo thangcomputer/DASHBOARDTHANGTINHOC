@@ -18,7 +18,6 @@ export { EXAM_RESULTS_STUDENTS_FETCH_CAP };
 
 const TAB_PERMISSION = {
   students: PERMISSIONS.MANAGE_STUDENTS,
-  'course-catalog': [PERMISSIONS.MANAGE_STUDENTS, PERMISSIONS.SYSTEM_SETTINGS, PERMISSIONS.MANAGE_TRAINING],
   teachers: PERMISSIONS.VIEW_TEACHERS,
   staff: PERMISSIONS.MANAGE_STAFF,
   hr: PERMISSIONS.MANAGE_HR,
@@ -125,7 +124,8 @@ export function useAdminDashboardState() {
   const location = useLocation();
   const navigate = useNavigate();
   const hashRaw = (location.hash || '').replace(/^#/, '');
-  const activeTab = hashRaw.split(/[?#]/)[0] || 'dashboard';
+  const rawTab = hashRaw.split(/[?#]/)[0];
+  const activeTab = !rawTab || rawTab === 'course-catalog' ? 'dashboard' : rawTab;
   const hashQuery = hashRaw.includes('?') ? hashRaw.slice(hashRaw.indexOf('?') + 1) : '';
 
   // Chặn mở tab bằng URL hash khi không có quyền (menu đã ẩn nhưng URL vẫn vào được)
