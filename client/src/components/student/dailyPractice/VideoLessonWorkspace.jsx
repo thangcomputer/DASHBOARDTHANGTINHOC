@@ -1442,8 +1442,8 @@ export default function VideoLessonWorkspace({
                     {/* Lớp phủ poster che hoàn toàn tiêu đề, logo YouTube & Video khác khi chưa phát / tạm dừng / kết thúc */}
                     <div
                       aria-hidden="true"
-                      className={`pointer-events-none absolute inset-0 z-[1] overflow-hidden bg-slate-950 transition-opacity duration-300 ${
-                        ytCurtainVisible ? 'opacity-100' : 'opacity-0'
+                      className={`pointer-events-none absolute inset-0 z-[1] overflow-hidden bg-slate-950 transition-opacity ${
+                        ytCurtainVisible ? 'opacity-100 duration-0' : 'opacity-0 duration-300'
                       }`}
                     >
                       <img
@@ -1476,16 +1476,30 @@ export default function VideoLessonWorkspace({
                   className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-emerald-500"
                 />
 
-                {/* Nút Play / Xem lại lớn giữa màn hình phong cách Mobile DewSkill (khi đang tạm dừng hoặc kết thúc) */}
+                {/* Nút Play / Xem tiếp / Xem lại bóng 3D + vòng sóng lan tỏa */}
                 {!isPlaying ? (
-                  <div className="pointer-events-none absolute inset-0 z-[4] flex items-center justify-center">
-                    <div className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-[#6EE7B7] border-b-[5px] border-b-[#047857] bg-[#10B981] text-white shadow-[0_8px_20px_rgba(5,150,105,0.45)] transition-transform duration-150">
-                      {duration > 0 && currentTime >= duration - 0.35 ? (
-                        <RotateCcw size={32} color="#FFFFFF" strokeWidth={2.4} />
-                      ) : (
-                        <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="ml-1" />
-                      )}
+                  <div className="pointer-events-none absolute inset-0 z-[4] flex flex-col items-center justify-center">
+                    <div className="relative flex items-center justify-center">
+                      <span className="lms-play-ripple" aria-hidden="true" />
+                      <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
+                      <div className="lms-play-orb flex h-[76px] w-[76px] items-center justify-center text-white">
+                        {duration > 0 && currentTime >= duration - 0.35 ? (
+                          <RotateCcw size={32} color="#FFFFFF" strokeWidth={2.4} className="relative z-10" />
+                        ) : (
+                          <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="relative z-10 ml-1" />
+                        )}
+                      </div>
                     </div>
+                    <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md">
+                      <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
+                      <span>
+                        {duration > 0 && currentTime >= duration - 0.35
+                          ? 'Xem lại bài học'
+                          : currentTime > 0.5
+                            ? 'Tiếp tục xem tiếp'
+                            : 'Nhấn để bắt đầu học'}
+                      </span>
+                    </span>
                   </div>
                 ) : null}
 
@@ -1515,10 +1529,13 @@ export default function VideoLessonWorkspace({
                   >
                     <div className="h-[5px] w-full overflow-visible rounded-full bg-white/25 backdrop-blur-xs">
                       <div
-                        className="relative h-full rounded-full bg-[#10B981] transition-[width] duration-150"
-                        style={{ width: `${timelinePct}%` }}
+                        className="relative h-full rounded-full transition-[width] duration-150"
+                        style={{
+                          width: `${timelinePct}%`,
+                          background: 'linear-gradient(90deg, #4ADE80 0%, #22C55E 65%, #16A34A 100%)',
+                        }}
                       >
-                        <span className="absolute -right-[7px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#A7F3D0] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
+                        <span className="absolute -right-[7px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#BBF7D0] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
                       </div>
                     </div>
 
@@ -1542,9 +1559,9 @@ export default function VideoLessonWorkspace({
                           title={`Câu ${idx + 1} (${formatClock(chk.atSec)})`}
                           style={{ left: `${posPct}%` }}
                           className={`absolute top-1/2 z-[3] flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[10px] font-black tabular-nums transition cursor-pointer ${done
-                              ? 'border-white bg-[#10B981] text-white'
+                              ? 'border-white bg-[#22C55E] text-white'
                               : isNextTarget
-                                ? 'border-white bg-[#34D399] text-white'
+                                ? 'border-white bg-[#4ADE80] text-slate-950'
                                 : 'border-white/65 bg-slate-600/90 text-white/95'
                             }`}
                         >
@@ -1570,7 +1587,11 @@ export default function VideoLessonWorkspace({
                           togglePlayPause();
                         }}
                         aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
-                        className="flex h-[34px] w-[34px] items-center justify-center rounded-full border-b-[3px] border-b-[#047857] bg-[#10B981] text-white transition hover:brightness-105 active:translate-y-[1px] cursor-pointer"
+                        style={{
+                          background: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)',
+                          boxShadow: '0 4px 12px rgba(22, 163, 74, 0.38), inset 0 1px 0 rgba(255,255,255,0.45)',
+                        }}
+                        className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/40 border-b-[3px] border-b-[#15803D] text-white transition hover:brightness-105 active:translate-y-[1px] cursor-pointer"
                       >
                         {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
                       </button>

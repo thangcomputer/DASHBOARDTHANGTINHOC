@@ -136,9 +136,24 @@ export default function LmsBrandedPlayerChrome({
   const [dragRatio, setDragRatio] = useState(0);
   const [showVol, setShowVol] = useState(false);
   const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
+  const [centerHud, setCenterHud] = useState(null); // { key, kind: 'play' | 'pause' } | null
   const barRef = useRef(null);
   const preferredMaxOnceRef = useRef(false);
   const noticeTimerRef = useRef(null);
+  const hudTimerRef = useRef(null);
+
+  const flashCenterHud = useCallback((kind) => {
+    setCenterHud({ key: Date.now(), kind });
+    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+    hudTimerRef.current = setTimeout(() => {
+      setCenterHud(null);
+    }, 460);
+  }, []);
+
+  useEffect(() => () => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+  }, []);
 
   const rawDur = Math.max(0, Number(duration) || 0);
   const rawTime = Math.max(0, Number(dragging ? dragRatio * rawDur : currentTime) || 0);
@@ -301,9 +316,33 @@ export default function LmsBrandedPlayerChrome({
           aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
           className="absolute inset-x-0 top-0 z-[16] bg-transparent border-0 p-0 cursor-pointer"
           style={{ bottom: 72 }}
-          onClick={() => (isPlaying ? onPause?.() : onPlay?.())}
+          onClick={() => {
+            if (isPlaying) {
+              flashCenterHud('pause');
+              onPause?.();
+            } else {
+              flashCenterHud('play');
+              onPlay?.();
+            }
+          }}
         />
       )}
+
+      {!overlayVisible && centerHud ? (
+        <div
+          key={centerHud.key}
+          className="pointer-events-none absolute inset-0 z-[18] flex items-center justify-center"
+          aria-hidden="true"
+        >
+          <span className="lms-center-hud-orb flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center">
+            {centerHud.kind === 'pause' ? (
+              <Pause size={24} fill="white" className="relative z-10 text-white drop-shadow" />
+            ) : (
+              <Play size={24} fill="white" className="relative z-10 ml-1 text-white drop-shadow" />
+            )}
+          </span>
+        </div>
+      ) : null}
 
       {!overlayVisible && !isPlaying && !hasEnded && (
         <div
@@ -340,11 +379,10 @@ export default function LmsBrandedPlayerChrome({
 
       {!overlayVisible && (
         <div
-          className={`absolute inset-x-0 bottom-0 z-[30] px-2.5 sm:px-4 pt-6 sm:pt-8 pb-2 sm:pb-3 transition-opacity duration-200 ${
-            dragging || showVol
+          className={`absolute inset-x-0 bottom-0 z-[30] px-2.5 sm:px-4 pt-6 sm:pt-8 pb-2 sm:pb-3 transition-opacity duration-200 ${dragging || showVol
               ? 'opacity-100 pointer-events-auto'
               : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
-          }`}
+            }`}
           style={{ background: 'linear-gradient(to top, rgba(8,15,28,0.95) 0%, rgba(8,15,28,0.65) 60%, transparent 100%)' }}
           onClick={(e) => e.stopPropagation()}
           onMouseDown={(e) => e.stopPropagation()}
@@ -421,7 +459,7 @@ export default function LmsBrandedPlayerChrome({
                       : cp.unlocked
                         ? (cp.active ? 'scale-110 border-white bg-green-400 text-slate-950 shadow-md ring-2 ring-green-300/80' : 'border-white bg-green-600 text-white shadow hover:scale-110')
                         : 'cursor-default border-white/60 bg-slate-600 text-white/80'
-                    }`}
+                      }`}
                     style={{ left: `${leftPct}%` }}
                   >
                     {cp.completed ? '✓' : (cp.label || idx + 1)}
@@ -440,7 +478,13 @@ export default function LmsBrandedPlayerChrome({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                isPlaying ? onPause?.() : onPlay?.();
+                if (isPlaying) {
+                  flashCenterHud('pause');
+                  onPause?.();
+                } else {
+                  flashCenterHud('play');
+                  onPlay?.();
+                }
               }}
               className="shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white border border-white/40 transition hover:scale-105 active:scale-95"
               style={{

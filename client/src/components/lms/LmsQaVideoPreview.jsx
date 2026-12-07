@@ -218,8 +218,8 @@ export default function LmsQaVideoPreview({
             aria-label="Phát video bài học"
             className="absolute inset-0 z-10 grid place-items-center bg-black/10 transition hover:bg-black/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-emerald-300"
           >
-            <span className="grid h-16 w-16 place-items-center rounded-2xl bg-emerald-600 text-white shadow-xl transition hover:scale-105">
-              <Play size={30} fill="currentColor" aria-hidden="true" />
+            <span className="lms-play-orb grid h-16 w-16 place-items-center text-white">
+              <Play size={30} fill="currentColor" className="relative z-10 ml-1" aria-hidden="true" />
             </span>
           </button>
         ) : null}
@@ -228,9 +228,9 @@ export default function LmsQaVideoPreview({
             type="button"
             onClick={togglePlayback}
             aria-label="Tạm dừng video bài học"
-            className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-black/65 text-white opacity-0 transition hover:opacity-100 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+            className="lms-play-orb absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center text-white opacity-0 transition hover:opacity-100 focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-300"
           >
-            <Pause size={18} fill="currentColor" aria-hidden="true" />
+            <Pause size={18} fill="currentColor" className="relative z-10" aria-hidden="true" />
           </button>
         ) : null}
       </div>

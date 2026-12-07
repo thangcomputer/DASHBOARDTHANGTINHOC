@@ -688,6 +688,7 @@ export function VideoPlayerFrame({
     setAwaitingStart(false);
     if (uiProgress.playing) {
       setYtCurtainVisible(true);
+      setUiProgress((prev) => ({ ...prev, playing: false }));
       playerApiRef?.current?.pause?.();
       return;
     }
@@ -810,7 +811,7 @@ export function VideoPlayerFrame({
                 overflow: 'hidden',
                 backgroundColor: '#020617',
                 opacity: ytCurtainVisible ? 1 : 0,
-                transition: 'opacity 300ms ease',
+                transition: ytCurtainVisible ? 'none' : 'opacity 300ms ease',
               }}
             >
               <img

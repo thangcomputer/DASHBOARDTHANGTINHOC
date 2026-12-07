@@ -691,7 +691,7 @@ export const StudentVideoPlayer = ({
         {yId ? (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity duration-300 ${!isPlaying || overlayVisible || hasEnded ? 'opacity-100' : 'opacity-0'
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${!isPlaying || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-300'
               }`}
           >
             <img
@@ -728,7 +728,10 @@ export const StudentVideoPlayer = ({
           volume={volume}
           muted={muted}
           onPlay={handlePlayClick}
-          onPause={() => playerRef.current?.pauseVideo?.()}
+          onPause={() => {
+            setIsPlaying(false);
+            playerRef.current?.pauseVideo?.();
+          }}
           onSeek={(t) => {
             try {
               const unlocked = seekUnlockedRef.current;

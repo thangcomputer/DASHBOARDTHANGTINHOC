@@ -667,6 +667,7 @@ export function VideoPlayerFrame({
 
   const togglePlay = () => {
     if (uiProgress.playing) {
+      setUiProgress((prev) => ({ ...prev, playing: false }));
       injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.pause();');
     } else {
       const cpCap = typeof maxCpRef.current === 'number' && maxCpRef.current > 0
