@@ -987,6 +987,13 @@ export function VideoLessonWorkspace({
   );
   const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
   const maxCheckpointSec = antiSeekActive && firstPendingCheckpoint ? Number(firstPendingCheckpoint.atSec) || 0 : null;
+  const confirmedFloorSec = useMemo(
+    () => checkpoints.reduce(
+      (acc, chk) => (passedIds.has(chk.id) && Number(chk.atSec) > 0 ? Math.max(acc, Number(chk.atSec)) : acc),
+      0,
+    ),
+    [checkpoints, passedIds],
+  );
 
   const quickSteps = useMemo(() => parseQuickSteps(cfg.content?.body), [cfg.content?.body]);
   const headerTotal = hasRealMediaOrNoCustomOnly ? totalQuestions : Math.max(exercisesList.length, 1);
@@ -1042,6 +1049,7 @@ export function VideoLessonWorkspace({
             done={allQuestionsDone}
             brandedChrome
             playerApiRef={playerApiRef}
+            initialAtSec={!allQuestionsDone && confirmedFloorSec > 0 ? confirmedFloorSec : 0}
             checkpoints={checkpointPins}
             maxCheckpointSec={maxCheckpointSec}
             onSelectCheckpoint={(cp) => {

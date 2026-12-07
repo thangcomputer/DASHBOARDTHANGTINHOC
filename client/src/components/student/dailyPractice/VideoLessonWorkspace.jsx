@@ -421,6 +421,20 @@ export default function VideoLessonWorkspace({
   const videoMarkedRef = useRef(false);
   const pendingPauseRafRef = useRef({ r1: 0, r2: 0 });
   const antiSeekNoticeTimerRef = useRef(null);
+  const lastPosSavedAtRef = useRef(0);
+  const resumeTargetRef = useRef(0);
+  const appliedResumeKeyRef = useRef('');
+
+  const dewPosKey = unit?.id && node?.key ? `dew_video_pos_${unit.id}_${node.key}_${activeDiff}` : '';
+  const readDewSavedPos = useCallback((key) => {
+    if (!key) return 0;
+    try {
+      const val = Number(localStorage.getItem(key) || 0);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    } catch {
+      return 0;
+    }
+  }, []);
 
   const cancelPendingYtPause = useCallback(() => {
     const { r1, r2 } = pendingPauseRafRef.current;
@@ -609,14 +623,17 @@ export default function VideoLessonWorkspace({
     setFeedbackById({});
   }, [activeDiff, unit?.id, node?.key]);
 
-  // Đổi mức độ sẽ reset thời gian video về 0
+  // Đổi mức độ / bài học sẽ khôi phục mốc đã xem dở (nếu có)
   useEffect(() => {
     setIsPlaying(false);
-    setCurrentTime(0);
-    setMaxReachedTime(0);
+    appliedResumeKeyRef.current = '';
+    const savedPos = readDewSavedPos(dewPosKey);
+    setCurrentTime(savedPos);
+    setMaxReachedTime(savedPos);
+    resumeTargetRef.current = savedPos;
     setDuration(FALLBACK_DEMO_DURATION);
     setUnlockedByTimeIds(new Set());
-  }, [activeDiff, unit?.id, node?.key]);
+  }, [activeDiff, unit?.id, node?.key, dewPosKey, readDewSavedPos]);
 
   // Khôi phục tiến độ đã lưu theo chặng & tự chọn tab câu kế tiếp chưa làm
   useEffect(() => {
@@ -676,6 +693,37 @@ export default function VideoLessonWorkspace({
     ? (totalQuestions > 0 && answeredCount >= totalQuestions)
     : allExercisesDone;
   const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
+  const confirmedFloorSec = useMemo(
+    () => checkpoints.reduce(
+      (acc, chk) => (passedIds.has(chk.id) && Number(chk.atSec) > 0 ? Math.max(acc, Number(chk.atSec)) : acc),
+      0,
+    ),
+    [checkpoints, passedIds],
+  );
+  resumeTargetRef.current = allQuestionsDone
+    ? 0
+    : Math.max(readDewSavedPos(dewPosKey), confirmedFloorSec, maxReachedTime);
+
+  useEffect(() => {
+    if (!unit?.id || !node?.key || allQuestionsDone || confirmedFloorSec <= 0) return;
+    const key = `${unit.id}:${node.key}:${activeDiff}`;
+    if (appliedResumeKeyRef.current === key) return;
+    appliedResumeKeyRef.current = key;
+    setMaxReachedTime((prev) => Math.max(prev, confirmedFloorSec));
+    setCurrentTime((prev) => Math.max(prev, confirmedFloorSec));
+    if (dewPosKey) {
+      try {
+        const curSaved = readDewSavedPos(dewPosKey);
+        if (confirmedFloorSec > curSaved) localStorage.setItem(dewPosKey, String(confirmedFloorSec));
+      } catch { /* ignore */ }
+    }
+    if (videoRef.current && videoRef.current.currentTime < confirmedFloorSec - 1) {
+      try { videoRef.current.currentTime = confirmedFloorSec; } catch { /* ignore */ }
+    }
+    if (ytPlayerRef.current?.seekTo && (Number(ytPlayerRef.current.getCurrentTime?.()) || 0) < confirmedFloorSec - 1) {
+      try { ytPlayerRef.current.seekTo(confirmedFloorSec, true); } catch { /* ignore */ }
+    }
+  }, [unit?.id, node?.key, activeDiff, allQuestionsDone, confirmedFloorSec, dewPosKey, readDewSavedPos]);
   const lessonPct = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0)
     : (exercisesList.length > 0 ? Math.round((exercisesDoneCount / exercisesList.length) * 100) : 0);
@@ -858,7 +906,15 @@ export default function VideoLessonWorkspace({
   const handleTimeAdvance = useCallback((nextTime) => {
     const t = Math.max(0, Number(nextTime) || 0);
     setCurrentTime(t);
-    setMaxReachedTime((prev) => Math.max(prev, t));
+    setMaxReachedTime((prev) => {
+      const nextMax = Math.max(prev, t);
+      const now = Date.now();
+      if (dewPosKey && !allQuestionsDone && now - lastPosSavedAtRef.current >= 900) {
+        lastPosSavedAtRef.current = now;
+        try { localStorage.setItem(dewPosKey, String(nextMax)); } catch { /* ignore */ }
+      }
+      return nextMax;
+    });
 
     const newlyUnlocked = checkpoints.filter((chk) => t >= chk.atSec);
     if (newlyUnlocked.length > 0) {
@@ -888,7 +944,7 @@ export default function VideoLessonWorkspace({
         setCurrentTime(triggerAt);
       }
     }
-  }, [checkpoints, pauseVideo]);
+  }, [checkpoints, pauseVideo, dewPosKey, allQuestionsDone]);
 
   handleTimeAdvanceRef.current = handleTimeAdvance;
 
@@ -965,6 +1021,12 @@ export default function VideoLessonWorkspace({
             } catch { /* ignore */ }
             const d = Number(target?.getDuration?.()) || 0;
             if (d > 0) setDuration(d);
+            const initResume = Math.max(0, Number(resumeTargetRef.current) || 0);
+            if (initResume > 0.5) {
+              setCurrentTime(initResume);
+              setMaxReachedTime((prev) => Math.max(prev, initResume));
+              try { target?.seekTo?.(initResume, true); } catch { /* ignore */ }
+            }
             preferMaxYouTubeQuality(target);
             const initVol = volumeRef.current;
             const initMuted = isMutedRef.current;
@@ -1450,6 +1512,12 @@ export default function VideoLessonWorkspace({
                     onLoadedMetadata={(e) => {
                       const d = Number(e.currentTarget.duration) || 0;
                       if (d > 0) setDuration(d);
+                      const initResume = Math.max(0, Number(resumeTargetRef.current) || 0);
+                      if (initResume > 0.5 && (!d || initResume < d - 0.5)) {
+                        try { e.currentTarget.currentTime = initResume; } catch { /* ignore */ }
+                        setCurrentTime(initResume);
+                        setMaxReachedTime((prev) => Math.max(prev, initResume));
+                      }
                       e.currentTarget.volume = volume / 100;
                       e.currentTarget.muted = isMuted || volume === 0;
                     }}

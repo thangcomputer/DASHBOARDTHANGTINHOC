@@ -726,6 +726,7 @@ export function CenterFreePracticePanel({
   const playerApiRef = useRef<VideoPlayerApi | null>(null);
   const autoMarkedNotesRef = useRef(new Set<string>());
   const autoMarkedVideosRef = useRef(new Set<string>());
+  const appliedResumeFloorKeyRef = useRef('');
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [offlineVideos, setOfflineVideos] = useState<OfflineVideoRecord[]>([]);
@@ -864,6 +865,7 @@ export function CenterFreePracticePanel({
 
   const openUnitDetail = useCallback(async (unit: LessonPracticeUnit) => {
     setContentExpanded(false);
+    appliedResumeFloorKeyRef.current = '';
     if (isPreview) {
       setActiveUnit(unit);
       return;
@@ -933,6 +935,7 @@ export function CenterFreePracticePanel({
 
   // Reset checkpoint tracking when switching between multiple videos in the same unit.
   useEffect(() => {
+    appliedResumeFloorKeyRef.current = '';
     setMaxWatchedSec(0);
     setCurrentTime(0);
     setVideoDuration(Number(activeUnit?.videoDurationSeconds) || 0);
@@ -1024,7 +1027,7 @@ export function CenterFreePracticePanel({
           const usable = Math.min(dur, Math.max(12, dur - 2));
           atSec = Math.max(3, Math.floor(((timedIdx + 1) / (totalTimed + 1)) * usable));
         } else {
-          atSec = (timedIdx + 1) * 10;
+          atSec = 0;
         }
         timedIdx += 1;
       }
@@ -1040,6 +1043,26 @@ export function CenterFreePracticePanel({
     () => questionsWithCheckpoints.find((q) => !q.confirmed) || null,
     [questionsWithCheckpoints],
   );
+  const confirmedFloorSec = useMemo(
+    () => questionsWithCheckpoints.reduce(
+      (acc, q) => (q.confirmed && !q.immediate && q.atSec > 0 ? Math.max(acc, q.atSec) : acc),
+      0,
+    ),
+    [questionsWithCheckpoints],
+  );
+
+  useEffect(() => {
+    if (!videoStarted || !activeUnit?.id || !selectedVideo?.id || videoDone || confirmedFloorSec <= 0) return;
+    const key = `${activeUnit.id}:${selectedVideo.id}`;
+    if (appliedResumeFloorKeyRef.current === key) return;
+    appliedResumeFloorKeyRef.current = key;
+    setMaxWatchedSec((prev) => Math.max(prev, confirmedFloorSec));
+    const liveCur = Number(playerApiRef.current?.getCurrentTime?.()) || 0;
+    if (liveCur < confirmedFloorSec - 1) {
+      playerApiRef.current?.seekTo?.(confirmedFloorSec, { allowAdvance: true });
+      setCurrentTime(confirmedFloorSec);
+    }
+  }, [videoStarted, activeUnit?.id, selectedVideo?.id, videoDone, confirmedFloorSec]);
 
   const isQuestionUnlocked = useCallback((q: TimedPracticeItem | null, idx = -1) => {
     if (!q) return false;
@@ -1098,6 +1121,8 @@ export function CenterFreePracticePanel({
       }
       setGatedQuestionId((cur) => (cur === gate.id ? cur : gate.id));
       setActiveQuestionId(gate.id);
+    } else if (!gate || curT < gate.atSec - 0.75) {
+      setGatedQuestionId((cur) => (cur ? '' : cur));
     }
   }, []);
 
@@ -1684,9 +1709,19 @@ export function CenterFreePracticePanel({
                     playerApiRef={playerApiRef}
                     checkpoints={checkpointPins}
                     onSelectCheckpoint={handleSelectCheckpoint}
+                    initialAtSec={!videoDone && confirmedFloorSec > 0 ? confirmedFloorSec : 0}
                     maxCheckpointSec={firstUnanswered ? firstUnanswered.atSec : null}
                     checkpointGateModal={renderFullscreenQuizPopup}
-                    pausedCheckpointSec={gatedQuestionId && !isVideoFullscreen ? (firstUnanswered?.atSec ?? null) : null}
+                    pausedCheckpointSec={
+                      gatedQuestionId
+                      && !isVideoFullscreen
+                      && firstUnanswered
+                      && firstUnanswered.id === gatedQuestionId
+                      && firstUnanswered.atSec > 0
+                      && currentTime >= firstUnanswered.atSec - 1
+                        ? firstUnanswered.atSec
+                        : null
+                    }
                     onFullscreenChange={setIsVideoFullscreen}
                     onProgress={handleVideoProgress}
                     onWatched={() => handleMarkSection('video', selectedVideo.id)}
@@ -1699,7 +1734,15 @@ export function CenterFreePracticePanel({
                       iconSize={26}
                       disabled={!playableUrl}
                       onPress={() => { if (playableUrl) setVideoStarted(true); }}
-                      label={playableUrl ? 'Nhấn để bắt đầu học' : 'Link video chưa hợp lệ'}
+                      label={
+                        !playableUrl
+                          ? 'Link video chưa hợp lệ'
+                          : videoDone
+                            ? 'Xem lại bài học'
+                            : confirmedFloorSec > 0 || questionsWithCheckpoints.some((q) => q.confirmed) || currentTime > 0.5
+                              ? 'Tiếp tục xem tiếp'
+                              : 'Nhấn để bắt đầu học'
+                      }
                     />
                   </View>
                 )}

@@ -327,9 +327,8 @@ export function VideoPlayerFrame({
             maxSeekableRef.current = maxPos;
             setMaxSeekable(maxPos);
           }
-          try {
-            window.sessionStorage.setItem(watchStorageKeyRef.current, String(maxPos));
-          } catch { /* ignore */ }
+          try { window.sessionStorage.setItem(watchStorageKeyRef.current, String(maxPos)); } catch { /* ignore */ }
+          try { window.localStorage.setItem(watchStorageKeyRef.current, String(maxPos)); } catch { /* ignore */ }
         }
         pendingSeekRef.current = allowAdvance
           ? { target, expiresAt: Date.now() + 2000 }
@@ -377,13 +376,17 @@ export function VideoPlayerFrame({
     const watchStorageKey = `student_lms_pos_${lessonId}`;
     const watchedStorageKey = `student_lms_watched_${lessonId}`;
     const readStoredNumber = (key: string) => {
+      let ss = 0;
+      let ls = 0;
       try {
         const value = Number(window.sessionStorage.getItem(key) || 0);
-        return Number.isFinite(value) && value > 0 ? value : 0;
-      } catch (error) {
-        console.error('Không thể đọc tiến độ video đã lưu.', error);
-        return 0;
-      }
+        if (Number.isFinite(value) && value > 0) ss = value;
+      } catch { /* ignore */ }
+      try {
+        const value = Number(window.localStorage.getItem(key) || 0);
+        if (Number.isFinite(value) && value > 0) ls = value;
+      } catch { /* ignore */ }
+      return Math.max(ss, ls);
     };
     const initialResumeAt = Math.max(0, Math.floor(Number(initialAtSec) || 0));
     const initialMaxPosition = Math.max(doneRef.current ? 0 : readStoredNumber(watchStorageKey), initialResumeAt);
@@ -403,13 +406,15 @@ export function VideoPlayerFrame({
     let lastWatchStateSavedAt = 0;
 
     setPlayerError('');
+    const startDisplayTime = doneRef.current ? 0 : initialMaxPosition;
     progressRef.current = {
-      currentTime: 0,
+      currentTime: startDisplayTime,
       duration: 0,
       watchedSeconds: 0,
       completed: doneRef.current,
       playing: false,
     };
+    setUiProgress(progressRef.current);
 
     const report = (
       currentTime: number,
@@ -465,6 +470,10 @@ export function VideoPlayerFrame({
         } catch (error) {
           console.error('Không thể lưu tiến độ xem video trong phiên này.', error);
         }
+        try {
+          window.localStorage.setItem(watchStorageKey, String(tick.maxPosition));
+          window.localStorage.setItem(watchedStorageKey, String(tick.watchedSeconds));
+        } catch { /* ignore */ }
       }
       const snapshot: VideoPlayerProgress = {
         currentTime,
@@ -617,6 +626,9 @@ export function VideoPlayerFrame({
               if (curQ && curQ !== 'unknown' && curQ !== 'default') setLiveQuality(curQ);
               const ytSeekTarget = initialResumeAt > 0 ? Math.max(initialResumeAt, doneRef.current ? 0 : initialMaxPosition) : (doneRef.current ? 0 : initialMaxPosition);
               if (ytSeekTarget > 0) {
+                pendingSeekRef.current = { target: ytSeekTarget, expiresAt: Date.now() + 2500 };
+                progressRef.current = { ...progressRef.current, currentTime: ytSeekTarget };
+                setUiProgress((prev) => ({ ...prev, currentTime: ytSeekTarget }));
                 youtubePlayer.seekTo(ytSeekTarget, true);
               }
               if (appearance !== 'window') {

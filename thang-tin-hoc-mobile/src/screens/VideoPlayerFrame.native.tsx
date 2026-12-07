@@ -477,8 +477,9 @@ export function VideoPlayerFrame({
   const webViewRef = useRef<WebViewHandle | null>(null);
   const [playerError, setPlayerError] = useState('');
   const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
+  const initialSeedSec = Math.max(0, Math.floor(Number(initialAtSec) || 0));
   const [uiProgress, setUiProgress] = useState<VideoPlayerProgress>({
-    currentTime: 0,
+    currentTime: initialSeedSec,
     duration: 0,
     watchedSeconds: 0,
     completed: done,
@@ -516,6 +517,14 @@ export function VideoPlayerFrame({
     const seedMax = Math.max(0, Math.floor(Number(initialAtSecRef.current) || 0));
     maxSeekableRef.current = seedMax;
     setMaxSeekable(seedMax);
+    progressRef.current = {
+      currentTime: seedMax,
+      duration: 0,
+      watchedSeconds: 0,
+      completed: doneInitRef.current,
+      playing: false,
+    };
+    setUiProgress(progressRef.current);
     cancelPendingPause();
   }, [lessonId, videoUrl, cancelPendingPause]);
 
@@ -550,7 +559,7 @@ export function VideoPlayerFrame({
   }, [cancelPendingPause]);
 
   const progressRef = useRef<VideoPlayerProgress>({
-    currentTime: 0,
+    currentTime: initialSeedSec,
     duration: 0,
     watchedSeconds: 0,
     completed: done,

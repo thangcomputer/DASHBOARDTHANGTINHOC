@@ -87,13 +87,27 @@ export const StudentVideoPlayer = ({
     return () => setStudyMediaPlaying(key, false);
   }, [isPlaying, lessonId]);
 
-  // Restore watched seconds: lấy max(session, server) - không để session thấp ghi đè SoT
+  const readStoredSec = useCallback((key) => {
+    let ss = 0;
+    let ls = 0;
+    try { ss = Number(sessionStorage.getItem(key) || 0) || 0; } catch { /* ignore */ }
+    try { ls = Number(localStorage.getItem(key) || 0) || 0; } catch { /* ignore */ }
+    return Math.max(0, ss, ls);
+  }, []);
+
+  const writeStoredSec = useCallback((key, val) => {
+    const str = String(val);
+    try { sessionStorage.setItem(key, str); } catch { /* ignore */ }
+    try { localStorage.setItem(key, str); } catch { /* ignore */ }
+  }, []);
+
+  // Restore watched seconds: lấy max(session, local, server) - không để session thấp ghi đè SoT
   const bestInitial = useMemo(() => {
     if (lessonCompleted) return 0; // If already completed, restart from 0 when revisiting
-    const sessionWatched = Number(sessionStorage.getItem(`student_lms_watched_${lessonId}`) || 0);
+    const sessionWatched = readStoredSec(`student_lms_watched_${lessonId}`);
     const serverWatched = Number(initialWatchedSeconds) || 0;
     return Math.max(sessionWatched, serverWatched);
-  }, [lessonId, initialWatchedSeconds, lessonCompleted]);
+  }, [lessonId, initialWatchedSeconds, lessonCompleted, readStoredSec]);
 
   const playerRef = useRef(null);
   const containerRef = useRef(null);
@@ -186,7 +200,7 @@ export const StudentVideoPlayer = ({
 
   // Chỉ reset overlay khi đổi bài - không bật lại nút Play khi parent cập nhật tiến độ
   useEffect(() => {
-    const sessionWatched = Number(sessionStorage.getItem(`student_lms_watched_${lessonId}`) || 0);
+    const sessionWatched = readStoredSec(`student_lms_watched_${lessonId}`);
     const serverWatched = Number(initialWatchedSeconds) || 0;
     const initial = Math.max(sessionWatched, serverWatched);
     actualWatchedRef.current = initial;
@@ -196,7 +210,6 @@ export const StudentVideoPlayer = ({
     setIsPlaying(false);
     cancelPendingYtPause();
     revealYtCurtainNow();
-    setCurrentTime(0);
     setPlayerError('');
     setIsReady(false);
     isReadyRef.current = false;
@@ -204,7 +217,10 @@ export const StudentVideoPlayer = ({
     xpSentRef.current = false;
     watchPctSentRef.current = -1;
     const posKey = `student_lms_pos_${lessonId}`;
-    const savedPos = Number(sessionStorage.getItem(posKey) || 0);
+    const savedPos = readStoredSec(posKey);
+    const resumeAt = !lessonCompleted && savedPos > 0 ? savedPos : 0;
+    uiTimeRef.current = resumeAt;
+    setCurrentTime(resumeAt);
     // Completed / antiSeek off: cho tua full. Anti-seek đang học: chỉ maxPos đã xem.
     if (!antiSeekEnabled || lessonCompleted) {
       maxPosRef.current = Math.max(0, savedPos, initial, Number(totalDuration) || 0);
@@ -357,8 +373,14 @@ export const StudentVideoPlayer = ({
             const resumeAt = resolveResumeAt(dur || approxDur);
             if (resumeAt > 0) {
               try {
-                event.target.seekTo(resumeAt, true);
+                pendingSeekRef.current = { target: resumeAt, expiresAt: Date.now() + 2500 };
+                uiTimeRef.current = resumeAt;
                 setCurrentTime(resumeAt);
+                if (resumeAt > maxPosRef.current) {
+                  maxPosRef.current = resumeAt;
+                  setMaxSeekableUi(resumeAt);
+                }
+                event.target.seekTo(resumeAt, true);
               } catch { /* ignore */ }
             }
           },
@@ -463,7 +485,7 @@ export const StudentVideoPlayer = ({
           if (t >= maxPosRef.current - 0.35) {
             maxPosRef.current = Math.max(maxPosRef.current, t);
             setMaxSeekableUi(maxPosRef.current);
-            sessionStorage.setItem(`student_lms_pos_${lessonId}`, String(maxPosRef.current));
+            writeStoredSec(`student_lms_pos_${lessonId}`, maxPosRef.current);
           }
         } else if (t > maxPosRef.current) {
           maxPosRef.current = t;
@@ -560,7 +582,7 @@ export const StudentVideoPlayer = ({
             maxPosRef.current = targetSec;
             setMaxSeekableUi(targetSec);
             if (antiSeekEnabledRef.current) {
-              sessionStorage.setItem(`student_lms_pos_${lessonId}`, String(targetSec));
+              writeStoredSec(`student_lms_pos_${lessonId}`, targetSec);
             }
           }
           pendingSeekRef.current = allowAdvance
@@ -623,7 +645,7 @@ export const StudentVideoPlayer = ({
       if (finalDur > 0 && actualWatchedRef.current < finalDur) {
         actualWatchedRef.current = finalDur;
         setDisplayWatched(finalDur);
-        sessionStorage.setItem(`student_lms_watched_${lessonId}`, String(finalDur));
+        writeStoredSec(`student_lms_watched_${lessonId}`, finalDur);
         onWatchProgress?.(lessonId, finalDur, finalDur);
       }
       // Flush server ngay (kể cả khi bài đã completed ở cửa 67%)
@@ -689,7 +711,7 @@ export const StudentVideoPlayer = ({
         if (antiSeekEnabled && !unlocked && t > maxPosRef.current) {
           maxPosRef.current = t;
           setMaxSeekableUi(t);
-          sessionStorage.setItem(`student_lms_pos_${lessonId}`, String(t));
+          writeStoredSec(`student_lms_pos_${lessonId}`, t);
         } else if ((!antiSeekEnabled || unlocked) && t > maxPosRef.current) {
           maxPosRef.current = t;
           setMaxSeekableUi(t);

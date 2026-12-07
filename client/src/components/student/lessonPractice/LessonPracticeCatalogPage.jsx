@@ -629,6 +629,7 @@ function LessonView({
   const playerControlRef = useRef(null);
   const autoMarkedNotesRef = useRef(new Set());
   const autoMarkedVideosRef = useRef(new Set());
+  const appliedResumeFloorKeyRef = useRef('');
   const resumeTimerRef = useRef(null);
 
   const [activeQuestionId, setActiveQuestionId] = useState('');
@@ -735,6 +736,7 @@ function LessonView({
 
   // Reset playback checkpoint tracking when switching between multiple videos in the same unit.
   useEffect(() => {
+    appliedResumeFloorKeyRef.current = '';
     setMaxWatchedSec(0);
     setCurrentTime(0);
     setVideoDuration(Number(activeUnitData?.videoDurationSeconds) || 0);
@@ -794,7 +796,7 @@ function LessonView({
           const usable = Math.min(dur, Math.max(12, dur - 2));
           atSec = Math.max(3, Math.floor(((timedIdx + 1) / (totalTimed + 1)) * usable));
         } else {
-          atSec = (timedIdx + 1) * 10;
+          atSec = 0;
         }
         timedIdx += 1;
       }
@@ -815,6 +817,26 @@ function LessonView({
     activeUnitData.status === 'completed'
     || (selectedVideo?.id && activeUnitData.videoDoneIds?.includes(selectedVideo.id)),
   );
+  const confirmedFloorSec = useMemo(
+    () => questionsWithCheckpoints.reduce(
+      (acc, q) => (q.confirmed && !q.immediate && q.atSec > 0 ? Math.max(acc, q.atSec) : acc),
+      0,
+    ),
+    [questionsWithCheckpoints],
+  );
+
+  useEffect(() => {
+    if (!unit?.id || !selectedVideo?.id || videoAlreadyDone || confirmedFloorSec <= 0) return;
+    const key = `${unit.id}:${selectedVideo.id}`;
+    if (appliedResumeFloorKeyRef.current === key) return;
+    appliedResumeFloorKeyRef.current = key;
+    setMaxWatchedSec((prev) => Math.max(prev, confirmedFloorSec));
+    const liveCur = Number(playerControlRef.current?.getCurrentTime?.()) || 0;
+    if (liveCur < confirmedFloorSec - 1) {
+      playerControlRef.current?.seekTo?.(confirmedFloorSec, { allowAdvance: true });
+      setCurrentTime(confirmedFloorSec);
+    }
+  }, [unit?.id, selectedVideo?.id, videoAlreadyDone, confirmedFloorSec]);
 
   // Câu nào đã pass hoặc đã mở khóa tuần tự mới bấm được; chưa pass câu trước thì khóa bằng ổ khóa.
   const isQuestionUnlocked = useCallback((q, idx = -1) => {
@@ -880,6 +902,8 @@ function LessonView({
       }
       setGatedQuestionId((cur) => (cur === gate.id ? cur : gate.id));
       setActiveQuestionId(gate.id);
+    } else if (!gate || curT < gate.atSec - 0.75) {
+      setGatedQuestionId((cur) => (cur ? '' : cur));
     }
   }, []);
 
