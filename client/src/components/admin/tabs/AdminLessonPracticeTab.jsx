@@ -9,6 +9,7 @@ import {
   ClipboardList,
   Clock,
   Download,
+  ExternalLink,
   FileText,
   Gamepad2,
   Link2,
@@ -153,6 +154,11 @@ function draftHasContent(item) {
     || item.groups?.some((group) => String(group.name || '').trim() || String(group.itemsText || '').trim() || (group.items || []).length)
     || item.region,
   );
+}
+
+function isExternalExerciseLink(url) {
+  const raw = String(url || '').trim();
+  return /^https?:\/\//i.test(raw) && !/\/uploads\//i.test(raw);
 }
 
 function formatExerciseFileSize(bytes) {
@@ -1653,46 +1659,70 @@ export default function AdminLessonPracticeTab() {
                                                 </p>
                                               ) : (
                                                 <ul className="space-y-1.5">
-                                                  {sideFiles.map((file, fileIdx) => (
-                                                    <li key={file.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs">
-                                                      <div className="flex min-w-0 flex-1 items-center gap-2">
-                                                        <FileText size={14} className="shrink-0 text-slate-500" />
-                                                        <div className="min-w-0 flex-1">
-                                                          <p className="truncate font-bold text-slate-800" title={file.name}>{file.name || `Tệp ${fileIdx + 1}`}</p>
-                                                          {formatExerciseFileSize(file.size) ? (
-                                                            <p className="text-[10px] text-slate-400">{formatExerciseFileSize(file.size)}</p>
-                                                          ) : null}
+                                                  {sideFiles.map((file, fileIdx) => {
+                                                    const isExternal = isExternalExerciseLink(file.url);
+                                                    const displayName = file.name || `${side.label} ${fileIdx + 1}`;
+                                                    return (
+                                                      <li key={file.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs">
+                                                        <div className="flex min-w-0 flex-1 items-center gap-2">
+                                                          {isExternal ? (
+                                                            <Link2 size={14} className="shrink-0 text-sky-600" />
+                                                          ) : (
+                                                            <FileText size={14} className="shrink-0 text-slate-500" />
+                                                          )}
+                                                          <div className="min-w-0 flex-1">
+                                                            <p className="truncate font-bold text-slate-800" title={displayName}>{displayName}</p>
+                                                            {isExternal ? (
+                                                              <p className="truncate text-[10px] text-sky-600" title={file.url}>{file.url}</p>
+                                                            ) : formatExerciseFileSize(file.size) ? (
+                                                              <p className="text-[10px] text-slate-400">{formatExerciseFileSize(file.size)}</p>
+                                                            ) : null}
+                                                          </div>
                                                         </div>
-                                                      </div>
-                                                      <div className="flex shrink-0 items-center gap-1">
-                                                        <button
-                                                          type="button"
-                                                          onClick={() => downloadMediaFile(file.url, file.name)}
-                                                          title="Tải xuống kiểm tra"
-                                                          aria-label={`Tải ${file.name}`}
-                                                          className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 !shadow-none"
-                                                        >
-                                                          <Download size={14} />
-                                                        </button>
-                                                        <button
-                                                          type="button"
-                                                          onClick={() => updateEditingUnit((u) => ({
-                                                            ...u,
-                                                            exercises: (u.exercises || []).map((row) => (
-                                                              row.id === exercise.id
-                                                                ? { ...row, [side.field]: (row[side.field] || []).filter((f) => f.id !== file.id) }
-                                                                : row
-                                                            )),
-                                                          }))}
-                                                          title="Xóa file"
-                                                          aria-label={`Xóa ${file.name}`}
-                                                          className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 !shadow-none"
-                                                        >
-                                                          <Trash2 size={14} />
-                                                        </button>
-                                                      </div>
-                                                    </li>
-                                                  ))}
+                                                        <div className="flex shrink-0 items-center gap-1">
+                                                          {isExternal ? (
+                                                            <a
+                                                              href={String(file.url || '').trim()}
+                                                              target="_blank"
+                                                              rel="noopener noreferrer"
+                                                              title="Mở link"
+                                                              aria-label={`Mở link ${displayName}`}
+                                                              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-sky-700 hover:bg-sky-50"
+                                                            >
+                                                              <ExternalLink size={13} />
+                                                              <span>Mở link</span>
+                                                            </a>
+                                                          ) : (
+                                                            <button
+                                                              type="button"
+                                                              onClick={() => downloadMediaFile(file.url, file.name)}
+                                                              title="Tải xuống kiểm tra"
+                                                              aria-label={`Tải ${displayName}`}
+                                                              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 !shadow-none"
+                                                            >
+                                                              <Download size={14} />
+                                                            </button>
+                                                          )}
+                                                          <button
+                                                            type="button"
+                                                            onClick={() => updateEditingUnit((u) => ({
+                                                              ...u,
+                                                              exercises: (u.exercises || []).map((row) => (
+                                                                row.id === exercise.id
+                                                                  ? { ...row, [side.field]: (row[side.field] || []).filter((f) => f.id !== file.id) }
+                                                                  : row
+                                                              )),
+                                                            }))}
+                                                            title="Xóa"
+                                                            aria-label={`Xóa ${displayName}`}
+                                                            className="rounded-lg p-1.5 text-red-600 hover:bg-red-50 !shadow-none"
+                                                          >
+                                                            <Trash2 size={14} />
+                                                          </button>
+                                                        </div>
+                                                      </li>
+                                                    );
+                                                  })}
                                                 </ul>
                                               )}
 

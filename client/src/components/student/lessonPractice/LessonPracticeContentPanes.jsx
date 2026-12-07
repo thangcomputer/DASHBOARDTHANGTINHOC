@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Clapperboard, ClipboardList, Download, FileText, Loader2, Lock } from 'lucide-react';
+import { CheckCircle2, Clapperboard, ClipboardList, Download, ExternalLink, FileText, Link2, Loader2, Lock } from 'lucide-react';
 import { downloadMediaFile, resolveMediaUrl } from '../../../services/api';
 import { extractYouTubeId } from '../../../utils/youtubeDuration';
 import { resolveRichHtmlMedia, sanitizeRichHtml } from '../../../utils/htmlContent';
@@ -453,6 +453,11 @@ export function NotePane({ unit, content, done, onMarkRead }) {
   );
 }
 
+function isExternalExerciseLink(url) {
+  const raw = String(url || '').trim();
+  return /^https?:\/\//i.test(raw) && !/\/uploads\//i.test(raw);
+}
+
 function formatFileSizeLabel(bytes) {
   const num = Number(bytes) || 0;
   if (num <= 0) return '';
@@ -553,6 +558,7 @@ export function ExercisePane({ exercises = [] }) {
                         {colFiles.map((file, fileIdx) => {
                           const key = `${exercise.id || exIdx}:${col.field}:${file.id || fileIdx}`;
                           const isDownloading = downloadingKey === key;
+                          const isExternal = isExternalExerciseLink(file.url);
                           const sizeLabel = formatFileSizeLabel(file.size);
                           const displayName = file.name || `${col.label} ${fileIdx + 1}`;
                           return (
@@ -561,25 +567,43 @@ export function ExercisePane({ exercises = [] }) {
                               className="flex items-center justify-between gap-2.5 rounded-xl border border-slate-200/90 bg-white px-3 py-2"
                             >
                               <div className="flex min-w-0 flex-1 items-center gap-2">
-                                <FileText size={15} className="shrink-0 text-slate-500" />
+                                {isExternal ? (
+                                  <Link2 size={15} className="shrink-0 text-sky-600" />
+                                ) : (
+                                  <FileText size={15} className="shrink-0 text-slate-500" />
+                                )}
                                 <div className="min-w-0 flex-1">
                                   <p className="truncate text-xs font-bold text-slate-800" title={displayName}>
                                     {displayName}
                                   </p>
-                                  {sizeLabel ? (
+                                  {isExternal ? (
+                                    <p className="truncate text-[10px] text-sky-600" title={file.url}>{file.url}</p>
+                                  ) : sizeLabel ? (
                                     <p className="text-[10px] text-slate-400">{sizeLabel}</p>
                                   ) : null}
                                 </div>
                               </div>
-                              <button
-                                type="button"
-                                disabled={isDownloading}
-                                onClick={() => handleDownload(key, file, displayName)}
-                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition disabled:opacity-60 cursor-pointer ${col.btnClass}`}
-                              >
-                                {isDownloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                                <span>Tải xuống</span>
-                              </button>
+                              {isExternal ? (
+                                <a
+                                  href={String(file.url || '').trim()}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition ${col.btnClass}`}
+                                >
+                                  <ExternalLink size={13} />
+                                  <span>Mở link</span>
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  disabled={isDownloading}
+                                  onClick={() => handleDownload(key, file, displayName)}
+                                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-extrabold transition disabled:opacity-60 cursor-pointer ${col.btnClass}`}
+                                >
+                                  {isDownloading ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+                                  <span>Tải xuống</span>
+                                </button>
+                              )}
                             </li>
                           );
                         })}

@@ -28,6 +28,7 @@ import {
   Code2,
   Cpu,
   Download,
+  ExternalLink,
   FileText,
   Gamepad2,
   Globe,
@@ -35,6 +36,7 @@ import {
   Image as ImageIcon,
   Keyboard,
   Lightbulb,
+  Link2,
   Lock,
   Mail,
   Monitor,
@@ -143,6 +145,11 @@ function unitMetaLabel(unit: LessonPracticeUnit) {
   if (c) parts.push(`${c} nội dung`);
   if (ex) parts.push(`${ex} bài tập`);
   return parts.length ? parts.join(' · ') : 'Đang cập nhật';
+}
+
+function isExternalExerciseLink(rawUrl: string) {
+  const trimmed = String(rawUrl || '').trim();
+  return /^https?:\/\//i.test(trimmed) && !/\/uploads\//i.test(trimmed);
 }
 
 function buildExerciseDownloadUrl(rawUrl: string, fileName: string) {
@@ -1915,28 +1922,40 @@ export function CenterFreePracticePanel({
                           ) : (
                             files.map((file, fIdx) => {
                               const fileName = file.name || `${col.label} ${fIdx + 1}`;
+                              const isExternal = isExternalExerciseLink(file.url);
+                              const actionColor = isSample ? '#0369A1' : '#15803D';
                               return (
                                 <View key={file.id || fIdx} style={styles.exerciseFileRow}>
                                   <View style={styles.exerciseFileInfo}>
-                                    <FileText size={14} color="#475569" />
+                                    {isExternal ? (
+                                      <Link2 size={14} color="#0284C7" />
+                                    ) : (
+                                      <FileText size={14} color="#475569" />
+                                    )}
                                     <Text numberOfLines={1} style={styles.exerciseFileName}>{fileName}</Text>
                                   </View>
                                   <Pressable
                                     onPress={() => {
-                                      const dlUrl = buildExerciseDownloadUrl(file.url, fileName);
-                                      if (!dlUrl) {
-                                        Alert.alert('Không có đường dẫn tệp');
+                                      const targetUrl = isExternal
+                                        ? String(file.url || '').trim()
+                                        : buildExerciseDownloadUrl(file.url, fileName);
+                                      if (!targetUrl) {
+                                        Alert.alert(isExternal ? 'Không có đường dẫn link' : 'Không có đường dẫn tệp');
                                         return;
                                       }
-                                      void Linking.openURL(dlUrl).catch(() => {
-                                        Alert.alert('Không mở được tệp', 'Vui lòng thử lại sau.');
+                                      void Linking.openURL(targetUrl).catch(() => {
+                                        Alert.alert(isExternal ? 'Không mở được link' : 'Không mở được tệp', 'Vui lòng thử lại sau.');
                                       });
                                     }}
                                     style={[styles.exerciseDlBtn, isSample ? styles.exerciseDlBtnSample : styles.exerciseDlBtnWork]}
                                   >
-                                    <Download size={13} color={isSample ? '#0369A1' : '#15803D'} />
+                                    {isExternal ? (
+                                      <ExternalLink size={13} color={actionColor} />
+                                    ) : (
+                                      <Download size={13} color={actionColor} />
+                                    )}
                                     <Text style={[styles.exerciseDlText, isSample ? styles.exerciseDlTextSample : styles.exerciseDlTextWork]}>
-                                      Tải xuống
+                                      {isExternal ? 'Mở link' : 'Tải xuống'}
                                     </Text>
                                   </Pressable>
                                 </View>
