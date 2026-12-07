@@ -4402,7 +4402,12 @@ router.delete('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation
           archivedReason: 'deleted_with_history',
         },
         $inc: { tokenVersion: 1 },
-        $unset: { refreshToken: 1 },
+        $unset: {
+          refreshToken: 1,
+          googleId: 1,
+          facebookId: 1,
+          zaloId: 1,
+        },
       });
       cascade = await purgeStudentSideEffects(student._id, {
         studentName: student.name,

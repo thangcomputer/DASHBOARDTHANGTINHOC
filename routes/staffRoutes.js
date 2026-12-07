@@ -201,6 +201,7 @@ router.put('/:id', guard('update'), async (req, res) => {
       if (nextPhone) {
         const exists = await Teacher.findOne({
           phone: nextPhone,
+          deletedAt: null,
           _id: { $ne: req.params.id },
         }).select('_id').lean();
         if (exists) {

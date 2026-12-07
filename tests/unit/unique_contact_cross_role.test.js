@@ -128,3 +128,45 @@ test('lookupUserByPhone and lookupUserByEmail fail closed for MASTER_ADMIN and c
   }
 });
 
+test('assertUniqueContact and auth lookups ignore soft-deleted records (deletedAt: null)', async () => {
+  const origStudentFindOne = Student.findOne;
+  const origTeacherFindOne = Teacher.findOne;
+  const origStudentFind = Student.find;
+  const origTeacherFind = Teacher.find;
+
+  const findOneQueries = [];
+  const findQueries = [];
+  Student.findOne = (q) => { findOneQueries.push({ role: 'student', q }); return stubQuery(null); };
+  Teacher.findOne = (q) => { findOneQueries.push({ role: 'teacher', q }); return stubQuery(null); };
+  Student.find = (q) => {
+    findQueries.push({ role: 'student', q });
+    return stubQuery([{ _id: 's_new', phone: '0967326783', email: 'vui@example.com' }]);
+  };
+  Teacher.find = (q) => {
+    findQueries.push({ role: 'teacher', q });
+    return stubQuery([]);
+  };
+
+  try {
+    assert.equal(await assertUniqueContact({ phone: '0967326783', email: 'vui@example.com' }), true);
+    assert.equal(findOneQueries.length, 4);
+    for (const entry of findOneQueries) {
+      assert.equal(entry.q?.deletedAt, null, `${entry.role} unique contact query must filter deletedAt: null`);
+    }
+
+    const byPhone = await authRouter._test.lookupUserByPhone('0967326783', 'student');
+    assert.equal(byPhone?.user?._id, 's_new');
+    const byEmail = await authRouter._test.lookupUserByEmail('vui@example.com', 'student');
+    assert.equal(byEmail?.user?._id, 's_new');
+    assert.equal(findQueries.length, 4);
+    for (const entry of findQueries) {
+      assert.equal(entry.q?.deletedAt, null, `${entry.role} auth query must filter deletedAt: null`);
+    }
+  } finally {
+    Student.findOne = origStudentFindOne;
+    Teacher.findOne = origTeacherFindOne;
+    Student.find = origStudentFind;
+    Teacher.find = origTeacherFind;
+  }
+});
+

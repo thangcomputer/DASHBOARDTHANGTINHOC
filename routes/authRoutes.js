@@ -131,7 +131,7 @@ async function findPhoneMatches(value) {
   const phone = normalizeVNPhone(value);
   if (!phone) return [];
   const variants = phoneLookupVariants(phone);
-  const phoneQuery = { $or: [{ phone: { $in: variants } }, { zalo: { $in: variants } }] };
+  const phoneQuery = { $or: [{ phone: { $in: variants } }, { zalo: { $in: variants } }], deletedAt: null };
   const [teachers, students] = await Promise.all([
     Teacher.find(phoneQuery)
       .select('+password +refreshToken +mfaSecret')
@@ -1187,7 +1187,7 @@ async function findEmailMatches(value) {
   const email = String(value || '').trim().toLowerCase();
   if (!LOGIN_EMAIL_RE.test(email)) return [];
   const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const emailQuery = { email: new RegExp(`^${escaped}$`, 'i') };
+  const emailQuery = { email: new RegExp(`^${escaped}$`, 'i'), deletedAt: null };
   const [teachers, students] = await Promise.all([
     Teacher.find(emailQuery)
       .select('+password +refreshToken +mfaSecret')
@@ -3767,7 +3767,7 @@ router.post('/register-free', sensitiveFlowLimiter, policyShadowAuth('register_f
       return res.status(400).json({ success: false, message: 'Địa chỉ email không hợp lệ' });
     }
     if (canonicalPhone) {
-      const existing = await Student.findOne({ $or: [{ phone: canonicalPhone }, { zalo: canonicalPhone }] });
+      const existing = await Student.findOne({ $or: [{ phone: canonicalPhone }, { zalo: canonicalPhone }], deletedAt: null });
       if (existing) {
         if (existing.freePortal === true) {
           return res.status(409).json({
@@ -3786,7 +3786,7 @@ router.post('/register-free', sensitiveFlowLimiter, policyShadowAuth('register_f
       }
     }
     if (rawEmail) {
-      const existingByEmail = await Student.findOne({ email: rawEmail });
+      const existingByEmail = await Student.findOne({ email: rawEmail, deletedAt: null });
       if (existingByEmail) {
         if (existingByEmail.freePortal === true) {
           return res.status(409).json({

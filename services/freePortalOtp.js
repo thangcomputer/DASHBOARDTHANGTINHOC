@@ -163,7 +163,7 @@ async function sendRegisterOtp({ name, age, identifier, email, phone, password }
   }
 
   if (resolved.phone) {
-    const existingPhone = await Student.findOne({ $or: [{ phone: resolved.phone }, { zalo: resolved.phone }] });
+    const existingPhone = await Student.findOne({ $or: [{ phone: resolved.phone }, { zalo: resolved.phone }], deletedAt: null });
     if (existingPhone) {
       const err = new Error(
         existingPhone.freePortal === true
@@ -177,7 +177,7 @@ async function sendRegisterOtp({ name, age, identifier, email, phone, password }
   }
 
   if (resolved.email) {
-    const existingEmail = await Student.findOne({ email: resolved.email });
+    const existingEmail = await Student.findOne({ email: resolved.email, deletedAt: null });
     if (existingEmail) {
       const err = new Error('Địa chỉ Gmail này đã được sử dụng. Vui lòng đăng nhập.');
       err.status = 409;

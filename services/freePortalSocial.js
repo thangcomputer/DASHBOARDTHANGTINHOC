@@ -330,7 +330,7 @@ async function issueSession(student, fingerprint, req = null) {
 
 async function findByProvider(profile) {
   const field = PROVIDERS[profile.provider];
-  const byProvider = await Student.findOne({ [field]: profile.providerId });
+  const byProvider = await Student.findOne({ [field]: profile.providerId, deletedAt: null });
   if (byProvider) return byProvider;
 
   const email = String(profile.email || '').trim().toLowerCase();
@@ -338,6 +338,7 @@ async function findByProvider(profile) {
 
   const byEmail = await Student.findOne({
     email,
+    deletedAt: null,
     $or: [{ freePortal: true }, { accountType: 'dewskill' }],
   });
   if (!byEmail) return null;
@@ -426,7 +427,7 @@ async function completeProfile({ token, name, age, phone, email, fingerprint, re
   if (student && profileReady(student)) {
     return issueSession(student, fingerprint, req);
   }
-  const byPhone = await Student.findOne({ $or: [{ phone: canonicalPhone }, { zalo: canonicalPhone }] });
+  const byPhone = await Student.findOne({ $or: [{ phone: canonicalPhone }, { zalo: canonicalPhone }], deletedAt: null });
   if (byPhone && (!student || String(byPhone._id) !== String(student._id))) {
     if (byPhone.freePortal !== true) {
       const error = new Error('Số này đã thuộc học viên của trung tâm. Hãy đăng nhập ở trang trung tâm.');

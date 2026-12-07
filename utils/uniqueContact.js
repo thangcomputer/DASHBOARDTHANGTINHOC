@@ -79,10 +79,11 @@ async function assertUniqueContact({
 
     const phoneClause = {
       $or: phones.flatMap((p) => [{ phone: p }, { zalo: p }]),
+      deletedAt: null,
     };
 
     const studentPhoneQ = excludeStudent
-      ? { $and: [phoneClause, excludeStudent] }
+      ? { ...phoneClause, ...excludeStudent }
       : phoneClause;
     const hitStudent = await Student.findOne(studentPhoneQ).select('name phone zalo').lean();
     if (hitStudent) {
@@ -92,7 +93,7 @@ async function assertUniqueContact({
     }
 
     const teacherPhoneQ = excludeTeacher
-      ? { $and: [phoneClause, excludeTeacher] }
+      ? { ...phoneClause, ...excludeTeacher }
       : phoneClause;
     const hitTeacher = await Teacher.findOne(teacherPhoneQ).select('name phone zalo role').lean();
     if (hitTeacher) {
@@ -110,9 +111,9 @@ async function assertUniqueContact({
       );
     }
 
-    const emailClause = { email: new RegExp(`^${escapeRegex(emailNorm)}$`, 'i') };
+    const emailClause = { email: new RegExp(`^${escapeRegex(emailNorm)}$`, 'i'), deletedAt: null };
     const studentEmailQ = excludeStudent
-      ? { $and: [emailClause, excludeStudent] }
+      ? { ...emailClause, ...excludeStudent }
       : emailClause;
     const hitStudentEmail = await Student.findOne(studentEmailQ).select('name email').lean();
     if (hitStudentEmail) {
@@ -122,7 +123,7 @@ async function assertUniqueContact({
     }
 
     const teacherEmailQ = excludeTeacher
-      ? { $and: [emailClause, excludeTeacher] }
+      ? { ...emailClause, ...excludeTeacher }
       : emailClause;
     const hitTeacherEmail = await Teacher.findOne(teacherEmailQ).select('name email role').lean();
     if (hitTeacherEmail) {
