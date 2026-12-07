@@ -4,7 +4,6 @@ import {
   Alert,
   DeviceEventEmitter,
   Image,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -66,6 +65,7 @@ import { Mascot } from '../components/dailyPractice/Mascot';
 import { BrandPlayOrb } from '../components/BrandPlayOrb';
 import { useGameSounds } from '../components/dailyPractice/useGameSounds';
 import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../utils/videoSource';
+import { openExerciseAttachment } from '../utils/exerciseAttachment';
 import * as VideoPlayerMod from './VideoPlayerFrame';
 import type { VideoPlayerApi, VideoPlayerFrameProps, VideoPlayerProgress } from './VideoPlayerFrame';
 import { AppHeader, AppScreen, Card, EmptyState, ErrorState, LoadingSkeleton } from '../components/ui';
@@ -1968,7 +1968,7 @@ export function CenterFreePracticePanel({
                                         Alert.alert(isExternal ? 'Không có đường dẫn link' : 'Không có đường dẫn tệp');
                                         return;
                                       }
-                                      void Linking.openURL(targetUrl).catch(() => {
+                                      void openExerciseAttachment(targetUrl, { isExternal, fileName }).catch(() => {
                                         Alert.alert(isExternal ? 'Không mở được link' : 'Không mở được tệp', 'Vui lòng thử lại sau.');
                                       });
                                     }}
