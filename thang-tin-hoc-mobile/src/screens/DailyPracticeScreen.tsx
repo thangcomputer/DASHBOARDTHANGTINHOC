@@ -48,6 +48,7 @@ import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } 
 import { buildPracticeShareData } from '../../../shared/dailyPractice/shareAchievement.mjs';
 import { buildVietQrUrl, getCenterBankAccount, type CenterBankAccount } from '../services/courseVideoApi';
 import { CenterFreePracticePanel } from './CourseVideosScreen';
+import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { subscriptionApi } from '../services/subscriptionApi';
 import { reviewItemFollowUpLine } from '../../../shared/dailyPractice/reviewDisplay.mjs';
 import {
@@ -1706,16 +1707,20 @@ function StepNode({ step, isNext, unitProgress, color, selected, onPress }: {
   const size = big ? 74 : 66;
   const box = size + 24;
   const Icon = locked ? Lock : step.state === 'completed' && !big ? Check : STEP_ICONS[step.key];
+  const isFocused = useSafeIsFocused();
   const bob = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (!isNext || selected) return undefined;
+    if (!isFocused || !isNext || selected) {
+      bob.setValue(0);
+      return undefined;
+    }
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(bob, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
       Animated.timing(bob, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
     ]));
     loop.start();
     return () => loop.stop();
-  }, [bob, isNext, selected]);
+  }, [bob, isFocused, isNext, selected]);
   return (
     <View style={styles.nodeWrap}>
       {isNext && !selected ? (
@@ -2783,18 +2788,21 @@ function CourseFinaleCup({ courseDone, onPress }: {
   courseDone: boolean;
   onPress: () => void;
 }) {
+  const isFocused = useSafeIsFocused();
   const scale = useRef(new Animated.Value(courseDone ? 0.28 : 1)).current;
   const [burst, setBurst] = useState(0);
   useEffect(() => {
-    if (!courseDone) {
+    if (!courseDone || !isFocused) {
       scale.setValue(1);
       return undefined;
     }
     scale.setValue(0.28);
     Animated.spring(scale, { toValue: 1, friction: 5, tension: 70, useNativeDriver: USE_NATIVE_DRIVER }).start();
-    const timer = setInterval(() => setBurst((n) => n + 1), 2600);
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') setBurst((n) => n + 1);
+    }, 2600);
     return () => clearInterval(timer);
-  }, [courseDone, scale]);
+  }, [courseDone, isFocused, scale]);
   return (
     <Pressable
       onPress={onPress}
@@ -6704,11 +6712,16 @@ export function DailyPracticeScreen() {
   }, [isDewskillStudent, loadDewClasses, loadPath]);
 
   const didFocusSyncRef = useRef(false);
+  const lastFocusSyncAtRef = useRef(0);
   useFocusEffect(useCallback(() => {
     if (!didFocusSyncRef.current) {
       didFocusSyncRef.current = true;
+      lastFocusSyncAtRef.current = Date.now();
       return;
     }
+    const now = Date.now();
+    if (now - lastFocusSyncAtRef.current < 15000) return;
+    lastFocusSyncAtRef.current = now;
     load(true);
     loadPath(true);
   }, [load, loadPath]));

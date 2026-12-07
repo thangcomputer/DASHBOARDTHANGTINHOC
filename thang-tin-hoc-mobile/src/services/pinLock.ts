@@ -1,4 +1,4 @@
-﻿import { DeviceEventEmitter, Platform } from 'react-native';
+import { DeviceEventEmitter, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 
@@ -133,15 +133,25 @@ async function secureDelete(key: string) {
   await SecureStore.deleteItemAsync(key);
 }
 
+const pinConfigCache = new Map<string, PinConfig | null>();
+
 export async function readPinConfig(userKey: string): Promise<PinConfig | null> {
   if (!userKey) return null;
+  if (pinConfigCache.has(userKey)) {
+    return pinConfigCache.get(userKey) ?? null;
+  }
   try {
     const raw = JSON.parse((await secureGet(configKey(userKey))) || 'null') as Partial<PinConfig> | null;
-    if (!raw?.hash || !raw.salt) return null;
+    if (!raw?.hash || !raw.salt) {
+      pinConfigCache.set(userKey, null);
+      return null;
+    }
     const timeoutMinutes = PIN_TIMEOUT_OPTIONS.some((option) => option.minutes === raw.timeoutMinutes)
       ? Number(raw.timeoutMinutes)
       : PIN_DEFAULT_TIMEOUT;
-    return { hash: raw.hash, salt: raw.salt, timeoutMinutes };
+    const parsed = { hash: raw.hash, salt: raw.salt, timeoutMinutes };
+    pinConfigCache.set(userKey, parsed);
+    return parsed;
   } catch {
     return null;
   }
@@ -150,7 +160,9 @@ export async function readPinConfig(userKey: string): Promise<PinConfig | null> 
 export async function savePin(userKey: string, pin: string, timeoutMinutes: number = PIN_DEFAULT_TIMEOUT) {
   if (!userKey || !isValidPin(pin)) throw new Error(`Mã PIN gồm đúng ${PIN_LENGTH} chữ số.`);
   const salt = randomSalt();
-  await secureSet(configKey(userKey), JSON.stringify({ salt, hash: hashPin(pin, salt), timeoutMinutes }));
+  const nextConfig: PinConfig = { salt, hash: hashPin(pin, salt), timeoutMinutes };
+  await secureSet(configKey(userKey), JSON.stringify(nextConfig));
+  pinConfigCache.set(userKey, nextConfig);
   await markActive(userKey);
   DeviceEventEmitter.emit(PIN_CHANGED_EVENT, userKey);
 }
@@ -158,7 +170,9 @@ export async function savePin(userKey: string, pin: string, timeoutMinutes: numb
 export async function setPinTimeout(userKey: string, timeoutMinutes: number) {
   const config = await readPinConfig(userKey);
   if (!config) return;
-  await secureSet(configKey(userKey), JSON.stringify({ ...config, timeoutMinutes }));
+  const nextConfig: PinConfig = { ...config, timeoutMinutes };
+  await secureSet(configKey(userKey), JSON.stringify(nextConfig));
+  pinConfigCache.set(userKey, nextConfig);
   DeviceEventEmitter.emit(PIN_CHANGED_EVENT, userKey);
 }
 
@@ -171,6 +185,7 @@ export async function verifyPin(userKey: string, pin: string) {
 export async function removePin(userKey: string) {
   if (!userKey) return;
   await secureDelete(configKey(userKey));
+  pinConfigCache.set(userKey, null);
   await AsyncStorage.removeItem(lockedKey(userKey));
   DeviceEventEmitter.emit(PIN_CHANGED_EVENT, userKey);
 }

@@ -1039,7 +1039,11 @@ export function PathVideoModal({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={styles.backdrop}>
-        <BlurView intensity={Platform.OS === 'android' ? 56 : 48} tint="light" pointerEvents="none" style={StyleSheet.absoluteFill} />
+        {Platform.OS !== 'android' ? (
+          <BlurView intensity={48} tint="light" pointerEvents="none" style={StyleSheet.absoluteFill} />
+        ) : (
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(15, 23, 42, 0.56)' }]} />
+        )}
         <View pointerEvents="none" style={styles.backdropTint} />
         <View style={[styles.card, { maxHeight: Math.round(height * 0.94) }]}>
           <View style={[styles.header, isCompact && styles.headerCompact]}>

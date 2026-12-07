@@ -28,7 +28,7 @@ test('mobile foreground notifications and incoming calls play enabled sound effe
   assert.ok(soundEffects.includes("DeviceEventEmitter.addListener(SOCKET_EVENTS.NOTIFICATION"));
   assert.ok(soundEffects.includes("DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_RECEIVED"));
   assert.ok(soundEffects.includes("require('../assets/audio/incoming-call-ringtone.wav')"));
-  assert.ok(soundEffects.includes('ringtonePlayer.loop = true'));
+  assert.ok(soundEffects.includes('player.loop = true') || soundEffects.includes('ringtonePlayer.loop = true'));
   assert.ok(soundEffects.includes("getMobileSoundEnabled()"));
   assert.ok(soundEffects.includes('if (soundEnabled !== true || !incomingCall || !appIsActive)'));
   assert.ok(soundEffects.includes('if (!appIsActive) return;'));

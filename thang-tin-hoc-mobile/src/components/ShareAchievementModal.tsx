@@ -15,7 +15,7 @@ import {
   Award, Check, Clock, Copy, ExternalLink, Flame, Share, Sparkles, Star, Target, Trophy, X, Zap,
 } from 'lucide-react-native';
 import { buildPlatformShareUrls } from '../../../shared/dailyPractice/shareAchievement.mjs';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import { useLanguage } from '../i18n/LanguageContext';
 import { Mascot, type MascotMood } from './dailyPractice/Mascot';
 

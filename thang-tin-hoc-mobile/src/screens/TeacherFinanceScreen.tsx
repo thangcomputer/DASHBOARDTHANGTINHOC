@@ -27,7 +27,7 @@ import {
 } from 'lucide-react-native';
 import { useAuth } from '../app/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import {
   AppHeader,
   AppScreen,

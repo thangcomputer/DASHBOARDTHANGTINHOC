@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Calendar, Clock, User, Video, X } from 'lucide-react-native';
-import { useAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { mobileApiRequest } from '../services/apiClient';
 import { isMeetEnded, isMeetLiveNow, isMeetJoinWindow, meetLessonName, vnScheduleClock } from '../utils/meetJoin';
 import { getMobileSoundEnabled } from '../services/soundPreferences';
@@ -37,6 +37,13 @@ type AlertClassItem = {
 
 const STORAGE_KEY = 'meet_start_alerted_map';
 
+const VN_DAY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 function dayLabel(day?: string) {
   if (!day) return 'Hôm nay';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(day))) return 'Hôm nay';
@@ -57,14 +64,16 @@ function normalizeScheduleDay(raw?: unknown): string {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const d = new Date(s);
   if (Number.isNaN(d.getTime())) return '';
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(d);
-  const values = Object.fromEntries(parts.map((p) => [p.type, p.value]));
-  return `${values.year}-${values.month}-${values.day}`;
+  const parts = VN_DAY_FORMATTER.formatToParts(d);
+  let year = '';
+  let month = '';
+  let day = '';
+  for (const p of parts) {
+    if (p.type === 'year') year = p.value;
+    else if (p.type === 'month') month = p.value;
+    else if (p.type === 'day') day = p.value;
+  }
+  return `${year}-${month}-${day}`;
 }
 
 function extractRefId(value: unknown): string {
@@ -118,9 +127,11 @@ function ensureHttpUrl(rawLink: string): string {
   return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
-export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
+export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { user?: DemoUser | null }) {
   const auth = useAuth();
   const currentUser = user || auth?.user;
+  const currentUserRef = useRef(currentUser);
+  currentUserRef.current = currentUser;
   const role = String(currentUser?.role || 'student').toLowerCase();
   const isTeacher = role === 'teacher';
   const userIdKey = String(currentUser?.id || currentUser?._id || 'anon').trim() || 'anon';
@@ -134,7 +145,20 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
   const [clockTick, setClockTick] = useState(() => Date.now());
   const dismissedMapRef = useRef<Record<string, number>>({});
   const tickRef = useRef<(() => Promise<void>) | null>(null);
-  const player = useAudioPlayer(require('../assets/audio/notification.wav'));
+  const playerRef = useRef<AudioPlayer | null>(null);
+
+  useEffect(() => () => {
+    const p = playerRef.current;
+    playerRef.current = null;
+    if (p) {
+      try {
+        p.pause();
+        p.remove?.();
+      } catch {
+        // ignore cleanup error
+      }
+    }
+  }, []);
 
   const isDismissed = (itemOrId: AlertClassItem | string) => {
     const ids = typeof itemOrId === 'string' ? [itemOrId] : meetAlertIds(itemOrId);
@@ -175,9 +199,9 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
 
   // Lắng nghe socket event 'class:reminder' và thay đổi lịch để cập nhật tức thì
   useEffect(() => {
-    const userRec = (currentUser || {}) as Record<string, unknown>;
     const subReminder = DeviceEventEmitter.addListener(SOCKET_EVENTS.CLASS_REMINDER, (data: any) => {
       if (!data) return;
+      const userRec = (currentUserRef.current || {}) as Record<string, unknown>;
       if (Number(data.offsetMinutes) > 1) return;
       const clock = vnScheduleClock();
       const day = String(data.day || clock.day);
@@ -260,22 +284,24 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
       subRefresh.remove();
       appStateSub.remove();
     };
-  }, [role, isTeacher, currentUser]);
+  }, [role, isTeacher, userIdKey]);
 
-  // Quét định kỳ lịch học mỗi 15 giây
+  // Quét định kỳ lịch học mỗi 30 giây khi app đang active
   useEffect(() => {
-    if (!ready || !currentUser) {
+    if (!ready || !userIdKey || userIdKey === 'anon') {
       tickRef.current = null;
       return undefined;
     }
     let active = true;
 
     const tick = async () => {
+      if (AppState.currentState !== 'active') return;
       try {
         const clock = vnScheduleClock();
         const todayStr = clock.day;
         const candidates: AlertClassItem[] = [];
-        const userRec = (currentUser || {}) as Record<string, unknown>;
+        const activeUser = currentUserRef.current;
+        const userRec = (activeUser || {}) as Record<string, unknown>;
 
         // 1. Quét lịch học 1 kèm 1 / lịch theo khóa từ /schedules (chỉ dành cho GV hoặc học viên chính quy)
         if (!isFreePortal) {
@@ -312,7 +338,7 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
                   ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
                   : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`;
 
-                const link = resolveScheduleFallbackLink(s, schList, role, currentUser);
+                const link = resolveScheduleFallbackLink(s, schList, role, activeUser);
 
                 const row: AlertClassItem = {
                   id,
@@ -423,59 +449,77 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
     void tick();
     const timer = setInterval(() => {
       void tick();
-    }, 15000);
+    }, 30000);
     return () => {
       active = false;
       tickRef.current = null;
       clearInterval(timer);
     };
-  }, [ready, role, isTeacher, isFreePortal, userIdKey, currentUser]);
+  }, [ready, role, isTeacher, isFreePortal, userIdKey]);
 
   useEffect(() => {
     if (!item) return undefined;
-    const timer = setInterval(() => setClockTick(Date.now()), 15000);
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') setClockTick(Date.now());
+    }, 15000);
     return () => clearInterval(timer);
   }, [item?.id]);
 
   // Âm thanh chuông báo
   useEffect(() => {
     if (!item) {
-      player.pause();
-      void player.seekTo(0).catch(() => {});
+      const p = playerRef.current;
+      if (p) {
+        p.pause();
+        void p.seekTo(0).catch(() => {});
+      }
       return undefined;
     }
     if (isFreePortal) {
-      player.pause();
-      void player.seekTo(0).catch(() => {});
+      const p = playerRef.current;
+      if (p) {
+        p.pause();
+        void p.seekTo(0).catch(() => {});
+      }
       void playDewNotificationSound();
       const dewReminderTimer = setInterval(() => {
-        void playDewNotificationSound();
+        if (AppState.currentState === 'active') void playDewNotificationSound();
       }, 3500);
       return () => {
         clearInterval(dewReminderTimer);
       };
     }
     let stopped = false;
-    player.loop = true;
     getMobileSoundEnabled()
       .then((enabled) => {
         if (stopped || !enabled) return;
-        return player.seekTo(0).then(() => {
-          if (!stopped) player.play();
+        if (!playerRef.current) {
+          playerRef.current = createAudioPlayer(require('../assets/audio/notification.wav'));
+        }
+        const p = playerRef.current;
+        p.loop = true;
+        return p.seekTo(0).then(() => {
+          if (!stopped) p.play();
         });
       })
       .catch(() => {});
     return () => {
       stopped = true;
-      player.pause();
-      void player.seekTo(0).catch(() => {});
+      const p = playerRef.current;
+      if (p) {
+        p.pause();
+        void p.seekTo(0).catch(() => {});
+      }
     };
-  }, [item?.id, isFreePortal, player]);
+  }, [item?.id, isFreePortal]);
 
   const handleClose = (durationMs: number) => {
     if (item) rememberDismissed(item, durationMs);
-    player.pause();
-    void player.seekTo(0).catch(() => {});
+    const p = playerRef.current;
+    if (p) {
+      p.pause();
+      void p.seekTo(0).catch(() => {});
+    }
     setItem(null);
   };
 
@@ -555,7 +599,7 @@ export function MeetStartAlert({ user }: { user?: DemoUser | null }) {
       </View>
     </Modal>
   );
-}
+});
 
 const styles = StyleSheet.create({
   backdrop: {

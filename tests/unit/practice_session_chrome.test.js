@@ -119,8 +119,8 @@ test('Mobile App hides bottom nav footer and floating chrome during active Daily
 
   const rootNavigator = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
   assert.match(rootNavigator, /const practiceSessionActive = useMobilePracticeSessionActive\(\)/);
+  assert.match(rootNavigator, /const hideTabBar = practiceSessionActive \|\| focusMode/);
   assert.match(rootNavigator, /if \(hideTabBar\) return null;/);
-  assert.match(rootNavigator, /tabBarStyle:\s*hideTabBar\s*\?\s*\{\s*display:\s*'none' as const\s*\}/);
   assert.match(rootNavigator, /!examRoomActive\s*&&\s*!practiceSessionActive/);
   assert.match(rootNavigator, /setMobilePracticeSessionActive\(false\)/);
 });

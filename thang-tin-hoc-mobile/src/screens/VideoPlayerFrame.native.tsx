@@ -120,6 +120,9 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   let playing=false;
   let lastSent=0;
   let lastSaved=0;
+  let lastSentTime=-1;
+  let lastSentPlaying=null;
+  let lastSentDuration=-1;
   let pendingSeekTarget=null;
   let pendingSeekUntil=0;
   let player=null;
@@ -249,7 +252,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
       catch(error){console.error('Không thể lưu tiến độ video đã xem.',error);}
     }
     const progress={type:'progress',currentTime:time,duration:duration,watchedSeconds:tick.watchedSeconds,completed:completed,playing:isPlaying,playbackQuality:readPlaybackQuality()};
-    if(now-lastSent>=500){lastSent=now;send(progress);}
+    const unchangedPaused=!isPlaying&&lastSentPlaying===false&&Math.abs(time-lastSentTime)<0.25&&duration===lastSentDuration;
+    if(!unchangedPaused&&now-lastSent>=500){
+      lastSent=now;
+      lastSentTime=time;
+      lastSentPlaying=isPlaying;
+      lastSentDuration=duration;
+      send(progress);
+    }
     if(tick.eligible&&!completed&&!pending&&now>=retryAt){
       thresholdReached=true;
       pending=true;
@@ -735,7 +745,17 @@ export function VideoPlayerFrame({
       maxSeekableRef.current = clampedCurT;
       setMaxSeekable(clampedCurT);
     }
-    setUiProgress(progress);
+    setUiProgress((prev) => {
+      if (
+        Math.floor(prev.currentTime) === Math.floor(progress.currentTime)
+        && prev.playing === progress.playing
+        && prev.duration === progress.duration
+        && prev.completed === progress.completed
+      ) {
+        return prev;
+      }
+      return progress;
+    });
     if (progress.playing) setAwaitingStart(false);
     if (message.playbackQuality) {
       const q = String(message.playbackQuality);

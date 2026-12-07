@@ -2,7 +2,7 @@ import { Linking, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import { getMobileApiBaseUrl, getMobileApiTokens, resolveMobilePublicUrl } from './apiClient';
 
 type SaveFileHandle = {

@@ -25,7 +25,7 @@ import {
 
 const CHECK_MS = 5000;
 
-export function PinLockGate({
+export const PinLockGate = React.memo(function PinLockGate({
   userKey,
   userName = '',
   onSignOut,
@@ -72,7 +72,7 @@ export function PinLockGate({
 
   useEffect(() => {
     let active = true;
-    setPinActivityUser(userKey);
+    setPinActivityUser('');
     setLocked(false);
     setMobileOverlayCheckPending('pin-lock-check', true);
     void (async () => {
@@ -81,10 +81,13 @@ export function PinLockGate({
         if (!active) return;
         configRef.current = current;
         setConfig(current);
-        const lastActive = await readLastActive(userKey);
-        if (!lastActive) await markActive(userKey);
-        if (current && ((await isLockedFlag(userKey)) || isIdleExpired(lastActive, current.timeoutMinutes))) {
-          if (active) await lock();
+        setPinActivityUser(current ? userKey : '');
+        if (current) {
+          const lastActive = await readLastActive(userKey);
+          if (!lastActive) await markActive(userKey);
+          if ((await isLockedFlag(userKey)) || isIdleExpired(lastActive, current.timeoutMinutes)) {
+            if (active) await lock();
+          }
         }
       } finally {
         setMobileOverlayCheckPending('pin-lock-check', false);
@@ -92,6 +95,7 @@ export function PinLockGate({
     })();
     return () => {
       active = false;
+      setPinActivityUser('');
       setMobileOverlayCheckPending('pin-lock-check', false);
     };
   }, [lock, userKey]);
@@ -102,6 +106,7 @@ export function PinLockGate({
       void readPinConfig(userKey).then((current) => {
         configRef.current = current;
         setConfig(current);
+        setPinActivityUser(current ? userKey : '');
         if (!current) setLocked(false);
       });
     });
@@ -121,7 +126,9 @@ export function PinLockGate({
         void markActive(userKey, getMemoryActiveAt());
       }
     });
-    const timer = setInterval(() => { void checkIdle(); }, CHECK_MS);
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') void checkIdle();
+    }, CHECK_MS);
     return () => {
       subscription.remove();
       clearInterval(timer);
@@ -184,7 +191,7 @@ export function PinLockGate({
       </View>
     </Modal>
   );
-}
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, backgroundColor: '#0B1220' },

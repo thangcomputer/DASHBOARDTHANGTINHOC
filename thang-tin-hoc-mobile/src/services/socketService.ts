@@ -75,6 +75,7 @@ let onlineUsersSnapshot: unknown[] = [];
 let lastSeenUsersSnapshot: Record<string, string> = {};
 let notificationSignalTimeout: ReturnType<typeof setTimeout> | null = null;
 let notificationSignalPayload: unknown;
+let callHistoryTimer: ReturnType<typeof setTimeout> | null = null;
 const recentDeletedGroups = new Map<string, number>();
 
 function queueNotificationSignal(data?: unknown) {
@@ -91,6 +92,16 @@ function clearNotificationSignal() {
   if (notificationSignalTimeout) clearTimeout(notificationSignalTimeout);
   notificationSignalTimeout = null;
   notificationSignalPayload = undefined;
+  if (callHistoryTimer) clearTimeout(callHistoryTimer);
+  callHistoryTimer = null;
+}
+
+function queueCallHistoryUpdated(data?: unknown) {
+  if (callHistoryTimer) clearTimeout(callHistoryTimer);
+  callHistoryTimer = setTimeout(() => {
+    callHistoryTimer = null;
+    emitDeviceEvent(SOCKET_EVENTS.CALL_HISTORY_UPDATED, data);
+  }, 250);
 }
 
 export function getOnlineUsersSnapshot() {
@@ -101,7 +112,7 @@ export function getLastSeenUsersSnapshot() {
   return lastSeenUsersSnapshot;
 }
 
-function invalidateCachesForSocketEvent(name: string) {
+function invalidateCachesForSocketEvent(name: string, data?: unknown) {
   switch (name) {
     case SOCKET_EVENTS.SCHEDULE_NEW:
     case SOCKET_EVENTS.SCHEDULE_UPDATED:
@@ -140,24 +151,50 @@ function invalidateCachesForSocketEvent(name: string) {
       invalidateCache('daily-practice:');
       invalidateCache('schedule:list');
       invalidateCache('messages:conversations');
+      invalidateCache('student-detail:');
+      invalidateCache('teacher-students:');
       break;
     case SOCKET_EVENTS.STUDENT_CHANGED:
       invalidateCache('schedule:list');
       invalidateCache('teacher-finance:overview');
+      invalidateCache('student-detail:');
+      invalidateCache('teacher-students:');
       break;
-    case SOCKET_EVENTS.DATA_REFRESH:
-      invalidateCache('schedule:list');
-      invalidateCache('messages:conversations');
-      invalidateCache('teacher-finance:overview');
-      invalidateCache('notifications:unread');
+    case SOCKET_EVENTS.DATA_REFRESH: {
+      const refreshType = typeof (data as { type?: unknown } | undefined)?.type === 'string'
+        ? String((data as { type: string }).type).toLowerCase()
+        : '';
+      if (!refreshType) {
+        invalidateCache('schedule:list');
+        invalidateCache('messages:conversations');
+        invalidateCache('teacher-finance:overview');
+        invalidateCache('notifications:unread');
+      } else if (refreshType.includes('schedule') || refreshType.includes('meet')) {
+        invalidateCache('schedule:list');
+      } else if (refreshType.includes('message') || refreshType.includes('chat') || refreshType.includes('group')) {
+        invalidateCache('messages:conversations');
+      } else if (refreshType.includes('finance') || refreshType.includes('transaction') || refreshType.includes('salary')) {
+        invalidateCache('teacher-finance:overview');
+      } else if (refreshType.includes('notif')) {
+        invalidateCache('notifications:unread');
+      } else if (refreshType.includes('student')) {
+        invalidateCache('student-detail:');
+        invalidateCache('teacher-students:');
+      } else {
+        invalidateCache('schedule:list');
+        invalidateCache('messages:conversations');
+        invalidateCache('teacher-finance:overview');
+        invalidateCache('notifications:unread');
+      }
       break;
+    }
     default:
       break;
   }
 }
 
 function emitDeviceEvent(name: string, data?: unknown) {
-  invalidateCachesForSocketEvent(name);
+  invalidateCachesForSocketEvent(name, data);
   DeviceEventEmitter.emit(name, data);
 }
 
@@ -261,7 +298,6 @@ function bindSocketEvents(instance: Socket, token: string) {
   });
   instance.on('notification:read-sync', (data) => {
     emitDeviceEvent(SOCKET_EVENTS.NOTIFICATION_READ_SYNC, data);
-    queueNotificationSignal(data);
   });
   instance.on('attendance:awaiting-confirm', (data) => emitDeviceEvent(SOCKET_EVENTS.ATTENDANCE_AWAITING_CONFIRM, data));
   instance.on('attendance:disputed', (data) => emitDeviceEvent(SOCKET_EVENTS.ATTENDANCE_DISPUTED, data));
@@ -301,7 +337,7 @@ function bindSocketEvents(instance: Socket, token: string) {
     instance.on(socketEvent, (data) => {
       emitDeviceEvent(deviceEvent, data);
       if (historyChangingEvents.has(deviceEvent)) {
-        setTimeout(() => emitDeviceEvent(SOCKET_EVENTS.CALL_HISTORY_UPDATED, data), 250);
+        queueCallHistoryUpdated(data);
       }
     });
   }

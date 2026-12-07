@@ -40,24 +40,44 @@ function randomId() {
   return `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+let cachedDeviceKey: string | null = null;
+const cachedSecrets = new Map<string, string>();
+
 /** Định danh ổn định trên máy + khóa bí mật do server cấp lần đăng ký đầu. */
 export async function getMobileDeviceAuthFields(scope?: DeviceAuthScope | null) {
-  let deviceKey = await read(KEY_ID);
+  const scopedKey = buildScopedSecretKey(scope);
+  const needKey = !cachedDeviceKey;
+  const hasScopedCache = !scopedKey || cachedSecrets.has(scopedKey);
+  const hasDefaultCache = cachedSecrets.has(KEY_SECRET);
+
+  const [readKey, readScoped, readDefault] = await Promise.all([
+    needKey ? read(KEY_ID) : Promise.resolve(cachedDeviceKey!),
+    scopedKey && !hasScopedCache ? read(scopedKey) : Promise.resolve(scopedKey ? (cachedSecrets.get(scopedKey) || '') : ''),
+    !hasDefaultCache ? read(KEY_SECRET) : Promise.resolve(cachedSecrets.get(KEY_SECRET) || ''),
+  ]);
+
+  let deviceKey = readKey;
   if (!deviceKey) {
     deviceKey = randomId();
     await write(KEY_ID, deviceKey);
   }
-  const scopedKey = buildScopedSecretKey(scope);
-  const deviceSecret = (scopedKey ? await read(scopedKey) : '') || (await read(KEY_SECRET));
+  cachedDeviceKey = deviceKey;
+  if (scopedKey && readScoped) cachedSecrets.set(scopedKey, readScoped);
+  if (readDefault) cachedSecrets.set(KEY_SECRET, readDefault);
+
+  const deviceSecret = (scopedKey ? (readScoped || cachedSecrets.get(scopedKey) || '') : '')
+    || (readDefault || cachedSecrets.get(KEY_SECRET) || '');
   return { deviceKey, deviceFingerprint: deviceKey, deviceSecret };
 }
 
 export async function rememberMobileDeviceSecret(secret?: string | null, scope?: DeviceAuthScope | null) {
   if (!secret) return;
   const value = String(secret);
+  cachedSecrets.set(KEY_SECRET, value);
   await write(KEY_SECRET, value);
   const scopedKey = buildScopedSecretKey(scope);
   if (scopedKey) {
+    cachedSecrets.set(scopedKey, value);
     await write(scopedKey, value);
   }
 }

@@ -8,7 +8,7 @@ import {
   normalizeLanguage,
   translateText,
   viOrEn,
-} from '../../../shared/i18n/translate.mjs';
+} from './lazyTranslate';
 
 export type AppLanguage = 'vi' | 'en';
 

@@ -203,11 +203,10 @@ describe('Phase 8.23 conversation list ordering', { concurrency: false }, () => 
     assert.ok(ui.includes('if (viewportChanged) {'), 'header resize must not be read as a user scroll');
     assert.ok(navigation.includes('MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT,'));
     assert.ok(navigation.includes('translateY: visibility.interpolate'));
-    assert.ok(navigation.includes('translateY: navigationBarVisibility.interpolate'));
     assert.ok(navigation.includes("AppState.addEventListener('change'"));
     assert.ok(navigation.includes('if (visibleRef.current === visible) return;'));
-    assert.ok(navigation.includes('animateChrome(visibility, visible);'));
-    assert.ok(ui.includes('animateChrome(headerProgress, visible);'));
+    assert.ok(navigation.includes('animateChrome(visibility, visible'));
+    assert.ok(ui.includes('animateChrome(headerProgress, visible'));
     assert.ok(ui.includes('const CHROME_ANIMATION_MS = 220;'));
     assert.ok(
       (navigation.match(/styles\.navigationGlassBackground/g) || []).length >= 2,

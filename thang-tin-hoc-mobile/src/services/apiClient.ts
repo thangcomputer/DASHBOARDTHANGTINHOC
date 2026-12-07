@@ -60,7 +60,9 @@ const sessionStorageKey = 'thang-tin-hoc.mobile-session.v1';
 const API_REQUEST_TIMEOUT_MS = 20_000;
 let tokens: MobileApiTokens | null = null;
 let csrfToken: string | null = null;
+let csrfInflight: Promise<string> | null = null;
 let refreshPromise: Promise<void> | null = null;
+let cachedSession: MobileStoredSession<unknown> | null | undefined;
 
 function readWebSession<TUser>() {
   let stored = globalThis.localStorage.getItem(sessionStorageKey);
@@ -80,15 +82,24 @@ function readWebSession<TUser>() {
 }
 
 async function persistSessionTokens(nextTokens: MobileApiTokens) {
+  if (cachedSession) {
+    cachedSession = { ...cachedSession, tokens: nextTokens };
+  }
   if (Platform.OS === 'web') {
     const session = readWebSession<unknown>();
-    if (session) globalThis.localStorage.setItem(sessionStorageKey, JSON.stringify({ ...session, tokens: nextTokens }));
+    if (session) {
+      const updated = { ...session, tokens: nextTokens };
+      cachedSession = updated;
+      globalThis.localStorage.setItem(sessionStorageKey, JSON.stringify(updated));
+    }
     return;
   }
   const stored = await SecureStore.getItemAsync(sessionStorageKey);
   if (!stored) return;
   const session = JSON.parse(stored) as MobileStoredSession<unknown>;
-  await SecureStore.setItemAsync(sessionStorageKey, JSON.stringify({ ...session, tokens: nextTokens }));
+  const updated = { ...session, tokens: nextTokens };
+  cachedSession = updated;
+  await SecureStore.setItemAsync(sessionStorageKey, JSON.stringify(updated));
 }
 
 function isLocalDevHostname(hostname: string) {
@@ -317,16 +328,22 @@ function cookieHeader(token: string) {
 
 async function getCsrfToken() {
   if (csrfToken) return csrfToken;
-  const response = await fetchWithTimeout(apiUrl('/auth/csrf-token'), {
-    method: 'GET',
-    credentials: 'include',
-    headers: { Accept: 'application/json', 'X-Client-Platform': 'mobile' },
+  if (csrfInflight) return csrfInflight;
+  csrfInflight = (async () => {
+    const response = await fetchWithTimeout(apiUrl('/auth/csrf-token'), {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Accept: 'application/json', 'X-Client-Platform': 'mobile' },
+    });
+    const payload = await parseResponse(response);
+    const token = typeof payload.csrfToken === 'string' ? payload.csrfToken : '';
+    if (!token) throw new Error('Máy chủ không cấp CSRF token cho ứng dụng mobile.');
+    csrfToken = token;
+    return token;
+  })().finally(() => {
+    csrfInflight = null;
   });
-  const payload = await parseResponse(response);
-  const token = typeof payload.csrfToken === 'string' ? payload.csrfToken : '';
-  if (!token) throw new Error('Máy chủ không cấp CSRF token cho ứng dụng mobile.');
-  csrfToken = token;
-  return token;
+  return csrfInflight;
 }
 
 async function rotateTokens() {
@@ -447,6 +464,7 @@ export async function saveMobileSession<TUser>(session: MobileStoredSession<TUse
   if (tokens?.sessionId !== session.tokens.sessionId) {
     clearAllRequestCaches();
   }
+  cachedSession = session as MobileStoredSession<unknown>;
   if (Platform.OS === 'web') {
     globalThis.localStorage.setItem(sessionStorageKey, JSON.stringify(session));
     tokens = session.tokens;
@@ -457,17 +475,26 @@ export async function saveMobileSession<TUser>(session: MobileStoredSession<TUse
 }
 
 export async function loadMobileSession<TUser>() {
+  if (cachedSession !== undefined) {
+    if (cachedSession) tokens = cachedSession.tokens;
+    return cachedSession as MobileStoredSession<TUser> | null;
+  }
   if (Platform.OS === 'web') {
     const session = readWebSession<TUser>();
+    cachedSession = session as MobileStoredSession<unknown> | null;
     if (session) tokens = session.tokens;
     return session;
   }
   const stored = await SecureStore.getItemAsync(sessionStorageKey);
-  if (!stored) return null;
+  if (!stored) {
+    cachedSession = null;
+    return null;
+  }
   const session = JSON.parse(stored) as MobileStoredSession<TUser>;
   if (!session.user || !session.tokens?.accessToken || !session.tokens?.refreshToken || !session.tokens?.sessionId) {
     throw new Error('Dữ liệu phiên mobile lưu trên thiết bị không hợp lệ.');
   }
+  cachedSession = session as MobileStoredSession<unknown>;
   tokens = session.tokens;
   return session;
 }
@@ -475,6 +502,7 @@ export async function loadMobileSession<TUser>() {
 export async function clearMobileSession() {
   tokens = null;
   csrfToken = null;
+  cachedSession = undefined;
   clearAllRequestCaches();
   if (Platform.OS === 'web') {
     globalThis.sessionStorage.removeItem(sessionStorageKey);

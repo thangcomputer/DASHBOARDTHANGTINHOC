@@ -16,7 +16,7 @@ import { SOCKET_EVENTS } from '../services/socketService';
 import { resolveMobileProtectedUrl } from '../services/apiClient';
 import { colors, radius, spacing, typography, theme } from '../theme/tokens';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 
 const NOTE_QUICK_TAGS = ['📌 Quan trọng', '💡 Mẹo hay', '❓ Cần ôn lại', '⌨️ Phím tắt'] as const;
 

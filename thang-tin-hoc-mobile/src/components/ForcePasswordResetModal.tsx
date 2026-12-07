@@ -27,7 +27,7 @@ type Props = {
 /**
  * Màn hình / Modal bắt buộc đặt mật khẩu mới ngay sau khi vào app (OTP Quên mật khẩu hoặc đăng ký OAuth lần đầu).
  */
-export function ForcePasswordResetModal({ visible, userName, isFirstLogin = false, onCompleted, onSignOut }: Props) {
+export const ForcePasswordResetModal = React.memo(function ForcePasswordResetModal({ visible, userName, isFirstLogin = false, onCompleted, onSignOut }: Props) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -215,7 +215,7 @@ export function ForcePasswordResetModal({ visible, userName, isFirstLogin = fals
       </View>
     </Modal>
   );
-}
+});
 
 const styles = StyleSheet.create({
   backdrop: {

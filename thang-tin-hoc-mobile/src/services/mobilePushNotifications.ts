@@ -28,6 +28,8 @@ if (nativeNotifications) {
 
 let registeredExpoPushToken = '';
 let registeredSessionKey = '';
+let channelsSetupPromise: Promise<void> | null = null;
+let categoriesSetupPromise: Promise<void> | null = null;
 
 function getProjectId() {
   return Constants.easConfig?.projectId
@@ -47,8 +49,8 @@ export const MOBILE_NOTIFICATION_ACTIONS = {
 
 async function configureNotificationCategories() {
   if (Platform.OS === 'web' || !nativeNotifications) return;
-  try {
-    await Promise.all([
+  if (!categoriesSetupPromise) {
+    categoriesSetupPromise = Promise.all([
       nativeNotifications.setNotificationCategoryAsync('schedule', [
         {
           identifier: MOBILE_NOTIFICATION_ACTIONS.JOIN_MEET,
@@ -75,50 +77,64 @@ async function configureNotificationCategories() {
           options: { opensAppToForeground: true },
         },
       ]),
-    ]);
-  } catch (error) {
-    console.warn('Không thể đăng ký nút hành động nhanh cho thông báo đẩy.', error);
+    ])
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        categoriesSetupPromise = null;
+        console.warn('Không thể đăng ký nút hành động nhanh cho thông báo đẩy.', error);
+      });
   }
+  await categoriesSetupPromise;
 }
 
 async function configureAndroidChannels() {
   if (Platform.OS !== 'android' || !nativeNotifications) return;
-  await nativeNotifications.setNotificationChannelAsync('default', {
-    name: 'Thông báo chung',
-    importance: nativeNotifications.AndroidImportance.HIGH,
-    sound: 'default',
-    vibrationPattern: [0, 250, 250, 250],
-  });
-  await nativeNotifications.setNotificationChannelAsync('schedule', {
-    name: 'Lịch học & Lớp Meet',
-    importance: nativeNotifications.AndroidImportance.HIGH,
-    sound: 'default',
-    vibrationPattern: [0, 300, 150, 300],
-  });
-  await nativeNotifications.setNotificationChannelAsync('message', {
-    name: 'Tin nhắn & Trao đổi',
-    importance: nativeNotifications.AndroidImportance.HIGH,
-    sound: 'default',
-    vibrationPattern: [0, 220, 120, 220],
-  });
-  await nativeNotifications.setNotificationChannelAsync('promo', {
-    name: 'Khuyến mãi & Sự kiện',
-    importance: nativeNotifications.AndroidImportance.DEFAULT,
-    sound: 'default',
-  });
-  await nativeNotifications.setNotificationChannelAsync('silent', {
-    name: 'Thông báo (không âm thanh)',
-    importance: nativeNotifications.AndroidImportance.HIGH,
-    sound: null,
-    vibrationPattern: [0, 250, 250, 250],
-  });
-  await nativeNotifications.setNotificationChannelAsync('calls', {
-    name: 'Cuộc gọi đến',
-    importance: nativeNotifications.AndroidImportance.MAX,
-    sound: 'default',
-    vibrationPattern: [0, 400, 200, 400, 200, 700],
-    lockscreenVisibility: nativeNotifications.AndroidNotificationVisibility.PUBLIC,
-  });
+  if (!channelsSetupPromise) {
+    channelsSetupPromise = Promise.all([
+      nativeNotifications.setNotificationChannelAsync('default', {
+        name: 'Thông báo chung',
+        importance: nativeNotifications.AndroidImportance.HIGH,
+        sound: 'default',
+        vibrationPattern: [0, 250, 250, 250],
+      }),
+      nativeNotifications.setNotificationChannelAsync('schedule', {
+        name: 'Lịch học & Lớp Meet',
+        importance: nativeNotifications.AndroidImportance.HIGH,
+        sound: 'default',
+        vibrationPattern: [0, 300, 150, 300],
+      }),
+      nativeNotifications.setNotificationChannelAsync('message', {
+        name: 'Tin nhắn & Trao đổi',
+        importance: nativeNotifications.AndroidImportance.HIGH,
+        sound: 'default',
+        vibrationPattern: [0, 220, 120, 220],
+      }),
+      nativeNotifications.setNotificationChannelAsync('promo', {
+        name: 'Khuyến mãi & Sự kiện',
+        importance: nativeNotifications.AndroidImportance.DEFAULT,
+        sound: 'default',
+      }),
+      nativeNotifications.setNotificationChannelAsync('silent', {
+        name: 'Thông báo (không âm thanh)',
+        importance: nativeNotifications.AndroidImportance.HIGH,
+        sound: null,
+        vibrationPattern: [0, 250, 250, 250],
+      }),
+      nativeNotifications.setNotificationChannelAsync('calls', {
+        name: 'Cuộc gọi đến',
+        importance: nativeNotifications.AndroidImportance.MAX,
+        sound: 'default',
+        vibrationPattern: [0, 400, 200, 400, 200, 700],
+        lockscreenVisibility: nativeNotifications.AndroidNotificationVisibility.PUBLIC,
+      }),
+    ])
+      .then(() => undefined)
+      .catch((error: unknown) => {
+        channelsSetupPromise = null;
+        console.warn('Không thể cấu hình kênh thông báo Android.', error);
+      });
+  }
+  await channelsSetupPromise;
 }
 
 export async function registerMobilePushNotifications(requestPermission = false) {
@@ -131,16 +147,22 @@ export async function registerMobilePushNotifications(requestPermission = false)
     return false;
   }
 
-  await configureAndroidChannels();
-  await configureNotificationCategories();
+  const tokens = getMobileApiTokens();
+  if (!tokens?.sessionId) return false;
+
+  if (registeredExpoPushToken && registeredSessionKey) {
+    const soundEnabledFast = await getMobileSoundEnabled();
+    const expectedKey = `${tokens.sessionId}:${registeredExpoPushToken}:${soundEnabledFast}`;
+    if (expectedKey === registeredSessionKey) return true;
+  }
+
+  await Promise.all([configureAndroidChannels(), configureNotificationCategories()]);
   let permission = await nativeNotifications.getPermissionsAsync();
   if (permission.status !== 'granted' && requestPermission) {
     permission = await nativeNotifications.requestPermissionsAsync();
   }
   if (permission.status !== 'granted') return false;
 
-  const tokens = getMobileApiTokens();
-  if (!tokens?.sessionId) return false;
   const pushToken = (await nativeNotifications.getExpoPushTokenAsync({ projectId })).data;
   const soundEnabled = await getMobileSoundEnabled();
   const sessionKey = `${tokens.sessionId}:${pushToken}:${soundEnabled}`;

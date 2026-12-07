@@ -1,4 +1,4 @@
-﻿/**
+/**
  * OfflineBanner.tsx
  * Hiển thị thanh thông báo khi mất kết nối mạng / server unreachable.
  * Đồng bộ với OfflineBanner.jsx trên web app.
@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WifiOff } from 'lucide-react-native';
 import { typography } from '../theme/tokens';
 
-export function OfflineBanner() {
+export const OfflineBanner = React.memo(function OfflineBanner() {
   const insets = useSafeAreaInsets();
   const [isOffline, setIsOffline] = useState(false);
 
@@ -42,7 +42,7 @@ export function OfflineBanner() {
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   banner: {

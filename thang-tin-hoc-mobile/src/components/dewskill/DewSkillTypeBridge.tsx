@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Platform, StyleSheet, Text, TextInput, type StyleProp, type TextStyle } from 'react-native';
+import { Platform } from 'react-native';
 import * as Font from 'expo-font';
 import {
   BeVietnamPro_400Regular,
@@ -8,22 +8,58 @@ import {
   BeVietnamPro_700Bold,
 } from '@expo-google-fonts/be-vietnam-pro';
 import { useAuth } from '../../app/AuthContext';
+import { setDewNativeTypographyEnabled } from '../../i18n/reactNativeTranslated';
 import { dewFontFamily } from '../../theme/dewskillTokens';
 
 const SYSTEM_WEB_FONT =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
 const WEB_LINK_ID = 'dew-be-vietnam-pro';
+const WEB_STYLE_ID = 'dew-be-vietnam-pro-css';
+
+let nativeFontsPromise: Promise<void> | null = null;
+let nativeFontsLoaded = false;
+
+function ensureNativeFontsLoaded(): Promise<void> {
+  if (nativeFontsLoaded) return Promise.resolve();
+  if (!nativeFontsPromise) {
+    nativeFontsPromise = Font.loadAsync({
+      BeVietnamPro_400Regular,
+      BeVietnamPro_500Medium,
+      BeVietnamPro_600SemiBold,
+      BeVietnamPro_700Bold,
+    })
+      .then(() => {
+        nativeFontsLoaded = true;
+      })
+      .catch(() => {
+        nativeFontsLoaded = false;
+      });
+  }
+  return nativeFontsPromise;
+}
 
 function injectWebFontLink() {
   if (typeof document === 'undefined') return;
-  if (document.getElementById(WEB_LINK_ID)) return;
-  const link = document.createElement('link');
-  link.id = WEB_LINK_ID;
-  link.rel = 'stylesheet';
-  link.href =
-    'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap';
-  document.head.appendChild(link);
+  if (!document.getElementById(WEB_LINK_ID)) {
+    const link = document.createElement('link');
+    link.id = WEB_LINK_ID;
+    link.rel = 'stylesheet';
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap';
+    document.head.appendChild(link);
+  }
+  if (!document.getElementById(WEB_STYLE_ID)) {
+    const style = document.createElement('style');
+    style.id = WEB_STYLE_ID;
+    style.textContent = `html, body, input, textarea, button, select { font-family: ${dewFontFamily.web} !important; }`;
+    document.head.appendChild(style);
+  }
+}
+
+function removeWebFontStyle() {
+  if (typeof document === 'undefined') return;
+  document.getElementById(WEB_STYLE_ID)?.remove();
 }
 
 function setWebDocumentFont(family: string) {
@@ -32,91 +68,8 @@ function setWebDocumentFont(family: string) {
   document.body.style.fontFamily = family;
 }
 
-type TextElement = React.ReactElement<{ style?: StyleProp<TextStyle> }>;
-type RenderFn = (...args: unknown[]) => TextElement | null;
-
-const TextHost = Text as typeof Text & { render?: RenderFn };
-const InputHost = TextInput as typeof TextInput & { render?: RenderFn };
-const originalTextRender = TextHost.render;
-const originalInputRender = InputHost.render;
-const originalTextDefaults = { ...((Text as { defaultProps?: object }).defaultProps || {}) };
-const originalInputDefaults = { ...((TextInput as { defaultProps?: object }).defaultProps || {}) };
-
-function resolveNativeWeightFamily(weight: TextStyle['fontWeight']): string {
-  const key = weight == null ? '' : String(weight);
-  if (key === '500') return dewFontFamily.medium;
-  if (key === '600') return dewFontFamily.semibold;
-  if (key === '700' || key === '800' || key === '900' || key === 'bold') {
-    return dewFontFamily.bold;
-  }
-  return dewFontFamily.regular;
-}
-
-function clampWebWeight(weight: TextStyle['fontWeight']): TextStyle['fontWeight'] | undefined {
-  const key = weight == null ? '' : String(weight);
-  if (key === '800' || key === '900') return '700';
-  return undefined;
-}
-
-function wrapRender(original: RenderFn | undefined, family: string, isWeb: boolean) {
-  if (!original) return original;
-  return function patched(this: unknown, ...args: unknown[]) {
-    const element = original.apply(this, args);
-    if (!element) return element;
-    const prevStyle = element.props.style;
-    const flat = StyleSheet.flatten(prevStyle) as TextStyle | undefined;
-    if (isWeb) {
-      const clampedWeight = clampWebWeight(flat?.fontWeight);
-      return React.cloneElement(element, {
-        style: [
-          { fontFamily: family },
-          prevStyle,
-          clampedWeight ? { fontWeight: clampedWeight } : null,
-        ],
-      });
-    }
-    const nativeFamily = flat?.fontFamily || resolveNativeWeightFamily(flat?.fontWeight);
-    return React.cloneElement(element, {
-      style: [
-        prevStyle,
-        { fontFamily: nativeFamily, fontWeight: undefined },
-      ],
-    });
-  };
-}
-
-function applyDefaultFont(
-  component: { defaultProps?: { style?: unknown } },
-  original: object,
-  family: string | null,
-) {
-  if (!family) {
-    component.defaultProps = { ...original };
-    return;
-  }
-  const base = { ...original } as { style?: unknown };
-  component.defaultProps = {
-    ...base,
-    style: [{ fontFamily: family }, base.style],
-  };
-}
-
-function applyNativeTextPatch(family: string | null) {
-  const isWeb = Platform.OS === 'web';
-  applyDefaultFont(Text as { defaultProps?: { style?: unknown } }, originalTextDefaults, family);
-  applyDefaultFont(TextInput as { defaultProps?: { style?: unknown } }, originalInputDefaults, family);
-  if (family) {
-    if (originalTextRender) TextHost.render = wrapRender(originalTextRender, family, isWeb);
-    if (originalInputRender) InputHost.render = wrapRender(originalInputRender, family, isWeb);
-    return;
-  }
-  if (originalTextRender) TextHost.render = originalTextRender;
-  if (originalInputRender) InputHost.render = originalInputRender;
-}
-
 /**
- * Gắn Be Vietnam Pro chỉ khi học viên DewSkill đã đăng nhập.
- * Trung tâm / giảng viên giữ font hệ thống - không load file font.
+ * Gắn Be Vietnam Pro cho tài khoản đã đăng nhập mà không monkey-patch Text.render / cloneElement.
  */
 export function DewSkillTypeBridge({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -124,39 +77,34 @@ export function DewSkillTypeBridge({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!useDewTypography) {
-      if (Platform.OS === 'web') setWebDocumentFont(SYSTEM_WEB_FONT);
-      applyNativeTextPatch(null);
+      if (Platform.OS === 'web') {
+        removeWebFontStyle();
+        setWebDocumentFont(SYSTEM_WEB_FONT);
+      } else {
+        setDewNativeTypographyEnabled(false);
+      }
       return undefined;
     }
 
     let cancelled = false;
 
-    const apply = () => {
-      if (cancelled) return;
-      if (Platform.OS === 'web') {
-        injectWebFontLink();
-        setWebDocumentFont(dewFontFamily.web);
-        applyNativeTextPatch(dewFontFamily.web);
-        return;
-      }
-      applyNativeTextPatch(dewFontFamily.regular);
-    };
-
     if (Platform.OS === 'web') {
-      apply();
+      injectWebFontLink();
+      setWebDocumentFont(dewFontFamily.web);
     } else {
-      void Font.loadAsync({
-        BeVietnamPro_400Regular,
-        BeVietnamPro_500Medium,
-        BeVietnamPro_600SemiBold,
-        BeVietnamPro_700Bold,
-      }).then(apply).catch(apply);
+      void ensureNativeFontsLoaded().then(() => {
+        if (!cancelled) setDewNativeTypographyEnabled(true);
+      });
     }
 
     return () => {
       cancelled = true;
-      if (Platform.OS === 'web') setWebDocumentFont(SYSTEM_WEB_FONT);
-      applyNativeTextPatch(null);
+      if (Platform.OS === 'web') {
+        removeWebFontStyle();
+        setWebDocumentFont(SYSTEM_WEB_FONT);
+      } else {
+        setDewNativeTypographyEnabled(false);
+      }
     };
   }, [useDewTypography]);
 

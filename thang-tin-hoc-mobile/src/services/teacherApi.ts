@@ -56,6 +56,23 @@ export type TeacherProfileUpdate = {
   };
 };
 
+const VN_MONTH_KEY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+});
+
+function vnMonthKeyMobile(d: Date) {
+  const parts = VN_MONTH_KEY_FORMATTER.formatToParts(d);
+  let y = '';
+  let m = '';
+  for (const p of parts) {
+    if (p.type === 'year') y = p.value;
+    else if (p.type === 'month') m = p.value;
+  }
+  return y && m ? `${y}-${m}` : '';
+}
+
 export type TeacherFinanceOverview = {
   totalSessions: number;
   paidAmount: number;
@@ -162,17 +179,6 @@ export async function getTeacherDashboardMetrics(user: DemoUser): Promise<Teache
     throw new Error('Máy chủ trả về dữ liệu tổng quan giảng viên không hợp lệ.');
   }
 
-  const vnMonthKeyMobile = (d: Date) => {
-    const fmt = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Asia/Ho_Chi_Minh',
-      year: 'numeric',
-      month: '2-digit',
-    });
-    const parts = fmt.formatToParts(d);
-    const y = parts.find((p) => p.type === 'year')?.value;
-    const m = parts.find((p) => p.type === 'month')?.value;
-    return y && m ? `${y}-${m}` : '';
-  };
   const currentVnMonthKey = vnMonthKeyMobile(new Date());
   const monthlyIncome = transactionsResponse.data.reduce((total, entry) => {
     const transaction = asRecord(entry);

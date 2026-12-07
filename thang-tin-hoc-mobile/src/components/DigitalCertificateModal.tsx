@@ -16,7 +16,7 @@ import * as Print from 'expo-print';
 import { Award, Check, Copy, Printer, Share2, ShieldCheck, Sparkles, X } from 'lucide-react-native';
 import { radius, spacing, typography } from '../theme/tokens';
 import { useLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from './ShareAchievementModal';
 import { buildCourseOrCertShareData } from '../../../shared/dailyPractice/shareAchievement.mjs';
 

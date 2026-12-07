@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, DeviceEventEmitter, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, DeviceEventEmitter, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -11,7 +11,7 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-n
 import type { RouteProp } from '@react-navigation/native';
 import { useAuth } from '../app/AuthContext';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
 import { isFreePortalLocked, isFreePortalMenu } from '../utils/freePortalHelper';
@@ -49,6 +49,7 @@ import { createTeacherQuizQuestionWorkbook, parseTeacherQuizQuestionsExcel } fro
 import { completeTeacherTrainingLesson, saveTeacherTrainingWatchProgress } from '../services/teacherApi';
 import { VideoPlayerFrame, type VideoPlayerApi, type VideoPlayerProgress } from './VideoPlayerFrame';
 import RenderHtml from '@native-html/render';
+import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { WebView } from 'react-native-webview';
 import type { AppStackParamList } from '../navigation/types';
 import type {
@@ -56,6 +57,18 @@ import type {
 } from '../types';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
+
+const MemoRenderHtml = React.memo(function MemoRenderHtml({
+  html,
+  contentWidth,
+}: {
+  html: string;
+  contentWidth: number;
+}) {
+  const baseUrl = getMobileApiBaseUrl();
+  const source = React.useMemo(() => ({ html, baseUrl }), [html, baseUrl]);
+  return <RenderHtml contentWidth={contentWidth} source={source} />;
+});
 
 async function shareQuizWorkbook(base64: string, fileName: string) {
   const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -508,6 +521,7 @@ export function FeedScreen() {
   const [resolvingReportId, setResolvingReportId] = useState('');
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const live = !!user && !user.previewMode;
+  const isFeedFocused = useSafeIsFocused();
   const loader = useCallback(
     () => (isFreeLockedFeed ? Promise.resolve([]) : (live ? fetchFeedPosts() : feedService.posts())),
     [isFreeLockedFeed, live],
@@ -586,8 +600,9 @@ export function FeedScreen() {
     return () => { active = false; };
   }, [personalPinsStorageKey]);
   useEffect(() => {
-    if (!live) return undefined;
+    if (!live || !isFeedFocused) return undefined;
     const timer = setInterval(() => {
+      if (AppState.currentState !== 'active') return;
       if (editingPostId || busy || reactionInFlight.current.size > 0) return;
       fetchFeedPosts()
         .then((latest) => {
@@ -597,9 +612,9 @@ export function FeedScreen() {
         .catch((error: unknown) => {
           setRefreshError(error instanceof Error ? error.message : 'Không thể cập nhật bảng tin.');
         });
-    }, 8000);
+    }, 20000);
     return () => clearInterval(timer);
-  }, [live, busy, editingPostId]);
+  }, [live, isFeedFocused, busy, editingPostId]);
   useEffect(() => {
     if (!live || !focusPostId || handledFeedFocus.current === feedFocusKey) return undefined;
     handledFeedFocus.current = feedFocusKey;
@@ -1971,9 +1986,9 @@ export function NewsDetailScreen() {
         <Text style={styles.caption}>{news.author || '-'} · {news.publishedAt} · {news.views} lượt xem</Text>
         {news.excerpt ? <Text style={styles.muted}>{news.excerpt}</Text> : null}
         {news.contentHtml ? (
-          <RenderHtml
+          <MemoRenderHtml
             contentWidth={Math.max(1, width - spacing.lg * 2 - spacing.md * 2)}
-            source={{ html: news.contentHtml, baseUrl: getMobileApiBaseUrl() }}
+            html={news.contentHtml}
           />
         ) : <Text style={styles.body}>{news.content}</Text>}
         {news.attachments.map((file) => (
@@ -2034,7 +2049,7 @@ export function CenterInfoScreen() {
             </View>
           </View>
           {item.description ? <Text style={styles.centerItemDescription}>{item.description}</Text> : null}
-          {item.detailHtml ? <RenderHtml contentWidth={Math.max(1, width - spacing.lg * 2 - spacing.md * 2)} source={{ html: item.detailHtml, baseUrl: getMobileApiBaseUrl() }} /> : null}
+          {item.detailHtml ? <MemoRenderHtml contentWidth={Math.max(1, width - spacing.lg * 2 - spacing.md * 2)} html={item.detailHtml} /> : null}
           <View style={styles.centerItemMetadata}>
             {[
               item.department && `Bộ phận: ${item.department}`,
@@ -2156,7 +2171,7 @@ export function CenterInfoScreen() {
               ) : null}
               {center.detailHtml ? (
                 <Card>
-                  <RenderHtml contentWidth={Math.max(1, width - spacing.lg * 2 - spacing.md * 2)} source={{ html: center.detailHtml, baseUrl: getMobileApiBaseUrl() }} />
+                  <MemoRenderHtml contentWidth={Math.max(1, width - spacing.lg * 2 - spacing.md * 2)} html={center.detailHtml} />
                 </Card>
               ) : null}
               {center.galleryUrls.length ? (
@@ -3166,9 +3181,9 @@ export function TeacherTrainingScreen() {
                 {!guide.description.trim() ? (
                   <Text style={styles.metaText}>Chưa có nội dung chi tiết.</Text>
                 ) : isExpanded && hasHtml ? (
-                  <RenderHtml
+                  <MemoRenderHtml
                     contentWidth={Math.max(1, width - spacing.lg * 2 - spacing.md * 2 - 56)}
-                    source={{ html: guide.description, baseUrl: getMobileApiBaseUrl() }}
+                    html={guide.description}
                   />
                 ) : (
                   <Text numberOfLines={isExpanded ? undefined : 3} style={styles.muted}>{plainText}</Text>

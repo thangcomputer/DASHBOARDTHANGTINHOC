@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, DeviceEventEmitter, Easing, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, AppState, DeviceEventEmitter, Easing, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import {
   ArrowRight, Award, BookOpen, Calendar, CalendarDays, CheckCircle, ChevronRight, ClipboardList,
   Clock, Code2, Compass, Cpu, ExternalLink, Flame, Gamepad2, GraduationCap, Laptop, Monitor, Play, PlayCircle, Plus, Presentation, Sheet, Target, Trophy, Video, X, Zap, type LucideIcon,
@@ -59,6 +59,7 @@ import { DewGradientFill } from '../components/dewskill/DewGradientFill';
 import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascotAvatar';
 import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../components/dewskill/DewMascotCoach';
+import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { SeasonalBannerDecor } from '../components/SeasonalBannerDecor';
 import { getSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 import { getStreakCoachLine } from '../utils/dewMascotVoice';
@@ -219,6 +220,68 @@ async function openDashboardLink(url: string) {
   }
 }
 
+const HomeOverviewMascotCoach = React.memo(function HomeOverviewMascotCoach({
+  freeMenu,
+  message,
+  lang,
+  autoSpeak,
+  isHoliday,
+  holidayMascotSource,
+  userId,
+}: {
+  freeMenu: boolean;
+  message: string;
+  lang: 'vi' | 'en';
+  autoSpeak: boolean;
+  isHoliday: boolean;
+  holidayMascotSource?: React.ComponentProps<typeof Image>['source'];
+  userId?: string;
+}) {
+  const overviewCoach = useDewMascotCoach({
+    message,
+    lang,
+    autoSpeak,
+    speakKey: 'mobile-overview-streak-coach',
+  });
+
+  return (
+    <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30, width: 60, height: 60, marginTop: 0, marginRight: 0 }]}>
+      {freeMenu && overviewCoach.typedText ? (
+        <DewMascotCoachBubble
+          text={overviewCoach.typedText}
+          isTyping={overviewCoach.isTyping}
+          isSpeaking={overviewCoach.isSpeaking}
+          isVisible={overviewCoach.isBubbleVisible}
+          isFadingOut={overviewCoach.isFadingOut}
+          floating
+          anchorWidth={60}
+          onSpeak={() => overviewCoach.speakNow(true)}
+          onPress={overviewCoach.revealOrReplay}
+        />
+      ) : null}
+      {isHoliday && holidayMascotSource ? (
+        <Pressable
+          onPress={freeMenu ? overviewCoach.summonCoach : undefined}
+          disabled={!freeMenu}
+          accessibilityRole={freeMenu ? 'button' : undefined}
+          style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Image source={holidayMascotSource} style={{ width: 58, height: 58 }} resizeMode="contain" />
+        </Pressable>
+      ) : freeMenu ? (
+        <DewMascotCoachAvatar
+          size={58}
+          userId={userId}
+          isTalking={overviewCoach.isTalking}
+          onPress={overviewCoach.summonCoach}
+        />
+      ) : (
+        <DewSkillMascotAvatar size={58} userId={userId} />
+      )}
+    </View>
+  );
+});
+
 export function HomeScreen() {
   const { user, subscription, refreshSubscription } = useAuth();
   const [meetPlanOpen, setMeetPlanOpen] = useState(false);
@@ -239,10 +302,16 @@ export function HomeScreen() {
   const [goalData, setGoalData] = useState<LearningGoalData | null>(null);
   const [dewVisibleCourses, setDewVisibleCourses] = useState<DewSkillClassItem[]>([]);
 
+  const isHomeFocused = useSafeIsFocused();
+
   useEffect(() => {
-    const t = setInterval(() => setNowTick(Date.now()), 15_000);
+    if (!isHomeFocused) return undefined;
+    setNowTick(Date.now());
+    const t = setInterval(() => {
+      if (AppState.currentState === 'active') setNowTick(Date.now());
+    }, 15_000);
     return () => clearInterval(t);
-  }, []);
+  }, [isHomeFocused]);
 
   const reloadStudentHomeData = useCallback(() => {
     if (isTeacher || !user || user.previewMode) return;
@@ -762,12 +831,6 @@ export function HomeScreen() {
     practiceStats?.sessionsCount,
     homeCoachLang,
   ]);
-  const overviewCoach = useDewMascotCoach({
-    message: overviewCoachLine,
-    lang: homeCoachLang,
-    autoSpeak: Boolean(freeMenu && practiceStats),
-    speakKey: 'mobile-overview-streak-coach',
-  });
   const [offlineVideosCount, setOfflineVideosCount] = useState(0);
   useFocusEffect(useCallback(() => {
     let alive = true;
@@ -1086,40 +1149,15 @@ export function HomeScreen() {
                 ) : null}
               </View>
 
-              <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30, width: 60, height: 60, marginTop: 0, marginRight: 0 }]}>
-                {freeMenu && overviewCoach.typedText ? (
-                  <DewMascotCoachBubble
-                    text={overviewCoach.typedText}
-                    isTyping={overviewCoach.isTyping}
-                    isSpeaking={overviewCoach.isSpeaking}
-                    isVisible={overviewCoach.isBubbleVisible}
-                    isFadingOut={overviewCoach.isFadingOut}
-                    floating
-                    anchorWidth={60}
-                    onSpeak={() => overviewCoach.speakNow(true)}
-                    onPress={overviewCoach.revealOrReplay}
-                  />
-                ) : null}
-                {seasonalTheme.isHoliday ? (
-                  <Pressable
-                    onPress={freeMenu ? overviewCoach.summonCoach : undefined}
-                    disabled={!freeMenu}
-                    accessibilityRole={freeMenu ? 'button' : undefined}
-                    style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}
-                  >
-                    <Image source={seasonalTheme.mascotSource} style={{ width: 58, height: 58 }} resizeMode="contain" />
-                  </Pressable>
-                ) : freeMenu ? (
-                  <DewMascotCoachAvatar
-                    size={58}
-                    userId={user?.id}
-                    isTalking={overviewCoach.isTalking}
-                    onPress={overviewCoach.summonCoach}
-                  />
-                ) : (
-                  <DewSkillMascotAvatar size={58} userId={user?.id} />
-                )}
-              </View>
+              <HomeOverviewMascotCoach
+                freeMenu={freeMenu}
+                message={overviewCoachLine}
+                lang={homeCoachLang}
+                autoSpeak={Boolean(freeMenu && practiceStats)}
+                isHoliday={seasonalTheme.isHoliday}
+                holidayMascotSource={seasonalTheme.isHoliday ? seasonalTheme.mascotSource : undefined}
+                userId={user?.id}
+              />
             </View>
 
             <View style={[styles.bGoalPanel, { zIndex: 10, backgroundColor: 'rgba(0, 0, 0, 0.24)' }]}>

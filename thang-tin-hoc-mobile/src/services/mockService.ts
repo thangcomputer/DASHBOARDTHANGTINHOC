@@ -95,6 +95,20 @@ const qaReadNotificationIds = new Set<string>();
 const qaDismissedNotificationIds = new Set<string>();
 let qaAllNotificationsRead = false;
 
+const SCHEDULE_DATE_LABEL_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+});
+
+const SCHEDULE_DAY_KEY_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
 function formatScheduleDateLabel(rawDate?: string | null) {
   if (!rawDate) return 'Chưa xác định';
   const trimmed = String(rawDate).trim();
@@ -103,12 +117,7 @@ function formatScheduleDateLabel(rawDate?: string | null) {
   }
   const date = new Date(trimmed);
   if (Number.isNaN(date.getTime())) return 'Chưa xác định';
-  return date.toLocaleDateString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  });
+  return SCHEDULE_DATE_LABEL_FORMATTER.format(date);
 }
 
 function formatScheduleTime(startTime?: string | null, endTime?: string | null) {
@@ -124,14 +133,16 @@ function scheduleDateKey(value: unknown) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
   const date = raw ? new Date(raw) : null;
   if (!date || Number.isNaN(date.getTime())) return undefined;
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return `${values.year}-${values.month}-${values.day}`;
+  const parts = SCHEDULE_DAY_KEY_FORMATTER.formatToParts(date);
+  let year = '';
+  let month = '';
+  let day = '';
+  for (const part of parts) {
+    if (part.type === 'year') year = part.value;
+    else if (part.type === 'month') month = part.value;
+    else if (part.type === 'day') day = part.value;
+  }
+  return `${year}-${month}-${day}`;
 }
 
 function mapRealScheduleRow(raw: Record<string, any>, role: UserRole): ScheduleItem {
@@ -582,9 +593,11 @@ async function getRoleTrainingData(user?: DemoUser | null) {
     throw new Error('Không thể tải tài nguyên: tài khoản mobile không hợp lệ.');
   }
   const endpoint = user.role === 'teacher' ? '/settings/training-data' : '/settings/student-training-data';
-  const response = await mobileApiRequest<{ data?: Record<string, unknown> }>(endpoint);
-  if (!response.data) throw new Error('Máy chủ không trả về danh sách tài nguyên.');
-  return response.data;
+  return coalesceCached(`training-data:${user.role}`, 60 * 1000, async () => {
+    const response = await mobileApiRequest<{ data?: Record<string, unknown> }>(endpoint);
+    if (!response.data) throw new Error('Máy chủ không trả về danh sách tài nguyên.');
+    return response.data;
+  });
 }
 
 function mapMaterial(value: unknown, index: number, fallbackType = ''): LearningMaterial {

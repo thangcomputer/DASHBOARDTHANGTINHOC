@@ -13,7 +13,8 @@ import type {
 import {
   translateInterpolatedParts,
   translateText,
-} from '../../../shared/i18n/translate.mjs';
+} from './lazyTranslate';
+import { dewFontFamily } from '../theme/dewskillTokens';
 import { getCurrentLanguage, LanguageCodeContext, type AppLanguage } from './LanguageContext';
 import { dispatchAppAlert } from './appAlertBus';
 
@@ -57,8 +58,7 @@ function translateChildren(children: React.ReactNode, lang: AppLanguage): React.
   }
   if (Array.isArray(children)) {
     const flat = hasNestedOrBoolean(children) ? flattenChildren(children) : children;
-    const translated = translateInterpolatedParts(flat, lang);
-    return translated.map((part) => (typeof part === 'string' ? translateText(part, lang) : part)) as React.ReactNode[];
+    return translateInterpolatedParts(flat, lang) as React.ReactNode[];
   }
   return children;
 }
@@ -67,15 +67,57 @@ export const RawText = RN.Text;
 export const RawTextInput = RN.TextInput;
 export const RawAlert = RN.Alert;
 
+let dewNativeTypographyEnabled = false;
+
+export function setDewNativeTypographyEnabled(enabled: boolean) {
+  dewNativeTypographyEnabled = Boolean(enabled);
+}
+
+const DEW_NATIVE_FONT_STYLES = {
+  regular: { fontFamily: dewFontFamily.regular, fontWeight: undefined } as RN.TextStyle,
+  medium: { fontFamily: dewFontFamily.medium, fontWeight: undefined } as RN.TextStyle,
+  semibold: { fontFamily: dewFontFamily.semibold, fontWeight: undefined } as RN.TextStyle,
+  bold: { fontFamily: dewFontFamily.bold, fontWeight: undefined } as RN.TextStyle,
+} as const;
+
+function pickDewFontStyle(weight: RN.TextStyle['fontWeight']): RN.TextStyle {
+  const key = weight == null ? '' : String(weight);
+  if (key === '500') return DEW_NATIVE_FONT_STYLES.medium;
+  if (key === '600') return DEW_NATIVE_FONT_STYLES.semibold;
+  if (key === '700' || key === '800' || key === '900' || key === 'bold') {
+    return DEW_NATIVE_FONT_STYLES.bold;
+  }
+  return DEW_NATIVE_FONT_STYLES.regular;
+}
+
+function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
+  if (!style) return DEW_NATIVE_FONT_STYLES.regular;
+  if (!Array.isArray(style) && typeof style === 'object') {
+    const single = style as RN.TextStyle;
+    if (single.fontFamily) return style;
+    return [style, pickDewFontStyle(single.fontWeight)];
+  }
+  const flat = RN.StyleSheet.flatten(style) as RN.TextStyle | undefined;
+  if (flat?.fontFamily) return style;
+  return [style, pickDewFontStyle(flat?.fontWeight)];
+}
+
 type TextInstance = React.ComponentRef<typeof RN.Text>;
 type TextInputInstance = React.ComponentRef<typeof RN.TextInput>;
 
 export const Text = React.forwardRef<TextInstance, TextProps>(function TranslatedText(props, ref) {
   const lang = useAppLanguage();
+  const applyNativeFont = dewNativeTypographyEnabled && RN.Platform.OS !== 'web';
   if (lang !== 'en') {
-    return React.createElement(RN.Text, ref == null ? props : { ...props, ref });
+    if (!applyNativeFont) {
+      return React.createElement(RN.Text, ref == null ? props : { ...props, ref });
+    }
+    return React.createElement(
+      RN.Text,
+      { ...props, ...(ref != null ? { ref } : {}), style: withDewNativeFont(props.style) },
+    );
   }
-  const { children, accessibilityLabel, accessibilityHint, ...rest } = props;
+  const { children, accessibilityLabel, accessibilityHint, style, ...rest } = props;
   const nextChildren = translateChildren(children, lang);
   const nextA11yLabel =
     typeof accessibilityLabel === 'string'
@@ -91,6 +133,7 @@ export const Text = React.forwardRef<TextInstance, TextProps>(function Translate
     {
       ...rest,
       ref,
+      style: applyNativeFont ? withDewNativeFont(style) : style,
       accessibilityLabel: nextA11yLabel,
       accessibilityHint: nextA11yHint,
     },
@@ -101,10 +144,17 @@ export const Text = React.forwardRef<TextInstance, TextProps>(function Translate
 export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
   function TranslatedTextInput(props, ref) {
     const lang = useAppLanguage();
+    const applyNativeFont = dewNativeTypographyEnabled && RN.Platform.OS !== 'web';
     if (lang !== 'en') {
-      return React.createElement(RN.TextInput, ref == null ? props : { ...props, ref });
+      if (!applyNativeFont) {
+        return React.createElement(RN.TextInput, ref == null ? props : { ...props, ref });
+      }
+      return React.createElement(
+        RN.TextInput,
+        { ...props, ...(ref != null ? { ref } : {}), style: withDewNativeFont(props.style) },
+      );
     }
-    const { placeholder, accessibilityLabel, accessibilityHint, ...rest } = props;
+    const { placeholder, accessibilityLabel, accessibilityHint, style, ...rest } = props;
     const nextPlaceholder =
       typeof placeholder === 'string'
         ? translateText(placeholder, lang)
@@ -121,6 +171,7 @@ export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
     return React.createElement(RN.TextInput, {
       ...rest,
       ref,
+      style: applyNativeFont ? withDewNativeFont(style) : style,
       placeholder: nextPlaceholder,
       accessibilityLabel: nextA11yLabel,
       accessibilityHint: nextA11yHint,

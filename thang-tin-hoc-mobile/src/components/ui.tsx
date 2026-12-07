@@ -74,12 +74,12 @@ const MIN_OVERFLOW_TO_HIDE_CHROME = 72;
 const CHROME_ANIMATION_MS = 220;
 
 /** Header và thanh điều hướng dưới dùng chung một nhịp chuyển động để ẩn/hiện cùng lúc. */
-export function animateChrome(value: Animated.Value, visible: boolean) {
+export function animateChrome(value: Animated.Value, visible: boolean, useNativeDriver = false) {
   Animated.timing(value, {
     toValue: visible ? 1 : 0,
     duration: CHROME_ANIMATION_MS,
     easing: Easing.out(Easing.cubic),
-    useNativeDriver: false,
+    useNativeDriver,
   }).start();
 }
 
@@ -128,18 +128,6 @@ export function useBrandingHeaderScrollHandler() {
   }, []);
 }
 
-function mergeScrollHandlers(
-  chrome: (event: NativeSyntheticEvent<NativeScrollEvent>) => void,
-  custom?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void,
-) {
-  if (!custom) return chrome;
-  return (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    custom(event);
-    chrome(event);
-  };
-}
-
-/** ScrollView gắn ẩn/hiện header + thanh điều hướng - dùng khi `AppScreen` đặt `scroll={false}` hoặc cuộn lồng nhau. */
 export const ChromeScrollView = React.forwardRef<React.ComponentRef<typeof ScrollView>, React.ComponentProps<typeof ScrollView>>(function ChromeScrollView({
   onScroll,
   onScrollEndDrag,
@@ -148,14 +136,36 @@ export const ChromeScrollView = React.forwardRef<React.ComponentRef<typeof Scrol
   ...rest
 }, ref) {
   const handleChromeScroll = useBrandingHeaderScrollHandler();
+  const onScrollRef = useRef(onScroll);
+  const onScrollEndDragRef = useRef(onScrollEndDrag);
+  const onMomentumScrollEndRef = useRef(onMomentumScrollEnd);
+  onScrollRef.current = onScroll;
+  onScrollEndDragRef.current = onScrollEndDrag;
+  onMomentumScrollEndRef.current = onMomentumScrollEnd;
+
+  const mergedOnScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScrollRef.current?.(event);
+    handleChromeScroll(event);
+  }, [handleChromeScroll]);
+
+  const mergedOnScrollEndDrag = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onScrollEndDragRef.current?.(event);
+    handleChromeScroll(event);
+  }, [handleChromeScroll]);
+
+  const mergedOnMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    onMomentumScrollEndRef.current?.(event);
+    handleChromeScroll(event);
+  }, [handleChromeScroll]);
+
   return (
     <ScrollView
       ref={ref}
       {...rest}
-      scrollEventThrottle={scrollEventThrottle ?? 16}
-      onScroll={mergeScrollHandlers(handleChromeScroll, onScroll)}
-      onScrollEndDrag={mergeScrollHandlers(handleChromeScroll, onScrollEndDrag)}
-      onMomentumScrollEnd={mergeScrollHandlers(handleChromeScroll, onMomentumScrollEnd)}
+      scrollEventThrottle={scrollEventThrottle ?? 32}
+      onScroll={mergedOnScroll}
+      onScrollEndDrag={mergedOnScrollEndDrag}
+      onMomentumScrollEnd={mergedOnMomentumScrollEnd}
     />
   );
 });
@@ -210,7 +220,7 @@ export function AppScreen({
               onScroll={handleScroll}
               onScrollEndDrag={handleScroll}
               onMomentumScrollEnd={handleScroll}
-              scrollEventThrottle={16}
+              scrollEventThrottle={32}
               refreshControl={refreshControl}
             >
               {!hideBrandingTopBar ? <View style={styles.floatingHeaderSpacer} /> : null}
@@ -258,8 +268,8 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
     if (headerVisible.current === visible) return;
     headerVisible.current = visible;
     setIsBarVisible(visible);
-    animateChrome(headerProgress, visible);
-  }, [headerProgress]);
+    animateChrome(headerProgress, visible, Platform.OS !== 'web' && floating);
+  }, [floating, headerProgress]);
 
   useEffect(() => {
     if (!isFocused) return undefined;
@@ -287,7 +297,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           setLogoUrl(url);
           setLogoLoadFailed(false);
         })
-        .catch(() => {});
+        .catch(() => { });
     });
     return () => sub.remove();
   }, [activeBrand]);
@@ -355,11 +365,13 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
     >
       {Platform.OS !== 'web' ? (
         <View pointerEvents="none" style={styles.capsuleGlassLayer}>
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 42 : 28}
-            tint={isDark ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
+          {Platform.OS === 'ios' ? (
+            <BlurView
+              intensity={42}
+              tint={isDark ? 'dark' : 'light'}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
           <DewGradientFill
             colors={
               isDark
@@ -372,95 +384,95 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           <View style={[styles.capsuleGlassSpecular, isDark && styles.capsuleGlassSpecularDark]} />
         </View>
       ) : null}
-        <View style={[styles.topBarSideLeft, compactTopBar && styles.topBarSideLeftCompact]}>
-          <Pressable
-            onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_MENU_EVENT)}
-            style={({ pressed }) => [
-              styles.topBarMenu,
-              styles.topBarActionDew,
-              isDark && styles.topBarActionDark,
-              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
-              pressed && styles.topBarNeoPressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Mở danh mục"
-          >
-            <Menu size={20} color={isDark ? '#E2E8F0' : '#475569'} />
-          </Pressable>
-          <Pressable
-            onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
-            style={[
-              styles.brandingHomeCentered,
-              (compactTopBar || compactLogoWithAi) && styles.brandingHomeCompact,
-              isDark && styles.brandingHomeDarkPill,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Về trang tổng quan"
-          >
-            {isFreeStudent ? (
-              logoUrl && !logoLoadFailed ? (
-                <Image
-                  source={{ uri: logoUrl }}
-                  style={styles.brandingLogo}
-                  resizeMode="contain"
-                  accessibilityLabel="Logo DewSkill"
-                  onError={() => setLogoLoadFailed(true)}
-                />
-              ) : (
-                <Image
-                  source={require('../../assets/logo.webp')}
-                  style={styles.brandingLogo}
-                  resizeMode="contain"
-                  accessibilityLabel="Logo DewSkill"
-                />
-              )
-            ) : (logoUrl && !logoLoadFailed ? (
+      <View style={[styles.topBarSideLeft, compactTopBar && styles.topBarSideLeftCompact]}>
+        <Pressable
+          onPress={() => DeviceEventEmitter.emit(MOBILE_OPEN_MENU_EVENT)}
+          style={({ pressed }) => [
+            styles.topBarMenu,
+            styles.topBarActionDew,
+            isDark && styles.topBarActionDark,
+            Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
+            pressed && styles.topBarNeoPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Mở danh mục"
+        >
+          <Menu size={20} color={isDark ? '#E2E8F0' : '#475569'} />
+        </Pressable>
+        <Pressable
+          onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
+          style={[
+            styles.brandingHomeCentered,
+            (compactTopBar || compactLogoWithAi) && styles.brandingHomeCompact,
+            isDark && styles.brandingHomeDarkPill,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Về trang tổng quan"
+        >
+          {isFreeStudent ? (
+            logoUrl && !logoLoadFailed ? (
               <Image
                 source={{ uri: logoUrl }}
                 style={styles.brandingLogo}
                 resizeMode="contain"
-                accessibilityLabel="Logo Thắng Tin Học LMS"
+                accessibilityLabel="Logo DewSkill"
                 onError={() => setLogoLoadFailed(true)}
               />
             ) : (
               <Image
-                source={require('../../assets/logo-lms.png')}
+                source={require('../../assets/logo.webp')}
                 style={styles.brandingLogo}
                 resizeMode="contain"
-                accessibilityLabel="Logo Thắng Tin Học LMS"
+                accessibilityLabel="Logo DewSkill"
               />
-            ))}
-          </Pressable>
-        </View>
-        <View style={[styles.topBarActionsRow, styles.topBarActionsRowStudent]}>
-          <AiSearchHeaderButton
-            onPress={() => DeviceEventEmitter.emit('mobile:open-search')}
-            compact={compactTopBar || compactLogoWithAi}
-            iconOnly={compactTopBar}
-          />
-          <Pressable
-            onPress={() => DeviceEventEmitter.emit('mobile:open-notifications')}
-            style={({ pressed }) => [
-              styles.topBarAction,
-              styles.topBarActionDew,
-              isDark && styles.topBarActionDark,
-              Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
-              compactLogoWithAi && styles.topBarActionCompact,
-              pressed && styles.topBarNeoPressed,
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={unreadCount > 0 ? `Mở thông báo, ${unreadCount} chưa đọc` : 'Mở thông báo'}
-          >
-            <View style={styles.notificationBell}>
-              <Bell size={20} color={isDark ? '#E2E8F0' : colors.muted} />
-              {unreadCount > 0 ? (
-                <View style={styles.notificationUnreadBadge}>
-                  <Text style={styles.notificationUnreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-                </View>
-              ) : null}
-            </View>
-          </Pressable>
-        </View>
+            )
+          ) : (logoUrl && !logoLoadFailed ? (
+            <Image
+              source={{ uri: logoUrl }}
+              style={styles.brandingLogo}
+              resizeMode="contain"
+              accessibilityLabel="Logo Thắng Tin Học LMS"
+              onError={() => setLogoLoadFailed(true)}
+            />
+          ) : (
+            <Image
+              source={require('../../assets/logo-lms.png')}
+              style={styles.brandingLogo}
+              resizeMode="contain"
+              accessibilityLabel="Logo Thắng Tin Học LMS"
+            />
+          ))}
+        </Pressable>
+      </View>
+      <View style={[styles.topBarActionsRow, styles.topBarActionsRowStudent]}>
+        <AiSearchHeaderButton
+          onPress={() => DeviceEventEmitter.emit('mobile:open-search')}
+          compact={compactTopBar || compactLogoWithAi}
+          iconOnly={compactTopBar}
+        />
+        <Pressable
+          onPress={() => DeviceEventEmitter.emit('mobile:open-notifications')}
+          style={({ pressed }) => [
+            styles.topBarAction,
+            styles.topBarActionDew,
+            isDark && styles.topBarActionDark,
+            Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
+            compactLogoWithAi && styles.topBarActionCompact,
+            pressed && styles.topBarNeoPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={unreadCount > 0 ? `Mở thông báo, ${unreadCount} chưa đọc` : 'Mở thông báo'}
+        >
+          <View style={styles.notificationBell}>
+            <Bell size={20} color={isDark ? '#E2E8F0' : colors.muted} />
+            {unreadCount > 0 ? (
+              <View style={styles.notificationUnreadBadge}>
+                <Text style={styles.notificationUnreadBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
+      </View>
     </Animated.View>
   );
 });

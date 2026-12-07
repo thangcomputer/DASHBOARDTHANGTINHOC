@@ -27,8 +27,14 @@ const WEB_DIRECTION_DEG: Record<DewGradientDirection, string> = {
  * Tách alpha khỏi chuỗi rgba(...) hoặc hex 8 ký tự (#RRGGBBAA) để react-native-svg
  * trên iOS/Android không biến các lớp bóng mờ thành dải trắng đục.
  */
+const COLOR_ALPHA_CACHE = new Map<string, { color: string; alpha: number }>();
+
 export function parseColorWithAlpha(raw: string): { color: string; alpha: number } {
   const input = String(raw || '').trim();
+  const hit = COLOR_ALPHA_CACHE.get(input);
+  if (hit) return hit;
+
+  let result: { color: string; alpha: number };
   const rgbaMatch = input.match(
     /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i,
   );
@@ -37,23 +43,27 @@ export function parseColorWithAlpha(raw: string): { color: string; alpha: number
     const g = Math.max(0, Math.min(255, Math.round(Number(rgbaMatch[2]))));
     const b = Math.max(0, Math.min(255, Math.round(Number(rgbaMatch[3]))));
     const a = rgbaMatch[4] !== undefined ? Math.max(0, Math.min(1, Number(rgbaMatch[4]))) : 1;
-    return { color: `rgb(${r}, ${g}, ${b})`, alpha: Number.isFinite(a) ? a : 1 };
+    result = { color: `rgb(${r}, ${g}, ${b})`, alpha: Number.isFinite(a) ? a : 1 };
+  } else {
+    const hex8Match = input.match(/^#([0-9a-f]{6})([0-9a-f]{2})$/i);
+    if (hex8Match) {
+      const alpha = parseInt(hex8Match[2], 16) / 255;
+      result = { color: `#${hex8Match[1]}`, alpha: Number.isFinite(alpha) ? alpha : 1 };
+    } else {
+      result = { color: input || '#22C55E', alpha: 1 };
+    }
   }
-
-  const hex8Match = input.match(/^#([0-9a-f]{6})([0-9a-f]{2})$/i);
-  if (hex8Match) {
-    const alpha = parseInt(hex8Match[2], 16) / 255;
-    return { color: `#${hex8Match[1]}`, alpha: Number.isFinite(alpha) ? alpha : 1 };
+  if (COLOR_ALPHA_CACHE.size < 200) {
+    COLOR_ALPHA_CACHE.set(input, result);
   }
-
-  return { color: input || '#22C55E', alpha: 1 };
+  return result;
 }
 
 /**
  * Phủ nền gradient đa điểm chuẩn 1:1 với Web CSS trên Expo Web
  * và clipping bo góc chuẩn trên iOS/Android bằng View wrapper (không dùng rx/ry trên SVG Rect).
  */
-export function DewGradientFill({
+export const DewGradientFill = React.memo(function DewGradientFill({
   colors,
   direction = 'vertical',
   borderRadius = 0,
@@ -120,4 +130,4 @@ export function DewGradientFill({
       </Svg>
     </View>
   );
-}
+});

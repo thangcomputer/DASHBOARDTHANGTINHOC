@@ -25,7 +25,7 @@ export type PopupData = {
   imageUrl?: string;
 };
 
-export function MobilePopupBanner({ role = 'student' }: { role?: string }) {
+export const MobilePopupBanner = React.memo(function MobilePopupBanner({ role = 'student' }: { role?: string }) {
   const [popup, setPopup] = useState<PopupData | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -116,7 +116,7 @@ export function MobilePopupBanner({ role = 'student' }: { role?: string }) {
       </View>
     </Modal>
   );
-}
+});
 
 const styles = StyleSheet.create({
   backdrop: {

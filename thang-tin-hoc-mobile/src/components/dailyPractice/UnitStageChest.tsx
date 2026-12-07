@@ -687,10 +687,12 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
         onRequestClose={handleCloseCelebration}
       >
         <View style={styles.modalRoot}>
-          {Platform.OS === 'ios' || Platform.OS === 'android' ? (
+          {Platform.OS === 'ios' ? (
             <BlurView intensity={70} tint="light" style={StyleSheet.absoluteFill}>
               <View style={styles.backdropTint} />
             </BlurView>
+          ) : Platform.OS === 'android' ? (
+            <View style={[StyleSheet.absoluteFill, styles.backdropTint, { backgroundColor: 'rgba(15, 23, 42, 0.55)' }]} />
           ) : (
             <View style={styles.backdropWeb} />
           )}

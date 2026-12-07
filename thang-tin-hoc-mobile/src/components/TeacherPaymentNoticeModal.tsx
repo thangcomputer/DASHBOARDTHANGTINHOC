@@ -18,7 +18,7 @@ function formatVnd(value: number) {
 }
 
 /** Popup "Bạn vừa nhận được thanh toán": mỗi phiếu lương hiện đúng một lần, kể cả khi GV offline lúc Admin chi. */
-export function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoUser; onViewFinance: () => void }) {
+export const TeacherPaymentNoticeModal = React.memo(function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoUser; onViewFinance: () => void }) {
   const [queue, setQueue] = useState<TeacherPaymentNotice[]>([]);
   const [pinLocked, setPinLocked] = useState(isPinLockedNow());
   const enabled = user.role === 'teacher' && !user.previewMode;
@@ -157,7 +157,7 @@ export function TeacherPaymentNoticeModal({ user, onViewFinance }: { user: DemoU
       </Pressable>
     </Modal >
   );
-}
+});
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.6)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },

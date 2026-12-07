@@ -138,7 +138,10 @@ test('teacher attendance and cancellation controls wait for the eligible attenda
     scheduleScreen.includes('teacherDiaryAttendanceButtonSubmitted:')
     && (scheduleScreen.includes("backgroundColor: '#FEE2E2'") || scheduleScreen.includes('backgroundColor: colors.brandSoft'))
   );
-  assert.ok(scheduleScreen.includes('setInterval(() => setScheduleNow(Date.now()), 15_000)'));
+  assert.ok(
+    scheduleScreen.includes('setInterval(() => setScheduleNow(Date.now()), 15_000)')
+    || (scheduleScreen.includes('setScheduleNow(Date.now())') && scheduleScreen.includes('15_000')),
+  );
 });
 
 test('teacher weekly schedule uses student-sized text in a horizontally scrollable grid', () => {

@@ -8,7 +8,7 @@ import {
   Platform,
 } from 'react-native';
 import { useLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 
 export interface MessageRichTextProps {
   text: string;

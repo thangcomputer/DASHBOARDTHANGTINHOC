@@ -248,7 +248,7 @@ function UnitStatusPill({ status }: { status?: LessonPracticeUnit['status'] }) {
 }
 
 /** Shared interactive quiz question body used inline and in fullscreen checkpoint popup. */
-function InlineQuizQuestionBody({
+const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
   question,
   busy,
   wrongState,
@@ -651,7 +651,7 @@ function InlineQuizQuestionBody({
       ) : null}
     </View>
   );
-}
+});
 
 type CenterFreePracticePanelProps = {
   showBanner?: boolean;
@@ -706,7 +706,9 @@ export function CenterFreePracticePanel({
   const [videoStarted, setVideoStarted] = useState(false);
   const [videoDuration, setVideoDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
+  const currentTimeRef = useRef(0);
   const [maxWatchedSec, setMaxWatchedSec] = useState(0);
+  const maxWatchedSecRef = useRef(0);
   const [gatedQuestionId, setGatedQuestionId] = useState('');
   const [justAnsweredId, setJustAnsweredId] = useState('');
   const [activeQuestionId, setActiveQuestionId] = useState('');
@@ -859,9 +861,17 @@ export function CenterFreePracticePanel({
     return () => { alive = false; };
   }, [activeSubjectId, isPreview]);
 
+  const lastFocusReloadAtRef = useRef(0);
   useFocusEffect(useCallback(() => {
-    resource.reload();
-  }, [resource.reload])); // eslint-disable-line react-hooks/exhaustive-deps
+    const now = Date.now();
+    if (lastFocusReloadAtRef.current === 0) {
+      lastFocusReloadAtRef.current = now;
+      return;
+    }
+    if (now - lastFocusReloadAtRef.current < 15000) return;
+    lastFocusReloadAtRef.current = now;
+    resource.silentReload();
+  }, [resource.silentReload]));
 
   const openUnitDetail = useCallback(async (unit: LessonPracticeUnit) => {
     setContentExpanded(false);
@@ -872,6 +882,8 @@ export function CenterFreePracticePanel({
     }
     setUnitLoading(true);
     setVideoStarted(false);
+    currentTimeRef.current = 0;
+    maxWatchedSecRef.current = 0;
     setMaxWatchedSec(0);
     setCurrentTime(0);
     setGatedQuestionId('');
@@ -936,6 +948,8 @@ export function CenterFreePracticePanel({
   // Reset checkpoint tracking when switching between multiple videos in the same unit.
   useEffect(() => {
     appliedResumeFloorKeyRef.current = '';
+    currentTimeRef.current = 0;
+    maxWatchedSecRef.current = 0;
     setMaxWatchedSec(0);
     setCurrentTime(0);
     setVideoDuration(Number(activeUnit?.videoDurationSeconds) || 0);
@@ -1056,10 +1070,12 @@ export function CenterFreePracticePanel({
     const key = `${activeUnit.id}:${selectedVideo.id}`;
     if (appliedResumeFloorKeyRef.current === key) return;
     appliedResumeFloorKeyRef.current = key;
+    maxWatchedSecRef.current = Math.max(maxWatchedSecRef.current, confirmedFloorSec);
     setMaxWatchedSec((prev) => Math.max(prev, confirmedFloorSec));
     const liveCur = Number(playerApiRef.current?.getCurrentTime?.()) || 0;
     if (liveCur < confirmedFloorSec - 1) {
       playerApiRef.current?.seekTo?.(confirmedFloorSec, { allowAdvance: true });
+      currentTimeRef.current = confirmedFloorSec;
       setCurrentTime(confirmedFloorSec);
     }
   }, [videoStarted, activeUnit?.id, selectedVideo?.id, videoDone, confirmedFloorSec]);
@@ -1108,10 +1124,27 @@ export function CenterFreePracticePanel({
     const curT = Number(p.currentTime) || 0;
     const gate = firstUnansweredRef.current;
     const maxCap = gate ? gate.atSec : Number.POSITIVE_INFINITY;
-    const clampedMax = Math.min(curT, maxCap);
+    const clampedCur = Math.min(curT, maxCap);
     if (nextDur > 0) setVideoDuration((prev) => (prev === nextDur ? prev : nextDur));
-    if (curT >= 0) setCurrentTime(Math.min(curT, maxCap));
-    setMaxWatchedSec((prev) => (clampedMax > prev ? clampedMax : prev));
+    if (curT >= 0) {
+      const prevCur = currentTimeRef.current;
+      currentTimeRef.current = clampedCur;
+      const crossedGateNotice = Boolean(gate && prevCur < gate.atSec - 1 && clampedCur >= gate.atSec - 1);
+      const crossedStartedThreshold = prevCur <= 0.5 && clampedCur > 0.5;
+      if (Math.floor(clampedCur) !== Math.floor(prevCur) || crossedGateNotice || crossedStartedThreshold) {
+        setCurrentTime(clampedCur);
+      }
+    }
+    if (clampedCur > maxWatchedSecRef.current) {
+      const prevMax = maxWatchedSecRef.current;
+      maxWatchedSecRef.current = clampedCur;
+      const crossedUnlock = questionsRefLive.current.some((q) => (
+        prevMax < q.atSec - 0.15 && clampedCur >= q.atSec - 0.15
+      ));
+      if (Math.floor(clampedCur) > Math.floor(prevMax) || crossedUnlock) {
+        setMaxWatchedSec(clampedCur);
+      }
+    }
 
     // Pause immediately at unanswered checkpoint gate so student must answer before watching past it.
     if (gate && gate.atSec > 0 && curT >= gate.atSec - 0.15) {
@@ -1424,6 +1457,11 @@ export function CenterFreePracticePanel({
       </View>
     );
   };
+
+  const lessonHtmlSource = useMemo(
+    () => ({ html: selectedContent?.content || '', baseUrl: getMobileApiBaseUrl() }),
+    [selectedContent?.content],
+  );
 
   return (
     <View style={styles.embeddedWrap}>
@@ -1943,7 +1981,7 @@ export function CenterFreePracticePanel({
                     {selectedContent.title ? <Text style={styles.noteTitle}>{selectedContent.title}</Text> : null}
                     <RenderHtml
                       contentWidth={contentWidth}
-                      source={{ html: selectedContent.content || '', baseUrl: getMobileApiBaseUrl() }}
+                      source={lessonHtmlSource}
                       baseStyle={lessonHtmlBaseStyle}
                       tagsStyles={lessonHtmlTags}
                     />

@@ -9,7 +9,7 @@ const DewBackdropContext = createContext(false);
 export const DewBackdropProvider = DewBackdropContext.Provider;
 
 /** Nền canvas DewSkill xanh lá non dịu → trắng sạch (hoặc nền tối dịu mắt) cùng các hạt nước pha lê. */
-export function DewScreenBackdrop() {
+export const DewScreenBackdrop = React.memo(function DewScreenBackdrop() {
   const hasAncestorBackdrop = useContext(DewBackdropContext);
   const { isDark } = useAppTheme();
   if (hasAncestorBackdrop) return null;
@@ -26,7 +26,7 @@ export function DewScreenBackdrop() {
       <DewWaterOrb size={30} opacity={isDark ? 0.22 : 0.52} style={styles.orbBottomLeft} />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   orbTopRight: {

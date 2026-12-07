@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { CtaArrowBadge } from '../ui/CtaArrowBadge';
+import { useSafeIsFocused } from '../../hooks/useSafeIsFocused';
 import {
   AccessibilityInfo,
   AppState,
@@ -154,8 +155,8 @@ const STAGE_THEMES: Record<DewdropStageStatus, StageTheme> = {
   },
 };
 
-// ── Clock sóng nước dùng chung toàn module (~30fps, tự dừng khi background / ReduceMotion) ──
-const WATER_CLOCK_INTERVAL_MS = 33;
+// ── Clock sóng nước dùng chung toàn module (~15fps, tự dừng khi background / tab blur / ReduceMotion) ──
+const WATER_CLOCK_INTERVAL_MS = 66;
 const waterClockSubscribers = new Set<(sec: number) => void>();
 let waterClockStartMs = 0;
 let waterClockRaf = 0;
@@ -319,7 +320,8 @@ const DewdropCrystalLiquid = React.memo(function DewdropCrystalLiquid({
   const glossGradId = `dewDropGloss_${rawUid}`;
   const sheenGradId = `dewDropSheen_${rawUid}`;
 
-  const animateLiquid = !isLocked && visualPct > 0 && !reducedMotion;
+  const isFocused = useSafeIsFocused();
+  const animateLiquid = isFocused && !isLocked && visualPct > 0 && visualPct < 100 && !reducedMotion;
   const elapsedSec = useSharedWaterClock(animateLiquid);
   const waveY = computeWaveY(visualPct, mini);
 

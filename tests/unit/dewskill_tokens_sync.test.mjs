@@ -225,8 +225,10 @@ test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro fo
   }
 
   const typeBridge = read('thang-tin-hoc-mobile/src/components/dewskill/DewSkillTypeBridge.tsx');
-  assert.ok(typeBridge.includes('resolveNativeWeightFamily'), 'DewSkillTypeBridge must map numeric weights to native BeVietnamPro font files');
-  assert.ok(typeBridge.includes('clampWebWeight'), 'DewSkillTypeBridge must clamp web font weights 800/900 to 700');
+  const rnTranslated = read('thang-tin-hoc-mobile/src/i18n/reactNativeTranslated.ts');
+  assert.ok(typeBridge.includes('setDewNativeTypographyEnabled'), 'DewSkillTypeBridge must toggle native typography bridge');
+  assert.ok(typeBridge.includes('Be+Vietnam+Pro:wght@400;500;600;700'), 'DewSkillTypeBridge must clamp web font weights to 400..700');
+  assert.ok(rnTranslated.includes('pickDewFontStyle') && rnTranslated.includes('withDewNativeFont'), 'reactNativeTranslated must map numeric weights to native BeVietnamPro font files');
 
   const pathVideoPanels = read('thang-tin-hoc-mobile/src/components/dailyPractice/PathVideoPanels.tsx');
   const noteQuickTagsBlock = pathVideoPanels.slice(

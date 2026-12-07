@@ -22,7 +22,7 @@ import type { DemoUser } from '../types';
 
 const AUTO_HIDE_MS = 3000;
 
-export function StreakHonorPopup({ user }: { user: DemoUser | null }) {
+export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: { user: DemoUser | null }) {
   const insets = useSafeAreaInsets();
   const playSound = useGameSounds();
   const playSoundRef = useRef(playSound);
@@ -147,7 +147,7 @@ export function StreakHonorPopup({ user }: { user: DemoUser | null }) {
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   host: {

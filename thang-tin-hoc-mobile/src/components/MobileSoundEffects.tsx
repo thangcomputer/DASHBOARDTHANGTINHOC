@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter } from 'react-native';
-import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
 import { SOCKET_EVENTS } from '../services/socketService';
 import { getMobileSoundEnabled, subscribeToMobileSoundPreference } from '../services/soundPreferences';
 import { hydrateDewNotifSoundPrefs, playDewNotificationSound } from '../utils/dewNotificationSounds';
 
-export function MobileSoundEffects({ incomingCall }: { incomingCall: boolean }) {
-  const ringtonePlayer = useAudioPlayer(require('../assets/audio/incoming-call-ringtone.wav'));
+export const MobileSoundEffects = React.memo(function MobileSoundEffects({ incomingCall }: { incomingCall: boolean }) {
+  const ringtonePlayerRef = useRef<AudioPlayer | null>(null);
   const [soundEnabled, setSoundEnabled] = useState<boolean | null>(null);
   const [appIsActive, setAppIsActive] = useState(AppState.currentState === 'active');
   const lastMessageSoundAt = useRef(0);
@@ -49,32 +49,52 @@ export function MobileSoundEffects({ incomingCall }: { incomingCall: boolean }) 
     });
   }, []);
 
+  useEffect(() => () => {
+    const player = ringtonePlayerRef.current;
+    ringtonePlayerRef.current = null;
+    if (player) {
+      try {
+        player.pause();
+        player.remove?.();
+      } catch {
+        // ignore release error
+      }
+    }
+  }, []);
+
   useEffect(() => {
     if (soundEnabled !== true || !incomingCall || !appIsActive) {
-      ringtonePlayer.pause();
-      void ringtonePlayer.seekTo(0).catch((error: unknown) => {
-        console.warn('Không thể dừng nhạc chuông cuộc gọi đến.', error);
-      });
+      const player = ringtonePlayerRef.current;
+      if (player) {
+        player.pause();
+        void player.seekTo(0).catch((error: unknown) => {
+          console.warn('Không thể dừng nhạc chuông cuộc gọi đến.', error);
+        });
+      }
       return undefined;
     }
 
     let stopped = false;
-    ringtonePlayer.loop = true;
-    void ringtonePlayer.seekTo(0)
+    if (!ringtonePlayerRef.current) {
+      ringtonePlayerRef.current = createAudioPlayer(require('../assets/audio/incoming-call-ringtone.wav'));
+    }
+    const player = ringtonePlayerRef.current;
+    player.loop = true;
+    void player.seekTo(0)
       .then(() => {
-        if (!stopped) ringtonePlayer.play();
+        if (!stopped) player.play();
       })
       .catch((error: unknown) => {
         console.warn('Không thể phát nhạc chuông cuộc gọi đến.', error);
       });
     return () => {
       stopped = true;
-      ringtonePlayer.pause();
-      void ringtonePlayer.seekTo(0).catch((error: unknown) => {
+      player.pause();
+      void player.seekTo(0).catch((error: unknown) => {
         console.warn('Không thể dừng nhạc chuông cuộc gọi đến.', error);
       });
     };
-  }, [appIsActive, incomingCall, ringtonePlayer, soundEnabled]);
+  }, [appIsActive, incomingCall, soundEnabled]);
 
   useEffect(() => {
     if (soundEnabled === false) return undefined;
@@ -100,4 +120,4 @@ export function MobileSoundEffects({ incomingCall }: { incomingCall: boolean }) 
   }, [appIsActive, soundEnabled]);
 
   return null;
-}
+});

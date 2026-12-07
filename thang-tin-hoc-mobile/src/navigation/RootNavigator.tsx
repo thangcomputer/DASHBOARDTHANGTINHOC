@@ -29,7 +29,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../app/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAppTheme } from '../theme/ThemeContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import { selectTeacherTodaySchedules } from '../../../shared/schedule/dedupeTodaySchedules.mjs';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeSwitcherCard from '../components/ThemeSwitcherCard';
@@ -839,6 +839,13 @@ export function RootNavigator() {
     setMobileOverlay('incoming-call', Boolean(incomingCall));
     return () => setMobileOverlay('incoming-call', false);
   }, [incomingCall]);
+  const handleViewFinance = useCallback(() => {
+    if (navigationRef.isReady()) navigationRef.navigate('MainTabs', { screen: 'Finance' });
+  }, []);
+  const handleFreeSurveyDone = useCallback(() => {
+    setSurveyDismissed(true);
+    void refreshUser();
+  }, [refreshUser]);
   if (isRestoringSession) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? darkColors.canvas : colors.canvas }}>
@@ -870,9 +877,7 @@ export function RootNavigator() {
           />
           <TeacherPaymentNoticeModal
             user={user}
-            onViewFinance={() => {
-              if (navigationRef.isReady()) navigationRef.navigate('MainTabs', { screen: 'Finance' });
-            }}
+            onViewFinance={handleViewFinance}
           />
           <LearningGoalHost user={user} />
           <FreeLockOverlayHost
@@ -881,10 +886,7 @@ export function RootNavigator() {
           />
           <FreeSurveyModal
             visible={Boolean(user.role === 'student' && user.needsFreeSurvey && !surveyDismissed)}
-            onDone={() => {
-              setSurveyDismissed(true);
-              void refreshUser();
-            }}
+            onDone={handleFreeSurveyDone}
           />
         </>
       ) : null}
@@ -1274,11 +1276,13 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
     >
       {Platform.OS !== 'web' ? (
         <View pointerEvents="none" style={styles.capsuleGlassLayer}>
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 42 : 28}
-            tint={isDark ? 'dark' : 'light'}
-            style={StyleSheet.absoluteFill}
-          />
+          {Platform.OS === 'ios' ? (
+            <BlurView
+              intensity={42}
+              tint={isDark ? 'dark' : 'light'}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : null}
           <DewGradientFill
             colors={
               isDark
@@ -1954,9 +1958,6 @@ const _FloatingSupportButtonLegacy = React.memo(function _FloatingSupportButtonL
 const MainTabs = React.memo(function MainTabs() {
   const { user, subscription } = useAuth();
   const { language } = useLanguage();
-  const { isDark } = useAppTheme();
-  const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
   const { focusMode } = useMobileFocusMode();
   const practiceSessionActive = useMobilePracticeSessionActive();
   const hideTabBar = practiceSessionActive || focusMode;
@@ -1969,9 +1970,11 @@ const MainTabs = React.memo(function MainTabs() {
     user,
     subscription: subscription?.subscription,
   });
-  const centeredWebBar = Platform.OS === 'web' && windowWidth >= 1024;
-  const tabBarWidth = 760;
-  const [navigationBarVisibility, setNavigationBarVisible] = useNavigationBarVisibility();
+  const [, setNavigationBarVisible] = useNavigationBarVisibility();
+  const tabNavigationRef = useRef<BottomTabBarProps['navigation'] | null>(null);
+  const handleSelectTab = useCallback((screen: keyof MainTabsParamList) => {
+    tabNavigationRef.current?.navigate(screen);
+  }, []);
   useFocusEffect(useCallback(() => {
     setNavigationBarVisible(true);
   }, [setNavigationBarVisible]));
@@ -1988,15 +1991,6 @@ const MainTabs = React.memo(function MainTabs() {
     DeviceEventEmitter.emit('mobile:tab-badge-finance', newFinanceTransactionCount);
   }, [newFinanceTransactionCount]);
   const financeSnapshotKey = user?.id ? `mobile:seen-finance-transactions:${user.id}` : '';
-  const teacherTabPositions: Record<string, number> = {
-    Schedule: 0,
-    Messages: 1,
-    Feed: 2,
-    Home: 3,
-    Finance: 4,
-    Support: 5,
-    Profile: 6,
-  };
   const prevDewUnreadMsgsRef = useRef<number | null>(null);
   const refreshTabBadges = useCallback(async () => {
     if (!user) {
@@ -2148,6 +2142,7 @@ const MainTabs = React.memo(function MainTabs() {
   }, [markFinanceTransactionsViewed, refreshTabBadges]);
 
   const renderCapsuleTabBar = useCallback((tabProps: BottomTabBarProps) => {
+    tabNavigationRef.current = tabProps.navigation;
     if (hideTabBar) return null;
     const currentRoute = tabProps.state.routes[tabProps.state.index]?.name || 'Home';
     return (
@@ -2160,96 +2155,20 @@ const MainTabs = React.memo(function MainTabs() {
         freeMenu={freeMenu}
         freeLocked={freeLocked}
         isBrandStudent={isBrandStudent}
-        onSelect={(screen) => tabProps.navigation.navigate(screen)}
+        onSelect={handleSelectTab}
       />
     );
-  }, [hideTabBar, isTeacher, unreadConversationCount, todayScheduleCount, newFinanceTransactionCount, freeMenu, freeLocked, isBrandStudent]);
+  }, [hideTabBar, isTeacher, unreadConversationCount, todayScheduleCount, newFinanceTransactionCount, freeMenu, freeLocked, isBrandStudent, handleSelectTab]);
 
   return (
     <Tab.Navigator
       initialRouteName="Home"
+      detachInactiveScreens
       tabBar={renderCapsuleTabBar}
-      screenOptions={({ route }) => ({
+      screenOptions={{
         headerShown: false,
-        tabBarShowLabel: false,
-        tabBarActiveTintColor: isDark ? darkColors.brand : colors.brand,
-        tabBarInactiveTintColor: isDark ? darkColors.muted : colors.muted,
-        tabBarStyle: hideTabBar
-          ? { display: 'none' as const }
-          : {
-            ...(centeredWebBar ? {
-              width: tabBarWidth,
-              maxWidth: '100%',
-              alignSelf: 'center' as const,
-            } : {}),
-            position: 'absolute' as const,
-            left: centeredWebBar ? (windowWidth - tabBarWidth) / 2 : 10,
-            right: centeredWebBar ? (windowWidth - tabBarWidth) / 2 : 10,
-            bottom: centeredWebBar ? 12 : Math.max(insets.bottom, 8),
-            backgroundColor: 'transparent',
-            borderTopColor: isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(255,255,255,0.96)',
-            borderTopWidth: 1,
-            borderLeftWidth: 1,
-            borderRightWidth: 1,
-            borderColor: isDark ? 'rgba(148, 163, 184, 0.22)' : 'rgba(255,255,255,0.8)',
-            borderRadius: 24,
-            height: navigationBarVisibility.interpolate({ inputRange: [0, 1], outputRange: [0, 96 + insets.bottom] }),
-            paddingTop: navigationBarVisibility.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.md] }),
-            paddingBottom: navigationBarVisibility.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0, spacing.sm],
-            }),
-            boxShadow: isDark
-              ? '0px -6px 24px rgba(0, 0, 0, 0.45), inset 0px 1px 0px rgba(148, 163, 184, 0.14)'
-              : '0px -6px 24px rgba(21, 128, 61, 0.10), inset 0px 1px 0px rgba(255, 255, 255, 0.96)',
-            opacity: navigationBarVisibility,
-            transform: [{
-              translateY: navigationBarVisibility.interpolate({
-                inputRange: [0, 1],
-                outputRange: [96 + insets.bottom + 36, 0],
-              }),
-            }],
-          },
-        tabBarIconStyle: { width: '100%', height: 64 },
-        tabBarAccessibilityLabel: navTabLabel(route.name, isTeacher, language),
-        tabBarButton: (props) => (
-          <PlatformPressable
-            {...props}
-            onPress={(e) => {
-              props.onPress?.(e);
-            }}
-          />
-        ),
-        tabBarBackground: () => <TabBarGlassBackdrop dewdropStyle />,
-        tabBarItemStyle: isTeacher
-          ? {
-            position: 'absolute',
-            left: `${(teacherTabPositions[route.name] ?? 0) * (100 / 7)}%`,
-            width: `${100 / 7}%`,
-            height: '100%',
-          }
-          : undefined,
-        tabBarIcon: ({ focused }) => {
-          const badgeCount = route.name === 'Schedule'
-            ? todayScheduleCount
-            : route.name === 'Messages'
-              ? unreadConversationCount
-              : route.name === 'Finance' ? newFinanceTransactionCount : 0;
-          return (
-            <NavTabContent
-              name={route.name}
-              label={navTabLabel(route.name, isTeacher, language)}
-              Icon={TAB_ICONS[route.name] || FileText}
-              selected={focused}
-              isHome={route.name === 'Home'}
-              badgeCount={badgeCount}
-              locked={false}
-              isBrandStudent={isBrandStudent}
-              dewdropStyle
-            />
-          );
-        },
-      })}
+        freezeOnBlur: true,
+      }}
     >
       {
         isTeacher ? (
@@ -2305,7 +2224,7 @@ function useNavigationBarVisibility() {
   const setVisible = useCallback((visible: boolean) => {
     if (visibleRef.current === visible) return;
     visibleRef.current = visible;
-    animateChrome(visibility, visible);
+    animateChrome(visibility, visible, Platform.OS !== 'web');
   }, [visibility]);
   useEffect(() => {
     const subscription = DeviceEventEmitter.addListener(MOBILE_NAVIGATION_BAR_VISIBILITY_EVENT, setVisible);

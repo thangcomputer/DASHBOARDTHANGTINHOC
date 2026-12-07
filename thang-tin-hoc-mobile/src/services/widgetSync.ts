@@ -19,17 +19,27 @@ export type HomeWidgetSnapshot = {
   updatedAt: string;
 };
 
+let lastSavedContentJson = '';
+let lastSavedFull: HomeWidgetSnapshot | null = null;
+
 export async function saveHomeWidgetSnapshot(snapshot: Omit<HomeWidgetSnapshot, 'updatedAt'>): Promise<HomeWidgetSnapshot> {
+  const contentJson = JSON.stringify(snapshot);
+  if (contentJson === lastSavedContentJson && lastSavedFull) {
+    return lastSavedFull;
+  }
   const full: HomeWidgetSnapshot = {
     ...snapshot,
     updatedAt: new Date().toISOString(),
   };
-  await AsyncStorage.setItem(HOME_WIDGET_STORAGE_KEY, JSON.stringify(full)).catch(() => undefined);
+  const serialized = JSON.stringify(full);
+  lastSavedContentJson = contentJson;
+  lastSavedFull = full;
+  await AsyncStorage.setItem(HOME_WIDGET_STORAGE_KEY, serialized).catch(() => undefined);
   if (Platform.OS !== 'web') {
     try {
       const file = new File(Paths.document, 'widget_snapshot.json');
       file.create({ overwrite: true });
-      await file.write(JSON.stringify(full));
+      await file.write(serialized);
     } catch {
       // Bỏ qua nếu hệ điều hành chưa cho phép ghi file sandbox.
     }
@@ -46,4 +56,3 @@ export async function readHomeWidgetSnapshot(): Promise<HomeWidgetSnapshot | nul
     return null;
   }
 }
-

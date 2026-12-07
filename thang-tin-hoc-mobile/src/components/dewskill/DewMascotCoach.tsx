@@ -17,6 +17,7 @@ import { useAuth } from '../../app/AuthContext';
 import { getDewSkillMascotById } from '../../constants/dewskillMascots';
 import { useDewSkillMascotState } from '../../utils/dewMascotStore';
 import { DewSkillMascotAvatar } from '../dailyPractice/DewSkillMascotAvatar';
+import { useSafeIsFocused } from '../../hooks/useSafeIsFocused';
 import {
   cancelMascotSpeech,
   isDewVoiceEnabled,
@@ -307,10 +308,15 @@ export function DewMascotCoachAvatar({
   const mouth = resolved.mouth || { cx: 49.8, cy: 63.9, w: 10.2, h: 6.2, skin: '#B0E038' };
   const rawMaskId = useId();
   const maskGradId = `dewMouthMask_${rawMaskId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const isFocused = useSafeIsFocused();
   const bounceAnim = useRef(new Animated.Value(0)).current;
   const mouthAnim = useRef(new Animated.Value(0.38)).current;
 
   useEffect(() => {
+    if (!isFocused) {
+      bounceAnim.setValue(0);
+      return undefined;
+    }
     const useNative = Platform.OS !== 'web';
     const bounceLoop = Animated.loop(
       Animated.sequence([
@@ -330,10 +336,10 @@ export function DewMascotCoachAvatar({
     );
     bounceLoop.start();
     return () => bounceLoop.stop();
-  }, [bounceAnim, isTalking]);
+  }, [bounceAnim, isFocused, isTalking]);
 
   useEffect(() => {
-    if (!isTalking) {
+    if (!isFocused || !isTalking) {
       mouthAnim.setValue(0.38);
       return undefined;
     }
@@ -362,7 +368,7 @@ export function DewMascotCoachAvatar({
     );
     mouthLoop.start();
     return () => mouthLoop.stop();
-  }, [isTalking, mouthAnim]);
+  }, [isFocused, isTalking, mouthAnim]);
 
   const mouthWidth = Math.max(4, size * (mouth.w / 100));
   const mouthHeight = Math.max(3, size * (mouth.h / 100));

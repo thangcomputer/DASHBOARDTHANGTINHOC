@@ -709,8 +709,12 @@ export function VideoLessonWorkspace({
   // Xử lý tiến trình phát video & chạm mốc câu hỏi
   const handleTimeAdvance = useCallback((nextTime: number, nextDuration?: number, playingNow?: boolean) => {
     const t = Math.max(0, Number(nextTime) || 0);
+    const prevT = currentTimeRef.current;
     currentTimeRef.current = t;
-    setCurrentTime((prev) => (Math.abs(prev - t) >= 0.2 ? t : prev));
+    const crossedCheckpoint = checkpoints.some((chk) => prevT < chk.atSec && t >= chk.atSec);
+    if (Math.floor(prevT) !== Math.floor(t) || crossedCheckpoint || t === 0) {
+      setCurrentTime(t);
+    }
     if (typeof nextDuration === 'number' && nextDuration > 0) {
       durationRef.current = nextDuration;
       setDuration((prev) => (Math.abs(prev - nextDuration) >= 0.5 ? nextDuration : prev));

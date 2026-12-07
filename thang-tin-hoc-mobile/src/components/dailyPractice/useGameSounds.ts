@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Platform, Vibration } from 'react-native';
-import { useAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { getMobileSoundEnabled, subscribeToMobileSoundPreference } from '../../services/soundPreferences';
 
 export type GameSound = 'tap' | 'pick' | 'drop' | 'correct' | 'wrong' | 'hint' | 'win' | 'sad' | 'lightning' | 'mascotVictory' | 'streak';
@@ -111,20 +111,35 @@ function playWeb(name: GameSound) {
   }
 }
 
+const NATIVE_GAME_SOURCES = {
+  tap: require('../../assets/audio/game-tap.wav'),
+  pick: require('../../assets/audio/game-pick.wav'),
+  drop: require('../../assets/audio/game-drop.wav'),
+  correct: require('../../assets/audio/game-correct.wav'),
+  wrong: require('../../assets/audio/game-wrong.wav'),
+  hint: require('../../assets/audio/game-hint.wav'),
+  win: require('../../assets/audio/game-win.wav'),
+  sad: require('../../assets/audio/game-sad.wav'),
+} as const;
+
+type GamePlayerKey = keyof typeof NATIVE_GAME_SOURCES;
+const lazyGamePlayers = new Map<GamePlayerKey, AudioPlayer>();
+
+function getOrCreateGamePlayer(key: GamePlayerKey): AudioPlayer | null {
+  try {
+    let player = lazyGamePlayers.get(key);
+    if (!player) {
+      player = createAudioPlayer(NATIVE_GAME_SOURCES[key]);
+      lazyGamePlayers.set(key, player);
+    }
+    return player;
+  } catch {
+    return null;
+  }
+}
+
 /** Âm thanh + rung cho trò chơi luyện tập; tôn trọng nút tắt âm thanh của app. */
 export function useGameSounds() {
-  const players = {
-    tap: useAudioPlayer(require('../../assets/audio/game-tap.wav')),
-    pick: useAudioPlayer(require('../../assets/audio/game-pick.wav')),
-    drop: useAudioPlayer(require('../../assets/audio/game-drop.wav')),
-    correct: useAudioPlayer(require('../../assets/audio/game-correct.wav')),
-    wrong: useAudioPlayer(require('../../assets/audio/game-wrong.wav')),
-    hint: useAudioPlayer(require('../../assets/audio/game-hint.wav')),
-    win: useAudioPlayer(require('../../assets/audio/game-win.wav')),
-    sad: useAudioPlayer(require('../../assets/audio/game-sad.wav')),
-  };
-  const playersRef = useRef(players);
-  playersRef.current = players;
   const enabledRef = useRef(true);
 
   useEffect(() => {
@@ -150,8 +165,11 @@ export function useGameSounds() {
       playWeb(name);
       return;
     }
-    const fallback = name === 'streak' ? playersRef.current.correct : playersRef.current.win;
-    const player = playersRef.current[name as keyof typeof playersRef.current] || fallback;
+    const key: GamePlayerKey = (name in NATIVE_GAME_SOURCES)
+      ? (name as GamePlayerKey)
+      : (name === 'streak' ? 'correct' : 'win');
+    const player = getOrCreateGamePlayer(key);
+    if (!player) return;
     void player.seekTo(0).then(() => player.play()).catch(() => { });
   }, []);
 }

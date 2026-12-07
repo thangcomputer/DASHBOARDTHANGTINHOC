@@ -8,6 +8,7 @@ import type {
   DemoUser,
 } from '../types';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import { coalesceCached } from '../utils/requestCache';
 import {
   extractTeacherId,
   filterTeacherRawEnrollments,
@@ -258,39 +259,45 @@ export async function getTeacherAssignedStudents(user: DemoUser): Promise<DemoSt
     throw new Error('Không thể tải học viên: tài khoản giảng viên không hợp lệ.');
   }
 
-  const pageSize = 250;
-  const firstPage = await mobileApiRequest<{
-    data?: RawStudent[];
-    currentPage?: number;
-    totalPages?: number;
-  }>(`/students?page=1&limit=${pageSize}`);
-  if (!Array.isArray(firstPage.data)) {
-    throw new Error('Phản hồi danh sách học viên không hợp lệ.');
-  }
-
-  const pages = [firstPage.data];
-  const totalPages = Number(firstPage.totalPages ?? 1);
-  if (!Number.isInteger(totalPages) || totalPages < 1) {
-    throw new Error('Máy chủ trả về số trang học viên không hợp lệ.');
-  }
-  for (let page = 2; page <= totalPages; page += 1) {
-    const response = await mobileApiRequest<{ data?: RawStudent[] }>(
-      `/students?page=${page}&limit=${pageSize}`,
-    );
-    if (!Array.isArray(response.data)) {
-      throw new Error(`Phản hồi danh sách học viên ở trang ${page} không hợp lệ.`);
+  return coalesceCached(`teacher-students:${user.id}`, 30 * 1000, async () => {
+    const pageSize = 250;
+    const firstPage = await mobileApiRequest<{
+      data?: RawStudent[];
+      currentPage?: number;
+      totalPages?: number;
+    }>(`/students?page=1&limit=${pageSize}`);
+    if (!Array.isArray(firstPage.data)) {
+      throw new Error('Phản hồi danh sách học viên không hợp lệ.');
     }
-    pages.push(response.data);
-  }
 
-  const unique = new Map<string, DemoStudent>();
-  pages.flat().forEach((raw, index) => {
-    const student = mapAssignedStudent(raw, index, user.id);
-    if (student) {
-      unique.set(student.id, student);
+    const totalPages = Number(firstPage.totalPages ?? 1);
+    if (!Number.isInteger(totalPages) || totalPages < 1) {
+      throw new Error('Máy chủ trả về số trang học viên không hợp lệ.');
     }
+
+    const extraPages = totalPages > 1
+      ? await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, idx) => idx + 2).map(async (page) => {
+          const response = await mobileApiRequest<{ data?: RawStudent[] }>(
+            `/students?page=${page}&limit=${pageSize}`,
+          );
+          if (!Array.isArray(response.data)) {
+            throw new Error(`Phản hồi danh sách học viên ở trang ${page} không hợp lệ.`);
+          }
+          return response.data;
+        }),
+      )
+      : [];
+
+    const unique = new Map<string, DemoStudent>();
+    [firstPage.data, ...extraPages].flat().forEach((raw, index) => {
+      const student = mapAssignedStudent(raw, index, user.id);
+      if (student) {
+        unique.set(student.id, student);
+      }
+    });
+    return [...unique.values()];
   });
-  return [...unique.values()];
 }
 
 export async function getTeacherAssignedStudentDetail(
@@ -454,14 +461,16 @@ export async function getStudentDetail(user: DemoUser) {
   if (user.role !== 'student' || !user.id) {
     throw new Error('Không thể tải hồ sơ: tài khoản học viên không hợp lệ.');
   }
-  const detailPayload = await mobileApiRequest<{ data?: { student?: RawStudent } }>(
-    `/students/${encodeURIComponent(user.id)}/full-detail`,
-  );
-  const student = detailPayload.data?.student;
-  if (!student || String(student._id || student.id || '') !== user.id) {
-    throw new Error('Máy chủ trả về hồ sơ học viên không hợp lệ.');
-  }
-  return student;
+  return coalesceCached(`student-detail:${user.id}`, 20 * 1000, async () => {
+    const detailPayload = await mobileApiRequest<{ data?: { student?: RawStudent } }>(
+      `/students/${encodeURIComponent(user.id)}/full-detail`,
+    );
+    const student = detailPayload.data?.student;
+    if (!student || String(student._id || student.id || '') !== user.id) {
+      throw new Error('Máy chủ trả về hồ sơ học viên không hợp lệ.');
+    }
+    return student;
+  });
 }
 
 export type CertExamScore = {

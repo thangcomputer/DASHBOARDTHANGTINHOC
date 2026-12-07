@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
   DeviceEventEmitter,
   Image,
   Modal,
@@ -33,6 +34,7 @@ import {
 } from 'lucide-react-native';
 import Svg, { Circle, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 import { AppScreen, ChromeScrollView } from '../components/ui';
+import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { DewButton } from '../components/dewskill/DewButton';
 import { DewCard } from '../components/dewskill/DewCard';
 import { DewCourseEnrollmentModal } from '../components/dewskill/DewCourseEnrollmentModal';
@@ -291,13 +293,16 @@ export function StudentCoursesScreen() {
     setSlideIndex((prev) => (prev >= heroSlides.length ? 0 : prev));
   }, [heroSlides.length]);
 
+  const isCatalogFocused = useSafeIsFocused();
+
   useEffect(() => {
-    if (!showHeroSection || heroSlides.length <= 1) return undefined;
+    if (!isCatalogFocused || !showHeroSection || heroSlides.length <= 1) return undefined;
     const timer = setInterval(() => {
+      if (AppState.currentState !== 'active') return;
       setSlideIndex((prev) => (prev + 1) % heroSlides.length);
     }, autoPlayMs);
     return () => clearInterval(timer);
-  }, [showHeroSection, heroSlides.length, autoPlayMs]);
+  }, [isCatalogFocused, showHeroSection, heroSlides.length, autoPlayMs]);
 
   const myCourseIds = useMemo(() => {
     const ids = new Set<string>();

@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  AppState,
   DeviceEventEmitter,
+  FlatList,
   Image,
   Keyboard,
   KeyboardAvoidingView,
@@ -86,7 +88,7 @@ import { getTeacherPublicCard } from '../services/teacherApi';
 import { getStudentChatCard, getStudentDetail } from '../services/studentApi';
 import { getAvatarInitials, getContactAvatarSource, getRoleBadgeConfig, hasCustomAvatarUri } from '../utils/contactAvatars';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import { formatCompactContactStatus } from '../../../shared/students/teacherAssignedStudents.mjs';
 import { useMockResource } from '../hooks/useMockResource';
 import { useAppTheme } from '../theme/ThemeContext';
@@ -391,7 +393,168 @@ function groupSenderRoleBadge(role?: string, adminRole?: string | null) {
   return { label: 'Học viên', bg: '#16A34A' };
 }
 
+type InboxConversationRowProps = {
+  conversation: Conversation;
+  index: number;
+  totalCount: number;
+  showPinnedAi: boolean;
+  isDark: boolean;
+  isDewStudent: boolean;
+  isOnline: boolean;
+  isMenuOpen: boolean;
+  onOpenConversation: (conversation: Conversation, isOnline: boolean) => void;
+  onOpenOptions: (conversation: Conversation, pageY?: number) => void;
+  onSetOptionBtnRef: (conversationId: string, node: React.ElementRef<typeof View> | null) => void;
+};
+
+const InboxConversationRow = React.memo(function InboxConversationRow({
+  conversation,
+  index,
+  totalCount,
+  showPinnedAi,
+  isDark,
+  isDewStudent,
+  isOnline,
+  isMenuOpen,
+  onOpenConversation,
+  onOpenOptions,
+  onSetOptionBtnRef,
+}: InboxConversationRowProps) {
+  const badge = getRoleBadgeConfig(
+    conversation.participantRole || conversation.role,
+    conversation.adminRole,
+  );
+  const avatarSource = getContactAvatarSource(
+    conversation.participantRole || conversation.role,
+    conversation.adminRole,
+    conversation.avatarUri,
+  );
+  const isFirst = index === 0 && !showPinnedAi;
+  const isLast = index === totalCount - 1;
+
+  return (
+    <View
+      style={[
+        styles.contactRow,
+        isFirst && styles.contactRowFirst,
+        isLast && styles.contactRowLast,
+        isMenuOpen && styles.contactRowMenuOpen,
+        !isLast && styles.contactRowDivider,
+      ]}
+    >
+      <Pressable
+        onPress={() => onOpenConversation(conversation, isOnline)}
+        style={({ pressed }) => [styles.contactRowMain, pressed && styles.contactRowPressed]}
+        accessibilityRole="button"
+        accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
+      >
+        <View style={styles.avatarContainer}>
+          {conversation.category === 'group' && !avatarSource ? (
+            <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
+              <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
+            </View>
+          ) : avatarSource ? (
+            <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
+              <Image source={avatarSource} style={styles.avatarImg} />
+            </View>
+          ) : (
+            <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
+              <View
+                style={[
+                  styles.avatarImg,
+                  styles.avatarInitialsCircle,
+                  { backgroundColor: isDark ? `${badge.bg}30` : `${badge.bg}1A` },
+                ]}
+              >
+                <Text style={[styles.avatarInitialsText, { color: isDark ? '#F8FAFC' : badge.bg }]}>
+                  {getAvatarInitials(conversation.name)}
+                </Text>
+              </View>
+            </View>
+          )}
+          <View style={[styles.roleBadgePill, { backgroundColor: badge.bg }]}>
+            <Text style={styles.roleBadgePillText}>
+              {conversation.roleBadge || badge.label}
+            </Text>
+          </View>
+          {isOnline ? <View style={styles.onlineDot} /> : null}
+        </View>
+
+        <View style={styles.contactInfoCol}>
+          <View style={styles.contactHeaderRow}>
+            <View style={styles.contactNameStatusRow}>
+              <Text numberOfLines={1} style={styles.contactNameText}>
+                {conversation.name}
+              </Text>
+              {conversation.category === 'group' && (conversation.groupType === 'dewskill_class' || conversation.dewskillClassId) ? (
+                <View style={styles.dewClassGroupTag}>
+                  <Text style={styles.dewClassGroupTagText}>Nhóm lớp</Text>
+                </View>
+              ) : null}
+              {conversation.isPinned ? <Pin size={12} color="#2563EB" /> : null}
+              {isDewStudent ? (
+                <View
+                  style={[
+                    styles.dewContactDot,
+                    isOnline ? styles.dewContactDotOnline : styles.dewContactDotOffline,
+                  ]}
+                />
+              ) : isOnline ? (
+                <View style={styles.statusPillOnline}>
+                  <Text style={styles.statusPillOnlineText}>online</Text>
+                </View>
+              ) : (
+                <View style={styles.statusPillOffline}>
+                  <Text style={styles.statusPillOfflineText}>offline</Text>
+                </View>
+              )}
+            </View>
+            {conversation.time ? (
+              <Text style={styles.contactTimeText}>{conversation.time}</Text>
+            ) : null}
+          </View>
+
+          <View style={styles.contactMessageRow}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.contactMessageText,
+                conversation.unread > 0 && styles.contactMessageTextUnread,
+              ]}
+            >
+              {conversation.lastMessage || 'Bắt đầu cuộc trò chuyện'}
+            </Text>
+            {conversation.unread > 0 ? (
+              <View style={styles.unreadCountBadge}>
+                <Text style={styles.unreadCountText}>
+                  {conversation.unread > 99 ? '99+' : conversation.unread}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Pressable>
+      <View
+        collapsable={false}
+        ref={(node) => { onSetOptionBtnRef(conversation.id, node); }}
+        style={styles.contactOptionsWrap}
+      >
+        <Pressable
+          onPress={(event) => onOpenOptions(conversation, event.nativeEvent?.pageY)}
+          style={({ pressed }) => [styles.contactOptionsButton, pressed && styles.optionsMenuItemPressed]}
+          accessibilityRole="button"
+          accessibilityLabel={`Tùy chọn cuộc trò chuyện với ${conversation.name}`}
+          accessibilityState={{ expanded: isMenuOpen }}
+        >
+          <MoreHorizontal size={18} color="#64748B" />
+        </Pressable>
+      </View>
+    </View>
+  );
+});
+
 export function MessagesScreen() {
+  const isInboxFocused = useIsFocused();
   const navigation = useNavigation<Navigation>();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { user } = useAuth();
@@ -412,6 +575,7 @@ export function MessagesScreen() {
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>(() => getPresenceUserIds(getOnlineUsersSnapshot()));
+  const onlineUserIdSet = useMemo(() => new Set(onlineUserIds), [onlineUserIds]);
   const [socketStatus, setSocketStatus] = useState('');
   const [pinningConversationId, setPinningConversationId] = useState<string | null>(null);
   const [hidingConversationId, setHidingConversationId] = useState<string | null>(null);
@@ -455,24 +619,43 @@ export function MessagesScreen() {
     [isLocked, isTeacher, user],
   );
   const resource = useMockResource(loader);
+  const inboxReloadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const didInitialInboxFocusRef = useRef(false);
+  const scheduleInboxSilentReload = useCallback(() => {
+    if (inboxReloadTimerRef.current) clearTimeout(inboxReloadTimerRef.current);
+    inboxReloadTimerRef.current = setTimeout(() => {
+      inboxReloadTimerRef.current = null;
+      resource.silentReload();
+    }, 400);
+  }, [resource.silentReload]);
+  useEffect(() => () => {
+    if (inboxReloadTimerRef.current) {
+      clearTimeout(inboxReloadTimerRef.current);
+      inboxReloadTimerRef.current = null;
+    }
+  }, []);
   useFocusEffect(useCallback(() => {
-    resource.reload();
+    if (!didInitialInboxFocusRef.current) {
+      didInitialInboxFocusRef.current = true;
+    } else {
+      scheduleInboxSilentReload();
+    }
     return () => {
       setOptionsMenuTarget(null);
     };
-  }, [resource.reload]));
+  }, [scheduleInboxSilentReload]));
   useEffect(() => {
     const subscriptions = [
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_RECEIVED, () => { void resource.reload(); }),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_SENT_ACK, () => { void resource.reload(); }),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_PINNED, () => { void resource.reload(); }),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_RECEIVED, scheduleInboxSilentReload),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_SENT_ACK, scheduleInboxSilentReload),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.MESSAGE_PINNED, scheduleInboxSilentReload),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.GROUP_NEW, (group: { _id?: string; id?: string }) => {
         const groupId = String(group?._id || group?.id || '');
         if (groupId) joinChatGroup(groupId);
-        void resource.reload();
+        scheduleInboxSilentReload();
       }),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.GROUP_DELETE, () => { void resource.reload(); }),
-      DeviceEventEmitter.addListener(SOCKET_EVENTS.CONTACT_UPDATED, () => { void resource.reload(); }),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.GROUP_DELETE, scheduleInboxSilentReload),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.CONTACT_UPDATED, scheduleInboxSilentReload),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.CONNECTED, () => setSocketStatus('')),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.DISCONNECTED, () => setSocketStatus('Đang kết nối lại để đồng bộ tin nhắn…')),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.ERROR, (error: { message?: string }) => {
@@ -485,13 +668,14 @@ export function MessagesScreen() {
       }),
     ];
     return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [resource.reload]);
+  }, [scheduleInboxSilentReload]);
   useEffect(() => {
+    if (!isInboxFocused) return undefined;
     const interval = setInterval(() => {
-      resource.reload();
+      if (AppState.currentState === 'active') scheduleInboxSilentReload();
     }, 30000);
     return () => clearInterval(interval);
-  }, [resource.reload]);
+  }, [isInboxFocused, scheduleInboxSilentReload]);
   useEffect(() => {
     if (!canManageGroups || !showCreateGroup || !user) return undefined;
     let alive = true;
@@ -499,7 +683,7 @@ export function MessagesScreen() {
       .then((opts) => {
         if (alive) setDewGroupOptions(opts);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => { alive = false; };
   }, [canManageGroups, showCreateGroup, user]);
 
@@ -734,9 +918,106 @@ export function MessagesScreen() {
     );
   }
 
+  const showPinnedAiRow = isDewStudent
+    && category === 'all'
+    && (!query.trim() || /ai|trợ lý|tro ly|dewskill|hỗ trợ|ho tro/i.test(query.trim()));
+  const handleOpenConversationRow = useCallback((conversation: Conversation, isOnline: boolean) => {
+    setOptionsMenuTarget(null);
+    navigation.navigate('Conversation', {
+      conversationId: conversation.id,
+      conversationName: conversation.name,
+      participantId: conversation.participantId,
+      participantRole: conversation.participantRole || conversation.category,
+      participantAdminRole: conversation.adminRole,
+      participantOnline: isOnline,
+      participantAvatarUri: conversation.avatarUri,
+      ...(conversation.readOnly ? { readOnly: true, readOnlyReason: conversation.readOnlyReason } : {}),
+    });
+  }, [navigation]);
+  const handleSetOptionBtnRef = useCallback((conversationId: string, node: React.ElementRef<typeof View> | null) => {
+    optionBtnRefs.current[conversationId] = node;
+  }, []);
+  const renderConversationRow = useCallback(({ item: conversation, index }: { item: Conversation; index: number }) => {
+    const isOnline = conversation.category !== 'group'
+      && Boolean(conversation.participantId && onlineUserIdSet.has(conversation.participantId));
+    return (
+      <InboxConversationRow
+        conversation={conversation}
+        index={index}
+        totalCount={sortedConversations.length}
+        showPinnedAi={showPinnedAiRow}
+        isDark={isDark}
+        isDewStudent={isDewStudent}
+        isOnline={isOnline}
+        isMenuOpen={optionsMenuTarget?.conversation.id === conversation.id}
+        onOpenConversation={handleOpenConversationRow}
+        onOpenOptions={openConversationOptions}
+        onSetOptionBtnRef={handleSetOptionBtnRef}
+      />
+    );
+  }, [
+    handleOpenConversationRow,
+    handleSetOptionBtnRef,
+    isDark,
+    isDewStudent,
+    onlineUserIdSet,
+    openConversationOptions,
+    optionsMenuTarget?.conversation.id,
+    showPinnedAiRow,
+    sortedConversations.length,
+  ]);
+  const pinnedAiHeaderNode = showPinnedAiRow ? (
+    <View style={[styles.contactListCard, { marginBottom: 0, borderBottomLeftRadius: sortedConversations.length ? 0 : 18, borderBottomRightRadius: sortedConversations.length ? 0 : 18, borderBottomWidth: sortedConversations.length ? 0 : 1.5 }]}>
+      <Pressable
+        onPress={() => { void handleOpenPinnedDewAi(); }}
+        disabled={openingAiChannel}
+        style={[
+          styles.contactRow,
+          styles.contactRowFirst,
+          sortedConversations.length > 0 && styles.contactRowDivider,
+          styles.dewPinnedAiRow,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Mở Trợ lý AI DewSkill Trực tuyến 24/7"
+      >
+        <View style={styles.contactRowMain}>
+          <View style={styles.avatarContainer}>
+            <View style={styles.dewPinnedAiAvatar}>
+              <DewGradientFill colors={dewGradients.primary} direction="diagonal" borderRadius={22} />
+              <View pointerEvents="none" style={{ zIndex: 2 }}>
+                <Bot size={22} color="#FFFFFF" strokeWidth={2.3} />
+              </View>
+            </View>
+            <View style={[styles.roleBadgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', paddingHorizontal: 5 }]}>
+              <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#15803D' }]}>AI</Text>
+            </View>
+            <View style={styles.onlineDot} />
+          </View>
+          <View style={styles.contactInfoCol}>
+            <View style={styles.contactHeaderRow}>
+              <View style={styles.contactNameStatusRow}>
+                <Text numberOfLines={1} style={styles.contactNameText}>
+                  Trợ lý AI DewSkill
+                </Text>
+                <View style={styles.dewPinnedAiOnlinePill}>
+                  <View style={styles.dewSoftOnlineDot} />
+                  <Text style={styles.dewPinnedAiOnlineText}>Trực tuyến 24/7</Text>
+                </View>
+              </View>
+            </View>
+            <Text numberOfLines={1} style={styles.contactMessageText}>
+              {openingAiChannel ? 'Đang kết nối Trợ lý AI...' : 'Giải đáp bài tập, Office, MOS & LMS tức thì'}
+            </Text>
+          </View>
+        </View>
+      </Pressable>
+    </View>
+  ) : null;
+
   return (
     <AppScreen
-      contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
+      scroll={false}
+      contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent', paddingBottom: 0 }}
       safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
     >
       <DewScreenBackdrop />
@@ -787,200 +1068,21 @@ export function MessagesScreen() {
             : 'Danh bạ được tải trực tiếp từ tài khoản trên máy chủ.'}
         />
       ) : null}
-      {!resource.loading && !resource.error && (sortedConversations.length > 0 || (isDewStudent && category === 'all')) ? (
-        <View style={styles.contactListCard}>
-          {isDewStudent && category === 'all' && (!query.trim() || /ai|trợ lý|tro ly|dewskill|hỗ trợ|ho tro/i.test(query.trim())) ? (
-            <Pressable
-              onPress={() => { void handleOpenPinnedDewAi(); }}
-              disabled={openingAiChannel}
-              style={[
-                styles.contactRow,
-                styles.contactRowFirst,
-                sortedConversations.length > 0 && styles.contactRowDivider,
-                styles.dewPinnedAiRow,
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="Mở Trợ lý AI DewSkill Trực tuyến 24/7"
-            >
-              <View style={styles.contactRowMain}>
-                <View style={styles.avatarContainer}>
-                  <View style={styles.dewPinnedAiAvatar}>
-                    <DewGradientFill colors={dewGradients.primary} direction="diagonal" borderRadius={22} />
-                    <View pointerEvents="none" style={{ zIndex: 2 }}>
-                      <Bot size={22} color="#FFFFFF" strokeWidth={2.3} />
-                    </View>
-                  </View>
-                  <View style={[styles.roleBadgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', paddingHorizontal: 5 }]}>
-                    <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#15803D' }]}>AI</Text>
-                  </View>
-                  <View style={styles.onlineDot} />
-                </View>
-                <View style={styles.contactInfoCol}>
-                  <View style={styles.contactHeaderRow}>
-                    <View style={styles.contactNameStatusRow}>
-                      <Text numberOfLines={1} style={styles.contactNameText}>
-                        Trợ lý AI DewSkill
-                      </Text>
-                      <View style={styles.dewPinnedAiOnlinePill}>
-                        <View style={styles.dewSoftOnlineDot} />
-                        <Text style={styles.dewPinnedAiOnlineText}>Trực tuyến 24/7</Text>
-                      </View>
-                    </View>
-                  </View>
-                  <Text numberOfLines={1} style={styles.contactMessageText}>
-                    {openingAiChannel ? 'Đang kết nối Trợ lý AI...' : 'Giải đáp bài tập, Office, MOS & LMS tức thì'}
-                  </Text>
-                </View>
-              </View>
-            </Pressable>
-          ) : null}
-          {sortedConversations.map((conversation, index) => {
-            const badge = getRoleBadgeConfig(
-              conversation.participantRole || conversation.role,
-              conversation.adminRole,
-            );
-            const avatarSource = getContactAvatarSource(
-              conversation.participantRole || conversation.role,
-              conversation.adminRole,
-              conversation.avatarUri,
-            );
-            const isLast = index === sortedConversations.length - 1;
-            const isOnline = conversation.category !== 'group'
-              && Boolean(conversation.participantId && onlineUserIds.includes(conversation.participantId));
-            return (
-              <View
-                key={conversation.id}
-                style={[
-                  styles.contactRow,
-                  index === 0 && styles.contactRowFirst,
-                  isLast && styles.contactRowLast,
-                  optionsMenuTarget?.conversation.id === conversation.id && styles.contactRowMenuOpen,
-                  !isLast && styles.contactRowDivider,
-                ]}
-              >
-                <Pressable
-                  onPress={() => {
-                    setOptionsMenuTarget(null);
-                    navigation.navigate('Conversation', {
-                      conversationId: conversation.id,
-                      conversationName: conversation.name,
-                      participantId: conversation.participantId,
-                      participantRole: conversation.participantRole || conversation.category,
-                      participantAdminRole: conversation.adminRole,
-                      participantOnline: isOnline,
-                      participantAvatarUri: conversation.avatarUri,
-                      ...(conversation.readOnly ? { readOnly: true, readOnlyReason: conversation.readOnlyReason } : {}),
-                    });
-                  }}
-                  style={({ pressed }) => [styles.contactRowMain, pressed && styles.contactRowPressed]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Mở cuộc trò chuyện với ${conversation.name}`}
-                >
-                  <View style={styles.avatarContainer}>
-                    {conversation.category === 'group' && !avatarSource ? (
-                      <View style={[styles.avatarRing, styles.groupAvatarCircle, { borderColor: badge.ring }]}>
-                        <Users size={21} color="#FFFFFF" strokeWidth={2.2} />
-                      </View>
-                    ) : avatarSource ? (
-                      <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
-                        <Image source={avatarSource} style={styles.avatarImg} />
-                      </View>
-                    ) : (
-                      <View style={[styles.avatarRing, { borderColor: badge.ring }]}>
-                        <View
-                          style={[
-                            styles.avatarImg,
-                            styles.avatarInitialsCircle,
-                            { backgroundColor: isDark ? `${badge.bg}30` : `${badge.bg}1A` },
-                          ]}
-                        >
-                          <Text style={[styles.avatarInitialsText, { color: isDark ? '#F8FAFC' : badge.bg }]}>
-                            {getAvatarInitials(conversation.name)}
-                          </Text>
-                        </View>
-                      </View>
-                    )}
-                    <View style={[styles.roleBadgePill, { backgroundColor: badge.bg }]}>
-                      <Text style={styles.roleBadgePillText}>
-                        {conversation.roleBadge || badge.label}
-                      </Text>
-                    </View>
-                    {isOnline ? <View style={styles.onlineDot} /> : null}
-                  </View>
-
-                  <View style={styles.contactInfoCol}>
-                    <View style={styles.contactHeaderRow}>
-                      <View style={styles.contactNameStatusRow}>
-                        <Text numberOfLines={1} style={styles.contactNameText}>
-                          {conversation.name}
-                        </Text>
-                        {conversation.category === 'group' && (conversation.groupType === 'dewskill_class' || conversation.dewskillClassId) ? (
-                          <View style={styles.dewClassGroupTag}>
-                            <Text style={styles.dewClassGroupTagText}>Nhóm lớp</Text>
-                          </View>
-                        ) : null}
-                        {conversation.isPinned ? <Pin size={12} color="#2563EB" /> : null}
-                        {isDewStudent ? (
-                          <View
-                            style={[
-                              styles.dewContactDot,
-                              isOnline ? styles.dewContactDotOnline : styles.dewContactDotOffline,
-                            ]}
-                          />
-                        ) : isOnline ? (
-                          <View style={styles.statusPillOnline}>
-                            <Text style={styles.statusPillOnlineText}>online</Text>
-                          </View>
-                        ) : (
-                          <View style={styles.statusPillOffline}>
-                            <Text style={styles.statusPillOfflineText}>offline</Text>
-                          </View>
-                        )}
-                      </View>
-                      {conversation.time ? (
-                        <Text style={styles.contactTimeText}>{conversation.time}</Text>
-                      ) : null}
-                    </View>
-
-                    <View style={styles.contactMessageRow}>
-                      <Text
-                        numberOfLines={1}
-                        style={[
-                          styles.contactMessageText,
-                          conversation.unread > 0 && styles.contactMessageTextUnread,
-                        ]}
-                      >
-                        {conversation.lastMessage || 'Bắt đầu cuộc trò chuyện'}
-                      </Text>
-                      {conversation.unread > 0 ? (
-                        <View style={styles.unreadCountBadge}>
-                          <Text style={styles.unreadCountText}>
-                            {conversation.unread > 99 ? '99+' : conversation.unread}
-                          </Text>
-                        </View>
-                      ) : null}
-                    </View>
-                  </View>
-                </Pressable>
-                <View
-                  collapsable={false}
-                  ref={(node) => { optionBtnRefs.current[conversation.id] = node; }}
-                  style={styles.contactOptionsWrap}
-                >
-                  <Pressable
-                    onPress={(event) => openConversationOptions(conversation, event.nativeEvent?.pageY)}
-                    style={({ pressed }) => [styles.contactOptionsButton, pressed && styles.optionsMenuItemPressed]}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Tùy chọn cuộc trò chuyện với ${conversation.name}`}
-                    accessibilityState={{ expanded: optionsMenuTarget?.conversation.id === conversation.id }}
-                  >
-                    <MoreHorizontal size={18} color="#64748B" />
-                  </Pressable>
-                </View>
-              </View>
-            );
-          })}
-        </View>
+      {!resource.loading && !resource.error && (sortedConversations.length > 0 || showPinnedAiRow) ? (
+        <FlatList
+          data={sortedConversations}
+          keyExtractor={(item) => item.id}
+          renderItem={renderConversationRow}
+          ListHeaderComponent={pinnedAiHeaderNode ?? undefined}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ paddingBottom: spacing.xl + 72 }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          initialNumToRender={12}
+          maxToRenderPerBatch={10}
+          windowSize={7}
+          removeClippedSubviews={Platform.OS === 'android'}
+        />
       ) : null}
       <Modal
         visible={Boolean(optionsMenuTarget)}
@@ -1184,6 +1286,190 @@ export function MessagesScreen() {
   );
 }
 
+type ConversationComposerBarProps = {
+  draftKey: string;
+  draftRef: React.MutableRefObject<string>;
+  clearDraftRef: React.MutableRefObject<((key: string) => void) | null>;
+  appendDraftRef: React.MutableRefObject<((suffix: string) => void) | null>;
+  conversationReadOnly: boolean;
+  isPreview: boolean;
+  conversationId: string;
+  userName?: string;
+  sending: boolean;
+  hasSelectedAttachment: boolean;
+  canManageAiAutoReply: boolean;
+  aiAutoReplyEnabled: boolean;
+  windowWidth: number;
+  stopTyping: () => void;
+  typingActiveRef: React.MutableRefObject<boolean>;
+  typingStopTimerRef: React.MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  onSend: () => void;
+  onOpenAttachmentPicker: () => void;
+  onPickCamera: () => void;
+  onPickDocument: () => void;
+  onOpenStickerPicker: () => void;
+  onOpenAiModal: () => void;
+};
+
+const ConversationComposerBar = React.memo(function ConversationComposerBar({
+  draftKey,
+  draftRef,
+  clearDraftRef,
+  appendDraftRef,
+  conversationReadOnly,
+  isPreview,
+  conversationId,
+  userName,
+  sending,
+  hasSelectedAttachment,
+  canManageAiAutoReply,
+  aiAutoReplyEnabled,
+  windowWidth,
+  stopTyping,
+  typingActiveRef,
+  typingStopTimerRef,
+  onSend,
+  onOpenAttachmentPicker,
+  onPickCamera,
+  onPickDocument,
+  onOpenStickerPicker,
+  onOpenAiModal,
+}: ConversationComposerBarProps) {
+  const [draftState, setDraftState] = useState(() => ({
+    key: draftKey,
+    text: conversationDrafts.get(draftKey) || '',
+  }));
+  const draft = draftState.key === draftKey
+    ? draftState.text
+    : conversationDrafts.get(draftKey) || '';
+  draftRef.current = draft;
+
+  const updateDraft = useCallback((text: string) => {
+    draftRef.current = text;
+    if (text) conversationDrafts.set(draftKey, text);
+    else conversationDrafts.delete(draftKey);
+    setDraftState({ key: draftKey, text });
+  }, [draftKey, draftRef]);
+
+  useEffect(() => {
+    clearDraftRef.current = (key: string) => {
+      conversationDrafts.delete(key);
+      if (key === draftKey) draftRef.current = '';
+      setDraftState((current) => (current.key === key ? { key, text: '' } : current));
+    };
+    appendDraftRef.current = (suffix: string) => {
+      updateDraft(`${draftRef.current}${suffix}`);
+    };
+    return () => {
+      clearDraftRef.current = null;
+      appendDraftRef.current = null;
+    };
+  }, [appendDraftRef, clearDraftRef, draftKey, draftRef, updateDraft]);
+
+  const handleDraftChange = useCallback((text: string) => {
+    if (conversationReadOnly) return;
+    updateDraft(text);
+    if (isPreview || !text.trim() || conversationId.startsWith('group_')) {
+      stopTyping();
+      return;
+    }
+    if (!typingActiveRef.current) {
+      typingActiveRef.current = true;
+      emitTypingStart(conversationId, userName || 'Người dùng');
+    }
+    if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
+    typingStopTimerRef.current = setTimeout(stopTyping, 1600);
+  }, [conversationId, conversationReadOnly, isPreview, stopTyping, typingActiveRef, typingStopTimerRef, updateDraft, userName]);
+
+  const sendDisabled = sending || (!draft.trim() && !hasSelectedAttachment);
+
+  return (
+    <View style={styles.composerBar}>
+      <View style={styles.composerTools}>
+        <Pressable
+          onPress={onOpenAttachmentPicker}
+          style={styles.composerIcon}
+          accessibilityRole="button"
+          accessibilityLabel="Gửi ảnh"
+        >
+          <ImagePlus size={19} color="#64748B" />
+        </Pressable>
+        <Pressable
+          onPress={onPickCamera}
+          style={styles.composerIcon}
+          accessibilityRole="button"
+          accessibilityLabel="Chụp ảnh"
+        >
+          <Camera size={19} color="#64748B" />
+        </Pressable>
+        <Pressable
+          onPress={onPickDocument}
+          style={styles.composerIcon}
+          accessibilityRole="button"
+          accessibilityLabel="Đính kèm tệp"
+        >
+          <Paperclip size={19} color="#64748B" />
+        </Pressable>
+      </View>
+      <View style={styles.composerInputPill}>
+        <TextInput
+          value={draft}
+          onChangeText={handleDraftChange}
+          placeholder="Nhập tin nhắn..."
+          placeholderTextColor="#94A3B8"
+          style={styles.composerTextInput}
+          multiline
+          textAlignVertical="center"
+          maxLength={500}
+          returnKeyType="send"
+          submitBehavior="submit"
+          onSubmitEditing={onSend}
+          onBlur={stopTyping}
+          accessibilityLabel="Nhập tin nhắn"
+        />
+        <Pressable onPress={onOpenStickerPicker} style={styles.composerEmoji} accessibilityRole="button" accessibilityLabel="Mở bảng emoji, sticker và GIF">
+          <Smile size={19} color="#94A3B8" />
+        </Pressable>
+      </View>
+      {canManageAiAutoReply ? (
+        <Pressable
+          onPress={onOpenAiModal}
+          style={[
+            styles.composerAiBtn,
+            aiAutoReplyEnabled && styles.composerAiBtnActive,
+            windowWidth < 360 && styles.composerAiBtnCompact,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Cài đặt AI tự động trả lời"
+          accessibilityState={{ selected: aiAutoReplyEnabled }}
+        >
+          <Sparkles size={14} color={aiAutoReplyEnabled ? '#15803D' : '#64748B'} />
+          {windowWidth >= 360 ? (
+            <Text style={[styles.composerAiBtnText, aiAutoReplyEnabled && styles.composerAiBtnTextActive]}>
+              AI
+            </Text>
+          ) : null}
+          {aiAutoReplyEnabled ? (
+            <View style={styles.composerAiOnBadge}>
+              <Text style={styles.composerAiOnBadgeText}>{windowWidth < 360 ? 'ON' : 'Bật'}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : null}
+      <Pressable
+        onPress={onSend}
+        disabled={sendDisabled}
+        style={[styles.composerSendBtn, sendDisabled && styles.composerSendBtnDisabled]}
+        accessibilityRole="button"
+        accessibilityLabel="Gửi tin nhắn"
+        accessibilityState={{ disabled: sendDisabled }}
+      >
+        <Send size={18} color="#FFFFFF" />
+      </Pressable>
+    </View>
+  );
+});
+
 export function ConversationScreen() {
   const route = useRoute<NativeStackScreenProps<AppStackParamList, 'Conversation'>['route']>();
   const navigation = useNavigation<Navigation>();
@@ -1219,7 +1505,7 @@ export function ConversationScreen() {
           setThreadReadOnly(Boolean(page.readOnly));
           if (page.readOnlyReason) setThreadReadOnlyReason(page.readOnlyReason);
         })
-        .catch(() => {});
+        .catch(() => { });
     };
     syncThreadMeta();
     const contactSub = DeviceEventEmitter.addListener(SOCKET_EVENTS.CONTACT_UPDATED, syncThreadMeta);
@@ -1542,14 +1828,19 @@ export function ConversationScreen() {
   const [attendancePromptBusy, setAttendancePromptBusy] = useState(false);
   const [handledAttendancePromptIds, setHandledAttendancePromptIds] = useState<string[]>([]);
   useEffect(() => {
-    const interval = setInterval(() => setScheduleNow(new Date()), 30000);
+    if (!isFocused) return undefined;
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') setScheduleNow(new Date());
+    }, 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isFocused]);
   useEffect(() => {
-    if (isFreePortal) return undefined;
-    const interval = setInterval(scheduleResource.silentReload, 30000);
+    if (isFreePortal || !isFocused) return undefined;
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') scheduleResource.silentReload();
+    }, 30000);
     return () => clearInterval(interval);
-  }, [scheduleResource.silentReload, isFreePortal]);
+  }, [isFocused, scheduleResource.silentReload, isFreePortal]);
   useEffect(() => {
     const scheduleEvents = [
       SOCKET_EVENTS.SCHEDULE_NEW,
@@ -1586,10 +1877,12 @@ export function ConversationScreen() {
     };
   }, [route.params.participantId, scheduleResource.silentReload, user?.role]);
   useEffect(() => {
-    if (isFreePortal) return undefined;
-    const interval = setInterval(pendingAttendanceResource.silentReload, 30000);
+    if (isFreePortal || !isFocused) return undefined;
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') pendingAttendanceResource.silentReload();
+    }, 30000);
     return () => clearInterval(interval);
-  }, [pendingAttendanceResource.silentReload, isFreePortal]);
+  }, [isFocused, pendingAttendanceResource.silentReload, isFreePortal]);
   useEffect(() => {
     if (!user) return undefined;
     const eventNames = [
@@ -1727,8 +2020,9 @@ export function ConversationScreen() {
   }, []);
 
   useEffect(() => {
-    if (isPreview) return;
+    if (isPreview || !isFocused) return undefined;
     const interval = setInterval(() => {
+      if (AppState.currentState !== 'active') return;
       threadLoader().then((latest) => {
         if (latest && Array.isArray(latest)) {
           setMessages(latest);
@@ -1738,25 +2032,17 @@ export function ConversationScreen() {
       });
     }, 20000);
     return () => clearInterval(interval);
-  }, [isPreview, threadLoader]);
+  }, [isFocused, isPreview, threadLoader]);
 
   const draftKey = `${user?.id || 'anonymous'}:${route.params.conversationId}`;
-  const [draftState, setDraftState] = useState(() => ({
-    key: draftKey,
-    text: conversationDrafts.get(draftKey) || '',
-  }));
-  const draft = draftState.key === draftKey
-    ? draftState.text
-    : conversationDrafts.get(draftKey) || '';
-  const updateDraft = useCallback((text: string) => {
-    if (text) conversationDrafts.set(draftKey, text);
-    else conversationDrafts.delete(draftKey);
-    setDraftState({ key: draftKey, text });
-  }, [draftKey]);
-  const clearDraft = (key: string) => {
+  const draftRef = useRef(conversationDrafts.get(draftKey) || '');
+  const clearComposerDraftRef = useRef<((key: string) => void) | null>(null);
+  const appendComposerDraftRef = useRef<((suffix: string) => void) | null>(null);
+  const clearDraft = useCallback((key: string) => {
     conversationDrafts.delete(key);
-    setDraftState((current) => current.key === key ? { key, text: '' } : current);
-  };
+    if (key === draftKey) draftRef.current = '';
+    clearComposerDraftRef.current?.(key);
+  }, [draftKey]);
   const stopTyping = useCallback(() => {
     if (typingStopTimerRef.current) {
       clearTimeout(typingStopTimerRef.current);
@@ -1766,20 +2052,6 @@ export function ConversationScreen() {
     typingActiveRef.current = false;
     emitTypingStop(route.params.conversationId);
   }, [route.params.conversationId]);
-  const handleDraftChange = useCallback((text: string) => {
-    if (conversationReadOnly) return;
-    updateDraft(text);
-    if (isPreview || !text.trim() || route.params.conversationId.startsWith('group_')) {
-      stopTyping();
-      return;
-    }
-    if (!typingActiveRef.current) {
-      typingActiveRef.current = true;
-      emitTypingStart(route.params.conversationId, user?.name || 'Người dùng');
-    }
-    if (typingStopTimerRef.current) clearTimeout(typingStopTimerRef.current);
-    typingStopTimerRef.current = setTimeout(stopTyping, 1600);
-  }, [conversationReadOnly, isPreview, route.params.conversationId, stopTyping, user?.name]);
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [pinnedId, setPinnedId] = useState<string | null>(null);
   const [picker, setPicker] = useState<PickerTab | null>(null);
@@ -1991,10 +2263,12 @@ export function ConversationScreen() {
   }, [canManageAiAutoReply, isFocused, route.params.conversationId]);
 
   useEffect(() => {
-    if (!canManageAiAutoReply || aiAutoReplyState?.status !== 'pending' || !aiAutoReplyState?.dueAt) return undefined;
-    const timer = setInterval(() => setAiCountdownTick((tick) => tick + 1), 1000);
+    if (!isFocused || !canManageAiAutoReply || aiAutoReplyState?.status !== 'pending' || !aiAutoReplyState?.dueAt) return undefined;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') setAiCountdownTick((tick) => tick + 1);
+    }, 1000);
     return () => clearInterval(timer);
-  }, [canManageAiAutoReply, aiAutoReplyState?.status, aiAutoReplyState?.dueAt]);
+  }, [isFocused, canManageAiAutoReply, aiAutoReplyState?.status, aiAutoReplyState?.dueAt]);
 
   const aiAutoReplyStatusNotice = useMemo(() => {
     void aiCountdownTick;
@@ -2356,14 +2630,16 @@ export function ConversationScreen() {
     : baseMessages;
 
   useEffect(() => {
-    if (!teacherAttendancePending) return undefined;
+    if (!isFocused || !teacherAttendancePending) return undefined;
     const updateRemaining = () => {
       setTeacherAttendanceRemaining(Math.max(0, Math.ceil((teacherAttendancePending.endsAt - Date.now()) / 1000)));
     };
     updateRemaining();
-    const interval = setInterval(updateRemaining, 250);
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') updateRemaining();
+    }, 500);
     return () => clearInterval(interval);
-  }, [teacherAttendancePending]);
+  }, [isFocused, teacherAttendancePending]);
 
   useEffect(() => () => {
     if (teacherAttendanceTimerRef.current) clearTimeout(teacherAttendanceTimerRef.current);
@@ -2832,7 +3108,7 @@ export function ConversationScreen() {
     stopTyping();
     const sendingDraftKey = draftKey;
     const isQuickPrompt = typeof quickPrompt === 'string';
-    const text = (isQuickPrompt ? quickPrompt : draft).trim();
+    const text = (isQuickPrompt ? quickPrompt : draftRef.current).trim();
     const attachment = isQuickPrompt ? null : selectedAttachment;
     if (isAiSupportConversation && aiFeedbackPhase !== 're_explain') {
       setAiFeedbackPhase('agree');
@@ -3129,7 +3405,7 @@ export function ConversationScreen() {
   };
 
   const insertEmoji = (emoji: string) => {
-    updateDraft(`${draft}${emoji}`);
+    appendComposerDraftRef.current?.(emoji);
     setPicker(null);
   };
 
@@ -4411,92 +4687,33 @@ export function ConversationScreen() {
               </Pressable>
             </View>
           ) : (
-            <View style={styles.composerBar}>
-              <View style={styles.composerTools}>
-                <Pressable
-                  onPress={() => setPicker('attachment')}
-                  style={styles.composerIcon}
-                  accessibilityRole="button"
-                  accessibilityLabel="Gửi ảnh"
-                >
-                  <ImagePlus size={19} color="#64748B" />
-                </Pressable>
-                <Pressable
-                  onPress={() => isPreview ? setPicker('attachment') : void pickImage(true)}
-                  style={styles.composerIcon}
-                  accessibilityRole="button"
-                  accessibilityLabel="Chụp ảnh"
-                >
-                  <Camera size={19} color="#64748B" />
-                </Pressable>
-                <Pressable
-                  onPress={() => isPreview ? setPicker('attachment') : void pickDocument()}
-                  style={styles.composerIcon}
-                  accessibilityRole="button"
-                  accessibilityLabel="Đính kèm tệp"
-                >
-                  <Paperclip size={19} color="#64748B" />
-                </Pressable>
-              </View>
-              <View style={styles.composerInputPill}>
-                <TextInput
-                  value={draft}
-                  onChangeText={handleDraftChange}
-                  placeholder="Nhập tin nhắn..."
-                  placeholderTextColor="#94A3B8"
-                  style={styles.composerTextInput}
-                  multiline
-                  textAlignVertical="center"
-                  maxLength={500}
-                  returnKeyType="send"
-                  submitBehavior="submit"
-                  onSubmitEditing={() => { void send(); }}
-                  onBlur={stopTyping}
-                  accessibilityLabel="Nhập tin nhắn"
-                />
-                <Pressable onPress={() => setPicker('sticker')} style={styles.composerEmoji} accessibilityRole="button" accessibilityLabel="Mở bảng emoji, sticker và GIF">
-                  <Smile size={19} color="#94A3B8" />
-                </Pressable>
-              </View>
-              {canManageAiAutoReply ? (
-                <Pressable
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    setAiAutoReplyModalOpen(true);
-                  }}
-                  style={[
-                    styles.composerAiBtn,
-                    aiAutoReplyState?.enabled && styles.composerAiBtnActive,
-                    windowWidth < 360 && styles.composerAiBtnCompact,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Cài đặt AI tự động trả lời"
-                  accessibilityState={{ selected: Boolean(aiAutoReplyState?.enabled) }}
-                >
-                  <Sparkles size={14} color={aiAutoReplyState?.enabled ? '#15803D' : '#64748B'} />
-                  {windowWidth >= 360 ? (
-                    <Text style={[styles.composerAiBtnText, aiAutoReplyState?.enabled && styles.composerAiBtnTextActive]}>
-                      AI
-                    </Text>
-                  ) : null}
-                  {aiAutoReplyState?.enabled ? (
-                    <View style={styles.composerAiOnBadge}>
-                      <Text style={styles.composerAiOnBadgeText}>{windowWidth < 360 ? 'ON' : 'Bật'}</Text>
-                    </View>
-                  ) : null}
-                </Pressable>
-              ) : null}
-              <Pressable
-                onPress={() => { void send(); }}
-                disabled={sending || (!draft.trim() && !selectedAttachment)}
-                style={[styles.composerSendBtn, (sending || (!draft.trim() && !selectedAttachment)) && styles.composerSendBtnDisabled]}
-                accessibilityRole="button"
-                accessibilityLabel="Gửi tin nhắn"
-                accessibilityState={{ disabled: sending || (!draft.trim() && !selectedAttachment) }}
-              >
-                <Send size={18} color="#FFFFFF" />
-              </Pressable>
-            </View>
+            <ConversationComposerBar
+              draftKey={draftKey}
+              draftRef={draftRef}
+              clearDraftRef={clearComposerDraftRef}
+              appendDraftRef={appendComposerDraftRef}
+              conversationReadOnly={conversationReadOnly}
+              isPreview={isPreview}
+              conversationId={route.params.conversationId}
+              userName={user?.name}
+              sending={sending}
+              hasSelectedAttachment={Boolean(selectedAttachment)}
+              canManageAiAutoReply={canManageAiAutoReply}
+              aiAutoReplyEnabled={Boolean(aiAutoReplyState?.enabled)}
+              windowWidth={windowWidth}
+              stopTyping={stopTyping}
+              typingActiveRef={typingActiveRef}
+              typingStopTimerRef={typingStopTimerRef}
+              onSend={() => { void send(); }}
+              onOpenAttachmentPicker={() => setPicker('attachment')}
+              onPickCamera={() => { if (isPreview) setPicker('attachment'); else void pickImage(true); }}
+              onPickDocument={() => { if (isPreview) setPicker('attachment'); else void pickDocument(); }}
+              onOpenStickerPicker={() => setPicker('sticker')}
+              onOpenAiModal={() => {
+                Keyboard.dismiss();
+                setAiAutoReplyModalOpen(true);
+              }}
+            />
           )
         }
         <Modal

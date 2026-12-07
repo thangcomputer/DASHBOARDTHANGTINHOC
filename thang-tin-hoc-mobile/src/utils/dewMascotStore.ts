@@ -59,9 +59,13 @@ function sanitizeState(patch: {
   return { ownedMascotIds, equippedMascotId };
 }
 
+let hydratedUserId: string | null = null;
+
 export async function hydrateDewSkillMascotCache(userId?: string | null): Promise<DewSkillMascotState> {
+  const key = resolveUserKey(userId);
+  if (hydratedUserId === key) return memoryState;
+  hydratedUserId = key;
   try {
-    const key = resolveUserKey(userId);
     const raw = await AsyncStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<DewSkillMascotState>;
@@ -69,6 +73,7 @@ export async function hydrateDewSkillMascotCache(userId?: string | null): Promis
       DeviceEventEmitter.emit(DEWSKILL_MASCOT_STATE_CHANGED_EVENT, memoryState);
     }
   } catch {
+    hydratedUserId = null;
     /* ignore cache read error */
   }
   return memoryState;
@@ -86,6 +91,7 @@ export function setDewSkillMascotState(
   const next = sanitizeState(patch);
   memoryState = next;
   const key = resolveUserKey(userId);
+  hydratedUserId = key;
   void AsyncStorage.setItem(key, JSON.stringify(next)).catch(() => {});
   DeviceEventEmitter.emit(DEWSKILL_MASCOT_STATE_CHANGED_EVENT, next);
   return next;

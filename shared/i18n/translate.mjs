@@ -2192,6 +2192,19 @@ function translateCore(core, depth = 0) {
 
 const MEMO_LIMIT = 4000;
 const translateMemo = new Map();
+const PURE_NUMERIC_OR_SYMBOL_RE = /^[0-9\s.,:%+\-–—/()[\]#@!?*=_]+$/;
+
+function memoSet(key, val) {
+  if (translateMemo.size >= MEMO_LIMIT) {
+    let dropped = 0;
+    for (const k of translateMemo.keys()) {
+      translateMemo.delete(k);
+      dropped += 1;
+      if (dropped >= 500) break;
+    }
+  }
+  translateMemo.set(key, val);
+}
 
 /**
  * Dịch một chuỗi tiếng Việt sang tiếng Anh khi `lang === 'en'`.
@@ -2213,6 +2226,12 @@ export function translateText(raw, lang = DEFAULT_LANGUAGE) {
   const core = raw.slice(lead.length, raw.length - trail.length);
   if (!core) return raw;
 
+  // Chuỗi chỉ chứa số/dấu câu (VD: "12:45", "100%", "—") không cần quét 1.278 regex
+  if (PURE_NUMERIC_OR_SYMBOL_RE.test(core)) {
+    memoSet(raw, raw);
+    return raw;
+  }
+
   // Chỉ dịch nếu có dấu tiếng Việt, nằm trong từ điển ASCII (VD: SĐT, SHARE), hoặc khớp PATTERN_RULES (VD: 3/3 xong)
   const inDict = Object.prototype.hasOwnProperty.call(ALL_EXACT, core)
     || Object.prototype.hasOwnProperty.call(ALL_EXACT_LOWER, core.toLowerCase());
@@ -2220,8 +2239,7 @@ export function translateText(raw, lang = DEFAULT_LANGUAGE) {
   if (!inDict && !hasViDiacritic) {
     const hasPatternMatch = PATTERN_RULES.some(([re]) => re.test(core));
     if (!hasPatternMatch) {
-      if (translateMemo.size >= MEMO_LIMIT) translateMemo.clear();
-      translateMemo.set(raw, raw);
+      memoSet(raw, raw);
       return raw;
     }
   }
@@ -2229,8 +2247,7 @@ export function translateText(raw, lang = DEFAULT_LANGUAGE) {
   const outCore = translateCore(core);
   const res = `${lead}${outCore}${trail}`;
 
-  if (translateMemo.size >= MEMO_LIMIT) translateMemo.clear();
-  translateMemo.set(raw, res);
+  memoSet(raw, res);
   return res;
 }
 

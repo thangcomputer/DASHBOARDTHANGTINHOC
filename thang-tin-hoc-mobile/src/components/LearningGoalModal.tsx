@@ -63,7 +63,7 @@ const DROPLETS = [
  * CHỈ tự động hiển thị khi HẾT THỜI GIAN MỤC TIÊU (goal?.expired === true).
  * Khi chưa từng đặt mục tiêu hoặc mục tiêu còn hạn: KHÔNG tự bật (muốn đổi thì tự vào đổi).
  */
-export function LearningGoalHost({ user }: { user: DemoUser }) {
+export const LearningGoalHost = React.memo(function LearningGoalHost({ user }: { user: DemoUser }) {
   const enabled = user.role === 'student' && !user.previewMode;
   const [data, setData] = useState<LearningGoalData | null>(null);
   const [goalLoaded, setGoalLoaded] = useState(false);
@@ -171,7 +171,7 @@ export function LearningGoalHost({ user }: { user: DemoUser }) {
       ) : null}
     </>
   );
-}
+});
 
 function useLoop(duration: number, enabled: boolean, delay = 0) {
   const value = useRef(new Animated.Value(0)).current;

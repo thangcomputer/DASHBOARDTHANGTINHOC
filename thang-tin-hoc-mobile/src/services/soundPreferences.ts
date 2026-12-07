@@ -3,10 +3,14 @@ import { DeviceEventEmitter } from 'react-native';
 
 const soundPreferenceKey = 'mobile_sound_enabled';
 const soundPreferenceEvent = 'mobile:sound-preference-changed';
+let cachedSoundEnabled: boolean | null = null;
 
 export async function getMobileSoundEnabled() {
+  if (cachedSoundEnabled !== null) return cachedSoundEnabled;
   try {
-    return (await AsyncStorage.getItem(soundPreferenceKey)) !== 'false';
+    const enabled = (await AsyncStorage.getItem(soundPreferenceKey)) !== 'false';
+    cachedSoundEnabled = enabled;
+    return enabled;
   } catch (error) {
     console.error('Không thể tải tùy chọn âm thanh.', error);
     throw error;
@@ -15,6 +19,7 @@ export async function getMobileSoundEnabled() {
 
 export async function setMobileSoundEnabled(enabled: boolean) {
   try {
+    cachedSoundEnabled = enabled;
     await AsyncStorage.setItem(soundPreferenceKey, String(enabled));
     DeviceEventEmitter.emit(soundPreferenceEvent, enabled);
   } catch (error) {

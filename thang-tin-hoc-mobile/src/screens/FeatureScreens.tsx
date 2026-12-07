@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CtaArrowBadge } from '../components/ui/CtaArrowBadge';
-import { ActivityIndicator, Alert, DeviceEventEmitter, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, AppState, DeviceEventEmitter, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, Path as SvgPath, Rect as SvgRect, Stop } from 'react-native-svg';
 import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
@@ -17,13 +17,14 @@ import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../app/AuthContext';
 import { getCurrentLanguage, useLanguage } from '../i18n/LanguageContext';
-import { translateText } from '../../../shared/i18n/translate.mjs';
+import { translateText } from '../i18n/lazyTranslate';
 import {
   AppHeader, AppScreen, AssignmentCard, Avatar, Card, ChromeScrollView, EmptyState, ErrorState,
   LoadingSkeleton, MenuRow, PrimaryButton, ProgressBar, SearchField,
   SectionHeading, StatusBadge, uiStyles,
 } from '../components/ui';
 import { useMockResource } from '../hooks/useMockResource';
+import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import {
   assignmentService, authService, cleanNotificationMessage, gradeService, learningService, materialService, messageService, notificationService, scheduleService, softwareService, studentProfileService, studentService, teacherProfileService,
 } from '../services/mockService';
@@ -405,6 +406,7 @@ export function ScheduleScreen() {
     setTimeout(() => screenScrollRef.current?.scrollToEnd({ animated: true }), 120);
     navigation.setParams({ focusScheduleId: undefined });
   }, [isTeacher, navigation, resource.data, resource.loading, route.params?.focusScheduleId]);
+  const isScheduleFocused = useSafeIsFocused();
   const didInitialScheduleFocusRef = useRef(false);
   useFocusEffect(useCallback(() => {
     setScheduleNow(Date.now());
@@ -416,9 +418,12 @@ export function ScheduleScreen() {
     resource.silentReload();
   }, [loadDewScheduleClasses, resource.silentReload]));
   useEffect(() => {
-    const interval = setInterval(() => setScheduleNow(Date.now()), 15_000);
+    if (!isScheduleFocused) return undefined;
+    const interval = setInterval(() => {
+      if (AppState.currentState === 'active') setScheduleNow(Date.now());
+    }, 15_000);
     return () => clearInterval(interval);
-  }, []);
+  }, [isScheduleFocused]);
   useEffect(() => {
     const scheduleEvents = [
       SOCKET_EVENTS.SCHEDULE_NEW,
@@ -4174,9 +4179,19 @@ export function StudentsScreen() {
   const [savingStudentUpdate, setSavingStudentUpdate] = useState(false);
   const detailRequestRef = useRef(0);
   const lastRouteStudentKeyRef = useRef<string | null>(null);
+  const didStudentsInitialFocusRef = useRef(false);
+  const lastStudentsFocusReloadRef = useRef(0);
   useFocusEffect(useCallback(() => {
-    resource.reload();
-  }, [resource.reload]));
+    if (!didStudentsInitialFocusRef.current) {
+      didStudentsInitialFocusRef.current = true;
+      lastStudentsFocusReloadRef.current = Date.now();
+      return;
+    }
+    const now = Date.now();
+    if (now - lastStudentsFocusReloadRef.current < 15000) return;
+    lastStudentsFocusReloadRef.current = now;
+    resource.silentReload();
+  }, [resource.silentReload]));
   const loadStudentDetail = useCallback(async (studentId: string) => {
     const requestId = ++detailRequestRef.current;
     setDetailLoading(true);
