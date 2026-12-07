@@ -9,6 +9,8 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   CircleHelp,
   Clock,
   Gamepad2,
@@ -612,6 +614,7 @@ function LessonView({
   const contents = unit.contents || [];
   const [videoId, setVideoId] = useState(videos[0]?.id || '');
   const [contentId, setContentId] = useState(contents[0]?.id || '');
+  const [contentExpanded, setContentExpanded] = useState(false);
   const [videoTab, setVideoTab] = useState('overview');
 
   const [detailUnit, setDetailUnit] = useState(unit);
@@ -717,6 +720,7 @@ function LessonView({
     setCurrentTime(0);
     setGatedQuestionId('');
     setJustAnsweredId('');
+    setContentExpanded(false);
     lessonPracticeApi.student.unit(unit.id)
       .then((res) => {
         if (!alive) return;
@@ -1495,32 +1499,56 @@ function LessonView({
         </section>
 
         {selectedContent && (
-          <section className="space-y-3 rounded-[20px] border border-emerald-100 bg-white p-3.5 shadow-sm sm:p-4">
-            <h3 className="flex items-center gap-2 text-sm font-black text-slate-900 sm:text-base">
-              <NotebookPen size={17} className="text-emerald-600" />
-              {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
-            </h3>
-            {contents.length > 1 && (
-              <div className="flex flex-wrap gap-2">
-                {contents.map((c, idx) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setContentId(c.id)}
-                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${selectedContent.id === c.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
-                  >
-                    <span>{c.title || `Nội dung ${idx + 1}`}</span>
-                    {activeUnitData.noteDoneIds?.includes(c.id) && <CheckCircle2 size={13} />}
-                  </button>
-                ))}
+          <section className="rounded-[20px] border border-emerald-100 bg-white p-3.5 shadow-sm sm:p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setContentExpanded((prev) => !prev)}
+                aria-expanded={contentExpanded}
+                className="group flex items-center gap-2 text-left text-slate-900 cursor-pointer"
+              >
+                <NotebookPen size={17} className="text-emerald-600" />
+                <h3 className="text-sm font-black tracking-tight text-slate-900 transition-colors group-hover:text-emerald-700 sm:text-base">
+                  {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
+                </h3>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setContentExpanded((prev) => !prev)}
+                aria-expanded={contentExpanded}
+                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100/80 cursor-pointer"
+              >
+                <span>{contentExpanded ? 'Thu gọn' : 'Xem nội dung'}</span>
+                {contentExpanded ? <ChevronUp size={14} strokeWidth={2.2} /> : <ChevronDown size={14} strokeWidth={2.2} />}
+              </button>
+            </div>
+
+            {contentExpanded && (
+              <div className="mt-3 space-y-3">
+                {contents.length > 1 && (
+                  <div className="flex flex-wrap gap-2">
+                    {contents.map((c, idx) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setContentId(c.id)}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${selectedContent.id === c.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+                      >
+                        <span>{c.title || `Nội dung ${idx + 1}`}</span>
+                        {activeUnitData.noteDoneIds?.includes(c.id) && <CheckCircle2 size={13} />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <NotePane
+                  unit={activeUnitData}
+                  content={selectedContent}
+                  done={activeUnitData.noteDoneIds?.includes(selectedContent.id)}
+                  onMarkRead={(cid) => markSection(unit.id, 'note', cid)}
+                />
               </div>
             )}
-            <NotePane
-              unit={activeUnitData}
-              content={selectedContent}
-              done={activeUnitData.noteDoneIds?.includes(selectedContent.id)}
-              onMarkRead={(cid) => markSection(unit.id, 'note', cid)}
-            />
           </section>
         )}
 

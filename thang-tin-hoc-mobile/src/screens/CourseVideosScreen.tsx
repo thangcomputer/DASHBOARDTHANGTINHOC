@@ -702,6 +702,7 @@ export function CenterFreePracticePanel({
 
   const [selectedVideoId, setSelectedVideoId] = useState('');
   const [selectedContentId, setSelectedContentId] = useState('');
+  const [contentExpanded, setContentExpanded] = useState(false);
   const [videoStarted, setVideoStarted] = useState(false);
   const [videoDuration, setVideoDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
@@ -862,6 +863,7 @@ export function CenterFreePracticePanel({
   }, [resource.reload])); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openUnitDetail = useCallback(async (unit: LessonPracticeUnit) => {
+    setContentExpanded(false);
     if (isPreview) {
       setActiveUnit(unit);
       return;
@@ -896,6 +898,7 @@ export function CenterFreePracticePanel({
 
   const closeLessonToList = useCallback(() => {
     setActiveUnit(null);
+    setContentExpanded(false);
     setVideoStarted(false);
     setIsVideoFullscreen(false);
     setOutOfXpModalOpen(false);
@@ -1847,39 +1850,63 @@ export function CenterFreePracticePanel({
           {/* Summary Note Card */}
           {selectedContent ? (
             <Card style={styles.noteSectionCard}>
-              <View style={styles.inline}>
-                <NotebookPen size={17} color="#16A34A" />
-                <Text style={styles.quizCardTitle}>
-                  {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
-                </Text>
+              <View style={styles.noteHeaderRow}>
+                <Pressable
+                  onPress={() => setContentExpanded((prev) => !prev)}
+                  style={styles.noteHeaderTitleBtn}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: contentExpanded }}
+                >
+                  <NotebookPen size={17} color="#16A34A" />
+                  <Text style={styles.quizCardTitle}>
+                    {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setContentExpanded((prev) => !prev)}
+                  style={styles.noteToggleBtn}
+                  accessibilityRole="button"
+                  accessibilityState={{ expanded: contentExpanded }}
+                >
+                  <Text style={styles.noteToggleText}>{contentExpanded ? 'Thu gọn' : 'Xem nội dung'}</Text>
+                  {contentExpanded ? (
+                    <ChevronUp size={14} color="#15803D" strokeWidth={2.2} />
+                  ) : (
+                    <ChevronDown size={14} color="#15803D" strokeWidth={2.2} />
+                  )}
+                </Pressable>
               </View>
-              {unitContents.length > 1 ? (
-                <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subPillRow}>
-                  {unitContents.map((c, idx) => {
-                    const selected = c.id === selectedContent.id;
-                    return (
-                      <Pressable
-                        key={c.id}
-                        onPress={() => setSelectedContentId(c.id)}
-                        style={[styles.subPill, selected && styles.subPillActive]}
-                      >
-                        <Text style={[styles.subPillText, selected && styles.subPillTextActive]}>
-                          {c.title || `Nội dung ${idx + 1}`}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
+              {contentExpanded ? (
+                <>
+                  {unitContents.length > 1 ? (
+                    <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.subPillRow}>
+                      {unitContents.map((c, idx) => {
+                        const selected = c.id === selectedContent.id;
+                        return (
+                          <Pressable
+                            key={c.id}
+                            onPress={() => setSelectedContentId(c.id)}
+                            style={[styles.subPill, selected && styles.subPillActive]}
+                          >
+                            <Text style={[styles.subPillText, selected && styles.subPillTextActive]}>
+                              {c.title || `Nội dung ${idx + 1}`}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  ) : null}
+                  <View style={styles.noteCard}>
+                    {selectedContent.title ? <Text style={styles.noteTitle}>{selectedContent.title}</Text> : null}
+                    <RenderHtml
+                      contentWidth={contentWidth}
+                      source={{ html: selectedContent.content || '', baseUrl: getMobileApiBaseUrl() }}
+                      baseStyle={lessonHtmlBaseStyle}
+                      tagsStyles={lessonHtmlTags}
+                    />
+                  </View>
+                </>
               ) : null}
-              <View style={styles.noteCard}>
-                {selectedContent.title ? <Text style={styles.noteTitle}>{selectedContent.title}</Text> : null}
-                <RenderHtml
-                  contentWidth={contentWidth}
-                  source={{ html: selectedContent.content || '', baseUrl: getMobileApiBaseUrl() }}
-                  baseStyle={lessonHtmlBaseStyle}
-                  tagsStyles={lessonHtmlTags}
-                />
-              </View>
             </Card>
           ) : null}
 
@@ -2226,6 +2253,10 @@ const styles = createThemedStyles(() => StyleSheet.create({
   continueCtaText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 
   noteSectionCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#DCFCE7', backgroundColor: '#FFFFFF' },
+  noteHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
+  noteHeaderTitleBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  noteToggleBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  noteToggleText: { color: '#15803D', fontSize: 12, fontWeight: '800' },
   noteCard: { gap: spacing.sm, padding: spacing.sm, borderRadius: 14, backgroundColor: '#FFFFFF' },
   noteTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
 

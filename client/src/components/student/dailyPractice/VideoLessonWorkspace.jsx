@@ -1860,7 +1860,7 @@ export default function VideoLessonWorkspace({
                     aria-expanded={summaryExpanded}
                     className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100/80 cursor-pointer"
                   >
-                    <span>{summaryExpanded ? 'Thu gọn' : 'Xem thêm'}</span>
+                    <span>{summaryExpanded ? 'Thu gọn' : 'Xem nội dung'}</span>
                     {summaryExpanded ? <ChevronUp size={14} strokeWidth={2.2} /> : <ChevronDown size={14} strokeWidth={2.2} />}
                   </button>
 

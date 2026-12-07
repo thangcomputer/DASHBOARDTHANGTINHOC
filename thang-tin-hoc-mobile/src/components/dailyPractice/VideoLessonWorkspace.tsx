@@ -1112,7 +1112,7 @@ export function VideoLessonWorkspace({
             accessibilityRole="button"
             accessibilityState={{ expanded: summaryExpanded }}
           >
-            <Text style={styles.summaryToggleText}>{summaryExpanded ? 'Thu gọn' : 'Xem thêm'}</Text>
+            <Text style={styles.summaryToggleText}>{summaryExpanded ? 'Thu gọn' : 'Xem nội dung'}</Text>
             {summaryExpanded ? (
               <ChevronUp size={14} color="#15803D" strokeWidth={2.2} />
             ) : (
