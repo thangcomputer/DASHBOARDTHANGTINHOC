@@ -1845,7 +1845,7 @@ export function CenterFreePracticePanel({
               <View style={styles.inline}>
                 <NotebookPen size={17} color="#16A34A" />
                 <Text style={styles.quizCardTitle}>
-                  {selectedVideoHasUrl ? 'Tóm tắt thao tác nhanh' : 'Nội dung bài học'}
+                  {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
                 </Text>
               </View>
               {unitContents.length > 1 ? (

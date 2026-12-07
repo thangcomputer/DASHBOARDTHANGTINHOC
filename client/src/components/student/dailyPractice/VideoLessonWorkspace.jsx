@@ -1346,7 +1346,7 @@ export default function VideoLessonWorkspace({
         </div>
       </header>
 
-      {/* 2. Bố cục 1 cột dọc: Video -> Câu hỏi kiểm tra nhanh (2 cột) -> Tóm tắt thao tác nhanh */}
+      {/* 2. Bố cục 1 cột dọc: Video -> Câu hỏi kiểm tra nhanh (2 cột) -> Tóm tắt nội dung bài học */}
       <main className="mx-auto mt-5 flex max-w-5xl flex-col gap-5">
           {/* Card Video bài giảng */}
           {hasRealMediaOrNoCustomOnly ? (
@@ -1809,7 +1809,7 @@ export default function VideoLessonWorkspace({
             </section>
           ) : null}
 
-          {/* Card Tóm tắt thao tác nhanh (đặt ở dưới câu hỏi) */}
+          {/* Card Tóm tắt nội dung bài học (đặt ở dưới câu hỏi) */}
           {showSummaryCard ? (
             <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1821,7 +1821,7 @@ export default function VideoLessonWorkspace({
                 >
                   <FilePenLine size={18} strokeWidth={2} className="text-emerald-600" />
                   <h3 className="text-base font-bold tracking-tight group-hover:text-emerald-700 transition-colors">
-                    Tóm tắt thao tác nhanh
+                    Tóm tắt nội dung bài học
                   </h3>
                 </button>
 

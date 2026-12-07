@@ -1498,7 +1498,7 @@ function LessonView({
           <section className="space-y-3 rounded-[20px] border border-emerald-100 bg-white p-3.5 shadow-sm sm:p-4">
             <h3 className="flex items-center gap-2 text-sm font-black text-slate-900 sm:text-base">
               <NotebookPen size={17} className="text-emerald-600" />
-              {selectedVideoHasUrl ? 'Tóm tắt thao tác nhanh' : 'Nội dung bài học'}
+              {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
             </h3>
             {contents.length > 1 && (
               <div className="flex flex-wrap gap-2">

@@ -486,7 +486,7 @@ export const VI_EN_AUDIT = {
   'Bài giảng trọng tâm của chặng': 'Core lesson of this unit',
   'Video bài giảng ngắn': 'Short video lesson',
   'Tóm tắt thao tác thực hành': 'Hands-on steps summary',
-  'Tóm tắt thao tác nhanh': 'Quick action summary',
+  'Tóm tắt nội dung bài học': 'Lesson content summary',
   'Câu hỏi kiểm tra nhanh': 'Quick check questions',
   'Đã trả lời đúng': 'Answered correctly',
   'Sang Vòng 2: Luyện tập': 'Go to Round 2: Practice',

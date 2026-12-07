@@ -12,15 +12,15 @@ test('Center and DewSkill student video lesson pages use 1-column flow with ques
   const centerSrc = read('client/src/components/student/lessonPractice/LessonPracticeCatalogPage.jsx');
   const dewSrc = read('client/src/components/student/dailyPractice/VideoLessonWorkspace.jsx');
 
-  // Vertical 1-column order: Video -> Câu hỏi kiểm tra nhanh -> Tóm tắt thao tác nhanh -> pinned footer
+  // Vertical 1-column order: Video -> Câu hỏi kiểm tra nhanh -> Tóm tắt nội dung bài học -> pinned footer
   assert.doesNotMatch(centerSrc, /lg:col-span-7/);
   assert.doesNotMatch(centerSrc, /lg:col-span-5/);
-  assert.match(centerSrc, /Câu hỏi kiểm tra nhanh[\s\S]*flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3[\s\S]*grid grid-cols-1 gap-2\.5 sm:grid-cols-2[\s\S]*Tóm tắt thao tác nhanh[\s\S]*data-lesson-fixed-footer/);
+  assert.match(centerSrc, /Câu hỏi kiểm tra nhanh[\s\S]*flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3[\s\S]*grid grid-cols-1 gap-2\.5 sm:grid-cols-2[\s\S]*Tóm tắt nội dung bài học[\s\S]*data-lesson-fixed-footer/);
   assert.match(centerSrc, /<footer[\s\S]*data-lesson-fixed-footer[\s\S]*sticky bottom-0/);
 
   assert.doesNotMatch(dewSrc, /lg:col-span-7/);
   assert.doesNotMatch(dewSrc, /lg:col-span-5/);
-  assert.match(dewSrc, /Câu hỏi kiểm tra nhanh[\s\S]*flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3[\s\S]*grid grid-cols-1 gap-2\.5 sm:grid-cols-2[\s\S]*Tóm tắt thao tác nhanh[\s\S]*data-lesson-fixed-footer/);
+  assert.match(dewSrc, /Câu hỏi kiểm tra nhanh[\s\S]*flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3[\s\S]*grid grid-cols-1 gap-2\.5 sm:grid-cols-2[\s\S]*Tóm tắt nội dung bài học[\s\S]*data-lesson-fixed-footer/);
   assert.match(dewSrc, /<footer[\s\S]*data-lesson-fixed-footer[\s\S]*shrink-0/);
 
   // Footer contains Bài trước and Tiếp tục bài học; quiz card does NOT
@@ -32,7 +32,7 @@ test('Center and DewSkill student video lesson pages use 1-column flow with ques
 
     const quizSection = src.slice(
       src.lastIndexOf('Câu hỏi kiểm tra nhanh'),
-      src.lastIndexOf('Tóm tắt thao tác nhanh'),
+      src.lastIndexOf('Tóm tắt nội dung bài học'),
     );
     assert.equal(quizSection.includes('Tiếp tục bài học'), false, 'Quiz card must not render Tiếp tục bài học button');
     assert.equal(quizSection.includes('Tiếp tục xem video'), false, 'Locked question button must not say Tiếp tục xem video');

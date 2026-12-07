@@ -320,7 +320,7 @@ export type VideoLessonWorkspaceProps = {
 
 /**
  * Màn hình học bài Giọt Nước 3D (đồng bộ 100% Web VideoLessonWorkspace.jsx):
- * Header tiến độ + XP, Video hướng dẫn gắn mốc câu hỏi, Tóm tắt thao tác nhanh + Tải file bài tập,
+ * Header tiến độ + XP, Video hướng dẫn gắn mốc câu hỏi, Tóm tắt nội dung bài học + Tải file bài tập,
  * Câu hỏi kiểm tra nhanh (+5 XP/câu) và DropletExercisesPanel cho bài tập tự nhập.
  */
 export function VideoLessonWorkspace({
@@ -1084,7 +1084,7 @@ export function VideoLessonWorkspace({
           accessibilityState={{ expanded: summaryExpanded }}
         >
           <FilePenLine size={18} color="#16A34A" strokeWidth={2} />
-          <Text style={styles.cardTitle}>Tóm tắt thao tác nhanh</Text>
+          <Text style={styles.cardTitle}>Tóm tắt nội dung bài học</Text>
         </Pressable>
         <View style={styles.summaryActionsRow}>
           <Pressable

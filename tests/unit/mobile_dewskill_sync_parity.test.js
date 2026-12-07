@@ -272,7 +272,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   assert.match(screenSrc, /isStudyFirstNode/, 'Mobile DailyPracticeScreen must match Web toggleHub study/clipboard MilestoneHubModal behavior');
   assert.match(screenSrc, /<VideoLessonWorkspace/, 'Mobile DailyPracticeScreen must open VideoLessonWorkspace for DewSkill Học bài matching Web');
   const mobWorkspace = readMobile('components/dailyPractice/VideoLessonWorkspace.tsx');
-  assert.match(mobWorkspace, /Tóm tắt thao tác nhanh/, 'Mobile VideoLessonWorkspace must render Tóm tắt thao tác nhanh card');
+  assert.match(mobWorkspace, /Tóm tắt nội dung bài học/, 'Mobile VideoLessonWorkspace must render Tóm tắt nội dung bài học card');
   assert.match(mobWorkspace, /Câu hỏi kiểm tra nhanh/, 'Mobile VideoLessonWorkspace must render Câu hỏi kiểm tra nhanh card');
   assert.match(mobWorkspace, /answerVideoCheck/, 'Mobile VideoLessonWorkspace must call answerVideoCheck API');
   assert.match(mobWorkspace, /completeSection/, 'Mobile VideoLessonWorkspace must sync completeSection API on completion');
