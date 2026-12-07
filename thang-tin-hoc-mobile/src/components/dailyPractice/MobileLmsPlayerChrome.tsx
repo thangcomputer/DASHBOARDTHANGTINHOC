@@ -1,14 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Animated, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
+  LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
 import {
   Maximize2, Minimize2, Pause, Play, Volume1, Volume2, VolumeX,
 } from 'lucide-react-native';
 import { BrandPlayOrb } from '../BrandPlayOrb';
 import { DewGradientFill } from '../dewskill/DewGradientFill';
-
-const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 type TrackPressEvent = {
   nativeEvent?: {
@@ -129,46 +127,12 @@ export function MobileLmsPlayerChrome({
   const [volDragging, setVolDragging] = useState(false);
   const [chromeHovered, setChromeHovered] = useState(false);
   const [chromeTapped, setChromeTapped] = useState(false);
-  const [centerHudKind, setCenterHudKind] = useState<'play' | 'pause' | null>(null);
-  const hudAnim = useRef(new Animated.Value(0)).current;
-  const hudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevPlayingRef = useRef(isPlaying);
   const overlayRootRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const progressTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volWrapRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const hideChromeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blockedDragNotifiedRef = useRef(false);
-
-  const flashCenterHud = useCallback((kind: 'play' | 'pause') => {
-    setCenterHudKind(kind);
-    hudAnim.setValue(0);
-    Animated.timing(hudAnim, {
-      toValue: 1,
-      duration: 440,
-      useNativeDriver: USE_NATIVE_DRIVER,
-    }).start();
-    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
-    hudTimerRef.current = setTimeout(() => {
-      setCenterHudKind(null);
-    }, 440);
-  }, [hudAnim]);
-
-  useEffect(() => {
-    const wasPlaying = prevPlayingRef.current;
-    prevPlayingRef.current = isPlaying;
-    if (!isPlaying || startOverlayVisible) {
-      if (hudTimerRef.current) {
-        clearTimeout(hudTimerRef.current);
-        hudTimerRef.current = null;
-      }
-      setCenterHudKind(null);
-      return;
-    }
-    if (!wasPlaying && isPlaying && !startOverlayVisible) {
-      flashCenterHud('play');
-    }
-  }, [isPlaying, startOverlayVisible, flashCenterHud]);
 
   const wakeChromeTemporarily = useCallback(() => {
     setChromeTapped(true);
@@ -180,7 +144,6 @@ export function MobileLmsPlayerChrome({
 
   useEffect(() => () => {
     if (hideChromeTimerRef.current) clearTimeout(hideChromeTimerRef.current);
-    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
   }, []);
 
   const safeDur = Math.max(0, Number(duration) || 0);
@@ -396,31 +359,6 @@ export function MobileLmsPlayerChrome({
           <View pointerEvents="none">
             <BrandPlayOrb size={80} iconSize={34} label={playOrbLabel} />
           </View>
-        </View>
-      ) : null}
-
-      {!startOverlayVisible && isPlaying && centerHudKind ? (
-        <View pointerEvents="none" style={styles.centerHudWrap}>
-          <Animated.View
-            style={[
-              styles.centerHudOrbShadow,
-              {
-                opacity: hudAnim.interpolate({ inputRange: [0, 0.25, 1], outputRange: [0, 1, 0] }),
-                transform: [{ scale: hudAnim.interpolate({ inputRange: [0, 0.28, 1], outputRange: [0.8, 1, 1.16] }) }],
-              },
-            ]}
-          >
-            <View style={styles.centerHudOrb}>
-              <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={32} />
-              <View style={styles.playBtnIcon} pointerEvents="none">
-                {centerHudKind === 'pause' ? (
-                  <Pause size={26} color="#FFFFFF" fill="#FFFFFF" />
-                ) : (
-                  <Play size={26} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
-                )}
-              </View>
-            </View>
-          </Animated.View>
         </View>
       ) : null}
 
@@ -750,32 +688,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 14,
-  },
-  centerHudWrap: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 16,
-  },
-  centerHudOrbShadow: {
-    shadowColor: '#22C55E',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.52,
-    shadowRadius: 16,
-    elevation: 10,
-  },
-  centerHudOrb: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#22C55E',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.52)',
-    borderBottomWidth: 3,
-    borderBottomColor: '#15803D',
   },
   checkpointPausedWrap: {
     ...StyleSheet.absoluteFill,

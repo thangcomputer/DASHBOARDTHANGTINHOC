@@ -136,40 +136,12 @@ export default function LmsBrandedPlayerChrome({
   const [dragRatio, setDragRatio] = useState(0);
   const [showVol, setShowVol] = useState(false);
   const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
-  const [centerHud, setCenterHud] = useState(null); // { key, kind: 'play' | 'pause' } | null
   const barRef = useRef(null);
   const preferredMaxOnceRef = useRef(false);
   const noticeTimerRef = useRef(null);
-  const hudTimerRef = useRef(null);
-  const prevPlayingRef = useRef(isPlaying);
-
-  const flashCenterHud = useCallback((kind) => {
-    setCenterHud({ key: Date.now(), kind });
-    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
-    hudTimerRef.current = setTimeout(() => {
-      setCenterHud(null);
-    }, 460);
-  }, []);
-
-  useEffect(() => {
-    const wasPlaying = prevPlayingRef.current;
-    prevPlayingRef.current = isPlaying;
-    if (!isPlaying || overlayVisible) {
-      if (hudTimerRef.current) {
-        clearTimeout(hudTimerRef.current);
-        hudTimerRef.current = null;
-      }
-      setCenterHud(null);
-      return;
-    }
-    if (!wasPlaying && isPlaying && !overlayVisible) {
-      flashCenterHud('play');
-    }
-  }, [isPlaying, overlayVisible, flashCenterHud]);
 
   useEffect(() => () => {
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
-    if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
   }, []);
 
   const rawDur = Math.max(0, Number(duration) || 0);
@@ -353,22 +325,6 @@ export default function LmsBrandedPlayerChrome({
           }}
         />
       )}
-
-      {!overlayVisible && isPlaying && centerHud ? (
-        <div
-          key={centerHud.key}
-          className="pointer-events-none absolute inset-0 z-[18] flex items-center justify-center"
-          aria-hidden="true"
-        >
-          <span className="lms-center-hud-orb flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center">
-            {centerHud.kind === 'pause' ? (
-              <Pause size={24} fill="white" className="relative z-10 text-white drop-shadow" />
-            ) : (
-              <Play size={24} fill="white" className="relative z-10 ml-1 text-white drop-shadow" />
-            )}
-          </span>
-        </div>
-      ) : null}
 
       {!overlayVisible && !isPlaying && !hasEnded && (
         <div
