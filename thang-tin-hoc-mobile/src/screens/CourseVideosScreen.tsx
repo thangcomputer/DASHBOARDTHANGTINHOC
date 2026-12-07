@@ -1679,7 +1679,7 @@ export function CenterFreePracticePanel({
                     embeddedUrl={usingOfflineUri ? '' : embeddedUrl}
                     title={selectedVideo.title || activeUnit.title}
                     lessonId={`${user?.id || 'anon'}-${activeUnit.id}-${selectedVideo.id}`}
-                    antiSeekEnabled={selectedVideo.antiSeek === true}
+                    antiSeekEnabled={selectedVideo.antiSeek === true || Boolean(firstUnanswered)}
                     done={videoDone}
                     playerApiRef={playerApiRef}
                     checkpoints={checkpointPins}

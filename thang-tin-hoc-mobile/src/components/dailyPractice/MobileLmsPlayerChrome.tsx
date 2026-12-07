@@ -71,6 +71,7 @@ export function MobileLmsPlayerChrome({
   onPlay,
   onPause,
   onSeek,
+  maxSeekable = 0,
   lockSeek = false,
   onBlockedSeek,
   showAntiSeekNotice = false,
@@ -93,6 +94,7 @@ export function MobileLmsPlayerChrome({
   onPlay: () => void;
   onPause: () => void;
   onSeek?: (seconds: number) => void;
+  maxSeekable?: number;
   lockSeek?: boolean;
   onBlockedSeek?: () => void;
   showAntiSeekNotice?: boolean;
@@ -185,6 +187,8 @@ export function MobileLmsPlayerChrome({
   const safeCurrent = Math.max(0, Number(currentTime) || 0);
   const displayTime = safeDur > 0 ? Math.min(safeCurrent, safeDur) : safeCurrent;
   const progressPct = safeDur > 0 ? Math.min(100, (displayTime / safeDur) * 100) : 0;
+  const seekCap = lockSeek ? Math.max(Number(maxSeekable) || 0, displayTime) : safeDur;
+  const maxPct = safeDur > 0 ? Math.min(100, (seekCap / safeDur) * 100) : 0;
   const safeVol = Number.isFinite(Number(volume)) ? Math.max(0, Math.min(100, Number(volume))) : 50;
   const volPct = muted ? 0 : Math.round(safeVol);
   const VolIcon = muted || volPct === 0 ? VolumeX : volPct < 50 ? Volume1 : Volume2;
@@ -197,13 +201,30 @@ export function MobileLmsPlayerChrome({
     setVolBarWidth(e.nativeEvent.layout.width);
   }, []);
 
-  const seekFromEvent = useCallback((e: TrackPressEvent) => {
+  const trySeekAtRatio = useCallback((ratio: number, isDrag: boolean) => {
+    if (!onSeek || safeDur <= 0) return;
+    const clampedRatio = Math.min(1, Math.max(0, ratio));
+    const requestedSec = clampedRatio * safeDur;
+    if (!Number.isFinite(requestedSec)) return;
+    if (lockSeek && requestedSec > seekCap + 0.5) {
+      if (!isDrag || !blockedDragNotifiedRef.current) {
+        if (isDrag) blockedDragNotifiedRef.current = true;
+        onBlockedSeek?.();
+      }
+      if (isDrag) {
+        onSeek(seekCap);
+      }
+      return;
+    }
+    onSeek(lockSeek ? Math.min(requestedSec, seekCap) : requestedSec);
+  }, [lockSeek, onBlockedSeek, onSeek, safeDur, seekCap]);
+
+  const seekFromEvent = useCallback((e: TrackPressEvent, isDrag = false) => {
     if (!onSeek || safeDur <= 0) return;
     const pos = resolveTrackPosition(e, progressTrackRef, barWidth);
     if (!pos) return;
-    const ratio = Math.min(1, Math.max(0, pos.x / pos.width));
-    if (Number.isFinite(ratio)) onSeek(ratio * safeDur);
-  }, [barWidth, onSeek, safeDur]);
+    trySeekAtRatio(pos.x / pos.width, isDrag);
+  }, [barWidth, onSeek, safeDur, trySeekAtRatio]);
 
   const volumeFromEvent = useCallback((e: TrackPressEvent) => {
     if (!onVolumeChange) return;
@@ -220,21 +241,13 @@ export function MobileLmsPlayerChrome({
       'touches' in ev ? (ev.touches[0]?.clientX ?? ev.changedTouches?.[0]?.clientX) : ev.clientX
     );
     const onMove = (ev: MouseEvent | TouchEvent) => {
-      if (lockSeek) {
-        if (!blockedDragNotifiedRef.current) {
-          blockedDragNotifiedRef.current = true;
-          onBlockedSeek?.();
-        }
-        return;
-      }
       const clientX = readClientX(ev);
       if (typeof clientX !== 'number') return;
       const node = progressTrackRef.current as unknown as { getBoundingClientRect?: () => DOMRect } | null;
       const rect = node?.getBoundingClientRect?.();
       if (!rect || rect.width <= 0) return;
       if (safeDur <= 0) return;
-      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-      onSeek?.(ratio * safeDur);
+      trySeekAtRatio((clientX - rect.left) / rect.width, true);
     };
     const onUp = () => {
       blockedDragNotifiedRef.current = false;
@@ -250,7 +263,7 @@ export function MobileLmsPlayerChrome({
       window.removeEventListener('mouseup', onUp);
       window.removeEventListener('touchend', onUp);
     };
-  }, [seekingDrag, lockSeek, onBlockedSeek, onSeek, safeDur]);
+  }, [seekingDrag, safeDur, trySeekAtRatio]);
 
   useEffect(() => {
     if (!volDragging || Platform.OS !== 'web' || typeof window === 'undefined') return undefined;
@@ -467,33 +480,17 @@ export function MobileLmsPlayerChrome({
               if (volPopoverOpen) setVolPopoverOpen(false);
               blockedDragNotifiedRef.current = false;
               setSeekingDrag(true);
-              if (lockSeek) {
-                blockedDragNotifiedRef.current = true;
-                onBlockedSeek?.();
-                return;
-              }
-              seekFromEvent(e as unknown as TrackPressEvent);
+              seekFromEvent(e as unknown as TrackPressEvent, false);
             }}
             onPressOut={() => {
               blockedDragNotifiedRef.current = false;
               setSeekingDrag(false);
             }}
             onPress={(e) => {
-              if (lockSeek) {
-                onBlockedSeek?.();
-                return;
-              }
-              seekFromEvent(e as unknown as TrackPressEvent);
+              seekFromEvent(e as unknown as TrackPressEvent, false);
             }}
             onTouchMove={(e) => {
-              if (lockSeek) {
-                if (!blockedDragNotifiedRef.current) {
-                  blockedDragNotifiedRef.current = true;
-                  onBlockedSeek?.();
-                }
-                return;
-              }
-              seekFromEvent(e as unknown as TrackPressEvent);
+              seekFromEvent(e as unknown as TrackPressEvent, true);
             }}
             {...(Platform.OS === 'web'
               ? {
@@ -501,20 +498,18 @@ export function MobileLmsPlayerChrome({
                   wakeChromeTemporarily();
                   blockedDragNotifiedRef.current = false;
                   setSeekingDrag(true);
-                  if (lockSeek) {
-                    blockedDragNotifiedRef.current = true;
-                    onBlockedSeek?.();
-                  } else {
-                    seekFromEvent(e as TrackPressEvent);
-                  }
+                  seekFromEvent(e as TrackPressEvent, false);
                 },
               }
               : {})}
-            style={[styles.progressTrack, Platform.OS === 'web' && ({ cursor: lockSeek ? 'not-allowed' : 'pointer' } as never)]}
+            style={[styles.progressTrack, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
             accessibilityRole="adjustable"
             accessibilityLabel="Tiến độ video"
           >
             <View style={styles.progressBg} />
+            {lockSeek && maxPct > 0 && maxPct < 100 ? (
+              <View style={[styles.progressWatched, { width: `${maxPct}%` }]} />
+            ) : null}
             <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
             {safeDur > 0 && hasCheckpoints ? checkpoints.map((cp, idx) => {
               const leftPct = Math.min(96, Math.max(4, ((Number(cp.atSec) || 0) / safeDur) * 100));
@@ -559,10 +554,8 @@ export function MobileLmsPlayerChrome({
                 wakeChromeTemporarily();
                 if (volPopoverOpen) setVolPopoverOpen(false);
                 if (isPlaying) {
-                  flashCenterHud('pause');
                   onPause();
                 } else {
-                  flashCenterHud('play');
                   onPlay();
                 }
               }}
@@ -872,6 +865,13 @@ const styles = StyleSheet.create({
     height: 5,
     borderRadius: 999,
     backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  progressWatched: {
+    position: 'absolute',
+    left: 0,
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.32)',
   },
   progressFill: {
     position: 'absolute',

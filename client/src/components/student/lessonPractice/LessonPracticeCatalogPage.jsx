@@ -1270,7 +1270,7 @@ function LessonView({
             {selectedVideo && selectedVideoHasUrl ? (
               <VideoPane
                 compact
-                unit={{ ...activeUnitData, antiSeek: selectedVideo.antiSeek === true }}
+                unit={{ ...activeUnitData, antiSeek: selectedVideo.antiSeek === true || Boolean(firstUnanswered) }}
                 videos={videos}
                 selectedVideo={selectedVideo}
                 selectedVideoIndex={videos.findIndex((v) => v.id === selectedVideo.id)}

@@ -175,10 +175,13 @@ export const StudentVideoPlayer = ({
   totalDurationRef.current = totalDuration;
 
   const effectiveDuration = resolveEffectiveDuration(adminDurationSeconds, totalDuration);
-  // Server completed / đủ threshold → tua tự do (không phụ thuộc session watch thấp)
-  const seekUnlocked = !antiSeekEnabled
+  const hasPendingCheckpoint = typeof maxCheckpointSec === 'number' && Number.isFinite(maxCheckpointSec);
+  // Server completed / đủ threshold → tua tự do (trừ khi còn mốc câu hỏi chưa trả lời)
+  const seekUnlocked = !hasPendingCheckpoint && (
+    !antiSeekEnabled
     || lessonCompleted
-    || (effectiveDuration > 0 && displayWatched >= requiredSecs(effectiveDuration) && displayWatched > 0);
+    || (effectiveDuration > 0 && displayWatched >= requiredSecs(effectiveDuration) && displayWatched > 0)
+  );
   seekUnlockedRef.current = seekUnlocked;
 
   // Chỉ reset overlay khi đổi bài - không bật lại nút Play khi parent cập nhật tiến độ
@@ -674,7 +677,7 @@ export const StudentVideoPlayer = ({
           : Number.POSITIVE_INFINITY;
         if (t > cpCap + 0.35 && !seekGuardRef.current) {
           seekGuardRef.current = true;
-          playerRef.current?.pauseVideo?.();
+          pauseYoutubeBehindCurtain();
           playerRef.current?.seekTo?.(cpCap, true);
           uiTimeRef.current = cpCap;
           setCurrentTime(cpCap);
@@ -694,7 +697,7 @@ export const StudentVideoPlayer = ({
       } catch { /* ignore */ }
     }, 250);
     return () => clearInterval(uiTickRef.current);
-  }, [isPlaying, antiSeekEnabled, lessonId, adminDurationSeconds, totalDuration, settlePendingSeek]);
+  }, [isPlaying, antiSeekEnabled, lessonId, adminDurationSeconds, totalDuration, settlePendingSeek, pauseYoutubeBehindCurtain]);
 
   useEffect(() => {
     const onFs = () => {

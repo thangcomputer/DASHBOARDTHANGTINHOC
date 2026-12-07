@@ -176,13 +176,16 @@ export default function LmsBrandedPlayerChrome({
   const rawTime = Math.max(0, Number(dragging ? dragRatio * rawDur : currentTime) || 0);
   const safeDur = rawDur > 0 ? Math.max(rawDur, Math.ceil(rawTime)) : rawDur;
   const displayTime = safeDur > 0 ? Math.min(rawTime, safeDur) : rawTime;
+  const liveTime = safeDur > 0
+    ? Math.min(Math.max(0, Number(currentTime) || 0), safeDur)
+    : Math.max(0, Number(currentTime) || 0);
   const lockSeek = antiSeekEnabled && !seekUnlocked;
   const seekCap = lockSeek
-    ? Math.max(Number(maxSeekable) || 0, Number(displayTime) || 0)
+    ? Math.max(Number(maxSeekable) || 0, liveTime)
     : safeDur;
   const progressPct = safeDur > 0 ? Math.min(100, (displayTime / safeDur) * 100) : 0;
   const maxPct = safeDur > 0 ? Math.min(100, (seekCap / safeDur) * 100) : 0;
-  const isAntiSeekNoticeActive = lockSeek && (dragging || showAntiSeekNotice);
+  const isAntiSeekNoticeActive = lockSeek && showAntiSeekNotice;
 
   const triggerAntiSeekNotice = useCallback(() => {
     if (!lockSeek) return;
@@ -242,14 +245,22 @@ export default function LmsBrandedPlayerChrome({
     const onMove = (e) => {
       e.preventDefault?.();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      setDragRatio(clampRatio(ratioFromEvent(clientX)));
-      if (lockSeek) triggerAntiSeekNotice();
+      const rawRatio = ratioFromEvent(clientX);
+      setDragRatio(clampRatio(rawRatio));
+      if (lockSeek && safeDur > 0 && rawRatio * safeDur > seekCap + 0.5) {
+        triggerAntiSeekNotice();
+      }
     };
     const onUp = (e) => {
       const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-      if (clientX != null) commitSeek(ratioFromEvent(clientX));
+      if (clientX != null) {
+        const rawRatio = ratioFromEvent(clientX);
+        commitSeek(rawRatio);
+        if (lockSeek && safeDur > 0 && rawRatio * safeDur > seekCap + 0.5) {
+          triggerAntiSeekNotice();
+        }
+      }
       setDragging(false);
-      if (lockSeek) triggerAntiSeekNotice();
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
@@ -261,7 +272,7 @@ export default function LmsBrandedPlayerChrome({
       window.removeEventListener('touchmove', onMove);
       window.removeEventListener('touchend', onUp);
     };
-  }, [dragging, ratioFromEvent, commitSeek, clampRatio]);
+  }, [dragging, ratioFromEvent, commitSeek, clampRatio, lockSeek, safeDur, seekCap, triggerAntiSeekNotice]);
 
   if (!visible) return null;
 
@@ -415,36 +426,49 @@ export default function LmsBrandedPlayerChrome({
             onMouseDown={(e) => {
               e.preventDefault();
               e.stopPropagation();
-              const ratio = clampRatio(ratioFromEvent(e.clientX));
+              const rawRatio = ratioFromEvent(e.clientX);
+              if (lockSeek && safeDur > 0 && rawRatio * safeDur > seekCap + 0.5) {
+                triggerAntiSeekNotice();
+                return;
+              }
+              const ratio = clampRatio(rawRatio);
               setDragRatio(ratio);
               setDragging(true);
               commitSeek(ratio);
-              if (lockSeek) triggerAntiSeekNotice();
             }}
             onTouchStart={(e) => {
               e.stopPropagation();
-              const ratio = clampRatio(ratioFromEvent(e.touches[0].clientX));
+              const rawRatio = ratioFromEvent(e.touches[0].clientX);
+              if (lockSeek && safeDur > 0 && rawRatio * safeDur > seekCap + 0.5) {
+                triggerAntiSeekNotice();
+                return;
+              }
+              const ratio = clampRatio(rawRatio);
               setDragRatio(ratio);
               setDragging(true);
               commitSeek(ratio);
-              if (lockSeek) triggerAntiSeekNotice();
             }}
             onKeyDown={(e) => {
               if (!safeDur) return;
               if (e.key === 'ArrowRight') {
+                if (lockSeek && displayTime + 5 > seekCap + 0.5) {
+                  triggerAntiSeekNotice();
+                  if (seekCap > displayTime + 0.25) {
+                    commitSeek(seekCap / safeDur);
+                  }
+                  return;
+                }
                 commitSeek((displayTime + 5) / safeDur);
-                if (lockSeek) triggerAntiSeekNotice();
               }
               if (e.key === 'ArrowLeft') {
-                commitSeek((displayTime - 5) / safeDur);
-                if (lockSeek) triggerAntiSeekNotice();
+                commitSeek(Math.max(0, displayTime - 5) / safeDur);
               }
             }}
           >
             <div className="absolute inset-x-0 h-2.5 rounded-full bg-white/20">
               {lockSeek && maxPct > 0 && maxPct < 100 && (
                 <div
-                  className="absolute inset-y-0 left-0 rounded-full bg-white/25"
+                  className="absolute inset-y-0 left-0 rounded-full bg-white/35"
                   style={{ width: `${maxPct}%` }}
                 />
               )}
@@ -494,10 +518,8 @@ export default function LmsBrandedPlayerChrome({
               onClick={(e) => {
                 e.stopPropagation();
                 if (isPlaying) {
-                  flashCenterHud('pause');
                   onPause?.();
                 } else {
-                  flashCenterHud('play');
                   onPlay?.();
                 }
               }}

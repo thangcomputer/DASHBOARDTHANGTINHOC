@@ -19,6 +19,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
   Volume1,
   Volume2,
@@ -409,6 +410,7 @@ export default function VideoLessonWorkspace({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(FALLBACK_DEMO_DURATION);
   const [maxReachedTime, setMaxReachedTime] = useState(0);
+  const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
 
   const playerFrameRef = useRef(null);
   const videoRef = useRef(null);
@@ -418,6 +420,7 @@ export default function VideoLessonWorkspace({
   const syncedSectionsRef = useRef(new Set());
   const videoMarkedRef = useRef(false);
   const pendingPauseRafRef = useRef({ r1: 0, r2: 0 });
+  const antiSeekNoticeTimerRef = useRef(null);
 
   const cancelPendingYtPause = useCallback(() => {
     const { r1, r2 } = pendingPauseRafRef.current;
@@ -454,7 +457,17 @@ export default function VideoLessonWorkspace({
     cancelPendingYtPause();
     if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
     if (ytCurtainTimerRef.current) window.clearTimeout(ytCurtainTimerRef.current);
+    if (antiSeekNoticeTimerRef.current) window.clearTimeout(antiSeekNoticeTimerRef.current);
   }, [cancelPendingYtPause]);
+
+  const triggerAntiSeekNotice = useCallback(() => {
+    setShowAntiSeekNotice(true);
+    if (antiSeekNoticeTimerRef.current) window.clearTimeout(antiSeekNoticeTimerRef.current);
+    antiSeekNoticeTimerRef.current = window.setTimeout(() => {
+      antiSeekNoticeTimerRef.current = null;
+      setShowAntiSeekNotice(false);
+    }, 1800);
+  }, []);
 
   // Tải XP hiện tại & lắng nghe cập nhật XP (ưu tiên studyXpTotal để khớp ví học tập)
   useEffect(() => {
@@ -662,6 +675,7 @@ export default function VideoLessonWorkspace({
   const allQuestionsDone = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 && answeredCount >= totalQuestions)
     : allExercisesDone;
+  const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
   const lessonPct = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0)
     : (exercisesList.length > 0 ? Math.round((exercisesDoneCount / exercisesList.length) * 100) : 0);
@@ -818,11 +832,18 @@ export default function VideoLessonWorkspace({
 
   const seekVideoTo = useCallback((sec) => {
     const safeMax = duration > 0 ? duration : FALLBACK_DEMO_DURATION;
-    const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
+    const requested = Math.max(0, Number(sec) || 0);
     const firstPending = checkpoints.find((chk) => !passedIds.has(chk.id));
     const maxCheckpointCap = antiSeekActive && firstPending ? Number(firstPending.atSec) || 0 : safeMax;
     const allowedForwardCap = antiSeekActive ? Math.max(maxReachedTime, currentTime) : safeMax;
-    const clamped = Math.max(0, Math.min(Number(sec) || 0, maxCheckpointCap, allowedForwardCap, safeMax));
+    const allowedCap = Math.min(maxCheckpointCap, allowedForwardCap, safeMax);
+
+    if (antiSeekActive && requested > allowedCap + 0.5) {
+      triggerAntiSeekNotice();
+      return;
+    }
+
+    const clamped = Math.max(0, Math.min(requested, allowedCap));
 
     setCurrentTime(clamped);
     if (videoRef.current) {
@@ -831,7 +852,7 @@ export default function VideoLessonWorkspace({
     if (ytPlayerRef.current?.seekTo) {
       try { ytPlayerRef.current.seekTo(clamped, true); } catch { /* ignore */ }
     }
-  }, [duration, cfg.video?.antiSeek, allQuestionsDone, checkpoints, passedIds, maxReachedTime, currentTime]);
+  }, [duration, antiSeekActive, checkpoints, passedIds, maxReachedTime, currentTime, triggerAntiSeekNotice]);
 
   // Kiểm tra chạm mốc câu hỏi khi thời gian video tăng lên
   const handleTimeAdvance = useCallback((nextTime) => {
@@ -1520,6 +1541,18 @@ export default function VideoLessonWorkspace({
                   </div>
                 ) : null}
 
+                {/* Thông báo HUD giữa màn hình khi tua vượt đoạn đã xem */}
+                {antiSeekActive && showAntiSeekNotice ? (
+                  <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-[6] flex items-center justify-center px-4 select-none">
+                    <div className="inline-flex items-center gap-2 rounded-2xl bg-black/85 backdrop-blur-md px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-black text-white shadow-2xl border border-emerald-500/50">
+                      <span className="flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-md">
+                        <ShieldAlert size={13} className="sm:scale-110" />
+                      </span>
+                      <span>Chống tua video</span>
+                    </div>
+                  </div>
+                ) : null}
+
                 {/* Thanh điều khiển custom kiểu Mobile DewSkill (chỉ hiện khi rê chuột / chạm, ẩn khi rời chuột) */}
                 <div
                   className={`absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-[rgba(8,15,28,0.95)] via-[rgba(8,15,28,0.65)] to-transparent px-3 pt-6 pb-2.5 transition-opacity duration-200 ${
@@ -1544,7 +1577,15 @@ export default function VideoLessonWorkspace({
                     }}
                     className="relative mb-2 flex h-5 cursor-pointer items-center"
                   >
-                    <div className="h-[5px] w-full overflow-visible rounded-full bg-white/25 backdrop-blur-xs">
+                    <div className="relative h-[5px] w-full overflow-visible rounded-full bg-white/25 backdrop-blur-xs">
+                      {antiSeekActive && duration > 0 ? (
+                        <div
+                          className="pointer-events-none absolute inset-y-0 left-0 rounded-full bg-white/35"
+                          style={{
+                            width: `${Math.min(100, (Math.max(maxReachedTime, currentTime) / Math.max(1, duration)) * 100)}%`,
+                          }}
+                        />
+                      ) : null}
                       <div
                         className="relative h-full rounded-full transition-[width] duration-150"
                         style={{

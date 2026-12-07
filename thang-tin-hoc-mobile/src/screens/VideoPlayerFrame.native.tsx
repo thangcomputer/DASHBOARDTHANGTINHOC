@@ -376,7 +376,14 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
           }
         }
         if(seekOk){video.currentTime=sec;}else{pendingSeekTarget=null;}
-      }else if(player){player.seekTo(sec,true);}else if(frame&&frame.contentWindow){frame.contentWindow.postMessage(JSON.stringify({method:'setCurrentTime',value:sec}),'https://player.vimeo.com');}
+      }else if(player){
+        var curYt=Number(player.getCurrentTime&&player.getCurrentTime())||0;
+        var ytSec=(antiSeekEnabled&&!completed&&!allowAdvance)?Math.min(sec,Math.max(guard.getMaxPosition(),curYt)):sec;
+        player.seekTo(ytSec,true);
+      }else if(frame&&frame.contentWindow){
+        var vmSec=(antiSeekEnabled&&!completed&&!allowAdvance)?Math.min(sec,guard.getMaxPosition()):sec;
+        frame.contentWindow.postMessage(JSON.stringify({method:'setCurrentTime',value:vmSec}),'https://player.vimeo.com');
+      }
     },
     setFlags:function(nextAnti,nextDone){
       antiSeekEnabled=!!nextAnti;
@@ -487,6 +494,8 @@ export function VideoPlayerFrame({
   const [awaitingStart, setAwaitingStart] = useState(true);
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const [ytPosterFallback, setYtPosterFallback] = useState(false);
+  const [maxSeekable, setMaxSeekable] = useState(Math.max(0, Math.floor(Number(initialAtSec) || 0)));
+  const maxSeekableRef = useRef(Math.max(0, Math.floor(Number(initialAtSec) || 0)));
   const ytCurtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingPauseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const youtubeId = youtubeIdFromUrl(videoUrl);
@@ -504,6 +513,9 @@ export function VideoPlayerFrame({
     setIsFullscreen(false);
     setYtCurtainVisible(true);
     setYtPosterFallback(false);
+    const seedMax = Math.max(0, Math.floor(Number(initialAtSecRef.current) || 0));
+    maxSeekableRef.current = seedMax;
+    setMaxSeekable(seedMax);
     cancelPendingPause();
   }, [lessonId, videoUrl, cancelPendingPause]);
 
@@ -710,6 +722,10 @@ export function VideoPlayerFrame({
       playing: hitCpGate ? false : Boolean(message.playing),
     };
     progressRef.current = progress;
+    if (clampedCurT > maxSeekableRef.current) {
+      maxSeekableRef.current = clampedCurT;
+      setMaxSeekable(clampedCurT);
+    }
     setUiProgress(progress);
     if (progress.playing) setAwaitingStart(false);
     if (message.playbackQuality) {
@@ -749,20 +765,27 @@ export function VideoPlayerFrame({
     }
   };
 
+  const seekLocked = antiSeekEnabled && !done;
+
   const seekTo = (position: number) => {
+    const requested = Math.max(0, Number(position) || 0);
     const cpCap = typeof maxCpRef.current === 'number' && maxCpRef.current > 0
       ? Math.max(0, maxCpRef.current)
       : Number.POSITIVE_INFINITY;
-    const target = Math.min(Math.max(0, Number(position) || 0), cpCap);
-    injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.seekTo(${target});`);
+    const watchedCap = Math.max(maxSeekableRef.current, progressRef.current.currentTime);
+    const allowedCap = seekLocked ? Math.min(cpCap, watchedCap) : cpCap;
+    if (seekLocked && requested > allowedCap + 0.5) {
+      triggerAntiSeekNotice(true);
+      return;
+    }
+    const target = Math.max(0, Math.min(requested, allowedCap));
+    injectPlayerCommand(`window.__mobileVideoCommands&&window.__mobileVideoCommands.seekTo(${target},false);`);
     setUiProgress((prev) => ({ ...prev, currentTime: target }));
     if (target >= cpCap - 0.15) {
       pauseNativeBehindCurtain();
       onProgressRef.current({ ...progressRef.current, currentTime: target, playing: false });
     }
   };
-
-  const seekLocked = antiSeekEnabled && !done;
 
   const applyVolume = useCallback((nextVol: number, nextMuted = muted) => {
     const vol = Math.max(0, Math.min(100, Math.round(nextVol)));
@@ -908,7 +931,8 @@ export function VideoPlayerFrame({
           duration={uiProgress.duration}
           onPlay={togglePlay}
           onPause={togglePlay}
-          onSeek={seekLocked ? undefined : seekTo}
+          onSeek={seekTo}
+          maxSeekable={maxSeekable}
           lockSeek={seekLocked}
           onBlockedSeek={() => triggerAntiSeekNotice(true)}
           showAntiSeekNotice={showAntiSeekNotice}

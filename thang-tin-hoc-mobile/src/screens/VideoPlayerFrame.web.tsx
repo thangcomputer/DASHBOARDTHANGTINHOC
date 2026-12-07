@@ -161,6 +161,8 @@ export function VideoPlayerFrame({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [awaitingStart, setAwaitingStart] = useState(appearance === 'window');
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
+  const [maxSeekable, setMaxSeekable] = useState(0);
+  const maxSeekableRef = useRef(0);
   const ytCurtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingPauseRafRef = useRef<{ r1: number; r2: number }>({ r1: 0, r2: 0 });
   const volumeRef = useRef(50);
@@ -321,6 +323,10 @@ export function VideoPlayerFrame({
         }
         if (allowAdvance && guard) {
           const maxPos = guard.allowPosition(target);
+          if (maxPos > maxSeekableRef.current) {
+            maxSeekableRef.current = maxPos;
+            setMaxSeekable(maxPos);
+          }
           try {
             window.sessionStorage.setItem(watchStorageKeyRef.current, String(maxPos));
           } catch { /* ignore */ }
@@ -385,6 +391,8 @@ export function VideoPlayerFrame({
     const guard = createVideoWatchGuard(youtubeId ? 1.25 : 2, initialWatchedSeconds, initialMaxPosition);
     guardRef.current = guard;
     pendingSeekRef.current = null;
+    maxSeekableRef.current = initialMaxPosition;
+    setMaxSeekable(initialMaxPosition);
     let youtubePlayer: YouTubePlayer | null = null;
     let pollTimer: number | null = null;
     let completionPending = false;
@@ -465,6 +473,11 @@ export function VideoPlayerFrame({
         completed: doneRef.current,
         playing,
       };
+      const nextMaxSeek = Math.max(tick.maxPosition, currentTime);
+      if (nextMaxSeek > maxSeekableRef.current) {
+        maxSeekableRef.current = nextMaxSeek;
+        setMaxSeekable(nextMaxSeek);
+      }
       progressRef.current = snapshot;
       noteStudyMediaProgress(playing);
       if (now - lastProgressSentAt >= 350) {
@@ -745,10 +758,22 @@ export function VideoPlayerFrame({
   };
 
   const seekTo = (position: number) => {
+    const requested = Math.max(0, Number(position) || 0);
     const cpCap = typeof maxCpRef.current === 'number' && maxCpRef.current > 0
       ? Math.max(0, maxCpRef.current)
       : Number.POSITIVE_INFINITY;
-    const clamped = Math.min(position, cpCap);
+    const lockActive = antiSeekRef.current && !doneRef.current;
+    const watchedCap = Math.max(
+      guardRef.current?.getMaxPosition() || 0,
+      maxSeekableRef.current,
+      progressRef.current.currentTime,
+    );
+    const allowedCap = lockActive ? Math.min(cpCap, watchedCap) : cpCap;
+    if (lockActive && requested > allowedCap + 0.5) {
+      triggerAntiSeekNotice();
+      return;
+    }
+    const clamped = Math.max(0, Math.min(requested, allowedCap));
     playerApiRef?.current?.seekTo?.(clamped);
     setUiProgress((prev) => ({ ...prev, currentTime: clamped }));
   };
@@ -898,7 +923,8 @@ export function VideoPlayerFrame({
           duration={uiProgress.duration}
           onPlay={togglePlay}
           onPause={togglePlay}
-          onSeek={antiSeekEnabled && !done ? undefined : seekTo}
+          onSeek={seekTo}
+          maxSeekable={maxSeekable}
           lockSeek={antiSeekEnabled && !done}
           onBlockedSeek={triggerAntiSeekNotice}
           showAntiSeekNotice={showAntiSeekNotice}
