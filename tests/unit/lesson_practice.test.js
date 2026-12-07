@@ -11,6 +11,8 @@ const {
   studentHasCourse,
 } = require('../../services/lessonPracticePurchaseService');
 const { isPreviewUnit, normalizeExercises, mapUnit } = require('../../services/lessonPracticeService');
+const FileAsset = require('../../models/FileAsset');
+const fileService = require('../../services/fileService');
 const {
   calculateDiscountPrice,
   isCourseDiscountActive,
@@ -423,4 +425,10 @@ test('normalizeExercises validates URLs, preserves sample/work files, and mapUni
   });
   assert.equal(withExercises.exercises.length, 1);
   assert.equal(withExercises.exercises[0].sampleFiles[0].url, '/uploads/lesson-exercises/sample.pdf');
+});
+
+test('FileAsset schema and fileService both support lesson_exercises upload category', () => {
+  const enumValues = FileAsset.schema.path('category').enumValues;
+  assert.equal(enumValues.includes('lesson_exercises'), true);
+  assert.ok(fileService.getCategoryConfig('lesson_exercises'));
 });
