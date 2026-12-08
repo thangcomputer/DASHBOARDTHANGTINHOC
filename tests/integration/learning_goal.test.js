@@ -114,7 +114,7 @@ test('luyện tập hằng ngày: thời lượng lượt chơi cộng vào phú
 });
 
 test('bằng chứng học được ghi ở mọi nơi HV làm bài / xem video', () => {
-  assert.ok(read('routes/lessonPracticeRoutes.js').includes('if (data && !data.retry && data.alreadyConfirmed === false)'), 'chỉ câu luyện tập được chấp nhận lần đầu');
+  assert.ok(read('routes/lessonPracticeRoutes.js').includes('if (data && !data.retry && data.alreadyConfirmed === false && data.firstTimeCredit === true)'), 'chỉ câu luyện tập được chấp nhận lần đầu');
   const lessonService = read('services/lessonPracticeService.js');
   assert.ok(lessonService.includes("if (section === 'video' && marked.modifiedCount)"), 'mỗi video chỉ tính một lần');
   assert.ok(read('services/dailyPracticePathService.js').includes('learningGoalService.trackStudyActivity(sid, { videos: 1 })'), 'xem video lộ trình ghi nhận vào nhiệm vụ ngày');
@@ -307,7 +307,7 @@ test('thẻ mục tiêu: "Nhiệm vụ hôm nay" gồm Luyện tập + Xem video
   assert.ok(mobile.includes('Nhiệm vụ hôm nay'));
   assert.ok(!mobile.includes('Hôm nay đã học'));
   assert.ok(mobile.includes("navigation.navigate('DailyPractice')"));
-  assert.ok(mobile.includes('getStudyResumePoint()'));
+  assert.ok(mobile.includes("navigation.navigate('DailyPractice', { watch: 'stage' })"));
 });
 
 test('Trung tâm: không đếm trùng câu luyện tập và ghi nhận LmsXpGrant cho nhiệm vụ 50 XP/ngày', () => {
