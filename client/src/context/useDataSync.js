@@ -61,13 +61,13 @@ export function useDataSync({
 
         if (isAdmin) {
           const perms = currentUser.permissions || [];
-          const isSuper = currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN' || currentUser.adminRole === 'HIGH_ADMIN';
+          const isSuper = currentUser.id === 'admin' || currentUser.adminRole === 'SUPER_ADMIN';
           const hasPerm = (p) => isSuper || perms.includes(p);
           const dummyRes = { success: true, data: [] };
 
           // Admin TeachersContext and FinanceContext already own these SWR requests.
           // Do not fetch the same large lists again during the initial background sync.
-          promises.push((hasPerm('manage_staff') || hasPerm('manage_hr') || isSuper) ? api.staff.getAll().catch(() => ({ success: false })) : Promise.resolve(dummyRes));
+          promises.push(hasPerm('manage_staff') ? api.staff.getAll().catch(() => ({ success: false })) : Promise.resolve(dummyRes));
           promises.push((hasPerm('manage_training') || hasPerm('manage_students')) ? api.examResults.getAll({ limit: 200 }).catch(() => ({ success: false })) : Promise.resolve(dummyRes));
           promises.push(hasPerm('view_evaluations') ? api.evaluations.getPrivate().catch(() => ({ success: false })) : Promise.resolve(dummyRes));
         }

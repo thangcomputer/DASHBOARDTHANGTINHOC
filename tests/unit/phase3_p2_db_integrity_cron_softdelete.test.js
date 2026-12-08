@@ -14,10 +14,12 @@ process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET && process.env.J
   : 'b'.repeat(40);
 
 const {
+  isRetryableWritesUnsupportedError,
   isTransactionUnsupportedError,
   withSessionOpt,
   runInMongoTransaction,
 } = require('../../utils/mongoTransaction');
+const { resolveMongoConnectOptions } = require('../../config/db');
 const Schedule = require('../../models/Schedule');
 const Student = require('../../models/Student');
 const Teacher = require('../../models/Teacher');
@@ -159,6 +161,94 @@ test('P2 CRIT-06: mongoTransaction handles replica-set transaction, standalone c
       /Duplicate payroll/,
     );
     assert.equal(domainCalls, 1);
+
+    // Retryable writes unsupported error (MMAPv1 / IllegalOperation wrapper with missing top-level code)
+    const retryWritesErr = new Error(
+      'This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.',
+    );
+    retryWritesErr.originalError = { code: 20 };
+    assert.equal(isRetryableWritesUnsupportedError(retryWritesErr), true);
+    assert.equal(isTransactionUnsupportedError(retryWritesErr), true);
+
+    const origGetClient = Object.getOwnPropertyDescriptor(mongoose.connection, 'getClient');
+    try {
+      // Single/Standalone topology skips startSession completely
+      let startSessionCalled = 0;
+      const singleClient = {
+        options: { retryWrites: true },
+        s: { options: { retryWrites: true } },
+        topology: { description: { type: 'Single' }, s: { options: { retryWrites: true } } },
+      };
+      Object.defineProperty(mongoose.connection, 'getClient', {
+        value: () => singleClient,
+        configurable: true,
+      });
+      mongoose.startSession = async () => {
+        startSessionCalled += 1;
+        throw new Error('should not startSession on Single topology');
+      };
+      const outSingle = await runInMongoTransaction(async (sess) => ({ sess }));
+      assert.equal(startSessionCalled, 0);
+      assert.equal(outSingle.sess, null);
+
+      // ReplicaSet-shaped topology whose writes reject retryableWrites -> disables retryWrites & retries once
+      const mmapClient = {
+        options: { retryWrites: true },
+        s: { options: { retryWrites: true } },
+        topology: { description: { type: 'ReplicaSetWithPrimary' }, s: { options: { retryWrites: true } } },
+      };
+      Object.defineProperty(mongoose.connection, 'getClient', {
+        value: () => mmapClient,
+        configurable: true,
+      });
+      mongoose.startSession = async () => ({
+        async withTransaction(fn) {
+          return fn();
+        },
+        async endSession() {},
+      });
+      let attempts = 0;
+      const outSelfHeal = await runInMongoTransaction(async (sess) => {
+        attempts += 1;
+        if (mmapClient.s.options.retryWrites !== false) {
+          throw retryWritesErr;
+        }
+        return { attempts, sess, retryWrites: mmapClient.s.options.retryWrites };
+      });
+      assert.equal(attempts, 2);
+      assert.equal(outSelfHeal.sess, null);
+      assert.equal(outSelfHeal.retryWrites, false);
+      assert.equal(mmapClient.options.retryWrites, false);
+      assert.equal(mmapClient.topology.s.options.retryWrites, false);
+    } finally {
+      if (origGetClient) {
+        Object.defineProperty(mongoose.connection, 'getClient', origGetClient);
+      } else {
+        delete mongoose.connection.getClient;
+      }
+    }
+
+    // resolveMongoConnectOptions automatically sets retryWrites: false only for non-RS URIs without explicit setting
+    assert.deepEqual(
+      resolveMongoConnectOptions('mongodb://127.0.0.1:27017/dashboardthangtinhoc', {}),
+      { retryWrites: false },
+    );
+    assert.deepEqual(
+      resolveMongoConnectOptions('mongodb://127.0.0.1:27017/dashboardthangtinhoc?replicaSet=rs0', {}),
+      {},
+    );
+    assert.deepEqual(
+      resolveMongoConnectOptions('mongodb+srv://cluster.example.mongodb.net/db', {}),
+      {},
+    );
+    assert.deepEqual(
+      resolveMongoConnectOptions('mongodb://127.0.0.1:27017/db?retryWrites=true', {}),
+      {},
+    );
+    assert.deepEqual(
+      resolveMongoConnectOptions('mongodb://127.0.0.1:27017/db?replicaSet=rs0', { MONGO_RETRY_WRITES: 'false' }),
+      { retryWrites: false },
+    );
   } finally {
     if (origReady) Object.defineProperty(mongoose.connection, 'readyState', origReady);
     mongoose.startSession = origStartSession;

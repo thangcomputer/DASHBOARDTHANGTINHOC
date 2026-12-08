@@ -2064,9 +2064,10 @@ router.put('/:id/finance/pay-flexible', [authMiddleware, branchFilter, assertTea
       ? `${fifoNote || `Thù lao ${actualCount} buổi dạy`}${bonusNote}`
       : `Thưởng sao giảng viên${bonusNote}`;
 
-    let transaction;
+    let transaction = null;
     try {
       await runInMongoTransaction(async (session) => {
+        transaction = null;
         const txPayload = {
           teacherId: req.params.id,
           teacherName: teacher.name,
@@ -2272,9 +2273,10 @@ router.put('/:id/finance/pay-all', [authMiddleware, branchFilter, assertTeacherB
     // Tạo giao dịch thanh toán + ghi sổ cái trong Mongo Transaction (fallback standalone + rollback tường minh)
     const now = new Date();
     const vnNow = getVnParts(now);
-    let transaction;
+    let transaction = null;
     try {
       await runInMongoTransaction(async (session) => {
+        transaction = null;
         const txPayload = {
           teacherId: req.params.id,
           teacherName: teacher.name,

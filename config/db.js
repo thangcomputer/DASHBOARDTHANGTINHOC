@@ -1,6 +1,25 @@
 const mongoose = require('mongoose');
 const logger = require('./logger');
 const ensureIndexes = require('./ensureIndexes');
+const { disableClientRetryWrites } = require('../utils/mongoTransaction');
+
+function resolveMongoConnectOptions(uri, env = process.env) {
+  const override = String(env.MONGO_RETRY_WRITES ?? '').trim().toLowerCase();
+  if (override === 'false' || override === '0') {
+    return { retryWrites: false };
+  }
+  if (override === 'true' || override === '1') {
+    return { retryWrites: true };
+  }
+  const u = String(uri || '').trim();
+  if (/[?&]retryWrites=/i.test(u)) {
+    return {};
+  }
+  if (/(?:[?&]replicaSet=)|(?:mongodb\+srv:\/\/)/i.test(u)) {
+    return {};
+  }
+  return { retryWrites: false };
+}
 
 function resolveDatabaseUri(env = process.env) {
   if (env.NODE_ENV === 'test') {
@@ -16,11 +35,42 @@ function resolveDatabaseUri(env = process.env) {
   return uri;
 }
 
+async function probeAndGuardRetryWrites(conn, connectOptions = {}) {
+  try {
+    const uri = String(process.env.MONGODB_URI || '');
+    const explicitTrue = connectOptions.retryWrites === true || /[?&]retryWrites=true\b/i.test(uri);
+    if (explicitTrue) return;
+
+    const client = typeof conn?.connection?.getClient === 'function' ? conn.connection.getClient() : null;
+    const topoType = client?.topology?.description?.type || '';
+    let storageEngineName = '';
+    try {
+      const status = await conn.connection.db.admin().command({ serverStatus: 1 });
+      storageEngineName = String(status?.storageEngine?.name || '').toLowerCase();
+    } catch {
+      // serverStatus may require higher privilege on managed clusters — ignore cleanly
+    }
+
+    if (topoType === 'Single' || ['mmapv1', 'ephemeralfortest'].includes(storageEngineName)) {
+      if (disableClientRetryWrites(conn.connection)) {
+        logger.warn(
+          `[DB] MongoDB topology=${topoType || 'unknown'} engine=${storageEngineName || 'unknown'} — đã tự động tắt retryWrites để tránh lỗi ghi.`,
+        );
+      }
+    }
+  } catch (err) {
+    logger.warn(`[DB] probeAndGuardRetryWrites skipped: ${err.message}`);
+  }
+}
+
 const connectDB = async () => {
   try {
-    const conn = await mongoose.connect(resolveDatabaseUri());
+    const uri = resolveDatabaseUri();
+    const connectOptions = resolveMongoConnectOptions(uri);
+    const conn = await mongoose.connect(uri, connectOptions);
     logger.info(`✅ MongoDB đã kết nối: ${conn.connection.host}`);
     if (process.env.NODE_ENV === 'test') return conn;
+    await probeAndGuardRetryWrites(conn, connectOptions);
     // Không block boot nếu index sync chậm / lỗi tạm thời
     ensureIndexes().catch((err) => {
       logger.warn(`⚠️  ensureIndexes: ${err.message}`);
@@ -42,3 +92,4 @@ const connectDB = async () => {
 
 module.exports = connectDB;
 module.exports.resolveDatabaseUri = resolveDatabaseUri;
+module.exports.resolveMongoConnectOptions = resolveMongoConnectOptions;

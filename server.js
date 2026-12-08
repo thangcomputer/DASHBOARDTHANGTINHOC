@@ -190,6 +190,7 @@ if (isProd && process.env.MONGODB_URI) {
     const MongoStore = require('connect-mongo');
     sessionOptions.store = MongoStore.create({
       mongoUrl: process.env.MONGODB_URI,
+      mongoOptions: connectDB.resolveMongoConnectOptions(process.env.MONGODB_URI),
       collectionName: 'sessions',
       ttl: 60 * 60 * 24, // 1 day
       crypto: process.env.SESSION_ENCRYPTION_KEY
