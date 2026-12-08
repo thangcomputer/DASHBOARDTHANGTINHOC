@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CtaArrowBadge from './ui/CtaArrowBadge';
 import {
@@ -25,7 +25,7 @@ import {
   MonitorX,
   Clock,
 } from 'lucide-react';
-import { ensureCsrfToken, API_BASE, setTokens, clearOtherRoleSessions, resolveMediaUrl } from '../services/api';
+import { ensureCsrfToken, getWebSettingsCached, API_BASE, setTokens, clearOtherRoleSessions, resolveMediaUrl } from '../services/api';
 import { getDeviceFingerprint, getDeviceAuthFields, rememberDeviceSecret } from '../utils/deviceFingerprint';
 import { isValidVNPhone, isValidEmail, limitPhoneInput, normalizePhone } from '../utils/validators';
 import { unlockAudio } from '../utils/sound';
@@ -160,12 +160,18 @@ export default function FreePortalPage({ onLogin }) {
   const [flyInReady, setFlyInReady] = useState(false);
   const [otpStep, setOtpStep] = useState(false);
   const [otpCode, setOtpCode] = useState('');
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpPopIndex, setOtpPopIndex] = useState(-1);
   const [countdown, setCountdown] = useState(0);
   const [devOtpNotice, setDevOtpNotice] = useState('');
   const [otpSuccessMsg, setOtpSuccessMsg] = useState('');
   const [otpDeliveryInfo, setOtpDeliveryInfo] = useState(null);
   const [dewskillLogoUrl, setDewskillLogoUrl] = useState('');
   const formRef = useRef(null);
+  const otpInputsRef = useRef([]);
+  const lastAutoSubmittedOtpRef = useRef('');
+  const otpSuccessTimerRef = useRef(null);
+  const otpPopTimerRef = useRef(null);
   const {
     lockSecondsLeft,
     lockDurationSeconds,
@@ -208,9 +214,8 @@ export default function FreePortalPage({ onLogin }) {
 
   useEffect(() => {
     let cancelled = false;
-    const loadBrand = () => {
-      fetch(`${API_BASE}/settings/web`)
-        .then((r) => r.json())
+    const loadBrand = (force = false) => {
+      getWebSettingsCached({ force })
         .then((res) => {
           if (cancelled || !res?.success || !res.data) return;
           const raw = String(res.data.dewskillLogoUrl || '').trim();
@@ -218,11 +223,12 @@ export default function FreePortalPage({ onLogin }) {
         })
         .catch(() => { });
     };
-    loadBrand();
-    window.addEventListener('web-settings-changed', loadBrand);
+    const handleChanged = () => loadBrand(true);
+    loadBrand(false);
+    window.addEventListener('web-settings-changed', handleChanged);
     return () => {
       cancelled = true;
-      window.removeEventListener('web-settings-changed', loadBrand);
+      window.removeEventListener('web-settings-changed', handleChanged);
     };
   }, []);
 
@@ -262,7 +268,7 @@ export default function FreePortalPage({ onLogin }) {
     return () => { cancelled = true; };
   }, []);
 
-  const acceptSession = (data, scope = null) => {
+  const acceptSession = useCallback((data, scope = null) => {
     rememberDeviceSecret(data?.deviceSecret, scope);
     const user = data.user ? { ...data.user } : { ...data };
     const accessToken = data.accessToken || user.accessToken;
@@ -276,7 +282,12 @@ export default function FreePortalPage({ onLogin }) {
     setTokens(accessToken, refreshToken, 'student');
     unlockAudio();
     onLogin(user);
-  };
+  }, [onLogin]);
+
+  useEffect(() => () => {
+    if (otpSuccessTimerRef.current) clearTimeout(otpSuccessTimerRef.current);
+    if (otpPopTimerRef.current) clearTimeout(otpPopTimerRef.current);
+  }, []);
 
   const login = async (forceDevice = false) => {
     const isForce = forceDevice === true;
@@ -366,7 +377,9 @@ export default function FreePortalPage({ onLogin }) {
     }
     if (password.length < 6) { setError('Mật khẩu cần ít nhất 6 ký tự'); return; }
 
-    setLoading(true); setError(''); setDevOtpNotice(''); setOtpSuccessMsg(''); setOtpDeliveryInfo(null);
+    setLoading(true); setError(''); setDevOtpNotice(''); setOtpSuccessMsg('');
+    lastAutoSubmittedOtpRef.current = '';
+    setOtpVerified(false); setOtpDeliveryInfo(null);
     const targetIdentifier = isEmailOk ? trimmedEmail : id;
     try {
       const csrf = await ensureCsrfToken();
@@ -394,6 +407,8 @@ export default function FreePortalPage({ onLogin }) {
       }
       setOtpStep(true);
       setOtpCode('');
+      setOtpVerified(false);
+      lastAutoSubmittedOtpRef.current = '';
       setCountdown(Number(data.resendAfterSec || 45));
       if (data.devOtp) setDevOtpNotice(data.devOtp);
       setOtpDeliveryInfo({
@@ -413,6 +428,8 @@ export default function FreePortalPage({ onLogin }) {
     const targetIdentifier = email.trim();
     const isEmailTarget = isValidEmail(targetIdentifier.toLowerCase());
     setLoading(true); setError(''); setDevOtpNotice(''); setOtpSuccessMsg('');
+    lastAutoSubmittedOtpRef.current = '';
+    setOtpVerified(false);
     try {
       const csrf = await ensureCsrfToken();
       const response = await fetch(`${API_BASE}/auth/free-portal/resend-otp`, {
@@ -439,11 +456,10 @@ export default function FreePortalPage({ onLogin }) {
     }
   };
 
-  const handleVerifyOtp = async (event) => {
-    if (event) event.preventDefault();
+  const submitVerifyOtp = useCallback(async (codeOverride) => {
     const targetIdentifier = email.trim();
     const isEmailTarget = isValidEmail(targetIdentifier.toLowerCase());
-    const cleanOtp = otpCode.trim().replace(/\s+/g, '');
+    const cleanOtp = String(codeOverride ?? otpCode).trim().replace(/\D/g, '').slice(0, 6);
     if (!cleanOtp || cleanOtp.length < 6) {
       setError('Vui lòng nhập đủ 6 chữ số mã xác thực');
       return;
@@ -462,13 +478,124 @@ export default function FreePortalPage({ onLogin }) {
         }),
       });
       const data = await response.json();
-      if (!data.success) { setError(data.message || 'Mã xác thực không chính xác'); setLoading(false); return; }
-      acceptSession(data.data);
+      if (!data.success) {
+        setOtpVerified(false);
+        setError(data.message || 'Mã xác thực không chính xác');
+        return;
+      }
+      setOtpVerified(true);
+      if (otpSuccessTimerRef.current) clearTimeout(otpSuccessTimerRef.current);
+      otpSuccessTimerRef.current = setTimeout(() => {
+        otpSuccessTimerRef.current = null;
+        acceptSession(data.data);
+      }, 350);
     } catch {
+      setOtpVerified(false);
       setError('Không kết nối được máy chủ');
     } finally {
       setLoading(false);
     }
+  }, [acceptSession, email, otpCode]);
+
+  const handleVerifyOtp = async (event) => {
+    if (event) event.preventDefault();
+    await submitVerifyOtp(otpCode);
+  };
+
+  useEffect(() => {
+    if (!otpStep) {
+      lastAutoSubmittedOtpRef.current = '';
+      setOtpVerified(false);
+      return;
+    }
+    if (otpCode.length < 6) {
+      if (lastAutoSubmittedOtpRef.current && otpCode.length < 6) {
+        lastAutoSubmittedOtpRef.current = '';
+      }
+      return;
+    }
+    if (otpCode.length === 6 && !loading && !otpVerified && lastAutoSubmittedOtpRef.current !== otpCode) {
+      lastAutoSubmittedOtpRef.current = otpCode;
+      void submitVerifyOtp(otpCode);
+    }
+  }, [loading, otpCode, otpStep, otpVerified, submitVerifyOtp]);
+
+  const triggerOtpPop = (idx) => {
+    setOtpPopIndex(idx);
+    if (otpPopTimerRef.current) clearTimeout(otpPopTimerRef.current);
+    otpPopTimerRef.current = setTimeout(() => {
+      otpPopTimerRef.current = null;
+      setOtpPopIndex(-1);
+    }, 240);
+  };
+
+  const handleOtpDigitChange = (idx, rawValue) => {
+    const digits = String(rawValue || '').replace(/\D/g, '');
+    if (!digits) {
+      const chars = Array.from({ length: 6 }, (_, i) => otpCode[i] || '');
+      chars[idx] = '';
+      setOtpCode(chars.join('').replace(/\s/g, ''));
+      setError('');
+      return;
+    }
+    if (digits.length > 1) {
+      const next = digits.slice(0, 6);
+      setOtpCode(next);
+      setError('');
+      triggerOtpPop(Math.min(5, next.length - 1));
+      const focusIdx = Math.min(5, next.length - 1);
+      otpInputsRef.current[focusIdx]?.focus?.();
+      return;
+    }
+    const chars = Array.from({ length: 6 }, (_, i) => otpCode[i] || '');
+    chars[idx] = digits;
+    const nextCode = chars.join('').slice(0, 6);
+    setOtpCode(nextCode);
+    setError('');
+    triggerOtpPop(idx);
+    if (idx < 5) {
+      otpInputsRef.current[idx + 1]?.focus?.();
+    }
+  };
+
+  const handleOtpKeyDown = (idx, event) => {
+    if (event.key === 'Backspace') {
+      const chars = Array.from({ length: 6 }, (_, i) => otpCode[i] || '');
+      if (chars[idx]) {
+        chars[idx] = '';
+        setOtpCode(chars.join(''));
+        setError('');
+        event.preventDefault();
+        return;
+      }
+      if (idx > 0) {
+        chars[idx - 1] = '';
+        setOtpCode(chars.join(''));
+        setError('');
+        otpInputsRef.current[idx - 1]?.focus?.();
+        event.preventDefault();
+      }
+      return;
+    }
+    if (event.key === 'ArrowLeft' && idx > 0) {
+      event.preventDefault();
+      otpInputsRef.current[idx - 1]?.focus?.();
+      return;
+    }
+    if (event.key === 'ArrowRight' && idx < 5) {
+      event.preventDefault();
+      otpInputsRef.current[idx + 1]?.focus?.();
+    }
+  };
+
+  const handleOtpPaste = (event) => {
+    const pasted = String(event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    event.preventDefault();
+    setOtpCode(pasted);
+    setError('');
+    triggerOtpPop(Math.min(5, pasted.length - 1));
+    otpInputsRef.current[Math.min(5, pasted.length - 1)]?.focus?.();
   };
 
   const startSocial = (provider) => {
@@ -647,7 +774,9 @@ export default function FreePortalPage({ onLogin }) {
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-400">
                   {otpStep
-                    ? 'Mã bảo mật 6 chữ số đã được gửi về Gmail của bạn'
+                    ? (otpDeliveryInfo?.channel === 'sms'
+                      ? 'Mã bảo mật 6 chữ số đã được gửi qua SMS tới SĐT của bạn'
+                      : 'Mã bảo mật 6 chữ số đã được gửi về Gmail của bạn')
                     : pending
                       ? 'Liên kết mạng xã hội thành công! Vui lòng bổ sung thông tin.'
                       : isRegister
@@ -747,29 +876,53 @@ export default function FreePortalPage({ onLogin }) {
                     </div>
                   )}
 
-                  {/* Ô nhập mã OTP 6 số */}
-                  <div className="space-y-1">
+                  {/* Ô nhập mã OTP 6 số tách rời (hỗ trợ dán & tự động xác thực) */}
+                  <div className="space-y-1.5">
                     <label className="block text-center text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
                       Nhập mã 6 chữ số
                     </label>
-                    <div className="relative flex items-center">
-                      <KeyRound size={16} className="pointer-events-none absolute left-3.5 text-slate-500" />
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        maxLength={6}
-                        autoFocus
-                        value={otpCode}
-                        onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="••••••"
-                        className="w-full rounded-2xl border-2 border-emerald-500/40 bg-[#0B1322] py-2 pl-9 pr-3 text-center font-mono text-2xl font-bold tabular-nums tracking-[0.4em] text-white transition placeholder:text-slate-600 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20"
-                      />
+                    <div className="flex items-center justify-center gap-1.5 sm:gap-2" onPaste={handleOtpPaste}>
+                      {Array.from({ length: 6 }, (_, idx) => {
+                        const digit = otpCode[idx] || '';
+                        const isFilled = Boolean(digit);
+                        const isPopped = otpPopIndex === idx;
+                        return (
+                          <input
+                            key={idx}
+                            ref={(el) => { otpInputsRef.current[idx] = el; }}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            maxLength={1}
+                            autoFocus={idx === 0}
+                            autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                            aria-label={`Chữ số mã xác thực thứ ${idx + 1}`}
+                            disabled={loading || otpVerified}
+                            value={digit}
+                            onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                            onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                            onFocus={(e) => e.target.select()}
+                            className={`h-12 w-10 sm:h-13 sm:w-12 rounded-xl border-2 bg-[#0B1322] text-center font-mono text-xl font-black tabular-nums text-white outline-none transition-all duration-150 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20 disabled:opacity-75 ${otpVerified
+                              ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
+                              : isFilled
+                                ? 'border-emerald-400/80 bg-[#0F1B30]'
+                                : 'border-white/15 hover:border-white/30'
+                              } ${isPopped ? 'dew-otp-pop' : ''}`}
+                          />
+                        );
+                      })}
                     </div>
                   </div>
 
+                  {otpVerified ? (
+                    <div className="dew-otp-verified-pop flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-200">
+                      <CheckCircle2 size={16} className="text-emerald-300 shrink-0" />
+                      <span>Xác thực thành công! Đang vào không gian học...</span>
+                    </div>
+                  ) : null}
+
                   {/* Thông báo thành công khi gửi lại mã */}
-                  {otpSuccessMsg && !error && (
+                  {otpSuccessMsg && !error && !otpVerified && (
                     <div className="flex items-center gap-1.5 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
                       <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
                       <span>{otpSuccessMsg}</span>
@@ -787,21 +940,32 @@ export default function FreePortalPage({ onLogin }) {
                   {/* Nút bấm xác nhận */}
                   <button
                     type="submit"
-                    disabled={loading || otpCode.length < 6}
+                    disabled={loading || otpVerified || otpCode.length < 6}
                     className="btn-shimmer relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-50 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-300"
                     style={{
-                      background: loading ? '#6ee7b7' : 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
+                      background: otpVerified || loading ? '#10b981' : 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
                     }}
                   >
-                    <Lock size={14} />
-                    <span>{loading ? 'Đang xác thực…' : 'Xác nhận & Vào học ngay'}</span>
+                    {otpVerified ? <CheckCircle2 size={15} /> : <Lock size={14} />}
+                    <span>
+                      {otpVerified
+                        ? 'Đã xác thực thành công'
+                        : loading
+                          ? 'Đang xác thực…'
+                          : 'Xác nhận & Vào học ngay'}
+                    </span>
                   </button>
 
                   {/* Thao tác phụ: Gửi lại mã / Đổi SĐT hoặc Gmail */}
                   <div className="flex items-center justify-between pt-0.5 text-xs">
                     <button
                       type="button"
-                      onClick={() => { setOtpStep(false); setError(''); }}
+                      onClick={() => {
+                        setOtpStep(false);
+                        setOtpVerified(false);
+                        lastAutoSubmittedOtpRef.current = '';
+                        setError('');
+                      }}
                       className="inline-flex items-center gap-1.5 font-bold text-slate-300 hover:text-white hover:underline transition cursor-pointer"
                     >
                       <CtaArrowBadge size="xs" tone="slate-dark" direction="left" />
@@ -972,7 +1136,11 @@ export default function FreePortalPage({ onLogin }) {
                       }}
                       aria-hidden="true"
                     />
-                    {mode === 'login' && !pending && lockSecondsLeft > 0 ? <Clock size={14} /> : <Lock size={14} />}
+                    {mode === 'login' && !pending && lockSecondsLeft > 0
+                      ? <Clock size={14} />
+                      : isRegister && !pending
+                        ? <Sparkles size={14} />
+                        : <Lock size={14} />}
                     <span>
                       {loading
                         ? 'Đang gửi mã…'
@@ -989,7 +1157,7 @@ export default function FreePortalPage({ onLogin }) {
               )}
 
               {/* Bottom Assurance */}
-              <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] font-medium text-slate-400">
+              <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] sm:text-[11px] font-medium text-slate-400 sm:whitespace-nowrap">
                 <ShieldCheck size={13} className="text-emerald-500 shrink-0" />
                 <span>Bảo mật an toàn 100% • Không yêu cầu thẻ ngân hàng</span>
               </div>

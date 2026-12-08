@@ -10,7 +10,7 @@ const LessonAnswer = require('../models/LessonAnswer');
 const StudyResumePoint = require('../models/StudyResumePoint');
 const Student = require('../models/Student');
 const Course = require('../models/Course');
-const { isCourseDiscountActive, effectiveCoursePrice } = require('../utils/coursePricing');
+const { effectiveCoursePrice } = require('../utils/coursePricing');
 const SystemSettings = require('../models/SystemSettings');
 const {
   getMergedExamCatalog,
@@ -313,7 +313,7 @@ async function createSubject(body) {
   const doc = await LessonSubject.create({
     name,
     slug,
-    examSubjectId: '',
+    examSubjectId: String(body?.examSubjectId || '').trim(),
     summary: String(body?.summary || '').trim().slice(0, 300),
     icon: String(body?.icon || 'book').trim() || 'book',
     color: String(body?.color || 'green').trim() || 'green',
@@ -440,10 +440,15 @@ async function syncCourseSubjectsToLessonSubjects() {
 
 async function listSubjectsAdmin() {
   const { allowedExamIds, orderedIds, courseMapBySubjectId } = await syncCourseSubjectsToLessonSubjects();
-  if (!allowedExamIds.size) return [];
-  const rows = await LessonSubject.find({ examSubjectId: { $in: [...allowedExamIds] } })
+  const rows = await LessonSubject.find({
+    $or: [
+      ...(allowedExamIds.size ? [{ examSubjectId: { $in: [...allowedExamIds] } }] : []),
+      { examSubjectId: { $in: ['', null] } },
+    ],
+  })
     .sort({ sortOrder: 1, createdAt: 1 })
     .lean();
+  if (!rows.length) return [];
   const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
   rows.sort((a, b) => {
     const d = (a.sortOrder || 0) - (b.sortOrder || 0);
@@ -926,43 +931,6 @@ function effectiveCoursePriceForPreview(course) {
   return effectiveCoursePrice(course);
 }
 
-/**
- * Gợi ý đăng ký cho môn chưa mở, lấy từ khóa học admin cấu hình:
- * ưu tiên khóa lẻ (1 môn); nếu không có thì dùng gói rẻ nhất chứa môn đó.
- */
-async function courseOffersBySubject(subjects) {
-  const courses = await Course.find({ status: 'published', deletedAt: null }).select('name description thumbnail price discountPrice discountPercent discountStartsAt discountEndsAt examSubjects').lean();
-  const offers = courses.map((course) => {
-    const hasDiscount = isCourseDiscountActive(course);
-    return {
-      keys: new Set((course.examSubjects || []).map((id) => rules.normalizeSubjectKey(id)).filter(Boolean)),
-      single: (course.examSubjects || []).length === 1,
-      courseName: course.name,
-      description: String(course.description || '').trim(),
-      thumbnail: String(course.thumbnail || '').trim(),
-      price: hasDiscount ? effectiveCoursePrice(course) : course.price,
-      originalPrice: hasDiscount ? course.price : null,
-      discountPercent: hasDiscount ? course.discountPercent : 0,
-    };
-  }).filter((o) => Number.isFinite(o.price) && o.price > 0);
-  const result = new Map();
-  subjects.forEach((subject) => {
-    const matches = offers.filter((o) => rules.subjectOpenedByKeys(subject, o.keys));
-    if (!matches.length) return;
-    const pool = matches.some((o) => o.single) ? matches.filter((o) => o.single) : matches;
-    const best = pool.reduce((a, b) => (b.price < a.price ? b : a));
-    result.set(String(subject._id), {
-      price: best.price,
-      originalPrice: best.originalPrice,
-      discountPercent: best.discountPercent,
-      courseName: best.courseName,
-      description: best.description,
-      thumbnail: best.thumbnail || matches.find((o) => o.thumbnail)?.thumbnail || '',
-      offerType: best.single ? 'single' : 'bundle',
-    });
-  });
-  return result;
-}
 async function listSubjectsForStudent(studentId) {
   const student = await Student.findById(studentId)
     .select('accountType freePortal course courseId enrollments')
@@ -1030,8 +998,7 @@ async function listUnitsForStudent(studentId, subjectId) {
   const subject = await assertSubject(subjectId);
   if (
     subject.isActive === false
-    || !subject.examSubjectId
-    || !allowedExamIds.has(rules.normalizeSubjectKey(subject.examSubjectId))
+    || (subject.examSubjectId && !allowedExamIds.has(rules.normalizeSubjectKey(subject.examSubjectId)))
   ) {
     throw httpError(404, 'Không tìm thấy môn');
   }
@@ -1047,6 +1014,9 @@ async function listUnitsForStudent(studentId, subjectId) {
     completionStates(studentId, units),
     LessonItem.find({ subjectId }).select('unitId type').lean(),
   ]);
+  const doneIds = new Set(
+    [...states.entries()].filter(([, state]) => state.completed).map(([id]) => id),
+  );
   const progressByUnit = new Map(progress.map((p) => [String(p.unitId), p]));
   const questionCountByUnit = new Map();
   itemRows.forEach((item) => {
@@ -1059,14 +1029,17 @@ async function listUnitsForStudent(studentId, subjectId) {
       previewOnly: false,
       purchaseCourse: null,
     }),
-    units: units.map((unit) => {
+    units: units.map((unit, index) => {
       const uid = String(unit._id);
       const row = progressByUnit.get(uid);
       const hasPractice = (questionCountByUnit.get(uid) || 0) > 0;
       const check = states.get(uid)?.check || rules.unitChecklist(unit, row, false, hasPractice);
       const status = check.completed ? 'completed' : row ? 'in_progress' : 'open';
+      const locked = subject.unlockMode === 'sequential'
+        ? rules.isUnitLocked(subject, units, index, doneIds)
+        : false;
       return mapUnit(unit, {
-        locked: false,
+        locked,
         purchaseRequired: false,
         isPreview: false,
         status,
@@ -1096,6 +1069,18 @@ async function loadStudentUnit(studentId, unitId) {
   const grantedKeys = await grantedSubjectKeys(studentId, student);
   if (!rules.subjectOpenedByKeys(subject, grantedKeys)) {
     throw httpError(403, 'Bạn chưa đăng ký môn học này');
+  }
+  if (subject.unlockMode === 'sequential' && !isPreviewUnit(unit)) {
+    const units = await LessonUnit.find({ subjectId: subject._id, isActive: { $ne: false } })
+      .sort({ sortOrder: 1, createdAt: 1 })
+      .lean();
+    const idx = units.findIndex((u) => String(u._id) === String(unit._id));
+    if (idx > 0) {
+      const doneIds = await completedUnitIds(studentId, subject._id, units);
+      if (rules.isUnitLocked(subject, units, idx, doneIds)) {
+        throw httpError(403, 'Hoàn thành buổi học trước để mở buổi này');
+      }
+    }
   }
   return { unit, subject, isPreview: false };
 }
@@ -1134,7 +1119,8 @@ async function refreshUnitStatus(studentId, unit, items) {
     ...existing?.toObject?.() || existing || {},
     practiceDone: practiceFinished,
   }, practiceFinished, hasPractice);
-  const nextStatus = check.completed ? 'completed' : 'in_progress';
+  const previouslyCompleted = Boolean(existing?.completedAt || existing?.status === 'completed');
+  const nextStatus = (check.completed || previouslyCompleted) ? 'completed' : 'in_progress';
   const patch = {
     subjectId: unit.subjectId,
     status: nextStatus,
@@ -1142,7 +1128,7 @@ async function refreshUnitStatus(studentId, unit, items) {
     noteDone: check.noteDone,
     practiceDone: check.practiceDone,
   };
-  const justCompleted = nextStatus === 'completed' && existing?.status !== 'completed';
+  const justCompleted = nextStatus === 'completed' && !previouslyCompleted;
   if (justCompleted) patch.completedAt = new Date();
   try {
     await LessonUnitProgress.updateOne(
@@ -1152,6 +1138,13 @@ async function refreshUnitStatus(studentId, unit, items) {
     );
   } catch (err) {
     if (err?.code !== 11000) throw err;
+  }
+  const hadNotes = rules.unitContents(unit).length > 0;
+  if (hadNotes && !existing?.noteDone && check.noteDone) {
+    await awardLessonXp(studentId, 'theory', `theory:${studentId}:${unit._id}`);
+  }
+  if (hasPractice && !existing?.practiceDone && check.practiceDone) {
+    await awardLessonXp(studentId, 'practice', `practice:${studentId}:${unit._id}`);
   }
   return nextStatus;
 }
@@ -1164,7 +1157,7 @@ async function awardLessonXp(studentId, activity, sourceKey, watchRatio) {
   }
 }
 
-async function markUnitSection(studentId, unitId, section, itemId = '') {
+async function markUnitSection(studentId, unitId, section, itemId = '', watchRatio = 0) {
   const { unit } = await loadStudentUnit(studentId, unitId);
   const items = await LessonItem.find({ unitId: unit._id }).select('type').lean();
   const hasPractice = items.some((item) => rules.isQuestionType(item.type));
@@ -1192,6 +1185,9 @@ async function markUnitSection(studentId, unitId, section, itemId = '') {
   }
   if (section === 'video' && marked.modifiedCount) {
     learningGoalService.trackStudyActivity(studentId, { videos: 1 });
+  }
+  if (section === 'video' && Number(watchRatio) > 0) {
+    await awardLessonXp(studentId, 'video', `video:${studentId}:${unit._id}:${selectedId}`, Number(watchRatio));
   }
   const status = await refreshUnitStatus(studentId, unit, items);
   const row = await LessonUnitProgress.findOne({ studentId, unitId: unit._id }).lean();
@@ -1352,17 +1348,16 @@ async function recordCenterPracticeStreakAndHonor(studentId, { dailyPracticeServ
       updatedXpTotal = dailyPracticeRules.clampXp(bonusRes?.xpTotal);
       updatedStudyXpTotal = dailyPracticeRules.clampXp(bonusRes?.studyXpTotal);
       try {
-        const LmsXpGrant = require('../models/LmsXpGrant');
-        await LmsXpGrant.create({
+        await lmsProgressService.grantXp({
           studentId,
           amount: STREAK_SEVEN_BONUS_XP,
           reason: 'streak7_bonus',
           sourceKey: `center_streak7:${studentId}:${milestoneKey}`,
+          countsForStreak: false,
+          skipDailyPracticeSync: true,
         });
       } catch (grantErr) {
-        if (grantErr?.code !== 11000) {
-          logger.warn({ err: grantErr?.message }, '[LESSON_PRACTICE] streak7 LmsXpGrant log failed');
-        }
+        logger.warn({ err: grantErr?.message }, '[LESSON_PRACTICE] streak7 LmsXpGrant log failed');
       }
       const student = await Student.findById(studentId).select('name fullName avatar').lean().catch(() => null);
       streakHonor = {
@@ -1402,8 +1397,10 @@ async function confirmItem(studentId, itemId, body) {
   if (existing?.correct === true) {
     return { item: rules.withConfirmedAnswer(item, existing), alreadyConfirmed: true, isReview: true };
   }
-  const unitProgress = await LessonUnitProgress.findOne({ studentId, unitId: item.unitId }).select('status').lean();
-  const isReview = unitProgress?.status === 'completed';
+  const unitProgress = await LessonUnitProgress.findOne({ studentId, unitId: item.unitId })
+    .select('status completedAt')
+    .lean();
+  const isReview = Boolean(unitProgress?.status === 'completed' || unitProgress?.completedAt);
 
   const dailyPracticeService = require('./dailyPracticeService');
   const dailyPracticeRules = require('./dailyPracticeRules');
@@ -1469,27 +1466,30 @@ async function confirmItem(studentId, itemId, body) {
     { upsert: true, new: true },
   );
   let questionXpDelta = 0;
+  let firstTimeCredit = false;
   let nextXp = currentXp;
   let nextStudyXp = dailyPracticeRules.clampXp(profile?.studyXpTotal);
   if (!isReview) {
     const reward = dailyPracticeRules.QUESTION_STAKE_XP;
-    const updated = await dailyPracticeService.adjustProfileXp(studentId, reward, { source: 'reward' });
-    questionXpDelta = reward;
-    nextXp = dailyPracticeRules.clampXp(updated?.xpTotal);
-    nextStudyXp = dailyPracticeRules.clampXp(updated?.studyXpTotal);
     try {
       const LmsXpGrant = require('../models/LmsXpGrant');
-      const day = learningGoalService.vnDayKey();
       await LmsXpGrant.create({
         studentId,
         amount: reward,
         reason: 'lesson_practice_question',
-        sourceKey: `center_lesson_item:${studentId}:${itemId}:${day}`,
+        sourceKey: `center_lesson_item:${studentId}:${itemId}`,
       });
+      firstTimeCredit = true;
     } catch (grantErr) {
       if (grantErr?.code !== 11000) {
         logger.warn({ err: grantErr?.message }, '[LESSON_PRACTICE] LmsXpGrant log failed');
       }
+    }
+    if (firstTimeCredit) {
+      const updated = await dailyPracticeService.adjustProfileXp(studentId, reward, { source: 'reward' });
+      questionXpDelta = reward;
+      nextXp = dailyPracticeRules.clampXp(updated?.xpTotal);
+      nextStudyXp = dailyPracticeRules.clampXp(updated?.studyXpTotal);
     }
   }
   const streakInfo = await recordCenterPracticeStreakAndHonor(studentId, { dailyPracticeService, dailyPracticeRules });
@@ -1501,6 +1501,7 @@ async function confirmItem(studentId, itemId, body) {
     item: rules.withConfirmedAnswer(item, saved),
     unitStatus,
     alreadyConfirmed: false,
+    firstTimeCredit,
     questionXpDelta,
     streakBonusXp: streakInfo.streakBonusXp,
     xpDelta: questionXpDelta + streakInfo.streakBonusXp,
@@ -1556,7 +1557,12 @@ async function exportBackup(courseId = '') {
     subjectFilter = { _id: { $in: courseSubjects.map((subject) => subject._id) } };
   } else {
     const { allowedExamIds } = await syncCourseSubjectsToLessonSubjects();
-    subjectFilter = { examSubjectId: { $in: [...allowedExamIds] } };
+    subjectFilter = {
+      $or: [
+        ...(allowedExamIds.size ? [{ examSubjectId: { $in: [...allowedExamIds] } }] : []),
+        { examSubjectId: { $in: ['', null] } },
+      ],
+    };
   }
   const subjectIds = courseSubjects ? courseSubjects.map((subject) => subject._id) : null;
   const unitFilter = subjectIds ? { subjectId: { $in: subjectIds } } : {};
@@ -1643,7 +1649,7 @@ async function importBackup(payload, courseId = '') {
           sortOrder: Number(unitEntry.sortOrder) || 0,
         });
       }
-      await updateUnit(unit._id, {
+      const savedUnit = await updateUnit(unit._id, {
         title,
         sortOrder: unitEntry.sortOrder,
         isActive: unitEntry.isActive,
@@ -1655,12 +1661,19 @@ async function importBackup(payload, courseId = '') {
         contents: Array.isArray(unitEntry.contents) ? unitEntry.contents : undefined,
         exercises: Array.isArray(unitEntry.exercises) ? unitEntry.exercises : undefined,
       });
+      const validVideoIds = new Set(
+        (savedUnit?.videos || []).map((v) => String(v.id || '')).filter(Boolean),
+      );
       for (const itemEntry of Array.isArray(unitEntry.items) ? unitEntry.items : []) {
         if (rules.validateItemPayload(itemEntry)) {
           result.skippedItems += 1;
           continue;
         }
-        const data = { ...rules.normalizeItem(itemEntry), videoId: '', unitId: unit._id, subjectId: subject._id };
+        const rawVideoId = String(itemEntry?.videoId || '').trim();
+        const videoId = rawVideoId && (!validVideoIds.size || validVideoIds.has(rawVideoId))
+          ? rawVideoId
+          : '';
+        const data = { ...rules.normalizeItem(itemEntry), videoId, unitId: unit._id, subjectId: subject._id };
         let item = isId(itemEntry.id) ? await LessonItem.findById(itemEntry.id) : null;
         if (item && String(item.unitId) !== String(unit._id)) item = null;
         if (item) {

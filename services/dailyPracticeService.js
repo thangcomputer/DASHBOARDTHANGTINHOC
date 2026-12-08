@@ -732,41 +732,74 @@ async function adjustProfileXp(studentId, delta, { source = 'reward' } = {}) {
   const amount = Math.round(Number(delta) || 0);
   let profile = await DailyPracticeProfile.findOne({ studentId }).lean();
   if (!profile) {
-    profile = await DailyPracticeProfile.create({
-      studentId,
-      xpTotal: 0,
-      dailyXp: 0,
-      purchasedXp: 0,
-      studyXpTotal: 0,
-    });
-    profile = profile.toObject();
-  }
-  if (!amount) return profile;
-  const next = rules.applyXpDelta(profile, amount, source);
-  if ((source === 'stake_refund' || source === 'refund') && amount > 0) {
-    const cap = Number(profile?.xpAllowanceAmount) > 0 ? Number(profile.xpAllowanceAmount) : rules.DAILY_ALLOWANCE_XP;
-    if (next.dailyXp > cap) {
-      const overflow = next.dailyXp - cap;
-      next.dailyXp = cap;
-      next.purchasedXp += overflow;
-      next.xpTotal = next.dailyXp + next.purchasedXp;
+    try {
+      const created = await DailyPracticeProfile.create({
+        studentId,
+        xpTotal: 0,
+        dailyXp: 0,
+        purchasedXp: 0,
+        studyXpTotal: 0,
+      });
+      profile = created.toObject();
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+      profile = await DailyPracticeProfile.findOne({ studentId }).lean();
     }
   }
+  if (!amount) return profile;
+  if (source === 'reward' && amount > 0) {
+    return DailyPracticeProfile.findOneAndUpdate(
+      { studentId },
+      { $inc: { studyXpTotal: amount } },
+      { returnDocument: 'after' },
+    ).lean();
+  }
+  if (source === 'purchase' && amount > 0) {
+    const updated = await DailyPracticeProfile.findOneAndUpdate(
+      { studentId },
+      { $inc: { purchasedXp: amount, xpTotal: amount } },
+      { returnDocument: 'after' },
+    ).lean();
+    if (updated && updated.xpTotal >= rules.SESSION_STAKE_XP && updated.xpBrokeDay) {
+      return DailyPracticeProfile.findOneAndUpdate(
+        { studentId, xpTotal: { $gte: rules.SESSION_STAKE_XP } },
+        { $set: { xpBrokeDay: '' } },
+        { returnDocument: 'after' },
+      ).lean();
+    }
+    return updated;
+  }
   const today = learningGoalService.vnDayKey();
-  const broke = next.xpTotal < rules.SESSION_STAKE_XP;
-  return DailyPracticeProfile.findOneAndUpdate(
-    { studentId },
-    {
-      $set: {
-        xpTotal: next.xpTotal,
-        dailyXp: next.dailyXp,
-        purchasedXp: next.purchasedXp,
-        studyXpTotal: next.studyXpTotal,
-        xpBrokeDay: broke ? today : '',
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const current = attempt === 0 ? profile : await DailyPracticeProfile.findOne({ studentId }).lean();
+    if (!current) return null;
+    const next = rules.applyXpDelta(current, amount, source);
+    if ((source === 'stake_refund' || source === 'refund') && amount > 0) {
+      const cap = Number(current?.xpAllowanceAmount) > 0 ? Number(current.xpAllowanceAmount) : rules.DAILY_ALLOWANCE_XP;
+      if (next.dailyXp > cap) {
+        const overflow = next.dailyXp - cap;
+        next.dailyXp = cap;
+        next.purchasedXp += overflow;
+        next.xpTotal = next.dailyXp + next.purchasedXp;
       }
-    },
-    { new: true },
-  ).lean();
+    }
+    const broke = next.xpTotal < rules.SESSION_STAKE_XP;
+    const saved = await DailyPracticeProfile.findOneAndUpdate(
+      { studentId, dailyXp: current.dailyXp, purchasedXp: current.purchasedXp },
+      {
+        $set: {
+          xpTotal: next.xpTotal,
+          dailyXp: next.dailyXp,
+          purchasedXp: next.purchasedXp,
+          studyXpTotal: next.studyXpTotal,
+          xpBrokeDay: broke ? today : '',
+        },
+      },
+      { returnDocument: 'after' },
+    ).lean();
+    if (saved) return saved;
+  }
+  return DailyPracticeProfile.findOne({ studentId }).lean();
 }
 
 async function enrichXpInsufficientError(studentId, err) {

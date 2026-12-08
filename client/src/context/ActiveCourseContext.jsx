@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import dewskillClassApi from '../services/dewskillClassApi';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../services/dailyPracticeApi';
 import { isFreePortalSelfRegistrationStudent } from '../utils/enrollments';
+import { getActiveLoginOverlayIds, setLoginOverlay, subscribeLoginOverlays } from '../utils/loginOverlayGate';
 import CourseOnboardingModal from '../components/student/courses/CourseOnboardingModal';
 
 const DEFAULT_CONTEXT = {
@@ -33,6 +34,18 @@ function trialCoursesStorageKey(studentId) {
 
 function onboardingStorageKey(studentId) {
   return `dewskill_onboarding_done:${studentId || 'guest'}`;
+}
+
+export function preferredTierStorageKey(studentId) {
+  return `dewskill_preferred_tier:${studentId || 'guest'}`;
+}
+
+function isSurveySkippedInStorage(studentId) {
+  try {
+    return localStorage.getItem(`dewskill_free_survey_skipped:${studentId || 'guest'}`) === '1';
+  } catch {
+    return false;
+  }
 }
 
 function readStoredTrialIds(studentId) {
@@ -158,16 +171,31 @@ export function ActiveCourseProvider({ session, children }) {
       return false;
     }
   });
+  const [surveyDismissed, setSurveyDismissed] = useState(() => (
+    session?.needsFreeSurvey === false || isSurveySkippedInStorage(studentId)
+  ));
+  const [activeOverlayIds, setActiveOverlayIds] = useState(() => getActiveLoginOverlayIds());
 
   useEffect(() => {
     setTrialIds(readStoredTrialIds(studentId));
+    setSurveyDismissed(session?.needsFreeSurvey === false || isSurveySkippedInStorage(studentId));
     try {
       setActiveCourseIdState(localStorage.getItem(activeCourseStorageKey(studentId)) || '');
       setHasCompletedOnboarding(localStorage.getItem(onboardingStorageKey(studentId)) === '1');
     } catch {
       /* ignore */
     }
-  }, [studentId]);
+  }, [studentId, session?.needsFreeSurvey]);
+
+  useEffect(() => {
+    const unsubscribe = subscribeLoginOverlays((ids) => setActiveOverlayIds(ids));
+    const onSurveyDone = () => setSurveyDismissed(true);
+    window.addEventListener('free-survey-done', onSurveyDone);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('free-survey-done', onSurveyDone);
+    };
+  }, []);
 
   const refreshCourses = useCallback(async () => {
     if (!isDewskillStudent) {
@@ -288,6 +316,11 @@ export function ActiveCourseProvider({ session, children }) {
       writeStoredTrialIds(studentId, next);
       return next;
     });
+    if (clsOrId && typeof clsOrId === 'object' && clsOrId.tier) {
+      try {
+        localStorage.setItem(preferredTierStorageKey(studentId), String(clsOrId.tier));
+      } catch { /* ignore */ }
+    }
     setActiveCourseId(cid);
     completeOnboarding();
   }, [studentId, setActiveCourseId, completeOnboarding]);
@@ -349,13 +382,27 @@ export function ActiveCourseProvider({ session, children }) {
     navigate(`/student/courses${query}`);
   }, [navigate]);
 
+  const waitingFreeSurvey = Boolean(
+    isDewskillStudent
+    && session?.freePortal === true
+    && session?.needsFreeSurvey !== false
+    && !surveyDismissed,
+  );
+  const blockedByStartupModal = waitingFreeSurvey || activeOverlayIds.some((id) => id !== 'course-onboarding');
+
   const showOnboardingModal = Boolean(
     isDewskillStudent
     && !loading
     && !hasCompletedOnboarding
+    && !blockedByStartupModal
     && enrolledCourses.length === 0
     && allVisibleClasses.length > 0,
   );
+
+  useEffect(() => {
+    setLoginOverlay('course-onboarding', showOnboardingModal);
+    return () => setLoginOverlay('course-onboarding', false);
+  }, [showOnboardingModal]);
 
   const value = useMemo(() => ({
     isDewskillStudent,

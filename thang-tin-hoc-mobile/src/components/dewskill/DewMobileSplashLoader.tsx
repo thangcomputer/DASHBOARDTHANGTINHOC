@@ -15,6 +15,7 @@ import { peekCachedBrandAssets } from '../../services/webSettingsApi';
 import { isFreePortalMenu } from '../../utils/freePortalHelper';
 import { getLearnerCallName } from '../../utils/dewMascotVoice';
 import { setMobileOverlay } from '../../utils/mobileOverlayGate';
+import { getDewPremiereSeen, loadDewRecordingMode, subscribeDewRecordingQuiet } from '../../utils/dewRecordingMode';
 import type { DemoUser } from '../../types';
 
 const DEWSKILL_LOGO = require('../../../assets/logo.webp');
@@ -206,7 +207,9 @@ export function DewMobileSplashLoader({
   const isDewSkill = Boolean(user && user.role === 'student' && isFreePortalMenu(user));
   const shouldShow = isDewSkill && width < 1024;
 
-  const [visible, setVisible] = useState(() => Boolean(shouldShow && !hasSeenSplash(user)));
+  const [visible, setVisible] = useState(false);
+  const [premiereSeen, setPremiereSeen] = useState<boolean | null>(null);
+  const [recordingQuiet, setRecordingQuiet] = useState(false);
   const [logoFailed, setLogoFailed] = useState(false);
   const cachedRemoteLogo = peekCachedBrandAssets()?.dewskillMobileLogoUrl || '';
   const logoSource = cachedRemoteLogo && !logoFailed ? { uri: cachedRemoteLogo } : DEWSKILL_LOGO;
@@ -221,7 +224,28 @@ export function DewMobileSplashLoader({
   finishCbRef.current = onFinish;
 
   useEffect(() => {
-    if (!shouldShow || hasSeenSplash(user)) {
+    let alive = true;
+    loadDewRecordingMode().then((on) => { if (alive) setRecordingQuiet(on); }).catch(() => undefined);
+    const unsubscribe = subscribeDewRecordingQuiet((on) => { if (alive) setRecordingQuiet(on); });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    let alive = true;
+    getDewPremiereSeen().then((seen) => {
+      if (alive) setPremiereSeen(seen);
+    }).catch(() => {
+      if (alive) setPremiereSeen(true);
+    });
+    return () => { alive = false; };
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!shouldShow || premiereSeen !== true || recordingQuiet || hasSeenSplash(user)) {
+      if (shouldShow && premiereSeen === false) markSplashSeen(user);
       setVisible(false);
       return undefined;
     }
@@ -305,7 +329,7 @@ export function DewMobileSplashLoader({
       ripple2Loop?.stop();
       blinkLoop.stop();
     };
-  }, [shouldShow, user?.id, blinkScaleY, bounceAnim, containerOpacity, containerScale, progressAnim, ripple1, ripple2]);
+  }, [premiereSeen, recordingQuiet, shouldShow, user?.id, blinkScaleY, bounceAnim, containerOpacity, containerScale, progressAnim, ripple1, ripple2]);
 
   useEffect(() => {
     setMobileOverlay('dew-mobile-splash', Boolean(shouldShow && visible));

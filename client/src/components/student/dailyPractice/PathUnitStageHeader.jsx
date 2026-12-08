@@ -164,7 +164,10 @@ export function UnitStageHeader({
   else statusLabel = 'Chưa bắt đầu';
 
   const isDewdrop = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student');
-  const ctaLabel = unitStageCtaLabel(unit, { isNextUnit });
+  const rawCtaLabel = unitStageCtaLabel(unit, { isNextUnit });
+  const ctaLabel = (!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học')
+    ? 'Bắt đầu học'
+    : rawCtaLabel;
   const { currentUser, students } = useData() || {};
   const learnerProfile = useMemo(() => {
     const uid = String(currentUser?.id || currentUser?._id || '').trim();

@@ -66,6 +66,7 @@ import { BrandPlayOrb } from '../components/BrandPlayOrb';
 import { useGameSounds } from '../components/dailyPractice/useGameSounds';
 import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../utils/videoSource';
 import { openExerciseAttachment } from '../utils/exerciseAttachment';
+import { saveLastStudySession } from '../utils/resumeLearning';
 import * as VideoPlayerMod from './VideoPlayerFrame';
 import type { VideoPlayerApi, VideoPlayerFrameProps, VideoPlayerProgress } from './VideoPlayerFrame';
 import { AppHeader, AppScreen, Card, EmptyState, ErrorState, LoadingSkeleton } from '../components/ui';
@@ -102,7 +103,7 @@ const VideoPlayerFrame = (VideoPlayerMod as unknown as {
   VideoPlayerFrame: React.ComponentType<VideoPlayerFrameProps>;
 }).VideoPlayerFrame;
 
-const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'written']);
+const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written']);
 
 const TOPIC_ICONS: Record<string, LucideIcon> = {
   book: BookOpen,
@@ -186,6 +187,7 @@ function resolveQuestionVideoKey(
 type TimedPracticeItem = LessonPracticeItem & {
   atSec: number;
   immediate: boolean;
+  timingPending?: boolean;
 };
 
 type WrongState = {
@@ -273,8 +275,10 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
   const [written, setWritten] = useState('');
   const [matches, setMatches] = useState<Record<string, string>>({});
   const [dragOrder, setDragOrder] = useState<string[]>([]);
+  const [sortPlacements, setSortPlacements] = useState<Record<string, string>>({});
   const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
   const [imageSize, setImageSize] = useState({ width: 1, height: 1 });
+  const [naturalImageSize, setNaturalImageSize] = useState<{ width: number; height: number } | null>(null);
   const [dirtySinceWrong, setDirtySinceWrong] = useState(false);
 
   useEffect(() => {
@@ -285,6 +289,12 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
       : [];
     setMatches(Object.fromEntries(rows.map((r) => [r.leftId, r.rightId])));
     setDragOrder((question.options || []).map((o) => o.id));
+    const savedPlacements = question.answer?.placements;
+    setSortPlacements(
+      savedPlacements && typeof savedPlacements === 'object' && !Array.isArray(savedPlacements)
+        ? (savedPlacements as Record<string, string>)
+        : {},
+    );
     setPoint(
       question.answer?.x != null && question.answer?.y != null
         ? { x: Number(question.answer.x), y: Number(question.answer.y) }
@@ -296,6 +306,43 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
   useEffect(() => {
     if (wrongAttemptSeq > 0) setDirtySinceWrong(false);
   }, [wrongAttemptSeq]);
+
+  useEffect(() => {
+    setNaturalImageSize(null);
+    if (question.type !== 'hotspot' || !question.imageUrl) return undefined;
+    let alive = true;
+    const uri = resolveMobilePublicUrl(question.imageUrl);
+    if (!uri) return undefined;
+    Image.getSize(
+      uri,
+      (width, height) => {
+        if (alive && width > 0 && height > 0) {
+          setNaturalImageSize({ width, height });
+        }
+      },
+      () => {
+        if (alive) setNaturalImageSize(null);
+      },
+    );
+    return () => { alive = false; };
+  }, [question.id, question.type, question.imageUrl]);
+
+  const containRect = useMemo(() => {
+    const bw = Math.max(1, imageSize.width);
+    const bh = Math.max(1, imageSize.height);
+    if (!naturalImageSize || naturalImageSize.width <= 0 || naturalImageSize.height <= 0) {
+      return { offsetX: 0, offsetY: 0, renderedW: bw, renderedH: bh };
+    }
+    const scale = Math.min(bw / naturalImageSize.width, bh / naturalImageSize.height);
+    const renderedW = naturalImageSize.width * scale;
+    const renderedH = naturalImageSize.height * scale;
+    return {
+      offsetX: (bw - renderedW) / 2,
+      offsetY: (bh - renderedH) / 2,
+      renderedW,
+      renderedH,
+    };
+  }, [imageSize.width, imageSize.height, naturalImageSize]);
 
   const confirmed = question.confirmed === true;
   const options = question.options || [];
@@ -535,6 +582,76 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
         </View>
       ) : null}
 
+      {question.type === 'sort' ? (
+        <View style={[styles.optionList, isWaiting && styles.actionDisabled]}>
+          {confirmed && Array.isArray(question.correctGroups) ? (
+            question.correctGroups.map((g, gIdx) => (
+              <View key={`${g.name}-${gIdx}`} style={styles.sortGroupBox}>
+                <Text style={styles.sortGroupTitle}>{g.name}</Text>
+                <View style={styles.sortChipRow}>
+                  {(g.items || []).map((entry, eIdx) => (
+                    <View key={`${entry}-${eIdx}`} style={[styles.sortGroupPill, styles.sortGroupPillActive]}>
+                      <Text style={[styles.sortGroupPillText, styles.sortGroupPillTextActive]}>{entry}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ))
+          ) : (
+            <>
+              {(question.items || []).map((cardLabel, cIdx) => {
+                const pickedGroup = sortPlacements[cardLabel] || '';
+                return (
+                  <View key={`${cardLabel}-${cIdx}`} style={styles.sortCardRow}>
+                    <Text style={styles.sortCardLabel}>{cardLabel}</Text>
+                    <View style={styles.sortChipRow}>
+                      {(question.groups || []).map((groupName) => {
+                        const selected = pickedGroup === groupName;
+                        return (
+                          <Pressable
+                            key={groupName}
+                            disabled={confirmed || busy || isWaiting}
+                            onPress={() => {
+                              setDirtySinceWrong(true);
+                              setSortPlacements((prev) => ({ ...prev, [cardLabel]: groupName }));
+                            }}
+                            style={[styles.sortGroupPill, selected && styles.sortGroupPillActive]}
+                          >
+                            <Text style={[styles.sortGroupPillText, selected && styles.sortGroupPillTextActive]}>
+                              {groupName}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                );
+              })}
+              {!confirmed ? (
+                <Pressable
+                  disabled={
+                    nonMcqActionDisabled
+                    || !(question.items || []).length
+                    || (question.items || []).some((cardLabel) => !sortPlacements[cardLabel])
+                  }
+                  onPress={() => onSubmitAnswer(question.id, { placements: sortPlacements })}
+                  style={[
+                    styles.checkBtn,
+                    (
+                      nonMcqActionDisabled
+                      || !(question.items || []).length
+                      || (question.items || []).some((cardLabel) => !sortPlacements[cardLabel])
+                    ) && styles.actionDisabled,
+                  ]}
+                >
+                  {busy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <Text style={styles.checkBtnText}>{nonMcqBtnLabel}</Text>}
+                </Pressable>
+              ) : null}
+            </>
+          )}
+        </View>
+      ) : null}
+
       {question.type === 'hotspot' ? (
         <View style={[styles.optionList, isWaiting && styles.actionDisabled]}>
           {question.imageUrl ? (
@@ -546,10 +663,11 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
               onPress={(e) => {
                 if (confirmed || busy || isWaiting) return;
                 const { locationX, locationY } = e.nativeEvent;
+                const { offsetX, offsetY, renderedW, renderedH } = containRect;
                 setDirtySinceWrong(true);
                 setPoint({
-                  x: Math.min(100, Math.max(0, (locationX / imageSize.width) * 100)),
-                  y: Math.min(100, Math.max(0, (locationY / imageSize.height) * 100)),
+                  x: Math.min(100, Math.max(0, ((locationX - offsetX) / Math.max(1, renderedW)) * 100)),
+                  y: Math.min(100, Math.max(0, ((locationY - offsetY) / Math.max(1, renderedH)) * 100)),
                 });
               }}
               style={styles.questionImageWrap}
@@ -560,10 +678,10 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                   style={[
                     styles.hotspotRegionBox,
                     {
-                      left: `${question.region.x}%`,
-                      top: `${question.region.y}%`,
-                      width: `${question.region.w}%`,
-                      height: `${question.region.h}%`,
+                      left: containRect.offsetX + (question.region.x / 100) * containRect.renderedW,
+                      top: containRect.offsetY + (question.region.y / 100) * containRect.renderedH,
+                      width: (question.region.w / 100) * containRect.renderedW,
+                      height: (question.region.h / 100) * containRect.renderedH,
                     },
                   ]}
                 />
@@ -575,12 +693,12 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                   style={[
                     styles.hotspotDot,
                     {
-                      left: `${(confirmed && question.region
+                      left: containRect.offsetX + (((confirmed && question.region
                         ? question.region.x + question.region.w / 2
-                        : point!.x)}%`,
-                      top: `${(confirmed && question.region
+                        : point!.x)) / 100) * containRect.renderedW,
+                      top: containRect.offsetY + (((confirmed && question.region
                         ? question.region.y + question.region.h / 2
-                        : point!.y)}%`,
+                        : point!.y)) / 100) * containRect.renderedH,
                     },
                   ]}
                 />
@@ -656,6 +774,8 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
 type CenterFreePracticePanelProps = {
   showBanner?: boolean;
   resumeSubjectId?: string;
+  resumeUnitId?: string;
+  resumeSectionId?: string;
   onConsumeResume?: () => void;
   onSummaryChange?: (summary: { activeSubjectName: string; completedUnits: number; totalUnits: number }) => void;
   onLessonOpenChange?: (open: boolean) => void;
@@ -670,7 +790,14 @@ export function CourseVideosScreen() {
       <CenterFreePracticePanel
         showBanner
         resumeSubjectId={route.params?.resumeSubjectId}
-        onConsumeResume={() => tabNavigation.setParams({ resumeKey: undefined } as never)}
+        resumeUnitId={route.params?.resumeUnitId}
+        resumeSectionId={route.params?.resumeSectionId}
+        onConsumeResume={() => tabNavigation.setParams({
+          resumeKey: undefined,
+          resumeSubjectId: undefined,
+          resumeUnitId: undefined,
+          resumeSectionId: undefined,
+        } as never)}
       />
     </AppScreen>
   );
@@ -679,6 +806,8 @@ export function CourseVideosScreen() {
 export function CenterFreePracticePanel({
   showBanner = true,
   resumeSubjectId,
+  resumeUnitId,
+  resumeSectionId,
   onConsumeResume,
   onSummaryChange,
   onLessonOpenChange,
@@ -802,7 +931,9 @@ export function CenterFreePracticePanel({
   useEffect(() => {
     if (resumeSubjectId && subjects.some((s) => s.id === resumeSubjectId)) {
       setActiveSubjectId(resumeSubjectId);
-      onConsumeResume?.();
+      if (!resumeUnitId) {
+        onConsumeResume?.();
+      }
       return;
     }
     if (!activeSubjectId && subjects.length > 0) {
@@ -810,7 +941,7 @@ export function CenterFreePracticePanel({
     } else if (activeSubjectId && subjects.length > 0 && !subjects.some((s) => s.id === activeSubjectId)) {
       setActiveSubjectId(subjects[0].id);
     }
-  }, [subjects, activeSubjectId, resumeSubjectId, onConsumeResume]);
+  }, [subjects, activeSubjectId, resumeSubjectId, resumeUnitId, onConsumeResume]);
 
   const activeSubject = useMemo(
     () => subjects.find((s) => s.id === activeSubjectId) || null,
@@ -873,7 +1004,7 @@ export function CenterFreePracticePanel({
     resource.silentReload();
   }, [resource.silentReload]));
 
-  const openUnitDetail = useCallback(async (unit: LessonPracticeUnit) => {
+  const openUnitDetail = useCallback(async (unit: LessonPracticeUnit, targetSectionId?: string) => {
     setContentExpanded(false);
     appliedResumeFloorKeyRef.current = '';
     if (isPreview) {
@@ -900,15 +1031,44 @@ export function CenterFreePracticePanel({
       setUnits((prev) => prev.map((u) => (u.id === unit.id ? merged : u)));
       const videos = merged.videos || [];
       const contents = merged.contents || [];
-      setSelectedVideoId(videos[0]?.id || '');
-      setSelectedContentId(contents[0]?.id || '');
+      const rawSec = String(targetSectionId || '').trim();
+      const matchedVidId = rawSec.startsWith('video:') ? rawSec.slice(6) : rawSec;
+      const matchedNoteId = rawSec.startsWith('note:') ? rawSec.slice(5) : rawSec;
+      const pickedVid = videos.find((v) => v.id === matchedVidId)?.id || videos[0]?.id || '';
+      const pickedNote = contents.find((c) => c.id === matchedNoteId)?.id || contents[0]?.id || '';
+      setSelectedVideoId(pickedVid);
+      setSelectedContentId(pickedNote);
+      if (rawSec.startsWith('note:') || (matchedNoteId && contents.some((c) => c.id === matchedNoteId))) {
+        setContentExpanded(true);
+      }
       setVideoDuration(Number(merged.videoDurationSeconds) || 0);
+      void saveLastStudySession({
+        kind: 'lesson_practice',
+        studentId: String(user?.id || ''),
+        subjectId: activeSubjectId,
+        subjectName: activeSubject?.name || '',
+        unitId: merged.id,
+        unitTitle: merged.title || '',
+        sectionId: pickedVid ? `video:${pickedVid}` : (pickedNote ? `note:${pickedNote}` : 'lesson'),
+        sectionLabel: merged.title || 'Bài học',
+        atSec: 0,
+      });
     } catch (err) {
       Alert.alert('Không tải được bài học', err instanceof Error ? err.message : 'Vui lòng thử lại.');
     } finally {
       setUnitLoading(false);
     }
-  }, [isPreview]);
+  }, [isPreview, user?.id, activeSubjectId, activeSubject?.name]);
+
+  useEffect(() => {
+    if (!resumeUnitId || unitsLoading) return;
+    if (resumeSubjectId && activeSubjectId !== resumeSubjectId) return;
+    const match = units.find((u) => u.id === resumeUnitId);
+    if (match) {
+      void openUnitDetail(match, resumeSectionId);
+    }
+    onConsumeResume?.();
+  }, [resumeUnitId, resumeSectionId, resumeSubjectId, activeSubjectId, unitsLoading, units, openUnitDetail, onConsumeResume]);
 
   const closeLessonToList = useCallback(() => {
     setActiveUnit(null);
@@ -941,7 +1101,9 @@ export function CenterFreePracticePanel({
   const playableUrl = playableVideoUrl(rawVideoUrl);
   const embeddedUrl = embeddedVideoUrl(playableUrl);
   const directVideo = isDirectVideoUrl(playableUrl);
-  const resolvedVideoUrl = playableUrl ? resolveMobilePublicUrl(playableUrl) : '';
+  const resolvedVideoUrl = playableUrl
+    ? (directVideo ? resolveMobileProtectedUrl(playableUrl) : resolveMobilePublicUrl(playableUrl))
+    : '';
   const videoDone = Boolean(selectedVideo?.id && activeUnit?.videoDoneIds?.includes(selectedVideo.id));
   const isReviewUnit = activeUnit?.status === 'completed';
 
@@ -999,7 +1161,9 @@ export function CenterFreePracticePanel({
     const key = `${activeUnit.id}:${selectedContent.id}`;
     if (autoMarkedNotesRef.current.has(key)) return;
     autoMarkedNotesRef.current.add(key);
-    void handleMarkSection('note', selectedContent.id);
+    void handleMarkSection('note', selectedContent.id).then((ok) => {
+      if (!ok) autoMarkedNotesRef.current.delete(key);
+    });
   }, [activeUnit?.id, activeUnit?.noteDoneIds, selectedContent?.id, handleMarkSection]);
 
   const rawQuestions = useMemo(() => {
@@ -1033,6 +1197,7 @@ export function CenterFreePracticePanel({
     return sorted.map((q) => {
       const qVideoKey = resolveQuestionVideoKey(q, unitVideos);
       const immediate = !selectedVideoHasUrl || qVideoKey === 'none';
+      const timingPending = !immediate && !(Number(q.checkpointSec) > 0) && dur <= 0;
       let atSec = 0;
       if (!immediate) {
         if (Number(q.checkpointSec) > 0) {
@@ -1045,7 +1210,7 @@ export function CenterFreePracticePanel({
         }
         timedIdx += 1;
       }
-      return { ...q, atSec, immediate };
+      return { ...q, atSec, immediate, timingPending };
     });
   }, [rawQuestions, selectedVideoHasUrl, unitVideos, videoDuration]);
 
@@ -1088,8 +1253,9 @@ export function CenterFreePracticePanel({
       return false;
     }
     if (q.immediate) return true;
+    if (q.timingPending && !videoDone && !isReviewUnit) return false;
     return maxWatchedSec >= q.atSec - 0.15 || gatedQuestionId === q.id;
-  }, [questionsWithCheckpoints, maxWatchedSec, gatedQuestionId]);
+  }, [questionsWithCheckpoints, maxWatchedSec, gatedQuestionId, videoDone, isReviewUnit]);
 
   useEffect(() => {
     if (!questionsWithCheckpoints.length) {
@@ -1111,7 +1277,9 @@ export function CenterFreePracticePanel({
     const key = `${activeUnit.id}:${selectedVideo.id}`;
     if (autoMarkedVideosRef.current.has(key)) return;
     autoMarkedVideosRef.current.add(key);
-    void handleMarkSection('video', selectedVideo.id);
+    void handleMarkSection('video', selectedVideo.id).then((ok) => {
+      if (!ok) autoMarkedVideosRef.current.delete(key);
+    });
   }, [activeUnit?.id, activeUnit?.status, selectedVideoHasUrl, selectedVideo?.id, questionsWithCheckpoints, videoDone, handleMarkSection]);
 
   const questionsRefLive = useRef<TimedPracticeItem[]>([]);
@@ -2320,6 +2488,15 @@ const styles = createThemedStyles(() => StyleSheet.create({
   dragNumCircleText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
   dragText: { flex: 1, color: '#1E293B', fontSize: 13, fontWeight: '700' },
   dragControls: { flexDirection: 'row', gap: 8 },
+  sortCardRow: { gap: 8, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  sortCardLabel: { color: '#0F172A', fontSize: 13.5, fontWeight: '800' },
+  sortGroupBox: { gap: 8, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  sortGroupTitle: { color: '#166534', fontSize: 13, fontWeight: '900' },
+  sortChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  sortGroupPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
+  sortGroupPillActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  sortGroupPillText: { color: '#334155', fontSize: 12, fontWeight: '700' },
+  sortGroupPillTextActive: { color: '#FFFFFF' },
   checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: '#16A34A' },
   checkBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
 

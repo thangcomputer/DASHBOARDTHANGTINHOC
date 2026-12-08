@@ -314,6 +314,16 @@ export function DewdropNode({
     stage?.onClick?.(stage);
   };
 
+  const tooltipSubText = status === 'completed'
+    ? 'Đã hoàn thành · 100%'
+    : status === 'active'
+      ? (pct > 0 ? `Đang học · ${pct}% · Bấm để tiếp tục` : 'Sẵn sàng · Bấm để bắt đầu')
+      : status === 'incomplete'
+        ? 'Chưa hoàn thành · Làm tiếp'
+        : status === 'milestone'
+          ? 'Mốc vượt chặng · Thưởng XP'
+          : 'Hoàn thành bước trước';
+
   return (
     <div
       data-path-hub=""
@@ -331,8 +341,27 @@ export function DewdropNode({
           : 'cursor-pointer transition-all duration-300 hover:-translate-y-0.5'
           }`}
       >
+        {/* Hover Tooltip nổi phía trên Giọt Nước */}
+        <div
+          role="tooltip"
+          className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-1 w-max max-w-none whitespace-nowrap -translate-x-1/2 translate-y-1 rounded-xl border border-emerald-200/80 bg-white/95 px-2.5 py-1 text-center opacity-0 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:visible group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+        >
+          <p className="text-[11px] font-black text-slate-900 leading-tight">
+            {stage?.id}. {stage?.label}
+          </p>
+          <p className={`mt-0.5 text-[10px] font-bold leading-tight ${status === 'completed' ? 'text-emerald-600' : status === 'active' ? 'text-sky-600' : status === 'milestone' ? 'text-amber-600' : 'text-slate-500'}`}>
+            {tooltipSubText}
+          </p>
+        </div>
+
         {/* 1. Vòng tròn tiến độ SVG bao ngoài */}
         <div className={`relative flex items-center justify-center ${compact ? 'h-[88px] w-[88px] lg:h-[96px] lg:w-[96px]' : 'h-24 w-24 md:h-[100px] md:w-[100px]'}`}>
+          {status === 'active' && !isLocked && !reducedMotion ? (
+            <span
+              aria-hidden="true"
+              className="dew-active-halo pointer-events-none absolute inset-1 rounded-full bg-sky-400/20"
+            />
+          ) : null}
           {isMilestone ? <MilestoneLaurelSVG /> : null}
 
           <svg
@@ -348,6 +377,7 @@ export function DewdropNode({
               fill="rgba(255, 255, 255, 0.9)"
               stroke={theme.ringTrack || 'rgba(226, 232, 240, 0.9)'}
               strokeWidth="4.5"
+              className="dew-ring-bg"
             />
             {ringFillPct > 0 ? (
               <circle
@@ -533,14 +563,14 @@ export function DewdropNode({
           </span>
         </div>
 
-        {/* 4. Pill 3D nổi bật cho bước đang chọn / đang học hoặc nhãn gọn cho các bước khác */}
+        {/* 4. Pill 3D nổi bật cho bước đang chọn / đang học hoặc nhãn đầy đủ không cắt chữ */}
         <div
           ref={isSelected ? anchorRef : undefined}
-          className="mt-3 flex min-h-[34px] max-w-full items-center justify-center"
+          className="mt-3 flex min-h-[34px] max-w-full items-center justify-center px-0.5"
         >
           {isPillHighlighted ? (
             <span
-              className={`relative inline-flex max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-full border border-white/45 px-4 py-1.5 text-[13px] lg:text-[13.5px] font-extrabold text-white whitespace-nowrap transition ${theme.activePillClass}`}
+              className={`relative inline-flex max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-full border border-white/45 px-3.5 py-1.5 text-[12.5px] lg:text-[13px] font-extrabold text-white whitespace-nowrap transition ${theme.activePillClass}`}
             >
               <span
                 aria-hidden="true"
@@ -548,15 +578,15 @@ export function DewdropNode({
               />
               <span className="relative z-10 inline-flex items-center gap-1.5">
                 <ActivePillIcon status={status} />
-                <span className="truncate" title={stage?.label}>{stage?.label}</span>
+                <span title={stage?.label}>{stage?.label}</span>
               </span>
             </span>
           ) : (
             <span
               title={`${stage?.id} · ${stage?.label}`}
-              className="truncate text-[13px] lg:text-[14px] font-extrabold tracking-tight text-slate-900 whitespace-nowrap"
+              className={`text-center font-extrabold tracking-tight text-slate-900 leading-tight ${compact ? 'text-[12px] lg:text-[13px]' : 'text-[13px] lg:text-[14px]'}`}
             >
-              {stage?.id} · {stage?.label}
+              {compact ? stage?.label : `${stage?.id} · ${stage?.label}`}
             </span>
           )}
         </div>
@@ -766,11 +796,12 @@ export default function DewdropStageStepper({
   if (isDesktop) {
     return (
       <div className={`w-full py-2 ${className}`}>
-        <div className="flex w-full items-start justify-between gap-1">
+        <div className="flex w-full items-start justify-between gap-1 pt-7">
           {stages.map((stage, index) => {
             const isSelected = isStageSelected(stage);
             const status = stage?.status || 'locked';
             const isPillHighlighted = isSelected || (!hasSelected && Boolean(stage?.isCurrent));
+            const isFlowing = status === 'completed' || status === 'active';
             const leftColor = status === 'completed'
               ? 'bg-[#22C55E]'
               : status === 'incomplete'
@@ -782,7 +813,9 @@ export default function DewdropStageStepper({
               ? 'bg-[#22C55E]'
               : status === 'incomplete'
                 ? 'bg-[#FCA5A5]'
-                : 'bg-[#CBD5E1]';
+                : status === 'active'
+                  ? 'bg-[#7DD3FC]'
+                  : 'bg-[#CBD5E1]';
 
             return (
               <div key={stage.nodeKey || stage.id || index} className="contents">
@@ -798,11 +831,25 @@ export default function DewdropStageStepper({
                 {index < stages.length - 1 ? (
                   <div
                     aria-hidden="true"
-                    className="mt-[42px] lg:mt-[46px] flex w-7 lg:w-12 shrink-0 items-center justify-center gap-1.5"
+                    className="mt-[42px] lg:mt-[46px] flex w-6 lg:w-10 shrink-0 items-center justify-center gap-1"
                   >
-                    <span className={`h-1.5 w-1.5 rounded-full ${leftColor}`} />
-                    <span className={`h-[2.5px] w-4 lg:w-6 rounded-full ${leftColor}`} />
-                    <span className={`h-1.5 w-1.5 rounded-full ${rightColor}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${leftColor}`} />
+                    <span className="relative h-[3px] w-4 lg:w-6 overflow-hidden rounded-full bg-slate-200/90">
+                      <span
+                        className={`absolute inset-y-0 left-0 rounded-full transition-all duration-500 ${status === 'completed'
+                          ? 'w-full bg-gradient-to-r from-emerald-500 to-emerald-400'
+                          : status === 'active'
+                            ? 'w-3/4 bg-gradient-to-r from-sky-500 to-sky-300'
+                            : status === 'incomplete'
+                              ? 'w-1/2 bg-red-400'
+                              : 'w-0'
+                          }`}
+                      />
+                      {isFlowing ? (
+                        <span className="dew-connector-flow pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/85 to-transparent" />
+                      ) : null}
+                    </span>
+                    <span className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${rightColor}`} />
                   </div>
                 ) : null}
               </div>

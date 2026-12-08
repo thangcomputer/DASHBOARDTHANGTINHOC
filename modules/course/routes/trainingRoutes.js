@@ -8,6 +8,8 @@ const TrainingLesson = require('../models/TrainingLesson'); // Temp for new Trai
 const { trainingProgressRepository } = require('../repositories');
 const TrainingProgress = require('../models/TrainingProgress'); // Temp for new TrainingProgress
 const { authMiddleware } = require('../../../shared/middleware/authMiddleware');
+const { checkPermission } = require('../../../middleware/auth');
+const { PERMISSIONS } = require('../../../constants/permissions');
 
 // Lấy danh sách khóa đào tạo
 router.get('/courses', authMiddleware, trainingController.get_courses);
@@ -81,6 +83,6 @@ router.get('/teacher/overview', authMiddleware, trainingController.get_teacher_o
 router.post('/save-watch-progress', authMiddleware, trainingController.post_save_watch_progress);
 
 // [ADMIN] Theo dõi tiến độ đào tạo của tất cả giảng viên
-router.get('/admin/progress/:courseId', authMiddleware, trainingController.get_admin_progress_courseId);
+router.get('/admin/progress/:courseId', authMiddleware, checkPermission(PERMISSIONS.MANAGE_TRAINING), trainingController.get_admin_progress_courseId);
 
 module.exports = router;

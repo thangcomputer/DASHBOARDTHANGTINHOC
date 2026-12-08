@@ -12,7 +12,9 @@ function isLessonAntiSeekEnabled(lesson) {
   return lesson?.antiSeek !== false;
 }
 
-/** Parse lesson.duration (seconds number or "mm:ss" / "m:ss"). */
+const FIRST_SAVE_MAX_SECONDS = 65;
+
+/** Parse lesson.duration (seconds number, "mm:ss", or "hh:mm:ss"). */
 function parseLessonDurationSeconds(duration) {
   if (duration == null || duration === '') return 0;
   if (typeof duration === 'number' && Number.isFinite(duration)) {
@@ -20,6 +22,10 @@ function parseLessonDurationSeconds(duration) {
   }
   const s = String(duration).trim();
   if (/^\d+(\.\d+)?$/.test(s)) return Math.max(0, Math.floor(Number(s)));
+  const hms = s.match(/^(\d+)\s*:\s*(\d{1,2})\s*:\s*(\d{1,2})$/);
+  if (hms) {
+    return Math.max(0, Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]));
+  }
   const m = s.match(/^(\d+)\s*:\s*(\d{1,2})$/);
   if (m) return Math.max(0, Number(m[1]) * 60 + Number(m[2]));
   return 0;
@@ -52,27 +58,43 @@ function resolveEffectiveDuration(adminDuration, reportedDuration) {
   return reported;
 }
 
+/** Flatten course lessons with consistent synthetic IDs matching collectCourseLessons (`v-*`, `ls-*`). */
+function normalizeCourseLessonsForPolicy(course) {
+  if (!course) return [];
+  let list = [];
+  if (Array.isArray(course.lessons) && course.lessons.length) list = course.lessons;
+  else if (Array.isArray(course.videos) && course.videos.length) list = course.videos;
+  else if (Array.isArray(course.chapters) && course.chapters.length) {
+    course.chapters.forEach((ch) => {
+      if (Array.isArray(ch?.lessons)) list = list.concat(ch.lessons);
+    });
+  }
+  if (list.length === 0 && (course.videoUrl || course.url || course.youtubeUrl || course.link)) {
+    const cid = course.id || course._id;
+    list = [{
+      ...course,
+      id: `v-${cid}`,
+      _id: `v-${cid}`,
+      videoUrl: course.videoUrl || course.url || course.youtubeUrl || course.link,
+    }];
+  }
+  return list.map((l, i) => {
+    if (!l || typeof l !== 'object') return l;
+    const resolvedId = l.id ?? l._id ?? `ls-${i}`;
+    return { ...l, _resolvedId: String(resolvedId) };
+  });
+}
+
 function findLessonInCourse(course, lessonId) {
   if (!course || lessonId == null) return null;
   const id = String(lessonId);
-  const match = (l) => l && String(l.id || l._id) === id;
-
-  const fromList = (list) => (Array.isArray(list) ? list.find(match) : null);
-  let found = fromList(course.lessons) || fromList(course.videos);
-  if (found) return found;
-
-  if (Array.isArray(course.chapters)) {
-    for (const ch of course.chapters) {
-      found = fromList(ch?.lessons);
-      if (found) return found;
-    }
-  }
-  return null;
+  const lessons = normalizeCourseLessonsForPolicy(course);
+  return lessons.find((l) => l && l._resolvedId === id) || null;
 }
 
 /**
  * Cap watch progress growth using wall-clock since last save (anti one-shot inflate).
- * First record: accept incoming as-is (bounded by optional maxSeconds).
+ * First record: bounded by FIRST_SAVE_MAX_SECONDS (and optional maxSeconds).
  */
 function clampWatchProgressIncrease({ previous = 0, incoming, lastWatchedAt, maxSeconds = 0 }) {
   const prev = Math.max(0, Number(previous) || 0);
@@ -81,7 +103,8 @@ function clampWatchProgressIncrease({ previous = 0, incoming, lastWatchedAt, max
 
   let cap;
   if (!lastWatchedAt) {
-    cap = maxSeconds > 0 ? Math.min(nextRaw, maxSeconds) : nextRaw;
+    const upper = maxSeconds > 0 ? Math.min(FIRST_SAVE_MAX_SECONDS, maxSeconds) : FIRST_SAVE_MAX_SECONDS;
+    cap = Math.min(nextRaw, upper);
   } else {
     const elapsed = Math.max(0, (Date.now() - new Date(lastWatchedAt).getTime()) / 1000);
     cap = prev + Math.ceil(elapsed) + 8;
@@ -92,20 +115,9 @@ function clampWatchProgressIncrease({ previous = 0, incoming, lastWatchedAt, max
 
 /** Ordered lesson ids for a course (chapters flattened). */
 function listCourseLessonIds(course) {
-  const lessons = [];
-  const push = (list) => {
-    if (!Array.isArray(list)) return;
-    list.forEach((l) => {
-      const id = l && (l.id || l._id);
-      if (id != null) lessons.push(String(id));
-    });
-  };
-  if (Array.isArray(course?.lessons) && course.lessons.length) push(course.lessons);
-  else if (Array.isArray(course?.videos) && course.videos.length) push(course.videos);
-  else if (Array.isArray(course?.chapters)) {
-    course.chapters.forEach((ch) => push(ch?.lessons));
-  }
-  return lessons;
+  return normalizeCourseLessonsForPolicy(course)
+    .filter((l) => l && l._resolvedId != null)
+    .map((l) => l._resolvedId);
 }
 
 function previousLessonId(course, lessonId) {
@@ -116,6 +128,7 @@ function previousLessonId(course, lessonId) {
 }
 
 module.exports = {
+  FIRST_SAVE_MAX_SECONDS,
   isLessonAntiSeekEnabled,
   parseLessonDurationSeconds,
   requiredWatchSeconds,

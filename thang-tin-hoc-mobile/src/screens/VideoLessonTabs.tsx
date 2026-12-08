@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, DeviceEventEmitter, Linking, Platform, Pressable, Share, Text, TextInput, View } from 'react-native';
 import { Check, Clock3, Copy, Download, FileBox, MessageSquare, Plus, Search, Share2, Star, Trash2 } from 'lucide-react-native';
 import {
@@ -92,6 +92,10 @@ export function VideoLessonTabs({
   const [noteFilter, setNoteFilter] = useState<'current' | 'all'>('current');
   const [noteSearch, setNoteSearch] = useState('');
   const [notesCopied, setNotesCopied] = useState(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
   const [noteError, setNoteError] = useState('');
   const [resourceError, setResourceError] = useState('');
   const [reviews, setReviews] = useState<CourseReview[]>([]);
@@ -232,7 +236,11 @@ export function VideoLessonTabs({
     try {
       await globalThis.navigator?.clipboard?.writeText(markdown);
       setNotesCopied(true);
-      setTimeout(() => setNotesCopied(false), 2200);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => {
+        copiedTimerRef.current = null;
+        setNotesCopied(false);
+      }, 2200);
     } catch {
       Alert.alert('Nội dung ghi chú', markdown);
     }

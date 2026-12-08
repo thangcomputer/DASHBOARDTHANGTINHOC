@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const TrainingCourse = require('../models/TrainingCourse');
 const TrainingLesson = require('../models/TrainingLesson');
@@ -16,6 +17,7 @@ const {
 } = require('../utils/antiSeekPolicy');
 const {
   isLessonAllowEarlyAccess,
+  resolveCanAccessLesson,
   resolveLessonLearningState,
   evaluateCompletionRequirement,
   LESSON_COMPLETION_REQUIREMENT_CODE,
@@ -60,7 +62,7 @@ router.post('/video-courses/:id/checkout', lmsGuard('lms_complete_lesson'), asyn
     }
     const SystemSettings = require('../models/SystemSettings');
     const settings = await SystemSettings.findOne() || {};
-    const course = findCourseInSettings(settings, req.params.id);
+    const course = findCourseInSettings(settings, req.params.id, req.user.role);
     if (!course) return res.status(404).json({ success: false, message: 'Khóa học không tồn tại' });
     const result = await checkoutVideoCourse({ user: req.user, course });
     if (result.error) return res.status(result.error).json({ success: false, message: result.message });
@@ -103,15 +105,28 @@ router.get('/video-purchases', lmsGuard('lms_progress_me'), async (req, res) => 
   }
 });
 
-function findCourseInSettings(settings, courseId) {
-  const id = String(courseId);
-  const teacherVideos = (settings.trainingRawData && settings.trainingRawData.videos) || [];
-  const studentVideos = (settings.studentTrainingRawData && settings.studentTrainingRawData.videos) || [];
+function findCourseInSettings(settings, courseId, role = null) {
+  const id = String(courseId || '');
+  if (!id) return null;
+  const teacherVideos = (settings?.trainingRawData && settings.trainingRawData.videos) || [];
+  const studentVideos = (settings?.studentTrainingRawData && settings.studentTrainingRawData.videos) || [];
+  const normalizedRole = role ? String(role).toLowerCase() : '';
+  if (normalizedRole === 'student') {
+    return studentVideos.find((c) => String(c.id || c._id) === id) || null;
+  }
+  if (normalizedRole === 'teacher') {
+    return teacherVideos.find((c) => String(c.id || c._id) === id) || null;
+  }
   return (
     teacherVideos.find((c) => String(c.id || c._id) === id)
     || studentVideos.find((c) => String(c.id || c._id) === id)
     || null
   );
+}
+
+function normalizeTrainingRole(role) {
+  const r = String(role || '').toLowerCase();
+  return ['student', 'teacher', 'admin', 'staff'].includes(r) ? r : 'student';
 }
 
 async function teacherMayAccessTrainingCourse(user, course) {
@@ -197,7 +212,7 @@ router.get('/courses/:id/lessons', lmsGuard('lms_lessons'), async (req, res) => 
 
     const SystemSettings = require('../models/SystemSettings');
     const settings = await SystemSettings.findOne() || {};
-    const course = findCourseInSettings(settings, courseId);
+    const course = findCourseInSettings(settings, courseId, req.user.role);
     if (!course) return res.status(404).json({ success: false, message: 'Khóa học không tồn tại' });
 
     if (req.user.role === 'teacher') {
@@ -319,19 +334,23 @@ router.post('/complete-lesson', lmsGuard('lms_complete_lesson'), async (req, res
       return res.status(400).json({ success: false, message: 'Thiếu dữ liệu bài học' });
     }
 
-    const existing = await TrainingProgress.findOne({ userId, lessonId }).lean();
+    const cid = String(courseId);
+    const lid = String(lessonId);
+    const userRole = normalizeTrainingRole(req.user.role);
+
+    const existing = await TrainingProgress.findOne({ userId, courseId: cid, lessonId: lid }).lean();
     if (existing?.status === 'completed') {
       // Vẫn cho tăng watchedSeconds nếu client báo cao hơn (xem hết video → 100%)
       const serverWatched = Math.max(0, Number(existing.watchedSeconds) || 0);
       const clientClaim = Math.max(0, Number(watchedSeconds) || 0);
       const SystemSettings = require('../models/SystemSettings');
       const settings = await SystemSettings.findOne() || {};
-      const course = findCourseInSettings(settings, courseId);
+      const course = findCourseInSettings(settings, cid, req.user.role);
       if (!course) return res.status(404).json({ success: false, message: 'Khóa học không tồn tại' });
       if (!(await teacherMayAccessTrainingCourse(req.user, course))) {
         return res.status(403).json({ success: false, message: 'Khóa học này không thuộc chuyên môn của bạn' });
       }
-      const lesson = course ? findLessonInCourse(course, lessonId) : null;
+      const lesson = course ? findLessonInCourse(course, lid) : null;
       if (!lesson) return res.status(404).json({ success: false, message: 'Bài học không tồn tại trong khóa' });
       const effectiveDuration = resolveEffectiveDuration(lesson?.duration, videoDuration);
       const credited = clampWatchProgressIncrease({
@@ -342,12 +361,9 @@ router.post('/complete-lesson', lmsGuard('lms_complete_lesson'), async (req, res
       });
       if (credited > serverWatched) {
         await TrainingProgress.updateOne(
-          { userId, lessonId },
+          { userId, courseId: cid, lessonId: lid },
           { watchedSeconds: credited, lastWatchedAt: new Date() },
         );
-        if (req.user?.role === 'student') {
-          require('../services/learningGoalService').trackStudyActivity(userId, { videos: 1 });
-        }
       }
       return res.json({
         success: true,
@@ -359,14 +375,14 @@ router.post('/complete-lesson', lmsGuard('lms_complete_lesson'), async (req, res
 
     const SystemSettings = require('../models/SystemSettings');
     const settings = await SystemSettings.findOne() || {};
-    const course = findCourseInSettings(settings, courseId);
+    const course = findCourseInSettings(settings, cid, req.user.role);
     if (!course) {
       return res.status(404).json({ success: false, message: 'Khóa học không tồn tại' });
     }
     if (!(await teacherMayAccessTrainingCourse(req.user, course))) {
       return res.status(403).json({ success: false, message: 'Khóa học này không thuộc chuyên môn của bạn' });
     }
-    const lesson = findLessonInCourse(course, lessonId);
+    const lesson = findLessonInCourse(course, lid);
     if (!lesson) {
       return res.status(404).json({ success: false, message: 'Bài học không tồn tại trong khóa' });
     }
@@ -378,9 +394,14 @@ router.post('/complete-lesson', lmsGuard('lms_complete_lesson'), async (req, res
 
     // ACCESS: prerequisite required unless allowEarlyAccess (does NOT bypass 2/3)
     const allowEarly = isLessonAllowEarlyAccess(lesson) || (watchGate.preview === true);
-    const prevId = previousLessonId(course, lessonId);
+    const prevId = previousLessonId(course, lid);
     if (prevId && !allowEarly) {
-      const prevProg = await TrainingProgress.findOne({ userId, lessonId: prevId, status: 'completed' }).lean();
+      const prevProg = await TrainingProgress.findOne({
+        userId,
+        courseId: cid,
+        lessonId: String(prevId),
+        status: 'completed',
+      }).lean();
       if (!prevProg) {
         return res.status(403).json({
           success: false,
@@ -405,8 +426,8 @@ router.post('/complete-lesson', lmsGuard('lms_complete_lesson'), async (req, res
     // Persist flushed progress even if we later reject completion (so next try has SoT)
     if (credited > serverWatched) {
       await TrainingProgress.findOneAndUpdate(
-        { userId, lessonId, status: { $ne: 'completed' } },
-        { watchedSeconds: credited, courseId, lastWatchedAt: new Date() },
+        { userId, courseId: cid, lessonId: lid, status: { $ne: 'completed' } },
+        { watchedSeconds: credited, courseId: cid, userRole, lastWatchedAt: new Date() },
         { upsert: true }
       );
     }
@@ -452,10 +473,11 @@ router.post('/complete-lesson', lmsGuard('lms_complete_lesson'), async (req, res
     }
 
     await TrainingProgress.findOneAndUpdate(
-      { userId, lessonId },
+      { userId, courseId: cid, lessonId: lid },
       {
         status: 'completed',
-        courseId,
+        courseId: cid,
+        userRole,
         watchedSeconds: Math.max(credited, serverWatched),
         completedAt: new Date(),
         lastWatchedAt: new Date(),
@@ -515,6 +537,7 @@ function mapFileForTeacherUi(file) {
 router.get('/progress/me', lmsGuard('lms_progress_me'), async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
+    const role = String(req.user.role || '').toLowerCase();
     const progress = await TrainingProgress.find({ userId, status: 'completed' });
 
     const completedByCourse = {};
@@ -528,15 +551,26 @@ router.get('/progress/me', lmsGuard('lms_progress_me'), async (req, res) => {
     const settings = await SystemSettings.findOne() || {};
     const teacherCourses = (settings.trainingRawData && settings.trainingRawData.videos) || [];
     const studentCourses = (settings.studentTrainingRawData && settings.studentTrainingRawData.videos) || [];
-    const courses = [...teacherCourses, ...studentCourses];
+    const courses = role === 'student'
+      ? studentCourses
+      : role === 'teacher'
+        ? teacherCourses
+        : [...teacherCourses, ...studentCourses];
 
     const progressMap = {};
     courses.forEach((course) => {
       const cId = String(course.id || course._id);
       const courseLessons = collectCourseLessons(course);
-      const total = courseLessons.length;
-      const completed = completedByCourse[cId] ? completedByCourse[cId].size : 0;
-      progressMap[cId] = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const validIds = new Set(courseLessons.map((l) => String(l._id || l.id)));
+      const total = validIds.size;
+      const doneSet = completedByCourse[cId];
+      let completed = 0;
+      if (doneSet) {
+        for (const lid of doneSet) {
+          if (validIds.has(lid)) completed += 1;
+        }
+      }
+      progressMap[cId] = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
     });
 
     res.json({ success: true, data: progressMap });
@@ -548,13 +582,22 @@ router.get('/progress/me', lmsGuard('lms_progress_me'), async (req, res) => {
 // Tổng quan đào tạo GV: khóa học + tiến độ + quy trình + tài liệu (1 request)
 router.get('/teacher/overview', lmsGuard('lms_teacher_overview'), async (req, res) => {
   try {
+    const role = String(req.user?.role || '').toLowerCase();
+    if (role === 'student') {
+      return res.status(403).json({
+        success: false,
+        message: 'Chỉ giảng viên và quản trị viên được truy cập khu vực đào tạo giảng viên',
+      });
+    }
     const userId = req.user.id || req.user._id;
     const SystemSettings = require('../models/SystemSettings');
     const settings = await SystemSettings.findOne() || {};
-    const raw = settings.trainingRawData || { videos: [], guides: [], files: [] };
+    const raw = {
+      ...(settings.trainingRawData || { videos: [], guides: [], files: [] }),
+    };
 
     let allowedSubjectIds = null;
-    if (req.user.role === 'teacher') {
+    if (role === 'teacher') {
       const Teacher = require('../models/Teacher');
       const { resolveTeacherSubjectIds, filterTrainingItemsBySubject } = require('../utils/trainingSubjectAccess');
       const teacher = await Teacher.findById(userId).select('subjectIds specialty').lean();
@@ -580,9 +623,16 @@ router.get('/teacher/overview', lmsGuard('lms_teacher_overview'), async (req, re
     const courses = (raw.videos || []).map((course) => {
       const cId = String(course.id || course._id);
       const lessons = collectCourseLessons(course);
-      const total = lessons.length;
-      const completed = completedByCourse[cId] ? completedByCourse[cId].size : 0;
-      const progressPct = total > 0 ? Math.round((completed / total) * 100) : 0;
+      const validIds = new Set(lessons.map((l) => String(l._id || l.id)));
+      const total = validIds.size;
+      const doneSet = completedByCourse[cId];
+      let completed = 0;
+      if (doneSet) {
+        for (const lid of doneSet) {
+          if (validIds.has(lid)) completed += 1;
+        }
+      }
+      const progressPct = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
       const courseFiles = (course.files || course.materials || []).map(mapFileForTeacherUi);
       const notices = Array.isArray(course.notices)
         ? course.notices
@@ -629,19 +679,22 @@ router.post('/save-watch-progress', lmsGuard('lms_save_watch'), async (req, res)
       return res.status(400).json({ success: false, message: 'Thiếu dữ liệu' });
     }
 
-    const existing = await TrainingProgress.findOne({ userId, lessonId }).lean();
+    const cid = String(courseId);
+    const lid = String(lessonId);
+    const userRole = normalizeTrainingRole(req.user.role);
+    const existing = await TrainingProgress.findOne({ userId, courseId: cid, lessonId: lid }).lean();
 
     let maxSeconds = 0;
     let course = null;
     let lesson = null;
     const SystemSettings = require('../models/SystemSettings');
     const settings = await SystemSettings.findOne() || {};
-    course = findCourseInSettings(settings, courseId);
+    course = findCourseInSettings(settings, cid, req.user.role);
     if (!course) return res.status(404).json({ success: false, message: 'Khóa học không tồn tại' });
     if (!(await teacherMayAccessTrainingCourse(req.user, course))) {
       return res.status(403).json({ success: false, message: 'Khóa học này không thuộc chuyên môn của bạn' });
     }
-    lesson = findLessonInCourse(course, lessonId);
+    lesson = findLessonInCourse(course, lid);
     if (!lesson) return res.status(404).json({ success: false, message: 'Bài học không tồn tại trong khóa' });
     maxSeconds = resolveEffectiveDuration(lesson.duration, videoDuration);
 
@@ -653,14 +706,13 @@ router.post('/save-watch-progress', lmsGuard('lms_save_watch'), async (req, res)
     if (!watchGate.preview && existing?.status !== 'completed') {
       const completed = await TrainingProgress.find({
         userId,
-        courseId: String(courseId),
+        courseId: cid,
         status: 'completed',
       }).select('lessonId').lean();
       const completedLessonIds = completed.map((p) => String(p.lessonId));
-      const { resolveCanAccessLesson } = require('../utils/lessonLearningPolicy');
       const access = resolveCanAccessLesson({
         course,
-        lessonId,
+        lessonId: lid,
         lesson,
         completedLessonIds,
       });
@@ -684,7 +736,7 @@ router.post('/save-watch-progress', lmsGuard('lms_save_watch'), async (req, res)
       // Chỉ cập nhật giây xem (không đụng status) - để UI hiện 100% khi xem hết
       if (nextWatched > (Number(existing.watchedSeconds) || 0)) {
         await TrainingProgress.updateOne(
-          { userId, lessonId },
+          { userId, courseId: cid, lessonId: lid },
           { watchedSeconds: nextWatched, lastWatchedAt: new Date() },
         );
       }
@@ -692,10 +744,11 @@ router.post('/save-watch-progress', lmsGuard('lms_save_watch'), async (req, res)
     }
 
     await TrainingProgress.findOneAndUpdate(
-      { userId, lessonId },
+      { userId, courseId: cid, lessonId: lid },
       {
         watchedSeconds: nextWatched,
-        courseId,
+        courseId: cid,
+        userRole,
         lastWatchedAt: new Date(),
         ...(existing ? {} : { status: 'unlocked' }),
       },
@@ -711,25 +764,35 @@ router.post('/save-watch-progress', lmsGuard('lms_save_watch'), async (req, res)
 // [ADMIN] Theo dõi tiến độ đào tạo của tất cả giảng viên
 router.get('/admin/progress/:courseId', lmsGuard('lms_admin_progress'), async (req, res) => {
   try {
-    const { courseId } = req.params;
+    const cid = String(req.params.courseId || '');
+    const SystemSettings = require('../models/SystemSettings');
+    const settings = await SystemSettings.findOne().lean() || {};
+    const settingsCourse = findCourseInSettings(settings, cid);
 
-    const lessons = await TrainingLesson.find({ courseId, isActive: true }).sort({ orderIndex: 1 });
-    const totalLessons = lessons.length;
-    const lessonIds = lessons.map(l => l._id);
+    let lessonIds = [];
+    if (settingsCourse) {
+      lessonIds = collectCourseLessons(settingsCourse).map((l) => String(l._id || l.id));
+    } else if (mongoose.Types.ObjectId.isValid(cid)) {
+      const lessons = await TrainingLesson.find({ courseId: cid, isActive: true }).sort({ orderIndex: 1 }).lean();
+      lessonIds = lessons.map((l) => String(l._id));
+    }
+    const totalLessons = lessonIds.length;
 
     // Tổng hợp tiến độ theo từng userId
-    const allProgress = await TrainingProgress.find({
-      courseId,
-      lessonId: { $in: lessonIds },
-      status: 'completed',
-    }).lean();
+    const allProgress = totalLessons > 0
+      ? await TrainingProgress.find({
+        courseId: cid,
+        lessonId: { $in: lessonIds },
+        status: 'completed',
+      }).lean()
+      : [];
 
-    // Group theo userId
+    // Group theo userId (dedup lessonId)
     const progressMap = {};
-    allProgress.forEach(p => {
+    allProgress.forEach((p) => {
       const uid = String(p.userId);
-      if (!progressMap[uid]) progressMap[uid] = { completedCount: 0, lastActivity: null };
-      progressMap[uid].completedCount += 1;
+      if (!progressMap[uid]) progressMap[uid] = { lessons: new Set(), lastActivity: null };
+      progressMap[uid].lessons.add(String(p.lessonId));
       if (!progressMap[uid].lastActivity || p.completedAt > progressMap[uid].lastActivity) {
         progressMap[uid].lastActivity = p.completedAt;
       }
@@ -738,19 +801,20 @@ router.get('/admin/progress/:courseId', lmsGuard('lms_admin_progress'), async (r
     const Teacher = require('../models/Teacher');
     const teachers = await Teacher.find({}).select('name status').lean();
 
-    const result = teachers.map(t => {
+    const result = teachers.map((t) => {
       const uid = String(t._id);
-      const prog = progressMap[uid] || { completedCount: 0, lastActivity: null };
-      const pct = totalLessons > 0 ? Math.round((prog.completedCount / totalLessons) * 100) : 0;
+      const prog = progressMap[uid];
+      const completedCount = prog ? prog.lessons.size : 0;
+      const pct = totalLessons > 0 ? Math.min(100, Math.round((completedCount / totalLessons) * 100)) : 0;
       return {
         teacherId: uid,
         teacherName: t.name,
         status: t.status,
-        completedLessons: prog.completedCount,
+        completedLessons: completedCount,
         totalLessons,
         progressPct: pct,
-        isCertified: pct === 100,
-        lastActivity: prog.lastActivity,
+        isCertified: pct === 100 && totalLessons > 0,
+        lastActivity: prog?.lastActivity || null,
       };
     });
 
@@ -789,7 +853,7 @@ function mapQaDoc(doc) {
   };
 }
 
-async function enrichQaRowsWithVideo(rows) {
+async function enrichQaRowsWithVideo(rows, { allowTrainingLessonFallback = true } = {}) {
   const list = Array.isArray(rows) ? rows : [];
   if (!list.length) return [];
 
@@ -833,7 +897,7 @@ async function enrichQaRowsWithVideo(rows) {
     }
 
     // Fallback TrainingLesson (ObjectId-based courses)
-    if (!videoUrl && /^[a-fA-F0-9]{24}$/.test(String(mapped.lessonId || ''))) {
+    if (allowTrainingLessonFallback && !videoUrl && /^[a-fA-F0-9]{24}$/.test(String(mapped.lessonId || ''))) {
       try {
         const lesson = await TrainingLesson.findById(mapped.lessonId)
           .select('videoUrl duration title')
@@ -854,6 +918,63 @@ async function enrichQaRowsWithVideo(rows) {
     });
   }
   return out;
+}
+
+async function checkStudentSystemCourseLessonAccess(user, settings, courseId, lessonId, cache = {}) {
+  const cid = String(courseId || '');
+  const lid = String(lessonId || '');
+  const studentCourse = findCourseInSettings(settings, cid, 'student');
+  const teacherCourse = findCourseInSettings(settings, cid, 'teacher');
+  if (!studentCourse && teacherCourse) {
+    return { kind: 'teacher_course', allowed: false };
+  }
+  if (!studentCourse) {
+    return { kind: 'external', allowed: true };
+  }
+  const lesson = findLessonInCourse(studentCourse, lid);
+  if (!lesson) {
+    return { kind: 'student_course', allowed: false, notFound: true };
+  }
+  const watchGate = await assertStudentMayWatchLesson({ user, course: studentCourse, lesson });
+  if (!watchGate.ok) {
+    return {
+      kind: 'student_course',
+      allowed: false,
+      code: watchGate.code,
+      message: watchGate.message,
+    };
+  }
+  if (!watchGate.preview) {
+    const uid = String(user?.id || user?._id || '');
+    const cacheMap = cache.completedByCourse || null;
+    let completedLessonIds = cacheMap ? cacheMap.get(cid) : null;
+    if (!completedLessonIds) {
+      const completed = await TrainingProgress.find({
+        userId: uid,
+        courseId: cid,
+        status: 'completed',
+      }).select('lessonId').lean();
+      completedLessonIds = completed.map((p) => String(p.lessonId));
+      if (cacheMap) cacheMap.set(cid, completedLessonIds);
+    }
+    if (!completedLessonIds.includes(lid)) {
+      const access = resolveCanAccessLesson({
+        course: studentCourse,
+        lessonId: lid,
+        lesson,
+        completedLessonIds,
+      });
+      if (!access.canAccess) {
+        return {
+          kind: 'student_course',
+          allowed: false,
+          code: 'PREVIOUS_LESSON_REQUIRED',
+          message: 'Hoàn thành bài trước để mở bài này.',
+        };
+      }
+    }
+  }
+  return { kind: 'student_course', allowed: true, course: studentCourse, lesson };
 }
 
 function buildAskerDeepLink(doc) {
@@ -903,22 +1024,77 @@ function emitLmsQaUpdated(io, doc, extra = {}) {
 router.get('/qa', lmsGuard('lms_qa_list'), async (req, res) => {
   try {
     const { courseId, lessonId, status, qaId, audience } = req.query;
+    const role = String(req.user.role || '').toLowerCase();
+    const userId = String(req.user.id || req.user._id || '');
+
+    if ((role === 'student' || role === 'teacher') && !courseId && !qaId) {
+      return res.status(400).json({ success: false, message: 'Thiếu courseId hoặc qaId' });
+    }
+
     const filter = {};
     if (qaId) filter._id = qaId;
     if (courseId) filter.courseId = String(courseId);
     if (lessonId) filter.lessonId = String(lessonId);
     if (status === 'open' || status === 'answered') filter.status = status;
-    if (audience === 'student' || audience === 'teacher') filter.audience = audience;
 
-    const role = String(req.user.role || '').toLowerCase();
-    const userId = String(req.user.id || req.user._id || '');
-    // Students/teachers only see Q&A for courses they query; admins can list open inbox
-    if ((role === 'admin' || role === 'staff') && !courseId && !qaId) {
-      filter.status = filter.status || 'open';
+    if (role === 'student') {
+      filter.audience = 'student';
+    } else if (role === 'teacher') {
+      filter.audience = 'teacher';
+      if (courseId) {
+        const SystemSettings = require('../models/SystemSettings');
+        const settings = await SystemSettings.findOne().lean() || {};
+        const teacherCourse = findCourseInSettings(settings, courseId, 'teacher');
+        if (teacherCourse && !(await teacherMayAccessTrainingCourse(req.user, teacherCourse))) {
+          return res.status(403).json({ success: false, message: 'Khóa học này không thuộc chuyên môn của bạn' });
+        }
+      }
+    } else {
+      if (audience === 'student' || audience === 'teacher') filter.audience = audience;
+      // admins/staff can list open inbox
+      if (!courseId && !qaId) {
+        filter.status = filter.status || 'open';
+      }
     }
 
     const rows = await LmsLessonQa.find(filter).sort({ createdAt: -1 }).limit(200).lean();
-    const data = await enrichQaRowsWithVideo(rows);
+    const data = await enrichQaRowsWithVideo(rows, { allowTrainingLessonFallback: role !== 'student' });
+
+    if (role === 'student' && data.length) {
+      const SystemSettings = require('../models/SystemSettings');
+      const settings = await SystemSettings.findOne().lean() || {};
+      const accessCache = { completedByCourse: new Map(), unitAccess: new Map() };
+      const lessonPracticeService = require('../services/lessonPracticeService');
+      for (const item of data) {
+        const access = await checkStudentSystemCourseLessonAccess(
+          req.user,
+          settings,
+          item.courseId,
+          item.lessonId,
+          accessCache,
+        );
+        if (access.kind !== 'external') {
+          if (!access.allowed) item.videoUrl = '';
+        } else {
+          const m = String(item.lessonId || '').match(/^([a-fA-F0-9]{24})-/);
+          if (m) {
+            const unitId = m[1];
+            let unitAllowed = accessCache.unitAccess.get(unitId);
+            if (unitAllowed === undefined) {
+              try {
+                await lessonPracticeService.loadStudentUnit(userId, unitId);
+                unitAllowed = true;
+              } catch {
+                unitAllowed = false;
+              }
+              accessCache.unitAccess.set(unitId, unitAllowed);
+            }
+            if (!unitAllowed) item.videoUrl = '';
+          }
+        }
+      }
+    }
+
     res.json({ success: true, data });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -948,6 +1124,60 @@ router.post('/qa', lmsGuard('lms_qa_create'), async (req, res) => {
       return res.status(400).json({ success: false, message: 'Thiếu courseId, lessonId hoặc tiêu đề' });
     }
 
+    const resolvedAudience = role === 'student'
+      ? 'student'
+      : role === 'teacher'
+        ? 'teacher'
+        : (audience === 'teacher' ? 'teacher' : 'student');
+
+    const SystemSettings = require('../models/SystemSettings');
+    const settings = await SystemSettings.findOne().lean() || {};
+    let meta = null;
+
+    if (role === 'student') {
+      const access = await checkStudentSystemCourseLessonAccess(req.user, settings, courseId, lessonId);
+      if (access.kind === 'teacher_course') {
+        return res.status(403).json({ success: false, message: 'Không có quyền truy cập khóa đào tạo giảng viên' });
+      }
+      if (access.kind === 'student_course') {
+        if (!access.allowed) {
+          return res.status(access.notFound ? 404 : 403).json({
+            success: false,
+            code: access.code,
+            message: access.message || 'Bài học không tồn tại trong khóa',
+          });
+        }
+        meta = {
+          courseTitle: String(access.course.title || ''),
+          ...lessonVideoFields(access.lesson),
+        };
+      } else {
+        const m = String(lessonId || '').match(/^([a-fA-F0-9]{24})-/);
+        if (m) {
+          try {
+            await require('../services/lessonPracticeService').loadStudentUnit(userId, m[1]);
+          } catch (err) {
+            return res.status(err?.status || 403).json({
+              success: false,
+              message: err?.message || 'Không có quyền truy cập buổi học này',
+            });
+          }
+        }
+      }
+    } else if (role === 'teacher') {
+      const inStudent = findCourseInSettings(settings, courseId, 'student');
+      const inTeacher = findCourseInSettings(settings, courseId, 'teacher');
+      if (inStudent && !inTeacher) {
+        return res.status(403).json({ success: false, message: 'Không có quyền truy cập khóa học viên' });
+      }
+      if (inTeacher && !(await teacherMayAccessTrainingCourse(req.user, inTeacher))) {
+        return res.status(403).json({ success: false, message: 'Khóa học này không thuộc chuyên môn của bạn' });
+      }
+      meta = await resolveLessonMetaFromSettings(courseId, lessonId);
+    } else {
+      meta = await resolveLessonMetaFromSettings(courseId, lessonId);
+    }
+
     const askerName = req.user.name || req.user.fullName || (role === 'teacher' ? 'Giảng viên' : 'Học viên');
     let assignedTeacherId = null;
     if (role === 'student') {
@@ -958,8 +1188,7 @@ router.post('/qa', lmsGuard('lms_qa_create'), async (req, res) => {
     }
 
     const atSecSafe = Math.max(0, Math.floor(Number(atSec ?? atSeconds) || 0));
-    const meta = await resolveLessonMetaFromSettings(courseId, lessonId);
-    const videoUrl = String(bodyVideoUrl || meta?.videoUrl || '').trim();
+    const videoUrl = String(meta?.videoUrl || bodyVideoUrl || '').trim();
     const videoDuration = Math.max(
       0,
       Math.floor(Number(bodyVideoDuration) || Number(meta?.videoDuration) || 0)
@@ -972,7 +1201,7 @@ router.post('/qa', lmsGuard('lms_qa_create'), async (req, res) => {
       lessonTitle: String(lessonTitle || meta?.lessonTitle || ''),
       videoUrl,
       videoDuration,
-      audience: audience === 'teacher' ? 'teacher' : 'student',
+      audience: resolvedAudience,
       askerId: userId,
       askerRole: ['teacher', 'admin', 'staff'].includes(role) ? role : 'student',
       askerName,
@@ -1027,7 +1256,10 @@ router.post('/qa', lmsGuard('lms_qa_create'), async (req, res) => {
     });
     emitLmsQaUpdated(io, doc, { action: 'lms_qa_open' });
 
-    const [enriched] = await enrichQaRowsWithVideo([doc.toObject ? doc.toObject() : doc]);
+    const [enriched] = await enrichQaRowsWithVideo(
+      [doc.toObject ? doc.toObject() : doc],
+      { allowTrainingLessonFallback: role !== 'student' },
+    );
     res.json({ success: true, data: enriched || mapQaDoc(doc) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -1268,16 +1500,21 @@ router.post('/reviews', lmsGuard('lms_qa_create'), async (req, res) => {
     if (!courseId) {
       return res.status(400).json({ success: false, message: 'Thiếu courseId' });
     }
-    const stars = Math.min(5, Math.max(1, Math.round(Number(rating) || 0)));
-    if (!stars) {
+    const rawRating = Number(rating);
+    if (!Number.isFinite(rawRating) || rawRating < 1 || rawRating > 5) {
       return res.status(400).json({ success: false, message: 'Chọn số sao từ 1–5' });
     }
+    const stars = Math.round(rawRating);
     const text = String(comment || '').trim().slice(0, 2000);
     if (!text) {
       return res.status(400).json({ success: false, message: 'Nhập nội dung đánh giá' });
     }
 
-    const aud = audience === 'teacher' || role === 'teacher' ? 'teacher' : 'student';
+    const aud = role === 'student'
+      ? 'student'
+      : role === 'teacher'
+        ? 'teacher'
+        : (audience === 'teacher' ? 'teacher' : 'student');
     const reviewerName =
       req.user.name || req.user.fullName || (aud === 'teacher' ? 'Giảng viên' : 'Học viên');
 
@@ -1297,7 +1534,7 @@ router.post('/reviews', lmsGuard('lms_qa_create'), async (req, res) => {
           reviewerId: userId,
         },
       },
-      { upsert: true, returnDocument: 'after', new: true }
+      { upsert: true, returnDocument: 'after' }
     );
 
     const io = req.app.get('io');

@@ -87,7 +87,7 @@ export default function DewHeaderSearchAI({
         >
           <Search size={17} strokeWidth={2.2} className="text-slate-400 shrink-0" aria-hidden="true" />
           <span className="text-sm text-slate-400 dark:text-slate-400 truncate">
-            Tìm bài học, khóa học hoặc hỏi AI...
+            Tìm bài học hoặc hỏi AI...
           </span>
         </button>
 

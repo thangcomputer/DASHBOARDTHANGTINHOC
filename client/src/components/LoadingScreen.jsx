@@ -7,8 +7,7 @@ import React, { useEffect, useState } from 'react';
 import KineticDotsLoader from './ui/kinetic-dots-loader';
 import { TabContentSkeleton } from './ui/Skeleton';
 import { isDewSkillAccount } from '../utils/dewskillTheme';
-
-const API = import.meta.env.VITE_API_URL || '';
+import { getWebSettingsCached } from '../services/api';
 
 // Bộ nhớ cache tạm thời để tránh re-fetch lặp lại khi chuyển trang/tab
 let _cachedSettings = null;
@@ -42,8 +41,7 @@ async function getCachedWebSettings() {
   _settingsFetchPromise = (async () => {
     const isDew = isDewSkillLoadingContext();
     try {
-      const r = await fetch(`${API}/api/settings/web`);
-      const res = await r.json();
+      const res = await getWebSettingsCached();
       if (res?.success && res?.data) {
         const raw = isDew
           ? (res.data.dewskillLogoUrl || '/brand/logo.webp')
@@ -156,19 +154,14 @@ export default function LoadingScreen({
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-center select-none transition-all duration-350 ${
+      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-center select-none bg-slate-50/75 dark:bg-slate-950/85 backdrop-blur-md transition-all duration-350 ${
         fading ? 'opacity-0 scale-102 pointer-events-none' : 'opacity-100 scale-100'
       }`}
-      style={{
-        background: 'rgba(248, 250, 252, 0.72)',
-        backdropFilter: 'blur(8px)',
-        WebkitBackdropFilter: 'blur(8px)',
-      }}
     >
       <div className="relative z-10 flex flex-col items-center justify-center text-center">
         {/* Chỉ cần các dấu chấm nhảy và dòng chữ đang tải dữ liệu */}
         <KineticDotsLoader dots={4} className="min-h-0 p-0" />
-        <p className="mt-3 text-base md:text-lg font-bold text-slate-800 tracking-wide">
+        <p className="mt-3 text-base md:text-lg font-bold text-slate-800 dark:text-slate-100 tracking-wide">
           {message}
         </p>
       </div>

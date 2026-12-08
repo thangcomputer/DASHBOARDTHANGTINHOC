@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   DeviceEventEmitter,
   Image,
@@ -867,8 +868,15 @@ export function StudentCoursesScreen() {
                           <TouchableOpacity
                             key={t._id}
                             onPress={() => {
-                              if (locked && selectedClass.allowRegistration !== false) {
-                                handleOpenCourseModal(selectedClass);
+                              if (locked) {
+                                if (selectedClass.allowRegistration !== false) {
+                                  handleOpenCourseModal(selectedClass);
+                                } else {
+                                  Alert.alert(
+                                    'Nội dung đang khóa',
+                                    'Khóa học này chưa được mở khóa cho tài khoản của bạn. Vui lòng liên hệ trung tâm để được hỗ trợ.',
+                                  );
+                                }
                                 return;
                               }
                               const tid = String(t._id);
@@ -898,8 +906,15 @@ export function StudentCoursesScreen() {
                             <TouchableOpacity
                               key={c._id}
                               onPress={() => {
-                                if (!isFull && selectedClass.allowRegistration !== false) {
-                                  handleOpenCourseModal(selectedClass);
+                                if (!isFull) {
+                                  if (selectedClass.allowRegistration !== false) {
+                                    handleOpenCourseModal(selectedClass);
+                                  } else {
+                                    Alert.alert(
+                                      'Nội dung đang khóa',
+                                      'Khóa học này chưa được mở khóa cho tài khoản của bạn. Vui lòng liên hệ trung tâm để được hỗ trợ.',
+                                    );
+                                  }
                                   return;
                                 }
                                 setSelectedClass(null);

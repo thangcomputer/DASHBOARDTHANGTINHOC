@@ -1,5 +1,5 @@
 // ─── API Service - Hệ thống CMS Thắng Tin Học ───────────────────────────────
-import { shareInflight } from './inflightGet.js';
+import { shareInflight, snapshotResponse } from './inflightGet.js';
 import { getDeviceAuthFields } from '../utils/deviceFingerprint.js';
 
 export const SOCKET_BASE = import.meta.env.VITE_API_URL || '';
@@ -800,11 +800,97 @@ function attachSafeJson(res) {
   return res;
 }
 
+const SHORT_TTL_GET_MS = 3000;
+const SHORT_TTL_GET_PATHS = [
+  '/settings/web',
+  '/branches',
+  '/tenants/meta/branches',
+  '/dewskill-classes/my-visible',
+  '/daily-practice/my/path',
+  '/settings/student-exam-config',
+];
+const shortTtlGetCache = new Map();
+let _webSettingsJsonPromise = null;
+let _webSettingsJsonCache = null;
+let _webSettingsCachedAt = 0;
+
+function isShortTtlCacheableEndpoint(endpoint) {
+  const clean = String(endpoint || '').split('?')[0].replace(/^https?:\/\/[^/]+/, '').replace(/^\/api(?=\/)/, '');
+  return SHORT_TTL_GET_PATHS.includes(clean);
+}
+
+export function clearShortTtlGetCache() {
+  shortTtlGetCache.clear();
+}
+
+export function clearWebSettingsCache() {
+  _webSettingsJsonCache = null;
+  _webSettingsJsonPromise = null;
+  _webSettingsCachedAt = 0;
+  shortTtlGetCache.clear();
+}
+
+export async function getWebSettingsCached({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && _webSettingsJsonCache && (now - _webSettingsCachedAt) < 15000) {
+    return _webSettingsJsonCache;
+  }
+  if (!force && _webSettingsJsonPromise) {
+    return _webSettingsJsonPromise;
+  }
+  _webSettingsJsonPromise = (async () => {
+    try {
+      const res = await apiFetch('/settings/web', {
+        skipAuth: true,
+        ...(force ? { ttlCache: false } : {}),
+      });
+      const data = await res.json();
+      if (data?.success && data?.data) {
+        _webSettingsJsonCache = data;
+        _webSettingsCachedAt = Date.now();
+      }
+      return data;
+    } finally {
+      _webSettingsJsonPromise = null;
+    }
+  })();
+  return _webSettingsJsonPromise;
+}
+
+if (typeof window !== 'undefined') {
+  const resetCache = () => clearShortTtlGetCache();
+  window.addEventListener('cms:subscription-updated', resetCache);
+  window.addEventListener('free-portal-unlocked', resetCache);
+  window.addEventListener('free-portal-locked', resetCache);
+  window.addEventListener('cms:part-completed', resetCache);
+  window.addEventListener('cms:daily-practice-stats', resetCache);
+  window.addEventListener('web-settings-changed', clearWebSettingsCache);
+  window.addEventListener('auth:logout', clearWebSettingsCache);
+}
+
 export const apiFetch = async (endpoint, options = {}) => {
+  const method = String(options.method || 'GET').toUpperCase();
+  if (isMutatingMethod(method)) {
+    clearShortTtlGetCache();
+  }
   const key = apiFetchCoalesceKey(endpoint, options);
+  const shortTtlEligible = Boolean(key && isShortTtlCacheableEndpoint(endpoint) && options.ttlCache !== false);
+  if (shortTtlEligible) {
+    const cached = shortTtlGetCache.get(key);
+    if (cached && cached.expiresAt > Date.now()) {
+      return attachSafeJson(cached.snapshot.toResponse());
+    }
+    if (cached) shortTtlGetCache.delete(key);
+  }
   const res = key
     ? await shareInflight(key, () => apiFetchCore(endpoint, options))
     : await apiFetchCore(endpoint, options);
+  if (shortTtlEligible && res?.ok && typeof res.clone === 'function') {
+    try {
+      const snapshot = await snapshotResponse(res.clone());
+      shortTtlGetCache.set(key, { snapshot, expiresAt: Date.now() + SHORT_TTL_GET_MS });
+    } catch { /* ignore snapshot failure */ }
+  }
   return attachSafeJson(res);
 };
 
@@ -2231,10 +2317,11 @@ export const settingsAPI = {
     }
     return data;
   },
-  getStudentExamConfig: async () => {
-    const res = await apiFetch(`/settings/student-exam-config?_=${Date.now()}`, {
-      cache: 'no-store',
-    });
+  getStudentExamConfig: async ({ force = false } = {}) => {
+    const res = await apiFetch(
+      force ? `/settings/student-exam-config?_=${Date.now()}` : '/settings/student-exam-config',
+      { cache: 'no-store' },
+    );
     return res.json();
   },
   updateStudentExamConfig: async (payload) => {

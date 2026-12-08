@@ -1057,7 +1057,7 @@ export default function CoursePricingTab() {
 
   const fetchCourses = useCallback(() => {
     setLoading(true);
-    fetch(`${API}/api/courses?status=all`)
+    apiFetch('/courses?status=all')
       .then(async (response) => {
         const res = await response.json();
         if (!response.ok || !res.success) {

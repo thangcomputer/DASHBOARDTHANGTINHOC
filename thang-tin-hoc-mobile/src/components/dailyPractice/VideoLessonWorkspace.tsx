@@ -57,7 +57,7 @@ import {
   type DpUnitVideos,
 } from '../../services/dailyPracticeApi';
 import { resolveMobileProtectedUrl } from '../../services/apiClient';
-import { embeddedVideoUrl, playableVideoUrl } from '../../utils/videoSource';
+import { embeddedVideoUrl, isDirectVideoUrl, playableVideoUrl } from '../../utils/videoSource';
 import { saveLastStudySession } from '../../utils/resumeLearning';
 import { noteStudyMediaProgress } from '../../services/studyActivity';
 import { VideoPlayerFrame, type VideoPlayerApi, type VideoPlayerProgress } from '../../screens/VideoPlayerFrame';
@@ -417,8 +417,11 @@ export function VideoLessonWorkspace({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const currentTimeRef = useRef(0);
+  currentTimeRef.current = currentTime;
   const [duration, setDuration] = useState(FALLBACK_DEMO_DURATION);
   const playerApiRef = useRef<VideoPlayerApi | null>(null);
   const syncedSectionsRef = useRef<Set<string>>(new Set());
@@ -468,9 +471,12 @@ export function VideoLessonWorkspace({
     return () => { alive = false; };
   }, [visible, unit?.id, isExerciseOnlyNode]);
 
-  // Khôi phục tiến độ cục bộ theo chặng
+  // Khôi phục tiến độ cục bộ theo chặng (reset sạch passedIds & unitVideosData trước khi nạp mới)
   useEffect(() => {
-    if (!visible || !unit?.id || !node?.key) return;
+    setPassedIds(new Set());
+    setUnitVideosData(null);
+    setIsVideoFullscreen(false);
+    if (!visible || !unit?.id || !node?.key) return undefined;
     autoPickedInitialTabRef.current = false;
     syncedSectionsRef.current = new Set();
     videoMarkedRef.current = false;
@@ -584,11 +590,13 @@ export function VideoLessonWorkspace({
     autoPickedInitialTabRef.current = true;
   }, [checkpoints, passedIds]);
 
-  // Lưu trạng thái học gần nhất cho ResumeLearning
+  // Lưu trạng thái học gần nhất cho ResumeLearning (theo nhịp 10s để tránh ghi storage liên tục)
+  const resumeTimeBucket = Math.floor(currentTime / 10);
   useEffect(() => {
     if (!visible || !unit?.id || !node?.key) return;
     void saveLastStudySession({
       kind: 'daily_practice',
+      studentId: userId || '',
       topicId,
       unitId: String(unit.id),
       unitTitle: unit.title || '',
@@ -596,9 +604,9 @@ export function VideoLessonWorkspace({
       lessonId: String(matchedServerVideo?.id || node.key),
       lessonTitle: node.label || unit.title || 'Bài 1: Học bài',
       sectionLabel: `Chặng ${unit.index || 1} · Học bài`,
-      atSec: Math.floor(currentTime),
+      atSec: Math.floor(currentTimeRef.current),
     });
-  }, [visible, topicId, unit?.id, unit?.index, unit?.title, node?.key, node?.label, matchedServerVideo?.id, currentTime]);
+  }, [visible, userId, topicId, unit?.id, unit?.index, unit?.title, node?.key, node?.label, matchedServerVideo?.id, resumeTimeBucket]);
 
   const answeredCount = useMemo(
     () => checkpoints.filter((chk) => passedIds.has(chk.id)).length,
@@ -683,8 +691,6 @@ export function VideoLessonWorkspace({
 
   const passedIdsRef = useRef(passedIds);
   passedIdsRef.current = passedIds;
-  const currentTimeRef = useRef(currentTime);
-  currentTimeRef.current = currentTime;
   const durationRef = useRef(duration);
   durationRef.current = duration;
   const autoResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -991,6 +997,11 @@ export function VideoLessonWorkspace({
   );
   const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
   const maxCheckpointSec = antiSeekActive && firstPendingCheckpoint ? Number(firstPendingCheckpoint.atSec) || 0 : null;
+  const pausedCheckpoint = (
+    firstPendingCheckpoint
+    && Number(firstPendingCheckpoint.atSec) > 0
+    && currentTime >= Number(firstPendingCheckpoint.atSec) - 0.15
+  ) ? firstPendingCheckpoint : null;
   const confirmedFloorSec = useMemo(
     () => checkpoints.reduce(
       (acc, chk) => (passedIds.has(chk.id) && Number(chk.atSec) > 0 ? Math.max(acc, Number(chk.atSec)) : acc),
@@ -1045,7 +1056,10 @@ export function VideoLessonWorkspace({
       <View style={styles.playerFrame}>
         {rawVideoUrl ? (
           <VideoPlayerFrame
-            videoUrl={playableVideoUrl(rawVideoUrl)}
+            videoUrl={(() => {
+              const p = playableVideoUrl(rawVideoUrl);
+              return p && isDirectVideoUrl(p) ? resolveMobileProtectedUrl(p) : p;
+            })()}
             embeddedUrl={embeddedVideoUrl(rawVideoUrl)}
             title={cfg.video?.title || matchedServerVideo?.title || 'Video bài giảng'}
             lessonId={`dp-${userId || 'anon'}-${unit.id}-${matchedServerVideo?.id || node.key}`}
@@ -1056,6 +1070,23 @@ export function VideoLessonWorkspace({
             initialAtSec={!allQuestionsDone && confirmedFloorSec > 0 ? confirmedFloorSec : 0}
             checkpoints={checkpointPins}
             maxCheckpointSec={maxCheckpointSec}
+            pausedCheckpointSec={pausedCheckpoint && !isVideoFullscreen ? pausedCheckpoint.atSec : null}
+            onFullscreenChange={setIsVideoFullscreen}
+            checkpointGateModal={({ isFullscreen }) => (
+              isFullscreen && pausedCheckpoint ? (
+                <View style={styles.fullscreenQuizOverlay}>
+                  <ScrollView
+                    contentContainerStyle={styles.fullscreenQuizScroll}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                  >
+                    <View style={styles.fullscreenQuizInner}>
+                      {quizCardNode}
+                    </View>
+                  </ScrollView>
+                </View>
+              ) : null
+            )}
             onSelectCheckpoint={(cp) => {
               const idx = checkpoints.findIndex((c) => c.id === cp.id);
               if (idx >= 0) {
@@ -1074,6 +1105,7 @@ export function VideoLessonWorkspace({
                   onProgressChanged?.();
                 } catch {
                   videoMarkedRef.current = false;
+                  return false;
                 }
               }
               return true;
@@ -1520,23 +1552,6 @@ export function VideoLessonWorkspace({
                   advanceStageLabel="Qua chặng"
                   play={play}
                 />
-              ) : null}
-
-              {!hasRealMediaOrNoCustomOnly && allExercisesDone && exercisesList.length === 0 ? (
-                <View style={styles.exerciseDoneBanner}>
-                  <View style={styles.exerciseDoneLeft}>
-                    <DewSkillMascotAvatar size={36} />
-                    <Text style={styles.exerciseDoneText}>
-                      Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.
-                    </Text>
-                  </View>
-                  <View style={styles.exerciseDoneActions}>
-                    <DewButton variant="white" size="xs" label="Quay lại lộ trình" onPress={onClose} />
-                    {onStartNextStage ? (
-                      <DewButton variant="primary" size="xs" label="Tiếp tục vòng tiếp theo" onPress={onStartNextStage} />
-                    ) : null}
-                  </View>
-                </View>
               ) : null}
             </View>
 
@@ -2174,6 +2189,25 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  fullscreenQuizOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 50,
+    backgroundColor: 'rgba(15, 23, 42, 0.72)',
+  },
+  fullscreenQuizScroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  fullscreenQuizInner: {
+    width: '100%',
+    maxWidth: 520,
   },
 });
 

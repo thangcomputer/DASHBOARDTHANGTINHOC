@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  FIRST_SAVE_MAX_SECONDS,
   isLessonAntiSeekEnabled,
   parseLessonDurationSeconds,
   requiredWatchSeconds,
@@ -27,10 +28,11 @@ test('requiredWatchSeconds is ceil(2/3)', () => {
   assert.equal(requiredWatchSeconds(0), 0);
 });
 
-test('parseLessonDurationSeconds supports number and mm:ss', () => {
+test('parseLessonDurationSeconds supports number, mm:ss, and hh:mm:ss', () => {
   assert.equal(parseLessonDurationSeconds(900), 900);
   assert.equal(parseLessonDurationSeconds('15:00'), 900);
   assert.equal(parseLessonDurationSeconds('1:30'), 90);
+  assert.equal(parseLessonDurationSeconds('1:05:30'), 3930);
   assert.equal(parseLessonDurationSeconds(''), 0);
 });
 
@@ -80,14 +82,33 @@ test('clampWatchProgressIncrease blocks one-shot inflate', () => {
   assert.ok(next >= 100);
 });
 
-test('clampWatchProgressIncrease first save accepts incoming (bounded by max)', () => {
-  const next = clampWatchProgressIncrease({
+test('findLessonInCourse & listCourseLessonIds support single-video v-* and synthetic ls-*', () => {
+  const single = { id: 'c1', title: 'Single', videoUrl: 'https://youtu.be/abc', duration: 300 };
+  assert.deepEqual(listCourseLessonIds(single), ['v-c1']);
+  assert.equal(findLessonInCourse(single, 'v-c1').duration, 300);
+
+  const noIds = { chapters: [{ lessons: [{ title: 'A', duration: 120 }, { title: 'B', duration: 240 }] }] };
+  assert.deepEqual(listCourseLessonIds(noIds), ['ls-0', 'ls-1']);
+  assert.equal(findLessonInCourse(noIds, 'ls-1').title, 'B');
+});
+
+test('clampWatchProgressIncrease first save accepts <= 65s and blocks 0-second 900s bypass', () => {
+  const ok = clampWatchProgressIncrease({
     previous: 0,
     incoming: 50,
     lastWatchedAt: null,
     maxSeconds: 900,
   });
-  assert.equal(next, 50);
+  assert.equal(ok, 50);
+
+  const clamped = clampWatchProgressIncrease({
+    previous: 0,
+    incoming: 900,
+    lastWatchedAt: null,
+    maxSeconds: 900,
+  });
+  assert.equal(clamped, FIRST_SAVE_MAX_SECONDS);
+  assert.ok(clamped < 600);
 });
 
 test('complete-lesson route source enforces completion + sequential prev', () => {

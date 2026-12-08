@@ -552,33 +552,35 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
     return (
       <div className="space-y-2.5">
         {question.imageUrl && (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={(e) => {
-              if (confirmed || busy || waiting) return;
-              const box = e.currentTarget.getBoundingClientRect();
-              const x = Math.min(100, Math.max(0, ((e.clientX - box.left) / box.width) * 100));
-              const y = Math.min(100, Math.max(0, ((e.clientY - box.top) / box.height) * 100));
-              setDirtySinceWrong(true);
-              setPoint({ x, y });
-            }}
-            onKeyDown={() => {}}
-            className={`relative overflow-hidden rounded-xl border border-slate-200 bg-slate-50 ${waiting ? 'cursor-not-allowed opacity-50' : 'cursor-crosshair'}`}
-          >
-            <img src={resolveMediaUrl(question.imageUrl)} alt="" className="block max-h-64 w-full object-contain" />
-            {confirmed && question.region && (
-              <span
-                className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/20"
-                style={{ left: `${question.region.x}%`, top: `${question.region.y}%`, width: `${question.region.w}%`, height: `${question.region.h}%` }}
-              />
-            )}
-            {shownPoint && (
-              <span
-                className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-600 shadow"
-                style={{ left: `${shownPoint.x}%`, top: `${shownPoint.y}%` }}
-              />
-            )}
+          <div className="flex justify-center">
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                if (confirmed || busy || waiting) return;
+                const box = e.currentTarget.getBoundingClientRect();
+                const x = Math.min(100, Math.max(0, ((e.clientX - box.left) / box.width) * 100));
+                const y = Math.min(100, Math.max(0, ((e.clientY - box.top) / box.height) * 100));
+                setDirtySinceWrong(true);
+                setPoint({ x, y });
+              }}
+              onKeyDown={() => {}}
+              className={`relative inline-block max-w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 ${waiting ? 'cursor-not-allowed opacity-50' : 'cursor-crosshair'}`}
+            >
+              <img src={resolveMediaUrl(question.imageUrl)} alt="" className="pointer-events-none block h-auto max-h-64 w-auto max-w-full" />
+              {confirmed && question.region && (
+                <span
+                  className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/20"
+                  style={{ left: `${question.region.x}%`, top: `${question.region.y}%`, width: `${question.region.w}%`, height: `${question.region.h}%` }}
+                />
+              )}
+              {shownPoint && (
+                <span
+                  className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-600 shadow"
+                  style={{ left: `${shownPoint.x}%`, top: `${shownPoint.y}%` }}
+                />
+              )}
+            </div>
           </div>
         )}
         {!confirmed && (
@@ -608,12 +610,33 @@ function resolveQuestionVideoKey(item, videos = []) {
 }
 
 function LessonView({
-  subject, unit, unitIndex, units, user, onBack, onOpenUnit, markSection, onUnitUpdated,
+  subject, unit, unitIndex, units, user, initialSection = '', onBack, onOpenUnit, markSection, onUnitUpdated,
 }) {
   const videos = unit.videos || [];
   const contents = unit.contents || [];
-  const [videoId, setVideoId] = useState(videos[0]?.id || '');
-  const [contentId, setContentId] = useState(contents[0]?.id || '');
+  const [videoId, setVideoId] = useState(() => {
+    if (String(initialSection || '').startsWith('video:')) {
+      const target = String(initialSection).slice(6);
+      if (videos.some((v) => String(v.id) === target)) return target;
+    }
+    return videos[0]?.id || '';
+  });
+  const [contentId, setContentId] = useState(() => {
+    if (String(initialSection || '').startsWith('note:')) {
+      const target = String(initialSection).slice(5);
+      if (contents.some((c) => String(c.id) === target)) return target;
+    }
+    return contents[0]?.id || '';
+  });
+  useEffect(() => {
+    if (String(initialSection || '').startsWith('video:')) {
+      const target = String(initialSection).slice(6);
+      if (videos.some((v) => String(v.id) === target)) setVideoId(target);
+    } else if (String(initialSection || '').startsWith('note:')) {
+      const target = String(initialSection).slice(5);
+      if (contents.some((c) => String(c.id) === target)) setContentId(target);
+    }
+  }, [initialSection, videos, contents]);
   const [contentExpanded, setContentExpanded] = useState(false);
   const [videoTab, setVideoTab] = useState('overview');
 
@@ -1621,6 +1644,7 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
   const { studentTrainingData } = useData();
   const requestedSubjectId = searchParams.get('subjectId') || '';
   const lessonUnitId = searchParams.get('lesson') || searchParams.get('unitId') || '';
+  const sectionParam = searchParams.get('section') || '';
   const stageIntent = searchParams.get('practice') === 'stage'
     ? 'practice'
     : (searchParams.get('watch') === 'stage' ? 'watch' : '');
@@ -1830,6 +1854,7 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
               unitIndex={lessonIndex}
               units={visibleUnits}
               user={studentUser}
+              initialSection={sectionParam}
               onBack={closeLesson}
               onOpenUnit={openLesson}
               markSection={markSection}

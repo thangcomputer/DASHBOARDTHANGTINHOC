@@ -61,7 +61,13 @@ export default function VideoCoursePayModal({
     setPolling(false);
     if (pollRef.current) clearInterval(pollRef.current);
     if (timerRef.current) clearInterval(timerRef.current);
-    onSessionAlreadyPaidRef.current?.();
+    if (onSessionAlreadyPaidRef.current) {
+      onSessionAlreadyPaidRef.current();
+    } else if (onPaidRef.current) {
+      onPaidRef.current();
+    } else {
+      onClose?.();
+    }
   };
 
   const qrUrl = centerBank?.bankCode && centerBank?.accountNumber

@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 
 const trainingProgressSchema = new mongoose.Schema({
-  userId: { type: String, required: true }, // Can be Teacher ID or 'admin'
-  userRole: { type: String, enum: ['teacher', 'admin', 'staff'], default: 'teacher' },
+  userId: { type: String, required: true }, // Student, Teacher ID, or 'admin'
+  userRole: { type: String, enum: ['student', 'teacher', 'admin', 'staff'], default: 'teacher' },
   lessonId: { type: String, required: true },
   courseId: { type: String, required: true },
   status: { type: String, enum: ['locked', 'unlocked', 'completed'], default: 'locked' },
@@ -11,8 +11,8 @@ const trainingProgressSchema = new mongoose.Schema({
   lastWatchedAt: { type: Date, default: Date.now }
 }, { timestamps: true });
 
-// Index for fast progress lookup
-trainingProgressSchema.index({ userId: 1, lessonId: 1 }, { unique: true });
+// Index for fast progress lookup (scoped per course to avoid cross-course lessonId collisions)
+trainingProgressSchema.index({ userId: 1, courseId: 1, lessonId: 1 }, { unique: true });
 trainingProgressSchema.index({ userId: 1, courseId: 1 });
 
 module.exports = mongoose.model('TrainingProgress', trainingProgressSchema);

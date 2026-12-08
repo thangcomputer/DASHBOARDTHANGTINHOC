@@ -109,6 +109,11 @@ export function LmsProgressCard() {
   const [board, setBoard] = useState<LmsLeaderboardResponse | null>(null);
   const [celebratingLevel, setCelebratingLevel] = useState<number | null>(null);
   const prevLevelRef = useRef<number | null>(null);
+  const celebTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (celebTimerRef.current) clearTimeout(celebTimerRef.current);
+  }, []);
 
   const loadMe = useCallback(async (month?: string) => {
     try {
@@ -149,7 +154,11 @@ export function LmsProgressCard() {
         };
         if (prevLevelRef.current !== null && next.level > prevLevelRef.current) {
           setCelebratingLevel(next.level);
-          setTimeout(() => setCelebratingLevel(null), 5000);
+          if (celebTimerRef.current) clearTimeout(celebTimerRef.current);
+          celebTimerRef.current = setTimeout(() => {
+            celebTimerRef.current = null;
+            setCelebratingLevel(null);
+          }, 5000);
         }
         prevLevelRef.current = next.level;
         setData(next);

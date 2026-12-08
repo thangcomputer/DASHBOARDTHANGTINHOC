@@ -1,6 +1,6 @@
 import { DeviceEventEmitter } from 'react-native';
 import { MobileApiError, mobileApiRequest } from './apiClient';
-import { LEARNING_GOAL_CHANGED_EVENT } from './learningGoalApi';
+import { invalidateLearningGoalCache, LEARNING_GOAL_CHANGED_EVENT } from './learningGoalApi';
 import {
   emitAiQuotaUpdated,
   type AiImageQuota,
@@ -708,6 +708,7 @@ export const dailyPracticeApi = {
   unitVideos: (unitId: string) => call<DpUnitVideos>(`/path/units/${encodeURIComponent(unitId)}/videos`),
   videoWatched: (unitId: string, videoId: string) => call<{ watched: boolean }>('/path/videos/watched', { unitId, videoId }).then((data) => {
     invalidateCache('daily-practice:');
+    invalidateLearningGoalCache();
     DeviceEventEmitter.emit(LEARNING_GOAL_CHANGED_EVENT);
     return data;
   }),
@@ -720,6 +721,7 @@ export const dailyPracticeApi = {
   ).then((data) => {
     invalidateCache('daily-practice:');
     if (payload?.sectionKey === 'video' && payload?.completed !== false) {
+      invalidateLearningGoalCache();
       DeviceEventEmitter.emit(LEARNING_GOAL_CHANGED_EVENT);
     }
     return data;
@@ -835,6 +837,7 @@ export const dailyPracticeApi = {
   finish: (sessionId: string) => call<DpSummary>(`/sessions/${sessionId}/finish`, {}).then((data) => {
     invalidateCache('daily-practice:');
     emitDailyPracticeStats(data);
+    invalidateLearningGoalCache();
     DeviceEventEmitter.emit(LEARNING_GOAL_CHANGED_EVENT);
     return data;
   }),

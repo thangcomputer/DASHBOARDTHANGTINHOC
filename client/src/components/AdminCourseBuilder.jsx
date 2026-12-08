@@ -54,6 +54,7 @@ const AdminCourseBuilder = ({ course, onBack, onSave, onPatch }) => {
   const [coursePrice, setCoursePrice] = useState(() => String(course?.price > 0 ? course.price : ''));
   const [probingDuration, setProbingDuration] = useState(false);
   const probeSeqRef = useRef(0);
+  const priceInputRef = useRef(null);
 
   // Auto-lấy thời lượng thật từ YouTube khi nhập/sửa URL
   useEffect(() => {
@@ -340,6 +341,7 @@ const AdminCourseBuilder = ({ course, onBack, onSave, onPatch }) => {
               <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600">
                 Giá (đ)
                 <input
+                  ref={priceInputRef}
                   type="number"
                   min="0"
                   step="1000"
@@ -351,8 +353,12 @@ const AdminCourseBuilder = ({ course, onBack, onSave, onPatch }) => {
               </label>
               <button
                 type="button"
+                onClick={() => {
+                  priceInputRef.current?.focus?.();
+                  priceInputRef.current?.select?.();
+                }}
                 className="inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 sm:min-w-0 sm:px-3.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-sm font-semibold transition"
-                title="Cài đặt khóa học"
+                title="Cài đặt giá khóa học"
               >
                 <Edit3 size={16} />
                 <span className="hidden md:inline">Cài đặt</span>

@@ -4,7 +4,6 @@ import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Check, Flame, Gamepad2, PlayCircle, Target } from 'lucide-react-native';
 import type { AppStackParamList } from '../navigation/types';
-import { getStudyResumePoint } from '../services/courseVideoApi';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
   OPEN_LEARNING_GOAL_EVENT,
@@ -36,7 +35,6 @@ export function LearningGoalCard() {
   const [data, setData] = useState<LearningGoalData | null>(null);
 
   const openVideoMission = () => {
-    void getStudyResumePoint().catch(() => null);
     navigation.navigate('DailyPractice', { watch: 'stage' });
   };
 

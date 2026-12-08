@@ -5,7 +5,7 @@ import {
   GraduationCap, Award, Headphones, LogIn, Monitor, Clock,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
-import { setTokens, clearOtherRoleSessions, ensureCsrfToken, API_BASE, SOCKET_BASE } from '../services/api';
+import { setTokens, clearOtherRoleSessions, ensureCsrfToken, getWebSettingsCached, API_BASE, SOCKET_BASE } from '../services/api';
 import { unlockAudio } from '../utils/sound';
 import NavArrow from './ui/NavArrow';
 import { getDeviceAuthFields, rememberDeviceSecret } from '../utils/deviceFingerprint';
@@ -59,8 +59,7 @@ const LoginPage = ({ onLogin }) => {
   const API = SOCKET_BASE;
 
   useEffect(() => {
-    fetch(`${API}/api/settings/web`)
-      .then(r => r.json())
+    getWebSettingsCached()
       .then(res => {
         if (res.success && res.data?.logoUrl) {
           const url = res.data.logoUrl;
@@ -386,6 +385,17 @@ const LoginPage = ({ onLogin }) => {
                       : <><LogIn size={16} aria-hidden="true" /> Đăng nhập ngay</>}
                 </button>
               </form>
+              {role === 'student' && (
+                <div className="pt-2 border-t border-white/10 text-center text-xs text-slate-300">
+                  <span>Chưa có tài khoản? </span>
+                  <Link
+                    to="/DANGNHAPMIENPHI?mode=register"
+                    className="font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline transition-colors"
+                  >
+                    Đăng ký học thử miễn phí
+                  </Link>
+                </div>
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-2 md:hidden">

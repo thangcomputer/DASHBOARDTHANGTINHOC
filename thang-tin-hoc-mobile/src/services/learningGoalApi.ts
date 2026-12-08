@@ -86,6 +86,10 @@ function normalize(data: unknown): LearningGoalData {
   return { goal: raw.goal || null, progress: raw.progress || { todayMinutes: 0 } };
 }
 
+export function invalidateLearningGoalCache() {
+  invalidateCache(LEARNING_GOAL_CACHE_KEY);
+}
+
 /** Dùng chung API với web: /api/lesson-practice/my/learning-goal + study-heartbeat. */
 export async function getLearningGoal() {
   return coalesceCached(LEARNING_GOAL_CACHE_KEY, LEARNING_GOAL_TTL_MS, async () => {

@@ -123,8 +123,15 @@ const handleCreateSession = async (req, res) => {
     ) {
       return res.status(400).json({ success: false, message: 'Mã học viên, khóa học hoặc giảng viên không hợp lệ' });
     }
-    if (!['tuition', 'video_course', 'course_purchase', 'admin_enrollment', 'daily_practice_xp', 'ai_package'].includes(sessionKind)) {
-      return res.status(400).json({ success: false, message: 'Loại phiên thanh toán không hợp lệ' });
+    if (!['tuition', 'admin_enrollment'].includes(sessionKind)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Loại thanh toán này phải tạo qua endpoint checkout riêng',
+      });
+    }
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0) {
+      return res.status(400).json({ success: false, message: 'Số tiền thanh toán không hợp lệ' });
     }
     if (sessionKind === 'admin_enrollment') {
       const Course = require('../models/Course');

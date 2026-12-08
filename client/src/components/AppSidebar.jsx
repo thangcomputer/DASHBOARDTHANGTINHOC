@@ -24,7 +24,7 @@ import EditableAvatar from './EditableAvatar';
 import LanguageSwitcher from './LanguageSwitcher';
 import ThemeModeCard from './ThemeModeCard';
 import { useTheme } from '../utils/theme';
-import api from '../services/api';
+import api, { getWebSettingsCached } from '../services/api';
 import { prefetchRouteByPath } from '../utils/routePrefetch';
 
 const INBOX_FOOTER_HIDE_MS = 1500;
@@ -445,9 +445,8 @@ const AppSidebar = ({
   // Fetch dynamic logos from web settings & sync when Admin updates branding
   useEffect(() => {
     let cancelled = false;
-    const loadBrandLogos = () => {
-      fetch(`${API}/api/settings/web`)
-        .then((r) => r.json())
+    const loadBrandLogos = (force = false) => {
+      getWebSettingsCached({ force })
         .then((res) => {
           if (cancelled || !res?.success || !res.data) return;
           const resolveUrl = (raw) => {
@@ -462,11 +461,12 @@ const AppSidebar = ({
         })
         .catch(() => { });
     };
-    loadBrandLogos();
-    window.addEventListener('web-settings-changed', loadBrandLogos);
+    const handleChanged = () => loadBrandLogos(true);
+    loadBrandLogos(false);
+    window.addEventListener('web-settings-changed', handleChanged);
     return () => {
       cancelled = true;
-      window.removeEventListener('web-settings-changed', loadBrandLogos);
+      window.removeEventListener('web-settings-changed', handleChanged);
     };
   }, [API, onBrandLogoChange]);
 
@@ -538,7 +538,7 @@ const AppSidebar = ({
   const FREE_PORTAL_STUDENT_ITEMS = useMemo(() => [
     { key: 'dashboard', icon: Home, label: 'Tổng quan', sectionLabel: 'KHÔNG GIAN HỌC TẬP', path: '/student', requiresLearningAccess: true },
     { key: 'courses-catalog', icon: Layers, label: 'Danh mục khóa học', mobileLabel: 'Khóa học', path: '/student/courses' },
-    { key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập', mobileLabel: 'Luyện tập', path: '/student/daily-practice', requiresLearningAccess: true, hideInSidebar: true },
+    { key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập hằng ngày', mobileLabel: 'Luyện tập', path: '/student/daily-practice', requiresLearningAccess: true },
     { key: 'xp-shop', icon: ShoppingBag, label: 'Cửa hàng Đổi XP', mobileLabel: 'Đổi XP', path: '/student/xp-shop', requiresLearningAccess: true, hideInSidebar: true },
     { key: 'inbox', icon: MessageCircle, label: 'Hộp thư', path: '/student/inbox' },
     { key: 'schedule', icon: CalendarDays, label: 'Lịch học', path: '/student', hash: 'schedule', requiresLearningAccess: true },
@@ -846,7 +846,7 @@ const AppSidebar = ({
         )}
       </div>
 
-      <nav className="flex-1 min-h-0 px-3 py-1 space-y-0.5 overflow-y-auto overflow-x-hidden overscroll-contain" aria-label="Menu chính" style={{ overflowAnchor: 'none' }}>
+      <nav className="flex-1 min-h-0 px-3 py-1 pb-6 space-y-0.5 overflow-y-auto overflow-x-hidden overscroll-contain" aria-label="Menu chính" style={{ overflowAnchor: 'none' }}>
         {filterItems(effectiveSourceItems)
           .filter(item => {
             if (item.hideInSidebar) return false;
@@ -1142,7 +1142,7 @@ const AppSidebar = ({
             aria-label={isFreeStudent ? 'Điều hướng chính DewSkill' : 'Điều hướng chính'}
             aria-hidden={!footerShown}
             {...(isFreeStudent ? { 'data-free-portal-student': true } : {})}
-            className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[62px] px-2 py-1.5 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'
+            className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[66px] px-2 py-1 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'
               }`}
           >
             <div className="grid grid-cols-5 items-center h-full">
@@ -1163,39 +1163,55 @@ const AppSidebar = ({
                     onClick={() => handleClick(tab)}
                     onMouseEnter={() => !locked && prefetchRouteByPath(tab.path)}
                     onTouchStart={() => !locked && prefetchRouteByPath(tab.path)}
-                    aria-label={tab.label}
+                    aria-label={locked ? `${tab.label} (Đang khóa)` : tab.label}
                     aria-current={active ? 'page' : undefined}
-                    title={tab.label}
+                    title={locked ? `${tab.label} · Đang khóa` : tab.label}
                     tabIndex={footerShown ? 0 : -1}
-                    className="relative h-full rounded-full flex items-center justify-center transition-transform duration-200 active:scale-95 cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 border-0 bg-transparent"
+                    className="relative h-full rounded-full flex flex-col items-center justify-center gap-0.5 transition-transform duration-200 active:scale-95 cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 border-0 bg-transparent"
                   >
                     <span
                       className={`relative flex items-center justify-center transition-all duration-200 ${active
-                        ? 'w-[48px] h-[48px] rounded-full dew-dock-droplet text-[var(--dew-primary-600)]'
-                        : 'w-10 h-10 rounded-full text-slate-500 hover:text-[var(--dew-primary-600)]'
+                        ? 'w-[36px] h-[36px] rounded-full dew-dock-droplet text-[var(--dew-primary-600)]'
+                        : 'w-8 h-8 rounded-full text-slate-500 hover:text-[var(--dew-primary-600)]'
                         }`}
                     >
                       {tab.isProfile && userAvatar ? (
                         <img
                           src={userAvatar}
                           alt={userName || 'Hồ sơ'}
-                          className={`w-7 h-7 rounded-full object-cover border-2 transition ${active ? 'border-[var(--dew-primary-600)]' : 'border-slate-300 dark:border-slate-600'
+                          className={`w-6 h-6 rounded-full object-cover border-2 transition ${active ? 'border-[var(--dew-primary-600)]' : 'border-slate-300 dark:border-slate-600'
                             }`}
                         />
                       ) : (
-                        <TabIcon size={22} strokeWidth={active ? 2.3 : 1.95} aria-hidden="true" />
+                        <TabIcon size={18} strokeWidth={active ? 2.3 : 2} aria-hidden="true" />
                       )}
                       {active ? (
                         <span
-                          className="dew-dock-droplet-dot absolute -bottom-0.5 -right-0.5 w-[7px] h-[7px] rounded-full pointer-events-none"
+                          className="dew-dock-droplet-dot absolute -bottom-0.5 -right-0.5 w-[6px] h-[6px] rounded-full pointer-events-none"
                           aria-hidden="true"
                         />
+                      ) : null}
+                      {locked && !(tab.badge > 0) ? (
+                        <span
+                          className="absolute -top-0.5 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-white border border-white shadow-xs"
+                          aria-hidden="true"
+                        >
+                          <Lock size={8} strokeWidth={2.6} />
+                        </span>
                       ) : null}
                       {tab.badge > 0 ? (
                         <span className="absolute -top-0.5 -right-1 min-w-[18px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black leading-[15px] text-center border-[1.5px] border-white shadow-xs">
                           {tab.badge > 9 ? '9+' : tab.badge}
                         </span>
                       ) : null}
+                    </span>
+                    <span
+                      className={`max-w-[66px] truncate text-[10px] leading-none ${active
+                        ? 'font-extrabold text-[var(--dew-primary-700)] dark:text-emerald-300'
+                        : 'font-semibold text-slate-500 dark:text-slate-400'
+                        }`}
+                    >
+                      {tab.label}
                     </span>
                   </button>
                 );

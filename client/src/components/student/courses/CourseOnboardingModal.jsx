@@ -104,9 +104,15 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
   const [selectedTier, setSelectedTier] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
 
+  const availableTiers = useMemo(() => {
+    const tierSet = new Set((classes || []).map((c) => c.tier).filter(Boolean));
+    const filtered = ONBOARDING_TIERS.filter((t) => tierSet.has(t.key));
+    return filtered.length > 0 ? filtered : ONBOARDING_TIERS;
+  }, [classes]);
+
   useEffect(() => {
     if (!open) return undefined;
-    setSelectedTier('');
+    setSelectedTier((prev) => (prev && availableTiers.some((t) => t.key === prev) ? prev : (availableTiers[0]?.key || '')));
     setSelectedClassId('');
 
     const prevOverflow = document.body.style.overflow;
@@ -123,13 +129,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown, true);
     };
-  }, [open]);
-
-  const availableTiers = useMemo(() => {
-    const tierSet = new Set((classes || []).map((c) => c.tier).filter(Boolean));
-    const filtered = ONBOARDING_TIERS.filter((t) => tierSet.has(t.key));
-    return filtered.length > 0 ? filtered : ONBOARDING_TIERS;
-  }, [classes]);
+  }, [open, availableTiers]);
 
   const displayTier = selectedTier || availableTiers[0]?.key || '';
 
@@ -209,9 +209,9 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 1. Chọn cấp học / mục tiêu
               </p>
-              <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {availableTiers.map((tier) => {
-                  const active = tier.key === selectedTier;
+                  const active = tier.key === displayTier;
                   return (
                     <button
                       key={tier.key}
@@ -220,19 +220,21 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                         setSelectedTier(tier.key);
                         setSelectedClassId('');
                       }}
-                      className={`relative flex items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition cursor-pointer ${
+                      className={`relative flex items-center gap-2 rounded-2xl px-2.5 py-2.5 text-left transition cursor-pointer ${
                         active
                           ? 'border-2 border-emerald-500 bg-gradient-to-b from-[#ECFCCB]/90 to-[#F0FDF4]/95 shadow-[0_12px_26px_-8px_rgba(22,163,74,0.36),inset_0_2px_0_rgba(255,255,255,0.9)]'
                           : 'border border-white bg-white/90 shadow-[0_8px_20px_-10px_rgba(15,23,42,0.14),inset_0_2px_0_#fff] hover:border-emerald-200 hover:bg-white'
                       }`}
                     >
-                      <TierIcon3D tierKey={tier.key} />
-                      <span className="min-w-0 flex-1 text-xs font-extrabold leading-snug text-slate-900 sm:text-[13px]">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center [&>*]:!h-8 [&>*]:!w-8">
+                        <TierIcon3D tierKey={tier.key} />
+                      </span>
+                      <span className="min-w-0 flex-1 whitespace-nowrap text-xs font-extrabold leading-snug text-slate-900 sm:text-[13px]">
                         {tier.label}
                       </span>
                       {active ? (
-                        <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs">
-                          <Check size={12} strokeWidth={3} aria-hidden="true" />
+                        <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-emerald-600 text-white shadow-xs">
+                          <Check size={11} strokeWidth={3} aria-hidden="true" />
                         </span>
                       ) : null}
                     </button>
@@ -246,13 +248,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 2. Chọn lớp học thử
               </p>
-              <div
-                className={`mt-2.5 ${
-                  tierClasses.length <= 1
-                    ? 'grid grid-cols-1'
-                    : 'grid max-h-[220px] grid-cols-1 gap-3 overflow-y-auto pr-0.5 sm:grid-cols-2'
-                }`}
-              >
+              <div className="mt-2.5 grid max-h-[250px] grid-cols-1 gap-2.5 overflow-y-auto pr-0.5">
                 {tierClasses.map((cls) => {
                   const cid = String(cls._id);
                   const active = Boolean(chosenClass && String(chosenClass._id) === cid);
@@ -268,7 +264,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                         if (!selectedTier) setSelectedTier(cls.tier || displayTier);
                         setSelectedClassId(cid);
                       }}
-                      className={`flex w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition cursor-pointer ${
+                      className={`flex w-full items-center justify-between gap-3.5 rounded-2xl p-3.5 text-left transition cursor-pointer ${
                         active
                           ? 'border-2 border-emerald-500 bg-gradient-to-r from-[#F7FEE7] via-white to-[#F0FDF4] shadow-[0_14px_28px_-10px_rgba(22,163,74,0.32),inset_0_2px_0_#fff]'
                           : 'border border-white bg-white/90 shadow-[0_8px_20px_-10px_rgba(15,23,42,0.12),inset_0_2px_0_#fff] hover:border-emerald-300 hover:bg-white'
@@ -280,7 +276,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                           <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700">
                             {badgeText}
                           </span>
-                          <p className="mt-1 truncate text-sm font-black text-slate-900 sm:text-[15px]">
+                          <p className="mt-1 line-clamp-2 text-sm font-black leading-snug text-slate-900 sm:text-[15px]">
                             {cls.name}
                           </p>
                           <p className="mt-0.5 line-clamp-1 text-xs font-medium text-slate-600">

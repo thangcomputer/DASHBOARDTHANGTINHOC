@@ -63,8 +63,12 @@ export default function StudentCourseCheckoutPage() {
     fetchStatus(true);
   }, [fetchStatus]);
 
+  const hasSession = Boolean(session);
+  const isSessionPaid = Boolean(session?.paid || session?.status === 'paid');
+  const isSessionExpired = session?.status === 'expired';
+
   useEffect(() => {
-    if (!sessionId || !session || session.paid || session.status === 'paid' || session.status === 'expired') {
+    if (!sessionId || !hasSession || isSessionPaid || isSessionExpired) {
       return undefined;
     }
     pollRef.current = setInterval(() => {
@@ -78,7 +82,7 @@ export default function StudentCourseCheckoutPage() {
       if (pollRef.current) clearInterval(pollRef.current);
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [sessionId, session, fetchStatus]);
+  }, [sessionId, hasSession, isSessionPaid, isSessionExpired, fetchStatus]);
 
   useEffect(() => {
     if (!socket || !sessionId) return undefined;

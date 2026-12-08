@@ -218,7 +218,14 @@ async function syncToDailyPracticeProfile(studentId, xp, { countsForStreak, toda
   return dpStreak;
 }
 
-async function grantXp({ studentId, amount, reason, sourceKey, countsForStreak = true }) {
+async function grantXp({
+  studentId,
+  amount,
+  reason,
+  sourceKey,
+  countsForStreak = true,
+  skipDailyPracticeSync = false,
+}) {
   const xp = Math.floor(Number(amount) || 0);
   const key = String(sourceKey || '').trim();
   if (!mongoose.Types.ObjectId.isValid(String(studentId || '')) || xp <= 0 || !key) return summary(studentId);
@@ -246,18 +253,29 @@ async function grantXp({ studentId, amount, reason, sourceKey, countsForStreak =
   }
   const update = {
     $inc: { xpTotal: xp },
-    $set: countsForStreak
-      ? { streak, bestStreak, lastStudyDay: today, streakStartedOn: progress.streakStartedOn }
-      : { bestStreak },
+    $max: { bestStreak },
   };
+  if (countsForStreak) {
+    update.$set = { streak, lastStudyDay: today, streakStartedOn: progress.streakStartedOn };
+  }
   if (levelUps.length) update.$push = { levelUps: { $each: levelUps, $slice: -20 } };
-  const updated = await LmsLearnerProgress.findOneAndUpdate(
-    { studentId },
-    update,
-    { upsert: true, new: true },
-  );
+  let updated;
+  try {
+    updated = await LmsLearnerProgress.findOneAndUpdate(
+      { studentId },
+      update,
+      { upsert: true, returnDocument: 'after' },
+    );
+  } catch (err) {
+    if (err?.code !== 11000) throw err;
+    updated = await LmsLearnerProgress.findOneAndUpdate(
+      { studentId },
+      update,
+      { returnDocument: 'after' },
+    );
+  }
   let syncedStreak = 0;
-  if (reason !== 'welcome') {
+  if (reason !== 'welcome' && !skipDailyPracticeSync) {
     syncedStreak = await syncToDailyPracticeProfile(studentId, xp, { countsForStreak, today });
   }
   if (countsForStreak) {
@@ -266,6 +284,7 @@ async function grantXp({ studentId, amount, reason, sourceKey, countsForStreak =
       ? shiftDayKey(today, -(effectiveStreak - 1))
       : progress.streakStartedOn;
     await grantStreakBonuses(studentId, effectiveStreak, bonusAnchor);
+    return summary(studentId);
   }
   return present(updated);
 }
@@ -329,23 +348,42 @@ async function grantExam(studentId, subjectId, percent) {
   const subject = String(subjectId || '').trim();
   if (!subject || !mongoose.Types.ObjectId.isValid(String(studentId || ''))) return summary(studentId);
   const settings = await loadSettings();
-  const band = rules.examBandXp(percent, settings.amounts);
+  const pct = Number(percent) || 0;
+  const tiers = [
+    { minPct: 80, tier: 'tier80', target: Number(settings.amounts.exam80) || 0 },
+    { minPct: 90, tier: 'tier90', target: Number(settings.amounts.exam90) || 0 },
+    { minPct: 100, tier: 'tier100', target: Number(settings.amounts.exam100) || 0 },
+  ];
+  const band = rules.examBandXp(pct, settings.amounts);
   if (band <= 0) return summary(studentId);
+
   const prefix = `exam:${studentId}:${subject}:`;
   const prev = await LmsXpGrant.find({
     studentId,
     sourceKey: new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
-  }).select('amount').lean();
-  const already = prev.reduce((sum, row) => sum + (row.amount || 0), 0);
-  const delta = rules.examUpgradeXp(percent, already, settings.amounts);
-  if (delta <= 0) return summary(studentId);
-  return grantXp({
-    studentId,
-    amount: delta,
-    reason: 'exam',
-    sourceKey: `${prefix}${band}`,
-    countsForStreak: true,
-  });
+  }).select('amount sourceKey').lean();
+  const tierKeys = new Set(tiers.map((t) => `${prefix}${t.tier}`));
+  let remainingLegacy = prev
+    .filter((row) => !tierKeys.has(String(row.sourceKey || '')))
+    .reduce((sum, row) => sum + (row.amount || 0), 0);
+
+  let maxTargetSoFar = 0;
+  for (const t of tiers) {
+    const stepDelta = Math.max(0, t.target - maxTargetSoFar);
+    maxTargetSoFar = Math.max(maxTargetSoFar, t.target);
+    if (pct < t.minPct || stepDelta <= 0) continue;
+    const netStep = Math.max(0, stepDelta - remainingLegacy);
+    remainingLegacy = Math.max(0, remainingLegacy - stepDelta);
+    if (netStep <= 0) continue;
+    await grantXp({
+      studentId,
+      amount: netStep,
+      reason: 'exam',
+      sourceKey: `${prefix}${t.tier}`,
+      countsForStreak: true,
+    });
+  }
+  return summary(studentId);
 }
 
 module.exports = {

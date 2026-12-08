@@ -43,8 +43,20 @@ import {
   videoCheckKey,
 } from '../../../../../shared/dailyPractice/videoCheckpointPlayback.mjs';
 import DropletExercisesPanel from './DropletExercisesPanel';
+import { useReducedMotion } from './animationConstants';
 
 export const VIDEO_LESSON_PROGRESS_EVENT = 'dew:video-lesson-progress';
+
+const CONFETTI_OFFSETS = [
+  { cx: '-46px', cy: '-42px', cr: '-35deg', color: '#10B981' },
+  { cx: '48px', cy: '-44px', cr: '42deg', color: '#F59E0B' },
+  { cx: '-58px', cy: '-14px', cr: '-75deg', color: '#38BDF8' },
+  { cx: '60px', cy: '-16px', cr: '68deg', color: '#34D399' },
+  { cx: '-34px', cy: '22px', cr: '30deg', color: '#FBBF24' },
+  { cx: '36px', cy: '24px', cr: '-28deg', color: '#0EA5E9' },
+  { cx: '-18px', cy: '-54px', cr: '15deg', color: '#22C55E' },
+  { cx: '20px', cy: '-56px', cr: '-20deg', color: '#A7F3D0' },
+];
 
 function buildVideoLessonProgressKey(unitId, nodeKey) {
   const sid = resolveCurrentStudentId() || 'guest';
@@ -390,8 +402,11 @@ export default function VideoLessonWorkspace({
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(() => {
     try {
-      const saved = Number(localStorage.getItem('dew_video_volume'));
-      if (Number.isFinite(saved) && saved >= 0 && saved <= 100) return Math.round(saved);
+      const raw = localStorage.getItem('dew_video_volume');
+      if (raw !== null && raw !== '') {
+        const saved = Number(raw);
+        if (Number.isFinite(saved) && saved >= 0 && saved <= 100) return Math.round(saved);
+      }
     } catch { /* ignore */ }
     return 80;
   });
@@ -408,10 +423,25 @@ export default function VideoLessonWorkspace({
   const hideControlsTimerRef = useRef(null);
   const ytCurtainTimerRef = useRef(null);
   const [currentTime, setCurrentTime] = useState(0);
+  const currentTimeRef = useRef(0);
+  currentTimeRef.current = currentTime;
   const [duration, setDuration] = useState(FALLBACK_DEMO_DURATION);
   const [maxReachedTime, setMaxReachedTime] = useState(0);
   const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const [checkpointPulseId, setCheckpointPulseId] = useState('');
+  const [xpBurst, setXpBurst] = useState(null);
+  const [xpPillPop, setXpPillPop] = useState(false);
+  const [mascotCelebrate, setMascotCelebrate] = useState(false);
+  const [wrongShake, setWrongShake] = useState(null);
 
+  const videoSectionRef = useRef(null);
+  const quizSectionRef = useRef(null);
+  const lastScrolledCheckpointRef = useRef('');
+  const celebrationTimerRef = useRef(null);
+  const xpPillTimerRef = useRef(null);
+  const pulseTimerRef = useRef(null);
+  const shakeTimerRef = useRef(null);
   const playerFrameRef = useRef(null);
   const videoRef = useRef(null);
   const ytMountRef = useRef(null);
@@ -660,7 +690,7 @@ export default function VideoLessonWorkspace({
         lessonId: String(matchedServerVideo?.id || node.key),
         lessonTitle: node.label || unit.title || 'Bài 1: Học bài',
         sectionLabel: `Chặng ${unit.index || 1} · Học bài`,
-        atSec: Math.floor(currentTime),
+        atSec: Math.floor(currentTimeRef.current),
         href: '/student/daily-practice',
       });
     };
@@ -670,7 +700,7 @@ export default function VideoLessonWorkspace({
       persist();
       window.clearInterval(t);
     };
-  }, [unit?.id, unit?.index, unit?.title, node?.key, node?.label, matchedServerVideo?.id, currentTime]);
+  }, [unit?.id, unit?.index, unit?.title, node?.key, node?.label, matchedServerVideo?.id]);
 
   useEffect(() => {
     const key = `dp-workspace:${unit?.id}:${activeDiff}`;
@@ -803,8 +833,6 @@ export default function VideoLessonWorkspace({
 
   const passedIdsRef = useRef(passedIds);
   passedIdsRef.current = passedIds;
-  const currentTimeRef = useRef(currentTime);
-  currentTimeRef.current = currentTime;
   const durationRef = useRef(duration);
   durationRef.current = duration;
   const autoResumeTimerRef = useRef(null);
@@ -822,6 +850,41 @@ export default function VideoLessonWorkspace({
   }, []);
 
   useEffect(() => clearAutoResumeTimers, [clearAutoResumeTimers]);
+
+  useEffect(() => () => {
+    if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+    if (xpPillTimerRef.current) window.clearTimeout(xpPillTimerRef.current);
+    if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+    if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+  }, []);
+
+  const triggerCorrectCelebration = useCallback(() => {
+    const burstId = Date.now();
+    setXpBurst({ id: burstId, xp: VIDEO_CHECK_ANSWER_XP });
+    setXpPillPop(true);
+    setMascotCelebrate(true);
+    if (celebrationTimerRef.current) window.clearTimeout(celebrationTimerRef.current);
+    if (xpPillTimerRef.current) window.clearTimeout(xpPillTimerRef.current);
+    celebrationTimerRef.current = window.setTimeout(() => {
+      celebrationTimerRef.current = null;
+      setXpBurst(null);
+      setMascotCelebrate(false);
+    }, 1050);
+    xpPillTimerRef.current = window.setTimeout(() => {
+      xpPillTimerRef.current = null;
+      setXpPillPop(false);
+    }, 550);
+  }, []);
+
+  const triggerWrongChoiceShake = useCallback((questionId, choiceIdx) => {
+    if (typeof choiceIdx !== 'number') return;
+    setWrongShake({ questionId, choiceIdx, seq: Date.now() });
+    if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    shakeTimerRef.current = window.setTimeout(() => {
+      shakeTimerRef.current = null;
+      setWrongShake(null);
+    }, 520);
+  }, []);
 
   const pauseVideo = useCallback(() => {
     clearAutoResumeTimers();
@@ -848,11 +911,18 @@ export default function VideoLessonWorkspace({
     cancelPendingYtPause();
     setIsPlaying(true);
     if (videoRef.current) {
+      videoRef.current.volume = Math.max(0, Math.min(100, volumeRef.current)) / 100;
+      videoRef.current.muted = isMutedRef.current || volumeRef.current === 0;
       videoRef.current.play?.().catch?.(() => { });
       return;
     }
     if (ytPlayerRef.current?.playVideo) {
-      try { ytPlayerRef.current.playVideo(); } catch { /* ignore */ }
+      try {
+        ytPlayerRef.current.setVolume?.(Math.max(0, Math.min(100, volumeRef.current)));
+        if (isMutedRef.current || volumeRef.current === 0) ytPlayerRef.current.mute?.();
+        else ytPlayerRef.current.unMute?.();
+        ytPlayerRef.current.playVideo();
+      } catch { /* ignore */ }
     }
   }, [cancelPendingYtPause]);
 
@@ -870,11 +940,18 @@ export default function VideoLessonWorkspace({
     }
     setIsPlaying(true);
     if (videoRef.current) {
+      videoRef.current.volume = Math.max(0, Math.min(100, volumeRef.current)) / 100;
+      videoRef.current.muted = isMutedRef.current || volumeRef.current === 0;
       videoRef.current.play?.().catch?.(() => { });
       return;
     }
     if (ytPlayerRef.current?.playVideo) {
-      try { ytPlayerRef.current.playVideo(); } catch { /* ignore */ }
+      try {
+        ytPlayerRef.current.setVolume?.(Math.max(0, Math.min(100, volumeRef.current)));
+        if (isMutedRef.current || volumeRef.current === 0) ytPlayerRef.current.mute?.();
+        else ytPlayerRef.current.unMute?.();
+        ytPlayerRef.current.playVideo();
+      } catch { /* ignore */ }
     }
   }, [cancelPendingYtPause, currentTime, duration]);
 
@@ -937,14 +1014,29 @@ export default function VideoLessonWorkspace({
       pauseVideo();
       const idx = checkpoints.findIndex((c) => c.id === triggered.id);
       if (idx >= 0) setSelectedQuestionIdx(idx);
+      setCheckpointPulseId(triggered.id);
+      if (pulseTimerRef.current) window.clearTimeout(pulseTimerRef.current);
+      pulseTimerRef.current = window.setTimeout(() => {
+        pulseTimerRef.current = null;
+        setCheckpointPulseId('');
+      }, 2400);
+      if (lastScrolledCheckpointRef.current !== triggered.id) {
+        lastScrolledCheckpointRef.current = triggered.id;
+        quizSectionRef.current?.scrollIntoView?.({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'center',
+        });
+      }
       const triggerAt = Number(triggered.atSec) || 0;
       if (t > triggerAt + 0.8) {
         if (videoRef.current) videoRef.current.currentTime = triggerAt;
         if (ytPlayerRef.current?.seekTo) ytPlayerRef.current.seekTo(triggerAt, true);
         setCurrentTime(triggerAt);
       }
+    } else if (lastScrolledCheckpointRef.current) {
+      lastScrolledCheckpointRef.current = '';
     }
-  }, [checkpoints, pauseVideo, dewPosKey, allQuestionsDone]);
+  }, [checkpoints, pauseVideo, dewPosKey, allQuestionsDone, reducedMotion]);
 
   handleTimeAdvanceRef.current = handleTimeAdvance;
 
@@ -1114,14 +1206,13 @@ export default function VideoLessonWorkspace({
   useEffect(() => {
     if (!isPlaying || resolvedDirectUrl || ytId) return undefined;
     const timer = window.setInterval(() => {
-      setCurrentTime((prev) => {
-        const next = Math.min(duration, Number((prev + 0.25).toFixed(2)));
-        window.setTimeout(() => handleTimeAdvanceRef.current?.(next), 0);
-        if (next >= duration) {
-          setIsPlaying(false);
-        }
-        return next;
-      });
+      const next = Math.min(duration, Number((currentTimeRef.current + 0.25).toFixed(2)));
+      currentTimeRef.current = next;
+      setCurrentTime(next);
+      handleTimeAdvanceRef.current?.(next);
+      if (next >= duration) {
+        setIsPlaying(false);
+      }
     }, 250);
     return () => window.clearInterval(timer);
   }, [isPlaying, resolvedDirectUrl, ytId, duration]);
@@ -1183,6 +1274,9 @@ export default function VideoLessonWorkspace({
     nextPassed.add(questionId);
     passedIdsRef.current = nextPassed;
     setPassedIds(nextPassed);
+    setCheckpointPulseId('');
+    lastScrolledCheckpointRef.current = '';
+    triggerCorrectCelebration();
 
     const hasRemainingFootage = durationRef.current <= 0 || currentTimeRef.current < durationRef.current - 0.4;
     setFeedbackById((prev) => ({
@@ -1200,7 +1294,11 @@ export default function VideoLessonWorkspace({
       autoResumeTimerRef.current = window.setTimeout(() => {
         autoResumeTimerRef.current = null;
         resumePlaybackWithoutRestart();
-      }, 450);
+        videoSectionRef.current?.scrollIntoView?.({
+          behavior: reducedMotion ? 'auto' : 'smooth',
+          block: 'nearest',
+        });
+      }, 650);
     }
 
     const nextPendingIdx = checkpoints.findIndex((c) => !nextPassed.has(c.id));
@@ -1210,7 +1308,7 @@ export default function VideoLessonWorkspace({
         setSelectedQuestionIdx(nextPendingIdx);
       }, 950);
     }
-  }, [checkpoints, clearAutoResumeTimers, resumePlaybackWithoutRestart]);
+  }, [checkpoints, clearAutoResumeTimers, reducedMotion, resumePlaybackWithoutRestart, triggerCorrectCelebration]);
 
   const handleSubmitQuestion = async (choiceOverride = null, targetIdx = null) => {
     const activeQuestion = targetIdx !== null
@@ -1264,6 +1362,7 @@ export default function VideoLessonWorkspace({
           handleCorrectAnswerResume(activeQuestion.id);
         } else {
           gameSounds.wrong();
+          triggerWrongChoiceShake(activeQuestion.id, chosenIndex);
           setPickedChoicesById((prev) => ({ ...prev, [activeQuestion.id]: null }));
           setFeedbackById((prev) => ({
             ...prev,
@@ -1283,6 +1382,7 @@ export default function VideoLessonWorkspace({
         handleCorrectAnswerResume(activeQuestion.id);
       } else {
         gameSounds.wrong();
+        triggerWrongChoiceShake(activeQuestion.id, chosenIndex);
         setPickedChoicesById((prev) => ({ ...prev, [activeQuestion.id]: null }));
         setFeedbackById((prev) => ({
           ...prev,
@@ -1447,8 +1547,9 @@ export default function VideoLessonWorkspace({
             </span>
           ) : null}
 
-          <span className="inline-flex items-center rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs tabular-nums">
-            + {userXP} XP
+          <span className={`inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs tabular-nums ${xpPillPop ? 'dew-animate-pop' : ''}`}>
+            <Sparkles size={12} strokeWidth={2.3} aria-hidden="true" />
+            <span>{userXP} XP</span>
           </span>
         </div>
       </header>
@@ -1457,7 +1558,7 @@ export default function VideoLessonWorkspace({
       <main className="mx-auto mt-5 flex max-w-5xl flex-col gap-5">
           {/* Card Video bài giảng */}
           {hasRealMediaOrNoCustomOnly ? (
-            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+            <section ref={videoSectionRef} className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-slate-900">
                   <Clapperboard size={18} strokeWidth={2} className="text-emerald-600" />
@@ -1575,39 +1676,61 @@ export default function VideoLessonWorkspace({
                 )}
 
                 {/* Click vào khung video để Play/Pause nhanh */}
-                <button
-                  type="button"
-                  aria-label={isPlaying ? 'Tạm dừng video' : 'Phát video'}
-                  onClick={togglePlayPause}
-                  className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-emerald-500"
-                />
+                {(() => {
+                  const blockingCheckpoint = !isPlaying
+                    ? checkpoints.find((chk) => !passedIds.has(chk.id) && currentTime >= (Number(chk.atSec) || 0) - 0.5)
+                    : null;
+                  const handleOverlayClick = () => {
+                    if (blockingCheckpoint) {
+                      setCheckpointPulseId(blockingCheckpoint.id);
+                      quizSectionRef.current?.scrollIntoView?.({
+                        behavior: reducedMotion ? 'auto' : 'smooth',
+                        block: 'center',
+                      });
+                      return;
+                    }
+                    togglePlayPause();
+                  };
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={isPlaying ? 'Tạm dừng video' : (blockingCheckpoint ? 'Đi tới câu hỏi kiểm tra bên dưới' : 'Phát video')}
+                        onClick={handleOverlayClick}
+                        className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-emerald-500"
+                      />
 
-                {/* Nút Play / Xem tiếp / Xem lại bóng 3D + vòng sóng lan tỏa */}
-                {!isPlaying ? (
-                  <div className="pointer-events-none absolute inset-0 z-[4] flex flex-col items-center justify-center">
-                    <div className="relative flex items-center justify-center">
-                      <span className="lms-play-ripple" aria-hidden="true" />
-                      <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
-                      <div className="lms-play-orb flex h-[76px] w-[76px] items-center justify-center text-white">
-                        {duration > 0 && currentTime >= duration - 0.35 ? (
-                          <RotateCcw size={32} color="#FFFFFF" strokeWidth={2.4} className="relative z-10" />
-                        ) : (
-                          <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="relative z-10 ml-1" />
-                        )}
-                      </div>
-                    </div>
-                    <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md">
-                      <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
-                      <span>
-                        {duration > 0 && currentTime >= duration - 0.35
-                          ? 'Xem lại bài học'
-                          : currentTime > 0.5
-                            ? 'Tiếp tục xem tiếp'
-                            : 'Nhấn để bắt đầu học'}
-                      </span>
-                    </span>
-                  </div>
-                ) : null}
+                      {/* Nút Play / Xem tiếp / Xem lại bóng 3D + vòng sóng lan tỏa */}
+                      {!isPlaying ? (
+                        <div className="pointer-events-none absolute inset-0 z-[4] flex flex-col items-center justify-center">
+                          <div className="relative flex items-center justify-center">
+                            <span className="lms-play-ripple" aria-hidden="true" />
+                            <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
+                            <div className="lms-play-orb flex h-[76px] w-[76px] items-center justify-center text-white">
+                              {duration > 0 && currentTime >= duration - 0.35 ? (
+                                <RotateCcw size={32} color="#FFFFFF" strokeWidth={2.4} className="relative z-10" />
+                              ) : (
+                                <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="relative z-10 ml-1" />
+                              )}
+                            </div>
+                          </div>
+                          <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md">
+                            <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
+                            <span>
+                              {blockingCheckpoint
+                                ? 'Trả lời câu hỏi bên dưới để tiếp tục'
+                                : duration > 0 && currentTime >= duration - 0.35
+                                  ? 'Xem lại bài học'
+                                  : currentTime > 0.5
+                                    ? 'Tiếp tục xem tiếp'
+                                    : 'Nhấn để bắt đầu học'}
+                            </span>
+                          </span>
+                        </div>
+                      ) : null}
+                    </>
+                  );
+                })()}
 
                 {/* Thông báo HUD giữa màn hình khi tua vượt đoạn đã xem */}
                 {antiSeekActive && showAntiSeekNotice ? (
@@ -1790,7 +1913,29 @@ export default function VideoLessonWorkspace({
 
           {/* Khối 2: Câu hỏi kiểm tra nhanh (hàng tab câu ở trên + lưới đáp án 2 cột bên dưới) */}
           {hasRealMediaOrNoCustomOnly ? (
-            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-5">
+            <section
+              ref={quizSectionRef}
+              className={`dew-card dew-app-card dew-card-accent-emerald relative overflow-visible rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs transition-shadow duration-300 sm:p-5 ${checkpointPulseId && currentCheck?.id === checkpointPulseId && !isCurrentPassed ? 'dew-checkpoint-active-glow' : ''}`}
+            >
+              {xpBurst ? (
+                <div key={xpBurst.id} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30">
+                  <span className="dew-xp-fly-badge inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1 text-xs font-black text-white shadow-[0_10px_24px_rgba(16,185,129,0.48)]">
+                    <Sparkles size={12} /> +{xpBurst.xp} XP
+                  </span>
+                  {CONFETTI_OFFSETS.map((piece, pIdx) => (
+                    <span
+                      key={pIdx}
+                      className="dew-confetti-piece absolute left-0 top-0 h-2 w-2 rounded-full"
+                      style={{
+                        backgroundColor: piece.color,
+                        '--dew-cx': piece.cx,
+                        '--dew-cy': piece.cy,
+                        '--dew-cr': piece.cr,
+                      }}
+                    />
+                  ))}
+                </div>
+              ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-slate-900">
                   <HelpCircle size={18} strokeWidth={2} className="text-emerald-600" />
@@ -1906,6 +2051,7 @@ export default function VideoLessonWorkspace({
                         const expectedIdx = currentCheck.reviewChoiceIndex ?? currentCheck.correctIndex;
                         const isCorrectOption = isCurrentPassed && expectedIdx != null && cIdx === Number(expectedIdx);
                         const isPicked = currentPicked === cIdx || isCorrectOption;
+                        const isShakingWrong = wrongShake?.questionId === currentCheck.id && wrongShake?.choiceIdx === cIdx;
 
                         return (
                           <button
@@ -1913,9 +2059,13 @@ export default function VideoLessonWorkspace({
                             type="button"
                             disabled={isCurrentPassed || gradingBusy}
                             onClick={() => handleSubmitQuestion(cIdx, selectedQuestionIdx)}
-                            className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition ${isPicked
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
-                              : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'} disabled:cursor-default`}
+                            className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition ${isShakingWrong
+                              ? 'dew-animate-shake border-rose-400 bg-rose-50 text-rose-900'
+                              : isPicked
+                                ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-bold shadow-[0_6px_16px_-6px_rgba(16,185,129,0.45)] opacity-100'
+                                : isCurrentPassed
+                                  ? 'border-slate-200/80 bg-slate-50/70 text-slate-500 opacity-60'
+                                  : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'} disabled:cursor-default`}
                           >
                             <span className={`shrink-0 font-bold ${isPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
                               {String.fromCharCode(65 + cIdx)}.
@@ -1952,7 +2102,7 @@ export default function VideoLessonWorkspace({
                 <img
                   src={allQuestionsDone ? '/mascot/om-trai-tim-vui.gif' : '/mascot/nang-dong.gif'}
                   alt="DewSkill Mascot"
-                  className="h-6 w-6 shrink-0 object-contain"
+                  className={`h-6 w-6 shrink-0 object-contain transition-transform ${mascotCelebrate ? 'dew-mascot-happy scale-110' : ''}`}
                 />
                 <p className="text-[11.5px] font-bold text-slate-600">
                   {allQuestionsDone
@@ -2125,10 +2275,10 @@ export default function VideoLessonWorkspace({
               if (onStartNextStage) onStartNextStage();
               else onClose?.();
             }}
-            className="dew-btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-md transition cursor-pointer"
+            className={`dew-btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-md transition cursor-pointer ${allQuestionsDone ? 'ring-2 ring-emerald-300/80 shadow-[0_8px_22px_rgba(16,185,129,0.45)]' : ''}`}
           >
             <span>Tiếp tục bài học</span>
-            <ArrowRight size={16} />
+            <ArrowRight size={16} className={allQuestionsDone ? 'dew-arrow-nudge' : ''} />
           </button>
         </div>
       </footer>

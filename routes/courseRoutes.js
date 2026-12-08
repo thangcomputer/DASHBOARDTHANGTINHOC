@@ -1,4 +1,5 @@
 const express = require('express');
+const jwt = require('jsonwebtoken');
 const Course = require('../models/Course');
 const { authMiddleware } = require('../middleware/auth');
 const { sanitizeRegex } = require('../middleware/sanitizeRegex');
@@ -50,6 +51,20 @@ function notDeletedFilter(includeDeleted = false) {
   return { deletedAt: null };
 }
 
+function isStaffOrAdminRequest(req) {
+  try {
+    const header = String(req.headers?.authorization || '');
+    const bearer = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
+    const token = bearer || req.cookies?.token || '';
+    if (!token || !process.env.JWT_SECRET) return false;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const role = String(decoded?.role || '').toLowerCase();
+    return Boolean(decoded && (decoded.id === 'admin' || role === 'admin' || role === 'staff'));
+  } catch {
+    return false;
+  }
+}
+
 // ─── GET /api/courses/stats/summary - đặt trước /:id ───────────────────────────
 router.get('/stats/summary', courseReadGuard('stats'), async (req, res) => {
   try {
@@ -75,13 +90,20 @@ router.get('/stats/summary', courseReadGuard('stats'), async (req, res) => {
 router.get('/', courseReadGuard('list'), async (req, res) => {
   try {
     const { category, status, featured, search, includeDeleted } = req.query;
+    const isStaff = isStaffOrAdminRequest(req);
+    const effectiveIncludeDeleted = isStaff ? includeDeleted : false;
     const filter = {
-      ...notDeletedFilter(includeDeleted),
+      ...notDeletedFilter(effectiveIncludeDeleted),
     };
 
     if (category) filter.category = category;
-    if (status && status !== 'all') filter.status = status;
-    else if (!status) filter.status = 'published';
+    if (!isStaff) {
+      filter.status = 'published';
+    } else if (status && status !== 'all') {
+      filter.status = status;
+    } else if (!status) {
+      filter.status = 'published';
+    }
     if (featured) filter.featured = featured === 'true';
     if (search) {
       const safe = sanitizeRegex(search, 200);
@@ -95,13 +117,18 @@ router.get('/', courseReadGuard('list'), async (req, res) => {
 
     // Không cache khi có search (query tùy biến)
     const loadCourses = () => Course.find(filter).sort({ featured: -1, createdAt: -1 }).lean();
-    const courses = search
+    const rawCourses = search
       ? await loadCourses()
       : await cache.wrap(
-        `courses:list:${category || ''}:${status || 'published'}:${featured || ''}:${includeDeleted || ''}`,
+        `courses:list:${isStaff ? 'staff' : 'pub'}:${category || ''}:${isStaff ? (status || 'published') : 'published'}:${featured || ''}:${effectiveIncludeDeleted || ''}`,
         COURSE_TTL,
         loadCourses,
       );
+
+    const courses = (rawCourses || []).map((c) => ({
+      ...c,
+      effectivePrice: effectiveCoursePrice(c),
+    }));
 
     return res.json({
       success: true,
@@ -117,18 +144,30 @@ router.get('/', courseReadGuard('list'), async (req, res) => {
 // ─── GET /api/courses/:id ─────────────────────────────────────────────────────
 router.get('/:id', courseReadGuard('get'), async (req, res) => {
   try {
-    const course = await Course.findOne({
+    const isStaff = isStaffOrAdminRequest(req);
+    const query = {
       $or: [
         { _id: req.params.id.match(/^[a-f\d]{24}$/i) ? req.params.id : null },
         { slug: req.params.id },
       ],
-    });
+    };
+    if (!isStaff) {
+      query.deletedAt = null;
+      query.status = 'published';
+    }
+    const course = await Course.findOne(query);
 
     if (!course) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy khóa học' });
     }
 
-    return res.json({ success: true, data: course });
+    return res.json({
+      success: true,
+      data: {
+        ...course.toObject(),
+        effectivePrice: effectiveCoursePrice(course),
+      },
+    });
   } catch (error) {
     logger.error('[COURSES] Get by ID error:', error);
     return res.status(500).json({ success: false, message: 'Lỗi server' });
@@ -208,6 +247,13 @@ router.post('/', courseWriteGuard('create'), async (req, res) => {
 router.put('/:id', courseWriteGuard('update'), async (req, res) => {
   try {
     const body = { ...req.body };
+    delete body._id;
+    delete body.courseCode;
+    delete body.deletedAt;
+    delete body.deletedBy;
+    delete body.enrollCount;
+    delete body.createdAt;
+    delete body.updatedAt;
     if (body.deliveryMode !== undefined) body.deliveryMode = 'instructor';
     let course;
     if (

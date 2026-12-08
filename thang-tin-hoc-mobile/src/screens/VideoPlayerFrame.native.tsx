@@ -36,6 +36,7 @@ function createPlayerHtml({
   initialMuted,
   chromeBg,
   initialAtSec = 0,
+  autoplayOnLoad = true,
 }: {
   videoUrl: string;
   embeddedUrl: string;
@@ -49,6 +50,7 @@ function createPlayerHtml({
   initialMuted: boolean;
   chromeBg: string;
   initialAtSec?: number;
+  autoplayOnLoad?: boolean;
 }) {
   const isDirectVideo = isDirectVideoUrl(videoUrl);
   const youtubeId = youtubeIdFromUrl(videoUrl);
@@ -77,6 +79,7 @@ function createPlayerHtml({
     ytPlayerBg: escapedScriptValue(chromeBg),
     ytBrandedVars: JSON.stringify(YT_BRANDED_PLAYER_VARS),
     initialResumeAt: JSON.stringify(Math.max(0, Math.floor(Number(initialAtSec) || 0))),
+    autoplayOnLoad: JSON.stringify(Boolean(autoplayOnLoad)),
   };
   const topVeilBg = `linear-gradient(180deg,${chromeBg} 0%,${chromeBg} 80%,rgba(0,0,0,0) 100%)`;
   return `<!doctype html>
@@ -130,6 +133,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
   let frame=null;
   const initialVolume=${encoded.initialVolume};
   const initialMuted=${encoded.initialMuted};
+  const autoplayOnLoad=${encoded.autoplayOnLoad};
   let preferredMaxOnce=false;
   function send(value){window.ReactNativeWebView.postMessage(JSON.stringify(value));}
   function readPlaybackQuality(){
@@ -175,7 +179,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
     var base=Object.assign({},ytBrandedVars,{
       origin:origin,
       start:Math.floor(initialMaxPosition),
-      autoplay:brandedChrome?0:1
+      autoplay:autoplayOnLoad?1:0
     });
     if(!brandedChrome){
       return Object.assign({},base,{controls:1,disablekb:0,fs:1});
@@ -261,7 +265,6 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
       send(progress);
     }
     if(tick.eligible&&!completed&&!pending&&now>=retryAt){
-      thresholdReached=true;
       pending=true;
       send({type:'progress',currentTime:time,duration:duration,watchedSeconds:tick.watchedSeconds,completed:false,playing:isPlaying,eligible:true});
       retryAt=now+5000;
@@ -276,7 +279,7 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
     }
   }
   if(isDirectVideo){
-    video=document.createElement('video');video.src=videoUrl;video.controls=!brandedChrome;video.autoplay=true;video.playsInline=true;video.setAttribute('controlsList','nodownload noplaybackrate');video.setAttribute('aria-label',title);document.getElementById('player').appendChild(video);
+    video=document.createElement('video');video.src=videoUrl;video.controls=!brandedChrome;video.autoplay=autoplayOnLoad;video.playsInline=true;video.setAttribute('controlsList','nodownload noplaybackrate');video.setAttribute('aria-label',title);document.getElementById('player').appendChild(video);
     video.addEventListener('loadedmetadata',function(){applyVolume(initialVolume,initialMuted);var target=(!completed||initialResumeAt>0)?initialMaxPosition:0;if(target>0)video.currentTime=Math.min(target,Math.max(0,video.duration-1));});
     video.addEventListener('play',function(){playing=true;});
     video.addEventListener('pause',function(){playing=false;});
@@ -322,11 +325,16 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
             disableCaptions();
           }
           if(event.data===window.YT.PlayerState.ENDED&&!completed&&!pending){
-            thresholdReached=true;
-            pending=true;
-            send({type:'progress',currentTime:player.getDuration()||0,duration:player.getDuration()||0,watchedSeconds:player.getDuration()||0,completed:false,playing:false,eligible:true});
-            retryAt=Date.now()+5000;
-            setTimeout(function(){pending=false;},5000);
+            var dur=player.getDuration()||0;
+            var watched=guard.getWatchedSeconds?guard.getWatchedSeconds():0;
+            if(dur>0&&watched/dur>=0.7){
+              pending=true;
+              send({type:'progress',currentTime:dur,duration:dur,watchedSeconds:watched,completed:false,playing:false,eligible:true});
+              retryAt=Date.now()+5000;
+              setTimeout(function(){pending=false;},5000);
+            }else{
+              send({type:'progress',currentTime:dur,duration:dur,watchedSeconds:watched,completed:false,playing:false,eligible:false});
+            }
           }
         },
         onError:function(event){send({type:'error',message:Number(event&&event.data)===153?'YouTube không nhận được địa chỉ tham chiếu để phát video. Hãy cập nhật ứng dụng hoặc mở video trên YouTube.':'Không thể phát video YouTube này.'});}
@@ -398,6 +406,10 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;background:${chromeBg}
     setFlags:function(nextAnti,nextDone){
       antiSeekEnabled=!!nextAnti;
       completed=!!nextDone;
+    },
+    markCompleted:function(){
+      completed=true;
+      thresholdReached=true;
     },
     setVolume:function(v,m){applyVolume(v,m);},
     setQuality:function(level){
@@ -502,6 +514,8 @@ export function VideoPlayerFrame({
   const [liveQuality, setLiveQuality] = useState<string | null>(null);
   const [qualityOptions, setQualityOptions] = useState<string[]>(['default']);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [fullscreenResumeSec, setFullscreenResumeSec] = useState(0);
+  const watchSyncPendingRef = useRef(false);
   const [awaitingStart, setAwaitingStart] = useState(true);
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const [ytPosterFallback, setYtPosterFallback] = useState(false);
@@ -522,6 +536,8 @@ export function VideoPlayerFrame({
   useEffect(() => {
     setAwaitingStart(true);
     setIsFullscreen(false);
+    setFullscreenResumeSec(0);
+    watchSyncPendingRef.current = false;
     setYtCurtainVisible(true);
     setYtPosterFallback(false);
     const seedMax = Math.max(0, Math.floor(Number(initialAtSecRef.current) || 0));
@@ -640,11 +656,12 @@ export function VideoPlayerFrame({
         initialVolume: volume,
         initialMuted: muted,
         chromeBg: surfaceBg,
-        initialAtSec: initialAtSecRef.current,
+        initialAtSec: Math.max(initialAtSecRef.current, fullscreenResumeSec),
+        autoplayOnLoad: appearance !== 'window',
       }),
       baseUrl: fileDir || apiOrigin,
     };
-  }, [videoUrl, embeddedUrl, title, lessonId, brandedChrome, prefsReady, surfaceBg]);
+  }, [videoUrl, embeddedUrl, title, lessonId, brandedChrome, prefsReady, surfaceBg, fullscreenResumeSec, appearance]);
   onProgressRef.current = onProgress;
   onWatchedRef.current = onWatched;
   doneRef.current = done;
@@ -763,15 +780,19 @@ export function VideoPlayerFrame({
     }
     noteStudyMediaProgress(progress.playing);
     onProgressRef.current(progress);
-    if (message.eligible && !doneRef.current) {
+    if (message.eligible && !doneRef.current && !watchSyncPendingRef.current) {
+      watchSyncPendingRef.current = true;
       void onWatchedRef.current().then((saved) => {
         if (saved) {
           doneRef.current = true;
           progressRef.current = { ...progressRef.current, completed: true };
           onProgressRef.current(progressRef.current);
+          injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.markCompleted&&window.__mobileVideoCommands.markCompleted();');
         }
       }).catch((error: unknown) => {
         console.error('Không thể lưu tiến độ video đã xem.', error);
+      }).finally(() => {
+        watchSyncPendingRef.current = false;
       });
     }
   };
@@ -975,11 +996,13 @@ export function VideoPlayerFrame({
           onOpenQualityMenu={() => injectPlayerCommand('window.__mobileVideoCommands&&window.__mobileVideoCommands.publishQualities&&window.__mobileVideoCommands.publishQualities();')}
           showQuality={false}
           isFullscreen={isFullscreen}
-          onToggleFullscreen={() => setIsFullscreen((prev) => {
-            const next = !prev;
+          onToggleFullscreen={() => {
+            const next = !isFullscreen;
+            const cur = Math.floor(progressRef.current.currentTime || 0);
+            if (cur > 0) setFullscreenResumeSec(cur);
+            setIsFullscreen(next);
             onFullscreenChange?.(next);
-            return next;
-          })}
+          }}
           rightSlot={chromeRightSlot}
         />
       ) : null}
@@ -1001,6 +1024,8 @@ export function VideoPlayerFrame({
         animationType="fade"
         presentationStyle="fullScreen"
         onRequestClose={() => {
+          const cur = Math.floor(progressRef.current.currentTime || 0);
+          if (cur > 0) setFullscreenResumeSec(cur);
           setIsFullscreen(false);
           onFullscreenChange?.(false);
         }}

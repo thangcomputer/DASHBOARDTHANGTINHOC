@@ -16,7 +16,7 @@ import { resolveMediaUrl } from '../../../services/api';
 import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
 import { useData } from '../../../context/DataContext';
 import { useSocket } from '../../../context/SocketContext';
-import { useActiveCourse } from '../../../context/ActiveCourseContext';
+import { preferredTierStorageKey, useActiveCourse } from '../../../context/ActiveCourseContext';
 import { useFreePortalLock } from '../dailyPractice/FreeFeatureLock';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 import { getCourseTimeRemaining } from '../../../utils/courseAccessTime';
@@ -40,6 +40,14 @@ import {
 function formatPriceVnd(value) {
   const n = Math.round(Number(value) || 0);
   return n > 0 ? `${n.toLocaleString('vi-VN')}đ` : '';
+}
+
+function isPlaceholderHeroSlide(slide) {
+  const title = String(slide?.title || '').trim();
+  const desc = String(slide?.description || '').trim();
+  if (/^Banner mới\s*\d*$/i.test(title)) return true;
+  if (desc === 'Mô tả ngắn gọn điểm nổi bật của lộ trình hoặc ưu đãi học thử.') return true;
+  return false;
 }
 
 function resolveCatalogImage(url, fallback = '') {
@@ -210,11 +218,10 @@ function MarketplaceCourseCard({
               {primaryBadge}
             </span>
             <span
-              className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${
-                isFull
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-slate-200 bg-slate-50 text-slate-600'
-              }`}
+              className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-bold ${isFull
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-slate-200 bg-slate-50 text-slate-600'
+                }`}
             >
               {isFull ? (
                 <>
@@ -264,11 +271,10 @@ function MarketplaceCourseCard({
         {isFull ? (
           <div className="space-y-2">
             <div
-              className={`space-y-0.5 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold ${
-                timeInfo.isExpiringSoon
-                  ? 'border-amber-200 bg-amber-50 text-amber-800'
-                  : 'border-emerald-200/80 bg-emerald-50/90 text-emerald-800'
-              }`}
+              className={`space-y-0.5 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold ${timeInfo.isExpiringSoon
+                ? 'border-amber-200 bg-amber-50 text-amber-800'
+                : 'border-emerald-200/80 bg-emerald-50/90 text-emerald-800'
+                }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 min-w-0">
@@ -345,6 +351,7 @@ export default function StudentCoursesCatalogPage() {
   const { socket } = useSocket();
   const {
     enrolledCourses,
+    activeCourse,
     setActiveCourseId,
     startTrialCourse,
   } = useActiveCourse();
@@ -358,6 +365,7 @@ export default function StudentCoursesCatalogPage() {
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('all');
+  const appliedPersonalTierRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState(null);
   const [enrollingClass, setEnrollingClass] = useState(null);
@@ -425,7 +433,7 @@ export default function StudentCoursesCatalogPage() {
 
   const heroSlides = useMemo(() => {
     const raw = Array.isArray(catalogUi?.heroSlides) ? catalogUi.heroSlides : HERO_SLIDES;
-    const activeOnly = raw.filter((s) => s && s.isActive !== false);
+    const activeOnly = raw.filter((s) => s && s.isActive !== false && !isPlaceholderHeroSlide(s));
     return activeOnly.length > 0 ? activeOnly : HERO_SLIDES;
   }, [catalogUi]);
 
@@ -453,6 +461,7 @@ export default function StudentCoursesCatalogPage() {
   useEffect(() => {
     const tierParam = searchParams.get('tier');
     if (tierParam && (tierParam === 'all' || TIER_STYLES[tierParam] || tierParam === 'my-courses')) {
+      appliedPersonalTierRef.current = true;
       setSelectedCategory(tierParam);
       const next = new URLSearchParams(searchParams);
       next.delete('tier');
@@ -460,6 +469,21 @@ export default function StudentCoursesCatalogPage() {
       window.setTimeout(() => coursesGridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     }
   }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (appliedPersonalTierRef.current) return;
+    if (searchParams.get('tier') || searchParams.get('openClass')) return;
+    const studentId = String(currentUser?.id || currentUser?._id || '').trim();
+    let storedTier = '';
+    try {
+      storedTier = localStorage.getItem(preferredTierStorageKey(studentId)) || '';
+    } catch { /* ignore */ }
+    const candidateTier = activeCourse?.tier || storedTier;
+    if (candidateTier && TIER_STYLES[candidateTier]) {
+      appliedPersonalTierRef.current = true;
+      setSelectedCategory(candidateTier);
+    }
+  }, [activeCourse?.tier, currentUser?.id, currentUser?._id, searchParams]);
 
   useEffect(() => {
     const openClassId = searchParams.get('openClass');

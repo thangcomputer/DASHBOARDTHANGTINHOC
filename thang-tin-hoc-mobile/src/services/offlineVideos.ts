@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { DeviceEventEmitter, Platform } from 'react-native';
+import { resolveMobileProtectedUrl } from './apiClient';
 
 export const OFFLINE_VIDEOS_UPDATED_EVENT = 'mobile:offline-videos-updated';
 
@@ -129,8 +130,9 @@ export async function downloadEncryptedOfflineVideo(params: {
     throw new Error('Tính năng tải video offline chỉ hoạt động trên ứng dụng di động.');
   }
   const { lessonKey, url, title, courseTitle, subjectName, antiSeekEnabled, onProgress } = params;
+  const protectedUrl = resolveMobileProtectedUrl(url);
   const safeId = sanitizeKeySegment(lessonKey);
-  const ext = detectExtension(url);
+  const ext = detectExtension(protectedUrl || url);
   const tempFile = new File(Paths.cache, `tth_dl_${safeId}_${Date.now()}.${ext}`);
   const encFileName = `${safeId}.tthbin`;
   const dir = getOfflineDirectory();
@@ -138,7 +140,10 @@ export async function downloadEncryptedOfflineVideo(params: {
 
   try {
     if (tempFile.exists) tempFile.delete();
-    const task = File.createDownloadTask(url, tempFile, {
+    if (!protectedUrl) {
+      throw new Error('Nguồn video ngoại tuyến không hợp lệ.');
+    }
+    const task = File.createDownloadTask(protectedUrl, tempFile, {
       onProgress: ({ bytesWritten, totalBytes }) => {
         if (totalBytes > 0 && onProgress) {
           onProgress(Math.min(95, Math.max(1, Math.round((bytesWritten / totalBytes) * 95))));
@@ -146,12 +151,28 @@ export async function downloadEncryptedOfflineVideo(params: {
       },
     });
     const downloaded = await task.downloadAsync();
-    if (!downloaded) {
+    if (!downloaded || task.state === 'error') {
       throw new Error('Không thể tải tệp video ngoại tuyến.');
+    }
+    const mime = String(downloaded.type || '').toLowerCase();
+    if (
+      mime.includes('application/json')
+      || mime.includes('text/html')
+      || mime.includes('text/plain')
+    ) {
+      throw new Error('Không tải được video (phiên đăng nhập hết hạn hoặc nguồn video không hợp lệ).');
     }
     const rawBytes = await downloaded.bytes();
     if (!rawBytes.length) {
       throw new Error('Tệp video tải về bị rỗng.');
+    }
+    const headBytes = rawBytes.slice(0, Math.min(rawBytes.length, 256));
+    const headText = Array.from(headBytes, (b) => String.fromCharCode(b))
+      .join('')
+      .trim()
+      .toLowerCase();
+    if (headText.startsWith('{') || headText.startsWith('<html') || headText.startsWith('<!doctype')) {
+      throw new Error('Không tải được video (phiên đăng nhập hết hạn hoặc nguồn video không hợp lệ).');
     }
 
     const key = await getOrCreateEncryptionKey();

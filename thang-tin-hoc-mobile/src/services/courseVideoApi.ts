@@ -1,7 +1,6 @@
 import { DeviceEventEmitter } from 'react-native';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
-import { emitDailyPracticeStats } from './dailyPracticeApi';
-import { LEARNING_GOAL_CHANGED_EVENT } from './learningGoalApi';
+import { invalidateLearningGoalCache, LEARNING_GOAL_CHANGED_EVENT } from './learningGoalApi';
 import { SOCKET_EVENTS } from './socketService';
 
 export type LessonPracticeSubject = {
@@ -101,6 +100,9 @@ export type LessonPracticeItem = {
   lefts?: Array<{ id: string; text: string }>;
   rights?: Array<{ id: string; text: string }>;
   pairs?: Array<{ id?: string; left: string; right: string }>;
+  groups?: string[];
+  items?: string[];
+  correctGroups?: Array<{ name: string; items: string[] }>;
   region?: { x: number; y: number; w: number; h: number } | null;
   confirmed?: boolean;
   correct?: boolean | null;
@@ -275,24 +277,11 @@ export async function confirmCoursePracticeItem(itemId: string, answer: Record<s
     { method: 'POST', body: JSON.stringify(answer) },
   );
   const data = res?.data;
-  if (
-    data
-    && (typeof data.xpTotal === 'number' || typeof data.streak === 'number' || data.playedToday)
-  ) {
-    emitDailyPracticeStats({
-      ...(typeof data.xpTotal === 'number' ? { xpTotal: data.xpTotal } : {}),
-      ...(typeof data.xpDelta === 'number' && data.xpDelta < 0
-        ? { spendXp: Math.abs(data.xpDelta) }
-        : {}),
-      ...(typeof data.streak === 'number' ? { streak: data.streak } : {}),
-      ...(typeof data.bestStreak === 'number' ? { bestStreak: data.bestStreak } : {}),
-      ...(data.playedToday ? { playedToday: true } : {}),
-    });
-  }
   if (data?.streakHonor) {
     DeviceEventEmitter.emit(SOCKET_EVENTS.STREAK_HONOR, data.streakHonor);
   }
   if (data && !data.retry) {
+    invalidateLearningGoalCache();
     DeviceEventEmitter.emit(LEARNING_GOAL_CHANGED_EVENT);
   }
   return res;

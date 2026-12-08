@@ -55,6 +55,8 @@ const REASON_LABELS = {
   referral: 'Giới thiệu bạn bè',
   spaced_review: 'Ôn tập ngắt quãng',
   daily_quest: 'Nhiệm vụ hằng ngày',
+  lesson_practice_question: 'Trả lời câu hỏi bài học',
+  streak7_bonus: 'Thưởng chuỗi 7 ngày',
 };
 
 const BADGES = [

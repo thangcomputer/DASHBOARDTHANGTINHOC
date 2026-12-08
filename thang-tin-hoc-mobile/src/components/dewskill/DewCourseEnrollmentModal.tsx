@@ -173,6 +173,10 @@ export function DewCourseEnrollmentModal({
 
   const activatedHandledRef = useRef(false);
   const initRunIdRef = useRef(0);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
   const courseRef = useRef(course);
   courseRef.current = course;
   const aiPackageRef = useRef(aiPackage);
@@ -406,7 +410,11 @@ export function DewCourseEnrollmentModal({
       return;
     }
     setCopiedKey(key);
-    setTimeout(() => setCopiedKey((prev) => (prev === key ? '' : prev)), 1800);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => {
+      copyTimerRef.current = null;
+      setCopiedKey((prev) => (prev === key ? '' : prev));
+    }, 1800);
   };
 
   const handleOpenZalo = () => {

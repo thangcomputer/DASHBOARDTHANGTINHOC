@@ -95,11 +95,12 @@ router.get('/subjects', authMiddleware, async (req, res) => {
       const data = await service.listSubjectsForStudent(studentId(req));
       return res.json({ success: true, data: data?.subjects || [] });
     }
-    if (!req.user || !['admin', 'staff'].includes(req.user.role)) {
-      return res.status(403).json({ success: false, message: 'Chỉ quản trị được dùng chức năng này' });
-    }
-    const data = await service.listSubjectsAdmin();
-    return res.json({ success: true, data });
+    return checkPermission(PERMISSIONS.MANAGE_STUDENT_TRAINING)(req, res, async () => {
+      try {
+        const data = await service.listSubjectsAdmin();
+        return res.json({ success: true, data });
+      } catch (err) { return sendError(res, err); }
+    });
   } catch (err) { return sendError(res, err); }
 });
 
@@ -332,7 +333,7 @@ router.post('/my/units/:id/reset-practice', ...requireStudent, async (req, res) 
 router.post('/my/items/:id/confirm', ...requireStudent, async (req, res) => {
   try {
     const data = await service.confirmItem(studentId(req), req.params.id, req.body || {});
-    if (data && !data.retry && data.alreadyConfirmed === false) {
+    if (data && !data.retry && data.alreadyConfirmed === false && data.firstTimeCredit === true) {
       learningGoalService.trackStudyActivity(studentId(req), { questions: 1 });
     }
     return res.json({ success: true, data });

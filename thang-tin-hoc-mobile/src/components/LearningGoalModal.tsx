@@ -65,6 +65,7 @@ const DROPLETS = [
  */
 export const LearningGoalHost = React.memo(function LearningGoalHost({ user }: { user: DemoUser }) {
   const enabled = user.role === 'student' && !user.previewMode;
+  const isFreePortal = isFreePortalMenu(user);
   const [data, setData] = useState<LearningGoalData | null>(null);
   const [goalLoaded, setGoalLoaded] = useState(false);
   const [open, setOpen] = useState(false);
@@ -135,14 +136,17 @@ export const LearningGoalHost = React.memo(function LearningGoalHost({ user }: {
       const routeName = navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : '';
       if (!routeName || !STUDY_ROUTES.has(routeName)) return;
       if (routeName === 'DailyPractice') {
-        if (!isStudyMediaPlaying()) return;
+        const activeOnPractice = isFreePortal
+          ? isStudyMediaPlaying()
+          : (isActivelyStudying() || isStudyMediaPlaying());
+        if (!activeOnPractice) return;
       } else if (!isActivelyStudying()) return;
       sendStudyHeartbeat()
         .then((result) => DeviceEventEmitter.emit(STUDY_MINUTE_EVENT, result))
         .catch(() => { });
     }, BEAT_MS);
     return () => clearInterval(timer);
-  }, [enabled]);
+  }, [enabled, isFreePortal]);
 
   if (!enabled) return null;
   const goalSettled = Boolean(data) && !open;

@@ -584,7 +584,10 @@ const YouTubePlayerSecure = ({
       );
       if (finalDur > 0) setTotalDuration(finalDur);
       setCurrentTime(finalTime);
-      if (finalDur > 0 && actualWatchedRef.current < finalDur) {
+      const reqSecs = requiredWatchSeconds(resolveEffectiveDuration(lessonDuration, finalDur));
+      const isEligibleEnd = lessonCompletedRef.current
+        || (finalDur > 0 && ((reqSecs > 0 && actualWatchedRef.current >= reqSecs) || finalDur - actualWatchedRef.current <= 5));
+      if (finalDur > 0 && isEligibleEnd && actualWatchedRef.current < finalDur) {
         actualWatchedRef.current = finalDur;
         setDisplayWatched(finalDur);
         sessionStorage.setItem(`lms_watched_${lessonId}`, String(finalDur));
@@ -627,12 +630,24 @@ const YouTubePlayerSecure = ({
         setCurrentTime(syncTime);
         uiTimeRef.current = Number(syncTime) || 0;
         const unlocked = seekUnlockedRef.current;
-        if (t > maxPosRef.current) {
-          maxPosRef.current = t;
-          setMaxSeekableUi(t);
-          if (antiSeekEnabled && !unlocked) {
+        if (antiSeekEnabled && !unlocked) {
+          if (seekGuardRef.current) return;
+          if (t > maxPosRef.current + 1.25) {
+            seekGuardRef.current = true;
+            playerRef.current?.seekTo?.(maxPosRef.current, true);
+            uiTimeRef.current = maxPosRef.current;
+            setCurrentTime(maxPosRef.current);
+            setTimeout(() => { seekGuardRef.current = false; }, 450);
+            return;
+          }
+          if (t > maxPosRef.current) {
+            maxPosRef.current = t;
+            setMaxSeekableUi(t);
             sessionStorage.setItem(`lms_pos_${lessonId}`, String(t));
           }
+        } else if (t > maxPosRef.current) {
+          maxPosRef.current = t;
+          setMaxSeekableUi(t);
         }
       } catch { /* ignore */ }
     }, 250);
@@ -1071,7 +1086,10 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
     lmsApiFetch('/teacher/overview')
       .then((res) => {
         if (res?.success && res.data?.courses?.length) {
-          applyCourses(filterTrainingItemsBySubject(res.data.courses, teacherSubjectIds || [], examSubjectsCatalog));
+          const list = isAdmin
+            ? res.data.courses
+            : filterTrainingItemsBySubject(res.data.courses, teacherSubjectIds || [], examSubjectsCatalog);
+          applyCourses(list);
         } else if (visibleTraining?.videos) {
           applyCourses(visibleTraining.videos);
         } else {
@@ -1082,7 +1100,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };
-  }, [visibleTraining, teacherSubjectIds]);
+  }, [visibleTraining, teacherSubjectIds, isAdmin]);
 
   // Deep-link từ chuông thông báo
   useEffect(() => {
@@ -1110,8 +1128,9 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
   // ── Persist session khi reload (Issue #3) ──
   // Lưu courseId đang mở vào sessionStorage
   useEffect(() => {
-    if (selectedCourse?._id) {
-      sessionStorage.setItem('lms_courseId', selectedCourse._id);
+    const cid = selectedCourse?._id || selectedCourse?.id;
+    if (cid) {
+      sessionStorage.setItem('lms_courseId', String(cid));
       sessionStorage.setItem('lms_courseTitle', selectedCourse.title || '');
     } else {
       sessionStorage.removeItem('lms_courseId');
@@ -1238,7 +1257,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         setCompleting(false);
         return;
       }
-      const lessonsRes = await lmsApiFetch(`/courses/${selectedCourse._id}/lessons`);
+      const lessonsRes = await lmsApiFetch(`/courses/${selectedCourse._id || selectedCourse.id}/lessons`);
       if (lessonsRes.success) {
         const updatedLessons = lessonsRes.data;
         setLessons(updatedLessons);
@@ -1354,7 +1373,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         {/* Admin Progress Panel */}
         {isAdmin && showAdminPanel && courses.length > 0 && (
           <div className="mb-10">
-            <AdminProgressPanel courseId={courses[0]?._id} />
+            <AdminProgressPanel courseId={courses[0]?._id || courses[0]?.id} />
           </div>
         )}
 
@@ -1667,7 +1686,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                   key={currentLesson?._id}
                   videoId={resolveLessonVideoUrl(currentLesson)}
                   lessonId={currentLesson?._id}
-                  courseId={selectedCourse?._id}
+                  courseId={selectedCourse?._id || selectedCourse?.id}
                   duration={
                     currentLesson?.adminDurationSeconds
                     || resolveEffectiveDuration(currentLesson?.duration, 0)

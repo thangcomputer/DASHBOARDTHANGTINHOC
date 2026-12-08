@@ -340,6 +340,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
   const [highlightQaId, setHighlightQaId] = useState(null);
   const deepLinkRef = useRef(null);
   const playerApiRef = useRef(null);
+  const fetchSeqRef = useRef(0);
   const [mainTab, setMainTab] = useState(() => {
     const allowed = ['courses', 'files', 'software', 'assignments', 'exams'];
     if (initialMainTab && allowed.includes(initialMainTab)) return initialMainTab;
@@ -618,11 +619,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             }
           });
         });
-      setOwnedCourseIds((prev) => {
-        const merged = new Set(prev);
-        paidIds.forEach((id) => merged.add(id));
-        return merged;
-      });
+      setOwnedCourseIds(paidIds);
       const pending = {};
       (res.data || []).forEach((p) => {
         const cid = String(p.courseId);
@@ -673,21 +670,25 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
     const courseId = courseKey(selectedCourse);
     if (!courseId) return;
     let cancelled = false;
+    const seq = ++fetchSeqRef.current;
     (async () => {
       setLoading(true);
       try {
         const res = await lmsApiFetch(`/courses/${courseId}/lessons`);
-        if (cancelled) return;
+        if (cancelled || fetchSeqRef.current !== seq) return;
         if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
           setLessons(res.data);
           if (res.meta?.owned && courseId) {
-            setOwnedCourseIds((prev) => new Set(prev).add(String(courseId)));
+            setOwnedCourseIds((prev) => addOwnedCourseIds(selectedCourse, prev));
             setPendingByCourseId((prev) => {
               if (!prev[String(courseId)]) return prev;
               const next = { ...prev };
               delete next[String(courseId)];
               return next;
             });
+          } else if (res.meta?.owned === false && Number(res.meta?.price) > 0) {
+            const aliases = new Set(courseIdAliasesMemo(selectedCourse));
+            setOwnedCourseIds((prev) => new Set([...prev].filter((id) => !aliases.has(id))));
           }
           const chapters = {};
           res.data.forEach((l) => { chapters[l.chapterTitle || 'Danh mục'] = true; });
@@ -722,10 +723,10 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
       } catch {
         /* keep prior lessons */
       }
-      if (!cancelled) setLoading(false);
+      if (!cancelled && fetchSeqRef.current === seq) setLoading(false);
     })();
     return () => { cancelled = true; };
-  }, [selectedCourse]);
+  }, [selectedCourse, addOwnedCourseIds, courseIdAliasesMemo]);
 
   // ── Persist session khi reload (Issue #3) ──
   // Lưu courseId đang mở vào sessionStorage
@@ -744,10 +745,12 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
     }
   }, [currentLesson]);
 
-  const fetchLessons = async (courseId) => {
+  const fetchLessons = useCallback(async (courseId, { preserveCurrentLesson = false } = {}) => {
+    const seq = ++fetchSeqRef.current;
     setLoading(true);
     try {
       const res = await lmsApiFetch(`/courses/${courseId}/lessons`);
+      if (fetchSeqRef.current !== seq) return;
       if (res?.success && Array.isArray(res.data)) {
         setLessons(res.data);
         if (res.meta?.owned && courseId) {
@@ -760,19 +763,27 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
           });
         }
         const savedLessonId = sessionStorage.getItem('lms_lessonId');
-        const firstActive = (savedLessonId && res.data.find(l => String(l._id) === savedLessonId && l.isUnlocked))
-          || res.data.find(l => l.isUnlocked && !l.isCompleted)
+        const firstActive = (savedLessonId && res.data.find((l) => String(l._id) === savedLessonId && l.isUnlocked))
+          || res.data.find((l) => l.isUnlocked && !l.isCompleted)
           || res.data[0];
-        setCurrentLesson(firstActive);
+        if (preserveCurrentLesson) {
+          setCurrentLesson((prev) => {
+            if (!prev) return firstActive;
+            const prevId = String(prev._id || prev.id || '');
+            return res.data.find((l) => String(l._id || l.id) === prevId) || prev;
+          });
+        } else {
+          setCurrentLesson(firstActive);
+        }
         const chapters = {};
-        res.data.forEach(l => { chapters[l.chapterTitle || 'Chương 1'] = true; });
+        res.data.forEach((l) => { chapters[l.chapterTitle || 'Danh mục'] = true; });
         setExpandedChapters(chapters);
       }
     } catch {
       // The course view can still render without the lesson list refresh.
     }
-    setLoading(false);
-  };
+    if (fetchSeqRef.current === seq) setLoading(false);
+  }, []);
 
   // Restore session khi courses đã load
   useEffect(() => {
@@ -782,7 +793,6 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
     const course = courses.find((c) => courseKey(c) === String(savedCourseId));
     if (course) {
       setSelectedCourse(course);
-      fetchLessons(courseKey(course));
     }
   }, [courses, selectedCourse]);
 
@@ -829,7 +839,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
         return false;
       }
       const courseId = selectedCourse._id || selectedCourse.id;
-      await fetchLessons(courseId);
+      await fetchLessons(courseId, { preserveCurrentLesson: true });
 
       try {
         const prog = await lmsApiFetch('/progress/me');
@@ -1018,8 +1028,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
     || isCourseOwned(selectedCourse)
     || lessonsIndicateOwned;
   const selectedCoursePending = !selectedCourseOwned && Boolean(pendingByCourseId[selectedCourseId]);
-  const selectedCourseHasProgress = selectedCourse ? courseProgressOf(selectedCourse) > 0 : false;
-  const canContinueLearning = selectedCourseOwned || selectedCourseHasProgress;
+  const canContinueLearning = selectedCourseOwned;
   // Player full-screen (z-100) - nhấc chat/popup tin·lịch lên trên lớp học
   const isLmsFullscreenPlayer = Boolean(selectedCourse) && selectedCourseOwned;
   useEffect(() => {
@@ -1068,6 +1077,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
 
   const enterCourseLearning = useCallback(() => {
     if (!selectedCourse) return;
+    if (selectedCoursePrice > 0 && !selectedCourseOwned) return;
     setOwnedCourseIds((prev) => addOwnedCourseIds(selectedCourse, prev));
     const id = courseKey(selectedCourse);
     if (id) {
@@ -1084,7 +1094,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
       || lessons.find((l) => l.isUnlocked)
       || lessons[0];
     if (first) setCurrentLesson(first);
-  }, [selectedCourse, lessons, addOwnedCourseIds]);
+  }, [selectedCourse, selectedCoursePrice, selectedCourseOwned, lessons, addOwnedCourseIds]);
 
   const startVideoCheckout = async (course) => {
     const id = courseKey(course);
@@ -1253,7 +1263,6 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
           setSelectedCourse(course);
           setCourseTab('overview');
           setCatalogInfoTab('content');
-          fetchLessons(courseKey(course));
         }}
         key={course.id || course._id}
         className="bg-white rounded-2xl border border-slate-100/90 shadow-sm ring-1 ring-slate-900/5 transition-all duration-200 cursor-pointer group flex flex-col overflow-hidden hover:shadow-xl hover:ring-emerald-200 lg:hover:-translate-y-1"

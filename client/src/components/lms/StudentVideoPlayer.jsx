@@ -641,8 +641,10 @@ export const StudentVideoPlayer = ({
       );
       if (finalDur > 0) setTotalDuration(finalDur);
       setCurrentTime(finalTime);
-      // Đảm bảo sidebar nhận đủ 100% khi hết video
-      if (finalDur > 0 && actualWatchedRef.current < finalDur) {
+      // Chỉ nâng lên 100% hiển thị khi thực sự đã đạt điều kiện hoàn thành (hoặc xem sát cuối)
+      const isEligibleEnd = lessonCompletedRef.current
+        || (finalDur > 0 && (actualWatchedRef.current >= requiredSecs(finalDur) || finalDur - actualWatchedRef.current <= 5));
+      if (finalDur > 0 && isEligibleEnd && actualWatchedRef.current < finalDur) {
         actualWatchedRef.current = finalDur;
         setDisplayWatched(finalDur);
         writeStoredSec(`student_lms_watched_${lessonId}`, finalDur);
@@ -654,7 +656,7 @@ export const StudentVideoPlayer = ({
         onVideoEnded(actualWatchedRef.current, finalDur);
       }
     }
-  }, [onVideoEnded, onWatchProgress, onSaveProgress, lessonId, startCounting, stopCounting, totalDuration, adminDurationSeconds, hideYtCurtainSmoothly, revealYtCurtainNow]);
+  }, [onVideoEnded, onWatchProgress, onSaveProgress, lessonId, startCounting, stopCounting, totalDuration, adminDurationSeconds, hideYtCurtainSmoothly, revealYtCurtainNow, requiredRatio]);
   handleStateChangeRef.current = handleStateChange;
 
   const handlePlayClick = useCallback(() => {
@@ -708,11 +710,23 @@ export const StudentVideoPlayer = ({
           return;
         }
         const unlocked = seekUnlockedRef.current;
-        if (antiSeekEnabled && !unlocked && t > maxPosRef.current) {
-          maxPosRef.current = t;
-          setMaxSeekableUi(t);
-          writeStoredSec(`student_lms_pos_${lessonId}`, t);
-        } else if ((!antiSeekEnabled || unlocked) && t > maxPosRef.current) {
+        if (antiSeekEnabled && !unlocked) {
+          if (seekGuardRef.current) return;
+          if (t > maxPosRef.current + 1.25) {
+            seekGuardRef.current = true;
+            playerRef.current?.seekTo?.(maxPosRef.current, true);
+            uiTimeRef.current = maxPosRef.current;
+            setCurrentTime(maxPosRef.current);
+            clearTimeout(seekGuardTimerRef.current);
+            seekGuardTimerRef.current = setTimeout(() => { seekGuardRef.current = false; }, 450);
+            return;
+          }
+          if (t > maxPosRef.current) {
+            maxPosRef.current = t;
+            setMaxSeekableUi(t);
+            writeStoredSec(`student_lms_pos_${lessonId}`, t);
+          }
+        } else if (t > maxPosRef.current) {
           maxPosRef.current = t;
           setMaxSeekableUi(t);
         }

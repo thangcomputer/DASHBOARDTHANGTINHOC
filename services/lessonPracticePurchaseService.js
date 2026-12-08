@@ -124,10 +124,17 @@ async function fulfillCoursePurchase({ session, amount }) {
   }
   const [student, course] = await Promise.all([
     Student.findById(session.studentId),
-    Course.findById(session.courseId).select('name examSubjects totalSessions').lean(),
+    Course.findById(session.courseId)
+      .select('name price discountPrice discountPercent discountStartsAt discountEndsAt examSubjects totalSessions')
+      .lean(),
   ]);
   if (!student) throw new Error(`Không tìm thấy học viên ${session.studentId}`);
   if (!course) throw new Error(`Không tìm thấy khóa học ${session.courseId}`);
+
+  const expectedPrice = effectiveCoursePrice(course);
+  if (expectedPrice > 0 && Number(amount) + 1 < expectedPrice) {
+    throw new Error(`Số tiền thanh toán không khớp học phí khóa học (${Number(amount) || 0} < ${expectedPrice})`);
+  }
 
   if (!Array.isArray(student.enrollments)) student.enrollments = [];
   if (student.enrollments.length === 0 && student.course && !studentHasCourse(student, course)) {
@@ -147,7 +154,17 @@ async function fulfillCoursePurchase({ session, amount }) {
     && (String(e.courseId || '') === String(course._id) || normalizeCourseName(e.courseName || e.course) === nameNorm)
   ));
 
-  if (!studentHasCourse(student, course)) {
+  if (existingEnr && (existingEnr.learningAccess === false || !existingEnr.paid)) {
+    existingEnr.learningAccess = true;
+    existingEnr.paid = true;
+    existingEnr.paidAt = existingEnr.paidAt || new Date();
+    if (Number(amount) > 0) existingEnr.price = Number(amount);
+    if (!Array.isArray(existingEnr.examSubjects) || !existingEnr.examSubjects.length) {
+      existingEnr.examSubjects = course.examSubjects || [];
+    }
+    await student.save({ validateModifiedOnly: true });
+    targetEnrollmentId = String(existingEnr._id || '');
+  } else if (!studentHasCourse(student, course)) {
     const newId = new mongoose.Types.ObjectId();
     targetEnrollmentId = String(newId);
     student.enrollments.push({

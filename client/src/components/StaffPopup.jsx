@@ -6,8 +6,8 @@
  */
 import { useState, useEffect } from 'react';
 import { X, Bell, AlertCircle } from 'lucide-react';
+import { getWebSettingsCached } from '../services/api';
 
-const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
 const STORAGE_KEY = 'staff_popup_seen';
 
 export default function StaffPopup({ session }) {
@@ -19,8 +19,7 @@ export default function StaffPopup({ session }) {
   useEffect(() => {
     if (!isStaff) return;
 
-    fetch(`${API}/api/settings/web`)
-      .then(r => r.json())
+    getWebSettingsCached()
       .then(res => {
         if (!res.success || !res.data?.staffPopup?.isActive) return;
         const sp = res.data.staffPopup;

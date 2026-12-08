@@ -243,6 +243,7 @@ function resolvePageTitle(role, pathname, hash) {
   if (pathname.includes('/cert-prep')) return 'Ôn thi MOS/IC3';
   if (pathname.includes('/courses')) return 'Danh mục khóa học';
   if (pathname.includes('/lesson-practice')) return 'Bài học';
+  if (pathname.includes('/xp-shop')) return 'Cửa hàng XP';
   if (pathname.includes('/daily-practice')) return 'Luyện tập hằng ngày';
   if (pathname.includes('/test')) return 'Bài test';
   if (pathname.includes('/finance')) return 'Tài chính';
@@ -782,6 +783,10 @@ const DashboardLayout = ({ role, session, onLogout }) => {
 
   useEffect(() => {
     if (role !== 'student' && role !== 'teacher') return;
+    if (role === 'student' && session?.freePortal === true && session?.freeUnlocked !== true) {
+      setShowWelcomeCelebration(false);
+      return;
+    }
     if (session?.showWelcomeCelebration !== true) {
       setShowWelcomeCelebration(false);
       return;
@@ -795,7 +800,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
       }
     } catch { /* ignore */ }
     setShowWelcomeCelebration(true);
-  }, [role, session?.showWelcomeCelebration, session?.id, session?._id]);
+  }, [role, session?.freePortal, session?.freeUnlocked, session?.showWelcomeCelebration, session?.id, session?._id]);
 
   useEffect(() => {
     setFreeSurveyClosed(false);
@@ -810,10 +815,19 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     return () => window.removeEventListener('free-portal-unlocked', onUnlock);
   }, [role, session?.freePortal, session?.freeUnlocked]);
 
+  const surveySkippedStorage = (() => {
+    try {
+      return localStorage.getItem(`dewskill_free_survey_skipped:${myId || 'guest'}`) === '1';
+    } catch {
+      return false;
+    }
+  })();
+
   const showFreeSurvey = role === 'student'
     && session?.freePortal === true
     && session?.needsFreeSurvey !== false
-    && !freeSurveyClosed;
+    && !freeSurveyClosed
+    && !surveySkippedStorage;
 
   useEffect(() => {
     if (role !== 'student') return;
@@ -2251,6 +2265,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
         <DeferredMount when={showFreeSurvey}>
           <FreeSurveyModal
             open={showFreeSurvey}
+            studentId={myId}
             onDone={() => {
               setFreeSurveyClosed(true);
               window.dispatchEvent(new Event('free-survey-done'));

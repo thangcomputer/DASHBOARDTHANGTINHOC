@@ -194,7 +194,7 @@ function ChoiceCard({ selected, onClick, icon, label, hint, isLevel = false }) {
   );
 }
 
-export default function FreeSurveyModal({ open, onDone }) {
+export default function FreeSurveyModal({ open, studentId = '', onDone }) {
   const [step, setStep] = useState(0);
   const [source, setSource] = useState('');
   const [sourceNote, setSourceNote] = useState('');
@@ -263,6 +263,13 @@ export default function FreeSurveyModal({ open, onDone }) {
     }
   };
 
+  const handleSkip = () => {
+    try {
+      localStorage.setItem(`dewskill_free_survey_skipped:${studentId || 'guest'}`, '1');
+    } catch { /* ignore */ }
+    onDone?.();
+  };
+
   return (
     <div
       className="fixed inset-0 z-[10050] bg-slate-900/35 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
@@ -288,13 +295,22 @@ export default function FreeSurveyModal({ open, onDone }) {
               />
             ))}
           </div>
-          <div className="flex items-center gap-3">
-            <div className="dew-mascot-orb w-11 h-11 p-1.5 shrink-0 flex items-center justify-center">
-              <DewSkillMascotAvatar size="sm" className="w-full h-full object-contain" />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="dew-mascot-orb w-11 h-11 p-1.5 shrink-0 flex items-center justify-center">
+                <DewSkillMascotAvatar size="sm" className="w-full h-full object-contain" />
+              </div>
+              <h2 className="text-base font-bold text-slate-900 leading-tight">
+                Cá nhân hóa lộ trình · {step + 1}/3
+              </h2>
             </div>
-            <h2 className="text-base font-bold text-slate-900 leading-tight">
-              Cá nhân hóa lộ trình · {step + 1}/3
-            </h2>
+            <button
+              type="button"
+              onClick={handleSkip}
+              className="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer"
+            >
+              Bỏ qua
+            </button>
           </div>
         </div>
 
@@ -303,7 +319,7 @@ export default function FreeSurveyModal({ open, onDone }) {
           {step === 0 && (
             <>
               <h3 className="text-[15px] font-bold text-slate-900 mb-3 leading-snug">
-                Cơ duyên nào đưa bạn đến với Thắng Tin Học?
+                Cơ duyên nào đưa bạn đến với DewSkill?
               </h3>
               <div className="space-y-2.5">
                 {SOURCES.map((item) => (

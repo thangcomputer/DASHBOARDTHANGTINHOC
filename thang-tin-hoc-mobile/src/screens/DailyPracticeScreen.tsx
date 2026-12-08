@@ -87,7 +87,7 @@ import { useMobileFocusMode } from '../utils/focusMode';
 import { setMobilePracticeSessionActive } from '../utils/practiceSessionMode';
 import { readReloadAbandonNotice, writeReloadAbandonNotice } from '../utils/dailyPracticeReloadNotice';
 import { DuoButton } from '../components/duo/DuoButton';
-import { formatStudyMinutes, getLearningGoal, periodLabel, LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT, STUDY_MINUTE_EVENT, type LearningGoalData, type LearningGoalProgress } from '../services/learningGoalApi';
+import { formatStudyMinutes, getLearningGoal, invalidateLearningGoalCache, periodLabel, LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT, STUDY_MINUTE_EVENT, type LearningGoalData, type LearningGoalProgress } from '../services/learningGoalApi';
 import {
   DAILY_PRACTICE_STATS_EVENT, DP_DIFFICULTIES, DP_PLAN_XP_CAP, DP_PLANS, DP_TOPIC_COLORS, DP_TYPES,
   QUESTION_STAKE_XP, SESSION_STAKE_XP, TEST_OUT_XP,
@@ -797,7 +797,7 @@ function HomeView({
   initialWatchStage = false, onContinueVideoOpened, pendingResume = null, onResumeConsumed, pathActiveTopicId = '',
   requestedLesson = null, onRequestedLessonOpened,
   spacedRepetition: _spacedRepetition, onStartSpacedReview: _onStartSpacedReview, placementResult: _placementResult, onOpenPlacement: _onOpenPlacement, recommendedTopic,
-  resumeSubjectId = '', onConsumeResumeSubject,
+  resumeSubjectId = '', resumeUnitId = '', resumeSectionId = '', onConsumeResumeSubject,
   dewVisibleClasses = [], activeCourseId = '', onChangeCourseId, onOpenCourses, onRefreshCourses,
 }: {
   topics: DpTopic[];
@@ -835,6 +835,8 @@ function HomeView({
   onOpenPlacement: () => void;
   recommendedTopic?: { id: string; seq: number } | null;
   resumeSubjectId?: string;
+  resumeUnitId?: string;
+  resumeSectionId?: string;
   onConsumeResumeSubject?: () => void;
   dewVisibleClasses?: DewSkillClassItem[];
   activeCourseId?: string;
@@ -1214,6 +1216,8 @@ function HomeView({
           <CenterFreePracticePanel
             showBanner={false}
             resumeSubjectId={resumeSubjectId}
+            resumeUnitId={resumeUnitId}
+            resumeSectionId={resumeSectionId}
             onConsumeResume={onConsumeResumeSubject}
             onSummaryChange={setFreeSummary}
             onLessonOpenChange={setCenterLessonOpen}
@@ -4188,6 +4192,7 @@ function PathView({
               || mNodes.find((n) => n.kind !== 'study' && n.icon !== 'book');
             return (
               <VideoLessonWorkspace
+                key={`${mUnit?.id || ''}:${mNode?.key || ''}`}
                 visible={Boolean(mUnit && mNode)}
                 topicName={current?.topic?.name || ''}
                 topicId={current?.topic?.id || ''}
@@ -5410,6 +5415,9 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
         Animated.spring(comboPop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: USE_NATIVE_DRIVER }).start();
       }
       play(isCorrect ? 'correct' : 'wrong');
+      if (isCorrect && isDewSkillPlay) {
+        DeviceEventEmitter.emit('dew:xp-burst', { xp: Math.max(1, Number(data.xp || 10)) });
+      }
       triggerDewHaptic(isCorrect ? (nextCombo >= 3 ? 'combo' : 'correct') : 'wrong');
       const langCode = language === 'en' ? 'en' : 'vi';
       const line = pickContextualMascotLine({
@@ -6568,7 +6576,13 @@ export function DailyPracticeScreen() {
   const [pendingWatchStage, setPendingWatchStage] = useState(false);
   const [pendingResume, setPendingResume] = useState<PendingPathResume | null>(null);
   const [pendingCenterSubjectId, setPendingCenterSubjectId] = useState('');
-  const consumeCenterSubject = useCallback(() => setPendingCenterSubjectId(''), []);
+  const [pendingCenterUnitId, setPendingCenterUnitId] = useState('');
+  const [pendingCenterSectionId, setPendingCenterSectionId] = useState('');
+  const consumeCenterSubject = useCallback(() => {
+    setPendingCenterSubjectId('');
+    setPendingCenterUnitId('');
+    setPendingCenterSectionId('');
+  }, []);
   const handledResumeKeyRef = useRef(0);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const practiceLockRef = useRef(false);
@@ -6864,6 +6878,12 @@ export function DailyPracticeScreen() {
         if (route.params?.resumeSubjectId) {
           setPendingCenterSubjectId(String(route.params.resumeSubjectId));
         }
+        if (route.params?.resumeUnitId) {
+          setPendingCenterUnitId(String(route.params.resumeUnitId));
+        }
+        if (route.params?.resumeSectionId) {
+          setPendingCenterSectionId(String(route.params.resumeSectionId));
+        }
         navigation.setParams({
           resumeKey: undefined,
           resumeSubjectId: undefined,
@@ -6903,7 +6923,14 @@ export function DailyPracticeScreen() {
     if (!isDewskillStudent && route.params?.resumeSubjectId) {
       setMode('free');
       setPendingCenterSubjectId(String(route.params.resumeSubjectId));
-      navigation.setParams({ resumeSubjectId: undefined, resumeCourseId: undefined } as never);
+      if (route.params?.resumeUnitId) setPendingCenterUnitId(String(route.params.resumeUnitId));
+      if (route.params?.resumeSectionId) setPendingCenterSectionId(String(route.params.resumeSectionId));
+      navigation.setParams({
+        resumeSubjectId: undefined,
+        resumeCourseId: undefined,
+        resumeUnitId: undefined,
+        resumeSectionId: undefined,
+      } as never);
       return;
     }
     if (route.params?.watch === 'stage' && isDewskillStudent) {
@@ -7180,12 +7207,16 @@ export function DailyPracticeScreen() {
               setSession(null);
               setSummary(data);
               setCelebrating(true);
+              if (isDewskillStudent && data.total > 0 && data.correctCount === data.total) {
+                DeviceEventEmitter.emit('dew:milestone', { kind: 'session', correct: data.correctCount, total: data.total });
+              }
               applyStats(data.stats);
               load(true);
               loadPath(true);
               if (data.spacedRepetition) {
                 setSpacedRepetition(data.spacedRepetition);
               }
+              invalidateLearningGoalCache();
               DeviceEventEmitter.emit(LEARNING_GOAL_CHANGED_EVENT, null);
               scrollRef.current?.scrollTo({ y: 0, animated: false });
             }}
@@ -7227,6 +7258,8 @@ export function DailyPracticeScreen() {
             onOpenPlacement={() => setPlacementOpen(true)}
             recommendedTopic={recommendedTopic}
             resumeSubjectId={pendingCenterSubjectId}
+            resumeUnitId={pendingCenterUnitId}
+            resumeSectionId={pendingCenterSectionId}
             onConsumeResumeSubject={consumeCenterSubject}
             dewVisibleClasses={dewVisibleClasses}
             activeCourseId={activeCourseId}

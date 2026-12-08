@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, Zap,
+  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Info, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, X, Zap,
 } from 'lucide-react';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { getCompletedRegisteredSubjects } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
@@ -207,13 +207,36 @@ function HomeScreen({
     return getCompletedRegisteredSubjects(path?.topics || [], classesSource);
   }, [freePortal, path?.topics, allVisibleClasses, enrolledCourses]);
 
-  const scopedPathTopics = useMemo(() => {
+  const {
+    scopedPathTopics,
+    usingSharedStarterFallback,
+  } = useMemo(() => {
     const allTopics = path?.topics || [];
-    if (!freePortal || !activeCourse?.topicIds?.length || !allTopics.length) return allTopics;
-    const topicSet = new Set(activeCourse.topicIds);
-    const matched = allTopics.filter((t) => topicSet.has(String(t?.topic?.id || '')));
-    return matched.length > 0 ? matched : allTopics;
-  }, [freePortal, activeCourse?.topicIds, path?.topics]);
+    if (!freePortal || !activeCourse || !allTopics.length) {
+      return { scopedPathTopics: allTopics, usingSharedStarterFallback: false };
+    }
+    const topicSet = new Set(activeCourse.topicIds || []);
+    if (topicSet.size > 0) {
+      const matchedById = allTopics.filter((t) => topicSet.has(String(t?.topic?.id || '')));
+      if (matchedById.length > 0) {
+        return { scopedPathTopics: matchedById, usingSharedStarterFallback: false };
+      }
+    }
+    const trackKeywords = ['excel', 'word', 'powerpoint', 'windows', 'python', 'scratch', 'ic3', 'mos'];
+    const courseBlob = `${activeCourse?.rawClass?.track || ''} ${activeCourse?.title || ''}`.toLowerCase();
+    const matchedKeywords = trackKeywords.filter((kw) => courseBlob.includes(kw));
+    if (matchedKeywords.length > 0) {
+      const matchedByTrack = allTopics.filter((t) => {
+        const tName = String(t?.topic?.name || t?.topic?.title || '').toLowerCase();
+        return matchedKeywords.some((kw) => tName.includes(kw));
+      });
+      if (matchedByTrack.length > 0) {
+        return { scopedPathTopics: matchedByTrack, usingSharedStarterFallback: false };
+      }
+    }
+    return { scopedPathTopics: allTopics, usingSharedStarterFallback: true };
+  }, [freePortal, activeCourse, path?.topics]);
+  const [sharedNoticeDismissed, setSharedNoticeDismissed] = useState(false);
 
   const scopedPath = useMemo(
     () => (path ? { ...path, topics: scopedPathTopics } : path),
@@ -490,6 +513,32 @@ function HomeScreen({
                   activeTopicId={subjectBarActiveId}
                   onSelect={pickSubject}
                 />
+              </div>
+            ) : null}
+
+            {freePortal && usingSharedStarterFallback && !sharedNoticeDismissed && activeCourse ? (
+              <div className="flex items-start justify-between gap-3 rounded-2xl border border-sky-200/80 bg-sky-50/85 px-4 py-2.5 text-xs font-semibold text-sky-900 shadow-xs">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <Info size={15} className="mt-0.5 shrink-0 text-sky-600" aria-hidden="true" />
+                  <p className="leading-relaxed">
+                    Đang học Chặng mở đầu dùng chung ({activeTopicForHome?.topic?.name || 'Windows cơ bản'}) cho lộ trình «{activeCourse.shortTitle}» trong lúc các chặng chuyên sâu đang được bổ sung.{' '}
+                    <button
+                      type="button"
+                      onClick={() => openAddCourse(activeCourse?.tier || '')}
+                      className="inline font-extrabold text-sky-700 underline underline-offset-2 hover:text-sky-900 cursor-pointer"
+                    >
+                      Xem danh mục khóa học
+                    </button>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSharedNoticeDismissed(true)}
+                  aria-label="Đóng thông báo lộ trình mở đầu"
+                  className="shrink-0 rounded-full p-1 text-sky-700/70 hover:bg-sky-100 hover:text-sky-900 cursor-pointer"
+                >
+                  <X size={14} aria-hidden="true" />
+                </button>
               </div>
             ) : null}
 
@@ -1228,7 +1277,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
   return (
     <div
-      className={`dew-student-theme relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA]' : 'bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isDewSkill && result
+      className={`dew-student-theme dew-quiz-canvas relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA]' : 'bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isDewSkill && result
         ? (result.correct
           ? (correctCombo >= 3
             ? 'shadow-[inset_0_0_30px_rgba(245,158,11,0.42)] lg:shadow-[inset_0_0_28px_rgba(34,197,94,0.32)]'

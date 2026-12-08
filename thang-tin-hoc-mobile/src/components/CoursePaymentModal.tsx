@@ -103,6 +103,8 @@ export function CoursePaymentModal({
         firedRef.current = true;
         onPaidRef.current();
       }
+    } catch (error) {
+      Alert.alert('Không thể mô phỏng thanh toán', error instanceof Error ? error.message : 'Vui lòng thử lại.');
     } finally {
       setSimulating(false);
     }

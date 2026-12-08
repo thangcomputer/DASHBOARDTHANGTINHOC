@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Eye, Lightbulb, Loader2, Maximize2, Minimize2, Move, Play, RotateCcw, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
 import lessonPracticeApi from '../../../services/lessonPracticeApi';
+import { emitDailyPracticeStats } from '../../../services/dailyPracticeApi';
 import ShareAchievementModal, { ShareTriggerButton } from '../ShareAchievementModal';
 import { buildLessonPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
 import { resolveMediaUrl } from '../../../services/api';
@@ -43,28 +44,30 @@ function LessonFigure({ imageUrl, caption, region, point, onPick, compact = fals
   if (!imageUrl) return null;
   return (
     <div className="space-y-2">
-      <div
-        ref={ref}
-        className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 ${onPick ? 'cursor-crosshair' : ''}`}
-        onClick={(event) => {
-          if (!onPick || !ref.current) return;
-          const next = eventPercent(event, ref.current);
-          if (next) onPick(next);
-        }}
-      >
-        <img src={resolveMediaUrl(imageUrl)} alt="" className={`mx-auto block w-full object-contain pointer-events-none ${compact ? 'max-h-[293px]' : 'max-h-[440px]'}`} />
-        {region && (
-          <span
-            className="absolute border-2 border-emerald-500 bg-emerald-400/25 pointer-events-none"
-            style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}
-          />
-        )}
-        {point && (
-          <span
-            className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-600 pointer-events-none"
-            style={{ left: `${point.x}%`, top: `${point.y}%` }}
-          />
-        )}
+      <div className="flex justify-center">
+        <div
+          ref={ref}
+          className={`relative inline-block max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 ${onPick ? 'cursor-crosshair' : ''}`}
+          onClick={(event) => {
+            if (!onPick || !ref.current) return;
+            const next = eventPercent(event, ref.current);
+            if (next) onPick(next);
+          }}
+        >
+          <img src={resolveMediaUrl(imageUrl)} alt="" className={`block h-auto w-auto max-w-full pointer-events-none ${compact ? 'max-h-[293px]' : 'max-h-[440px]'}`} />
+          {region && (
+            <span
+              className="absolute border-2 border-emerald-500 bg-emerald-400/25 pointer-events-none"
+              style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}
+            />
+          )}
+          {point && (
+            <span
+              className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-600 pointer-events-none"
+              style={{ left: `${point.x}%`, top: `${point.y}%` }}
+            />
+          )}
+        </div>
       </div>
       {caption && <p className="text-sm text-slate-500">{caption}</p>}
     </div>
@@ -1040,6 +1043,17 @@ export default function LessonPracticePlayerPage({
     const usesWrongAnswerCooldown = COOLDOWN_QUESTION_TYPES.has(item.type);
     try {
       const res = await lessonPracticeApi.student.confirm(item.id, body);
+      if (typeof res.data?.xpTotal === 'number' || typeof res.data?.studyXpTotal === 'number' || typeof res.data?.streak === 'number') {
+        emitDailyPracticeStats({
+          ...(typeof res.data?.xpTotal === 'number' ? { xpTotal: res.data.xpTotal } : {}),
+          ...(typeof res.data?.studyXpTotal === 'number' ? { studyXpTotal: res.data.studyXpTotal } : {}),
+          ...(typeof res.data?.streak === 'number' ? { streak: res.data.streak } : {}),
+        });
+      }
+      if (res.data?.xpExhausted) {
+        setError(res.data.message || 'Hôm nay bạn đã sử dụng hết XP, bạn có thể ôn bài cũ hoặc đợi ngày mai.');
+        return;
+      }
       const answeredItem = res.data?.item;
       if (!answeredItem) throw new Error('Không nhận được kết quả chấm câu trả lời');
       if (res.data.retry || answeredItem.correct === false) {

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Animated, AppState, DeviceEventEmitter, Easing, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import {
   ArrowRight, Award, BookOpen, Calendar, CalendarDays, CheckCircle, ChevronRight, ClipboardList,
-  Clock, Code2, Compass, Cpu, ExternalLink, Flame, Gamepad2, GraduationCap, Laptop, Monitor, Play, PlayCircle, Plus, Presentation, Sheet, Target, Trophy, Video, X, Zap, type LucideIcon,
+  Clock, Code2, Compass, Cpu, ExternalLink, Flame, Gamepad2, GraduationCap, Laptop, Lock, Monitor, Play, PlayCircle, Plus, Presentation, Sheet, Target, Trophy, Video, X, Zap, type LucideIcon,
 } from 'lucide-react-native';
 import { ClipboardCheck, FileText, WalletCards } from 'lucide-react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -831,6 +831,11 @@ export function HomeScreen() {
     practiceStats?.sessionsCount,
     homeCoachLang,
   ]);
+  useEffect(() => {
+    const streak = Number(practiceStats?.streak || 0);
+    if (!freeMenu || streak < 7) return;
+    DeviceEventEmitter.emit('dew:milestone', { kind: 'streak', streak });
+  }, [freeMenu, practiceStats?.streak]);
   const [offlineVideosCount, setOfflineVideosCount] = useState(0);
   useFocusEffect(useCallback(() => {
     let alive = true;
@@ -1517,10 +1522,31 @@ export function HomeScreen() {
                     })()
                   ) : (
                     <View style={styles.dewEmptyCoursesBox}>
-                      <Text style={styles.dewEmptyCoursesTitle}>Chào mừng bạn đến với DewSkill!</Text>
+                      <Text style={styles.dewEmptyCoursesTitle}>Hôm nay chỉ cần 5 phút</Text>
                       <Text style={styles.dewEmptyCoursesSub}>
-                        Chọn lớp học phù hợp để mở lộ trình từng chặng hoặc học thử Chặng 1 miễn phí ngay.
+                        Một bài đang mở. Khóa tiếp theo vẫn khóa cho đến khi bạn chọn lộ trình.
                       </Text>
+                      <View style={styles.dewStarterRow}>
+                        <View style={styles.dewStarterDot} />
+                        <View style={styles.flex}>
+                          <Text style={styles.dewStarterTitle}>Hôm nay · 5 phút</Text>
+                          <Text style={styles.dewStarterSub}>Luyện một câu, nhận XP</Text>
+                        </View>
+                      </View>
+                      <View style={styles.dewStarterRow}>
+                        <Play size={14} color="#16A34A" fill="#16A34A" />
+                        <View style={styles.flex}>
+                          <Text style={styles.dewStarterTitle}>Bài đang mở · Chặng 1</Text>
+                          <Text style={styles.dewStarterSub}>Bắt đầu miễn phí</Text>
+                        </View>
+                      </View>
+                      <View style={styles.dewStarterRow}>
+                        <Lock size={14} color="#94A3B8" />
+                        <View style={styles.flex}>
+                          <Text style={styles.dewStarterTitle}>Khóa tiếp theo</Text>
+                          <Text style={styles.dewStarterSub}>Mở khi bạn chọn lộ trình</Text>
+                        </View>
+                      </View>
                       <View style={styles.dewEmptyCoursesBtns}>
                         <DewButton
                           variant="white"
@@ -2852,6 +2878,28 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#475569',
     lineHeight: 17,
+  },
+  dewStarterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 8,
+  },
+  dewStarterDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: '#22C55E',
+  },
+  dewStarterTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#14532D',
+  },
+  dewStarterSub: {
+    fontSize: 12,
+    color: '#3F6212',
+    marginTop: 2,
   },
   dewEmptyCoursesBtns: {
     flexDirection: 'row',

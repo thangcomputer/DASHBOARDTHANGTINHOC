@@ -13,7 +13,6 @@ import Svg, { Circle } from 'react-native-svg';
 import { useAuth } from '../app/AuthContext';
 import { useIsDewSkillAccount } from '../utils/dewskillTheme';
 import { mobileApiRequest, resolveMobilePublicUrl } from '../services/apiClient';
-import { getStudyResumePoint } from '../services/courseVideoApi';
 import {
   LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT, STUDY_MINUTE_EVENT,
   formatStudyMinutes, getLearningGoal, periodLabel,
@@ -100,6 +99,11 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
   const [board, setBoard] = useState<Leaderboard | null>(null);
   const [celebLevel, setCelebLevel] = useState<number | null>(null);
   const prevLvl = useRef<number | null>(null);
+  const celebTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (celebTimerRef.current) clearTimeout(celebTimerRef.current);
+  }, []);
 
   const loadLms = useCallback(async (month?: string) => {
     try {
@@ -120,7 +124,11 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
       if (prevLvl.current !== null && next.level > prevLvl.current) {
         triggerMobileHaptic('celebration');
         setCelebLevel(next.level);
-        setTimeout(() => setCelebLevel(null), 4000);
+        if (celebTimerRef.current) clearTimeout(celebTimerRef.current);
+        celebTimerRef.current = setTimeout(() => {
+          celebTimerRef.current = null;
+          setCelebLevel(null);
+        }, 4000);
       }
       prevLvl.current = next.level;
       setLms(next);
@@ -144,7 +152,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
 
   /* Goal */
   const [gd, setGd] = useState<LearningGoalData | null>(null);
-  const openVideo = () => { void getStudyResumePoint().catch(() => null); nav.navigate('DailyPractice', { watch: 'stage' } as any); };
+  const openVideo = () => { nav.navigate('DailyPractice', { watch: 'stage' } as any); };
   const loadGoal = useCallback(() => { getLearningGoal().then(setGd).catch(() => { }); }, []);
   useFocusEffect(useCallback(() => {
     loadGoal();
@@ -152,7 +160,10 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
     void refreshSubscription();
   }, [loadGoal, loadLms, refreshSubscription]));
   useEffect(() => {
-    const c = DeviceEventEmitter.addListener(LEARNING_GOAL_CHANGED_EVENT, (n: LearningGoalData) => { if (n) setGd(n); });
+    const c = DeviceEventEmitter.addListener(LEARNING_GOAL_CHANGED_EVENT, (n?: LearningGoalData | null) => {
+      if (n && typeof n === 'object' && 'progress' in n) setGd(n);
+      else loadGoal();
+    });
     const m = DeviceEventEmitter.addListener(STUDY_MINUTE_EVENT, ({ todayMinutes: mins }: { todayMinutes?: number }) => {
       if (!Number.isFinite(Number(mins))) return;
       setGd(prev => prev ? { ...prev, progress: { ...prev.progress, todayMinutes: Number(mins), periodMinutes: (prev.progress.periodMinutes || 0) + Math.max(0, Number(mins) - (prev.progress.todayMinutes || 0)) } } : prev);
@@ -162,7 +173,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
       void refreshSubscription();
     });
     return () => { c.remove(); m.remove(); u.remove(); };
-  }, [loadLms, refreshSubscription]);
+  }, [loadGoal, loadLms, refreshSubscription]);
 
   if (!lms && !gd) return null;
 
@@ -421,7 +432,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                 ? <Text style={s.empty}>Chưa có XP trong kỳ này.</Text>
                 : board.top.slice(0, 10).map((r, i) => {
                   const url = r.avatar ? resolveMobilePublicUrl(r.avatar) : '';
-                  const ini = String(r.name || '?').trim()[0].toUpperCase();
+                  const ini = (String(r.name || '').trim().charAt(0) || '?').toUpperCase();
                   return (
                     <View key={`${r.studentId || i}-${r.rank}`} style={[s.rankRow, r.isMe && s.rankMe]}>
                       <View style={[s.rankBadge, r.rank <= 3 ? s.rankTop : s.rankDef]}>

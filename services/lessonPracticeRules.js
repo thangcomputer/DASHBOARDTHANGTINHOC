@@ -1,5 +1,7 @@
 'use strict';
 
+const crypto = require('crypto');
+
 const QUESTION_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort', 'written']);
 const RETRY_TYPES = new Set(['hotspot', 'mcq', 'multi', 'match', 'drag', 'sort']);
 
@@ -237,6 +239,16 @@ function describeProgress(units, progressDocs) {
   };
 }
 
+function matchRightToken(item, pairId) {
+  const itemKey = item?._id || item?.id;
+  if (!itemKey) return String(pairId || '');
+  return `r_${crypto
+    .createHash('sha256')
+    .update(`${String(itemKey)}:match-right:${String(pairId || '')}`)
+    .digest('hex')
+    .slice(0, 12)}`;
+}
+
 function optionViews(item) {
   return (item.options || []).map((opt) => ({ id: opt.id, text: opt.text || '' }));
 }
@@ -264,7 +276,7 @@ function publicItem(item) {
   if (item.type === 'match') {
     const pairs = item.pairs || [];
     base.lefts = pairs.map((pair) => ({ id: pair.id, text: pair.left || '' }));
-    base.rights = pairs.map((pair) => ({ id: pair.id, text: pair.right || '' }))
+    base.rights = pairs.map((pair) => ({ id: matchRightToken(item, pair.id), text: pair.right || '' }))
       .sort((a, b) => String(a.id).localeCompare(String(b.id)));
   }
   if (item.type === 'sort') {
@@ -352,7 +364,7 @@ function gradeObjective(item, body) {
       err.status = 400;
       throw err;
     }
-    const correct = pairs.every((pair) => byLeft.get(String(pair.id)) === String(pair.id));
+    const correct = pairs.every((pair) => byLeft.get(String(pair.id)) === matchRightToken(item, pair.id));
     return {
       correct,
       answer: { matches: pairs.map((pair) => ({ leftId: pair.id, rightId: byLeft.get(String(pair.id)) })) },
@@ -602,6 +614,7 @@ module.exports = {
   mapCourseSubjectsToLessons,
   normalizeSubjectKey,
   publicItem,
+  matchRightToken,
   withConfirmedAnswer,
   gradeObjective,
   validateItemPayload,

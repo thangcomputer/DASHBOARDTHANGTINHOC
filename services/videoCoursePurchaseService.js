@@ -4,10 +4,23 @@ const crypto = require('crypto');
 const PaymentSession = require('../models/PaymentSession');
 const VideoCoursePurchase = require('../models/VideoCoursePurchase');
 const Student = require('../models/Student');
+const SystemSettings = require('../models/SystemSettings');
 const logger = require('../config/logger');
 const NotificationService = require('./NotificationService');
 const { settlePayment } = require('./ledgerService');
 const { coursePriceOf, studentOwnsVideoCourse } = require('../utils/videoCourseAccess');
+
+function findVideoCourseInSettings(settings, courseId) {
+  const id = String(courseId || '');
+  if (!id) return null;
+  const studentVideos = (settings?.studentTrainingRawData && settings.studentTrainingRawData.videos) || [];
+  const teacherVideos = (settings?.trainingRawData && settings.trainingRawData.videos) || [];
+  return (
+    studentVideos.find((c) => String(c.id || c._id) === id)
+    || teacherVideos.find((c) => String(c.id || c._id) === id)
+    || null
+  );
+}
 
 function makeRef(studentCode) {
   const code = String(studentCode || 'HV').replace(/[^a-zA-Z0-9]/g, '').slice(-8).toUpperCase() || 'HV';
@@ -108,6 +121,19 @@ async function fulfillVideoCoursePurchase({ session, amount, io }) {
       : '')
     || '',
   );
+  if (!courseId) {
+    throw new Error(`Không tìm thấy khóa video hợp lệ để kích hoạt cho session ${session.sessionId}`);
+  }
+  const settings = await SystemSettings.findOne().lean();
+  const courseObj = findVideoCourseInSettings(settings, courseId);
+  if (courseObj) {
+    const expectedPrice = coursePriceOf(courseObj);
+    if (expectedPrice > 0 && Number(amount) + 1 < expectedPrice) {
+      throw new Error(`Số tiền thanh toán không đủ giá khóa video (${Number(amount) || 0} < ${expectedPrice})`);
+    }
+  } else if (!existingById) {
+    throw new Error(`Không tìm thấy khóa video ${courseId} trong cấu hình hệ thống`);
+  }
   if (sid && courseId && await studentOwnsVideoCourse(sid, courseId)) {
     return existingById || await VideoCoursePurchase.findOne({ studentId: sid, courseId, status: 'paid' }).lean();
   }
@@ -158,8 +184,8 @@ async function fulfillVideoCoursePurchase({ session, amount, io }) {
   if (!purchase && sid) {
     purchase = await VideoCoursePurchase.create({
       studentId: sid,
-      courseId: courseId || String(session.courseName || 'video'),
-      courseTitle: session.courseName || '',
+      courseId,
+      courseTitle: session.courseName || courseObj?.title || '',
       amount: session.amount || amount,
       paidAmount: Number(amount) || 0,
       status: 'paid',

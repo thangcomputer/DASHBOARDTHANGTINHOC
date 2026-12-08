@@ -22,7 +22,7 @@ import {
 import { openDeepLinkInApp } from './linking';
 import {
   BookOpen, Building2, CalendarDays, CheckSquare, FileBox, FileText, Gamepad2, GraduationCap,
-  DollarSign, Headphones, House, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Minimize2, Newspaper, Phone, PhoneOff, Radio, Sparkles, Star, Target, UserRound, Users, Volume2, VolumeX, WalletCards, X,
+  DollarSign, Headphones, House, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Minimize2, Newspaper, Phone, PhoneOff, Play, Radio, Sparkles, Star, Target, UserRound, Users, Volume2, VolumeX, WalletCards, X,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,6 +82,16 @@ import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopM
 import { DewAiPlanCard } from '../components/dewskill/DewAiPlanCard';
 import { DewGradientFill } from '../components/dewskill/DewGradientFill';
 import { DewMobileSplashLoader, resetDewMobileSplashSession } from '../components/dewskill/DewMobileSplashLoader';
+import { DewPremiere } from '../components/dewskill/DewPremiere';
+import { DewRewardHost } from '../components/dewskill/DewRewardHost';
+import {
+  DEW_PREMIERE_EVENT,
+  getDewPremiereSeen,
+  loadDewRecordingMode,
+  requestDewPremiere,
+  setDewRecordingQuiet,
+  subscribeDewRecordingQuiet,
+} from '../utils/dewRecordingMode';
 import { OPEN_AI_PACKAGES_EVENT, openAiPackagesModal } from '../services/aiSupportApi';
 import { OPEN_XP_SHOP_EVENT, openXpShopModal } from '../services/dailyPracticeApi';
 import { setMobileOverlay } from '../utils/mobileOverlayGate';
@@ -401,6 +411,8 @@ export function RootNavigator() {
   const { focusMode } = useMobileFocusMode();
   const practiceSessionActive = useMobilePracticeSessionActive();
   const [surveyDismissed, setSurveyDismissed] = useState(false);
+  const [recordingQuiet, setRecordingQuiet] = useState(false);
+  const [premiereVisible, setPremiereVisible] = useState(false);
   const unreadNotificationCountRef = useRef(0);
   const prevDewNotifCountRef = useRef<number | null>(null);
   const unreadConversationCountRef = useRef(0);
@@ -832,9 +844,34 @@ export function RootNavigator() {
     return () => setMobileOverlay('force-password-reset', false);
   }, [user?.mustChangePassword]);
   useEffect(() => {
-    setMobileOverlay('free-survey', Boolean(user && !user.mustChangePassword && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed));
+    setMobileOverlay('free-survey', Boolean(user && !recordingQuiet && !user.mustChangePassword && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed));
     return () => setMobileOverlay('free-survey', false);
-  }, [user, surveyDismissed]);
+  }, [recordingQuiet, surveyDismissed, user]);
+  useEffect(() => {
+    let alive = true;
+    loadDewRecordingMode().then((on) => {
+      if (alive) setRecordingQuiet(on);
+    }).catch(() => undefined);
+    return subscribeDewRecordingQuiet((on) => {
+      if (alive) setRecordingQuiet(on);
+    });
+  }, []);
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(DEW_PREMIERE_EVENT, () => setPremiereVisible(true));
+    return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    const dew = Boolean(user && user.role === 'student' && isFreePortalMenu(user));
+    if (!dew || user?.mustChangePassword) {
+      setPremiereVisible(false);
+      return undefined;
+    }
+    let alive = true;
+    Promise.all([getDewPremiereSeen(), loadDewRecordingMode()]).then(([seen, quiet]) => {
+      if (alive && !seen && !quiet) setPremiereVisible(true);
+    }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [user]);
   useEffect(() => {
     setMobileOverlay('incoming-call', Boolean(incomingCall));
     return () => setMobileOverlay('incoming-call', false);
@@ -860,7 +897,7 @@ export function RootNavigator() {
     <View style={[styles.root, isDark && styles.rootDark]} onTouchStart={noteUserActivity}>
       <OfflineBanner />
       <MobileSoundEffects incomingCall={Boolean(incomingCall)} />
-      {(user.role === 'student' || user.role === 'teacher') ? <MeetStartAlert user={user} /> : null}
+      {(user.role === 'student' || user.role === 'teacher') && !recordingQuiet ? <MeetStartAlert user={user} /> : null}
       <ForcePasswordResetModal
         visible={Boolean(user.mustChangePassword)}
         userName={user.name}
@@ -879,13 +916,13 @@ export function RootNavigator() {
             user={user}
             onViewFinance={handleViewFinance}
           />
-          <LearningGoalHost user={user} />
+          {!recordingQuiet ? <LearningGoalHost user={user} /> : null}
           <FreeLockOverlayHost
             freeLocked={isFreePortalLocked(user) && !hasMeetAccessClient(subscription?.subscription) && !hasOwnedCourseAccess(user, subscription?.subscription)}
             onUnlocked={handleUnlocked}
           />
           <FreeSurveyModal
-            visible={Boolean(user.role === 'student' && user.needsFreeSurvey && !surveyDismissed)}
+            visible={Boolean(!recordingQuiet && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed)}
             onDone={handleFreeSurveyDone}
           />
         </>
@@ -937,8 +974,10 @@ export function RootNavigator() {
       <QuickAiOverlayHost user={user} />
       <DewAiPackagesOverlayHost />
       <DewSkillXpShopOverlayHost user={user} />
-      <MobilePopupBanner role={user?.role || 'student'} />
-      <StreakHonorPopup user={user} />
+      {!recordingQuiet ? <MobilePopupBanner role={user?.role || 'student'} /> : null}
+      {!recordingQuiet ? <StreakHonorPopup user={user} /> : null}
+      <DewRewardHost enabled={Boolean(user.role === 'student' && isFreePortalMenu(user))} />
+      <DewPremiere visible={premiereVisible} onClose={() => setPremiereVisible(false)} />
       <Modal
         visible={Boolean(incomingCall)}
         transparent
@@ -1531,6 +1570,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
   });
   const [activeDestination, setActiveDestination] = useState<MenuDestination | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [recordingQuiet, setRecordingQuietState] = useState(false);
 
   const menuSections = useMemo<MenuSection[]>(() => (
     isTeacher
@@ -1681,9 +1721,12 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
       .then((enabled) => { if (active) setSoundEnabled(enabled); })
       .catch(() => undefined);
     const unsubscribe = subscribeToMobileSoundPreference(setSoundEnabled);
+    loadDewRecordingMode().then((on) => { if (active) setRecordingQuietState(on); }).catch(() => undefined);
+    const unsubscribeQuiet = subscribeDewRecordingQuiet((on) => { if (active) setRecordingQuietState(on); });
     return () => {
       active = false;
       unsubscribe();
+      unsubscribeQuiet();
     };
   }, []);
 
@@ -1870,6 +1913,32 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                 <View style={[styles.drawerItemSelectedMark, isBrandStudent && styles.drawerItemSelectedMarkBrand, dewdropStyle && styles.drawerItemSelectedMarkDew]} />
               ) : null}
             </Pressable>
+            {freeMenu ? (
+              <>
+                <Pressable
+                  onPress={() => { void setDewRecordingQuiet(!recordingQuiet); }}
+                  style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]}
+                  accessibilityRole="button"
+                  accessibilityLabel={recordingQuiet ? 'Tắt chế độ quay' : 'Bật chế độ quay'}
+                >
+                  <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}>
+                    <Sparkles size={18} color={dewdropStyle ? '#15803D' : '#A8B6CC'} />
+                  </View>
+                  <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>{recordingQuiet ? 'Tắt chế độ quay' : 'Chế độ quay'}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { closeMenuImmediate(); requestDewPremiere(); }}
+                  style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Phát cảnh mở đầu"
+                >
+                  <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}>
+                    <Play size={18} color={dewdropStyle ? '#15803D' : '#A8B6CC'} />
+                  </View>
+                  <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>Phát cảnh mở đầu</Text>
+                </Pressable>
+              </>
+            ) : null}
             <Pressable onPress={() => { closeMenuImmediate(); onSignOut(); }} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel="Đăng xuất">
               <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerLogoutIconDew]}><LogOut size={18} color={dewdropStyle ? '#DC2626' : '#F87171'} /></View>
               <Text style={[styles.drawerItemText, styles.drawerLogoutText, dewdropStyle && styles.drawerLogoutTextDew]}>Đăng xuất</Text>

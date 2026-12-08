@@ -60,5 +60,8 @@ export function createVideoWatchGuard(
     getMaxPosition() {
       return maxPosition;
     },
+    getWatchedSeconds() {
+      return watchedSeconds;
+    },
   };
 }

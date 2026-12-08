@@ -292,7 +292,8 @@ class TrainingApplicationService {
     try {
       const { courseId } = data.params;
 
-      const lessons = await trainingLessonRepository.findMany({ courseId, isActive: true }).sort({ orderIndex: 1 });
+      const lessonsRaw = await trainingLessonRepository.findMany({ courseId, isActive: true });
+      const lessons = [...lessonsRaw].sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0));
       const totalLessons = lessons.length;
       const lessonIds = lessons.map(l => l._id);
 
@@ -301,7 +302,7 @@ class TrainingApplicationService {
         courseId,
         lessonId: { $in: lessonIds },
         status: 'completed',
-      }).lean();
+      });
 
       // Group theo userId
       const progressMap = {};

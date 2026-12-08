@@ -260,27 +260,29 @@ function RegionDraw({ imageUrl, region, onChange }) {
   }
 
   return (
-    <div
-      ref={ref}
-      className="relative max-w-xl cursor-crosshair overflow-hidden rounded-xl border border-slate-200 bg-slate-50 select-none"
-      onMouseDown={(event) => { drag.current = percent(event); }}
-      onMouseMove={(event) => {
-        if (!drag.current || !ref.current) return;
-        const cur = percent(event);
-        const x = Math.min(drag.current.x, cur.x);
-        const y = Math.min(drag.current.y, cur.y);
-        onChange({ x, y, w: Math.abs(cur.x - drag.current.x), h: Math.abs(cur.y - drag.current.y) });
-      }}
-      onMouseUp={() => { drag.current = null; }}
-      onMouseLeave={() => { drag.current = null; }}
-    >
-      <img src={resolveMediaUrl(imageUrl)} alt="" className="pointer-events-none block max-h-80 w-full object-contain" />
-      {region && (
-        <span
-          className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/20"
-          style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}
-        />
-      )}
+    <div className="flex justify-center">
+      <div
+        ref={ref}
+        className="relative inline-block max-w-full cursor-crosshair overflow-hidden rounded-xl border border-slate-200 bg-slate-50 select-none"
+        onMouseDown={(event) => { drag.current = percent(event); }}
+        onMouseMove={(event) => {
+          if (!drag.current || !ref.current) return;
+          const cur = percent(event);
+          const x = Math.min(drag.current.x, cur.x);
+          const y = Math.min(drag.current.y, cur.y);
+          onChange({ x, y, w: Math.abs(cur.x - drag.current.x), h: Math.abs(cur.y - drag.current.y) });
+        }}
+        onMouseUp={() => { drag.current = null; }}
+        onMouseLeave={() => { drag.current = null; }}
+      >
+        <img src={resolveMediaUrl(imageUrl)} alt="" className="pointer-events-none block h-auto max-h-80 w-auto max-w-full" />
+        {region && (
+          <span
+            className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/20"
+            style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}
+          />
+        )}
+      </div>
     </div>
   );
 }

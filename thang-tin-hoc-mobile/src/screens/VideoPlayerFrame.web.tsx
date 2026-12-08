@@ -135,6 +135,7 @@ export function VideoPlayerFrame({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const youtubePlayerRef = useRef<YouTubePlayer | null>(null);
+  const internalPlayerApiRef = useRef<VideoPlayerApi | null>(null);
   const progressRef = useRef<VideoPlayerProgress>({
     currentTime: 0,
     duration: 0,
@@ -301,11 +302,17 @@ export function VideoPlayerFrame({
       pause: () => {
         if (videoRef.current) videoRef.current.pause();
         else if (youtubePlayerRef.current) pauseYoutubeBehindCurtain();
+        else if (iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage(JSON.stringify({ method: 'pause' }), 'https://player.vimeo.com');
+        }
       },
       play: () => {
         cancelPendingYtPause();
         if (videoRef.current) void videoRef.current.play();
         else if (youtubePlayerRef.current) youtubePlayerRef.current.playVideo?.();
+        else if (iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage(JSON.stringify({ method: 'play' }), 'https://player.vimeo.com');
+        }
       },
       seekTo: (position: number, options?: { allowAdvance?: boolean }) => {
         const requested = Math.max(0, Number(position) || 0);
@@ -363,8 +370,10 @@ export function VideoPlayerFrame({
         }
       },
     };
+    internalPlayerApiRef.current = currentPlayerApi;
     if (playerApiRef) playerApiRef.current = currentPlayerApi;
     return () => {
+      if (internalPlayerApiRef.current === currentPlayerApi) internalPlayerApiRef.current = null;
       if (playerApiRef?.current === currentPlayerApi) playerApiRef.current = null;
     };
   }, [playerApiRef]);
@@ -495,11 +504,11 @@ export function VideoPlayerFrame({
         setUiProgress(snapshot);
       }
       if (tick.eligible && !doneRef.current && !completionPending && now >= completionRetryAt) {
-        thresholdReached = true;
         completionPending = true;
         void watchedCallbackRef.current()
           .then((saved) => {
             if (saved) {
+              thresholdReached = true;
               doneRef.current = true;
               progressRef.current = { ...progressRef.current, completed: true };
               callbackRef.current(progressRef.current);
@@ -580,7 +589,7 @@ export function VideoPlayerFrame({
         playerFrame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
         playerFrame.allowFullscreen = true;
         playerFrame.title = title;
-        playerFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}?autoplay=1&controls=${brandedChrome ? 0 : 1}&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&cc_lang_pref=&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
+        playerFrame.src = `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}?autoplay=${appearance === 'window' ? 0 : 1}&controls=${brandedChrome ? 0 : 1}&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&cc_lang_pref=&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
         mountRef.current.replaceChildren(playerFrame);
         const baseVars = buildYtBrandedPlayerVars({
           origin: window.location.origin,
@@ -671,16 +680,24 @@ export function VideoPlayerFrame({
                 const curQ = youtubePlayer.getPlaybackQuality?.();
                 if (curQ && curQ !== 'unknown' && curQ !== 'default') setLiveQuality(curQ);
               }
-              if (state === 0 && !doneRef.current && !completionPending) {
-                thresholdReached = true;
+              const dur = youtubePlayer.getDuration() || 0;
+              const watched = guardRef.current?.getWatchedSeconds() || 0;
+              const watchedEnough = dur > 0 && watched / dur >= 0.7;
+              if (state === 0 && watchedEnough && !doneRef.current && !completionPending && Date.now() >= completionRetryAt) {
                 completionPending = true;
                 void watchedCallbackRef.current()
                   .then((saved) => {
                     if (saved) {
+                      thresholdReached = true;
                       doneRef.current = true;
                       progressRef.current = { ...progressRef.current, completed: true };
                       callbackRef.current(progressRef.current);
+                    } else {
+                      completionRetryAt = Date.now() + 5000;
                     }
+                  })
+                  .catch(() => {
+                    completionRetryAt = Date.now() + 5000;
                   })
                   .finally(() => { completionPending = false; });
               }
@@ -742,7 +759,7 @@ export function VideoPlayerFrame({
 
     setPlayerError('Không nhận diện được liên kết video.');
     return undefined;
-  }, [brandedChrome, embeddedUrl, lessonId, videoUrl, playerApiRef]);
+  }, [appearance, brandedChrome, embeddedUrl, lessonId, videoUrl, playerApiRef]);
 
   const togglePlay = () => {
     setAwaitingStart(false);
@@ -753,7 +770,7 @@ export function VideoPlayerFrame({
       }
       setYtCurtainVisible(true);
       setUiProgress((prev) => ({ ...prev, playing: false }));
-      playerApiRef?.current?.pause?.();
+      internalPlayerApiRef.current?.pause?.();
       return;
     }
     cancelPendingYtPause();
@@ -762,11 +779,11 @@ export function VideoPlayerFrame({
       : Number.POSITIVE_INFINITY;
     if (progressRef.current.currentTime >= cpCap - 0.15) {
       if (youtubePlayerRef.current) pauseYoutubeBehindCurtain();
-      else playerApiRef?.current?.pause?.();
+      else internalPlayerApiRef.current?.pause?.();
       callbackRef.current({ ...progressRef.current, playing: false });
       return;
     }
-    playerApiRef?.current?.play?.();
+    internalPlayerApiRef.current?.play?.();
   };
 
   const seekTo = (position: number) => {
@@ -786,7 +803,7 @@ export function VideoPlayerFrame({
       return;
     }
     const clamped = Math.max(0, Math.min(requested, allowedCap));
-    playerApiRef?.current?.seekTo?.(clamped);
+    internalPlayerApiRef.current?.seekTo?.(clamped);
     setUiProgress((prev) => ({ ...prev, currentTime: clamped }));
   };
 
