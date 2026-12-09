@@ -4346,6 +4346,37 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     }))
                     .filter((reaction) => reaction.count > 0);
                   const myReactions = (msg.reactions || []).filter(r => r.userId === currentUserId).map(r => r.type);
+                  const isInlineImageBubble = isImageMessage(msg) && !msg.isRecalled && !isAttachmentExpired(msg);
+                  const anchorReactionOnImage = isInlineImageBubble && !attachmentCaption(msg);
+                  const reactionCornerNode = !msg.isRecalled && (!conversationReadOnly || reactionCounts.length > 0) ? (
+                    <div className={`cms-chat-reaction-corner ${anchorReactionOnImage ? 'right-1.5 !-bottom-2.5' : 'right-1'}`}>
+                      {reactionCounts.length > 0 && (
+                        <div className="cms-bubble-reactions z-10">
+                          {reactionCounts.map(({ type, emoji, count }) => (
+                            <button
+                              key={type}
+                              type="button"
+                              disabled={conversationReadOnly}
+                              onClick={() => handleReaction(msg.id, type)}
+                              className="inline-flex items-center gap-0.5 rounded-full px-0.5 transition hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent"
+                              aria-label={`Cảm xúc ${type}, ${count}`}
+                            >
+                              <span>{emoji}</span>
+                              {count > 1 && <span className="font-bold text-gray-500">{count}</span>}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {!conversationReadOnly && (
+                        <ReactionPicker
+                          msgId={msg.id}
+                          onReact={handleReaction}
+                          myReactions={myReactions}
+                          align={isMine ? 'right' : 'left'}
+                        />
+                      )}
+                    </div>
+                  ) : null;
 
                   if (msg.messageType === 'system') {
                     const scheduleInfo = resolveScheduleMessagePayload(msg);
@@ -4462,10 +4493,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             )}
 
                             {/* Bubble + action buttons */}
-                            <div className={`cms-chat-message-content flex min-w-0 items-end gap-1.5 ${isMine ? 'flex-row-reverse' : 'flex-row'}`}>
+                            <div className={`cms-chat-message-content flex max-w-full min-w-0 items-end gap-1.5 ${isMine ? 'flex-row-reverse' : 'flex-row'}`}>
 
                               {/* Message bubble */}
-                              <div className={`cms-chat-message-bubble relative min-w-0 text-[14px] leading-relaxed transition-all ${isImageMessage(msg) && !msg.isRecalled && !isAttachmentExpired(msg) ? '!p-0 !overflow-visible !bg-transparent !shadow-none !border-transparent' : isStickerMessage ? 'cms-chat-sticker-bubble' : 'px-4 py-2.5'} ${isMine ? 'cms-bubble-mine' : 'cms-bubble-other'} ${bubbleRoleClass} ${isAiAutoReplyMsg && !msg.isRecalled ? '!border-emerald-200 !bg-emerald-50/50' : ''}`}>
+                              <div className={`cms-chat-message-bubble relative min-w-0 text-[14px] leading-relaxed transition-all ${isInlineImageBubble ? 'cms-chat-bubble--media w-fit max-w-[min(320px,74vw)] !p-0 !overflow-visible !bg-transparent !shadow-none !border-transparent' : isStickerMessage ? 'cms-chat-sticker-bubble' : 'px-4 py-2.5'} ${isMine ? 'cms-bubble-mine' : 'cms-bubble-other'} ${bubbleRoleClass} ${isAiAutoReplyMsg && !msg.isRecalled ? '!border-emerald-200 !bg-emerald-50/50' : ''}`}>
                                 {!msg.isRecalled && msg.payload?.replyTo && (
                                   <button
                                     type="button"
@@ -4486,35 +4517,41 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                     <span>{msg.content || 'Tệp đính kèm đã hết hạn lưu trữ (10 ngày) và không còn được lưu trên hệ thống.'}</span>
                                   </p>
                                 ) : isImageMessage(msg) ? (
-                                  <div className="space-y-0">
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        openImagePreview(msg);
-                                      }}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                          e.preventDefault();
+                                  <div className="w-fit max-w-full space-y-0">
+                                    <div className="relative inline-block w-fit max-w-full">
+                                      <div
+                                        role="button"
+                                        tabIndex={0}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
                                           openImagePreview(msg);
-                                        }
-                                      }}
-                                      className="group/img relative block w-full max-w-[min(420px,100%)] cursor-zoom-in touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-xl overflow-hidden"
-                                      title="Bấm để xem ảnh lớn"
-                                    >
-                                      <img
-                                        src={resolveMediaUrl(msg.fileUrl)}
-                                        alt={showFileName(msg.fileName) || 'Hình ảnh'}
-                                        className="w-full h-auto max-h-96 object-cover select-none"
-                                        draggable={false}
-                                      />
-                                      <span className="absolute bottom-2 right-2 flex items-center gap-1 px-2 py-1 rounded-full bg-black/60 text-white text-[10px] font-bold shadow-sm pointer-events-none">
-                                        <ZoomIn size={12} /> Phóng to
-                                      </span>
+                                        }}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            openImagePreview(msg);
+                                          }
+                                        }}
+                                        className="group/img relative inline-block w-fit max-w-full cursor-zoom-in touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-900 shadow-2xs"
+                                        title="Bấm để xem ảnh lớn"
+                                      >
+                                        <img
+                                          src={resolveMediaUrl(msg.fileUrl)}
+                                          alt={showFileName(msg.fileName) || 'Hình ảnh'}
+                                          className="block w-auto h-auto max-w-[min(320px,74vw)] max-h-[280px] sm:max-h-[300px] object-contain select-none"
+                                          draggable={false}
+                                        />
+                                        <span
+                                          className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white shadow-sm opacity-0 transition-opacity duration-150 group-hover/img:opacity-100 group-focus-visible/img:opacity-100 pointer-events-none"
+                                          aria-hidden="true"
+                                        >
+                                          <ZoomIn size={13} />
+                                        </span>
+                                      </div>
+                                      {anchorReactionOnImage ? reactionCornerNode : null}
                                     </div>
                                     {attachmentCaption(msg) ? (
-                                      <div className={`whitespace-pre-wrap break-words px-4 py-2.5 mt-1 rounded-[9px] ${isMine ? 'border border-[#D1E1F2] bg-[#E4F0FF] text-slate-800' : 'border border-slate-200 bg-white text-slate-800'}`}>
+                                      <div className={`max-w-[min(320px,74vw)] whitespace-pre-wrap break-words px-4 py-2.5 mt-1 rounded-[9px] ${isMine ? 'border border-[#D1E1F2] bg-[#E4F0FF] text-slate-800' : 'border border-slate-200 bg-white text-slate-800'}`}>
                                         <MessageRichText text={attachmentCaption(msg)} mine={isMine} highlight={normalizedMessageSearch} />
                                       </div>
                                     ) : null}
@@ -4550,39 +4587,11 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                   <AiAutoReplyMessageFooter msg={msg} />
                                 ) : null}
                                 {(showMessageTimestamp || isStickerMessage) && formatMessageTime(msg.time) && (
-                                  <div className="mt-1 self-start text-[11px] leading-[14px] font-medium tabular-nums text-slate-500">
+                                  <div className={`${anchorReactionOnImage ? 'mt-1.5' : 'mt-1'} self-start text-[11px] leading-[14px] font-medium tabular-nums text-slate-500`}>
                                     {formatMessageTime(msg.time)}
                                   </div>
                                 )}
-                                {!msg.isRecalled && (!conversationReadOnly || reactionCounts.length > 0) && (
-                                  <div className="cms-chat-reaction-corner right-1">
-                                    {reactionCounts.length > 0 && (
-                                      <div className="cms-bubble-reactions z-10">
-                                        {reactionCounts.map(({ type, emoji, count }) => (
-                                          <button
-                                            key={type}
-                                            type="button"
-                                            disabled={conversationReadOnly}
-                                            onClick={() => handleReaction(msg.id, type)}
-                                            className="inline-flex items-center gap-0.5 rounded-full px-0.5 transition hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent"
-                                            aria-label={`Cảm xúc ${type}, ${count}`}
-                                          >
-                                            <span>{emoji}</span>
-                                            {count > 1 && <span className="font-bold text-gray-500">{count}</span>}
-                                          </button>
-                                        ))}
-                                      </div>
-                                    )}
-                                    {!conversationReadOnly && (
-                                      <ReactionPicker
-                                        msgId={msg.id}
-                                        onReact={handleReaction}
-                                        myReactions={myReactions}
-                                        align={isMine ? 'right' : 'left'}
-                                      />
-                                    )}
-                                  </div>
-                                )}
+                                {!anchorReactionOnImage ? reactionCornerNode : null}
 
                               </div>
 

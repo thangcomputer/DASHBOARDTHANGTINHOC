@@ -127,3 +127,17 @@ test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, gr
   assert.ok(inbox.includes('hidden sm:inline md:hidden xl:inline whitespace-nowrap'));
   assert.ok(inbox.includes('className="text-xs text-slate-500 font-medium truncate"'));
 });
+
+test('Inbox & FloatingMessenger chat images shrink-wrap tightly without cropping or oversized Phóng to overlay', () => {
+  const inbox = read('client/src/components/Inbox.jsx');
+  assert.ok(inbox.includes('cms-chat-bubble--media w-fit max-w-[min(320px,74vw)]'));
+  assert.ok(inbox.includes('block w-auto h-auto max-w-[min(320px,74vw)] max-h-[280px] sm:max-h-[300px] object-contain select-none'));
+  assert.ok(inbox.includes('group-hover/img:opacity-100 group-focus-visible/img:opacity-100'));
+  assert.ok(!inbox.includes('<ZoomIn size={12} /> Phóng to'), 'Không giữ chữ Phóng to đè cố định lên ảnh nhỏ');
+  assert.ok(inbox.includes('const anchorReactionOnImage = isInlineImageBubble && !attachmentCaption(msg);'));
+  assert.ok(inbox.includes("anchorReactionOnImage ? 'right-1.5 !-bottom-2.5' : 'right-1'"));
+
+  const indexCss = read('client/src/index.css');
+  assert.match(indexCss, /\.cms-chat-bubble--media\s*\{[\s\S]*?width:\s*fit-content;/);
+  assert.match(indexCss, /\.cms-fm-img\s*\{[\s\S]*?object-contain/);
+});

@@ -2106,7 +2106,7 @@
   }
 
   .cms-fm-img {
-    @apply block w-full max-h-48 object-cover rounded-xl;
+    @apply block w-auto h-auto max-w-[220px] max-h-[200px] object-contain rounded-xl border border-slate-200/80 bg-white;
   }
 
   .cms-fm-file {
@@ -4708,6 +4708,15 @@ button.cms-profile-logout:active,
 .cms-bubble-other {
   border-color: #e2e8f0;
   background: #ffffff;
+}
+
+.cms-chat-bubble--media {
+  width: fit-content;
+  max-width: min(320px, 74vw);
+  padding: 0 !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
 }
 
 .cms-bubble-reactions {
