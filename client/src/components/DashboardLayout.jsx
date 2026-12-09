@@ -17,7 +17,8 @@ import { FloatingMessengerProvider } from '../context/FloatingMessengerContext';
 import { useData } from '../context/DataContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../utils/useToast';
-import api, { setTokens, csrfFetch, resolveMediaUrl } from '../services/api';
+import api, { clearWebSettingsCache, setTokens, csrfFetch, resolveMediaUrl } from '../services/api';
+import { applyWebSettingsPayload } from '../utils/seasonalSettingsStore';
 import {
   Bell, MessageCircle, CheckCircle2, Clock, X, Lock, Eye, EyeOff, ShieldCheck, LogOut,
   Calendar, DollarSign, UserPlus, Zap, BookOpen, Award, Menu, Star,
@@ -373,6 +374,8 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     if (!socket?.on) return undefined;
     const onWebSettingsUpdated = (data) => {
       if (!data || typeof data !== 'object') return;
+      clearWebSettingsCache();
+      applyWebSettingsPayload(data);
       if (data.logoUrl !== undefined) {
         const raw = String(data.logoUrl || '').trim();
         setBrandLogo(raw ? (resolveMediaUrl(raw) || raw) : '');

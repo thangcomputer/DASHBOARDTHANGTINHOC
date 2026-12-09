@@ -162,6 +162,52 @@ test('Web & Mobile drop-in asset folders and avatar wiring exist', () => {
   assert.ok(studentProfileWeb.includes('z-20'));
   assert.ok(editableMobile.includes('HolidayAvatarFrame'));
   assert.ok(editableMobile.includes('zIndex: 20'));
+  assert.ok(editableMobile.includes('onHoverIn'));
+  assert.ok(editableMobile.includes('Đổi ảnh'));
+  assert.ok(!editableMobile.includes('cameraBadge:'));
   assert.ok(featureScreensMobile.includes('HolidayAvatarFrame'));
   assert.ok(featureScreensMobile.includes('zIndex: 20'));
+  assert.ok(featureScreensMobile.includes('onHoverIn'));
+  assert.ok(featureScreensMobile.includes('Đổi ảnh'));
+  assert.ok(!featureScreensMobile.includes('editableAvatarCamera:'));
+});
+
+test('Avatar frame synchronizes seamlessly with active seasonal banner config and companion frames', () => {
+  // Chế độ tự động (mặc định trước 2 ngày): 06/03/2026 là trước 8/3 đúng 2 ngày -> đồng bộ khung 8/3
+  const autoCfg = { mode: 'auto', syncAvatarFrame: true, defaultDaysBefore: 2 };
+  assert.equal(resolveActiveHolidayFrameId(vnNoon('2026-03-06'), null, autoCfg), 'quoc-te-phu-nu-8-3');
+  assert.equal(resolveActiveHolidayFrameId(vnNoon('2026-12-24'), null, autoCfg), 'giang-sinh-noel');
+  assert.equal(resolveActiveHolidayFrameId(vnNoon('2026-09-25'), null, autoCfg), 'trung-thu');
+  assert.equal(resolveActiveHolidayFrameId(vnNoon('2026-11-19'), null, autoCfg), 'quoc-te-dan-ong-19-11');
+
+  // Chế độ thủ công chọn lễ -> khung avatar tự khớp theo lễ đang chọn
+  const manualNoel = { mode: 'manual', manualHolidayId: 'noel', syncAvatarFrame: true };
+  assert.equal(resolveActiveHolidayFrameId(vnNoon('2026-06-15'), null, manualNoel), 'giang-sinh-noel');
+
+  // Tắt khung bằng manualFrameId: 'none' hoặc mode: 'normal'
+  assert.equal(
+    resolveActiveHolidayFrameId(vnNoon('2026-12-24'), null, { mode: 'auto', syncAvatarFrame: true, manualFrameId: 'none' }),
+    null,
+  );
+  assert.equal(
+    resolveActiveHolidayFrameId(vnNoon('2026-12-24'), null, { mode: 'normal', syncAvatarFrame: true }),
+    null,
+  );
+
+  // Sự kiện tự thêm có gắn frameId
+  const customCfg = {
+    mode: 'auto',
+    syncAvatarFrame: true,
+    customEvents: [{
+      id: 'su-kien-he',
+      name: 'Lễ hội mùa hè',
+      enabled: true,
+      startDate: '2026-06-10',
+      endDate: '2026-06-12',
+      themePreset: 'van-hoa',
+      frameId: 'van-hoa-viet-nam',
+      targets: ['student', 'teacher'],
+    }],
+  };
+  assert.equal(resolveActiveHolidayFrameId(vnNoon('2026-06-11'), null, customCfg), 'van-hoa-viet-nam');
 });

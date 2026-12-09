@@ -45,7 +45,6 @@ export default function EditableAvatar({
   );
   const showMascotFallback = blankPlaceholder ? false : Boolean(useMascotFallback || isFreePortal);
   const _isBrandStudent = role === 'student' && !isFreePortal;
-  const cameraBadgeBg = 'bg-[#10B981]';
 
   useEffect(() => {
     setLocalAvatar(avatar);
@@ -287,35 +286,34 @@ export default function EditableAvatar({
       )}
       {mobileStyle ? (
         <>
-          <div className={`flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${showMascotFallback ? 'border-emerald-200/90 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
+          <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${showMascotFallback ? 'border-emerald-200/90 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
             {hasCustomAvatar ? (
               <img
                 key={displayAvatar}
                 src={displayAvatar}
                 alt={name || 'Avatar'}
                 onError={() => setImgFailed(true)}
-                className={`h-full w-full object-cover ${imgClassName}`}
+                className={`h-full w-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
               />
             ) : showMascotFallback ? (
               <DewSkillMascotAvatar size={44} className="h-full w-full p-0.5" />
             ) : (
               <UserRound size={23} color="#FFFFFF" />
             )}
-            {loading && (
-              <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900/65">
-                <Loader2 size={16} className="animate-spin text-white" />
+            {editable && (
+              <div className={`absolute inset-0 bg-black/60 ${loading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity duration-200 flex flex-col items-center justify-center text-center text-white z-10 p-0.5 pointer-events-none`}>
+                {loading ? (
+                  <Loader2 size={15} className="animate-spin text-white shrink-0" />
+                ) : (
+                  <div className="flex flex-col items-center justify-center w-full h-full text-center leading-none gap-[1px]">
+                    <Camera size={13} className="drop-shadow text-white shrink-0" />
+                    <span className="text-[8px] font-extrabold tracking-tighter text-white drop-shadow text-center block w-full whitespace-nowrap leading-none">Đổi ảnh</span>
+                  </div>
+                )}
               </div>
             )}
           </div>
-          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} />}
-          {editable && !loading && (
-            <span
-              className={`pointer-events-none absolute -bottom-[1px] -right-[1px] z-20 flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.5px] border-white ${cameraBadgeBg} shadow-[0_1px_3px_rgba(0,0,0,0.3)]`}
-              aria-hidden="true"
-            >
-              <Camera size={10} color="#FFFFFF" strokeWidth={2.4} />
-            </span>
-          )}
+          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} role={role} isDewSkill={isFreePortal} />}
         </>
       ) : (
         <>
@@ -344,19 +342,19 @@ export default function EditableAvatar({
               />
             )}
             {editable && (
-              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center text-center text-white z-10 p-0.5 pointer-events-none">
+              <div className={`absolute inset-0 bg-black/60 ${loading ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'} transition-opacity duration-200 flex flex-col items-center justify-center text-center text-white z-10 p-0.5 pointer-events-none`}>
                 {loading ? (
-                  <Loader2 size={16} className="animate-spin text-white shrink-0" />
+                  <Loader2 size={15} className="animate-spin text-white shrink-0" />
                 ) : (
-                  <div className="flex flex-col items-center justify-center w-full h-full text-center leading-none gap-0.5">
-                    <Camera size={15} className="drop-shadow text-white shrink-0" />
-                    <span className="text-[9px] font-extrabold tracking-tight text-white drop-shadow text-center block w-full whitespace-nowrap leading-none">Đổi ảnh</span>
+                  <div className="flex flex-col items-center justify-center w-full h-full text-center leading-none gap-[1px]">
+                    <Camera size={13} className="drop-shadow text-white shrink-0" />
+                    <span className="text-[8px] font-extrabold tracking-tighter text-white drop-shadow text-center block w-full whitespace-nowrap leading-none">Đổi ảnh</span>
                   </div>
                 )}
               </div>
             )}
           </div>
-          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} />}
+          {showHolidayFrame && <HolidayAvatarFrame previewFrame={previewFrame} role={role} isDewSkill={isFreePortal} />}
         </>
       )}
     </div>

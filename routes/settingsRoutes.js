@@ -37,6 +37,10 @@ const {
   sanitizeBrandAssetUrl,
   extractPublicBrandingFields,
 } = require('../shared/branding/brandAssets.cjs');
+const {
+  sanitizeSeasonalConfig,
+  sanitizeBannerList,
+} = require('../shared/seasonalConfig.cjs');
 
 /** Phase 7.19: policyShadowSettings → settingsCutoverGate (auth applied separately when required) */
 function settingsGuard(action) {
@@ -315,6 +319,17 @@ router.post('/upload-teacher-banner', authMiddleware, ...settingsGuard('system_w
   }
 });
 
+// ── POST /api/settings/upload-seasonal-asset ── Upload ảnh sự kiện / banner ngày lễ ─────────────
+router.post('/upload-seasonal-asset', authMiddleware, ...settingsGuard('system_write'), upload.single('image'), async (req, res) => {
+  try {
+    if (!req.file) return res.status(400).json({ success: false, message: 'Không có file ảnh' });
+    const imageUrl = `/uploads/popup/${req.file.filename}`;
+    return res.json({ success: true, imageUrl, message: 'Upload ảnh sự kiện thành công' });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // ── POST /api/settings/upload-invoice-signature ── Upload chữ ký hóa đơn ─────────
 const sigDir = path.join(__dirname, '..', 'uploads', 'signature');
 const uploadSig = createSafeImageUpload(sigDir, 'signature', 2 * 1024 * 1024);
@@ -373,7 +388,14 @@ router.get('/payment', ...settingsGuard('public_read'), async (req, res) => {
 function emitWebBrandingUpdated(req, settings) {
   const io = req?.app?.get?.('io');
   if (!io) return;
-  emitSystemWide(io, 'web-settings:updated', extractPublicBrandingFields(settings));
+  emitSystemWide(io, 'web-settings:updated', {
+    ...extractPublicBrandingFields(settings),
+    seasonalConfig: sanitizeSeasonalConfig(settings?.seasonalConfig),
+    studentBanners: filterExistingBanners(settings?.studentBanners),
+    studentBannerSpeed: settings?.studentBannerSpeed || 5,
+    teacherBanners: filterExistingBanners(settings?.teacherBanners),
+    teacherBannerSpeed: settings?.teacherBannerSpeed || 5,
+  });
 }
 
 const UPLOADS_ROOT = path.resolve(__dirname, '..', 'uploads');
@@ -430,6 +452,7 @@ router.get('/web', ...settingsGuard('public_read'), async (req, res) => {
         studentBannerSpeed: settings.studentBannerSpeed || 5,
         teacherBanners: filterExistingBanners(settings.teacherBanners),
         teacherBannerSpeed: settings.teacherBannerSpeed || 5,
+        seasonalConfig: sanitizeSeasonalConfig(settings.seasonalConfig),
       },
     });
   } catch (err) {
@@ -470,17 +493,21 @@ router.put('/web', authMiddleware, ...settingsGuard('system_write'), async (req,
     }
 
     if (req.body.studentBanners !== undefined) {
-      updates.studentBanners = req.body.studentBanners;
+      updates.studentBanners = sanitizeBannerList(req.body.studentBanners, { allowTargetScope: true });
     }
     if (req.body.studentBannerSpeed !== undefined) {
       updates.studentBannerSpeed = Math.max(1, Number(req.body.studentBannerSpeed) || 5);
     }
 
     if (req.body.teacherBanners !== undefined) {
-      updates.teacherBanners = req.body.teacherBanners;
+      updates.teacherBanners = sanitizeBannerList(req.body.teacherBanners, { allowTargetScope: false });
     }
     if (req.body.teacherBannerSpeed !== undefined) {
       updates.teacherBannerSpeed = Math.max(1, Number(req.body.teacherBannerSpeed) || 5);
+    }
+
+    if (req.body.seasonalConfig !== undefined) {
+      updates.seasonalConfig = sanitizeSeasonalConfig(req.body.seasonalConfig);
     }
 
     const settings = await updateMainSettings({ $set: updates });

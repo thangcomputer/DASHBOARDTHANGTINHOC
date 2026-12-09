@@ -4,6 +4,9 @@
  * đồng thời sẵn sàng thay thế bằng ảnh PNG nền trong suốt do admin gửi sau.
  */
 
+import { BANNER_TO_AVATAR_FRAME_ID, sanitizeSeasonalConfig } from './seasonalConfig.mjs';
+import { getSeasonalBannerTheme } from './seasonalBannerTheme.mjs';
+
 export const HOLIDAY_AVATAR_FRAME_IDS = [
   'tet-duong-lich',
   'tet-nguyen-dan',
@@ -256,6 +259,114 @@ export const HOLIDAY_AVATAR_FRAMES = {
 
 export const HOLIDAY_AVATAR_FRAME_LIST = HOLIDAY_AVATAR_FRAME_IDS.map((id) => HOLIDAY_AVATAR_FRAMES[id]);
 
+export const SEASONAL_COMPANION_AVATAR_FRAMES = {
+  'quoc-te-phu-nu-8-3': {
+    id: 'quoc-te-phu-nu-8-3',
+    order: 10,
+    name: 'Quốc tế Phụ nữ 8/3',
+    shortLabel: 'Lễ 8/3',
+    dateSummary: '07/03 – 08/03',
+    calendarType: 'solar',
+    fileName: 'frame-8-3.png',
+    imagePath: '/assets/avatar-frames/frame-8-3.png',
+    hasCustomAsset: false,
+    frameScale: 1.32,
+    offsetX: 0,
+    offsetY: 0,
+    palette: {
+      ringStart: '#F472B6',
+      ringMid: '#EC4899',
+      ringEnd: '#BE185D',
+      trimLight: '#FBCFE8',
+      trimDark: '#9D174D',
+      glow: 'rgba(236, 72, 153, 0.34)',
+      accent: '#FDE047',
+    },
+    ornamentType: 'quoc-te-phu-nu-8-3',
+  },
+  'trung-thu': {
+    id: 'trung-thu',
+    order: 11,
+    name: 'Tết Trung Thu',
+    shortLabel: 'Trung Thu',
+    dateSummary: '13/08 – 16/08 ÂL',
+    calendarType: 'lunar',
+    fileName: 'frame-trung-thu.png',
+    imagePath: '/assets/avatar-frames/frame-trung-thu.png',
+    hasCustomAsset: false,
+    frameScale: 1.32,
+    offsetX: 0,
+    offsetY: 0,
+    palette: {
+      ringStart: '#818CF8',
+      ringMid: '#4F46E5',
+      ringEnd: '#312E81',
+      trimLight: '#FDE68A',
+      trimDark: '#D97706',
+      glow: 'rgba(79, 70, 229, 0.36)',
+      accent: '#FACC15',
+    },
+    ornamentType: 'trung-thu',
+  },
+  'quoc-te-dan-ong-19-11': {
+    id: 'quoc-te-dan-ong-19-11',
+    order: 12,
+    name: 'Quốc tế Đàn ông 19/11',
+    shortLabel: 'Ngày 19/11',
+    dateSummary: '19/11',
+    calendarType: 'solar',
+    fileName: 'frame-19-11.png',
+    imagePath: '/assets/avatar-frames/frame-19-11.png',
+    hasCustomAsset: false,
+    frameScale: 1.32,
+    offsetX: 0,
+    offsetY: 0,
+    palette: {
+      ringStart: '#60A5FA',
+      ringMid: '#1E3A8A',
+      ringEnd: '#0F172A',
+      trimLight: '#FDE68A',
+      trimDark: '#B45309',
+      glow: 'rgba(30, 58, 138, 0.36)',
+      accent: '#FACC15',
+    },
+    ornamentType: 'quoc-te-dan-ong-19-11',
+  },
+  'giang-sinh-noel': {
+    id: 'giang-sinh-noel',
+    order: 13,
+    name: 'Giáng Sinh Noel',
+    shortLabel: 'Noel 25/12',
+    dateSummary: '18/12 – 26/12',
+    calendarType: 'solar',
+    fileName: 'frame-noel.png',
+    imagePath: '/assets/avatar-frames/frame-noel.png',
+    hasCustomAsset: false,
+    frameScale: 1.32,
+    offsetX: 0,
+    offsetY: 0,
+    palette: {
+      ringStart: '#22C55E',
+      ringMid: '#15803D',
+      ringEnd: '#B91C1C',
+      trimLight: '#FEF3C7',
+      trimDark: '#DC2626',
+      glow: 'rgba(22, 163, 74, 0.36)',
+      accent: '#EF4444',
+    },
+    ornamentType: 'giang-sinh-noel',
+  },
+};
+
+export const ALL_HOLIDAY_AVATAR_FRAMES = {
+  ...HOLIDAY_AVATAR_FRAMES,
+  ...SEASONAL_COMPANION_AVATAR_FRAMES,
+};
+
+export const ALL_HOLIDAY_AVATAR_FRAME_LIST = Object.values(ALL_HOLIDAY_AVATAR_FRAMES).sort(
+  (a, b) => a.order - b.order,
+);
+
 const FRAME_KEY_ALIASES = {
   'tet-duong-lich': 'tet-duong-lich',
   'tet-duong': 'tet-duong-lich',
@@ -305,6 +416,24 @@ const FRAME_KEY_ALIASES = {
   vanhoa: 'van-hoa-viet-nam',
   '24-11': 'van-hoa-viet-nam',
   culture: 'van-hoa-viet-nam',
+
+  'quoc-te-phu-nu-8-3': 'quoc-te-phu-nu-8-3',
+  '8-3': 'quoc-te-phu-nu-8-3',
+  '08-03': 'quoc-te-phu-nu-8-3',
+  women: 'quoc-te-phu-nu-8-3',
+
+  'trung-thu': 'trung-thu',
+  trungthu: 'trung-thu',
+  'mid-autumn': 'trung-thu',
+
+  'quoc-te-dan-ong-19-11': 'quoc-te-dan-ong-19-11',
+  '19-11': 'quoc-te-dan-ong-19-11',
+  men: 'quoc-te-dan-ong-19-11',
+
+  'giang-sinh-noel': 'giang-sinh-noel',
+  noel: 'giang-sinh-noel',
+  christmas: 'giang-sinh-noel',
+  'giang-sinh': 'giang-sinh-noel',
 
   none: 'none',
   normal: 'none',
@@ -364,10 +493,50 @@ function isIsoInRanges(iso, ranges) {
   return Array.isArray(ranges) && ranges.some((r) => iso >= r.start && iso <= r.end);
 }
 
-export function resolveActiveHolidayFrameId(date = new Date(), previewFrame = null) {
+export function resolveActiveHolidayFrameId(
+  date = new Date(),
+  previewFrame = null,
+  seasonalConfig = null,
+  options = {},
+) {
   const previewKey = normalizeHolidayFrameKey(previewFrame);
   if (previewKey === 'none') return null;
-  if (previewKey && HOLIDAY_AVATAR_FRAMES[previewKey]) return previewKey;
+  if (previewKey && ALL_HOLIDAY_AVATAR_FRAMES[previewKey]) return previewKey;
+
+  if (seasonalConfig && typeof seasonalConfig === 'object') {
+    const cfg = sanitizeSeasonalConfig(seasonalConfig);
+    if (cfg.mode === 'normal') return null;
+
+    if (cfg.manualFrameId === 'none') return null;
+    if (cfg.manualFrameId && ALL_HOLIDAY_AVATAR_FRAMES[cfg.manualFrameId]) {
+      if (cfg.mode === 'manual' && (cfg.manualStartDate || cfg.manualEndDate)) {
+        const { iso } = getVietnamDateParts(date);
+        const hasStart = Boolean(cfg.manualStartDate);
+        const hasEnd = Boolean(cfg.manualEndDate);
+        const within = hasStart && hasEnd
+          ? (iso >= cfg.manualStartDate && iso <= cfg.manualEndDate)
+          : hasStart
+            ? iso >= cfg.manualStartDate
+            : iso <= cfg.manualEndDate;
+        if (!within) return null;
+      }
+      return cfg.manualFrameId;
+    }
+
+    if (cfg.syncAvatarFrame !== false) {
+      const theme = getSeasonalBannerTheme(date, {
+        ...(options && typeof options === 'object' ? options : {}),
+        seasonalConfig: cfg,
+      });
+      if (!theme?.isHoliday) return null;
+      if (theme.syncedFrameId === 'none') return null;
+      if (theme.syncedFrameId && ALL_HOLIDAY_AVATAR_FRAMES[theme.syncedFrameId]) {
+        return theme.syncedFrameId;
+      }
+      const mapped = BANNER_TO_AVATAR_FRAME_ID[theme.id] || null;
+      return mapped && ALL_HOLIDAY_AVATAR_FRAMES[mapped] ? mapped : null;
+    }
+  }
 
   const { iso, mmdd } = getVietnamDateParts(date);
 
@@ -385,11 +554,13 @@ export function resolveActiveHolidayFrameId(date = new Date(), previewFrame = nu
 }
 
 export function getActiveHolidayAvatarFrame(date = new Date(), options = {}) {
-  const previewFrame = options && typeof options === 'object' ? options.previewFrame : null;
-  const id = resolveActiveHolidayFrameId(date, previewFrame);
-  if (!id || !HOLIDAY_AVATAR_FRAMES[id]) return null;
+  const safeOpts = options && typeof options === 'object' ? options : {};
+  const previewFrame = safeOpts.previewFrame ?? null;
+  const id = resolveActiveHolidayFrameId(date, previewFrame, safeOpts.seasonalConfig || null, safeOpts);
+  const resolved = id ? ALL_HOLIDAY_AVATAR_FRAMES[id] : null;
+  if (!resolved) return null;
   return {
-    ...HOLIDAY_AVATAR_FRAMES[id],
-    palette: { ...HOLIDAY_AVATAR_FRAMES[id].palette },
+    ...resolved,
+    palette: { ...resolved.palette },
   };
 }

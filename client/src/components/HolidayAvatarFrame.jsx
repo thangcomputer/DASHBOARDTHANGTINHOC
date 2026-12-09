@@ -220,6 +220,65 @@ function HolidayOrnaments({ ornamentType, uid }) {
         </g>
       );
 
+    case 'quoc-te-phu-nu-8-3':
+      return (
+        <g>
+          <SparkleStar cx={25} cy={25} r={5.4} fill="#FBCFE8" />
+          <g transform="translate(100, 100)">
+            <circle cx={0} cy={-6} r={4.4} fill="#F472B6" />
+            <circle cx={6} cy={0} r={4.4} fill="#EC4899" />
+            <circle cx={0} cy={6} r={4.4} fill="#F472B6" />
+            <circle cx={-6} cy={0} r={4.4} fill="#EC4899" />
+            <circle cx={0} cy={0} r={3.2} fill="#FDE047" />
+          </g>
+        </g>
+      );
+
+    case 'trung-thu':
+      return (
+        <g>
+          <g transform="translate(24, 24)">
+            <circle cx={0} cy={0} r={8.5} fill="#FDE047" />
+            <circle cx={3.6} cy={-2} r={7.2} fill="#312E81" />
+          </g>
+          <g transform="translate(100, 100)">
+            <circle cx={0} cy={0} r={9} fill="#EA580C" stroke="#FDE047" strokeWidth="1.2" />
+            <polygon
+              points="0,-5 1.4,-1.4 5.2,-1.4 2.1,0.9 3.2,4.5 0,2.3 -3.2,4.5 -2.1,0.9 -5.2,-1.4 -1.4,-1.4"
+              fill="#FEF08A"
+            />
+          </g>
+        </g>
+      );
+
+    case 'quoc-te-dan-ong-19-11':
+      return (
+        <g>
+          <SparkleStar cx={25} cy={25} r={5.2} fill="#93C5FD" />
+          <g transform="translate(100, 101)">
+            <polygon points="-9,-5 0,0 -9,5" fill="#1E3A8A" stroke="#FDE68A" strokeWidth="0.9" />
+            <polygon points="9,-5 0,0 9,5" fill="#1E3A8A" stroke="#FDE68A" strokeWidth="0.9" />
+            <circle cx={0} cy={0} r={2.6} fill="#FDE68A" />
+          </g>
+        </g>
+      );
+
+    case 'giang-sinh-noel':
+      return (
+        <g>
+          <g transform="translate(24, 24)">
+            <circle cx={0} cy={0} r={7} fill="#DC2626" stroke="#FEF3C7" strokeWidth="1.2" />
+            <SparkleStar cx={0} cy={0} r={4.5} fill="#FEF08A" />
+          </g>
+          <g transform="translate(100, 100)">
+            <polygon points="0,-10 -8,5 8,5" fill="#16A34A" stroke="#FDE68A" strokeWidth="0.9" />
+            <circle cx={0} cy={-10} r={2.2} fill="#FACC15" />
+            <circle cx={-3} cy={1} r={1.6} fill="#EF4444" />
+            <circle cx={3} cy={2} r={1.6} fill="#FDE047" />
+          </g>
+        </g>
+      );
+
     default:
       return null;
   }
@@ -229,11 +288,15 @@ export default function HolidayAvatarFrame({
   frame,
   previewFrame,
   enabled = true,
+  role,
+  isDewSkill,
   className = '',
 }) {
   const hookFrame = useHolidayAvatarFrame({
     previewFrame,
     enabled: frame === undefined && enabled,
+    role,
+    isDewSkill,
   });
   const activeFrame = frame !== undefined ? frame : hookFrame;
   const rawId = useId();

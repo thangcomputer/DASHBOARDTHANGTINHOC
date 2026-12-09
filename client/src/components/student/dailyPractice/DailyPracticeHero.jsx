@@ -1,7 +1,9 @@
 import { Award, CalendarCheck, Flame, Layers, Play, ShoppingBag, Sparkles, Star, Zap } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { pathTopicPrimaryCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { buildHeroStreakTagline } from '../../../../../shared/dailyPractice/heroTagline.mjs';
+import { resolveMediaUrl } from '../../../services/api';
+import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../../utils/seasonalBannerTheme';
 import useAIQuota from '../../../hooks/useAIQuota';
 import { deriveSidebarAiPlan } from '../../../utils/sidebarAiPlan';
 import { isDewSkillAccount } from '../../../utils/dewskillTheme';
@@ -26,6 +28,7 @@ export default function DailyPracticeHero({
   onOpenCertificate = null,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const streak = stats?.streak || 0;
   const playedToday = Boolean(stats?.playedToday);
   let mood = 'determinedSoft';
@@ -107,37 +110,84 @@ export default function DailyPracticeHero({
           title: 'Dung lượng Hỗ trợ AI hôm nay - Bấm để nâng cấp gói Hỗ trợ AI',
         };
   const dewHero = isDewSkillAccount();
-  const capsuleNeutral = 'dp-dew-stat-capsule flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-2 text-center sm:gap-1 sm:px-3 sm:py-2.5';
+  const previewHoliday = resolvePreviewHolidayFromSearch(location.search);
+  const seasonalTheme = useSeasonalBannerTheme({
+    previewHoliday,
+    isDewSkill: dewHero,
+    role: 'student',
+  });
+  const heroMascotSrc = resolveMediaUrl(seasonalTheme.customImageUrl)
+    || seasonalTheme.customImageUrl
+    || seasonalTheme.mascotImage;
+  const capsuleNeutral = 'dp-dew-stat-capsule flex min-w-0 flex-col items-center justify-center gap-0.5 px-2 py-1.5 text-center sm:px-3 sm:py-2';
   const capsuleClass = (gradientCls, fallbackCls = capsuleNeutral) => (
     dewHero
       ? capsuleNeutral
       : pathMode
-        ? `flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-white ${gradientCls} px-2 py-2 text-center sm:gap-1 sm:px-3 sm:py-2.5`
+        ? `flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-white ${gradientCls} px-2 py-1.5 text-center sm:px-3 sm:py-2`
         : fallbackCls
   );
 
   return (
-    <section className="dp-dew-welcome">
+    <section
+      className="dp-dew-welcome"
+      data-seasonal-holiday={seasonalTheme.id}
+      style={{
+        background: seasonalTheme.bgGradient,
+        borderColor: seasonalTheme.borderColor,
+      }}
+    >
       <span className="dp-dew-welcome__deco -left-8 top-6 h-32 w-32 opacity-60" aria-hidden="true" />
       <span className="dp-dew-welcome__deco -right-6 bottom-0 h-40 w-40 opacity-40" aria-hidden="true" />
 
-      <div className="relative flex flex-col gap-4 p-4 sm:p-5 md:gap-5 xl:flex-row xl:items-center xl:gap-6">
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 xl:min-w-[240px]">
+      <div className="relative flex flex-col gap-3 px-4 py-3 sm:px-5 sm:py-3.5 md:gap-4 xl:flex-row xl:items-center xl:gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-3.5 xl:min-w-[240px]">
           <div className="dp-dew-welcome__mascot relative shrink-0">
-            <div className="flex h-[72px] w-[72px] items-center justify-center sm:h-[84px] sm:w-[84px]">
-              {dewHero ? (
+            <div
+              style={heroMascotSrc ? {
+                background: seasonalTheme.practiceTileBg,
+                borderColor: seasonalTheme.practiceTileBorder,
+              } : undefined}
+              className="flex h-[64px] w-[64px] items-center justify-center rounded-[18px] border p-1 shadow-[0_6px_16px_-8px_rgba(15,23,42,0.16)] sm:h-[74px] sm:w-[74px]"
+            >
+              {heroMascotSrc ? (
+                <img
+                  src={heroMascotSrc}
+                  alt={seasonalTheme.badgeText}
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
+                  }}
+                  className="h-full w-full object-contain drop-shadow-[0_4px_10px_rgba(15,23,42,0.12)]"
+                />
+              ) : dewHero ? (
                 <DewSkillMascotAvatar size="md" framed />
               ) : (
-                <Mascot mood={mood} size={76} />
+                <Mascot mood={mood} size={64} />
               )}
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <h1 className="text-base font-bold leading-snug text-slate-900 sm:text-lg">
+            {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
+              <p
+                style={{
+                  backgroundColor: seasonalTheme.practiceBadgeBg,
+                  color: seasonalTheme.practiceBadgeText,
+                  borderColor: seasonalTheme.practiceBadgeBorder,
+                }}
+                className="mb-1 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold shadow-xs"
+              >
+                {seasonalTheme.holidayPillEmoji ? (
+                  <span aria-hidden="true">{seasonalTheme.holidayPillEmoji}</span>
+                ) : null}
+                <span>{seasonalTheme.holidayPillText}</span>
+              </p>
+            ) : null}
+            <h1 className="!text-[14.5px] sm:!text-[15.5px] font-bold !leading-snug text-slate-900">
               {tagline}
             </h1>
             {showStreakBadge ? (
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <StreakCelebration streak={streak} streakIncreased={playedToday} compact />
               </div>
             ) : null}
@@ -197,8 +247,8 @@ export default function DailyPracticeHero({
         </dl>
       </div>
 
-      <div className="relative border-t border-emerald-200/50 px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
-        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4">
+      <div className="relative border-t border-emerald-200/50 px-4 py-2.5 sm:px-5 sm:py-3">
+        <div className="flex flex-col gap-2.5 md:flex-row md:items-end md:justify-between md:gap-4">
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900/70">
               <span className="inline-flex items-center gap-1">
@@ -228,14 +278,14 @@ export default function DailyPracticeHero({
               </p>
             )}
           </div>
-          <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:max-w-[20rem]">
+          <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:max-w-[20rem] md:items-end">
             <button
               type="button"
               disabled={primaryDisabled}
               onClick={onPrimaryAction}
               className={dewHero || mode === 'path'
-                ? 'dew-btn-primary inline-flex w-full items-center justify-center gap-2 whitespace-normal sm:whitespace-nowrap px-5 py-2.5 text-sm font-semibold active:translate-y-px cursor-pointer'
-                : 'cms-btn cms-btn-primary inline-flex w-full items-center justify-center gap-2 !rounded-2xl !px-5 !py-2.5 text-sm font-black'}
+                ? 'dew-btn-primary inline-flex w-full sm:w-auto items-center justify-center gap-1.5 whitespace-normal sm:whitespace-nowrap px-4 py-1.5 text-sm font-semibold active:translate-y-px cursor-pointer'
+                : 'cms-btn cms-btn-primary inline-flex w-full sm:w-auto items-center justify-center gap-1.5 !rounded-2xl !px-4 !py-1.5 text-sm font-black'}
             >
               {mode === 'free' ? <Sparkles size={16} aria-hidden="true" /> : <Play size={16} fill="currentColor" aria-hidden="true" />}
               {ctaLabel}

@@ -144,16 +144,27 @@ const systemSettingsSchema = new mongoose.Schema({
   studentBanners: [{
     imageUrl: { type: String, default: '' },
     linkUrl: { type: String, default: '' },
-    order: { type: Number, default: 0 }
+    order: { type: Number, default: 0 },
+    startDate: { type: String, default: '' },
+    endDate: { type: String, default: '' },
+    targetScope: { type: String, default: 'all' },
   }],
   studentBannerSpeed: { type: Number, default: 5 }, // giây
 
   teacherBanners: [{
     imageUrl: { type: String, default: '' },
     linkUrl: { type: String, default: '' },
-    order: { type: Number, default: 0 }
+    order: { type: Number, default: 0 },
+    startDate: { type: String, default: '' },
+    endDate: { type: String, default: '' },
   }],
   teacherBannerSpeed: { type: Number, default: 5 }, // giây
+
+  // ── Cấu hình Banner Ngày lễ & Khung Avatar đồng bộ (Admin quản trị) ──────────────
+  seasonalConfig: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null,
+  },
 
   // ── Cấu hình toàn cục DewSkill AI Auto-Reply (Admin quản trị) ──────────────
   aiAutoReplyGlobal: {

@@ -5,15 +5,28 @@ import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native
 /**
  * Họa tiết trang trí nền góc cho Banner chào mừng Mobile App (react-native-svg).
  */
-export function SeasonalBannerDecor({ patternType = 'normal' }: { patternType?: string }) {
+export function SeasonalBannerDecor({
+  patternType = 'normal',
+  ringColor = 'rgba(16, 185, 129, 0.14)',
+  ringFill = 'rgba(220, 252, 231, 0.36)',
+  isLight = false,
+}: {
+  patternType?: string;
+  ringColor?: string;
+  ringFill?: string;
+  isLight?: boolean;
+}) {
+  const flakeColor = isLight ? '#64748B' : '#FFFFFF';
   return (
     <View pointerEvents="none" style={styles.layer}>
       <Svg width="100%" height="100%" viewBox="0 0 360 190" preserveAspectRatio="xMaxYMid slice">
+        {/* Vòng tròn đồng tâm mềm mại phía sau hình minh họa */}
+        <Circle cx="308" cy="94" r="68" fill="none" stroke={ringColor} strokeWidth="10" />
+        <Circle cx="308" cy="94" r="46" fill={ringFill} stroke={ringColor} strokeWidth="1.5" />
+
         {patternType === 'normal' ? (
           <G>
-            <Circle cx="315" cy="138" r="56" fill="#FFFFFF" fillOpacity={0.09} />
-            <Circle cx="315" cy="138" r="38" fill="none" stroke="#FFFFFF" strokeOpacity={0.14} strokeWidth="2" />
-            <Circle cx="46" cy="24" r="24" fill="#FFFFFF" fillOpacity={0.06} />
+            <Circle cx="46" cy="24" r="24" fill={isLight ? '#10B981' : '#FFFFFF'} fillOpacity={0.07} />
           </G>
         ) : null}
 
@@ -51,7 +64,7 @@ export function SeasonalBannerDecor({ patternType = 'normal' }: { patternType?: 
               [288, 152, 8],
               [66, 154, 7],
             ].map(([cx, cy, r], idx) => (
-              <G key={idx} stroke="#FFFFFF" strokeOpacity={0.32} strokeWidth="1.4" strokeLinecap="round">
+              <G key={idx} stroke={flakeColor} strokeOpacity={0.32} strokeWidth="1.4" strokeLinecap="round">
                 <Line x1={cx - r} y1={cy} x2={cx + r} y2={cy} />
                 <Line x1={cx} y1={cy - r} x2={cx} y2={cy + r} />
                 <Line x1={cx - r * 0.65} y1={cy - r * 0.65} x2={cx + r * 0.65} y2={cy + r * 0.65} />

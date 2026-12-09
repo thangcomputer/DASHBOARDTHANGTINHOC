@@ -2264,6 +2264,11 @@ export const settingsAPI = {
     fd.append('image', file);
     return uploadWithAuth('/settings/upload-teacher-banner', fd);
   },
+  uploadSeasonalAsset: async (file) => {
+    const fd = new FormData();
+    fd.append('image', file);
+    return uploadWithAuth('/settings/upload-seasonal-asset', fd);
+  },
   uploadInvoiceSignature: async (file) => {
     const fd = new FormData();
     fd.append('image', file);

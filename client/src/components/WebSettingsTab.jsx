@@ -10,6 +10,10 @@ import {
 import api, { resolveMediaUrl } from '../services/api';
 import { useToast } from '../utils/useToast';
 import LoadingScreen, { LoadingIcon3D } from './LoadingScreen';
+import { DEFAULT_SEASONAL_CONFIG, sanitizeSeasonalConfig } from '../../../shared/seasonalConfig.mjs';
+import { broadcastWebSettingsSync } from '../utils/seasonalSettingsStore';
+import CmsSelect from './ui/CmsSelect';
+import SeasonalAdminManagerCard from './SeasonalAdminManagerCard';
 
 function LoadingPreview({ style }) {
   return (
@@ -167,6 +171,7 @@ export default function WebSettingsTab() {
     studentBannerSpeed: 5,
     teacherBanners: [],
     teacherBannerSpeed: 5,
+    seasonalConfig: sanitizeSeasonalConfig(DEFAULT_SEASONAL_CONFIG),
   });
 
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -190,6 +195,7 @@ export default function WebSettingsTab() {
             studentBannerSpeed: res.data.studentBannerSpeed || 5,
             teacherBanners: res.data.teacherBanners || [],
             teacherBannerSpeed: res.data.teacherBannerSpeed || 5,
+            seasonalConfig: sanitizeSeasonalConfig(res.data.seasonalConfig),
           }));
         }
       })
@@ -232,7 +238,14 @@ export default function WebSettingsTab() {
       if (res.success) {
         setConfig((prev) => ({
           ...prev,
-          studentBanners: [...(prev.studentBanners || []), { imageUrl: res.imageUrl, linkUrl: '', order: (prev.studentBanners || []).length }],
+          studentBanners: [...(prev.studentBanners || []), {
+            imageUrl: res.imageUrl,
+            linkUrl: '',
+            order: (prev.studentBanners || []).length,
+            startDate: '',
+            endDate: '',
+            targetScope: 'all',
+          }],
         }));
         toast.success('Upload banner thành công');
       } else {
@@ -253,7 +266,13 @@ export default function WebSettingsTab() {
       if (res.success) {
         setConfig((prev) => ({
           ...prev,
-          teacherBanners: [...(prev.teacherBanners || []), { imageUrl: res.imageUrl, linkUrl: '', order: (prev.teacherBanners || []).length }],
+          teacherBanners: [...(prev.teacherBanners || []), {
+            imageUrl: res.imageUrl,
+            linkUrl: '',
+            order: (prev.teacherBanners || []).length,
+            startDate: '',
+            endDate: '',
+          }],
         }));
         toast.success('Upload banner thành công');
       } else {
@@ -300,7 +319,11 @@ export default function WebSettingsTab() {
     try {
       const res = await api.settings.updateWeb(config);
       if (res.success) {
-        toast.success('Đã lưu cấu hình thương hiệu & Web');
+        if (res.data && res.data.seasonalConfig === undefined) {
+          toast.error('Server backend chưa tải mã mới cho seasonalConfig — vui lòng khởi động lại backend.');
+        } else {
+          toast.success('Đã lưu cấu hình thương hiệu & Web');
+        }
         if (res.data) {
           setConfig((prev) => ({
             ...prev,
@@ -316,7 +339,9 @@ export default function WebSettingsTab() {
             studentBannerSpeed: res.data.studentBannerSpeed ?? prev.studentBannerSpeed,
             teacherBanners: res.data.teacherBanners ?? prev.teacherBanners,
             teacherBannerSpeed: res.data.teacherBannerSpeed ?? prev.teacherBannerSpeed,
+            seasonalConfig: res.data.seasonalConfig ? sanitizeSeasonalConfig(res.data.seasonalConfig) : prev.seasonalConfig,
           }));
+          broadcastWebSettingsSync(res.data);
         }
         window.dispatchEvent(new Event('web-settings-changed'));
       } else {
@@ -534,15 +559,23 @@ export default function WebSettingsTab() {
         </div>
       </div>
 
+      {/* Quản lý Banner Ngày lễ & Khung Avatar Đồng bộ */}
+      <SeasonalAdminManagerCard
+        seasonalConfig={config.seasonalConfig}
+        onChange={(nextSeasonal) => setConfig((prev) => ({ ...prev, seasonalConfig: nextSeasonal }))}
+        onSave={handleSave}
+        saving={saving}
+      />
+
       {/* Cấu hình Banner Học viên */}
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-4">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
             <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
               <Image size={14} className="text-emerald-600" /> Banner Quảng cáo Học viên
             </h3>
             <p className="text-[11px] text-gray-400 mt-0.5">
-              Banner dạng trượt hiển thị góc phải trên Dashboard học viên. Khuyến nghị thiết kế để tối ưu chiều cao: 1000x200px hoặc 1200x240px (Tỷ lệ 5:1).
+              Hiển thị dạng carousel trên Trang Tổng quan Học viên (Trung tâm &amp; DewSkill) và Mobile App. Khuyến nghị 1000x200px hoặc 1200x240px (Tỷ lệ 5:1). Để trống Từ ngày/Đến ngày để luôn hiển thị.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -557,15 +590,23 @@ export default function WebSettingsTab() {
               value={config.studentBannerSpeed || 5}
               onChange={(e) => setConfig((prev) => ({ ...prev, studentBannerSpeed: parseInt(e.target.value) || 5 }))}
             />
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="cms-btn cms-btn-primary !py-1.5 !px-3 !text-xs !rounded-lg disabled:opacity-40 cursor-pointer"
+            >
+              <Save size={12} /> Lưu
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {(config.studentBanners || []).map((banner, index) => (
-            <div key={index} className="relative rounded-xl border border-gray-200 bg-gray-50 p-2 group">
+            <div key={index} className="relative rounded-xl border border-gray-200 bg-gray-50 p-2 space-y-1.5 group">
               <button
                 type="button"
-                className="absolute -top-2 -right-2 w-6 h-6 bg-red-100 text-red-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow hover:bg-red-600 hover:text-white z-10"
+                className="absolute -top-2 -right-2 w-6 h-6 bg-red-100 text-red-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow hover:bg-red-600 hover:text-white z-10 cursor-pointer"
                 onClick={() => setConfig((prev) => ({
                   ...prev,
                   studentBanners: prev.studentBanners.filter((_, i) => i !== index),
@@ -573,24 +614,66 @@ export default function WebSettingsTab() {
               >
                 <X size={12} />
               </button>
-              <div className="w-full h-20 bg-white rounded-lg border border-gray-200 mb-2 overflow-hidden flex items-center justify-center">
+              <div className="w-full h-20 bg-white rounded-lg border border-gray-200 overflow-hidden flex items-center justify-center">
                 <img src={resolveMediaUrl(banner.imageUrl)} alt="Banner" className="w-full h-full object-cover" />
               </div>
               <input
                 type="text"
                 placeholder="Link khi click (tùy chọn)..."
-                className="w-full text-[10px] border border-gray-200 rounded p-1.5"
+                className="w-full text-[10px] border border-gray-200 bg-white rounded p-1.5"
                 value={banner.linkUrl || ''}
                 onChange={(e) => {
-                  const newBanners = [...config.studentBanners];
-                  newBanners[index].linkUrl = e.target.value;
+                  const newBanners = config.studentBanners.map((b, i) => (
+                    i === index ? { ...b, linkUrl: e.target.value } : b
+                  ));
                   setConfig((prev) => ({ ...prev, studentBanners: newBanners }));
                 }}
               />
+              <CmsSelect
+                value={banner.targetScope || 'all'}
+                onChange={(e) => {
+                  const newBanners = config.studentBanners.map((b, i) => (
+                    i === index ? { ...b, targetScope: e.target.value } : b
+                  ));
+                  setConfig((prev) => ({ ...prev, studentBanners: newBanners }));
+                }}
+                options={[
+                  { value: 'all', label: 'Tất cả học viên' },
+                  { value: 'center', label: 'Chỉ HV Trung tâm' },
+                  { value: 'dewskill', label: 'Chỉ HV DewSkill' },
+                ]}
+                className="w-full text-[10px]"
+              />
+              <div className="grid grid-cols-2 gap-1">
+                <input
+                  type="date"
+                  title="Từ ngày"
+                  className="w-full text-[10px] border border-gray-200 bg-white rounded p-1"
+                  value={banner.startDate || ''}
+                  onChange={(e) => {
+                    const newBanners = config.studentBanners.map((b, i) => (
+                      i === index ? { ...b, startDate: e.target.value } : b
+                    ));
+                    setConfig((prev) => ({ ...prev, studentBanners: newBanners }));
+                  }}
+                />
+                <input
+                  type="date"
+                  title="Đến ngày"
+                  className="w-full text-[10px] border border-gray-200 bg-white rounded p-1"
+                  value={banner.endDate || ''}
+                  onChange={(e) => {
+                    const newBanners = config.studentBanners.map((b, i) => (
+                      i === index ? { ...b, endDate: e.target.value } : b
+                    ));
+                    setConfig((prev) => ({ ...prev, studentBanners: newBanners }));
+                  }}
+                />
+              </div>
             </div>
           ))}
 
-          <label className="rounded-xl border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center gap-1.5 h-[116px] cursor-pointer hover:bg-gray-100 transition">
+          <label className="rounded-xl border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center gap-1.5 min-h-[150px] cursor-pointer hover:bg-gray-100 transition">
             {uploading ? (
               <Loader2 size={20} className="animate-spin text-gray-400" />
             ) : (
@@ -612,13 +695,13 @@ export default function WebSettingsTab() {
 
       {/* Cấu hình Banner Giảng viên */}
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-4">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex items-start justify-between gap-2 flex-wrap">
           <div>
             <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
               <Image size={14} className="text-sky-600" /> Banner Quảng cáo Giảng viên
             </h3>
             <p className="text-[11px] text-gray-400 mt-0.5">
-              Banner dạng trượt hiển thị góc phải trên Dashboard giảng viên. Khuyến nghị thiết kế để tối ưu chiều cao: 1000x200px hoặc 1200x240px (Tỷ lệ 5:1).
+              Hiển thị dạng carousel trên Trang Tổng quan Giảng viên (Web &amp; Mobile App). Khuyến nghị 1000x200px hoặc 1200x240px (Tỷ lệ 5:1). Để trống Từ ngày/Đến ngày để luôn hiển thị.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -633,15 +716,23 @@ export default function WebSettingsTab() {
               value={config.teacherBannerSpeed || 5}
               onChange={(e) => setConfig((prev) => ({ ...prev, teacherBannerSpeed: parseInt(e.target.value) || 5 }))}
             />
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={saving}
+              className="cms-btn cms-btn-primary !py-1.5 !px-3 !text-xs !rounded-lg disabled:opacity-40 cursor-pointer"
+            >
+              <Save size={12} /> Lưu
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           {(config.teacherBanners || []).map((banner, index) => (
-            <div key={index} className="relative rounded-xl border border-gray-200 bg-gray-50 p-2 group">
+            <div key={index} className="relative rounded-xl border border-gray-200 bg-gray-50 p-2 space-y-1.5 group">
               <button
                 type="button"
-                className="absolute -top-2 -right-2 w-6 h-6 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow hover:bg-sky-600 hover:text-white z-10"
+                className="absolute -top-2 -right-2 w-6 h-6 bg-sky-100 text-sky-600 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition shadow hover:bg-sky-600 hover:text-white z-10 cursor-pointer"
                 onClick={() => setConfig((prev) => ({
                   ...prev,
                   teacherBanners: prev.teacherBanners.filter((_, i) => i !== index),
@@ -649,24 +740,51 @@ export default function WebSettingsTab() {
               >
                 <X size={12} />
               </button>
-              <div className="w-full h-20 bg-white rounded-lg border border-gray-200 mb-2 overflow-hidden flex items-center justify-center">
+              <div className="w-full h-20 bg-white rounded-lg border border-gray-200 overflow-hidden flex items-center justify-center">
                 <img src={resolveMediaUrl(banner.imageUrl)} alt="Banner" className="w-full h-full object-cover" />
               </div>
               <input
                 type="text"
                 placeholder="Link khi click (tùy chọn)..."
-                className="w-full text-[10px] border border-gray-200 rounded p-1.5"
+                className="w-full text-[10px] border border-gray-200 bg-white rounded p-1.5"
                 value={banner.linkUrl || ''}
                 onChange={(e) => {
-                  const newBanners = [...config.teacherBanners];
-                  newBanners[index].linkUrl = e.target.value;
+                  const newBanners = config.teacherBanners.map((b, i) => (
+                    i === index ? { ...b, linkUrl: e.target.value } : b
+                  ));
                   setConfig((prev) => ({ ...prev, teacherBanners: newBanners }));
                 }}
               />
+              <div className="grid grid-cols-2 gap-1">
+                <input
+                  type="date"
+                  title="Từ ngày"
+                  className="w-full text-[10px] border border-gray-200 bg-white rounded p-1"
+                  value={banner.startDate || ''}
+                  onChange={(e) => {
+                    const newBanners = config.teacherBanners.map((b, i) => (
+                      i === index ? { ...b, startDate: e.target.value } : b
+                    ));
+                    setConfig((prev) => ({ ...prev, teacherBanners: newBanners }));
+                  }}
+                />
+                <input
+                  type="date"
+                  title="Đến ngày"
+                  className="w-full text-[10px] border border-gray-200 bg-white rounded p-1"
+                  value={banner.endDate || ''}
+                  onChange={(e) => {
+                    const newBanners = config.teacherBanners.map((b, i) => (
+                      i === index ? { ...b, endDate: e.target.value } : b
+                    ));
+                    setConfig((prev) => ({ ...prev, teacherBanners: newBanners }));
+                  }}
+                />
+              </div>
             </div>
           ))}
 
-          <label className="rounded-xl border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center gap-1.5 h-[116px] cursor-pointer hover:bg-gray-100 transition">
+          <label className="rounded-xl border border-dashed border-gray-300 bg-gray-50 flex flex-col items-center justify-center gap-1.5 min-h-[150px] cursor-pointer hover:bg-gray-100 transition">
             {uploading ? (
               <Loader2 size={20} className="animate-spin text-gray-400" />
             ) : (

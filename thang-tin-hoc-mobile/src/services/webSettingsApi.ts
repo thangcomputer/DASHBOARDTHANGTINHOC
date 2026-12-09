@@ -1,4 +1,7 @@
-import { Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { DeviceEventEmitter, Platform } from 'react-native';
+import { filterActiveBannersByDate } from '../../../shared/seasonalConfig.mjs';
+import { SOCKET_EVENTS } from './socketService';
 import { getMobileApiBaseUrl, mobileApiRequest } from './apiClient';
 import { coalesceCached, invalidateCache, peekCached } from '../utils/requestCache';
 
@@ -19,6 +22,7 @@ export type WebSettingsData = {
   teacherBanners?: unknown;
   studentBannerSpeed?: number;
   teacherBannerSpeed?: number;
+  seasonalConfig?: Record<string, unknown> | null;
 };
 
 type WebSettings = {
@@ -35,7 +39,7 @@ export type MobileBrandAssets = {
   dewskillFaviconUrl: string;
 };
 
-function resolveWebAssetUrl(value: string): string {
+export function resolveWebAssetUrl(value: string): string {
   const raw = String(value || '').trim();
   if (!raw) return '';
   if (/^https?:\/\//i.test(raw)) return raw;
@@ -135,10 +139,16 @@ function resolveWebLogoFromResponse(response: WebSettings | undefined, brand: Br
 export type DashboardBanner = {
   imageUrl: string;
   linkUrl: string;
+  startDate?: string;
+  endDate?: string;
+  targetScope?: string;
 };
 
-export async function getDashboardBanners(role: 'student' | 'teacher') {
-  const response = await fetchWebSettingsCached();
+export async function getDashboardBanners(
+  role: 'student' | 'teacher',
+  options: { audience?: 'all' | 'center' | 'dewskill'; forceRefresh?: boolean } = {},
+) {
+  const response = await fetchWebSettingsCached(Boolean(options.forceRefresh));
   const data = response.data || {};
   const key = role === 'teacher' ? 'teacherBanners' : 'studentBanners';
   const rawBanners = data[key];
@@ -151,7 +161,7 @@ export async function getDashboardBanners(role: 'student' | 'teacher') {
   if (!Array.isArray(rawBanners)) {
     throw new Error('Danh sách banner trang tổng quan không hợp lệ.');
   }
-  const banners = rawBanners.map((entry) => {
+  const normalized = rawBanners.map((entry) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       throw new Error('Dữ liệu banner trang tổng quan không hợp lệ.');
     }
@@ -161,13 +171,65 @@ export async function getDashboardBanners(role: 'student' | 'teacher') {
     return {
       imageUrl: resolveWebAssetUrl(imagePath),
       linkUrl: typeof banner.linkUrl === 'string' ? banner.linkUrl.trim() : '',
+      startDate: typeof banner.startDate === 'string' ? banner.startDate : '',
+      endDate: typeof banner.endDate === 'string' ? banner.endDate : '',
+      targetScope: typeof banner.targetScope === 'string' ? banner.targetScope : 'all',
     };
   });
+  const audience = options.audience || 'all';
+  const banners = filterActiveBannersByDate(normalized, new Date(), audience) as DashboardBanner[];
   const rawSpeed = role === 'teacher' ? data.teacherBannerSpeed : data.studentBannerSpeed;
   const speedSeconds = Number.isFinite(Number(rawSpeed)) && Number(rawSpeed) > 0
     ? Number(rawSpeed)
     : 5;
   return { banners, speedSeconds };
+}
+
+export function peekCachedSeasonalConfig(): Record<string, unknown> | null {
+  const cached = peekCached<WebSettings>(WEB_SETTINGS_CACHE_KEY);
+  const cfg = cached?.data?.seasonalConfig;
+  return cfg && typeof cfg === 'object' ? cfg : null;
+}
+
+export async function getSeasonalConfig(forceRefresh = false): Promise<Record<string, unknown> | null> {
+  const response = await fetchWebSettingsCached(forceRefresh);
+  const cfg = response?.data?.seasonalConfig;
+  return cfg && typeof cfg === 'object' ? cfg : null;
+}
+
+export function useWebSettingsSnapshot() {
+  const [data, setData] = useState<WebSettingsData | null>(() => {
+    return peekCached<WebSettings>(WEB_SETTINGS_CACHE_KEY)?.data || null;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchWebSettingsCached(false)
+      .then((res) => {
+        if (!cancelled && res?.data) setData(res.data);
+      })
+      .catch(() => {});
+
+    const sub = DeviceEventEmitter.addListener(SOCKET_EVENTS.WEB_SETTINGS_UPDATED, (payload) => {
+      if (cancelled) return;
+      if (payload && typeof payload === 'object' && 'seasonalConfig' in payload) {
+        setData((prev) => ({ ...(prev || {}), ...(payload as WebSettingsData) }));
+      } else {
+        fetchWebSettingsCached(true)
+          .then((res) => {
+            if (!cancelled && res?.data) setData(res.data);
+          })
+          .catch(() => {});
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
+  }, []);
+
+  return data;
 }
 
 export function peekCachedBrandAssets(): MobileBrandAssets | null {

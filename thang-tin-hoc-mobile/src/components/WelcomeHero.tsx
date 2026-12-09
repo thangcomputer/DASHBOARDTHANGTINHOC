@@ -1,7 +1,10 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CalendarDays, GraduationCap, Presentation, Sparkles, Video, type LucideIcon } from 'lucide-react-native';
+import { CalendarDays, GraduationCap, Presentation, Video, type LucideIcon } from 'lucide-react-native';
 import { colors, spacing } from '../theme/tokens';
+import { DewGradientFill } from './dewskill/DewGradientFill';
+import { SeasonalBannerDecor } from './SeasonalBannerDecor';
+import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 
 const HERO_HEIGHT = 168;
 const HERO_WIDTH = Math.round(HERO_HEIGHT * (238 / 542));
@@ -93,9 +96,17 @@ export function WelcomeHero({
   const { hour, date, dayIndex } = vnNow();
   const pulse = useRef(new Animated.Value(0)).current;
   const isBrand = accent === 'brand';
-  const eyebrowLabel = role === 'student'
+  const isStudent = role === 'student';
+  const seasonalTheme = useSeasonalBannerTheme({
+    isDewSkill: isStudent && accent === 'emerald',
+    role,
+  });
+  const eyebrowLabel = isStudent
     ? (isBrand ? 'Trung tâm Thắng Tin Học' : variant.eyebrow)
     : variant.eyebrow;
+  const heroQuote = seasonalTheme.isHoliday || isStudent
+    ? seasonalTheme.greetingQuote
+    : variant.quotes[dayIndex % variant.quotes.length];
 
   useEffect(() => {
     if (!joinUrl) return undefined;
@@ -106,35 +117,74 @@ export function WelcomeHero({
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.card, isBrand && styles.cardBrand, !showJoin && styles.cardNoJoin]}>
-        <View style={styles.decor} pointerEvents="none">
-          <View style={[styles.blob, isBrand && styles.blobBrand]} />
-          <View style={styles.ring} />
-          <View style={[styles.glow, isBrand && styles.glowBrand]} />
-        </View>
+      <View
+        style={[
+          styles.card,
+          isBrand && styles.cardBrand,
+          !showJoin && styles.cardNoJoin,
+          { borderColor: seasonalTheme.borderColor },
+        ]}
+      >
+        <DewGradientFill colors={seasonalTheme.pastelGradientColors} direction="diagonal" borderRadius={26} />
+        <SeasonalBannerDecor
+          patternType={seasonalTheme.patternType}
+          ringColor={seasonalTheme.ringColor}
+          ringFill={seasonalTheme.ringFill}
+          isLight
+        />
 
         <View style={styles.content}>
-          <View style={[styles.eyebrow, isBrand && styles.eyebrowBrand]}>
-            <EyebrowIcon size={12} color={isBrand ? '#16A34A' : colors.brand} />
-            <Text style={[styles.eyebrowText, isBrand && styles.eyebrowTextBrand]}>{eyebrowLabel}</Text>
+          <View
+            style={[
+              styles.eyebrow,
+              isBrand && styles.eyebrowBrand,
+              {
+                backgroundColor: seasonalTheme.badgeBg,
+                borderColor: seasonalTheme.badgeBorder,
+              },
+            ]}
+          >
+            <EyebrowIcon size={12} color={seasonalTheme.badgeTextColor} />
+            <Text style={[styles.eyebrowText, isBrand && styles.eyebrowTextBrand, { color: seasonalTheme.badgeTextColor }]}>
+              {eyebrowLabel}
+            </Text>
           </View>
-          <Text style={styles.greeting}>{`${greetingFor(hour)} 👋`}</Text>
-          <Text style={[styles.name, isBrand && styles.nameBrand]}>{name || variant.fallbackName}</Text>
+          <Text style={styles.greeting}>
+            {seasonalTheme.isHoliday && seasonalTheme.greetingPrefix ? seasonalTheme.greetingPrefix : greetingFor(hour)}
+          </Text>
+          <Text style={[styles.name, isBrand && styles.nameBrand, { color: seasonalTheme.textColor }]}>
+            {name || variant.fallbackName}
+          </Text>
           <View style={styles.quoteRow}>
-            <Sparkles size={13} color="#F59E0B" />
-            <Text style={styles.quote}>{`“${variant.quotes[dayIndex % variant.quotes.length]}”`}</Text>
+            <Text style={[styles.quote, { color: seasonalTheme.subTextColor }]}>{`“${heroQuote}”`}</Text>
           </View>
           <View style={styles.chips}>
-            <View style={styles.chip}>
-              <CalendarDays size={12} color={isBrand ? '#16A34A' : colors.brand} />
-              <Text style={styles.chipText}>{date}</Text>
+            <View style={[styles.chip, { backgroundColor: seasonalTheme.chipBg, borderColor: seasonalTheme.chipBorder }]}>
+              <CalendarDays size={12} color={seasonalTheme.accentColor} />
+              <Text style={[styles.chipText, { color: seasonalTheme.chipText }]}>{date}</Text>
             </View>
+            {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
+              <View
+                style={[
+                  styles.holidayPill,
+                  {
+                    backgroundColor: seasonalTheme.practiceBadgeBg || '#ECFDF5',
+                    borderColor: seasonalTheme.practiceBadgeBorder || '#A7F3D0',
+                  },
+                ]}
+              >
+                <Text style={[styles.holidayPillText, { color: seasonalTheme.practiceBadgeText || '#064E3B' }]} numberOfLines={1}>
+                  {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
+                  {seasonalTheme.holidayPillText}
+                </Text>
+              </View>
+            ) : null}
             {chips.filter((chip) => chip.label).map(({ icon: Icon, label, live }) => (
               <View key={label} style={[styles.chip, live && (isBrand ? styles.chipLiveBrand : styles.chipLive)]}>
                 {live ? (
                   <View style={[styles.liveDot, isBrand && styles.liveDotBrand]} />
                 ) : Icon ? (
-                  <Icon size={12} color={isBrand ? '#16A34A' : colors.brand} />
+                  <Icon size={12} color={seasonalTheme.accentColor} />
                 ) : null}
                 <Text numberOfLines={1} style={[styles.chipText, styles.chipCourse, live && styles.chipLiveText]}>{label}</Text>
               </View>
@@ -168,7 +218,12 @@ export function WelcomeHero({
         ) : null}
         <View style={styles.heroBox}>
           <View style={styles.shadow} />
-          <Image source={variant.image} style={styles.hero} resizeMode="contain" accessibilityIgnoresInvertColors />
+          <Image
+            source={seasonalTheme.mascotSource || variant.image}
+            style={styles.heroArtwork}
+            resizeMode="contain"
+            accessibilityIgnoresInvertColors
+          />
         </View>
       </View>
     </View>
@@ -241,8 +296,14 @@ const styles = StyleSheet.create({
   figureNoJoin: { bottom: 4 },
   joinSlot: { height: JOIN_SPACE, justifyContent: 'center', alignItems: 'center' },
   heroBox: { width: HERO_WIDTH, height: HERO_HEIGHT, alignItems: 'center' },
-  shadow: { position: 'absolute', bottom: 2, width: 70, height: 8, borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.14)' },
+  shadow: { position: 'absolute', bottom: 4, width: 76, height: 8, borderRadius: 999, backgroundColor: 'rgba(15, 23, 42, 0.1)' },
   hero: { width: HERO_WIDTH, height: HERO_HEIGHT },
+  heroArtwork: { width: 112, height: 112, marginTop: 22 },
+  holidayPill: {
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4,
+    borderRadius: 9999, borderWidth: 1,
+  },
+  holidayPillText: { fontSize: 10.5, fontWeight: '800' },
   joinActive: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9999,
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#16A34A',

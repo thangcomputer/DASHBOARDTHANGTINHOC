@@ -274,13 +274,90 @@ test('lessonPracticeRoutes enforces MANAGE_STUDENT_TRAINING on GET /subjects and
   }
 });
 
-test('lessonPracticeService preserves videoId on importBackup, enforces sequential unlock, and does not downgrade completed units', () => {
+test('lessonPracticeService preserves videoId on importBackup, enforces sequential unlock, and does not downgrade completed units', async () => {
   const src = fs.readFileSync(path.join(__dirname, '../../services/lessonPracticeService.js'), 'utf8');
-  assert.ok(src.includes('rules.isUnitLocked(subject, units, index, doneIds)'));
+  assert.ok(src.includes('rules.isUnitLocked(units, doneIds, uid, previewUnitIds)'));
+  assert.ok(src.includes('rules.isUnitLocked(units, doneIds, String(unit._id), previewUnitIds)'));
+  assert.ok(!src.includes('rules.isUnitLocked(subject,'));
   assert.ok(src.includes('completedUnitIds(studentId, subject._id, units)'));
   assert.ok(src.includes('const previouslyCompleted = Boolean(existing?.completedAt || existing?.status === \'completed\')'));
   assert.ok(!src.includes("{ ...rules.normalizeItem(itemEntry), videoId: '', unitId: unit._id"));
   assert.ok(src.includes('skipDailyPracticeSync: true'));
+
+  const makeChain = (rows) => ({
+    select() { return this; },
+    sort() { return this; },
+    lean: async () => rows,
+  });
+
+  const stuId = new mongoose.Types.ObjectId();
+  const subId = new mongoose.Types.ObjectId();
+  const courseId = new mongoose.Types.ObjectId();
+  const unit1Id = new mongoose.Types.ObjectId();
+  const unit2Id = new mongoose.Types.ObjectId();
+  const unit3Id = new mongoose.Types.ObjectId();
+
+  const subjectDoc = {
+    _id: subId,
+    name: 'Môn kiểm thử',
+    slug: 'mon-kiem-thu',
+    examSubjectId: 'mon-kiem-thu',
+    unlockMode: 'sequential',
+    isActive: true,
+    sortOrder: 1,
+  };
+  const unitDocs = [
+    { _id: unit1Id, subjectId: subId, title: 'Buổi 1', sortOrder: 1, isActive: true, isPreviewAllowed: false },
+    { _id: unit2Id, subjectId: subId, title: 'Buổi 2', sortOrder: 2, isActive: true, isPreviewAllowed: false },
+    { _id: unit3Id, subjectId: subId, title: 'Buổi 3', sortOrder: 3, isActive: true, isPreviewAllowed: true },
+  ];
+
+  const orig = {
+    studentFindById: Student.findById,
+    settingsFindOne: SystemSettings.findOne,
+    courseFind: Course.find,
+    subjectFind: LessonSubject.find,
+    subjectFindById: LessonSubject.findById,
+    unitFind: LessonUnit.find,
+    progressFind: LessonUnitProgress.find,
+    itemFind: LessonItem.find,
+    answerFind: LessonAnswer.find,
+  };
+
+  try {
+    Student.findById = () => makeChain({
+      _id: stuId,
+      accountType: 'center',
+      freePortal: false,
+      course: 'Môn kiểm thử',
+      courseId,
+      enrollments: [{ courseId, courseName: 'Môn kiểm thử', examSubjects: ['mon-kiem-thu'], status: 'active', learningAccess: true }],
+    });
+    SystemSettings.findOne = () => makeChain({ examSubjectsCustomRaw: [] });
+    Course.find = () => makeChain([{ _id: courseId, name: 'Môn kiểm thử', examSubjects: ['mon-kiem-thu'], status: 'published' }]);
+    LessonSubject.find = () => makeChain([subjectDoc]);
+    LessonSubject.findById = async () => subjectDoc;
+    LessonUnit.find = () => makeChain(unitDocs);
+    LessonUnitProgress.find = () => makeChain([]);
+    LessonItem.find = () => makeChain([]);
+    LessonAnswer.find = () => makeChain([]);
+
+    const result = await lessonPracticeService.listUnitsForStudent(String(stuId), String(subId));
+    assert.deepEqual(
+      result.units.map((u) => u.locked),
+      [false, true, false],
+    );
+  } finally {
+    Student.findById = orig.studentFindById;
+    SystemSettings.findOne = orig.settingsFindOne;
+    Course.find = orig.courseFind;
+    LessonSubject.find = orig.subjectFind;
+    LessonSubject.findById = orig.subjectFindById;
+    LessonUnit.find = orig.unitFind;
+    LessonUnitProgress.find = orig.progressFind;
+    LessonItem.find = orig.itemFind;
+    LessonAnswer.find = orig.answerFind;
+  }
 });
 
 test('shadow training module secures admin progress and awaits repositories without .sort()/.lean() on Promise', () => {

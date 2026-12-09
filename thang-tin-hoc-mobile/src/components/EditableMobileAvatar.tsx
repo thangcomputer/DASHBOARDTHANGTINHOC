@@ -17,8 +17,6 @@ import { useAuth } from '../app/AuthContext';
 import { uploadAndUpdateAvatar } from '../services/avatarApi';
 import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiClient';
 import { getAvatarInitials, hasCustomAvatarUri } from '../utils/contactAvatars';
-import { colors } from '../theme/tokens';
-import { isFreePortalMenu } from './FreePortalModals';
 import { HolidayAvatarFrame } from './HolidayAvatarFrame';
 
 export type EditableMobileAvatarProps = {
@@ -43,8 +41,8 @@ export function EditableMobileAvatar({
   onSuccess,
 }: EditableMobileAvatarProps) {
   const { user, updateAvatar } = useAuth();
-  const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
   const [uploading, setUploading] = useState(false);
+  const [hovered, setHovered] = useState(false);
 
   const effectiveAvatar = avatar ?? user?.avatar;
   const imageSource = hasCustomAvatarUri(effectiveAvatar)
@@ -114,12 +112,14 @@ export function EditableMobileAvatar({
     }
   };
 
-  const badgeSize = Math.max(16, Math.round(size * 0.38));
-  const iconSize = Math.max(9, Math.round(badgeSize * 0.58));
+  const overlayIconSize = Math.min(20, Math.max(13, Math.round(size * 0.27)));
+  const overlayLabelSize = Math.min(11, Math.max(8, Math.round(size * 0.165)));
 
   return (
     <Pressable
       onPress={() => { void chooseAvatar(); }}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       style={[
         styles.container,
         { width: size, height: size, borderRadius: size / 2 },
@@ -127,50 +127,62 @@ export function EditableMobileAvatar({
       ]}
       accessibilityRole="button"
       accessibilityLabel={`Đổi ảnh đại diện cho ${name || user?.name || 'tài khoản'}`}
-      accessibilityHint="Chạm để chọn ảnh từ thư viện"
+      accessibilityHint="Rê vào hoặc chạm để chọn ảnh từ thư viện"
     >
-      <View style={[styles.avatarBox, { width: size, height: size, borderRadius: size / 2 }]}>
-        {imageSource ? (
-          <Image source={imageSource} style={[styles.image, { width: size, height: size, borderRadius: size / 2 }]} />
-        ) : (
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontWeight: '800',
-              fontSize: Math.max(14, Math.round(size * 0.36)),
-              letterSpacing: 0.4,
-            }}
-          >
-            {getAvatarInitials(name || user?.name, 'TK')}
-          </Text>
-        )}
+      {({ pressed }) => {
+        const showOverlay = uploading || (showBadge && (hovered || pressed));
+        return (
+          <>
+            <View style={[styles.avatarBox, { width: size, height: size, borderRadius: size / 2 }]}>
+              {imageSource ? (
+                <Image source={imageSource} style={[styles.image, { width: size, height: size, borderRadius: size / 2 }]} />
+              ) : (
+                <Text
+                  style={{
+                    color: '#FFFFFF',
+                    fontWeight: '800',
+                    fontSize: Math.max(14, Math.round(size * 0.36)),
+                    letterSpacing: 0.4,
+                  }}
+                >
+                  {getAvatarInitials(name || user?.name, 'TK')}
+                </Text>
+              )}
 
-        {uploading && (
-          <View style={[styles.loadingOverlay, { width: size, height: size, borderRadius: size / 2 }]}>
-            <ActivityIndicator size="small" color="#FFFFFF" />
-          </View>
-        )}
-      </View>
+              {(showBadge || uploading) && (
+                <View
+                  pointerEvents="none"
+                  style={[
+                    styles.hoverOverlay,
+                    {
+                      width: size,
+                      height: size,
+                      borderRadius: size / 2,
+                      opacity: showOverlay ? 1 : 0,
+                    },
+                  ]}
+                >
+                  {uploading ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <View style={styles.hoverOverlayContent}>
+                      <Camera size={overlayIconSize} color="#FFFFFF" strokeWidth={2.2} />
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.hoverOverlayText, { fontSize: overlayLabelSize }]}
+                      >
+                        Đổi ảnh
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              )}
+            </View>
 
-      {showHolidayFrame && <HolidayAvatarFrame size={size} previewFrame={previewFrame} />}
-
-      {showBadge && !uploading && (
-        <View
-          style={[
-            styles.cameraBadge,
-            isBrandStudent && { backgroundColor: '#16A34A' },
-            {
-              width: badgeSize,
-              height: badgeSize,
-              borderRadius: badgeSize / 2,
-              bottom: -1,
-              right: -1,
-            },
-          ]}
-        >
-          <Camera size={iconSize} color="#FFFFFF" strokeWidth={2.4} />
-        </View>
-      )}
+            {showHolidayFrame && <HolidayAvatarFrame size={size} previewFrame={previewFrame} />}
+          </>
+        );
+      }}
     </Pressable>
   );
 }
@@ -183,6 +195,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarBox: {
+    position: 'relative',
+    zIndex: 1,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
@@ -193,24 +207,24 @@ const styles = StyleSheet.create({
   image: {
     resizeMode: 'cover',
   },
-  loadingOverlay: {
+  hoverOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cameraBadge: {
-    position: 'absolute',
     zIndex: 20,
-    backgroundColor: colors.brand,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    shadowColor: '#000000',
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 6,
+    padding: 2,
+  },
+  hoverOverlayContent: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+  },
+  hoverOverlayText: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+    letterSpacing: -0.2,
+    textAlign: 'center',
+    includeFontPadding: false,
   },
 });

@@ -13,7 +13,7 @@ import Svg, {
   Text as SvgText,
 } from 'react-native-svg';
 import {
-  getActiveHolidayAvatarFrame,
+  useHolidayAvatarFrame,
   type MobileHolidayAvatarFrame,
 } from '../utils/holidayAvatarFrames';
 
@@ -238,6 +238,65 @@ function MobileHolidayOrnaments({ ornamentType, uid }: { ornamentType: string; u
         </G>
       );
 
+    case 'quoc-te-phu-nu-8-3':
+      return (
+        <G>
+          <SparkleStar cx={25} cy={25} r={5.4} fill="#FBCFE8" />
+          <G x={100} y={100}>
+            <Circle cx={0} cy={-6} r={4.4} fill="#F472B6" />
+            <Circle cx={6} cy={0} r={4.4} fill="#EC4899" />
+            <Circle cx={0} cy={6} r={4.4} fill="#F472B6" />
+            <Circle cx={-6} cy={0} r={4.4} fill="#EC4899" />
+            <Circle cx={0} cy={0} r={3.2} fill="#FDE047" />
+          </G>
+        </G>
+      );
+
+    case 'trung-thu':
+      return (
+        <G>
+          <G x={24} y={24}>
+            <Circle cx={0} cy={0} r={8.5} fill="#FDE047" />
+            <Circle cx={3.6} cy={-2} r={7.2} fill="#312E81" />
+          </G>
+          <G x={100} y={100}>
+            <Circle cx={0} cy={0} r={9} fill="#EA580C" stroke="#FDE047" strokeWidth={1.2} />
+            <Polygon
+              points="0,-5 1.4,-1.4 5.2,-1.4 2.1,0.9 3.2,4.5 0,2.3 -3.2,4.5 -2.1,0.9 -5.2,-1.4 -1.4,-1.4"
+              fill="#FEF08A"
+            />
+          </G>
+        </G>
+      );
+
+    case 'quoc-te-dan-ong-19-11':
+      return (
+        <G>
+          <SparkleStar cx={25} cy={25} r={5.2} fill="#93C5FD" />
+          <G x={100} y={101}>
+            <Polygon points="-9,-5 0,0 -9,5" fill="#1E3A8A" stroke="#FDE68A" strokeWidth={0.9} />
+            <Polygon points="9,-5 0,0 9,5" fill="#1E3A8A" stroke="#FDE68A" strokeWidth={0.9} />
+            <Circle cx={0} cy={0} r={2.6} fill="#FDE68A" />
+          </G>
+        </G>
+      );
+
+    case 'giang-sinh-noel':
+      return (
+        <G>
+          <G x={24} y={24}>
+            <Circle cx={0} cy={0} r={7} fill="#DC2626" stroke="#FEF3C7" strokeWidth={1.2} />
+            <SparkleStar cx={0} cy={0} r={4.5} fill="#FEF08A" />
+          </G>
+          <G x={100} y={100}>
+            <Polygon points="0,-10 -8,5 8,5" fill="#16A34A" stroke="#FDE68A" strokeWidth={0.9} />
+            <Circle cx={0} cy={-10} r={2.2} fill="#FACC15" />
+            <Circle cx={-3} cy={1} r={1.6} fill="#EF4444" />
+            <Circle cx={3} cy={2} r={1.6} fill="#FDE047" />
+          </G>
+        </G>
+      );
+
     default:
       return null;
   }
@@ -253,9 +312,13 @@ export function HolidayAvatarFrame({
   const uid = rawId.replace(/[^a-zA-Z0-9_-]/g, '');
   const [imgError, setImgError] = useState(false);
 
+  const hookFrame = useHolidayAvatarFrame({
+    previewFrame,
+    enabled: frame === undefined && enabled,
+  });
   const activeFrame = !enabled
     ? null
-    : (frame !== undefined ? frame : getActiveHolidayAvatarFrame(new Date(), { previewFrame }));
+    : (frame !== undefined ? frame : hookFrame);
 
   useEffect(() => {
     setImgError(false);

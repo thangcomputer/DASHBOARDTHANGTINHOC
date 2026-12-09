@@ -7,6 +7,7 @@ import { resolveAvatarUrl } from '../../utils/defaultAvatars';
 import api from '../../services/api';
 import TeacherRatingDisplay from './TeacherRatingDisplay';
 import WelcomeHero from '../WelcomeHero';
+import DashboardAdBannerCarousel from '../DashboardAdBannerCarousel';
 import {
   isScheduleOngoingNow,
   getScheduleDisplayKind,
@@ -295,7 +296,7 @@ export default function TeacherOverviewTab({
   return (
     <div className="bg-transparent py-3 sm:py-5 md:py-6 lg:py-0 space-y-4 lg:space-y-6 animate-in fade-in slide-in-from-bottom-5 duration-700 w-full min-w-0 max-w-full overflow-x-hidden pb-4 lg:pb-0 th-dashboard-overview th-dashboard-overview--teacher">
 
-      <header className="flex min-w-0">
+      <header className="flex flex-col gap-3 min-w-0">
         <WelcomeHero
           role="teacher"
           accent="emerald"
@@ -303,6 +304,7 @@ export default function TeacherOverviewTab({
           chips={heroChips}
           showJoin={false}
         />
+        <DashboardAdBannerCarousel role="teacher" />
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">

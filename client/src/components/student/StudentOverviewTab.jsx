@@ -16,13 +16,14 @@ import { buildCourseOrCertShareData } from '../../../../shared/dailyPractice/sha
 import LearningLeaderboardCard from './LearningLeaderboardCard';
 import { CompactCoursePicker } from './StudentShared';
 import WelcomeHero from '../WelcomeHero';
+import DashboardAdBannerCarousel from '../DashboardAdBannerCarousel';
 import SeasonalBannerDecor from '../SeasonalBannerDecor';
-import { getSeasonalBannerTheme, resolvePreviewHolidayFromSearch } from '../../utils/seasonalBannerTheme';
+import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
 import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
 import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../dewskill/DewMascotCoach';
 import { getStreakCoachLine } from '../../utils/dewMascotVoice';
 import { useLanguage } from '../../context/LanguageContext';
-import api from '../../services/api';
+import api, { resolveMediaUrl } from '../../services/api';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../../services/dailyPracticeApi';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { LEARNING_GOAL_CHANGED_EVENT, STUDY_MINUTE_EVENT, formatStudyMinutes, openLearningGoal } from '../../utils/learningGoal';
@@ -1109,10 +1110,14 @@ export default function StudentOverviewTab({
   const { language: appLanguage } = useLanguage();
   const coachLang = appLanguage === 'en' ? 'en' : 'vi';
   const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
-  const seasonalTheme = useMemo(
-    () => getSeasonalBannerTheme(new Date(nowTick), { previewHoliday, isDewSkill: freePortalUi }),
-    [nowTick, previewHoliday, freePortalUi],
-  );
+  const seasonalTheme = useSeasonalBannerTheme({
+    previewHoliday,
+    isDewSkill: freePortalUi,
+    role: 'student',
+  });
+  const mobileArtworkSrc = resolveMediaUrl(seasonalTheme.customImageUrl)
+    || seasonalTheme.customImageUrl
+    || seasonalTheme.mascotImage;
   const overviewCoachLine = useMemo(() => {
     if (!freePortalUi) return '';
     return getStreakCoachLine({
@@ -1144,7 +1149,7 @@ export default function StudentOverviewTab({
 
   return (
     <div className="cms-sd cms-sd-stack min-w-0 lg:!gap-6 lg:mb-0 th-dashboard-overview th-dashboard-overview--student">
-      <header className="hidden lg:flex cms-sd-page !py-0 min-w-0">
+      <header className="hidden lg:flex flex-col gap-3 cms-sd-page !py-0 min-w-0">
         <WelcomeHero
           role="student"
           name={studentData?.name}
@@ -1153,6 +1158,7 @@ export default function StudentOverviewTab({
           accent={freePortalAccount ? 'emerald' : 'brand'}
           coach={freePortalUi ? overviewCoach : null}
         />
+        <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
       </header>
 
       <div className="lg:hidden px-3 pt-2 space-y-3.5">
@@ -1172,13 +1178,14 @@ export default function StudentOverviewTab({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
                     style={{
-                      backgroundColor: seasonalTheme.badgeBg,
-                      color: seasonalTheme.badgeTextColor,
-                      borderColor: seasonalTheme.badgeBorder,
+                      background: seasonalTheme.holidayPillBg || seasonalTheme.badgeBg,
+                      color: seasonalTheme.holidayPillTextColor || seasonalTheme.badgeTextColor,
+                      borderColor: seasonalTheme.holidayPillBorder || seasonalTheme.badgeBorder,
                     }}
                     className="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold truncate"
                   >
-                    {seasonalTheme.badgeText}
+                    {seasonalTheme.holidayPillEmoji ? <span aria-hidden="true">{seasonalTheme.holidayPillEmoji}</span> : null}
+                    <span>{seasonalTheme.holidayPillText || seasonalTheme.badgeText}</span>
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-200 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-amber-900">
                     <Flame size={11} className="text-amber-500 fill-amber-400" aria-hidden="true" />
@@ -1235,16 +1242,16 @@ export default function StudentOverviewTab({
                   onBubbleClick={overviewCoach.revealOrReplay}
                 />
               ) : null}
-              {seasonalTheme.isHoliday ? (
+              {mobileArtworkSrc ? (
                 <img
-                  src={seasonalTheme.mascotImage}
+                  src={mobileArtworkSrc}
                   alt={seasonalTheme.badgeText}
                   onClick={freePortalUi ? overviewCoach.summonCoach : undefined}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
                   }}
-                  className={`w-14 h-14 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.25)] ${freePortalUi ? 'cursor-pointer' : 'pointer-events-none'}`}
+                  className={`w-16 h-16 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)] ${freePortalUi ? 'cursor-pointer' : 'pointer-events-none'}`}
                 />
               ) : freePortalUi ? (
                 <DewMascotCoachAvatar
@@ -1314,6 +1321,8 @@ export default function StudentOverviewTab({
             </div>
           </div>
         </section>
+
+        <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
 
         {/* 2. Thẻ HỌC TIẾP 1 CHẠM nổi bật (Mobile DewSkill) */}
         {freePortalUi && effectiveLastStudy ? (

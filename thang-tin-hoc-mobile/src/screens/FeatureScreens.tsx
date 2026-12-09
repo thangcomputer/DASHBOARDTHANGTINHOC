@@ -6272,6 +6272,7 @@ function EditableMobileAvatar({
   const { user, updateAvatar } = useAuth();
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
   const [uploading, setUploading] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const chooseAvatar = async () => {
     if (uploading) return;
     try {
@@ -6326,58 +6327,94 @@ function EditableMobileAvatar({
     }
   };
   const imageSource = avatar ? getMobileImageSource(resolveMobilePublicUrl(avatar)) : undefined;
+  const overlayIconSize = Math.min(20, Math.max(13, Math.round(size * 0.27)));
+  const overlayLabelSize = Math.min(11, Math.max(8, Math.round(size * 0.165)));
   return (
     <Pressable
       onPress={() => { void chooseAvatar(); }}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       style={[styles.editableAvatar, { width: size, height: size, borderRadius: size / 2 }]}
       accessibilityRole="button"
       accessibilityLabel={uploading ? 'Đang tải ảnh đại diện' : 'Đổi ảnh đại diện'}
       accessibilityState={{ disabled: uploading }}
     >
-      {useMascotFallback && !blankPlaceholder && !avatar ? (
-        <View
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: '#F0FDF4',
-            borderWidth: 2,
-            borderColor: '#BBF7D0',
-            alignItems: 'center',
-            justifyContent: 'center',
-            overflow: 'hidden',
-          }}
-        >
-          <DewSkillMascotAvatar size={Math.max(44, size - 8)} userId={user?.id} />
-        </View>
-      ) : blankPlaceholder && !imageSource ? (
-        <View
-          style={{
-            width: size,
-            height: size,
-            borderRadius: size / 2,
-            backgroundColor: '#E2E8F0',
-            borderWidth: 2,
-            borderColor: '#FFFFFF',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <UserRound size={Math.round(size * 0.44)} color="#64748B" strokeWidth={1.8} />
-        </View>
-      ) : (
-        <Avatar
-          name={name}
-          color={color || (isBrandStudent ? '#DCFCE7' : theme.brandSoft)}
-          textColor={isBrandStudent ? '#16A34A' : undefined}
-          size={size}
-          imageSource={imageSource}
-        />
-      )}
-      {showHolidayFrame && <HolidayAvatarFrame size={size} previewFrame={previewFrame} />}
-      <View style={[styles.editableAvatarCamera, { backgroundColor: '#16A34A' }]}>
-        {uploading ? <Text style={styles.editableAvatarLoading}>…</Text> : <Camera size={14} color="#FFFFFF" />}
-      </View>
+      {({ pressed }) => {
+        const showOverlay = uploading || hovered || pressed;
+        return (
+          <>
+            <View style={[styles.editableAvatarClip, { width: size, height: size, borderRadius: size / 2 }]}>
+              {useMascotFallback && !blankPlaceholder && !avatar ? (
+                <View
+                  style={{
+                    width: size,
+                    height: size,
+                    borderRadius: size / 2,
+                    backgroundColor: '#F0FDF4',
+                    borderWidth: 2,
+                    borderColor: '#BBF7D0',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <DewSkillMascotAvatar size={Math.max(44, size - 8)} userId={user?.id} />
+                </View>
+              ) : blankPlaceholder && !imageSource ? (
+                <View
+                  style={{
+                    width: size,
+                    height: size,
+                    borderRadius: size / 2,
+                    backgroundColor: '#E2E8F0',
+                    borderWidth: 2,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <UserRound size={Math.round(size * 0.44)} color="#64748B" strokeWidth={1.8} />
+                </View>
+              ) : (
+                <Avatar
+                  name={name}
+                  color={color || (isBrandStudent ? '#DCFCE7' : theme.brandSoft)}
+                  textColor={isBrandStudent ? '#16A34A' : undefined}
+                  size={size}
+                  imageSource={imageSource}
+                />
+              )}
+              <View
+                pointerEvents="none"
+                style={[
+                  styles.editableAvatarOverlay,
+                  {
+                    width: size,
+                    height: size,
+                    borderRadius: size / 2,
+                    opacity: showOverlay ? 1 : 0,
+                  },
+                ]}
+              >
+                {uploading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <View style={styles.editableAvatarOverlayContent}>
+                    <Camera size={overlayIconSize} color="#FFFFFF" strokeWidth={2.2} />
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.editableAvatarOverlayText, { fontSize: overlayLabelSize }]}
+                    >
+                      Đổi ảnh
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </View>
+            {showHolidayFrame && <HolidayAvatarFrame size={size} previewFrame={previewFrame} />}
+          </>
+        );
+      }}
     </Pressable>
   );
 }
@@ -8211,8 +8248,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   studentProfileHeroName: { color: colors.ink, fontSize: typography.heading, fontWeight: '900' },
   studentProfileHeroSubtitle: { color: colors.muted, fontSize: typography.caption },
   editableAvatar: { position: 'relative', overflow: 'visible', alignItems: 'center', justifyContent: 'center' },
-  editableAvatarCamera: { position: 'absolute', right: 0, bottom: 0, zIndex: 20, elevation: 6, width: 25, height: 25, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface, borderRadius: radius.pill, backgroundColor: '#16A34A' },
-  editableAvatarLoading: { color: colors.surface, fontSize: typography.caption, fontWeight: '900' },
+  editableAvatarClip: { position: 'relative', overflow: 'hidden', zIndex: 1, alignItems: 'center', justifyContent: 'center' },
+  editableAvatarOverlay: { ...StyleSheet.absoluteFill, zIndex: 20, backgroundColor: 'rgba(0, 0, 0, 0.6)', alignItems: 'center', justifyContent: 'center', padding: 2 },
+  editableAvatarOverlayContent: { alignItems: 'center', justifyContent: 'center', gap: 2 },
+  editableAvatarOverlayText: { color: '#FFFFFF', fontWeight: '800', letterSpacing: -0.2, textAlign: 'center', includeFontPadding: false },
   teacherProfileHero: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg, backgroundColor: colors.brandDark, borderColor: colors.brandDark },
   teacherProfileEyebrow: { color: '#DCFCE7', fontSize: typography.caption, fontWeight: '800', letterSpacing: 1 },
   teacherProfileName: { color: '#FFFFFF', fontSize: typography.heading, fontWeight: '800', textAlign: 'center' },

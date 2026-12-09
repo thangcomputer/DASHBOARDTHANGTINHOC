@@ -31,6 +31,18 @@ test('AppSidebar prioritizes student schedule & assignments and compacts footer 
   assert.ok(sidebar.includes('<ThemeModeCard variant="pill" />'));
   assert.ok(sidebar.includes('config.bottomItems.length === 2'));
   assert.ok(sidebar.includes('min-h-[38px]'));
+
+  // Mobile drawer mirrors compact 2-row footer: utility strip + Hồ sơ / Đăng xuất action row
+  const mobileNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
+  assert.ok(mobileNav.includes('drawerFooterUtilityRow'));
+  assert.ok(mobileNav.includes('drawerFooterActionRow'));
+  assert.ok(mobileNav.includes('<LanguageSwitcher variant="pill"'));
+  assert.ok(mobileNav.includes('<ThemeSwitcherCard variant="pill" />'));
+  assert.ok(mobileNav.includes('drawerFooterIconBtn'));
+  assert.ok(mobileNav.includes('drawerFooterProfileBtn'));
+  assert.ok(mobileNav.includes('drawerFooterLogoutBtn'));
+  assert.ok(!mobileNav.includes('>Ngôn ngữ</Text>'));
+  assert.ok(!mobileNav.includes('>Giao diện</Text>'));
 });
 
 test('StudentOverviewTab uses real course names in nextLessons and prioritizes schedule & tasks above fold', () => {
@@ -70,7 +82,8 @@ test('StudentOverviewTab uses real course names in nextLessons and prioritizes s
 test('WelcomeHero compacts desktop spacing and DewHeaderSearchAI hides Ctrl K for students', () => {
   const hero = read('client/src/components/WelcomeHero.jsx');
   assert.ok(hero.includes('md:px-6 md:py-4'), 'WelcomeHero desktop dùng padding gọn hơn');
-  assert.ok(hero.includes('w-20 h-20 md:w-24 md:h-24'), 'Mascot desktop kích thước gọn');
+  assert.ok(hero.includes('w-28 h-24 md:w-36 md:h-28'), 'Artwork 3D seasonal desktop kích thước cân đối');
+  assert.ok(hero.includes('seasonalTheme.holidayPillText'), 'WelcomeHero hỗ trợ badge ngày lễ');
   assert.ok(!hero.includes('overviewSafeSize'), 'Không còn symbol lỗi overviewSafeSize');
 
   const searchAi = read('client/src/components/ui/DewHeaderSearchAI.jsx');
@@ -121,6 +134,9 @@ test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, gr
 
   const hero = read('client/src/components/student/dailyPractice/DailyPracticeHero.jsx');
   assert.ok(hero.includes('xl:flex-row xl:items-center xl:gap-6'));
+  assert.ok(hero.includes('useSeasonalBannerTheme') || hero.includes('getSeasonalBannerTheme'));
+  assert.ok(hero.includes('seasonalTheme.mascotImage'));
+  assert.ok(hero.includes('seasonalTheme.holidayPillText'));
 
   const inbox = read('client/src/components/Inbox.jsx');
   assert.ok(inbox.includes('md:w-[clamp(230px,34%,280px)]'));

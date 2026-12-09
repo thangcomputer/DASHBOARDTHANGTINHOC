@@ -1017,6 +1017,7 @@ async function listUnitsForStudent(studentId, subjectId) {
   const doneIds = new Set(
     [...states.entries()].filter(([, state]) => state.completed).map(([id]) => id),
   );
+  const previewUnitIds = new Set(units.filter(isPreviewUnit).map((u) => String(u._id)));
   const progressByUnit = new Map(progress.map((p) => [String(p.unitId), p]));
   const questionCountByUnit = new Map();
   itemRows.forEach((item) => {
@@ -1029,14 +1030,14 @@ async function listUnitsForStudent(studentId, subjectId) {
       previewOnly: false,
       purchaseCourse: null,
     }),
-    units: units.map((unit, index) => {
+    units: units.map((unit) => {
       const uid = String(unit._id);
       const row = progressByUnit.get(uid);
       const hasPractice = (questionCountByUnit.get(uid) || 0) > 0;
       const check = states.get(uid)?.check || rules.unitChecklist(unit, row, false, hasPractice);
       const status = check.completed ? 'completed' : row ? 'in_progress' : 'open';
       const locked = subject.unlockMode === 'sequential'
-        ? rules.isUnitLocked(subject, units, index, doneIds)
+        ? rules.isUnitLocked(units, doneIds, uid, previewUnitIds)
         : false;
       return mapUnit(unit, {
         locked,
@@ -1077,7 +1078,8 @@ async function loadStudentUnit(studentId, unitId) {
     const idx = units.findIndex((u) => String(u._id) === String(unit._id));
     if (idx > 0) {
       const doneIds = await completedUnitIds(studentId, subject._id, units);
-      if (rules.isUnitLocked(subject, units, idx, doneIds)) {
+      const previewUnitIds = new Set(units.filter(isPreviewUnit).map((u) => String(u._id)));
+      if (rules.isUnitLocked(units, doneIds, String(unit._id), previewUnitIds)) {
         throw httpError(403, 'Hoàn thành buổi học trước để mở buổi này');
       }
     }

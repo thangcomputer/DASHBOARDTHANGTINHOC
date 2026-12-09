@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
   Easing,
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -40,6 +41,7 @@ import { DuoButton } from '../duo/DuoButton';
 import { DewSkillMascotAvatar } from './DewSkillMascotAvatar';
 import { Mascot, type MascotMood } from './Mascot';
 import type { GameSound } from './useGameSounds';
+import { useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
 
 const STREAK_MILESTONES = [
   { days: 3, title: 'Mốc 3 ngày liên tiếp!', badge: 'Khởi đầu bứt phá' },
@@ -197,19 +199,37 @@ export function DailyPracticeHero({
     else openAiPackagesModal(null);
   };
 
+  const seasonalTheme = useSeasonalBannerTheme({ isDewSkill: isPathMode, role: 'student' });
+
   if (isPathMode && !isWide) {
     return (
       <View style={[styles.compactCard, dewShadows.card]}>
-        <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#DCFCE7']} direction="diagonal" borderRadius={22} />
+        <DewGradientFill colors={seasonalTheme.pastelGradientColors} direction="diagonal" borderRadius={22} />
         <DewWaterOrb size={48} opacity={0.45} style={styles.orbTopLeft} />
         <DewWaterOrb size={64} opacity={0.35} style={styles.orbBottomRight} />
 
         {/* Row 1: Mascot + Subject/Tagline + Utility Icons */}
         <View style={styles.compactTopRow}>
           <View style={styles.compactMascotBox}>
-            <DewSkillMascotAvatar size={46} framed />
+            {seasonalTheme.mascotSource ? (
+              <Image
+                source={seasonalTheme.mascotSource}
+                style={{ width: 44, height: 44 }}
+                resizeMode="contain"
+              />
+            ) : (
+              <DewSkillMascotAvatar size={46} framed />
+            )}
           </View>
           <View style={styles.compactCopyCol}>
+            {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
+              <View style={[styles.seasonalBadgePill, { backgroundColor: seasonalTheme.practiceBadgeBg || '#ECFDF5', borderColor: seasonalTheme.practiceBadgeBorder || '#A7F3D0' }]}>
+                <Text style={[styles.seasonalBadgeText, { color: seasonalTheme.practiceBadgeText || '#15803D' }]} numberOfLines={1}>
+                  {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
+                  {seasonalTheme.holidayPillText}
+                </Text>
+              </View>
+            ) : null}
             <Text style={styles.compactTitle} numberOfLines={1}>
               {pathMode ? pathTopic?.topic?.name : tagline}
             </Text>
@@ -339,7 +359,7 @@ export function DailyPracticeHero({
     <View style={[styles.heroCard, isPathMode && dewShadows.card]}>
       {isPathMode ? (
         <>
-          <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#DCFCE7']} direction="diagonal" borderRadius={24} />
+          <DewGradientFill colors={seasonalTheme.pastelGradientColors} direction="diagonal" borderRadius={24} />
           <DewWaterOrb size={62} opacity={0.55} style={styles.orbTopLeft} />
           <DewWaterOrb size={80} opacity={0.42} style={styles.orbBottomRight} />
         </>
@@ -347,16 +367,28 @@ export function DailyPracticeHero({
 
       <View style={[styles.topSection, isWide && styles.topSectionWide]}>
         <View style={styles.greetingRow}>
-          {isPathMode ? (
-            <View style={styles.mascotBox}>
+          <View style={styles.mascotBox}>
+            {seasonalTheme.mascotSource ? (
+              <Image
+                source={seasonalTheme.mascotSource}
+                style={{ width: isWide ? 74 : 66, height: isWide ? 74 : 66 }}
+                resizeMode="contain"
+              />
+            ) : isPathMode ? (
               <DewSkillMascotAvatar size={isWide ? 80 : 72} framed />
-            </View>
-          ) : (
-            <Animated.View style={[styles.mascotBox]}>
+            ) : (
               <Mascot mood={mood} size={isWide ? 80 : 72} />
-            </Animated.View>
-          )}
+            )}
+          </View>
           <View style={styles.greetingCopy}>
+            {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
+              <View style={[styles.seasonalBadgePill, { backgroundColor: seasonalTheme.practiceBadgeBg || '#ECFDF5', borderColor: seasonalTheme.practiceBadgeBorder || '#A7F3D0' }]}>
+                <Text style={[styles.seasonalBadgeText, { color: seasonalTheme.practiceBadgeText || '#15803D' }]} numberOfLines={1}>
+                  {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
+                  {seasonalTheme.holidayPillText}
+                </Text>
+              </View>
+            ) : null}
             <Text style={styles.taglineText}>{tagline}</Text>
             {streakMilestone ? (
               <View style={styles.milestonePill}>
@@ -665,6 +697,18 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     lineHeight: 21,
     color: '#022C22',
+  },
+  seasonalBadgePill: {
+    alignSelf: 'flex-start',
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    marginBottom: 2,
+  },
+  seasonalBadgeText: {
+    fontSize: 10.5,
+    fontWeight: '800',
   },
   milestonePill: {
     flexDirection: 'row',

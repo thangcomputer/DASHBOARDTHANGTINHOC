@@ -29,6 +29,7 @@ import { SubscriptionRenewPanel } from '../components/subscription/SubscriptionR
 import { hasMeetAccessClient } from '../services/subscriptionApi';
 import { CompactCoursePicker, type CoursePickerItem } from '../components/CompactCoursePicker';
 import { WelcomeHero, type WelcomeChip } from '../components/WelcomeHero';
+import { DashboardAdBannerCarousel } from '../components/DashboardAdBannerCarousel';
 import { DAILY_PRACTICE_STATS_EVENT, dailyPracticeApi, type DpStats } from '../services/dailyPracticeApi';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
@@ -61,7 +62,7 @@ import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascot
 import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../components/dewskill/DewMascotCoach';
 import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { SeasonalBannerDecor } from '../components/SeasonalBannerDecor';
-import { getSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
+import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 import { getStreakCoachLine } from '../utils/dewMascotVoice';
 import { useLanguage } from '../i18n/LanguageContext';
 import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
@@ -259,14 +260,14 @@ const HomeOverviewMascotCoach = React.memo(function HomeOverviewMascotCoach({
           onPress={overviewCoach.revealOrReplay}
         />
       ) : null}
-      {isHoliday && holidayMascotSource ? (
+      {holidayMascotSource ? (
         <Pressable
           onPress={freeMenu ? overviewCoach.summonCoach : undefined}
           disabled={!freeMenu}
           accessibilityRole={freeMenu ? 'button' : undefined}
-          style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}
+          style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Image source={holidayMascotSource} style={{ width: 58, height: 58 }} resizeMode="contain" />
+          <Image source={holidayMascotSource} style={{ width: 60, height: 60 }} resizeMode="contain" />
         </Pressable>
       ) : freeMenu ? (
         <DewMascotCoachAvatar
@@ -1038,10 +1039,10 @@ export function HomeScreen() {
   const todayGoalPct = Math.min(100, Math.round((todayMinutes / Math.max(1, dailyTargetMinutes)) * 100));
   const todayGoalDone = Boolean(goalObj) && todayGoalPct >= 100;
   const vnHeroClock = getVnHeroClock();
-  const seasonalTheme = useMemo(
-    () => getSeasonalBannerTheme(new Date(nowTick), { isDewSkill: freeMenu }),
-    [nowTick, freeMenu],
-  );
+  const seasonalTheme = useSeasonalBannerTheme({
+    isDewSkill: freeMenu,
+    role: isTeacher ? 'teacher' : 'student',
+  });
   const primaryTodayClass = todayMobileClasses[0] || null;
   const primaryTask = studentTasks[0] || null;
   const remainingTasks = studentTasks.slice(1);
@@ -1065,17 +1066,20 @@ export function HomeScreen() {
     >
       <DewScreenBackdrop />
       {isTeacher ? (
-        <WelcomeHero
-          role="teacher"
-          name={user?.name || ''}
-          chips={firstScheduleIsLive && firstSchedule
-            ? [{ live: true, label: `Đang dạy: ${[firstSchedule.studentName || firstSchedule.person, firstSchedule.courseName || firstSchedule.title].filter(Boolean).join(' · ')}` }]
-            : firstSchedule
-              ? [{ icon: Calendar, label: `Ca tới: ${firstSchedule.startTime || firstSchedule.time} · ${firstSchedule.studentName || firstSchedule.person || 'Học viên'} · ${firstSchedule.dateLabel}` }]
-              : [{ icon: Calendar, label: 'Chưa có ca dạy sắp tới' }]}
-          showJoin={false}
-          accent="emerald"
-        />
+        <View style={{ gap: 12 }}>
+          <WelcomeHero
+            role="teacher"
+            name={user?.name || ''}
+            chips={firstScheduleIsLive && firstSchedule
+              ? [{ live: true, label: `Đang dạy: ${[firstSchedule.studentName || firstSchedule.person, firstSchedule.courseName || firstSchedule.title].filter(Boolean).join(' · ')}` }]
+              : firstSchedule
+                ? [{ icon: Calendar, label: `Ca tới: ${firstSchedule.startTime || firstSchedule.time} · ${firstSchedule.studentName || firstSchedule.person || 'Học viên'} · ${firstSchedule.dateLabel}` }]
+                : [{ icon: Calendar, label: 'Chưa có ca dạy sắp tới' }]}
+            showJoin={false}
+            accent="emerald"
+          />
+          <DashboardAdBannerCarousel role="teacher" />
+        </View>
       ) : (() => {
         const studentSeasonalHeroCard = (
           <View
@@ -1090,7 +1094,11 @@ export function HomeScreen() {
             ]}
           >
             <DewGradientFill colors={seasonalTheme.mobileGradientColors} direction="diagonal" borderRadius={24} />
-            <SeasonalBannerDecor patternType={seasonalTheme.patternType} />
+            <SeasonalBannerDecor
+              patternType={seasonalTheme.patternType}
+              ringColor={seasonalTheme.ringColor}
+              ringFill={seasonalTheme.ringFill}
+            />
 
             {seasonalTheme.isHoliday ? (
               <View style={{ zIndex: 25, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
@@ -1106,7 +1114,8 @@ export function HomeScreen() {
                   }}
                 >
                   <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '800', color: seasonalTheme.badgeTextColor }}>
-                    {seasonalTheme.badgeText}
+                    {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
+                    {seasonalTheme.holidayPillText || seasonalTheme.badgeText}
                   </Text>
                 </View>
                 <View style={styles.bHeroChipsRow}>
@@ -1160,7 +1169,7 @@ export function HomeScreen() {
                 lang={homeCoachLang}
                 autoSpeak={Boolean(freeMenu && practiceStats)}
                 isHoliday={seasonalTheme.isHoliday}
-                holidayMascotSource={seasonalTheme.isHoliday ? seasonalTheme.mascotSource : undefined}
+                holidayMascotSource={seasonalTheme.mascotSource}
                 userId={user?.id}
               />
             </View>
@@ -1216,11 +1225,19 @@ export function HomeScreen() {
           </View>
         );
 
-        if (!freeMenu) return studentSeasonalHeroCard;
+        if (!freeMenu) {
+          return (
+            <View style={styles.dewTopStack}>
+              {studentSeasonalHeroCard}
+              <DashboardAdBannerCarousel role="student" isDewSkill={false} />
+            </View>
+          );
+        }
 
         return (
           <View style={styles.dewTopStack}>
             {studentSeasonalHeroCard}
+            <DashboardAdBannerCarousel role="student" isDewSkill />
             {effectiveLastStudy ? (
               <View style={styles.dewHeroResumeBox}>
                 <DewGradientFill colors={dewGradients.banner} direction="diagonal" borderRadius={24} />

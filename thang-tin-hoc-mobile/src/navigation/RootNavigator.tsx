@@ -1555,7 +1555,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
   const [menuMounted, setMenuMounted] = useState(false);
   const menuMountedRef = useRef(false);
   menuMountedRef.current = menuMounted;
-  const drawerWidth = Math.min(windowWidth * 0.82, 280);
+  const drawerWidth = Math.min(windowWidth * 0.82, 292);
   const drawerTranslateX = useRef(new Animated.Value(-drawerWidth)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const isTeacher = user?.role === 'teacher';
@@ -1874,81 +1874,137 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
             ))}
           </ScrollView>
           <View style={[styles.drawerFooter, dewdropStyle && styles.drawerFooterDew]}>
-            <View style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew, { justifyContent: 'space-between' }]}>
-              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>Ngôn ngữ</Text>
-              <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} />
+            <View style={styles.drawerFooterUtilityRow}>
+              <View style={styles.drawerFooterSwitchGroup}>
+                <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} />
+                <ThemeSwitcherCard variant="pill" />
+              </View>
+              <View style={styles.drawerFooterIconGroup}>
+                <Pressable
+                  onPress={toggleSound}
+                  style={[
+                    styles.drawerFooterIconBtn,
+                    freeMenu && styles.drawerFooterIconBtnCompact,
+                    dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark,
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+                  accessibilityState={{ checked: soundEnabled }}
+                >
+                  {soundEnabled
+                    ? <Volume2 size={15} color={dewdropStyle ? '#15803D' : '#86EFAC'} />
+                    : <VolumeX size={15} color={dewdropStyle ? '#15803D' : '#86EFAC'} />}
+                </Pressable>
+                {freeMenu ? (
+                  <>
+                    <Pressable
+                      onPress={() => { void setDewRecordingQuiet(!recordingQuiet); }}
+                      style={[
+                        styles.drawerFooterIconBtn,
+                        styles.drawerFooterIconBtnCompact,
+                        recordingQuiet
+                          ? styles.drawerFooterIconBtnActive
+                          : (dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark),
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={recordingQuiet ? 'Tắt chế độ quay' : 'Bật chế độ quay'}
+                      accessibilityState={{ checked: recordingQuiet }}
+                    >
+                      <Sparkles
+                        size={15}
+                        color={recordingQuiet ? '#FFFFFF' : (dewdropStyle ? '#15803D' : '#86EFAC')}
+                      />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => { closeMenuImmediate(); requestDewPremiere(); }}
+                      style={[
+                        styles.drawerFooterIconBtn,
+                        styles.drawerFooterIconBtnCompact,
+                        dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel="Phát cảnh mở đầu"
+                    >
+                      <Play size={14} color={dewdropStyle ? '#15803D' : '#86EFAC'} />
+                    </Pressable>
+                  </>
+                ) : null}
+              </View>
             </View>
-            <View style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew, { justifyContent: 'space-between' }]}>
-              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>Giao diện</Text>
-              <ThemeSwitcherCard variant="pill" />
-            </View>
-            <Pressable
-              onPress={() => openDestination('Profile')}
-              style={[
-                styles.drawerItem,
-                dewdropStyle && styles.drawerItemDew,
-                activeDestination === 'Profile' && (dewdropStyle
-                  ? styles.drawerItemActiveDew
-                  : isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive),
-              ]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: activeDestination === 'Profile' }}
-            >
-              {activeDestination === 'Profile' && dewdropStyle ? (
-                <DewGradientFill colors={dewGradients.sidebarActive} borderRadius={9999} />
-              ) : null}
-              <View
+            <View style={styles.drawerFooterActionRow}>
+              <Pressable
+                onPress={() => openDestination('Profile')}
                 style={[
-                  styles.drawerItemIcon,
-                  dewdropStyle && activeDestination !== 'Profile' && styles.drawerItemIconDew,
+                  styles.drawerFooterActionBtn,
+                  styles.drawerFooterProfileBtn,
                   activeDestination === 'Profile' && (dewdropStyle
-                    ? styles.drawerItemIconActiveDew
-                    : isBrandStudent ? styles.drawerItemIconActiveBrand : styles.drawerItemIconActive),
+                    ? styles.drawerItemActiveDew
+                    : isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive),
                 ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: activeDestination === 'Profile' }}
               >
-                <UserRound size={18} color={activeDestination === 'Profile' ? '#FFFFFF' : (dewdropStyle ? '#15803D' : '#A8B6CC')} />
-              </View>
-              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew, activeDestination === 'Profile' && styles.drawerItemTextActive]}>Hồ sơ</Text>
-              {activeDestination === 'Profile' ? (
-                <View style={[styles.drawerItemSelectedMark, isBrandStudent && styles.drawerItemSelectedMarkBrand, dewdropStyle && styles.drawerItemSelectedMarkDew]} />
-              ) : null}
-            </Pressable>
-            {freeMenu ? (
-              <>
-                <Pressable
-                  onPress={() => { void setDewRecordingQuiet(!recordingQuiet); }}
-                  style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]}
-                  accessibilityRole="button"
-                  accessibilityLabel={recordingQuiet ? 'Tắt chế độ quay' : 'Bật chế độ quay'}
+                {activeDestination === 'Profile' && dewdropStyle ? (
+                  <DewGradientFill colors={dewGradients.sidebarActive} borderRadius={9999} />
+                ) : null}
+                <View
+                  style={[
+                    styles.drawerFooterActionIcon,
+                    dewdropStyle ? styles.drawerFooterActionIconDew : styles.drawerFooterActionIconDark,
+                    activeDestination === 'Profile' && styles.drawerItemIconActiveDew,
+                  ]}
                 >
-                  <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}>
-                    <Sparkles size={18} color={dewdropStyle ? '#15803D' : '#A8B6CC'} />
-                  </View>
-                  <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>{recordingQuiet ? 'Tắt chế độ quay' : 'Chế độ quay'}</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => { closeMenuImmediate(); requestDewPremiere(); }}
-                  style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]}
-                  accessibilityRole="button"
-                  accessibilityLabel="Phát cảnh mở đầu"
+                  <UserRound
+                    size={15}
+                    color={activeDestination === 'Profile' ? '#FFFFFF' : (dewdropStyle ? '#15803D' : '#86EFAC')}
+                  />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.drawerFooterActionText,
+                    dewdropStyle && styles.drawerItemTextDew,
+                    activeDestination === 'Profile' && styles.drawerItemTextActive,
+                  ]}
                 >
-                  <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}>
-                    <Play size={18} color={dewdropStyle ? '#15803D' : '#A8B6CC'} />
-                  </View>
-                  <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>Phát cảnh mở đầu</Text>
-                </Pressable>
-              </>
-            ) : null}
-            <Pressable onPress={() => { closeMenuImmediate(); onSignOut(); }} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel="Đăng xuất">
-              <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerLogoutIconDew]}><LogOut size={18} color={dewdropStyle ? '#DC2626' : '#F87171'} /></View>
-              <Text style={[styles.drawerItemText, styles.drawerLogoutText, dewdropStyle && styles.drawerLogoutTextDew]}>Đăng xuất</Text>
-            </Pressable>
-            <Pressable onPress={toggleSound} style={[styles.drawerItem, dewdropStyle && styles.drawerItemDew]} accessibilityRole="button" accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'} accessibilityState={{ checked: soundEnabled }}>
-              <View style={[styles.drawerItemIcon, dewdropStyle && styles.drawerItemIconDew]}>
-                {soundEnabled ? <Volume2 size={18} color={dewdropStyle ? '#475569' : '#A8B6CC'} /> : <VolumeX size={18} color={dewdropStyle ? '#475569' : '#A8B6CC'} />}
-              </View>
-              <Text style={[styles.drawerItemText, dewdropStyle && styles.drawerItemTextDew]}>{soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}</Text>
-            </Pressable>
+                  Hồ sơ
+                </Text>
+                {activeDestination === 'Profile' ? (
+                  <View
+                    style={[
+                      styles.drawerItemSelectedMark,
+                      isBrandStudent && styles.drawerItemSelectedMarkBrand,
+                      dewdropStyle && styles.drawerItemSelectedMarkDew,
+                    ]}
+                  />
+                ) : null}
+              </Pressable>
+              <Pressable
+                onPress={() => { closeMenuImmediate(); onSignOut(); }}
+                style={[styles.drawerFooterActionBtn, styles.drawerFooterLogoutBtn]}
+                accessibilityRole="button"
+                accessibilityLabel="Đăng xuất"
+              >
+                <View
+                  style={[
+                    styles.drawerFooterActionIcon,
+                    dewdropStyle ? styles.drawerFooterLogoutIconDew : styles.drawerFooterLogoutIconDark,
+                  ]}
+                >
+                  <LogOut size={15} color={dewdropStyle ? '#DC2626' : '#FCA5A5'} />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    styles.drawerFooterActionText,
+                    styles.drawerFooterLogoutText,
+                    dewdropStyle && styles.drawerLogoutTextDew,
+                  ]}
+                >
+                  Đăng xuất
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </Animated.View>
       </View>
@@ -2552,7 +2608,7 @@ const styles = StyleSheet.create({
   drawerOverlay: { flex: 1, flexDirection: 'row' },
   drawerBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(2, 6, 23, 0.64)' },
   drawerDismiss: { ...StyleSheet.absoluteFill },
-  drawer: { width: '82%', maxWidth: 280, height: '100%', backgroundColor: 'rgba(13, 21, 36, 0.9)', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRightColor: 'rgba(103,232,249,0.45)', borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden', shadowColor: '#22D3EE', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 3, height: 0 }, elevation: 18 },
+  drawer: { width: '82%', maxWidth: 292, height: '100%', backgroundColor: 'rgba(13, 21, 36, 0.9)', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', borderRightColor: 'rgba(103,232,249,0.45)', borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden', shadowColor: '#22D3EE', shadowOpacity: 0.12, shadowRadius: 18, shadowOffset: { width: 3, height: 0 }, elevation: 18 },
   drawerFastSurface: { backgroundColor: 'rgba(11, 18, 32, 0.96)' },
   drawerDew: { backgroundColor: '#FFFFFF', borderColor: 'rgba(255, 255, 255, 0.98)', borderRightColor: '#BBF7D0', shadowColor: '#16A34A', shadowOpacity: 0.16 },
   drawerGlassBackground: { ...StyleSheet.absoluteFill, borderTopRightRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
@@ -2622,8 +2678,27 @@ const styles = StyleSheet.create({
   drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4ADE80' },
   drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4ADE80' },
   drawerItemSelectedMarkDew: { backgroundColor: '#FFFFFF' },
-  drawerFooter: { paddingTop: 10, marginTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.24)', gap: 4 },
-  drawerFooterDew: { borderTopColor: 'rgba(187, 247, 208, 0.7)' },
+  drawerFooter: { paddingTop: 8, marginTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.2)', gap: 6 },
+  drawerFooterDew: { borderTopColor: 'rgba(187, 247, 208, 0.75)' },
+  drawerFooterUtilityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingHorizontal: 2 },
+  drawerFooterSwitchGroup: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
+  drawerFooterIconGroup: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
+  drawerFooterIconBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  drawerFooterIconBtnCompact: { width: 30, height: 30, borderRadius: 15 },
+  drawerFooterIconBtnDew: { backgroundColor: '#D1FAE5' },
+  drawerFooterIconBtnDark: { backgroundColor: 'rgba(34, 197, 94, 0.16)' },
+  drawerFooterIconBtnActive: { backgroundColor: '#16A34A' },
+  drawerFooterActionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  drawerFooterActionBtn: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9999, overflow: 'hidden' },
+  drawerFooterProfileBtn: { flex: 1, minWidth: 0 },
+  drawerFooterLogoutBtn: { flexShrink: 0 },
+  drawerFooterActionIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  drawerFooterActionIconDew: { backgroundColor: '#DCFCE7' },
+  drawerFooterActionIconDark: { backgroundColor: 'rgba(34, 197, 94, 0.16)' },
+  drawerFooterLogoutIconDew: { backgroundColor: '#FEF2F2' },
+  drawerFooterLogoutIconDark: { backgroundColor: 'rgba(244, 63, 94, 0.16)' },
+  drawerFooterActionText: { color: '#D5DCE7', fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  drawerFooterLogoutText: { color: '#FCA5A5', fontWeight: '700' },
   homeArcButton: {
     width: 58,
     height: 58,
