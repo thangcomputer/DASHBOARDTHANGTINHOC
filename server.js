@@ -187,7 +187,10 @@ const sessionOptions = {
 
 if (isProd && process.env.MONGODB_URI) {
   try {
-    const MongoStore = require('connect-mongo');
+    const connectMongo = require('connect-mongo');
+    const MongoStore = connectMongo?.create
+      ? connectMongo
+      : (connectMongo?.default || connectMongo?.MongoStore || connectMongo);
     sessionOptions.store = MongoStore.create({
       mongoUrl: process.env.MONGODB_URI,
       mongoOptions: connectDB.resolveMongoConnectOptions(process.env.MONGODB_URI),
