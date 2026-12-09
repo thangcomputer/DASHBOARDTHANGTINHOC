@@ -224,19 +224,23 @@ const AppSidebar = ({
   });
   const pinnedSidebarVisible = isLaptopOrLarger && menuPinned;
   const mobileDrawerRef = useRef(null);
+  const mobileDockRef = useRef(null);
+  const blurActiveInside = (el) => {
+    if (typeof document === 'undefined' || !el) return;
+    const activeEl = document.activeElement;
+    if (activeEl && el.contains(activeEl) && typeof activeEl.blur === 'function') {
+      activeEl.blur();
+    }
+  };
   const setMobileOpen = (next) => {
     const value = typeof next === 'function' ? next(mobileOpen) : next;
-    if (!value && typeof document !== 'undefined' && mobileDrawerRef.current?.contains(document.activeElement)) {
-      document.activeElement?.blur?.();
-    }
+    if (!value) blurActiveInside(mobileDrawerRef.current);
     if (isMobileNavControlled) onMobileOpenChange(value);
     else setMobileOpenInternal(value);
   };
 
   useEffect(() => {
-    if (!mobileOpen && typeof document !== 'undefined' && mobileDrawerRef.current?.contains(document.activeElement)) {
-      document.activeElement?.blur?.();
-    }
+    if (!mobileOpen) blurActiveInside(mobileDrawerRef.current);
   }, [mobileOpen]);
 
   useEffect(() => {
@@ -290,6 +294,9 @@ const AppSidebar = ({
     setInboxFooterOpen(false);
     return () => window.clearTimeout(inboxFooterTimerRef.current);
   }, [isInboxRoute]);
+  useEffect(() => {
+    if (!footerShown) blurActiveInside(mobileDockRef.current);
+  }, [footerShown]);
 
   const [openGroups, setOpenGroups] = useState(() => {
     const defaults = {
@@ -698,6 +705,8 @@ const AppSidebar = ({
   };
 
   const handleClick = (item) => {
+    blurActiveInside(mobileDockRef.current);
+    blurActiveInside(mobileDrawerRef.current);
     if (item?.key === 'feed') {
       navigate(item.path || '/student/feed');
       setMobileOpen(false);
@@ -1128,7 +1137,6 @@ const AppSidebar = ({
           className={`cms-mobile-drawer-shell fixed inset-0 z-[100] ${mobileOpen ? '' : 'pointer-events-none'}`}
           role="dialog"
           aria-modal={mobileOpen}
-          aria-hidden={!mobileOpen}
           inert={!mobileOpen}
           aria-label="Menu điều hướng"
         >
@@ -1150,8 +1158,8 @@ const AppSidebar = ({
       {mobileNavItems.length > 0 && !pinnedSidebarVisible && (
         role === 'student' && !isTabletOrLarger ? (
           <nav
+            ref={mobileDockRef}
             aria-label={isFreeStudent ? 'Điều hướng chính DewSkill' : 'Điều hướng chính'}
-            aria-hidden={!footerShown}
             inert={!footerShown}
             {...(isFreeStudent ? { 'data-free-portal-student': true } : {})}
             className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[66px] px-2 py-1 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'
@@ -1232,9 +1240,10 @@ const AppSidebar = ({
           </nav>
         ) : (
           <nav
+            ref={mobileDockRef}
             className={`cms-mobile-bottom-nav cms-mobile-bottom-nav--dock ${isCourseStudent ? 'cms-mobile-bottom-nav--brand' : ''} ${isTabletOrLarger ? '' : 'md:hidden'} ${footerShown ? 'pointer-events-auto' : 'pointer-events-none'}`}
             aria-label="Điều hướng chính"
-            aria-hidden={!footerShown}
+            inert={!footerShown}
             {...((freePortalStudentNav || isTeacherNav) ? { 'data-free-portal-student': true } : {})}
             style={{
               ...(isTabletOrLarger

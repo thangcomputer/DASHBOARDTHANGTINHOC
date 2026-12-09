@@ -3219,7 +3219,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
         {/* ── Sidebar: Conversations ── */}
         <div className={`
-          w-full md:w-[min(42%,280px)] lg:w-[340px] xl:w-[380px] flex flex-col flex-shrink-0 min-w-0
+          w-full md:w-[clamp(230px,34%,280px)] xl:w-[320px] 2xl:w-[360px] flex flex-col flex-shrink-0 min-w-0
           bg-gradient-to-b from-[#EDFBF5] via-[#F2FCF7] to-[#E8F9F0] border-r border-emerald-100/90
           ${activeConv ? 'hidden md:flex' : 'flex'}
         `}>
@@ -3792,13 +3792,13 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       )}
                     </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="font-semibold text-slate-900 text-base truncate">{formatDisplayName(activeConv.user.name)}</p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="font-semibold text-slate-900 text-[15px] xl:text-base truncate">{formatDisplayName(activeConv.user.name)}</p>
                       {activeConv.isAiSupport && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
-                          <span>
+                          <span className="whitespace-nowrap">
                             {aiSupportStatus === AI_SUPPORT_STATUS.WAITING_FOR_SUPPORT
                               ? 'Đang chờ nhân viên'
                               : aiSupportStatus === AI_SUPPORT_STATUS.SUPPORT_ACTIVE
@@ -3808,7 +3808,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         </span>
                       )}
                       {activeConv.user.branchCode && (
-                        <span className="bg-emerald-100 text-emerald-700 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-sm">
+                        <span className="hidden sm:inline-flex shrink-0 bg-emerald-100 text-emerald-700 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-sm whitespace-nowrap">
                           Cơ sở: {activeConv.user.branchCode}
                         </span>
                       )}
@@ -3817,7 +3817,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           href={`https://zalo.me/${(activeConv.user.branchPhone || activeConv.user.phone).replace(/\s+/g, '')}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:scale-110 transition-transform cursor-pointer"
+                          className="shrink-0 hover:scale-110 transition-transform cursor-pointer"
                           title="Chat Zalo"
                         >
                           <span className="bg-brand-zalo text-white text-[10px] font-black px-2 py-0.5 rounded shadow-sm tracking-wide">Zalo</span>
@@ -3825,7 +3825,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       )}
 
                     </div>
-                    <p className="text-xs text-slate-500 font-medium">
+                    <p className="text-xs text-slate-500 font-medium truncate">
                       {activeConv.isAiSupport
                         ? 'Giải đáp bài tập, Office, MOS & LMS tức thì'
                         : activeConv.isGroup
@@ -3860,7 +3860,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       title="Bắt đầu phiên hỏi AI mới"
                     >
                       <RotateCcw size={13} aria-hidden="true" />
-                      <span className="hidden sm:inline">Phiên mới</span>
+                      <span className="hidden sm:inline md:hidden xl:inline whitespace-nowrap">Phiên mới</span>
                     </button>
                   </div>
                 ) : null}
@@ -3876,7 +3876,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     >
                       {isClassTime && <span className="cms-inbox-classroom-live-dot" aria-hidden="true" />}
                       <Video size={16} aria-hidden="true" />
-                      <span className="hidden sm:inline">{isClassTime ? 'Vào lớp học' : 'Vào lớp học ngay'}</span>
+                      <span className="hidden sm:inline md:hidden xl:inline whitespace-nowrap">{isClassTime ? 'Vào lớp học' : 'Vào lớp học ngay'}</span>
                     </a>
                   ) : (
                     <button
@@ -3887,7 +3887,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       title={isClassTime ? 'Buổi học đang diễn ra nhưng chưa có link lớp' : 'Lớp học chưa đến giờ'}
                     >
                       <Video size={16} aria-hidden="true" />
-                      <span className="hidden sm:inline">{isClassTime ? 'Vào lớp học ngay' : 'Sắp đến giờ học'}</span>
+                      <span className="hidden sm:inline md:hidden xl:inline whitespace-nowrap">{isClassTime ? 'Vào lớp học ngay' : 'Sắp đến giờ học'}</span>
                     </button>
                   )
                 )}
@@ -3905,7 +3905,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     title="Xác nhận điểm danh buổi học"
                   >
                     <CheckCircle2 size={16} aria-hidden="true" />
-                    <span className="hidden sm:inline">Điểm danh</span>
+                    <span className="hidden sm:inline md:hidden xl:inline whitespace-nowrap">Điểm danh</span>
                   </button>
                 ) : null}
                 <button

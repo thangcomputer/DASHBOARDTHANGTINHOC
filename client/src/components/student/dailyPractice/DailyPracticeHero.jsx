@@ -121,14 +121,14 @@ export default function DailyPracticeHero({
       <span className="dp-dew-welcome__deco -left-8 top-6 h-32 w-32 opacity-60" aria-hidden="true" />
       <span className="dp-dew-welcome__deco -right-6 bottom-0 h-40 w-40 opacity-40" aria-hidden="true" />
 
-      <div className="relative flex flex-col gap-4 p-4 sm:p-5 md:gap-5 lg:flex-row lg:items-center lg:gap-6">
-        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+      <div className="relative flex flex-col gap-4 p-4 sm:p-5 md:gap-5 xl:flex-row xl:items-center xl:gap-6">
+        <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 xl:min-w-[240px]">
           <div className="dp-dew-welcome__mascot relative shrink-0">
-            <div className="flex h-[76px] w-[76px] items-center justify-center sm:h-[88px] sm:w-[88px]">
+            <div className="flex h-[72px] w-[72px] items-center justify-center sm:h-[84px] sm:w-[84px]">
               {dewHero ? (
                 <DewSkillMascotAvatar size="md" framed />
               ) : (
-                <Mascot mood={mood} size={80} />
+                <Mascot mood={mood} size={76} />
               )}
             </div>
           </div>
@@ -144,18 +144,18 @@ export default function DailyPracticeHero({
           </div>
         </div>
 
-        <dl className="dp-dew-stat-grid grid w-full grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5 lg:w-auto lg:max-w-xl lg:shrink-0">
+        <dl className="dp-dew-stat-grid grid w-full grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-2.5 xl:w-auto xl:max-w-[440px] xl:shrink-0">
           <button
             type="button"
             onClick={handleOpenAiPackages}
             title={aiStatTone.title}
             className={`${capsuleClass(aiStatTone.card)} cursor-pointer transition hover:brightness-105`}
           >
-            <dt className={`flex items-center justify-center gap-1 text-[10px] font-bold ${aiStatTone.label}`}>
+            <dt className={`flex items-center justify-center gap-1 text-[10px] font-bold whitespace-nowrap ${aiStatTone.label}`}>
               <Sparkles size={12} className={aiStatTone.icon} aria-hidden="true" />
               Hỗ trợ AI
             </dt>
-            <dd className={`flex items-baseline justify-center text-sm font-bold tabular-nums sm:text-base ${aiStatTone.value}`}>
+            <dd className={`flex items-baseline justify-center text-sm font-bold tabular-nums whitespace-nowrap sm:text-base ${aiStatTone.value}`}>
               {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
             </dd>
           </button>
@@ -164,33 +164,33 @@ export default function DailyPracticeHero({
             title="XP học tập & chuỗi tích lũy - chỉ tăng khi học, không bị trừ khi hỏi AI hay làm sai"
             className={capsuleClass('bg-gradient-to-b from-sky-50/95 to-blue-100/80 shadow-[0_6px_16px_-6px_rgba(14,165,233,0.18),inset_0_1.5px_0_#fff]')}
           >
-            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500 whitespace-nowrap">
               <Star size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
               XP Học tập
             </dt>
-            <dd className="flex items-baseline justify-center text-sm font-bold tabular-nums text-slate-900 sm:text-base">
+            <dd className="flex items-baseline justify-center text-sm font-bold tabular-nums whitespace-nowrap text-slate-900 sm:text-base">
               <AnimatedXpCounter value={studyXp} formatLocale />
               <span className="ml-0.5 text-[11px] font-bold text-sky-600">XP</span>
             </dd>
           </div>
 
           <div className={capsuleClass('bg-gradient-to-b from-amber-50/95 to-orange-100/80 shadow-[0_6px_16px_-6px_rgba(245,158,11,0.18),inset_0_1.5px_0_#fff]')}>
-            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500 whitespace-nowrap">
               <Flame size={12} className="text-orange-500" aria-hidden="true" />
               Chuỗi học
             </dt>
-            <dd className="flex items-center justify-center gap-1 text-sm font-bold tabular-nums text-orange-600 sm:text-base">
+            <dd className="flex items-center justify-center gap-1 text-sm font-bold tabular-nums whitespace-nowrap text-orange-600 sm:text-base">
               <ReactiveStreakFlame streak={streak} streakIncreased={playedToday} size={16} />
               {streak} ngày
             </dd>
           </div>
 
           <div className={capsuleClass('bg-gradient-to-b from-violet-50/95 to-purple-100/80 shadow-[0_6px_16px_-6px_rgba(139,92,246,0.18),inset_0_1.5px_0_#fff]')}>
-            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500">
+            <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold text-slate-500 whitespace-nowrap">
               <Layers size={12} className="text-violet-500" aria-hidden="true" />
               Chương
             </dt>
-            <dd className="flex items-center justify-center text-sm font-bold tabular-nums text-slate-900 sm:text-base">
+            <dd className="flex items-center justify-center text-sm font-bold tabular-nums whitespace-nowrap text-slate-900 sm:text-base">
               {(pathMode || courseTotal > 0) ? `${courseCompleted}/${courseTotal || '-'}` : '-'}
             </dd>
           </div>
@@ -198,7 +198,7 @@ export default function DailyPracticeHero({
       </div>
 
       <div className="relative border-t border-emerald-200/50 px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-4">
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-emerald-900/70">
               <span className="inline-flex items-center gap-1">

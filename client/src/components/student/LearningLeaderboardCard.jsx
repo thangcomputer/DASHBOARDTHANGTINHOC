@@ -189,13 +189,13 @@ export default function LearningLeaderboardCard() {
           1. DESKTOP (>= 1024px) - BỐ CỤC GỌN GÀNG ĐỒNG BỘ DEWSKILL & TRUNG TÂM
          ═══════════════════════════════════════════════════════════════════ */}
       <div className="hidden lg:block">
-        <div className="flex items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5 border-b border-slate-100">
           {/* Trái: Cúp + Tiêu đề */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-[165px] flex-1">
             <span className="w-11 h-11 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
               <Trophy size={20} aria-hidden="true" />
             </span>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <h3 className="text-base font-bold text-slate-900 leading-tight truncate">Bảng xếp hạng tuần</h3>
               <p className="text-xs text-slate-500 tabular-nums mt-0.5 truncate">{subtitle}</p>
             </div>
@@ -210,7 +210,7 @@ export default function LearningLeaderboardCard() {
 
         {/* Thanh 5 bậc hạng huy hiệu SVG kim loại & pha lê (Đồng / Bạc / Vàng / Bạch kim / Kim cương) */}
         <div className="pt-4 pb-3.5 border-b border-slate-100" aria-label="Lộ trình 5 bậc hạng tuần">
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-0.5 xl:gap-1">
             {LEAGUE_TIERS.map((tier, idx) => {
               const isCurrent = tier.key === myLeague.key;
               const isPassed = idx < myTierIdx;
@@ -221,18 +221,18 @@ export default function LearningLeaderboardCard() {
                     className={`flex flex-col items-center shrink-0 ${isLocked ? 'opacity-75 hover:opacity-100 transition' : 'transition'
                       }`}
                   >
-                    <div className="flex h-14 items-center justify-center">
+                    <div className="flex h-12 xl:h-14 items-center justify-center">
                       <div
                         className={`flex items-center justify-center rounded-full transition-all ${isCurrent
-                          ? 'w-[52px] h-[52px] ring-2 ring-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.28)] p-1 bg-amber-50/60'
-                          : 'w-12 h-12'
+                          ? 'w-11 h-11 xl:w-[52px] xl:h-[52px] ring-2 ring-amber-400/80 shadow-[0_0_16px_rgba(245,158,11,0.28)] p-1 bg-amber-50/60'
+                          : 'w-9 h-9 xl:w-12 xl:h-12'
                           }`}
                       >
-                        <RankBadgeIcon tier={tier.key} size={44} active={isCurrent} />
+                        <RankBadgeIcon tier={tier.key} size={36} active={isCurrent} />
                       </div>
                     </div>
                     <span
-                      className={`mt-1.5 text-[11px] sm:text-xs whitespace-nowrap leading-none ${isCurrent
+                      className={`mt-1.5 text-[10px] xl:text-[11px] whitespace-nowrap leading-none ${isCurrent
                         ? 'font-bold text-slate-900'
                         : isPassed
                           ? 'font-semibold text-slate-700'
@@ -245,12 +245,12 @@ export default function LearningLeaderboardCard() {
                   {idx < LEAGUE_TIERS.length - 1 ? (
                     idx < myTierIdx ? (
                       <span
-                        className="h-[2px] flex-1 max-w-[36px] min-w-[10px] rounded-full bg-gradient-to-r from-amber-400 to-amber-500 -mt-5"
+                        className="h-[2px] flex-1 max-w-[28px] xl:max-w-[36px] min-w-[4px] rounded-full bg-gradient-to-r from-amber-400 to-amber-500 -mt-5"
                         aria-hidden="true"
                       />
                     ) : (
                       <span
-                        className="h-0 flex-1 max-w-[36px] min-w-[10px] border-t-2 border-dashed border-slate-300/90 -mt-5"
+                        className="h-0 flex-1 max-w-[28px] xl:max-w-[36px] min-w-[4px] border-t-2 border-dashed border-slate-300/90 -mt-5"
                         aria-hidden="true"
                       />
                     )
@@ -278,10 +278,10 @@ export default function LearningLeaderboardCard() {
         ) : null}
 
         {data && !top.length ? (
-          <div className="mt-4 rounded-xl bg-[#F0FDF4]/85 border border-[#BBF7D0] px-4 py-3.5 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="mt-4 rounded-xl bg-[#F0FDF4]/85 border border-[#BBF7D0] px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-[200px] flex-1">
               <PodiumOneIcon size={32} className="shrink-0" />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-slate-900">Vị trí Top 1 tuần này đang trống</p>
                 <p className="text-xs text-slate-600 mt-0.5">
                   Hoàn thành 1 bài học để trở thành người dẫn đầu tuần này.
@@ -291,7 +291,7 @@ export default function LearningLeaderboardCard() {
             <button
               type="button"
               onClick={handleStartLearning}
-              className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
+              className="dew-btn-primary ml-auto inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2 text-white text-sm font-bold whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>Vào học ngay</span>
               <ArrowRight size={15} aria-hidden="true" />

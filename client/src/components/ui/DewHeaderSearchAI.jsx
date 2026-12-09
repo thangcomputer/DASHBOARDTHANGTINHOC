@@ -78,7 +78,7 @@ export default function DewHeaderSearchAI({
       </div>
 
       {/* ── DESKTOP (>= 1024px) - MẪU 3: THANH TÌM KIẾM AI ── */}
-      <div className={`hidden lg:flex items-center justify-between ${compact ? 'w-[220px] xl:w-[270px] 2xl:w-[340px] max-w-[340px]' : 'w-[300px] xl:w-[380px] 2xl:w-[440px] max-w-[440px]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-600 shadow-xs transition`}>
+      <div className={`hidden lg:flex items-center justify-between ${compact ? 'w-[220px] xl:w-[270px] 2xl:w-[340px] max-w-[340px]' : 'w-[240px] xl:w-[340px] 2xl:w-[420px] max-w-[420px]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-600 shadow-xs transition`}>
         <button
           type="button"
           onClick={handleOpenSearch}

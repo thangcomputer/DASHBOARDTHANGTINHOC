@@ -191,9 +191,9 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
     return (
       <div
         onClick={onClick}
-        className="flex w-full flex-col gap-3 rounded-2xl bg-white/75 backdrop-blur-md border border-white/95 px-4 py-3 shadow-[0_6px_18px_-8px_rgba(16,185,129,0.16),inset_0_1.5px_0_#fff] hover:bg-white/95 transition cursor-pointer sm:flex-row sm:items-center sm:justify-between"
+        className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/75 backdrop-blur-md border border-white/95 px-4 py-3 shadow-[0_6px_18px_-8px_rgba(16,185,129,0.16),inset_0_1.5px_0_#fff] hover:bg-white/95 transition cursor-pointer"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex min-w-[170px] flex-1 items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#059669] text-white shadow-[0_8px_16px_-4px_rgba(16,185,129,0.45),inset_0_2px_2px_rgba(255,255,255,0.55)]">
             <Icon size={20} aria-hidden="true" />
           </span>
@@ -208,7 +208,7 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
             e.stopPropagation();
             onClick();
           }}
-          className="dew-btn-primary w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+          className="dew-btn-primary ml-auto w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
         >
           <span>{cta}</span>
           <ArrowRight size={14} aria-hidden="true" />
@@ -220,9 +220,9 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
   return (
     <div
       onClick={onClick}
-      className="duo-pressable flex w-full flex-col gap-2.5 rounded-2xl border bg-white p-3 sm:flex-row sm:items-center sm:justify-between shadow-sm transition cursor-pointer border-[#E2E8F0] hover:border-emerald-200"
+      className="duo-pressable flex w-full flex-wrap items-center justify-between gap-2.5 rounded-2xl border bg-white p-3 shadow-sm transition cursor-pointer border-[#E2E8F0] hover:border-emerald-200"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="flex min-w-[170px] flex-1 items-center gap-3">
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
           <Icon size={20} aria-hidden="true" />
         </span>
@@ -234,7 +234,7 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
       <DuoButton
         variant="primary"
         size="sm"
-        className="w-full shrink-0 sm:w-auto"
+        className="ml-auto w-full shrink-0 sm:w-auto"
         rightIcon={<ChevronRight size={14} aria-hidden="true" />}
         label={cta}
         onClick={(e) => {
@@ -1373,7 +1373,7 @@ export default function StudentOverviewTab({
       </div>
 
       <div className={freePortalUi ? 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
-        <div className={freePortalUi ? 'grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
+        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
           <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6 xl:col-span-7' : 'flex min-w-0 flex-col gap-4 lg:col-span-7 lg:gap-6'}>
             {freePortalUi ? (
               <section className="dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3.5 md:gap-4 p-4 md:p-5">

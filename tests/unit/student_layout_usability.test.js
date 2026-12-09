@@ -94,7 +94,36 @@ test('StudentTrainingLMS declares courseIdAliasesMemo and addOwnedCourseIds befo
   const sidebar = read('client/src/components/AppSidebar.jsx');
   assert.ok(sidebar.includes('inert={!mobileOpen}'), 'Drawer mobile cần inert khi đóng để không giữ focus');
   assert.ok(
-    sidebar.includes('mobileDrawerRef.current?.contains(document.activeElement)'),
+    sidebar.includes('blurActiveInside(mobileDrawerRef.current)'),
     'AppSidebar blur phần tử đang focus trong drawer trước khi đóng',
   );
+});
+
+test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, grids stack cleanly when pinned, and Leaderboard/DailyPracticeHero/Inbox never crush text', () => {
+  const sidebar = read('client/src/components/AppSidebar.jsx');
+  assert.ok(sidebar.includes('const mobileDockRef = useRef(null);'));
+  assert.ok(sidebar.includes('inert={!footerShown}'));
+  assert.ok(!sidebar.includes('aria-hidden={!footerShown}'));
+  assert.ok(!sidebar.includes('aria-hidden={!mobileOpen}'));
+
+  const indexCss = read('client/src/index.css');
+  assert.match(indexCss, /html\.cms-sidebar-pinned \.cms-overview-grid/);
+
+  const overview = read('client/src/components/student/StudentOverviewTab.jsx');
+  assert.ok(overview.includes('cms-overview-grid grid min-w-0'));
+
+  const dailyPage = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
+  assert.ok(dailyPage.includes('cms-overview-grid flex flex-col'));
+
+  const lb = read('client/src/components/student/LearningLeaderboardCard.jsx');
+  assert.ok(lb.includes('min-w-[200px] flex-1'));
+  assert.ok(lb.includes('flex flex-wrap items-center justify-between gap-2.5'));
+
+  const hero = read('client/src/components/student/dailyPractice/DailyPracticeHero.jsx');
+  assert.ok(hero.includes('xl:flex-row xl:items-center xl:gap-6'));
+
+  const inbox = read('client/src/components/Inbox.jsx');
+  assert.ok(inbox.includes('md:w-[clamp(230px,34%,280px)]'));
+  assert.ok(inbox.includes('hidden sm:inline md:hidden xl:inline whitespace-nowrap'));
+  assert.ok(inbox.includes('className="text-xs text-slate-500 font-medium truncate"'));
 });

@@ -496,8 +496,8 @@ function HomeScreen({
       )}
 
       <div className={freePortal
-        ? 'flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5'
-        : 'grid gap-4 md:gap-5 lg:grid-cols-12 lg:items-start lg:gap-5'}
+        ? 'cms-overview-grid flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-5'
+        : 'cms-overview-grid grid gap-4 md:gap-5 lg:grid-cols-12 lg:items-start lg:gap-5'}
       >
         <div className={freePortal ? 'min-w-0' : 'min-w-0 lg:col-span-8'}>
           <section className={freePortal
