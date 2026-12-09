@@ -356,7 +356,7 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
     throw new Error('Danh bạ cần phiên đăng nhập thật. Vui lòng đăng nhập bằng tài khoản của bạn.');
   }
   const [contactsPayload, conversationsPayload, groupsPayload, pinnedPayload, hiddenPayload] = await Promise.all([
-    mobileApiRequest<{ data?: RawContact[] }>('/messages/contacts'),
+    mobileApiRequest<{ data?: RawContact[] }>('/messages/contacts?mode=compact'),
     mobileApiRequest<{ data?: RawConversation[] }>(`/messages/conversations/${encodeURIComponent(user.id)}`),
     mobileApiRequest<{ data?: RawGroup[] }>(`/messages/groups/user/${encodeURIComponent(user.id)}`),
     mobileApiRequest<RawPinnedConversations>('/messages/pinned-conversations'),

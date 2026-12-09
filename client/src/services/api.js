@@ -1738,6 +1738,18 @@ export const communicationPreferencesAPI = {
   },
 };
 
+const CONTACTS_CACHE_TTL_MS = 10 * 1000;
+let _contactsCache = { key: '', data: null, expiresAt: 0 };
+const _contactsInflight = new Map();
+
+function contactsCacheKey() {
+  try {
+    return getAccessToken() || 'anon';
+  } catch {
+    return 'anon';
+  }
+}
+
 export const messagesAPI = {
   getMessage: async (id) => {
     const res = await apiFetch(`/messages/message/${id}`);
@@ -1750,9 +1762,33 @@ export const messagesAPI = {
     });
     return res.json();
   },
-  getContacts: async () => {
-    const res = await apiFetch('/messages/contacts');
-    return res.json();
+  invalidateContactsCache: () => {
+    _contactsCache = { key: '', data: null, expiresAt: 0 };
+  },
+  getContacts: async (options = {}) => {
+    const force = options === true || options?.force === true;
+    const key = contactsCacheKey();
+    const now = Date.now();
+    if (!force && _contactsCache.key === key && _contactsCache.data && now < _contactsCache.expiresAt) {
+      return _contactsCache.data;
+    }
+    if (!force && _contactsInflight.has(key)) {
+      return _contactsInflight.get(key);
+    }
+    const req = (async () => {
+      const res = await apiFetch('/messages/contacts');
+      const json = await res.json();
+      if (json?.success) {
+        _contactsCache = { key, data: json, expiresAt: Date.now() + CONTACTS_CACHE_TTL_MS };
+      }
+      return json;
+    })();
+    _contactsInflight.set(key, req);
+    try {
+      return await req;
+    } finally {
+      _contactsInflight.delete(key);
+    }
   },
   getConversations: async (userId) => {
     const res = await apiFetch(`/messages/conversations/${encodeURIComponent(String(userId || ''))}`);

@@ -21,6 +21,8 @@ const meetClassSchema = new mongoose.Schema({
   }],
   status: { type: String, enum: ['scheduled', 'cancelled'], default: 'scheduled' },
   note: { type: String, default: '' },
+  teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'Teacher', default: null },
+  teacherName: { type: String, default: '' },
   reminderSent: { type: Boolean, default: false },
   reminderSentAt: { type: Date, default: null },
   createdById: { type: String, default: '' },
@@ -29,6 +31,7 @@ const meetClassSchema = new mongoose.Schema({
 
 meetClassSchema.index({ day: 1, startTime: 1, status: 1 });
 meetClassSchema.index({ studentIds: 1, status: 1, day: 1 });
+meetClassSchema.index({ teacherId: 1, status: 1, day: 1 });
 
 module.exports = mongoose.models.MeetClass || mongoose.model('MeetClass', meetClassSchema);
 module.exports.SLOTS = SLOTS;

@@ -626,7 +626,7 @@ export function MessagesScreen() {
     inboxReloadTimerRef.current = setTimeout(() => {
       inboxReloadTimerRef.current = null;
       resource.silentReload();
-    }, 400);
+    }, 1200);
   }, [resource.silentReload]);
   useEffect(() => () => {
     if (inboxReloadTimerRef.current) {
@@ -673,7 +673,7 @@ export function MessagesScreen() {
     if (!isInboxFocused) return undefined;
     const interval = setInterval(() => {
       if (AppState.currentState === 'active') scheduleInboxSilentReload();
-    }, 30000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [isInboxFocused, scheduleInboxSilentReload]);
   useEffect(() => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2, RefreshCw, Search, UserPlus, Users, Video, X } from 'lucide-react';
 import meetClassApi from '../../../services/meetClassApi';
 import subscriptionApi from '../../../services/subscriptionApi';
+import api from '../../../services/api';
 import { useToast } from '../../../utils/useToast';
 import CmsSelect from '../../ui/CmsSelect';
 
@@ -40,6 +41,8 @@ export default function AdminMeetClassTab() {
   const [query, setQuery] = useState('');
   const [found, setFound] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [teachers, setTeachers] = useState([]);
+  const [teacherId, setTeacherId] = useState('');
 
   const load = () => {
     setLoading(true);
@@ -67,6 +70,15 @@ export default function AdminMeetClassTab() {
   useEffect(() => {
     load();
     loadMeetStudents();
+    api.teachers.getAll()
+      .then((res) => {
+        const list = Array.isArray(res) ? res : (Array.isArray(res?.data) ? res.data : []);
+        const activeTeachers = list
+          .filter((t) => t && t.role === 'teacher' && String(t.status || '').toLowerCase() === 'active')
+          .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'vi'));
+        setTeachers(activeTeachers);
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -153,11 +165,13 @@ export default function AdminMeetClassTab() {
         ...(isCustomSlot ? { startTime: customStart, endTime: customEnd } : {}),
         note,
         linkHoc: linkHoc.trim(),
+        ...(teacherId ? { teacherId } : {}),
         allMeetPackage: inviteMode === 'all',
         studentIds: inviteMode === 'manual' ? selected.map((student) => student.id) : [],
       });
       toast.success('Đã tạo buổi Meet');
       setNote('');
+      setTeacherId('');
       setSelected([]);
       setInviteMode('manual');
       load();
@@ -408,6 +422,17 @@ export default function AdminMeetClassTab() {
             Ghi chú
             <input className={`${INPUT} mt-1`} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: Word cơ bản" />
           </label>
+          <label className="block text-xs font-bold text-slate-600 sm:col-span-2">
+            Giảng viên phụ trách (tùy chọn — nhận popup chuông nhắc giờ)
+            <CmsSelect className={INPUT} wrapperClassName="mt-1" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+              <option value="">— Không chỉ định giảng viên —</option>
+              {teachers.map((t) => (
+                <option key={t._id || t.id} value={String(t._id || t.id)}>
+                  {t.name || 'Giảng viên'}{t.phone ? ` (${t.phone})` : ''}
+                </option>
+              ))}
+            </CmsSelect>
+          </label>
         </div>
         <fieldset className="mt-4 space-y-2">
           <legend className="text-xs font-bold text-slate-600">Học viên tham gia</legend>
@@ -472,6 +497,7 @@ export default function AdminMeetClassTab() {
                   <p className="text-sm font-black text-slate-900">
                     {formatDay(row.day)} · {row.slotLabel || 'Ca'} {row.startTime}–{row.endTime}
                     {row.inviteAllMeetPackage ? ' · Toàn bộ gói Meet' : ''}
+                    {row.teacherName ? ` · GV: ${row.teacherName}` : ''}
                   </p>
                   <p className="text-xs font-semibold text-slate-500">
                     {row.students?.length ? row.students.map((student) => student.name).join(', ') : `${row.studentCount} học viên`}

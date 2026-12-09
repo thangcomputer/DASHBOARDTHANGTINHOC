@@ -236,7 +236,9 @@ function isDewskillStudentDoc(doc) {
   return String(doc.accountType || '').toLowerCase() === 'dewskill' || doc.freePortal === true;
 }
 
-async function assertPairScope(sender, senderProduct, peer, peerProduct) {
+async function assertPairScope(sender, senderProduct, peer, peerProduct, options = {}) {
+  const preloadedActor = options.preloadedActor === true;
+  const preloadedPeer = options.preloadedPeer === true;
   if (isElevatedProduct(senderProduct) || senderProduct === PRODUCT_ROLES.SUPPORT) {
     return { ok: true };
   }
@@ -246,8 +248,8 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
       if (peerProduct === PRODUCT_ROLES.STUDENT && isDewskillStudentDoc(peer)) {
         return { ok: false, message: 'Hoc vien DewSkill khong thuoc giao vu chi nhanh' };
       }
-      const me = sender.id === 'admin'
-        ? null
+      const me = (sender.id === 'admin' || preloadedActor)
+        ? (sender.id === 'admin' ? null : sender)
         : await Teacher.findById(sender.id).select('branchId branchCode adminRole').lean();
       if (!me || me.adminRole === 'SUPER_ADMIN' || me.adminRole === 'HIGH_ADMIN') {
         return { ok: true };
@@ -272,14 +274,18 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
     if (peerProduct === PRODUCT_ROLES.STUDENT) {
       const peerStudentId = String(peer.id || peer._id || '');
       if (studentMatchesTeacher(peer, sender.id)) return { ok: true };
-      const st = await Student.findById(peerStudentId)
-        .select('teacherId enrollments')
-        .lean();
-      if (st && studentMatchesTeacher(st, sender.id)) return { ok: true };
+      if (!preloadedPeer) {
+        const st = await Student.findById(peerStudentId)
+          .select('teacherId enrollments')
+          .lean();
+        if (st && studentMatchesTeacher(st, sender.id)) return { ok: true };
+      }
       return { ok: false, message: 'Chi nhan tin hoc vien duoc phan cong' };
     }
     if (peerProduct === PRODUCT_ROLES.STAFF) {
-      const me = await Teacher.findById(sender.id).select('branchId branchCode').lean();
+      const me = preloadedActor
+        ? sender
+        : await Teacher.findById(sender.id).select('branchId branchCode').lean();
       if (!branchKey(me) || !branchKey(peer) || sameBranch(me, peer)) return { ok: true };
       return { ok: false, message: 'Chi nhan tin giao vu cung chi nhanh' };
     }
@@ -293,14 +299,18 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
       return { ok: true };
     }
     if (peerProduct === PRODUCT_ROLES.TEACHER) {
-      const st = await Student.findById(sender.id).select('teacherId enrollments').lean();
+      const st = preloadedActor
+        ? sender
+        : await Student.findById(sender.id).select('teacherId enrollments').lean();
       if (!st) return { ok: false, message: 'Khong tim thay hoc vien' };
       const peerTeacherId = String(peer.id || peer._id || '');
       if (studentMatchesTeacher(st, peerTeacherId)) return { ok: true };
       return { ok: false, message: 'Chi nhan tin giao vien dang day ban' };
     }
     if (peerProduct === PRODUCT_ROLES.STAFF) {
-      const st = await Student.findById(sender.id).select('branchId branchCode accountType freePortal').lean();
+      const st = preloadedActor
+        ? sender
+        : await Student.findById(sender.id).select('branchId branchCode accountType freePortal').lean();
       if (isDewskillStudentDoc(st)) {
         return { ok: false, message: 'Tai khoan DewSkill khong co giao vu phu trach - vui long lien he Ho tro Tin hoc' };
       }
@@ -319,6 +329,8 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct) {
 /**
  * @param {object} [options]
  * @param {object} [options.resolved] pre-resolved peer from resolveCanonicalPeer (avoid duplicate DB lookup)
+ * @param {boolean} [options.preloadedActor] actor already hydrated from DB
+ * @param {boolean} [options.preloadedPeer] peer already hydrated from DB
  */
 async function assertMessagingPairAllowed(sender, receiverId, clientReceiverRoleHint = '', options = {}) {
   if (!sender) return { ok: false, message: 'Chua xac thuc' };
@@ -334,7 +346,10 @@ async function assertMessagingPairAllowed(sender, receiverId, clientReceiverRole
     return { ok: false, message: 'Khong duoc nhan tin den doi tuong nay' };
   }
 
-  const scope = await assertPairScope(sender, senderProduct, resolved.peer, resolved.productRole);
+  const scope = await assertPairScope(sender, senderProduct, resolved.peer, resolved.productRole, {
+    preloadedActor: options.preloadedActor === true,
+    preloadedPeer: options.preloadedPeer === true,
+  });
   if (!scope.ok) return scope;
 
   return {

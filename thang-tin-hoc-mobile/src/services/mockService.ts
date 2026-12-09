@@ -1205,7 +1205,7 @@ export const messageService = {
     if (user.previewMode || (__DEV__ && qaState)) {
       return getMessageContacts(user);
     }
-    return coalesceCached(`messages:conversations:${user.id}:${user.role}`, 8 * 1000, () => getMessageContacts(user));
+    return coalesceCached(`messages:conversations:${user.id}:${user.role}`, 20 * 1000, () => getMessageContacts(user));
   },
   async thread(conversationId = 'chat-1', role: UserRole = 'student', user?: DemoUser | null) {
     if (qaState === 'chat-empty') return readMockList([]);

@@ -451,6 +451,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
         priority: 'high',
       }]));
       try {
+        window.__lastLiveClassReminder = { reminder, receivedAt: Date.now() };
         window.dispatchEvent(new CustomEvent('class:live-reminder', { detail: reminder }));
       } catch {
         /* ignore */

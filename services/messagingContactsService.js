@@ -22,9 +22,14 @@ const {
 } = require('./messagingPolicy');
 
 const CONTACT_SELECT = [
-  'name adminRole gender phone branchId branchCode avatar role status address accountType freePortal',
+  'name adminRole gender phone branchId branchCode avatar role status accountType freePortal',
   'age course totalSessions remainingSessions completedSessions notes enrollments',
-  'specialty averageRating ratingCount voiceRegion startDate bio experience experienceYears',
+  'specialty averageRating ratingCount voiceRegion startDate experience experienceYears',
+].join(' ');
+
+const COMPACT_CONTACT_SELECT = [
+  'name adminRole gender phone branchId branchCode avatar role status accountType freePortal',
+  'course',
 ].join(' ');
 
 function branchRefKey(value) {
@@ -36,45 +41,44 @@ function staffDisplayName(rawName) {
   return (rawName && String(rawName).trim()) ? String(rawName).trim() : 'Nhân viên';
 }
 
-async function buildBranchTenantMap(branchIds = []) {
+async function loadBranchesOnce(branchIds = [], branchCodesWithoutId = []) {
   const ids = [...new Set(
     branchIds
       .filter(Boolean)
       .map(branchRefKey)
       .filter((id) => id.length === 24),
   )];
-  const map = new Map();
-  if (!ids.length) return map;
-  const rows = await Branch.find({ _id: { $in: ids } }).select('tenantId').lean();
-  for (const r of rows) {
-    if (r?.tenantId != null && r.tenantId !== '') {
-      map.set(String(r._id), String(r.tenantId));
+  const codes = [...new Set(
+    branchCodesWithoutId
+      .filter(Boolean)
+      .map((code) => String(code).trim().toUpperCase()),
+  )];
+  const tenantMap = new Map();
+  const profileMap = new Map();
+  const rows = [];
+  if (ids.length) {
+    const byId = await Branch.find({ _id: { $in: ids } })
+      .select('name code address phone tenantId')
+      .lean();
+    if (Array.isArray(byId)) rows.push(...byId);
+  }
+  const missingCodes = codes.filter((c) => !rows.some((r) => String(r?.code || '').trim().toUpperCase() === c));
+  if (missingCodes.length) {
+    const byCode = await Branch.find({ code: { $in: missingCodes } })
+      .select('name code address phone tenantId')
+      .lean();
+    if (Array.isArray(byCode)) rows.push(...byCode);
+  }
+  for (const row of rows) {
+    if (!row?._id) continue;
+    const key = String(row._id);
+    profileMap.set(key, row);
+    if (row.code) profileMap.set(String(row.code).toUpperCase(), row);
+    if (row.tenantId != null && row.tenantId !== '') {
+      tenantMap.set(key, String(row.tenantId));
     }
   }
-  return map;
-}
-
-async function buildBranchProfileMap(branchIds = [], branchCodes = []) {
-  const ids = [...new Set(
-    branchIds
-      .filter(Boolean)
-      .map(branchRefKey)
-      .filter((id) => id.length === 24),
-  )];
-  const codes = [...new Set(branchCodes.filter(Boolean).map((code) => String(code).trim().toUpperCase()))];
-  const map = new Map();
-  if (!ids.length && !codes.length) return map;
-  const clauses = [];
-  if (ids.length) clauses.push({ _id: { $in: ids } });
-  if (codes.length) clauses.push({ code: { $in: codes } });
-  const rows = await Branch.find({ $or: clauses })
-    .select('name code address phone tenantId')
-    .lean();
-  for (const row of rows) {
-    map.set(String(row._id), row);
-    if (row.code) map.set(String(row.code).toUpperCase(), row);
-  }
-  return map;
+  return { branchTenantMap: tenantMap, branchProfileMap: profileMap };
 }
 
 function tenantForDoc(doc, branchTenantMap) {
@@ -86,7 +90,7 @@ function tenantForDoc(doc, branchTenantMap) {
   return null;
 }
 
-function mapContactFromDoc(doc, transportRoleHint, branchTenantMap, branchProfileMap) {
+function mapContactFromDoc(doc, transportRoleHint, branchTenantMap, branchProfileMap, { compact = false } = {}) {
   const embeddedBranch = doc?.branchId && typeof doc.branchId === 'object' ? doc.branchId : null;
   const branch = doc?.branchId
     ? branchProfileMap.get(branchRefKey(doc.branchId))
@@ -106,6 +110,27 @@ function mapContactFromDoc(doc, transportRoleHint, branchTenantMap, branchProfil
     role: doc.role || role,
     adminRole: doc.adminRole,
   });
+  if (compact) {
+    return {
+      id,
+      name: doc.name || 'Không rõ tên',
+      role: transportRole,
+      transportRole,
+      adminRole: doc.adminRole || null,
+      productRole,
+      status: doc.status || '',
+      gender: doc.gender || '',
+      phone: doc.phone || '',
+      personalPhone: doc.phone || '',
+      branchPhone: branch?.phone || '',
+      course: doc.course || '',
+      branchName: branch?.name || '',
+      avatar: doc.avatar || String(doc.name || 'U').substring(0, 2).toUpperCase(),
+      branchId: doc.branchId ? branchRefKey(doc.branchId) : null,
+      branchCode: doc.branchCode || branch?.code || branch?.name || branchRefKey(doc.branchId),
+      tenantId: tenantForDoc(doc, branchTenantMap),
+    };
+  }
   const rawEnrollments = Array.isArray(doc.enrollments) ? doc.enrollments : [];
   const aliveEnrollments = rawEnrollments.filter(
     (e) => e && !['cancelled', 'refunded'].includes(String(e.status || '').toLowerCase()),
@@ -214,11 +239,11 @@ function mapElevated(doc, forceProduct, branchTenantMap, branchProfileMap) {
   };
 }
 
-async function loadHighAdminDocs() {
-  return Teacher.find({ adminRole: 'HIGH_ADMIN' }, CONTACT_SELECT).lean();
+async function loadHighAdminDocs(selectFields = CONTACT_SELECT) {
+  return Teacher.find({ adminRole: 'HIGH_ADMIN' }, selectFields).lean();
 }
 
-async function loadSuperAdminDocs() {
+async function loadSuperAdminDocs(selectFields = CONTACT_SELECT) {
   return Teacher.find(
     {
       $or: [
@@ -226,7 +251,7 @@ async function loadSuperAdminDocs() {
         { phone: 'admin', adminRole: { $nin: ['STAFF', 'SUPPORT', 'HIGH_ADMIN'] } },
       ],
     },
-    CONTACT_SELECT,
+    selectFields,
   ).lean();
 }
 
@@ -273,7 +298,8 @@ async function ensureRootSuperAdminAmongDocs(superDocs) {
   return list;
 }
 
-async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
+async function loadCandidateDocs(actorUser, { queryBranchId, compact = false } = {}) {
+  const selectFields = compact ? COMPACT_CONTACT_SELECT : CONTACT_SELECT;
   const userId = String(actorUser.id || actorUser._id || '');
   const userRole = String(actorUser.role || '').toLowerCase();
   const adminRole = actorUser.adminRole || null;
@@ -287,16 +313,16 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
   };
 
   if (adminRole === 'SUPER_ADMIN' || userId === 'admin') {
-    pushTeachers(await loadHighAdminDocs(), { elevated: 'HIGH_ADMIN' });
+    pushTeachers(await loadHighAdminDocs(selectFields), { elevated: 'HIGH_ADMIN' });
   } else if (adminRole === 'HIGH_ADMIN') {
     const branchFilter = queryBranchId && queryBranchId !== 'all'
       ? { branchId: queryBranchId }
       : {};
     const [supersRaw, staffDocs, teacherDocs, highs] = await Promise.all([
-      loadSuperAdminDocs(),
-      Teacher.find({ adminRole: { $in: ['STAFF', 'SUPPORT'] }, ...branchFilter }, CONTACT_SELECT).lean(),
-      Teacher.find({ role: 'teacher', status: { $in: ['Active', 'active'] }, ...branchFilter }, CONTACT_SELECT).lean(),
-      loadHighAdminDocs(),
+      loadSuperAdminDocs(selectFields),
+      Teacher.find({ adminRole: { $in: ['STAFF', 'SUPPORT'] }, ...branchFilter }, selectFields).lean(),
+      Teacher.find({ role: 'teacher', status: { $in: ['Active', 'active'] }, ...branchFilter }, selectFields).lean(),
+      loadHighAdminDocs(selectFields),
     ]);
     // HIGH: GV + admin + staff + support - không load học viên
     const supers = await ensureRootSuperAdminAmongDocs(supersRaw);
@@ -306,10 +332,10 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
     pushTeachers(teacherDocs);
   } else if (adminRole === 'SUPPORT') {
     const [highs, staffDocs, teacherDocs, studentDocs] = await Promise.all([
-      loadHighAdminDocs(),
-      Teacher.find({ adminRole: 'STAFF' }, CONTACT_SELECT).lean(),
-      Teacher.find({ role: 'teacher', status: { $in: ['Active', 'active'] } }, CONTACT_SELECT).lean(),
-      Student.find({}, CONTACT_SELECT).lean(),
+      loadHighAdminDocs(selectFields),
+      Teacher.find({ adminRole: 'STAFF' }, selectFields).lean(),
+      Teacher.find({ role: 'teacher', status: { $in: ['Active', 'active'] } }, selectFields).lean(),
+      Student.find({ status: { $nin: ['deleted', 'cancelled', 'archived'] } }, selectFields).lean(),
     ]);
     pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
     pushTeachers(staffDocs);
@@ -320,20 +346,25 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
     const staffBranchId = staffUser?.branchId ? String(staffUser.branchId) : null;
     if (!staffBranchId) {
       const [highs, supportDocs] = await Promise.all([
-        loadHighAdminDocs(),
-        Teacher.find({ adminRole: 'SUPPORT', $or: [{ branchId: null }, { branchId: { $exists: false } }] }, CONTACT_SELECT).lean(),
+        loadHighAdminDocs(selectFields),
+        Teacher.find({ adminRole: 'SUPPORT', $or: [{ branchId: null }, { branchId: { $exists: false } }] }, selectFields).lean(),
       ]);
       pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
       pushTeachers(supportDocs);
     } else {
       const teacherQ = { role: 'teacher', status: { $in: ['Active', 'active'] }, branchId: staffBranchId };
-      const studentQ = { branchId: staffBranchId };
+      const studentQ = {
+        branchId: staffBranchId,
+        accountType: { $nin: ['dewskill'] },
+        freePortal: { $nin: [true] },
+        status: { $nin: ['deleted', 'cancelled', 'archived'] },
+      };
       const supportQ = { adminRole: 'SUPPORT', $or: [{ branchId: staffBranchId }, { branchId: null }, { branchId: { $exists: false } }] };
       const [highs, supportDocs, teacherDocs, studentDocs] = await Promise.all([
-        loadHighAdminDocs(),
-        Teacher.find(supportQ, CONTACT_SELECT).lean(),
-        Teacher.find(teacherQ, CONTACT_SELECT).lean(),
-        Student.find(studentQ, CONTACT_SELECT).lean(),
+        loadHighAdminDocs(selectFields),
+        Teacher.find(supportQ, selectFields).lean(),
+        Teacher.find(teacherQ, selectFields).lean(),
+        Student.find(studentQ, selectFields).lean(),
       ]);
       pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
       pushTeachers(supportDocs);
@@ -344,7 +375,7 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
     const { studentMatchesTeacher } = require('./enrollmentService');
     const [teacher, highs] = await Promise.all([
       Teacher.findById(userId).select('branchId assignedStudents').lean(),
-      loadHighAdminDocs(),
+      loadHighAdminDocs(selectFields),
     ]);
     const teacherBranchId = teacher?.branchId ? String(teacher.branchId) : null;
     const assignedIds = (teacher?.assignedStudents || []).filter(Boolean).map(String);
@@ -362,8 +393,8 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
       }
       : { adminRole: 'SUPPORT' };
     const [staffDocs, studentDocs] = await Promise.all([
-      Teacher.find(staffQuery, CONTACT_SELECT).lean(),
-      Student.find(studentQuery, CONTACT_SELECT).lean(),
+      Teacher.find(staffQuery, selectFields).lean(),
+      Student.find(studentQuery, selectFields).lean(),
     ]);
     const activeAssignedStudents = (studentDocs || []).filter((s) => studentMatchesTeacher(s, userId));
     pushTeachers(highs, { elevated: 'HIGH_ADMIN' });
@@ -399,10 +430,10 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
     const [staffDocs, supportDocs, teacherDocs] = await Promise.all([
       isDewskillStudent || !studentBranchId
         ? Promise.resolve([])
-        : Teacher.find(staffOnlyQuery, CONTACT_SELECT).lean(),
-      Teacher.find(supportQuery, CONTACT_SELECT).lean(),
+        : Teacher.find(staffOnlyQuery, selectFields).lean(),
+      Teacher.find(supportQuery, selectFields).lean(),
       teacherIdList.length
-        ? Teacher.find({ _id: { $in: teacherIdList }, role: 'teacher', status: { $in: ['Active', 'active'] } }, CONTACT_SELECT).lean()
+        ? Teacher.find({ _id: { $in: teacherIdList }, role: 'teacher', status: { $in: ['Active', 'active'] } }, selectFields).lean()
         : Promise.resolve([]),
     ]);
     pushTeachers(staffDocs);
@@ -415,17 +446,14 @@ async function loadCandidateDocs(actorUser, { queryBranchId } = {}) {
 
 async function listDiscoverableContacts(actorUser, options = {}) {
   const actorId = String(actorUser.id || actorUser._id || '');
-  const actorTenantId = await resolveAuthoritativeTenantId({
-    tenantId: actorUser.tenantId,
-    branchId: actorUser.branchId,
-  });
+  const compact = options?.compact === true;
   const actor = {
     id: actorId,
     role: actorUser.role,
     adminRole: actorUser.adminRole,
-    branchId: actorUser.branchId ? String(actorUser.branchId) : null,
+    branchId: actorUser.branchId ? branchRefKey(actorUser.branchId) : null,
     branchCode: actorUser.branchCode || '',
-    tenantId: actorTenantId,
+    tenantId: actorUser.tenantId != null && actorUser.tenantId !== '' ? String(actorUser.tenantId) : null,
   };
 
   const candidates = await loadCandidateDocs(actorUser, options);
@@ -433,16 +461,21 @@ async function listDiscoverableContacts(actorUser, options = {}) {
     actor.branchId,
     ...candidates.map((c) => (c.doc?.branchId != null ? branchRefKey(c.doc.branchId) : null)),
   ];
-  const branchCodes = candidates
-    .map((c) => c.doc?.branchCode)
-    .filter(Boolean);
-  const [branchTenantMap, branchProfileMap] = await Promise.all([
-    buildBranchTenantMap(branchIds),
-    buildBranchProfileMap(branchIds, branchCodes),
-  ]);
+  const branchCodesWithoutId = candidates
+    .filter((c) => !c.doc?.branchId && c.doc?.branchCode)
+    .map((c) => c.doc.branchCode);
+  const { branchTenantMap, branchProfileMap } = await loadBranchesOnce(branchIds, branchCodesWithoutId);
 
-  if (!actor.tenantId && actor.branchId && branchTenantMap.has(actor.branchId)) {
-    actor.tenantId = branchTenantMap.get(actor.branchId);
+  if (!actor.tenantId && actor.branchId) {
+    if (branchTenantMap.has(actor.branchId)) {
+      actor.tenantId = branchTenantMap.get(actor.branchId);
+    } else if (branchProfileMap.has(actor.branchId)) {
+      actor.tenantId = `branch:${actor.branchId}`;
+    } else if (actor.branchId.length !== 24) {
+      actor.tenantId = null;
+    } else {
+      actor.tenantId = await resolveAuthoritativeTenantId({ tenantId: null, branchId: actor.branchId });
+    }
   }
 
   const out = [];
@@ -458,6 +491,7 @@ async function listDiscoverableContacts(actorUser, options = {}) {
         cand.kind === 'student' ? 'student' : undefined,
         branchTenantMap,
         branchProfileMap,
+        { compact },
       );
 
     if (cand.kind === 'teacher' && doc.adminRole === 'SUPPORT') {

@@ -490,10 +490,24 @@ router.get('/', [authMiddleware, branchFilter, ...schedulesGuard('list')], async
 
     if (status) filter.status = status;
     if (date) {
-      const d = new Date(date);
-      const nextDay = new Date(d);
-      nextDay.setDate(nextDay.getDate() + 1);
-      filter.date = { $gte: d, $lt: nextDay };
+      const dateStr = String(date).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        const vnStart = new Date(`${dateStr}T00:00:00+07:00`);
+        const vnEnd = new Date(`${dateStr}T23:59:59.999+07:00`);
+        const dateCond = {
+          $or: [
+            { vnDateKey: dateStr },
+            { date: { $gte: vnStart, $lte: vnEnd } },
+          ],
+        };
+        if (filter.$and) filter.$and.push(dateCond);
+        else filter.$and = [dateCond];
+      } else {
+        const d = new Date(dateStr);
+        const nextDay = new Date(d);
+        nextDay.setDate(nextDay.getDate() + 1);
+        filter.date = { $gte: d, $lt: nextDay };
+      }
     }
 
     const pageNum = Math.max(1, parseInt(page, 10) || 1);
@@ -1843,6 +1857,22 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
     if (status === 'cancelled' && String(schedule.status) !== 'cancelled') {
       updates.cancelledAt = new Date();
       updates.cancelledBy = String(req.user?.id || req.user?._id || '');
+    }
+
+    const reschedulingReminderTarget = (
+      String(schedule.status) === 'scheduled'
+      && updates.status !== 'completed'
+      && updates.status !== 'cancelled'
+      && (
+        updates.date !== undefined
+        || updates.startTime !== undefined
+        || updates.endTime !== undefined
+        || updates.teacherId !== undefined
+      )
+    );
+    if (reschedulingReminderTarget) {
+      updates.reminderSent = false;
+      updates.reminderSentAt = null;
     }
 
     if (Object.keys(updates).length === 0) {

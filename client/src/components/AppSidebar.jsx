@@ -65,11 +65,11 @@ const MENU_CONFIG = {
     brand: { label: 'Học viên', color: 'from-[#0D1524] to-[#0D1524]' },
     items: [
       { key: 'dashboard', icon: Home, label: 'Tổng quan', sectionLabel: 'KHÔNG GIAN HỌC TẬP', path: '/student', requiresLearningAccess: true },
-      { key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập', path: '/student/daily-practice', mobileLabel: 'Luyện tập', requiresLearningAccess: true },
-      { key: 'inbox', icon: MessageCircle, label: 'Hộp thư', path: '/student/inbox' },
       { key: 'schedule', icon: CalendarDays, label: 'Lịch học', path: '/student', hash: 'schedule', requiresLearningAccess: true },
       { key: 'materials-files', icon: FileBox, label: 'Bài tập và tài nguyên', path: '/student', hash: 'materials-files', altHashes: ['materials-software', 'materials-assignments'], requiresLearningAccess: true },
+      { key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập', path: '/student/daily-practice', mobileLabel: 'Luyện tập', requiresLearningAccess: true },
       { key: 'exam', icon: GraduationCap, label: 'Phòng thi', path: '/student/exam', requiresLearningAccess: true },
+      { key: 'inbox', icon: MessageCircle, label: 'Hộp thư', path: '/student/inbox' },
       { key: 'feed', icon: Newspaper, label: 'Bảng tin', sectionLabel: 'THÔNG TIN & HỖ TRỢ', path: '/student/feed' },
       { key: 'news', icon: Newspaper, label: 'Tin tức', path: '/student/news' },
       { key: 'evaluation', icon: Star, label: 'Đánh giá giảng viên', path: '/student', hash: 'evaluation', requiresLearningAccess: true },
@@ -223,11 +223,21 @@ const AppSidebar = ({
     }
   });
   const pinnedSidebarVisible = isLaptopOrLarger && menuPinned;
+  const mobileDrawerRef = useRef(null);
   const setMobileOpen = (next) => {
     const value = typeof next === 'function' ? next(mobileOpen) : next;
+    if (!value && typeof document !== 'undefined' && mobileDrawerRef.current?.contains(document.activeElement)) {
+      document.activeElement?.blur?.();
+    }
     if (isMobileNavControlled) onMobileOpenChange(value);
     else setMobileOpenInternal(value);
   };
+
+  useEffect(() => {
+    if (!mobileOpen && typeof document !== 'undefined' && mobileDrawerRef.current?.contains(document.activeElement)) {
+      document.activeElement?.blur?.();
+    }
+  }, [mobileOpen]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(LAPTOP_MQ);
@@ -805,8 +815,8 @@ const AppSidebar = ({
   const renderSidebarContent = () => (
     <div className="cms-sidebar-glass__content relative flex flex-col h-full min-h-0 overflow-x-hidden text-[#0F172A] dark:text-white">
       {/* ── User info ── */}
-      <div className="cms-sidebar-glass__profile relative z-10 mx-3 mt-3 mb-2 flex flex-col gap-2.5 rounded-[20px] border border-[#BBF7D0]/85 bg-[#F0FDF4]/95 px-3 py-3 shadow-[0_4px_12px_rgba(22,163,74,0.10)] dark:border-slate-700/60 dark:bg-slate-800/80">
-        <div className="flex items-center gap-3">
+      <div className="cms-sidebar-glass__profile relative z-10 mx-2.5 mt-2.5 mb-1.5 flex flex-col gap-2 rounded-[18px] border border-[#BBF7D0]/85 bg-[#F0FDF4]/95 px-2.5 py-2 shadow-[0_3px_10px_rgba(22,163,74,0.08)] dark:border-slate-700/60 dark:bg-slate-800/80">
+        <div className="flex items-center gap-2.5">
           <EditableAvatar
             avatar={effectiveAvatar}
             name={userName}
@@ -814,11 +824,11 @@ const AppSidebar = ({
             adminRole={session?.adminRole}
             gender={effectiveGender}
             mobileStyle={isStudentNav}
-            className="w-[46px] h-[46px] rounded-full flex-shrink-0"
+            className="w-10 h-10 rounded-full flex-shrink-0"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[#0F172A] dark:text-[#F8FAFC] font-extrabold text-[14px] leading-tight truncate">{userName || 'Người dùng'}</p>
-            <p className="mt-1.5 inline-flex rounded-full bg-[#DCFCE7] px-2.5 py-[3px] text-[#15803D] text-[10.5px] font-extrabold tracking-[0.4px] leading-tight dark:bg-emerald-500/20 dark:text-emerald-200">
+            <p className="text-[#0F172A] dark:text-[#F8FAFC] font-extrabold text-[13.5px] leading-tight truncate">{userName || 'Người dùng'}</p>
+            <p className="mt-1 inline-flex rounded-full bg-[#DCFCE7] px-2 py-[2px] text-[#15803D] text-[10px] font-extrabold tracking-[0.4px] leading-tight dark:bg-emerald-500/20 dark:text-emerald-200">
               {(() => {
                 if (role === 'teacher') return 'GIẢNG VIÊN';
                 if (role === 'student') return (session?.freePortal === true || isFreeStudent) ? 'HỌC VIÊN DEWSKILL' : 'THANGTINHOC';
@@ -846,7 +856,7 @@ const AppSidebar = ({
         )}
       </div>
 
-      <nav className="flex-1 min-h-0 px-3 py-1 pb-6 space-y-0.5 overflow-y-auto overflow-x-hidden overscroll-contain" aria-label="Menu chính" style={{ overflowAnchor: 'none' }}>
+      <nav className="flex-1 min-h-0 px-2.5 py-0.5 pb-6 space-y-0.5 overflow-y-auto overflow-x-hidden overscroll-contain" aria-label="Menu chính" style={{ overflowAnchor: 'none' }}>
         {filterItems(effectiveSourceItems)
           .filter(item => {
             if (item.hideInSidebar) return false;
@@ -861,7 +871,7 @@ const AppSidebar = ({
               : (item.section && item.section !== visibleItems[index - 1]?.section ? item.section : '');
             const headingEl = sectionHeading ? (
               <div
-                className="px-2.5 pt-3 pb-1.5 text-[11px] font-black tracking-[1.1px] text-[#475569] uppercase dark:text-[#94A3B8]"
+                className="px-2.5 pt-2 pb-1 text-[10.5px] font-black tracking-[1px] text-[#475569] uppercase dark:text-[#94A3B8]"
                 role="heading"
                 aria-level={2}
               >
@@ -883,7 +893,7 @@ const AppSidebar = ({
                     disabled={isLocked}
                     aria-current={active ? 'page' : undefined}
                     title={isLocked ? 'Bạn chưa phải là giáo viên chính thức nên chưa được mở' : undefined}
-                    className={`cms-sidebar-glass__nav-item w-full flex items-center transition-all min-w-0 rounded-full gap-3 px-3 py-1.5 min-h-[44px] outline-none focus:outline-none focus-visible:ring-0 ${nested ? 'pl-6' : ''
+                    className={`cms-sidebar-glass__nav-item w-full flex items-center transition-all min-w-0 rounded-full gap-2.5 px-2.5 py-1 min-h-[38px] outline-none focus:outline-none focus-visible:ring-0 ${nested ? 'pl-5' : ''
                       } ${isLocked
                         ? 'text-slate-400 dark:text-white/40 cursor-not-allowed'
                         : active
@@ -891,15 +901,15 @@ const AppSidebar = ({
                           : 'text-[#0F172A] font-bold dark:text-[#D5DCE7]'
                       }`}
                   >
-                    <span className={`flex shrink-0 items-center justify-center w-[34px] h-[34px] rounded-full transition-colors ${active ? 'bg-white/25 text-white' : 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`}>
+                    <span className={`flex shrink-0 items-center justify-center w-[30px] h-[30px] rounded-full transition-colors ${active ? 'bg-white/25 text-white' : 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`}>
                       <Icon
-                        size={nested ? 16 : 18}
+                        size={nested ? 15 : 16}
                         strokeWidth={2}
                         className="flex-shrink-0"
                         aria-hidden="true"
                       />
                     </span>
-                    <span className={`truncate text-[14px] ${active ? 'font-black text-white' : 'font-bold text-[#0F172A] dark:text-[#D5DCE7]'}`}>
+                    <span className={`truncate text-[13.5px] ${active ? 'font-black text-white' : 'font-bold text-[#0F172A] dark:text-[#D5DCE7]'}`}>
                       {navItem.sidebarLabel || navItem.label}
                     </span>
                     {isLocked && (
@@ -944,12 +954,12 @@ const AppSidebar = ({
                       type="button"
                       onClick={() => toggleGroup(hub.key)}
                       aria-expanded={hubOpen}
-                      className={`cms-sidebar-glass__nav-item w-full flex items-center gap-3 rounded-full transition-all px-3 py-1.5 pl-6 min-h-[44px]
+                      className={`cms-sidebar-glass__nav-item w-full flex items-center gap-2.5 rounded-full transition-all px-2.5 py-1 pl-5 min-h-[38px]
                       ${hubActive ? 'cms-sidebar-glass__nav-active text-white' : 'text-[#0F172A] dark:text-[#D5DCE7]'}
                     `}
                     >
-                      <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full ${navIconShellClass(hubActive)}`}>
-                        <HubIcon size={16} className="flex-shrink-0" aria-hidden="true" />
+                      <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full ${navIconShellClass(hubActive)}`}>
+                        <HubIcon size={15} className="flex-shrink-0" aria-hidden="true" />
                       </span>
                       <span className="text-[13px] font-bold flex-1 text-left truncate">{hub.label}</span>
                       {hubBadge > 0 && (
@@ -983,14 +993,14 @@ const AppSidebar = ({
                     type="button"
                     onClick={() => toggleGroup(item.key)}
                     aria-expanded={isOpen}
-                    className={`cms-sidebar-glass__nav-item w-full flex items-center gap-3 rounded-full transition-all px-3 py-1.5 min-h-[44px]
+                    className={`cms-sidebar-glass__nav-item w-full flex items-center gap-2.5 rounded-full transition-all px-2.5 py-1 min-h-[38px]
                     ${childActive ? 'cms-sidebar-glass__nav-active text-white' : 'text-[#0F172A] dark:text-[#D5DCE7]'}
                   `}
                   >
-                    <span className={`flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full ${navIconShellClass(childActive)}`}>
-                      <GroupIcon size={18} className="flex-shrink-0" aria-hidden="true" />
+                    <span className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full ${navIconShellClass(childActive)}`}>
+                      <GroupIcon size={16} className="flex-shrink-0" aria-hidden="true" />
                     </span>
-                    <span className="text-[14px] font-bold flex-1 text-left">{item.label}</span>
+                    <span className="text-[13.5px] font-bold flex-1 text-left">{item.label}</span>
                     {groupBadge > 0 && (
                       <span className={`px-1.5 py-0.5 rounded-full text-xs font-black leading-none ${childActive ? 'bg-white text-[#15803D]' : 'bg-[#16A34A] text-white'}`}>
                         {groupBadge > 99 ? '99+' : groupBadge}
@@ -1026,74 +1036,73 @@ const AppSidebar = ({
       </nav>
 
       {/* ── Bottom items ── */}
-      <div className="cms-sidebar-glass__footer relative z-10 shrink-0 px-3 space-y-1 border-t border-[#BBF7D0]/75 pt-2.5 mt-1 dark:border-slate-400/15 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))]">
-        <div className="flex items-center justify-between gap-2 min-h-[40px] px-3 py-0.5">
-          <span className="text-[14px] font-bold text-[#0F172A] dark:text-[#D5DCE7] truncate">Ngôn ngữ</span>
-          <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} showIcon={false} />
-        </div>
-        <div className="flex items-center justify-between gap-2 min-h-[40px] px-3 py-0.5">
-          <span className="text-[14px] font-bold text-[#0F172A] dark:text-[#D5DCE7] truncate">Giao diện</span>
-          <ThemeModeCard variant="pill" />
-        </div>
-        {config.bottomItems.map(item => {
-          const Icon = isStudentNav && item.key === 'profile' ? UserRound : item.icon;
-          const active = !item.isLogout && !item.isChangePassword && !item.isPinLock && isActive(item);
-          const footerIconClass = `flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full transition-colors ${item.isLogout
-            ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
-            : active
-              ? 'bg-white/25 text-white'
-              : 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`;
-          return (
+      <div className="cms-sidebar-glass__footer relative z-10 shrink-0 px-2.5 space-y-1.5 border-t border-[#BBF7D0]/75 pt-2 mt-1 dark:border-slate-400/15 pb-[max(0.625rem,env(safe-area-inset-bottom,0px))]">
+        <div className="flex items-center justify-between gap-1 px-0.5">
+          <div className="flex items-center gap-1 min-w-0">
+            <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} showIcon={false} />
+            <ThemeModeCard variant="pill" />
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
             <button
-              key={item.key}
               type="button"
-              onClick={() => handleClick(item)}
-              onMouseEnter={() => !item.isLogout && !item.isChangePassword && !item.isPinLock && !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
-              onFocus={() => !item.isLogout && !item.isChangePassword && !item.isPinLock && !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
-              className={`cms-sidebar-glass__nav-item w-full flex items-center transition-all box-border rounded-full gap-3 px-3 py-1.5 min-h-[44px] ${item.isLogout
-                ? 'text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10'
-                : active
-                  ? config.activeClass
-                  : 'text-[#0F172A] dark:text-[#D5DCE7]'}`}
+              onClick={handleToggleMute}
+              title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+              aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#D1FAE5] text-[#15803D] hover:brightness-95 transition cursor-pointer dark:bg-emerald-500/15 dark:text-emerald-300"
             >
-              <span className={footerIconClass}>
-                <Icon size={18} strokeWidth={2} className="flex-shrink-0" aria-hidden="true" />
-              </span>
-              <span className={`truncate text-[14px] ${item.isLogout ? 'font-bold text-rose-600 dark:text-rose-300' : active ? 'font-black text-white' : 'font-bold text-[#0F172A] dark:text-[#D5DCE7]'}`}>
-                {item.label}
-              </span>
-              {isStudentNav && active && (
-                <span className="ml-auto h-[7px] w-[7px] shrink-0 rounded-full bg-white" aria-hidden="true" />
-              )}
+              {muted ? <VolumeX size={15} strokeWidth={2} aria-hidden="true" /> : <Volume2 size={15} strokeWidth={2} aria-hidden="true" />}
             </button>
-          );
-        })}
-
-        {/* ── Nút Bật/Tắt Âm Thanh ── */}
-        <button
-          type="button"
-          onClick={handleToggleMute}
-          className="cms-sidebar-glass__nav-item w-full flex items-center transition-all box-border rounded-full gap-3 px-3 py-1.5 min-h-[44px] text-[#0F172A] dark:text-[#D5DCE7]"
-        >
-          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#D1FAE5] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300">
-            {muted ? <VolumeX size={18} strokeWidth={2} className="flex-shrink-0" aria-hidden="true" /> : <Volume2 size={18} strokeWidth={2} className="flex-shrink-0" aria-hidden="true" />}
-          </span>
-          <span className="truncate text-[14px] font-bold text-[#0F172A] dark:text-[#D5DCE7]">{muted ? "Bật âm thanh" : "Tắt âm thanh"}</span>
-        </button>
-        <button
-          type="button"
-          onClick={toggleMenuPin}
-          aria-pressed={menuPinned}
-          aria-label={menuPinned ? 'Bỏ ghim menu' : 'Ghim menu'}
-          className={`cms-sidebar-glass__nav-item ${isLaptopOrLarger ? 'flex' : 'hidden'} w-full items-center transition-all rounded-full gap-3 px-3 py-1.5 min-h-[44px] text-[#0F172A] dark:text-[#D5DCE7]`}
-        >
-          <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#D1FAE5] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300">
-            {menuPinned
-              ? <PinOff size={18} strokeWidth={2} className="flex-shrink-0" aria-hidden="true" />
-              : <Pin size={18} strokeWidth={2} className="flex-shrink-0" aria-hidden="true" />}
-          </span>
-          <span className="truncate text-[14px] font-bold text-[#0F172A] dark:text-[#D5DCE7]">{menuPinned ? 'Bỏ ghim menu' : 'Ghim menu'}</span>
-        </button>
+            <button
+              type="button"
+              onClick={toggleMenuPin}
+              aria-pressed={menuPinned}
+              aria-label={menuPinned ? 'Bỏ ghim menu' : 'Ghim menu'}
+              title={menuPinned ? 'Bỏ ghim menu' : 'Ghim menu'}
+              className={`${isLaptopOrLarger ? 'flex' : 'hidden'} h-8 w-8 items-center justify-center rounded-full bg-[#D1FAE5] text-[#15803D] hover:brightness-95 transition cursor-pointer dark:bg-emerald-500/15 dark:text-emerald-300`}
+            >
+              {menuPinned
+                ? <PinOff size={15} strokeWidth={2} aria-hidden="true" />
+                : <Pin size={15} strokeWidth={2} aria-hidden="true" />}
+            </button>
+          </div>
+        </div>
+        <div className={config.bottomItems.length === 2 ? 'flex items-center gap-1.5' : 'space-y-1'}>
+          {config.bottomItems.map((item) => {
+            const Icon = isStudentNav && item.key === 'profile' ? UserRound : item.icon;
+            const active = !item.isLogout && !item.isChangePassword && !item.isPinLock && isActive(item);
+            const footerIconClass = `flex h-7 w-7 shrink-0 items-center justify-center rounded-full transition-colors ${item.isLogout
+              ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
+              : active
+                ? 'bg-white/25 text-white'
+                : 'bg-[#DCFCE7] text-[#15803D] dark:bg-emerald-500/15 dark:text-emerald-300'}`;
+            const isDualRow = config.bottomItems.length === 2;
+            const widthClass = isDualRow ? (item.isLogout ? 'shrink-0' : 'flex-1 min-w-0') : 'w-full';
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => handleClick(item)}
+                onMouseEnter={() => !item.isLogout && !item.isChangePassword && !item.isPinLock && !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
+                onFocus={() => !item.isLogout && !item.isChangePassword && !item.isPinLock && !itemFreeLocked(item) && item.path && prefetchRouteByPath(item.path)}
+                className={`cms-sidebar-glass__nav-item ${widthClass} flex items-center transition-all box-border rounded-full gap-2 px-2.5 py-1 min-h-[38px] ${item.isLogout
+                  ? 'text-rose-600 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-500/10'
+                  : active
+                    ? config.activeClass
+                    : 'text-[#0F172A] dark:text-[#D5DCE7]'}`}
+              >
+                <span className={footerIconClass}>
+                  <Icon size={15} strokeWidth={2} className="flex-shrink-0" aria-hidden="true" />
+                </span>
+                <span className={`truncate text-[13px] ${item.isLogout ? 'font-bold text-rose-600 dark:text-rose-300' : active ? 'font-black text-white' : 'font-bold text-[#0F172A] dark:text-[#D5DCE7]'}`}>
+                  {item.label}
+                </span>
+                {isStudentNav && active && (
+                  <span className="ml-auto h-[6px] w-[6px] shrink-0 rounded-full bg-white" aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -1115,10 +1124,12 @@ const AppSidebar = ({
         </>
       ) : (
         <div
+          ref={mobileDrawerRef}
           className={`cms-mobile-drawer-shell fixed inset-0 z-[100] ${mobileOpen ? '' : 'pointer-events-none'}`}
           role="dialog"
           aria-modal={mobileOpen}
           aria-hidden={!mobileOpen}
+          inert={!mobileOpen}
           aria-label="Menu điều hướng"
         >
           <div
@@ -1141,6 +1152,7 @@ const AppSidebar = ({
           <nav
             aria-label={isFreeStudent ? 'Điều hướng chính DewSkill' : 'Điều hướng chính'}
             aria-hidden={!footerShown}
+            inert={!footerShown}
             {...(isFreeStudent ? { 'data-free-portal-student': true } : {})}
             className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[66px] px-2 py-1 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'
               }`}

@@ -174,6 +174,7 @@ const authMiddleware = async (req, res, next) => {
           message: 'Tài khoản đã đăng nhập ở thiết bị khác. Phiên này đã bị vô hiệu.',
         });
       }
+      req._authUserHydrated = true;
     }
 
     // ⭐ Fix 1: Kiểm tra tokenVersion + trạng thái tài khoản (khóa/vô hiệu)
@@ -187,6 +188,7 @@ const authMiddleware = async (req, res, next) => {
       }
 
       if (dbUser) {
+        req._authUserHydrated = true;
         req.user.permissions = dbUser.permissions || decoded.permissions || [];
         if (decoded.role !== 'student') {
           req.user.adminRole = dbUser.adminRole ?? null;

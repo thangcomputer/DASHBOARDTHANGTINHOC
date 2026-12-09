@@ -1,4 +1,4 @@
-import React, { lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import AppSidebar from './AppSidebar';
@@ -2132,7 +2132,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 />
               </button>
 
-              <div className="cms-topbar__actions flex items-center flex-nowrap justify-end gap-1 sm:gap-2 shrink-0 relative z-10">
+              <div className="cms-topbar__actions flex items-center flex-nowrap justify-end gap-1.5 sm:gap-2.5 pr-1.5 sm:pr-2 shrink-0 relative z-10">
                 {showAdminBranch && (
                   <div className={isStudentsTab ? 'hidden lg:block' : 'hidden md:block'}>
                     <BranchFilterDropdown />
@@ -2154,11 +2154,12 @@ const DashboardLayout = ({ role, session, onLogout }) => {
 
                 <DewHeaderSearchAI
                   compact={showAdminBranch}
+                  showShortcut={role !== 'student'}
                   onOpenSearch={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
                   onOpenAI={() => window.dispatchEvent(new CustomEvent(OPEN_COMMAND_PALETTE_EVENT))}
                 />
 
-                <div className="relative">
+                <div className="relative mr-0.5">
                   <button
                     ref={bellRef}
                     type="button"
@@ -2238,7 +2239,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
           <IdleMount><StudentQuizInviteHost /></IdleMount>
         ) : null}
         {(role === 'student' || role === 'teacher') ? (
-          <IdleMount><MeetStartAlert role={role} session={session} /></IdleMount>
+          <Suspense fallback={null}><MeetStartAlert role={role} session={session} /></Suspense>
         ) : null}
         <IdleMount><ClassRoomHost /></IdleMount>
 

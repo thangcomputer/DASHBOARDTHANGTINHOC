@@ -1722,6 +1722,17 @@ if (!isTest) cron.schedule('* * * * *', async () => {
         for (const studentId of recipientIds) {
           app.notifyUser('student', studentId, 'class:reminder', payload);
         }
+        if (mc.teacherId) {
+          const teacherMsg = isLive
+            ? `🔴 Đã đến giờ vào lớp dạy! Lớp: ${classTitle} (${mc.startTime} - ${mc.endTime})`
+            : `⏰ Sắp đến giờ dạy học (còn 1 phút)! Lớp: ${classTitle} lúc ${mc.startTime}`;
+          app.notifyUser('teacher', mc.teacherId, 'class:reminder', {
+            ...payload,
+            teacherId: mc.teacherId,
+            teacherName: mc.teacherName || '',
+            message: teacherMsg,
+          });
+        }
         await MeetClass.updateOne({ _id: mc._id }, { $set: { reminderSent: true, reminderSentAt: new Date() } });
         logger.info(`[CRON] Đã gửi nhắc lớp Meet ${classTitle} (${mc.startTime}) cho ${recipientIds.length} HV`);
       }

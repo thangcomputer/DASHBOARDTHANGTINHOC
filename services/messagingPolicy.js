@@ -129,13 +129,17 @@ async function enrichActorIdentity(actor = {}) {
   const role = String(actor.role || '').toLowerCase();
   try {
     if (role === 'student') {
-      const s = await Student.findById(id).select('branchId branchCode accountType freePortal').lean();
+      const s = await Student.findById(id)
+        .select('branchId branchCode accountType freePortal teacherId enrollments')
+        .lean();
       if (!s) return actor;
       return {
         ...actor,
         branchId: s.branchId !== undefined ? s.branchId : (actor.branchId || null),
         branchCode: s.branchCode !== undefined ? s.branchCode : (actor.branchCode || ''),
         accountType: s.accountType || (s.freePortal ? 'dewskill' : 'center'),
+        teacherId: s.teacherId,
+        enrollments: s.enrollments,
       };
     }
     const t = await Teacher.findById(id).select('branchId branchCode adminRole role').lean();
@@ -822,6 +826,129 @@ async function resolveCanonicalRecipient(recipientId, context = {}) {
   };
 }
 
+/**
+ * Evaluate direct send permission from preloaded actor, canonical recipient resolution,
+ * and pre-resolved tenant IDs (zero DB queries). Shared by canSendMessage & batch loader.
+ */
+async function evaluateDirectSendFromPreloaded({
+  enrichedActor,
+  actorN: providedActorN = null,
+  receiverId,
+  hint = '',
+  resolved,
+  actorTenantId = null,
+  recipientTenantId = null,
+  preloadedActor = false,
+  preloadedPeer = false,
+}) {
+  const actorN = providedActorN || normalizeIdentity(enrichedActor);
+  if (!actorN.productRole) {
+    return decision({
+      allowed: false,
+      reason: 'UNKNOWN_ACTOR_PRODUCT_ROLE',
+      policy: 'IDENTITY',
+      code: POLICY_CODES.UNKNOWN_PRODUCT_ROLE,
+    });
+  }
+  if (!resolved || !resolved.ok) {
+    return decision({
+      allowed: false,
+      reason: resolved?.reason || 'RECIPIENT_NOT_FOUND',
+      policy: 'RECIPIENT_RESOLUTION',
+      scope: 'RECIPIENT',
+      code: POLICY_CODES.RECIPIENT_NOT_FOUND,
+      extra: {
+        actorProductRole: actorN.productRole,
+        actorId: actorN.id,
+        recipientId: String(receiverId || ''),
+      },
+    });
+  }
+
+  if (
+    !resolved.isBroadcast
+    && resolved.recipient?.productRole === PRODUCT_ROLES.SUPER_ADMIN
+    && ![PRODUCT_ROLES.SUPER_ADMIN, PRODUCT_ROLES.HIGH_ADMIN].includes(actorN.productRole)
+  ) {
+    return decision({
+      allowed: false,
+      reason: SUPER_ADMIN_SEND_ONLY_MESSAGE,
+      policy: 'SUPER_ADMIN_SEND_ONLY',
+      scope: 'RECIPIENT',
+      code: POLICY_CODES.SUPER_ADMIN_SEND_ONLY,
+      extra: { actorProductRole: actorN.productRole, targetProductRole: PRODUCT_ROLES.SUPER_ADMIN },
+    });
+  }
+
+  const isAiSupportRecipient = resolved.recipient?.productRole === PRODUCT_ROLES.AI_SUPPORT
+    || String(resolved.recipient?.id || receiverId || '') === 'ai_support';
+
+  if (!resolved.isBroadcast && !isAiSupportRecipient) {
+    let aligned = alignMessagingTenants(
+      actorTenantId,
+      recipientTenantId,
+      actorN.productRole,
+      resolved.recipient?.productRole || null,
+    );
+    if (shouldSoftAlignScopedTenants(
+      actorN.productRole,
+      resolved.recipient?.productRole || null,
+      actorN,
+      resolved.recipient || {},
+    )) {
+      aligned = softAlignScopedTenants(aligned.actorTenantId, aligned.recipientTenantId);
+    }
+    const tenantGate = assertTenantIsolation(aligned.actorTenantId, aligned.recipientTenantId, {
+      actorId: actorN.id,
+      recipientId: resolved.recipient?.id || String(receiverId || ''),
+      actorProductRole: actorN.productRole,
+      targetProductRole: resolved.recipient?.productRole || null,
+    });
+    if (!tenantGate.allowed) {
+      return tenantGate;
+    }
+  }
+
+  const pair = await assertMessagingPairAllowed(enrichedActor, receiverId, hint, {
+    resolved: resolved._engine,
+    preloadedActor,
+    preloadedPeer,
+  });
+  if (!pair.ok) {
+    const branchish = /chi nhanh|branch/i.test(String(pair.message || ''));
+    return decision({
+      allowed: false,
+      reason: pair.message || 'PAIR_DENIED',
+      policy: branchish ? 'BRANCH_SCOPE' : 'PAIRING_824',
+      scope: branchish ? 'BRANCH' : 'PAIR',
+      code: branchish ? POLICY_CODES.BRANCH_DENIED : POLICY_CODES.PAIR_DENIED,
+      extra: {
+        actorProductRole: actorN.productRole,
+        targetProductRole: resolved.recipient?.productRole || pair.productRole || null,
+        recipient: resolved.recipient,
+        pair,
+      },
+    });
+  }
+
+  return decision({
+    allowed: true,
+    reason: 'PAIR_ALLOWED',
+    policy: 'PAIRING_824',
+    scope: 'PAIR',
+    code: POLICY_CODES.ALLOWED,
+    extra: {
+      actorProductRole: actorN.productRole,
+      targetProductRole: pair.productRole || resolved.recipient?.productRole || null,
+      transportRole: pair.transportRole || resolved.recipient?.transportRole || null,
+      finalReceiverId: pair.finalReceiverId || resolved.recipient?.id || null,
+      peer: pair.peer || null,
+      recipient: resolved.recipient,
+      pair,
+    },
+  });
+}
+
 async function canSendMessage(actor, recipientIdOrUser, clientReceiverRoleHint = '') {
   if (!actor || !(actor.id || actor._id)) {
     return decision({
@@ -870,92 +997,26 @@ async function canSendMessage(actor, recipientIdOrUser, clientReceiverRoleHint =
     });
   }
 
-  if (
-    !resolved.isBroadcast
-    && resolved.recipient?.productRole === PRODUCT_ROLES.SUPER_ADMIN
-    && ![PRODUCT_ROLES.SUPER_ADMIN, PRODUCT_ROLES.HIGH_ADMIN].includes(actorN.productRole)
-  ) {
-    return decision({
-      allowed: false,
-      reason: SUPER_ADMIN_SEND_ONLY_MESSAGE,
-      policy: 'SUPER_ADMIN_SEND_ONLY',
-      scope: 'RECIPIENT',
-      code: POLICY_CODES.SUPER_ADMIN_SEND_ONLY,
-      extra: { actorProductRole: actorN.productRole, targetProductRole: PRODUCT_ROLES.SUPER_ADMIN },
-    });
-  }
-
-  // Phase AI: Trợ lý ảo - không có tenant/branch; pairing đã kiểm tra HV/GV
   const isAiSupportRecipient = resolved.recipient?.productRole === PRODUCT_ROLES.AI_SUPPORT
     || String(resolved.recipient?.id || receiverId || '') === 'ai_support';
 
-  // Phase 5.1: Tenant Policy before Branch / Pairing (private DM only)
+  let actorTenantId = null;
+  let recipientTenantId = null;
   if (!resolved.isBroadcast && !isAiSupportRecipient) {
-    const actorTenantId = await resolveAuthoritativeTenantId(actorN);
-    const recipientTenantId = resolved.recipient?.tenantId
+    actorTenantId = await resolveAuthoritativeTenantId(actorN);
+    recipientTenantId = resolved.recipient?.tenantId
       || await resolveAuthoritativeTenantId(resolved.recipient || {});
-    let aligned = alignMessagingTenants(
-      actorTenantId,
-      recipientTenantId,
-      actorN.productRole,
-      resolved.recipient?.productRole || null,
-    );
-    // Pairing soft-scopes STAFF↔TEACHER/STUDENT and TEACHER↔STUDENT (assignment) -
-    // do not fail-closed on missing tenant/branch for those pairs.
-    if (shouldSoftAlignScopedTenants(
-      actorN.productRole,
-      resolved.recipient?.productRole || null,
-      actorN,
-      resolved.recipient || {},
-    )) {
-      aligned = softAlignScopedTenants(aligned.actorTenantId, aligned.recipientTenantId);
-    }
-    const tenantGate = assertTenantIsolation(aligned.actorTenantId, aligned.recipientTenantId, {
-      actorId: actorN.id,
-      recipientId: resolved.recipient?.id || String(receiverId || ''),
-      actorProductRole: actorN.productRole,
-      targetProductRole: resolved.recipient?.productRole || null,
-    });
-    if (!tenantGate.allowed) {
-      return tenantGate;
-    }
   }
 
-  const pair = await assertMessagingPairAllowed(enrichedActor, receiverId, hint, {
-    resolved: resolved._engine,
-  });
-  if (!pair.ok) {
-    const branchish = /chi nhanh|branch/i.test(String(pair.message || ''));
-    return decision({
-      allowed: false,
-      reason: pair.message || 'PAIR_DENIED',
-      policy: branchish ? 'BRANCH_SCOPE' : 'PAIRING_824',
-      scope: branchish ? 'BRANCH' : 'PAIR',
-      code: branchish ? POLICY_CODES.BRANCH_DENIED : POLICY_CODES.PAIR_DENIED,
-      extra: {
-        actorProductRole: actorN.productRole,
-        targetProductRole: resolved.recipient?.productRole || pair.productRole || null,
-        recipient: resolved.recipient,
-        pair,
-      },
-    });
-  }
-
-  return decision({
-    allowed: true,
-    reason: 'PAIR_ALLOWED',
-    policy: 'PAIRING_824',
-    scope: 'PAIR',
-    code: POLICY_CODES.ALLOWED,
-    extra: {
-      actorProductRole: actorN.productRole,
-      targetProductRole: pair.productRole || resolved.recipient?.productRole || null,
-      transportRole: pair.transportRole || resolved.recipient?.transportRole || null,
-      finalReceiverId: pair.finalReceiverId || resolved.recipient?.id || null,
-      peer: pair.peer || null,
-      recipient: resolved.recipient,
-      pair,
-    },
+  return evaluateDirectSendFromPreloaded({
+    enrichedActor,
+    actorN,
+    receiverId,
+    hint,
+    resolved,
+    actorTenantId,
+    recipientTenantId,
+    preloadedActor: true,
   });
 }
 
@@ -1158,6 +1219,8 @@ module.exports = {
   canDiscoverContacts,
   canSendStructurally,
   canSendMessage,
+  evaluateDirectSendFromPreloaded,
+  enrichActorIdentity,
   canStartConversation,
   canViewConversation,
   canReceiveMessage,

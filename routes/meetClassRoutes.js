@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const MeetClass = require('../models/MeetClass');
 const { SLOTS } = MeetClass;
 const Student = require('../models/Student');
+const Teacher = require('../models/Teacher');
 const { authMiddleware, checkPermission, branchFilter } = require('../middleware/auth');
 const { PERMISSIONS } = require('../constants/permissions');
 const {
@@ -76,6 +77,8 @@ function view(row, { withStudents = false } = {}) {
     status: row.status,
     note: row.note || '',
     linkHoc: String(row.linkHoc || '').trim(),
+    teacherId: row.teacherId ? String(row.teacherId) : null,
+    teacherName: row.teacherName || '',
     inviteAllMeetPackage: row.inviteAllMeetPackage === true,
     studentCount: Array.isArray(row.studentIds) ? row.studentIds.length : 0,
     ...(withStudents ? { students: (row.students || []).map((student) => ({ id: String(student.id), name: student.name || '' })) } : {}),
@@ -85,6 +88,20 @@ function view(row, { withStudents = false } = {}) {
 
 router.get('/mine', authMiddleware, async (req, res) => {
   try {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    if (req.user?.role === 'teacher') {
+      const uid = String(req.user.id || req.user._id || '');
+      const teacherClauses = [{ createdById: uid }];
+      if (mongoose.Types.ObjectId.isValid(uid)) {
+        teacherClauses.unshift({ teacherId: uid });
+      }
+      const rows = await MeetClass.find({
+        status: 'scheduled',
+        day: { $gte: today },
+        $or: teacherClauses,
+      }).sort({ day: 1, startTime: 1 }).limit(20).lean();
+      return res.json({ success: true, data: rows.map((row) => view(row)), meetAccess: true });
+    }
     if (req.user?.role !== 'student') {
       return res.json({ success: true, data: [], meetAccess: false });
     }
@@ -92,7 +109,6 @@ router.get('/mine', authMiddleware, async (req, res) => {
     if (!student || !(await hasMeetAccessWithCourses(student))) {
       return res.json({ success: true, data: [], meetAccess: false });
     }
-    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const rows = await MeetClass.find({
       status: 'scheduled',
       studentIds: req.user.id,
@@ -152,6 +168,20 @@ router.post('/', ...adminGuard, async (req, res) => {
     if (notFreePortal.length) throw httpError(400, `Không phải tài khoản miễn phí / Meet online: ${notFreePortal.join(', ')}`);
     if (missingMeet.length) throw httpError(400, `Học viên chưa có gói Meet hoặc khóa học 12 tháng: ${missingMeet.join(', ')}`);
     const byId = new Map(found.map((student) => [String(student._id), student.name || 'Học viên']));
+    let assignedTeacherId = null;
+    let assignedTeacherName = '';
+    const rawTeacherId = String(req.body?.teacherId || '').trim();
+    if (rawTeacherId) {
+      if (!mongoose.Types.ObjectId.isValid(rawTeacherId)) {
+        throw httpError(400, 'Giảng viên phụ trách không hợp lệ');
+      }
+      const teacherDoc = await Teacher.findById(rawTeacherId).select('name').lean();
+      if (!teacherDoc) {
+        throw httpError(400, 'Không tìm thấy giảng viên phụ trách');
+      }
+      assignedTeacherId = teacherDoc._id;
+      assignedTeacherName = String(teacherDoc.name || '').trim() || 'Giảng viên';
+    }
     const created = await MeetClass.create({
       title: String(req.body?.title || 'Học Meet').trim().slice(0, 80) || 'Học Meet',
       day,
@@ -163,6 +193,8 @@ router.post('/', ...adminGuard, async (req, res) => {
       studentIds: ids,
       students: ids.map((id) => ({ id, name: byId.get(id) || 'Học viên' })),
       note: String(req.body?.note || '').trim().slice(0, 200),
+      teacherId: assignedTeacherId,
+      teacherName: assignedTeacherName,
       createdById: String(req.user.id || req.user._id || ''),
       createdByName: String(req.user.name || ''),
     });

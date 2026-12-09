@@ -141,9 +141,9 @@ export default function WelcomeHero({
           background: seasonalTheme.bgGradient,
           borderColor: seasonalTheme.borderColor,
         }}
-        className="relative min-w-0 flex-1 overflow-visible rounded-[26px] border p-5 md:px-7 md:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5 shadow-[0_14px_32px_-12px_rgba(15,23,42,0.14)]"
+        className="relative min-w-0 flex-1 overflow-visible rounded-[22px] border px-5 py-3.5 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.12)]"
       >
-        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[26px]" aria-hidden="true">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]" aria-hidden="true">
           <SeasonalBannerDecor patternType={seasonalTheme.patternType} />
         </div>
 
@@ -154,39 +154,39 @@ export default function WelcomeHero({
               color: seasonalTheme.badgeTextColor,
               borderColor: seasonalTheme.badgeBorder,
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-[11px] font-extrabold tracking-wide shadow-xs"
+            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide shadow-xs"
           >
-            <EyebrowIcon size={13} aria-hidden="true" />
+            <EyebrowIcon size={12} aria-hidden="true" />
             <span>{seasonalTheme.badgeText}</span>
           </p>
           <p
-            className="mt-2.5 text-sm md:text-[15px] font-semibold"
+            className="mt-1.5 text-[13px] md:text-sm font-semibold"
             style={{ color: isLight ? '#475569' : seasonalTheme.subTextColor }}
           >
             {heroDateLabel}
           </p>
           <h1
-            className="mt-0.5 break-words text-2xl md:text-[28px] font-extrabold leading-tight tracking-tight"
+            className="mt-0.5 break-words text-xl md:text-[24px] font-extrabold leading-tight tracking-tight"
             style={{ color: seasonalTheme.textColor }}
           >
             {name || variant.fallbackName}
           </h1>
           <p
-            className="mt-1.5 text-sm italic font-medium"
+            className="mt-1 text-[13px] italic font-medium"
             style={{ color: seasonalTheme.subTextColor }}
           >
             {seasonalTheme.isHoliday ? seasonalTheme.greetingQuote : `“${seasonalTheme.greetingQuote}”`}
           </p>
-          <div className="mt-3.5 flex flex-wrap gap-2 text-xs font-bold">
+          <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-bold">
             <span
               style={{
                 backgroundColor: seasonalTheme.chipBg,
                 color: seasonalTheme.chipText,
                 borderColor: seasonalTheme.chipBorder,
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-bold shadow-xs"
+              className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold shadow-xs"
             >
-              <CalendarDays size={13} style={{ color: seasonalTheme.isHoliday ? seasonalTheme.chipText : seasonalTheme.accentColor }} aria-hidden="true" />
+              <CalendarDays size={12} style={{ color: seasonalTheme.isHoliday ? seasonalTheme.chipText : seasonalTheme.accentColor }} aria-hidden="true" />
               <span className="first-letter:uppercase">{date}</span>
             </span>
             {chips.filter((chip) => chip?.label).map(({ icon: Icon, label, tone }) => (
@@ -201,15 +201,15 @@ export default function WelcomeHero({
                       borderColor: seasonalTheme.chipBorder,
                     }
                 }
-                className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3.5 py-1.5 ${
+                className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 ${
                   tone === 'live'
-                    ? 'dew-btn-primary text-white font-extrabold'
+                    ? 'bg-emerald-600 text-white font-extrabold shadow-xs'
                     : 'border font-bold shadow-xs'
                 }`}
               >
                 {tone === 'live'
                   ? <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-white" aria-hidden="true" />
-                  : Icon && <Icon size={13} className="shrink-0" style={{ color: seasonalTheme.isHoliday ? seasonalTheme.chipText : seasonalTheme.accentColor }} aria-hidden="true" />}
+                  : Icon && <Icon size={12} className="shrink-0" style={{ color: seasonalTheme.isHoliday ? seasonalTheme.chipText : seasonalTheme.accentColor }} aria-hidden="true" />}
                 <span className="truncate">{label}</span>
               </span>
             ))}
@@ -252,21 +252,21 @@ export default function WelcomeHero({
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
                   }}
-                  className="pointer-events-none relative w-28 h-28 md:w-32 md:h-32 object-contain drop-shadow-[0_12px_20px_rgba(15,23,42,0.24)]"
+                  className="pointer-events-none relative w-20 h-20 md:w-24 md:h-24 object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.18)]"
                 />
               ) : isDewSkillAccount() && coach ? (
                 <DewMascotCoachAvatar
-                  size={120}
+                  size={92}
                   isTalking={coach.isTalking}
                   blendOnLight
                   onClick={() => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true))}
-                  className="relative w-28 h-28 md:w-32 md:h-32"
+                  className="relative w-20 h-20 md:w-24 md:h-24"
                 />
               ) : (
                 <DewSkillMascotAvatar
-                  size={120}
+                  size={92}
                   blendOnLight
-                  className="pointer-events-none relative w-28 h-28 md:w-32 md:h-32 drop-shadow-[0_12px_18px_rgba(16,185,129,0.2)]"
+                  className="pointer-events-none relative w-20 h-20 md:w-24 md:h-24 drop-shadow-[0_8px_14px_rgba(16,185,129,0.16)]"
                 />
               )}
             </div>

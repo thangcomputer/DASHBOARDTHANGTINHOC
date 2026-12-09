@@ -686,25 +686,36 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [lastSeenUsers]);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [res, hiddenRes, convsRes] = await Promise.all([
-          messagesAPI.getContacts(),
-          messagesAPI.getHiddenConversations(),
-          currentUserId && messagesAPI.getConversations
-            ? messagesAPI.getConversations(currentUserId).catch(() => null)
-            : Promise.resolve(null),
-        ]);
+    let alive = true;
+    messagesAPI.getContacts()
+      .then((res) => {
+        if (!alive) return;
         if (res?.success) setContacts(Array.isArray(res.data) ? res.data : []);
         else setContacts([]);
-        if (hiddenRes?.success) setHiddenList(hiddenRes.data);
-        if (convsRes?.success && Array.isArray(convsRes.data)) setServerConversations(convsRes.data);
-      } catch {
-        setContacts([]);
-      } finally {
-        setContactsLoaded(true);
-      }
-    })();
+      })
+      .catch(() => {
+        if (alive) setContacts([]);
+      })
+      .finally(() => {
+        if (alive) setContactsLoaded(true);
+      });
+
+    messagesAPI.getHiddenConversations()
+      .then((hiddenRes) => {
+        if (alive && hiddenRes?.success) setHiddenList(hiddenRes.data);
+      })
+      .catch(() => {});
+
+    if (currentUserId && messagesAPI.getConversations) {
+      messagesAPI.getConversations(currentUserId)
+        .then((convsRes) => {
+          if (alive && convsRes?.success && Array.isArray(convsRes.data)) {
+            setServerConversations(convsRes.data);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => { alive = false; };
   }, [currentUserId]);
 
   useEffect(() => {
@@ -729,7 +740,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   const refreshContacts = useCallback(async () => {
     try {
       const [res, convsRes] = await Promise.all([
-        messagesAPI.getContacts(),
+        messagesAPI.getContacts({ force: true }),
         currentUserId && messagesAPI.getConversations
           ? messagesAPI.getConversations(currentUserId).catch(() => null)
           : Promise.resolve(null),
@@ -777,14 +788,22 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     setPendingImage(null);
   }, [conversationReadOnly]);
 
-  // Dọn tin nhắn orphan trên server (user đã xóa) rồi sync lại hộp thư
+  // Dọn tin nhắn orphan trên server (trì hoãn sau tải danh bạ & giới hạn mỗi 6 giờ / phiên)
   useEffect(() => {
     const elevated = currentUserRole === 'admin'
       || currentUser?.adminRole === 'SUPER_ADMIN'
       || currentUser?.adminRole === 'HIGH_ADMIN';
     if (!elevated || !currentUserId) return undefined;
+    try {
+      const lastRun = Number(window.sessionStorage.getItem('thvp_purge_orphans_ts') || 0);
+      if (lastRun && Date.now() - lastRun < 6 * 3600 * 1000) return undefined;
+    } catch { /* ignore storage */ }
     let cancelled = false;
-    (async () => {
+    const timer = window.setTimeout(async () => {
+      if (cancelled) return;
+      try {
+        window.sessionStorage.setItem('thvp_purge_orphans_ts', String(Date.now()));
+      } catch { /* ignore */ }
       try {
         const res = await messagesAPI.purgeOrphans();
         if (cancelled) return;
@@ -797,8 +816,11 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       } catch {
         /* ignore - client filter vẫn ẩn ghost */
       }
-    })();
-    return () => { cancelled = true; };
+    }, 3000);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [currentUserId, currentUserRole, refreshContacts, syncMessages]);
 
   useEffect(() => {
@@ -809,7 +831,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     return unsub;
   }, [onContactListUpdated, refreshContacts]);
 
-  // Đồng bộ danh sách liên hệ khi dữ liệu hệ thống thay đổi (không chỉ CONTACT_LIST_UPDATED)
+  // Đồng bộ danh sách liên hệ khi có thay đổi nhân sự/học viên (không gọi lại mỗi data:refresh)
   useEffect(() => {
     if (!socket) return;
     let t = null;
@@ -818,12 +840,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       t = setTimeout(() => {
         t = null;
         refreshContacts();
-      }, 400);
+      }, 1500);
     };
-    ['data:refresh', 'student:new', 'student:assigned', 'teacher:new', 'student:updated'].forEach((ev) => socket.on(ev, bump));
+    ['student:new', 'student:assigned', 'teacher:new'].forEach((ev) => socket.on(ev, bump));
     return () => {
       if (t) clearTimeout(t);
-      ['data:refresh', 'student:new', 'student:assigned', 'teacher:new', 'student:updated'].forEach((ev) => socket.off(ev, bump));
+      ['student:new', 'student:assigned', 'teacher:new'].forEach((ev) => socket.off(ev, bump));
     };
   }, [socket, refreshContacts]);
 
@@ -1361,8 +1383,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       }
     });
 
+    const hiddenSet = new Set((hiddenList || []).map(String));
     const seenConvIds = new Set();
-    const contactIdSet = new Set(uniqueContacts.map((c) => String(c.id)));
+    const contactById = new Map(uniqueContacts.map((c) => [String(c.id), c]));
+    const contactIdSet = new Set(contactById.keys());
     // SUPER: chỉ peers trong GET /contacts (HIGH_ADMIN) - không leak STAFF hay students/teachers local.
     // STAFF: ẩn SUPER_ADMIN 2 chiều.
     const isListedPeer = (peerId, peerMeta = null) => {
@@ -1416,7 +1440,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       pushEntry({
         id: canonicalId,
         isGroup: false,
-        isHidden: hiddenList.includes(canonicalId),
+        isHidden: hiddenSet.has(canonicalId),
         user: {
           id: c.id,
           name: c.name,
@@ -1472,7 +1496,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             /* skip AI handoff / queue peers */
           } else {
             // Prefer contact row metadata when peer is discoverable
-            const fromContact = uniqueContacts.find((c) => String(c.id) === String(seedContact.id));
+            const fromContact = contactById.get(String(seedContact.id));
             pushEntry({
               id: canonicalId,
               isGroup: false,
@@ -1510,13 +1534,13 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       if (!dc.isGroup && peerId && !isListedPeer(peerId, dc.user)) return;
       if (isSupportAgent && peerId && handoffUserIds.has(peerId)) return;
       const fromContact = peerId
-        ? uniqueContacts.find((c) => String(c.id) === peerId)
+        ? contactById.get(peerId)
         : null;
       const fromServerConv = !dc.isGroup && peerId ? serverConvByPeer.get(peerId) : null;
       pushEntry({
         ...dc,
         id,
-        isHidden: hiddenList.includes(id),
+        isHidden: hiddenSet.has(id),
         ...(fromServerConv?.readOnly ? { readOnly: true, readOnlyReason: fromServerConv.readOnlyReason || '' } : {}),
         user: {
           ...(dc.user || {}),
@@ -1534,6 +1558,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [contacts, contactsLoaded, dataContextConvs, hiddenList, currentUserRole, currentUserId, onlineUsers, seedContact, isHighAdmin, isSuperAdmin, isStaffAccount, isSupportAgent, handoffUserIds, serverConvByPeer, students, teachers, staffs]);
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
+  const [visibleConvCount, setVisibleConvCount] = useState(60);
+  useEffect(() => {
+    setVisibleConvCount(60);
+  }, [contactTab, inboxCourseFilter, search]);
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -3328,6 +3356,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 && inboxCourseFilter === 'all'
                 && (!search.trim() || /ai|trợ lý|tro ly|dewskill|hỗ trợ|ho tro/i.test(search.trim())),
               );
+              const showContactsSkeleton = !contactsLoaded && sortedConvs.length === 0;
+              const displayedConvs = sortedConvs.slice(0, visibleConvCount);
               const listItems = (
                 <>
                   {showPinnedDewAi ? (
@@ -3379,7 +3409,20 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       </div>
                     </div>
                   ) : null}
-                  {sortedConvs.map(conv => {
+                  {showContactsSkeleton ? (
+                    <div className="space-y-2 py-1" aria-busy="true" aria-label="Đang tải danh bạ">
+                      {[0, 1, 2, 3].map((idx) => (
+                        <div key={idx} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white px-3.5 py-3 animate-pulse">
+                          <div className="h-11 w-11 shrink-0 rounded-full bg-slate-200/80" />
+                          <div className="flex-1 space-y-2">
+                            <div className="h-3.5 w-2/3 rounded bg-slate-200/80" />
+                            <div className="h-3 w-1/2 rounded bg-slate-100" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {displayedConvs.map(conv => {
                     const isGroup = Boolean(
                       conv.isGroup
                       || String(conv.id || '').startsWith('group_')
@@ -3422,6 +3465,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 <img
                                   src={resolveMediaUrl(conv.user.avatar)}
                                   alt={conv.user.name || ''}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="w-full h-full object-cover"
                                 />
                               ) : (
@@ -3431,6 +3476,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               <img
                                 src={convAvatarSrc}
                                 alt={conv.user.name || ''}
+                                loading="lazy"
+                                decoding="async"
                                 className={`w-full h-full object-cover ${isRealAvatar(conv.user?.avatar) ? 'cms-fm-avatar--photo' : ''}`}
                                 onError={(e) => {
                                   const el = e.currentTarget;
@@ -3597,6 +3644,17 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       </div>
                     );
                   })}
+                  {sortedConvs.length > visibleConvCount ? (
+                    <div className="pt-2 pb-1 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleConvCount((n) => n + 60)}
+                        className="inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-700 shadow-xs hover:bg-emerald-50 transition"
+                      >
+                        Xem thêm liên hệ (còn {sortedConvs.length - visibleConvCount})
+                      </button>
+                    </div>
+                  ) : null}
                 </>
               );
 

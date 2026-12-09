@@ -306,7 +306,9 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
         // 1. Quét lịch học 1 kèm 1 / lịch theo khóa từ /schedules (chỉ dành cho GV hoặc học viên chính quy)
         if (!isFreePortal) {
           try {
-            const schRes = await mobileApiRequest<{ data?: any[] }>('/schedules?limit=100');
+            const schRes = await mobileApiRequest<{ data?: any[] }>(
+              `/schedules?date=${encodeURIComponent(todayStr)}&status=scheduled&limit=200`,
+            );
             const schList = Array.isArray(schRes?.data) ? schRes.data : [];
             for (const s of schList) {
               const id = String(s._id || s.id || '');
@@ -449,7 +451,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
     void tick();
     const timer = setInterval(() => {
       void tick();
-    }, 30000);
+    }, 15000);
     return () => {
       active = false;
       tickRef.current = null;

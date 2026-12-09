@@ -561,6 +561,25 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
     writeOwnedVideoCourseCache(studentCacheId, ownedCourseIds);
   }, [ownedCourseIds, studentCacheId]);
 
+  const courseIdAliasesMemo = useCallback((course) => courseIdAliases(course), []);
+
+  const isCourseOwned = useCallback((course) => {
+    if (!course) return false;
+    const price = Math.max(0, Number(course.price) || 0);
+    if (price <= 0) return true;
+    return courseIdAliasesMemo(course).some((id) => ownedCourseIds.has(id));
+  }, [courseIdAliasesMemo, ownedCourseIds]);
+
+  const addOwnedCourseIds = useCallback((courseOrId, prev) => {
+    const merged = new Set(prev);
+    if (typeof courseOrId === 'object' && courseOrId) {
+      courseIdAliasesMemo(courseOrId).forEach((a) => merged.add(a));
+    } else if (courseOrId) {
+      merged.add(String(courseOrId));
+    }
+    return merged;
+  }, [courseIdAliasesMemo]);
+
   const enrollments = useMemo(() => getClientEnrollments(student), [student]);
   const examScoreSubjectIds = useMemo(
     () => getSubjectIdsForStudent(enrollments, student?.course, examSubjectsCatalog),
@@ -976,25 +995,6 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
       ),
     );
   }, [courseProgressMap]);
-
-  const courseIdAliasesMemo = useCallback((course) => courseIdAliases(course), []);
-
-  const isCourseOwned = useCallback((course) => {
-    if (!course) return false;
-    const price = Math.max(0, Number(course.price) || 0);
-    if (price <= 0) return true;
-    return courseIdAliasesMemo(course).some((id) => ownedCourseIds.has(id));
-  }, [courseIdAliasesMemo, ownedCourseIds]);
-
-  const addOwnedCourseIds = useCallback((courseOrId, prev) => {
-    const merged = new Set(prev);
-    if (typeof courseOrId === 'object' && courseOrId) {
-      courseIdAliasesMemo(courseOrId).forEach((a) => merged.add(a));
-    } else if (courseOrId) {
-      merged.add(String(courseOrId));
-    }
-    return merged;
-  }, [courseIdAliasesMemo]);
 
   const ownedProbeRef = useRef(new Set());
 

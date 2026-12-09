@@ -16,6 +16,7 @@ export default function DewHeaderSearchAI({
   onOpenSearch,
   onOpenAI,
   enableShortcut = false,
+  showShortcut = true,
   compact = false,
   className = '',
 }) {
@@ -100,9 +101,11 @@ export default function DewHeaderSearchAI({
           >
             Hỏi AI
           </button>
-          <kbd className={`${compact ? 'hidden 2xl:inline-flex' : 'hidden xl:inline-flex'} items-center px-1.5 py-0.5 text-[11px] font-medium text-slate-400 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-md select-none`}>
-            {shortcutLabel}
-          </kbd>
+          {showShortcut ? (
+            <kbd className={`${compact ? 'hidden 2xl:inline-flex' : 'hidden xl:inline-flex'} items-center px-1.5 py-0.5 text-[11px] font-medium text-slate-400 bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-md select-none`}>
+              {shortcutLabel}
+            </kbd>
+          ) : null}
         </div>
       </div>
     </div>

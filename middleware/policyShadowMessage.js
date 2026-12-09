@@ -17,7 +17,17 @@ function policyShadowMessage(action) {
   return async (req, res, next) => {
     try {
       let actorDoc = null;
-      if (req.user?.id && req.user.id !== 'admin') {
+      if (req._authUserHydrated && req.user) {
+        if (String(req.user.role || '').toLowerCase() !== 'student') {
+          actorDoc = {
+            adminRole: req.user.adminRole ?? null,
+            permissions: req.user.permissions || [],
+            role: req.user.role,
+            branchCode: req.user.branchCode || '',
+            branchId: req.user.branchId ?? null,
+          };
+        }
+      } else if (req.user?.id && req.user.id !== 'admin' && String(req.user.role || '').toLowerCase() !== 'student') {
         actorDoc = await Teacher.findById(req.user.id)
           .select('adminRole permissions role branchCode branchId')
           .lean();

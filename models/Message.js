@@ -105,6 +105,8 @@ messageSchema.index({ receiverId: 1, isRead: 1 });
 messageSchema.index({ senderId: 1, createdAt: -1 });
 messageSchema.index({ receiverId: 1, createdAt: -1 });
 messageSchema.index({ messageType: 1, fileExpired: 1, createdAt: 1 });
+messageSchema.index({ 'aiMetadata.recipientId': 1, createdAt: -1 }, { sparse: true });
+messageSchema.index({ groupId: 1, createdAt: -1 }, { sparse: true });
 messageSchema.index(
   { 'aiMetadata.idempotencyKey': 1 },
   { unique: true, sparse: true },

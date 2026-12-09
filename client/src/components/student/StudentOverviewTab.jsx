@@ -480,7 +480,7 @@ export default function StudentOverviewTab({
       });
       list.push({
         id: s._id || s.id || `1on1-${s.date}-${s.startTime}`,
-        title: s.title || s.subject || s.content || s.courseName || currentCourseName || 'Buổi học 1 kèm 1',
+        title: s.title || s.subject || s.content || s.course || s.courseName || currentCourseName || 'Buổi học 1 kèm 1',
         time: s.startTime && s.endTime ? `${s.startTime} – ${s.endTime}` : (s.startTime || 'Trong ngày'),
         dateLabel: shortDayLabel(sDay) || 'Hôm nay',
         meetLink,
@@ -529,6 +529,7 @@ export default function StudentOverviewTab({
         sort: `${item.day} ${item.startTime || ''}`,
         name: meetLessonName(item),
         meta: `${item.startTime || ''}–${item.endTime || ''} (${formatDayLabel(item.day)})`,
+        teacher: item.teacherName || item.teacher || '',
       });
     });
     (mySchedules || []).forEach((item) => {
@@ -537,13 +538,14 @@ export default function StudentOverviewTab({
       if (!day || day <= todayKey) return;
       rows.push({
         sort: `${day} ${item.startTime || ''}`,
-        name: item.title || item.subject || item.content || item.courseName || 'Buổi học',
+        name: item.course || item.title || item.subject || item.content || item.courseName || currentCourseName || 'Buổi học',
         meta: `${item.startTime || ''}${item.endTime ? `–${item.endTime}` : ''} (${formatDayLabel(item.date)})`,
+        teacher: item.teacherName || item.teacher || '',
       });
     });
     rows.sort((a, b) => a.sort.localeCompare(b.sort));
     return rows;
-  }, [meetCardsPre, mySchedules, todayKey]);
+  }, [meetCardsPre, mySchedules, todayKey, currentCourseName]);
 
   const coursePickerItems = useMemo(() => {
     return (enrollments || []).map((c, index) => {
@@ -749,7 +751,7 @@ export default function StudentOverviewTab({
   const resumeKindLabel = effectiveLastStudy?.kind === 'lesson_practice'
     ? 'Bài giảng thực hành'
     : effectiveLastStudy?.kind === 'daily_practice'
-      ? 'Lộ trình DewSkill'
+      ? (freePortalUi ? 'Lộ trình DewSkill' : 'Tự luyện thêm')
       : 'Video khóa học';
 
   const liveMeet = meetCardsPre.find((item) => item.live);
@@ -860,6 +862,249 @@ export default function StudentOverviewTab({
       navigate(effectiveLastStudy.href);
     }
   };
+
+  const hasLiveTodayClass = todayClasses.some((c) => c.live);
+  const rawResumeTitle = effectiveLastStudy?.lessonTitle || effectiveLastStudy?.unitTitle || effectiveLastStudy?.courseTitle || '';
+  const resumeTitle = !freePortalUi && (!rawResumeTitle || rawResumeTitle === 'Học bài' || rawResumeTitle === 'Lộ trình DewSkill')
+    ? (effectiveLastStudy?.unitTitle || (effectiveLastStudy?.courseTitle && effectiveLastStudy.courseTitle !== 'Lộ trình DewSkill' ? effectiveLastStudy.courseTitle : currentCourseName) || 'Bài tự luyện tiếp theo')
+    : (rawResumeTitle || 'Tiếp tục bài học');
+  const rawResumeSubtitle = [effectiveLastStudy?.courseTitle || effectiveLastStudy?.subjectName, effectiveLastStudy?.sectionLabel]
+    .filter((part) => Boolean(part) && (freePortalUi || part !== 'Lộ trình DewSkill'))
+    .join(' · ');
+  const resumeSubtitle = !freePortalUi && currentCourseName && rawResumeSubtitle && !rawResumeSubtitle.includes(currentCourseName)
+    ? `${currentCourseName} · ${rawResumeSubtitle}`
+    : (rawResumeSubtitle || 'Quay lại đúng vị trí bạn đang học dở');
+
+  const todayScheduleSection = (
+    <section className={freePortalUi
+      ? 'dew-app-card flex min-w-0 flex-col gap-3.5 p-5'
+      : 'flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h3 className={`flex items-center gap-2 ${freePortalUi ? 'text-[15px] font-extrabold text-slate-900' : 'text-base font-black text-slate-900'}`}>
+          <Calendar size={18} className={accentIconClass} aria-hidden="true" /> Lịch học hôm nay
+        </h3>
+        {canOpenScheduleTab ? (
+          <button
+            type="button"
+            onClick={() => navigate('/student#schedule')}
+            className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap cursor-pointer"
+          >
+            Xem lịch ›
+          </button>
+        ) : null}
+      </div>
+
+      {todayClasses.length > 0 ? (
+        <div className="space-y-2.5">
+          {todayClasses.map((item) => (
+            <div
+              key={item.id}
+              className={`flex flex-row items-center justify-between gap-2.5 rounded-[16px] border-[1.5px] p-3 transition-all ${item.live ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-[#E2E8F0] bg-[#F8FAFC]'
+                }`}
+            >
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  {item.live ? (
+                    <span className="shrink-0 rounded-[6px] bg-emerald-500 px-1.5 py-0.5 text-[9px] font-black tracking-wide text-white uppercase">
+                      ĐANG DIỄN RA
+                    </span>
+                  ) : null}
+                  <p className="truncate text-[14px] font-extrabold text-[#1E293B]">{item.title}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1 text-[12px] font-semibold text-[#64748B]">
+                  <Clock size={13} className="shrink-0 text-[#64748B]" aria-hidden="true" />
+                  <span>{item.time}</span>
+                  <span className="text-[#94A3B8]">·</span>
+                  <span>{item.dateLabel}</span>
+                  {item.teacher ? (
+                    <>
+                      <span className="text-[#94A3B8]">·</span>
+                      <span className="font-bold text-[#059669]">GV: {item.teacher}</span>
+                    </>
+                  ) : null}
+                </div>
+              </div>
+              <div className="shrink-0">
+                {item.ended ? (
+                  <DuoButton
+                    variant="secondary"
+                    size="sm"
+                    disabled
+                    label="Đã kết thúc"
+                  />
+                ) : item.meetLink && item.joinable ? (
+                  <DuoButton
+                    variant="danger"
+                    className="duo-btn--meet-live"
+                    size="sm"
+                    icon={<Video size={14} color="#FFFFFF" aria-hidden="true" />}
+                    rightIcon={<ExternalLink size={12} color="#FFFFFF" aria-hidden="true" />}
+                    label="Vào học"
+                    onClick={() => window.open(item.meetLink, '_blank', 'noopener,noreferrer')}
+                  />
+                ) : !item.joinable ? (
+                  <DuoButton
+                    variant="secondary"
+                    size="sm"
+                    disabled
+                    icon={<Video size={14} color="#94A3B8" aria-hidden="true" />}
+                    label="Vào học"
+                    title={item.waitLabel || 'Chưa đến giờ vào lớp'}
+                  />
+                ) : (
+                  <span className="inline-flex items-center rounded-[10px] bg-[#F1F5F9] px-2.5 py-1.5 text-[11px] font-bold text-[#94A3B8]">
+                    Chưa có link
+                  </span>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <MeetScheduleEmptyState
+          mode={meetScheduleEmptyMode}
+          freePortalUi={freePortalUi}
+          nextSchedule={nextLessons.length ? null : nextSchedule}
+          sessionRange={sessionRange}
+          formatDayLabel={formatDayLabel}
+          nextMeet={nextLessons.length ? null : meetCardsPre[0]}
+          onViewSchedule={canOpenScheduleTab ? () => navigate('/student#schedule') : undefined}
+          onPurchaseMeet={() => navigate('/student/courses')}
+          onRenewMeet={() => subCtx?.openRenew?.()}
+        />
+      )}
+      {nextLessons.length > 0 ? (
+        <div className="border-t border-slate-100 pt-2.5">
+          <p className="text-xs font-black text-slate-500">Lịch học tiếp theo</p>
+          <ul className="mt-1.5 space-y-1">
+            {nextLessons.map((item) => (
+              <li key={`${item.sort}-${item.name}`} className="flex items-start gap-2 text-xs font-medium text-slate-500">
+                <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-emerald-200/70 bg-emerald-50 text-emerald-600">
+                  <Clock size={10} strokeWidth={2.4} aria-hidden="true" />
+                </span>
+                <span className="min-w-0">
+                  <strong className="font-black text-slate-800">{item.name}</strong>
+                  {' · '}
+                  {item.meta}
+                  {item.teacher ? ` · GV: ${item.teacher}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+
+  const centerCourseSection = !freePortalCourse && Boolean(currentCourseName) ? (
+    <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-2 text-base font-black text-slate-900">
+          <BookOpen size={18} className={accentIconClass} aria-hidden="true" /> Khóa học của tôi
+        </h3>
+      </div>
+
+      {coursePickerItems.length > 1 ? (
+        <CompactCoursePicker
+          aria-label="Chọn khóa học"
+          items={coursePickerItems}
+          activeCourseName={currentCourseName}
+          onChange={setActiveCourseName}
+          showProgress={false}
+        />
+      ) : null}
+
+      <div>
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          {coursePickerItems.length <= 1 ? (
+            <p className="line-clamp-2 text-base font-black text-slate-800">{currentCourseName || 'Chưa có khóa học'}</p>
+          ) : (
+            <span />
+          )}
+          <span className="shrink-0 text-xs font-black text-emerald-600 tabular-nums">{pct}%</span>
+        </div>
+        <div className="h-3 overflow-hidden rounded-full bg-slate-100">
+          <div
+            className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-emerald-500 to-orange-400"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-600">
+          <span>Đã học <span className="text-slate-900">{done}/{total}</span> {unit}</span>
+          {viewStudent?.teacher && (
+            <span className="truncate">GV: {viewStudent.teacher}</span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-end">
+        <DuoButton
+          variant={hasLiveTodayClass ? 'secondary' : 'primary'}
+          size="md"
+          className="w-[calc(50%-0.375rem)] min-w-[168px]"
+          icon={<Video size={16} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
+          label="Vào bài học"
+          onClick={() => navigate('/student/daily-practice')}
+        />
+      </div>
+    </section>
+  ) : null;
+
+  const resumeOneTapCard = effectiveLastStudy ? (
+    <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-emerald-700 uppercase">
+            <Zap size={11} aria-hidden="true" /> Học tiếp 1 chạm
+          </span>
+          <span className="text-[11px] font-bold text-slate-600">
+            {resumeKindLabel}
+          </span>
+        </div>
+        <span className="text-[11px] font-semibold text-slate-500">
+          {effectiveLastStudy.updatedAt > 0
+            ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
+            : 'Lộ trình hiện tại'}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 className="truncate text-[15px] font-black text-slate-900">
+            {resumeTitle}
+          </h3>
+          <p className="truncate text-xs font-semibold text-slate-600">
+            {resumeSubtitle}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            {effectiveLastStudy.atSec > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums">
+                <Clock size={11} aria-hidden="true" />
+                Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}
+              </span>
+            ) : null}
+            {effectiveLastStudy.progressPct != null ? (
+              <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                {effectiveLastStudy.progressPct}% hoàn thành
+              </span>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <DuoButton
+            variant={hasLiveTodayClass ? 'secondary' : 'primary'}
+            size="sm"
+            className="w-full shrink-0 sm:w-auto"
+            icon={<PlayCircle size={15} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
+            rightIcon={<ChevronRight size={14} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
+            label="Học tiếp ngay"
+            onClick={handleOpenLastStudy}
+          />
+        </div>
+      </div>
+    </section>
+  ) : null;
 
   const { language: appLanguage } = useLanguage();
   const coachLang = appLanguage === 'en' ? 'en' : 'vi';
@@ -1244,244 +1489,21 @@ export default function StudentOverviewTab({
                   </div>
                 )}
               </section>
-            ) : effectiveLastStudy ? (
-              <section className="flex min-w-0 flex-col gap-3 rounded-2xl border-2 border-emerald-200 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 p-4 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black tracking-wide text-white uppercase">
-                      <Zap size={11} aria-hidden="true" /> Học tiếp 1 chạm
-                    </span>
-                    <span className="text-[11px] font-bold text-emerald-700">
-                      {resumeKindLabel}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-semibold text-slate-500">
-                    {effectiveLastStudy.updatedAt > 0
-                      ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-                      : 'Lộ trình hiện tại'}
-                  </span>
-                </div>
+            ) : (
+              <>
+                {todayScheduleSection}
+                {centerCourseSection}
+                {resumeOneTapCard}
+              </>
+            )}
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="truncate text-[15px] font-black text-slate-900">
-                      {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
-                    </h3>
-                    <p className="truncate text-xs font-semibold text-slate-600">
-                      {[effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel].filter(Boolean).join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                      {effectiveLastStudy.atSec > 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-0.5 text-[11px] font-bold text-emerald-700 tabular-nums">
-                          <Clock size={11} aria-hidden="true" />
-                          Đang xem tại {formatLmsTimestamp(effectiveLastStudy.atSec)}
-                        </span>
-                      ) : null}
-                      {effectiveLastStudy.progressPct != null ? (
-                        <span className="text-[11px] font-bold text-slate-500 tabular-nums">
-                          {effectiveLastStudy.progressPct}% hoàn thành
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
-                    <DuoButton
-                      variant="primary"
-                      size="sm"
-                      className="w-full shrink-0 sm:w-auto"
-                      icon={<PlayCircle size={15} color="#FFFFFF" aria-hidden="true" />}
-                      rightIcon={<ChevronRight size={14} color="#FFFFFF" aria-hidden="true" />}
-                      label="Học tiếp ngay"
-                      onClick={() => {
-                        const [pathname, hash] = String(effectiveLastStudy.href || '').split('#');
-                        if (hash) {
-                          navigate({ pathname: pathname || '/student', hash });
-                          window.location.hash = hash;
-                        } else {
-                          navigate(effectiveLastStudy.href);
-                        }
-                      }}
-                    />
-                  </div>
-                </div>
-              </section>
-            ) : null}
-
-            <section className={freePortalUi
-              ? 'dew-app-card flex min-w-0 flex-col gap-3.5 p-5'
-              : 'flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h3 className={`flex items-center gap-2 ${freePortalUi ? 'text-[15px] font-extrabold text-slate-900' : 'text-base font-black text-slate-900'}`}>
-                  <Calendar size={18} className={accentIconClass} aria-hidden="true" /> Lịch học hôm nay
-                </h3>
-                {todayClasses.some((c) => c.live) ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-700">
-                    <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-500" />
-                    Đang diễn ra
-                  </span>
-                ) : null}
-              </div>
-
-              {todayClasses.length > 0 ? (
-                <div className="space-y-2.5">
-                  {todayClasses.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`flex flex-row items-center justify-between gap-2.5 rounded-[16px] border-[1.5px] p-3 transition-all ${item.live ? 'border-[#BBF7D0] bg-[#F0FDF4]' : 'border-[#E2E8F0] bg-[#F8FAFC]'
-                        }`}
-                    >
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center gap-1.5">
-                          {item.live ? (
-                            <span className="shrink-0 rounded-[6px] bg-emerald-500 px-1.5 py-0.5 text-[9px] font-black tracking-wide text-white uppercase">
-                              ĐANG DIỄN RA
-                            </span>
-                          ) : null}
-                          <p className="truncate text-[14px] font-extrabold text-[#1E293B]">{item.title}</p>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-1 text-[12px] font-semibold text-[#64748B]">
-                          <Clock size={13} className="shrink-0 text-[#64748B]" aria-hidden="true" />
-                          <span>{item.time}</span>
-                          <span className="text-[#94A3B8]">·</span>
-                          <span>{item.dateLabel}</span>
-                          {item.teacher ? (
-                            <>
-                              <span className="text-[#94A3B8]">·</span>
-                              <span className="font-bold text-[#059669]">GV: {item.teacher}</span>
-                            </>
-                          ) : null}
-                        </div>
-                      </div>
-                      <div className="shrink-0">
-                        {item.ended ? (
-                          <DuoButton
-                            variant="secondary"
-                            size="sm"
-                            disabled
-                            label="Đã kết thúc"
-                          />
-                        ) : item.meetLink && item.joinable ? (
-                          <DuoButton
-                            variant="danger"
-                            className="duo-btn--meet-live"
-                            size="sm"
-                            icon={<Video size={14} color="#FFFFFF" aria-hidden="true" />}
-                            rightIcon={<ExternalLink size={12} color="#FFFFFF" aria-hidden="true" />}
-                            label="Vào học"
-                            onClick={() => window.open(item.meetLink, '_blank', 'noopener,noreferrer')}
-                          />
-                        ) : !item.joinable ? (
-                          <DuoButton
-                            variant="secondary"
-                            size="sm"
-                            disabled
-                            icon={<Video size={14} color="#94A3B8" aria-hidden="true" />}
-                            label="Vào học"
-                            title={item.waitLabel || 'Chưa đến giờ vào lớp'}
-                          />
-                        ) : (
-                          <span className="inline-flex items-center rounded-[10px] bg-[#F1F5F9] px-2.5 py-1.5 text-[11px] font-bold text-[#94A3B8]">
-                            Chưa có link
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <MeetScheduleEmptyState
-                  mode={meetScheduleEmptyMode}
-                  freePortalUi={freePortalUi}
-                  nextSchedule={nextLessons.length ? null : nextSchedule}
-                  sessionRange={sessionRange}
-                  formatDayLabel={formatDayLabel}
-                  nextMeet={nextLessons.length ? null : meetCardsPre[0]}
-                  onViewSchedule={canOpenScheduleTab ? () => navigate('/student#schedule') : undefined}
-                  onPurchaseMeet={() => navigate('/student/courses')}
-                  onRenewMeet={() => subCtx?.openRenew?.()}
-                />
-              )}
-              {nextLessons.length > 0 ? (
-                <div className="border-t border-slate-100 pt-2.5">
-                  <p className="text-xs font-black text-slate-500">Lịch học tiếp theo</p>
-                  <ul className="mt-1.5 space-y-1">
-                    {nextLessons.map((item) => (
-                      <li key={`${item.sort}-${item.name}`} className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                          <Plus size={11} strokeWidth={3} aria-hidden="true" />
-                        </span>
-                        <span>
-                          <strong className="font-black text-slate-800">{item.name}</strong>
-                          {' · '}
-                          {item.meta}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </section>
-
-            {!freePortalCourse && Boolean(currentCourseName) ? (
-              <section className="flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 text-base font-black text-slate-900">
-                    <BookOpen size={18} className={accentIconClass} aria-hidden="true" /> Khóa học của tôi
-                  </h3>
-                </div>
-
-                {coursePickerItems.length > 1 ? (
-                  <CompactCoursePicker
-                    aria-label="Chọn khóa học"
-                    items={coursePickerItems}
-                    activeCourseName={currentCourseName}
-                    onChange={setActiveCourseName}
-                    showProgress={false}
-                  />
-                ) : null}
-
-                <div>
-                  <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                    {coursePickerItems.length <= 1 ? (
-                      <p className="line-clamp-2 text-base font-black text-slate-800">{currentCourseName || 'Chưa có khóa học'}</p>
-                    ) : (
-                      <span />
-                    )}
-                    <span className="shrink-0 text-xs font-black text-emerald-600 tabular-nums">{pct}%</span>
-                  </div>
-                  <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-emerald-500 to-orange-400"
-                      style={{ width: `${pct}%` }}
-                    />
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-600">
-                    <span>Đã học <span className="text-slate-900">{done}/{total}</span> {unit}</span>
-                    {viewStudent?.teacher && (
-                      <span className="truncate">GV: {viewStudent.teacher}</span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end">
-                  <DuoButton
-                    variant="primary"
-                    size="md"
-                    className="w-[calc(50%-0.375rem)] min-w-[168px]"
-                    icon={<Video size={16} color="#FFFFFF" aria-hidden="true" />}
-                    label="Vào bài học"
-                    onClick={() => navigate('/student/daily-practice')}
-                  />
-                </div>
-              </section>
-            ) : null}
+            {freePortalUi ? todayScheduleSection : null}
 
           </div>
 
           <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 lg:gap-6 xl:col-span-5' : 'flex min-w-0 flex-col gap-4 lg:col-span-5 lg:gap-6'}>
-            <LearningLeaderboardCard dewdropStyle={freePortalUi} />
             {todayTasksSection}
+            <LearningLeaderboardCard dewdropStyle={freePortalUi} />
             {!practiceLocked ? (
               <DuoDailyQuestsCard
                 todayAnswers={todayAnswers}

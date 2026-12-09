@@ -24,8 +24,11 @@ export function meetAlertIds(item) {
   if (raw) ids.push(raw);
   if (scheduleId && !ids.includes(scheduleId)) ids.push(scheduleId);
   ids.push(meetAlertSlotKey(item));
+  const day = String(item?.day || '').trim();
   const start = String(item?.startTime || '').trim();
-  if (start) ids.push(`socket-${start}`);
+  if (start && !scheduleId && (!raw || raw.startsWith('socket-'))) {
+    ids.push(day ? `socket-${day}|${start}` : `socket-${start}`);
+  }
   return [...new Set(ids.filter(Boolean))];
 }
 

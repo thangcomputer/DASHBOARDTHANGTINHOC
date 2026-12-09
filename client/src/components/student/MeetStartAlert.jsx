@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Calendar, Clock, Video, X } from 'lucide-react';
+import { Calendar, Clock, Video, Volume2, VolumeX, X } from 'lucide-react';
 import meetClassApi from '../../services/meetClassApi';
 import api from '../../services/api';
+import { useSocket } from '../../context/SocketContext';
 import { isMeetLiveNow, isMeetJoinWindow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
 import { normalizeScheduleDate } from '../../utils/scheduleTime';
-import { NOTIFICATION_SOUND_URL, isSoundMuted, unlockAudio } from '../../utils/sound';
+import { NOTIFICATION_SOUND_URL, isSoundMuted, setSoundMuted, unlockAudio } from '../../utils/sound';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import {
   MEET_ALERT_SNOOZE_MS,
@@ -104,8 +105,11 @@ function resolveScheduleFallbackLink(scheduleRow, allRows, role, session) {
  */
 export default function MeetStartAlert({ role = 'student', session = null }) {
   const [item, setItem] = useState(null);
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const [mutedUi, setMutedUi] = useState(() => isSoundMuted());
   const audioRef = useRef(null);
   const tickRef = useRef(null);
+  const onDataRefresh = useSocket()?.onDataRefresh;
   const isFreePortal = role === 'student' && (
     session?.freePortal === true ||
     (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'))
@@ -172,6 +176,11 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     };
 
     window.addEventListener('class:live-reminder', onClassReminder);
+    const cached = typeof window !== 'undefined' ? window.__lastLiveClassReminder : null;
+    if (cached?.reminder && Date.now() - Number(cached.receivedAt || 0) < 90000) {
+      window.__lastLiveClassReminder = null;
+      onClassReminder({ detail: cached.reminder });
+    }
     return () => window.removeEventListener('class:live-reminder', onClassReminder);
   }, [role, session]);
 
@@ -184,12 +193,12 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
         const clock = vnScheduleClock();
         const todayStr = clock.day;
 
-        // 1. Quét lịch từ Schedule (Lịch 1 kèm 1 / lịch theo khóa - chỉ với GV hoặc học viên chính quy)
+        // 1. Quét lịch từ Schedule (Lịch 1 kèm 1 / lịch theo khóa - lọc đúng ngày hôm nay để không bị limit cắt mất ca của GV)
         let allSch = [];
         let scheduleRows = [];
         if (!isFreePortal) {
           try {
-            const schRes = await api.schedules.getAll({ limit: 100 });
+            const schRes = await api.schedules.getAll({ date: todayStr, status: 'scheduled', limit: 200 });
             allSch = Array.isArray(schRes) ? schRes : (Array.isArray(schRes?.data) ? schRes.data : []);
             scheduleRows = allSch.filter((s) => {
               const sDate = normalizeScheduleDate(s.date);
@@ -335,15 +344,35 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     tickRef.current = tick;
     tick();
     const timer = setInterval(tick, 15000); // Quét lại mỗi 15 giây để khớp cửa sổ báo trước 1 phút
+    const onVisibleOrFocus = () => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        tick();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibleOrFocus);
+    window.addEventListener('focus', onVisibleOrFocus);
+    const unsubRefresh = typeof onDataRefresh === 'function'
+      ? onDataRefresh((payload) => {
+        const type = String(payload?.type || '').toLowerCase();
+        if (!type || type.includes('schedule') || type.includes('meet')) {
+          tick();
+        }
+      })
+      : null;
     return () => {
       active = false;
       tickRef.current = null;
       clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibleOrFocus);
+      window.removeEventListener('focus', onVisibleOrFocus);
+      unsubRefresh?.();
     };
-  }, [role, isFreePortal, session]);
+  }, [role, isFreePortal, session, onDataRefresh]);
 
-  // Âm thanh chuông báo khi popup hiện
+  // Âm thanh chuông báo khi popup hiện (hỗ trợ retry sau gesture nếu trình duyệt chặn autoplay)
   useEffect(() => {
+    setSoundBlocked(false);
+    setMutedUi(isSoundMuted());
     if (!item) return undefined;
     if (isFreePortal) {
       playDewNotificationSound();
@@ -360,8 +389,42 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     audio.loop = true;
     audio.volume = 0.85;
     audioRef.current = audio;
-    audio.play().catch(() => {});
+
+    let cancelled = false;
+    let cleanupGestureRetry = null;
+    const attachGestureRetry = () => {
+      if (cleanupGestureRetry || cancelled) return;
+      const retryPlay = () => {
+        if (cancelled) return;
+        unlockAudio();
+        void audio.play().then(() => {
+          if (!cancelled) setSoundBlocked(false);
+          cleanupGestureRetry?.();
+        }).catch(() => {});
+      };
+      window.addEventListener('pointerdown', retryPlay, { passive: true });
+      window.addEventListener('keydown', retryPlay, { passive: true });
+      cleanupGestureRetry = () => {
+        window.removeEventListener('pointerdown', retryPlay);
+        window.removeEventListener('keydown', retryPlay);
+        cleanupGestureRetry = null;
+      };
+    };
+
+    audio.play()
+      .then(() => {
+        if (!cancelled) setSoundBlocked(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        playDewNotificationSound();
+        setSoundBlocked(true);
+        attachGestureRetry();
+      });
+
     return () => {
+      cancelled = true;
+      cleanupGestureRetry?.();
       audio.pause();
       audioRef.current = null;
     };
@@ -370,12 +433,32 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
   if (!item) return null;
 
   const stopAlert = (durationMs) => {
+    setSoundBlocked(false);
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
     }
     rememberDismissedKeys(meetAlertIds(item), durationMs);
     setItem(null);
+  };
+
+  const enableRingSound = () => {
+    unlockAudio();
+    if (mutedUi) {
+      setSoundMuted(false);
+      setMutedUi(false);
+    }
+    if (!audioRef.current) {
+      const audio = new Audio(NOTIFICATION_SOUND_URL);
+      audio.loop = true;
+      audio.volume = 0.85;
+      audioRef.current = audio;
+    }
+    audioRef.current.play()
+      .then(() => setSoundBlocked(false))
+      .catch(() => {
+        playDewNotificationSound();
+      });
   };
 
   const closeQuiet = () => {
@@ -457,6 +540,16 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
               Buổi học này chưa được cấu hình đường link vào lớp
             </p>
           )}
+          {(soundBlocked || mutedUi) && !isFreePortal ? (
+            <button
+              type="button"
+              onClick={enableRingSound}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100 transition"
+            >
+              {mutedUi ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
+              <span>{mutedUi ? 'Đang tắt tiếng — bấm để bật chuông' : 'Trình duyệt chặn tự phát — bấm để kêu chuông'}</span>
+            </button>
+          ) : null}
           <button
             type="button"
             className="meet-start-alert__later text-xs font-bold text-slate-500 hover:text-slate-700 py-1.5 transition"

@@ -31,7 +31,7 @@ const {
   PRODUCT_ROLES,
   resolveProductRole,
 } = require('../services/messagingPairing');
-const { canSendMessage, canDiscoverContacts } = require('../services/messagingPolicy');
+const { canSendMessage, canDiscoverContacts, evaluateDirectSendFromPreloaded, enrichActorIdentity } = require('../services/messagingPolicy');
 const { listDiscoverableContacts } = require('../services/messagingContactsService');
 const UserBlock = require('../models/UserBlock');
 const { sanitizeMessages, sanitizeMessageDoc } = require('../utils/messageFileRetention');
@@ -150,6 +150,300 @@ async function resolveDirectSendPermission(reqUser, conversationId, explicitPeer
     return { canSend: false, readOnly: true, readOnlyReason: reason, forbiddenSuperStaff: false };
   }
   return { canSend: true, readOnly: false, readOnlyReason: '', forbiddenSuperStaff: false };
+}
+
+/**
+ * Batch version of filterAliveConversationPeers + resolveDirectSendPermission for GET /conversations/:userId.
+ * Replaces 5*N-8*N sequential/parallel Mongoose queries with ~5 fixed batch queries.
+ */
+async function resolveDirectSendPermissionsBatch(reqUser, conversations = []) {
+  const list = Array.isArray(conversations) ? conversations : [];
+  if (!list.length) return [];
+
+  const mongoose = require('mongoose');
+  const Branch = require('../models/Branch');
+  const SystemSettings = require('../models/SystemSettings');
+  const actorId = String(reqUser?.id || reqUser?._id || '');
+
+  const peerIds = [...new Set(
+    list
+      .map((c) => String(c?.otherUser?.id || ''))
+      .filter((id) => id && !isSpecialPeerId(id)),
+  )];
+  const hasRootAdmin = list.some((c) => String(c?.otherUser?.id || '') === 'admin');
+  const peerObjectIds = peerIds.filter((id) => mongoose.Types.ObjectId.isValid(id));
+
+  const [teachers, students, rootAdminSettings, blockRows, enrichedActor] = await Promise.all([
+    peerObjectIds.length
+      ? Teacher.find({ _id: { $in: peerObjectIds } })
+        .select('_id name avatar role adminRole branchId branchCode status tenantId')
+        .lean()
+      : Promise.resolve([]),
+    peerObjectIds.length
+      ? Student.find({ _id: { $in: peerObjectIds } })
+        .select('_id name avatar role branchId branchCode teacherId enrollments status tenantId accountType freePortal')
+        .lean()
+      : Promise.resolve([]),
+    hasRootAdmin
+      ? SystemSettings.findOne({ _key: 'main' }).select('adminName adminAvatar').lean().catch(() => null)
+      : Promise.resolve(null),
+    actorId && peerIds.length
+      ? UserBlock.find({
+        $or: [
+          { blockerId: actorId, blockedId: { $in: peerIds } },
+          { blockerId: { $in: peerIds }, blockedId: actorId },
+        ],
+      }).select('blockerId blockedId').lean().catch(() => [])
+      : Promise.resolve([]),
+    enrichActorIdentity(reqUser),
+  ]);
+
+  const blockedPeers = new Set();
+  for (const row of blockRows || []) {
+    const b1 = String(row.blockerId || '');
+    const b2 = String(row.blockedId || '');
+    if (b1 === actorId && b2) blockedPeers.add(b2);
+    if (b2 === actorId && b1) blockedPeers.add(b1);
+  }
+
+  const teacherById = new Map((teachers || []).map((t) => [String(t._id), t]));
+  const studentById = new Map((students || []).map((s) => [String(s._id), s]));
+
+  const branchIds = new Set();
+  const collectBranchId = (doc) => {
+    const raw = doc?.branchId;
+    if (!raw) return;
+    const bid = typeof raw === 'object' && raw._id != null ? String(raw._id) : String(raw);
+    if (bid && mongoose.Types.ObjectId.isValid(bid)) branchIds.add(bid);
+  };
+  collectBranchId(enrichedActor);
+  for (const t of teachers || []) collectBranchId(t);
+  for (const s of students || []) collectBranchId(s);
+
+  const branchTenantMap = new Map();
+  if (branchIds.size > 0) {
+    const branchDocs = await Branch.find({ _id: { $in: [...branchIds] } }).select('tenantId').lean();
+    for (const b of branchDocs || []) {
+      const bid = String(b._id);
+      branchTenantMap.set(
+        bid,
+        b.tenantId != null && b.tenantId !== '' ? String(b.tenantId) : `branch:${bid}`,
+      );
+    }
+  }
+
+  const resolveBatchTenant = (entity = {}) => {
+    if (entity.tenantId != null && String(entity.tenantId) !== '') return String(entity.tenantId);
+    const raw = entity.branchId;
+    if (!raw) return null;
+    const bid = typeof raw === 'object' && raw._id != null ? String(raw._id) : String(raw);
+    return branchTenantMap.get(bid) || null;
+  };
+
+  const actorTenantId = resolveBatchTenant(enrichedActor);
+  const actorRole = getMessagingRole(reqUser);
+  const out = [];
+
+  for (const rawConv of list) {
+    const cid = String(rawConv?.conversationId || '');
+    const id = String(rawConv?.otherUser?.id || '');
+    const isGroupConv = cid.startsWith('group_') || String(rawConv?.otherUser?.role || '') === 'group';
+    if (!isGroupConv && !isSpecialPeerId(id) && !teacherById.has(id) && !studentById.has(id)) {
+      continue;
+    }
+
+    let conv = rawConv;
+    if (id === 'admin' && rootAdminSettings) {
+      conv = {
+        ...rawConv,
+        otherUser: {
+          ...rawConv.otherUser,
+          name: (rootAdminSettings.adminName && String(rootAdminSettings.adminName).trim()) || rawConv.otherUser.name,
+          avatar: rootAdminSettings.adminAvatar || rawConv.otherUser.avatar || '',
+        },
+      };
+    } else {
+      const liveTeacher = teacherById.get(id);
+      const liveStudent = studentById.get(id);
+      const live = liveTeacher || liveStudent;
+      if (live) {
+        conv = {
+          ...rawConv,
+          otherUser: {
+            ...rawConv.otherUser,
+            name: (live.name && String(live.name).trim()) || rawConv.otherUser.name,
+            avatar: live.avatar || rawConv.otherUser.avatar || '',
+            ...(liveTeacher?.adminRole ? { adminRole: liveTeacher.adminRole } : {}),
+          },
+        };
+      }
+    }
+
+    if (isSuperStaffForbiddenPair(reqUser, conv?.otherUser)) continue;
+
+    if (!cid || cid.startsWith('group_') || cid.includes('system_ai_support') || cid.includes('ALL_')) {
+      const perm = { canSend: true, readOnly: false, readOnlyReason: '' };
+      out.push({ ...conv, canSend: perm.canSend, readOnly: perm.readOnly });
+      continue;
+    }
+
+    let peerId = conv.otherUser?.id ? String(conv.otherUser.id) : '';
+    let peerRole = conv.otherUser?.role ? String(conv.otherUser.role) : '';
+    let peerAdminRole = conv.otherUser?.adminRole || null;
+    if (!peerId) {
+      const tokens = parseDirectConversationTokens(cid) || [];
+      const peerToken = tokens.find((t) => t.id !== actorId && !(isAdminLevelAccount(reqUser) && t.id === 'admin'));
+      if (peerToken) {
+        peerId = peerToken.id;
+        peerRole = peerToken.role;
+      }
+    }
+    if (!peerId || peerId === 'ai_support') {
+      out.push({ ...conv, canSend: true, readOnly: false });
+      continue;
+    }
+
+    const peerTeacher = teacherById.get(peerId);
+    const peerStudent = studentById.get(peerId);
+    if (!peerAdminRole && peerTeacher) {
+      peerAdminRole = peerTeacher.adminRole || null;
+      peerRole = peerTeacher.role || peerRole;
+    }
+
+    if (isSuperStaffForbiddenPair(reqUser, { id: peerId, role: peerRole, adminRole: peerAdminRole })) {
+      continue;
+    }
+
+    if (blockedPeers.has(peerId)) {
+      out.push({
+        ...conv,
+        canSend: false,
+        readOnly: true,
+        readOnlyReason: 'Cuộc trò chuyện đang bị chặn liên hệ — chỉ có thể xem lại lịch sử.',
+      });
+      continue;
+    }
+
+    let resolved = null;
+    let recipientTenantId = null;
+    if (peerId === 'admin') {
+      const engine = {
+        ok: true,
+        isBroadcast: false,
+        peer: { id: 'admin', role: 'admin', adminRole: 'SUPER_ADMIN', name: 'Super Admin' },
+        productRole: PRODUCT_ROLES.SUPER_ADMIN,
+        transportRole: 'admin',
+        finalReceiverId: 'admin',
+      };
+      resolved = {
+        ok: true,
+        isBroadcast: false,
+        recipient: {
+          id: 'admin',
+          tenantId: null,
+          branchId: null,
+          branchCode: '',
+          productRole: PRODUCT_ROLES.SUPER_ADMIN,
+          adminRole: 'SUPER_ADMIN',
+          transportRole: 'admin',
+          name: 'Super Admin',
+          status: null,
+        },
+        _engine: engine,
+      };
+    } else if (peerRole === 'student' && peerStudent) {
+      const p = { ...peerStudent, id: String(peerStudent._id) };
+      recipientTenantId = resolveBatchTenant(p);
+      resolved = {
+        ok: true,
+        isBroadcast: false,
+        recipient: {
+          id: p.id,
+          tenantId: recipientTenantId,
+          branchId: p.branchId != null && p.branchId !== '' ? String(p.branchId) : null,
+          branchCode: p.branchCode ? String(p.branchCode) : '',
+          productRole: PRODUCT_ROLES.STUDENT,
+          adminRole: null,
+          transportRole: 'student',
+          name: p.name || null,
+          status: p.status || null,
+        },
+        _engine: {
+          ok: true,
+          peer: p,
+          productRole: PRODUCT_ROLES.STUDENT,
+          transportRole: 'student',
+          finalReceiverId: p.id,
+        },
+      };
+    } else if (peerTeacher || peerStudent) {
+      const raw = peerTeacher || peerStudent;
+      const p = { ...raw, id: String(raw._id) };
+      const isStu = !peerTeacher;
+      const productRole = isStu
+        ? PRODUCT_ROLES.STUDENT
+        : (resolveProductRole({ id: p.id, role: p.role, adminRole: p.adminRole })
+          || (p.role === 'teacher' ? PRODUCT_ROLES.TEACHER : PRODUCT_ROLES.STAFF));
+      const transportRole = isStu
+        ? 'student'
+        : getMessagingRole({ id: p.id, role: p.role, adminRole: p.adminRole });
+      recipientTenantId = resolveBatchTenant(p);
+      resolved = {
+        ok: true,
+        isBroadcast: false,
+        recipient: {
+          id: p.id,
+          tenantId: recipientTenantId,
+          branchId: p.branchId != null && p.branchId !== '' ? String(p.branchId) : null,
+          branchCode: p.branchCode ? String(p.branchCode) : '',
+          productRole,
+          adminRole: p.adminRole || null,
+          transportRole,
+          name: p.name || null,
+          status: p.status || null,
+        },
+        _engine: {
+          ok: true,
+          peer: p,
+          productRole,
+          transportRole,
+          finalReceiverId: p.id,
+        },
+      };
+    } else {
+      resolved = { ok: false, reason: 'Không tìm thấy liên hệ' };
+    }
+
+    const dec = await evaluateDirectSendFromPreloaded({
+      enrichedActor,
+      receiverId: peerId,
+      hint: peerRole,
+      resolved,
+      actorTenantId,
+      recipientTenantId,
+      preloadedActor: true,
+      preloadedPeer: true,
+    });
+    const isTeacherStudentPair = (
+      (actorRole === 'teacher' && peerRole === 'student')
+      || (actorRole === 'student' && peerRole === 'teacher')
+    );
+    if (!dec.allowed) {
+      const reason = isTeacherStudentPair
+        ? 'Phân công giảng dạy đã kết thúc — chỉ có thể xem lại lịch sử tin nhắn.'
+        : (dec.reason || 'Bạn không có quyền gửi tin mới trong hội thoại này.');
+      out.push({
+        ...conv,
+        canSend: false,
+        readOnly: true,
+        readOnlyReason: reason,
+      });
+    } else {
+      out.push({ ...conv, canSend: true, readOnly: false });
+    }
+  }
+
+  return out;
 }
 
 async function resolveAndValidateGroupParticipants(rawParticipants, actorUser, { resolvedGroupType, resolvedClassId } = {}) {
@@ -318,8 +612,9 @@ function deptOutboundToStudent(reqUser) {
 router.get('/contacts', messagesGuard('contacts'), dataScopeObserve('message'), async (req, res) => {
   try {
     const { listDiscoverableContacts } = require('../services/messagingContactsService');
-    const { branch_id: queryBranchId } = req.query;
-    const data = await listDiscoverableContacts(req.user, { queryBranchId });
+    const { branch_id: queryBranchId, mode } = req.query;
+    const compact = String(mode || '').toLowerCase() === 'compact';
+    const data = await listDiscoverableContacts(req.user, { queryBranchId, compact });
     res.json({ success: true, data });
   } catch (err) {
     logger.error('[CONTACTS]', err);
@@ -577,21 +872,7 @@ router.get('/conversations/:userId', messagesGuard('conversations'), async (req,
       };
     });
 
-    const aliveConversations = await filterAliveConversationPeers(conversations);
-    const visibleConversations = aliveConversations.filter(
-      (conv) => !isSuperStaffForbiddenPair(req.user, conv?.otherUser),
-    );
-    const evaluatedConversations = await Promise.all(visibleConversations.map(async (conv) => {
-      const perm = await resolveDirectSendPermission(req.user, conv.conversationId, conv.otherUser);
-      if (perm.forbiddenSuperStaff) return null;
-      return {
-        ...conv,
-        canSend: perm.canSend,
-        readOnly: perm.readOnly,
-        ...(perm.readOnlyReason ? { readOnlyReason: perm.readOnlyReason } : {}),
-      };
-    }));
-    const withReadOnlyState = evaluatedConversations.filter(Boolean);
+    const withReadOnlyState = await resolveDirectSendPermissionsBatch(req.user, conversations);
     res.json({ success: true, data: withReadOnlyState });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -2297,5 +2578,7 @@ router.use((err, req, res, next) => {
   }
   next(err);
 });
+
+router.resolveDirectSendPermissionsBatch = resolveDirectSendPermissionsBatch;
 
 module.exports = router;

@@ -271,6 +271,7 @@ TeacherSchema.index({ role: 1 });
 TeacherSchema.index({ branchId: 1, status: 1 });
 TeacherSchema.index({ role: 1, status: 1 });
 TeacherSchema.index({ teacherCode: 1 }, { sparse: true });
+TeacherSchema.index({ adminRole: 1, branchId: 1 });
 
 const Teacher = mongoose.models.Teacher || mongoose.model('Teacher', TeacherSchema);
 module.exports = Teacher;
