@@ -278,15 +278,7 @@ export default function CoursePreviewModal({
                   return (
                     <div
                       key={tid}
-                      role="button"
-                      tabIndex={0}
                       onClick={handleTopicAction}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleTopicAction();
-                        }
-                      }}
                       className={`dew-card group flex cursor-pointer items-center justify-between gap-4 rounded-[22px] p-4 transition hover:-translate-y-0.5 ${lockedTopic ? 'border-amber-200/80' : 'border-emerald-200'
                         }`}
                     >
@@ -339,6 +331,29 @@ export default function CoursePreviewModal({
                 })}
               </div>
             )}
+            {!isFull && allowReg && topics.length > 0 && topics.length <= freePreviewCount ? (
+              <div className="flex flex-col gap-3 rounded-[22px] border border-amber-200/90 bg-amber-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 space-y-1">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-amber-800">
+                    <Lock size={13} aria-hidden="true" />
+                    <span>Nội dung mở thêm khi đăng ký trọn khóa</span>
+                  </p>
+                  <ul className="space-y-0.5 text-xs font-semibold text-slate-700">
+                    <li>• Toàn bộ bài tập thực hành &amp; rương XP (+50 XP/chặng)</li>
+                    <li>• Đề thi thử &amp; chứng chỉ hoàn thành khóa học</li>
+                    {includesMeet ? <li>• Học Google Meet trực tiếp cùng giảng viên</li> : null}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  disabled={isRegistering}
+                  onClick={() => onRegister?.(cls)}
+                  className="dew-btn-orange inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                >
+                  <span>Mở khóa ngay</span>
+                </button>
+              </div>
+            ) : null}
           </div>
 
           {certs.length > 0 ? (
@@ -359,15 +374,7 @@ export default function CoursePreviewModal({
                   return (
                     <div
                       key={cid}
-                      role="button"
-                      tabIndex={0}
                       onClick={handleCertAction}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleCertAction();
-                        }
-                      }}
                       className="dew-card flex cursor-pointer items-center justify-between gap-4 rounded-[22px] border-amber-200/80 p-4 transition hover:-translate-y-0.5"
                     >
                       <div className="flex min-w-0 items-center gap-3">

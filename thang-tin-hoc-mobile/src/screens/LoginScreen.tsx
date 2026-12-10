@@ -53,6 +53,7 @@ import { MobileApiError, mobileApiRequest } from '../services/apiClient';
 import { authService } from '../services/mockService';
 import { getBiometricAvailability, type BiometricAvailability } from '../services/biometricAuth';
 import { getBrandAssets, peekCachedBrandAssets, type MobileBrandAssets } from '../services/webSettingsApi';
+import { Try30sMiniQuizModal } from '../components/Try30sMiniQuizModal';
 import { brandScale, ink, semantic, surface } from '../theme/tokens';
 import type { UserRole } from '../types';
 
@@ -232,6 +233,8 @@ export function LoginScreen() {
 
   const [brandAssets, setBrandAssets] = useState<MobileBrandAssets | null>(() => peekCachedBrandAssets());
   const [loginLogoFailed, setLoginLogoFailed] = useState(false);
+  const [tryDemoOpen, setTryDemoOpen] = useState(false);
+  const [demoEarnedXp, setDemoEarnedXp] = useState(0);
 
   useEffect(() => {
     setLoginLogoFailed(false);
@@ -993,7 +996,28 @@ export function LoginScreen() {
                 )}
               </View>
 
-              {/* ── 4. THANH HỌC THỬ GỌN 1 DÒNG ── */}
+              {/* ── 4. THANH HỌC THỬ GỌN 1 DÒNG + DEMO 3 CÂU 30S ── */}
+              {mode === 'register' && demoEarnedXp > 0 ? (
+                <View style={styles.demoRewardPill}>
+                  <Sparkles size={14} color="#15803D" />
+                  <Text style={styles.demoRewardText}>
+                    {`+${demoEarnedXp} XP khởi động đang chờ lưu vào tài khoản mới`}
+                  </Text>
+                </View>
+              ) : null}
+
+              {role !== 'teacher' && !registerOtpStep ? (
+                <Pressable
+                  onPress={() => setTryDemoOpen(true)}
+                  style={({ pressed }) => [styles.tryDemoStrip, pressed && styles.trialStripPressed]}
+                  accessibilityRole="button"
+                >
+                  <Sparkles size={14} color="#D97706" />
+                  <Text style={styles.tryDemoLabel}>Thử ngay 3 câu cực dễ (30s)</Text>
+                  <Text style={styles.tryDemoXpBadge}>+15 XP</Text>
+                </Pressable>
+              ) : null}
+
               {mode === 'register' ? (
                 <Pressable
                   onPress={() => switchMode('login')}
@@ -1075,6 +1099,15 @@ export function LoginScreen() {
           setForgotOpen(false);
           switchMode('register');
           if (prefillContact) setPhone(prefillContact);
+        }}
+      />
+      <Try30sMiniQuizModal
+        visible={tryDemoOpen}
+        onClose={() => setTryDemoOpen(false)}
+        onCompleteToRegister={(summary) => {
+          setDemoEarnedXp(Number(summary?.earnedXp) || 15);
+          setTryDemoOpen(false);
+          switchMode('register');
         }}
       />
     </View>
@@ -2282,4 +2315,41 @@ const styles = StyleSheet.create({
   },
   modalSupportText: { color: '#475569', fontSize: 12, fontWeight: '500' },
   modalSupportStrong: { color: '#15803D', fontWeight: '600' },
+  demoRewardPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  demoRewardText: { flex: 1, color: '#15803D', fontSize: 12, fontWeight: '700' },
+  tryDemoStrip: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  tryDemoLabel: { color: '#15803D', fontSize: 13, fontWeight: '800' },
+  tryDemoXpBadge: {
+    borderRadius: 999,
+    backgroundColor: '#FEF3C7',
+    color: '#B45309',
+    fontSize: 11,
+    fontWeight: '900',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    overflow: 'hidden',
+  },
 });

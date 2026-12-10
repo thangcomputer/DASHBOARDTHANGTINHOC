@@ -9,6 +9,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -50,6 +51,9 @@ import {
 } from '../../services/dewskillClassApi';
 import { SOCKET_EVENTS } from '../../services/socketService';
 import { dewColors, dewGradients, dewShadows } from '../../theme/dewskillTokens';
+import { restoreMobileBillingPurchases } from '../../services/subscriptionApi';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
+import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { DewButton } from './DewButton';
 import { DewGradientFill } from './DewGradientFill';
 import { DewWaterOrb } from './DewWaterOrb';
@@ -149,6 +153,9 @@ export function DewCourseEnrollmentModal({
   const aiPackageId = String(aiPackage?.id || '').trim().toLowerCase();
   const courseId = String(course?._id || course?.id || '').trim();
   const targetKey = isAiPackageMode ? `ai:${aiPackageId}` : courseId;
+  const isNativeStoreApp = Platform.OS === 'ios' || Platform.OS === 'android';
+  const nativeIapReady = process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
+  const companionReadOnly = isNativeStoreApp && !nativeIapReady;
 
   const [activeTab, setActiveTab] = useState<'qr' | 'code'>('qr');
   const [loadingSession, setLoadingSession] = useState(false);
@@ -156,6 +163,8 @@ export function DewCourseEnrollmentModal({
   const [paymentSession, setPaymentSession] = useState<ModalPaymentSession | null>(null);
   const [checkingNow, setCheckingNow] = useState(false);
   const [simulating, setSimulating] = useState(false);
+  const [restoring, setRestoring] = useState(false);
+  const [qrRemainingSec, setQrRemainingSec] = useState(900);
   const [statusNotice, setStatusNotice] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
 
@@ -184,12 +193,14 @@ export function DewCourseEnrollmentModal({
   const onActivatedRef = useRef(onActivated);
   onActivatedRef.current = onActivated;
 
-  const handleActivationSuccess = useCallback((notifyAlert = true, paidData: ModalPaymentSession | null = null) => {
+  const handleActivationSuccess = useCallback((_notifyAlert = true, paidData: ModalPaymentSession | null = null) => {
     if (activatedHandledRef.current) return;
     activatedHandledRef.current = true;
     setActivated(true);
     setStatusNotice('');
     setCodeError('');
+    triggerDewHaptic('complete');
+    void playDewNotificationSound();
 
     const currentAi = aiPackageRef.current;
     if (currentAi) {
@@ -218,9 +229,6 @@ export function DewCourseEnrollmentModal({
         },
       });
       void refreshUser();
-      if (notifyAlert) {
-        Alert.alert('Kích hoạt thành công', `Đã kích hoạt ${currentAi.name} thành công!`);
-      }
       onActivatedRef.current?.({ aiPackage: currentAi, aiPlan: nextAiPlan });
       return;
     }
@@ -237,14 +245,15 @@ export function DewCourseEnrollmentModal({
     DeviceEventEmitter.emit('mobile:free-portal-unlocked', { freeUnlocked: true });
     void refreshUser();
     void refreshSubscription();
-    if (notifyAlert) {
-      Alert.alert('Mở khóa thành công', `Đã mở khóa thành công ${cleanCourseShortTitle(currentCourse?.name)}!`);
-    }
     onActivatedRef.current?.({ course: currentCourse });
   }, [refreshSubscription, refreshUser]);
 
   const initCheckout = useCallback(async () => {
     if (!open || !targetKey) return;
+    if (companionReadOnly) {
+      setLoadingSession(false);
+      return;
+    }
     if (isAiPackageMode && !aiPackageId) return;
     if (!isAiPackageMode && !courseId) return;
     const runId = ++initRunIdRef.current;
@@ -279,7 +288,7 @@ export function DewCourseEnrollmentModal({
     } finally {
       if (runId === initRunIdRef.current) setLoadingSession(false);
     }
-  }, [open, targetKey, isAiPackageMode, aiPackageId, courseId, handleActivationSuccess]);
+  }, [open, targetKey, isAiPackageMode, aiPackageId, courseId, companionReadOnly, handleActivationSuccess]);
 
   useEffect(() => {
     if (!open || !targetKey) {
@@ -296,11 +305,30 @@ export function DewCourseEnrollmentModal({
     setActivatedCourseMeta(null);
     setPaymentSession(null);
     setSessionError('');
+    setQrRemainingSec(900);
     void initCheckout();
     return () => {
       initRunIdRef.current += 1;
     };
   }, [open, targetKey, initCheckout]);
+
+  useEffect(() => {
+    if (!open || activated || companionReadOnly || activeTab !== 'qr' || !paymentSession?.sessionId) {
+      return undefined;
+    }
+    const expRaw = paymentSession?.expiresAt ? new Date(paymentSession.expiresAt).getTime() : 0;
+    if (expRaw > Date.now()) {
+      setQrRemainingSec(Math.max(0, Math.floor((expRaw - Date.now()) / 1000)));
+    }
+    const timer = setInterval(() => {
+      if (expRaw > 0) {
+        setQrRemainingSec(Math.max(0, Math.floor((expRaw - Date.now()) / 1000)));
+      } else {
+        setQrRemainingSec((prev) => Math.max(0, prev - 1));
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [open, activated, companionReadOnly, activeTab, paymentSession?.sessionId, paymentSession?.expiresAt]);
 
   const checkSessionStatus = useCallback(async (silent = true) => {
     const sid = paymentSession?.sessionId;
@@ -522,6 +550,12 @@ export function DewCourseEnrollmentModal({
                   />
                 </View>
 
+                <View style={styles.successCelebrationStars}>
+                  <Sparkles size={14} color="#F59E0B" />
+                  <Text style={styles.successCelebrationText}>Mở khóa hoàn tất · Sẵn sàng chinh phục ngay!</Text>
+                  <Sparkles size={14} color="#F59E0B" />
+                </View>
+
                 <View style={styles.successPill}>
                   <Sparkles size={13} color="#166534" />
                   <Text style={styles.successPillText}>KÍCH HOẠT THÀNH CÔNG</Text>
@@ -720,39 +754,108 @@ export function DewCourseEnrollmentModal({
                     )}
 
                     {activeTab === 'qr' ? (
-                      <View style={styles.qrSection}>
-                        <View style={styles.qrFrame}>
-                          {loadingSession ? (
-                            <View style={styles.qrCenterState}>
-                              <ActivityIndicator color="#16A34A" />
-                              <Text style={styles.qrStateMuted}>Đang tạo mã VietQR...</Text>
-                            </View>
-                          ) : sessionError ? (
-                            <View style={styles.qrCenterState}>
-                              <Text style={styles.qrErrorText}>{sessionError}</Text>
-                              <DewButton
-                                variant="white"
-                                size="xs"
-                                label="Tạo lại QR"
-                                icon={<RefreshCw size={12} color="#15803D" />}
-                                onPress={() => { void initCheckout(); }}
-                              />
-                            </View>
-                          ) : qrUrl ? (
-                            <Image
-                              source={{ uri: qrUrl }}
-                              style={styles.qrImage}
-                              resizeMode="contain"
-                              accessibilityLabel="Mã VietQR thanh toán DewSkill"
-                            />
-                          ) : (
-                            <Text style={styles.qrMissingText}>
-                              Trung tâm chưa cấu hình VietQR. Vui lòng nhắn Zalo hoặc gọi 0984 623 486 để nhận số tài khoản.
-                            </Text>
-                          )}
+                      companionReadOnly ? (
+                        <View style={styles.companionCard}>
+                          <Text style={styles.companionTitle}>Đồng bộ quyền truy cập</Text>
+                          <Text style={styles.companionDesc}>
+                            Để tuân thủ chính sách thanh toán nội dung số của App Store và Google Play, giao dịch mua trực tiếp trong ứng dụng chỉ mở khi sản phẩm cửa hàng (Apple IAP / Google Play Billing) được kích hoạt.
+                          </Text>
+                          <Text style={styles.companionHint}>
+                            Nếu bạn đã đăng ký gói hoặc khóa học hợp lệ, bấm nút bên dưới để khôi phục ngay hoặc chuyển sang tab Nhập mã kích hoạt.
+                          </Text>
+                          <DewButton
+                            variant="primary"
+                            size="md"
+                            fullWidth
+                            loading={restoring}
+                            label={restoring ? 'Đang khôi phục...' : 'Khôi phục giao dịch mua'}
+                            onPress={() => {
+                              if (restoring) return;
+                              setRestoring(true);
+                              void restoreMobileBillingPurchases()
+                                .then((res) => {
+                                  if (res.data.reconciledCount > 0 || res.data.restoredCourseIds.length > 0) {
+                                    handleActivationSuccess(false, null);
+                                  } else {
+                                    setStatusNotice(res.message || 'Chưa thấy giao dịch cửa hàng nào cần khôi phục.');
+                                  }
+                                })
+                                .catch((err) => {
+                                  Alert.alert('Không thể khôi phục', err instanceof Error ? err.message : 'Vui lòng thử lại.');
+                                })
+                                .finally(() => setRestoring(false));
+                            }}
+                          />
                         </View>
+                      ) : (
+                        <View style={styles.qrSection}>
+                          <View style={styles.qrFrame}>
+                            {loadingSession ? (
+                              <View style={styles.qrCenterState}>
+                                <ActivityIndicator color="#16A34A" />
+                                <Text style={styles.qrStateMuted}>Đang tạo mã VietQR...</Text>
+                              </View>
+                            ) : sessionError ? (
+                              <View style={styles.qrCenterState}>
+                                <Text style={styles.qrErrorText}>{sessionError}</Text>
+                                <DewButton
+                                  variant="white"
+                                  size="xs"
+                                  label="Tạo lại QR"
+                                  icon={<RefreshCw size={12} color="#15803D" />}
+                                  onPress={() => { void initCheckout(); }}
+                                />
+                              </View>
+                            ) : qrUrl ? (
+                              <Image
+                                source={{ uri: qrUrl }}
+                                style={styles.qrImage}
+                                resizeMode="contain"
+                                accessibilityLabel="Mã VietQR thanh toán DewSkill"
+                              />
+                            ) : (
+                              <Text style={styles.qrMissingText}>
+                                Trung tâm chưa cấu hình VietQR. Vui lòng nhắn Zalo hoặc gọi 0984 623 486 để nhận số tài khoản.
+                              </Text>
+                            )}
+                          </View>
 
-                        <Text style={styles.autoActivateText}>Kích hoạt tự động sau 1-3 phút</Text>
+                          {paymentSession?.sessionId ? (
+                            qrRemainingSec > 0 ? (
+                              <View style={styles.countdownPill}>
+                                <View style={styles.countdownDot} />
+                                <Text style={styles.countdownText}>
+                                  {`Đang chờ xác nhận tự động · Còn ${Math.floor(qrRemainingSec / 60)}:${String(qrRemainingSec % 60).padStart(2, '0')}`}
+                                </Text>
+                              </View>
+                            ) : (
+                              <View style={styles.expiredRow}>
+                                <Text style={styles.expiredBadgeText}>Phiên QR đã hết hạn</Text>
+                                <Pressable onPress={() => { void initCheckout(); }} style={styles.refreshQrBtn}>
+                                  <RefreshCw size={11} color="#15803D" />
+                                  <Text style={styles.refreshQrBtnText}>Tạo lại QR</Text>
+                                </Pressable>
+                              </View>
+                            )
+                          ) : (
+                            <Text style={styles.autoActivateText}>Kích hoạt tự động sau 1-3 phút</Text>
+                          )}
+
+                          {qrUrl && !loadingSession && !sessionError ? (
+                            <Pressable
+                              onPress={() => {
+                                void Share.share({
+                                  message: `Mã QR thanh toán DewSkill (${transferRef}): ${qrUrl}`,
+                                  url: qrUrl,
+                                }).catch(() => {});
+                              }}
+                              style={styles.shareQrBtn}
+                              accessibilityRole="button"
+                              accessibilityLabel="Lưu hoặc chia sẻ mã QR"
+                            >
+                              <Text style={styles.shareQrText}>Lưu / Chia sẻ mã QR</Text>
+                            </Pressable>
+                          ) : null}
 
                         {/* Bảng 4 dòng thông tin chuyển khoản kèm nút copy */}
                         <View style={styles.bankTable}>
@@ -827,6 +930,7 @@ export function DewCourseEnrollmentModal({
                           </View>
                         ) : null}
                       </View>
+                      )
                     ) : (
                       <View style={styles.codeSection}>
                         <View style={styles.codeHintBox}>
@@ -859,15 +963,17 @@ export function DewCourseEnrollmentModal({
                   {/* Cụm 2 nút đáy */}
                   <View style={styles.ctaStack}>
                     {activeTab === 'qr' ? (
-                      <DewButton
-                        variant="primary"
-                        size="md"
-                        fullWidth
-                        loading={checkingNow || loadingSession}
-                        label={checkingNow ? 'Đang kiểm tra giao dịch...' : 'Tôi đã chuyển khoản - Kiểm tra ngay'}
-                        rightIcon={!checkingNow ? <ArrowRight size={15} color="#FFFFFF" /> : undefined}
-                        onPress={() => { void handleManualCheck(); }}
-                      />
+                      !companionReadOnly ? (
+                        <DewButton
+                          variant="primary"
+                          size="md"
+                          fullWidth
+                          loading={checkingNow || loadingSession}
+                          label={checkingNow ? 'Đang kiểm tra giao dịch...' : 'Tôi đã chuyển khoản - Kiểm tra ngay'}
+                          rightIcon={!checkingNow ? <ArrowRight size={15} color="#FFFFFF" /> : undefined}
+                          onPress={() => { void handleManualCheck(); }}
+                        />
+                      ) : null
                     ) : (
                       <DewButton
                         variant="primary"
@@ -906,7 +1012,7 @@ export function DewCourseEnrollmentModal({
                       ) : null}
                     </View>
 
-                    {__DEV__ && activeTab === 'qr' && paymentSession?.sessionId ? (
+                    {__DEV__ && !companionReadOnly && activeTab === 'qr' && paymentSession?.sessionId ? (
                       <Pressable
                         onPress={() => { void handleSimulatePaid(); }}
                         disabled={simulating}
@@ -1588,5 +1694,103 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 10,
     marginTop: 4,
+  },
+  companionCard: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    padding: 14,
+    gap: 8,
+  },
+  companionTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#166534',
+  },
+  companionDesc: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#1E293B',
+  },
+  companionHint: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#475569',
+  },
+  countdownPill: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  countdownDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#22C55E',
+  },
+  countdownText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#166534',
+  },
+  expiredRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  expiredBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#B45309',
+  },
+  refreshQrBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  refreshQrBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
+  },
+  shareQrBtn: {
+    alignSelf: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  shareQrText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#334155',
+  },
+  successCelebrationStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  successCelebrationText: {
+    fontSize: 11.5,
+    fontWeight: '800',
+    color: '#D97706',
   },
 });

@@ -98,11 +98,12 @@ export default function PracticeCompletionModal({
   const closeHandler = onDismiss || onClose;
   const minCorrectNeeded = Math.max(1, Math.min(totalCount, Math.ceil((totalCount * passThreshold) / 100)));
 
+  const isNoXpReview = isReview && !(xpDisplay.amount > 0);
   const statusCaption = !passed
-    ? (isReview
+    ? (isNoXpReview
       ? `Cần tối thiểu ${minCorrectNeeded}/${totalCount} câu · Không tính XP`
       : `Cần tối thiểu ${minCorrectNeeded}/${totalCount} câu`)
-    : (isReview
+    : (isNoXpReview
       ? 'Đạt yêu cầu · Không tính XP'
       : (xpDisplay.amount > 0 ? `+${xpDisplay.amount} XP` : (xpDisplay.caption || 'Đạt yêu cầu')));
 

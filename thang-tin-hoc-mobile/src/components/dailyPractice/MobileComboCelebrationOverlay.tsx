@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   StyleSheet,
+  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -29,11 +30,13 @@ const COMBO_ART_RATIO: Record<3 | 5, number> = {
 
 function MobileComboArtOverlay({
   tier,
+  bonusXp = 0,
   displayMs,
   play,
   onDone,
 }: {
   tier: 3 | 5;
+  bonusXp?: number;
   displayMs: number;
   play: (sound: GameSound) => void;
   onDone: () => void;
@@ -110,6 +113,12 @@ function MobileComboArtOverlay({
             resizeMode="contain"
             accessibilityLabel={tier === 3 ? 'Combo ba câu đúng liên tiếp' : 'Combo năm câu đúng liên tiếp'}
           />
+          {bonusXp > 0 ? (
+            <View style={styles.bonusPill}>
+              <Zap size={14} color="#78350F" fill="#78350F" />
+              <Text style={styles.bonusPillText}>{`+${bonusXp} XP Combo!`}</Text>
+            </View>
+          ) : null}
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -117,10 +126,12 @@ function MobileComboArtOverlay({
 }
 
 function MobileComboTenOverlay({
+  bonusXp = 0,
   displayMs,
   play,
   onDone,
 }: {
+  bonusXp?: number;
   displayMs: number;
   play: (sound: GameSound) => void;
   onDone: () => void;
@@ -179,6 +190,12 @@ function MobileComboTenOverlay({
           <View style={styles.ribbonGold}>
             <Animated.Text style={[styles.ribbonText, { opacity: mascot }]}>COMBO ×10</Animated.Text>
           </View>
+          {bonusXp > 0 ? (
+            <View style={styles.bonusPill}>
+              <Zap size={14} color="#78350F" fill="#78350F" />
+              <Text style={styles.bonusPillText}>{`+${bonusXp} XP Combo!`}</Text>
+            </View>
+          ) : null}
         </View>
       </Animated.View>
     </Modal>
@@ -201,12 +218,12 @@ export function MobileComboCelebrationOverlay({
 
   if (tier === 3 || tier === 5) {
     return (
-      <MobileComboArtOverlay tier={tier} displayMs={displayMs} play={play} onDone={onDone} />
+      <MobileComboArtOverlay tier={tier} bonusXp={bonusXp} displayMs={displayMs} play={play} onDone={onDone} />
     );
   }
 
   return (
-    <MobileComboTenOverlay displayMs={displayMs} play={play} onDone={onDone} />
+    <MobileComboTenOverlay bonusXp={bonusXp} displayMs={displayMs} play={play} onDone={onDone} />
   );
 }
 
@@ -256,5 +273,22 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 22,
     fontWeight: '900',
+  },
+  bonusPill: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#FDE047',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  bonusPillText: {
+    color: '#78350F',
+    fontWeight: '900',
+    fontSize: 13,
   },
 });

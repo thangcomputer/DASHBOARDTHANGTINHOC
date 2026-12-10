@@ -60,7 +60,8 @@ import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { Mascot } from '../components/dailyPractice/Mascot';
 import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascotAvatar';
 import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
-import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
+import { hydrateDewSkillMascotCache, useDewSkillMascotState } from '../utils/dewMascotStore';
+import { getDewSkillMascotById } from '../constants/dewskillMascots';
 import { dailyPracticeApi } from '../services/dailyPracticeApi';
 import { dewGradients } from '../theme/dewskillTokens';
 import { formatAiPlanExpiry, deriveSidebarAiPlan } from '../data/aiPackagesData';
@@ -5210,6 +5211,8 @@ export function ProfileScreen() {
   const isFreePortal = isFreePortalMenu(user);
   const isBrandStudent = Boolean(user && user.role === 'student' && !isFreePortal);
   const [mascotShopOpen, setMascotShopOpen] = useState(false);
+  const { equippedMascotId } = useDewSkillMascotState(user?.id);
+  const equippedMascot = getDewSkillMascotById(equippedMascotId);
   useEffect(() => {
     if (isTeacher) return;
     if (user?.id) void hydrateDewSkillMascotCache(user.id);
@@ -5849,12 +5852,26 @@ export function ProfileScreen() {
               <Text numberOfLines={2} style={styles.studentProfileHeroName}>{studentText('name', user?.name || 'Học viên')}</Text>
               <Text style={styles.studentProfileHeroSubtitle}>Chạm vào ảnh để thay đổi ảnh đại diện</Text>
             </View>
-            <DewButton
-              variant="primary"
-              size="xs"
-              label="Đổi phụ kiện"
-              onPress={() => setMascotShopOpen(true)}
-            />
+            <View style={{ alignItems: 'flex-end', gap: 6, flexShrink: 0 }}>
+              <Pressable
+                onPress={() => setMascotShopOpen(true)}
+                style={styles.dewCompanionPill}
+                accessibilityRole="button"
+                accessibilityLabel={`Bạn đồng hành: ${equippedMascot.name}`}
+              >
+                <DewSkillMascotAvatar size={32} userId={user?.id} framed />
+                <View style={{ maxWidth: 112 }}>
+                  <Text style={styles.dewCompanionLabel}>Bạn đồng hành</Text>
+                  <Text numberOfLines={1} style={styles.dewCompanionName}>{equippedMascot.name}</Text>
+                </View>
+              </Pressable>
+              <DewButton
+                variant="primary"
+                size="xs"
+                label="Đổi phụ kiện"
+                onPress={() => setMascotShopOpen(true)}
+              />
+            </View>
           </Card>
 
           {/* ── 3. Gói hỗ trợ AI & Lịch sử gia hạn ── */}
@@ -8222,6 +8239,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   profileCourse: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.md, borderBottomColor: colors.line, borderBottomWidth: StyleSheet.hairlineWidth },
   studentProfileHero: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, backgroundColor: '#F0FDFA', borderColor: '#CCFBF1' },
   studentProfileHeroCopy: { flex: 1, gap: spacing.xs },
+  dewCompanionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  dewCompanionLabel: { fontSize: 9.5, fontWeight: '800', color: '#15803D', textTransform: 'uppercase' },
+  dewCompanionName: { fontSize: 11.5, fontWeight: '800', color: '#0F172A' },
   dewUnlimitedPill: { borderRadius: 999, backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 3 },
   dewUnlimitedPillText: { fontSize: 11, fontWeight: '800', color: '#B45309' },
   dewAiInnerBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', padding: 12 },

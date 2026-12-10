@@ -30,6 +30,9 @@ import {
   getLearnerCallName,
   hasRealLearnerName,
 } from '../../utils/dewMascotVoice';
+import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
+import { useDewSkillMascotState } from '../../utils/dewMascotAccessory';
+import { getDewSkillMascotById } from '../../constants/dewskillMascots';
 
 function openChangePassword() {
   window.dispatchEvent(new CustomEvent('open-change-password-modal'));
@@ -63,6 +66,8 @@ export default function StudentProfileTab({
       try { return JSON.parse(localStorage.getItem('student_user') || '{}').id; } catch { return ''; }
     })(),
   );
+  const { equippedMascotId } = useDewSkillMascotState(studentId);
+  const equippedMascot = getDewSkillMascotById(equippedMascotId);
 
   useEffect(() => {
     dailyPracticeApi.student.overview().catch(() => {});
@@ -187,13 +192,27 @@ export default function StudentProfileTab({
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => navigate('/student/xp-shop')}
-          className="dew-btn-primary inline-flex shrink-0 items-center justify-center whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-extrabold text-white cursor-pointer"
-        >
-          Đổi phụ kiện
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            data-dewskill-profile-companion="true"
+            onClick={() => navigate('/student/xp-shop')}
+            className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200/90 bg-white/90 px-3 py-1.5 text-left shadow-xs transition hover:border-emerald-300 hover:bg-white cursor-pointer"
+          >
+            <DewSkillMascotAvatar size={40} framed />
+            <div className="min-w-0">
+              <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">Bạn đồng hành</p>
+              <p className="max-w-[130px] truncate text-xs font-black text-slate-900">{equippedMascot.name}</p>
+            </div>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate('/student/xp-shop')}
+            className="dew-btn-primary inline-flex shrink-0 items-center justify-center whitespace-nowrap px-4 py-2 text-xs sm:text-sm font-extrabold text-white cursor-pointer"
+          >
+            Đổi phụ kiện
+          </button>
+        </div>
       </div>
 
       {/* ── Lưới 2 cột Responsive cho Màn hình Vừa & Rộng ── */}

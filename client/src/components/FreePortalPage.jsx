@@ -34,6 +34,8 @@ import LanguageSwitcher from './LanguageSwitcher';
 import { useLanguage } from '../context/LanguageContext';
 import { formatLoginErrorText, formatRetryButtonText, useLoginLockCountdown } from '../hooks/useLoginLockCountdown';
 import { LoginLockStatusBanner } from './ui/LoginLockNotice';
+import Try30sMiniQuizModal from './Try30sMiniQuizModal';
+import { TRY_DEMO_PENDING_XP_KEY } from '../../../shared/dailyPractice/tryDemoQuestions.mjs';
 
 function GoogleIcon() {
   return (
@@ -167,6 +169,15 @@ export default function FreePortalPage({ onLogin }) {
   const [otpSuccessMsg, setOtpSuccessMsg] = useState('');
   const [otpDeliveryInfo, setOtpDeliveryInfo] = useState(null);
   const [dewskillLogoUrl, setDewskillLogoUrl] = useState('');
+  const [tryDemoOpen, setTryDemoOpen] = useState(false);
+  const [demoPendingXp, setDemoPendingXp] = useState(() => {
+    try {
+      const saved = Number(typeof localStorage !== 'undefined' ? localStorage.getItem(TRY_DEMO_PENDING_XP_KEY) : 0);
+      return Number.isFinite(saved) && saved > 0 ? saved : 0;
+    } catch {
+      return 0;
+    }
+  });
   const formRef = useRef(null);
   const otpInputsRef = useRef([]);
   const lastAutoSubmittedOtpRef = useRef('');
@@ -717,6 +728,23 @@ export default function FreePortalPage({ onLogin }) {
                   </div>
                 ))}
               </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setTryDemoOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-sm font-extrabold text-emerald-200 shadow-lg shadow-emerald-950/30 backdrop-blur-md transition hover:border-emerald-300 hover:bg-emerald-500/30 hover:text-white active:translate-y-px cursor-pointer"
+                >
+                  <Sparkles size={16} className="text-amber-300" aria-hidden="true" />
+                  <span>Thử ngay 3 câu cực dễ (30s)</span>
+                  <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] font-black text-amber-200">
+                    +15 XP
+                  </span>
+                </button>
+                <span className="text-xs font-semibold text-slate-400">
+                  Không cần đăng nhập
+                </span>
+              </div>
             </div>
 
             {/* 3. Footer inside Left Panel */}
@@ -817,7 +845,27 @@ export default function FreePortalPage({ onLogin }) {
 
               {/* Mode switch tabs: Đăng ký / Đăng nhập - Ẩn khi đang xác thực OTP */}
               {!pending && !otpStep && (
-                <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-[#0B1322] p-1 border border-white/10">
+                <>
+                  {demoPendingXp > 0 && isRegister ? (
+                    <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-[11.5px] font-bold text-emerald-200">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Zap size={13} className="fill-amber-300 text-amber-300 shrink-0" aria-hidden="true" />
+                        <span>{`Tuyệt vời! +${demoPendingXp} XP đang chờ lưu vào tài khoản mới`}</span>
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B1322]/75 px-3 py-1.5 lg:hidden">
+                    <span className="text-[11px] font-semibold text-slate-300">Muốn xem thử trước?</span>
+                    <button
+                      type="button"
+                      onClick={() => setTryDemoOpen(true)}
+                      className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-emerald-300 hover:text-emerald-200 cursor-pointer"
+                    >
+                      <Sparkles size={12} aria-hidden="true" />
+                      <span>Thử ngay 3 câu (30s)</span>
+                    </button>
+                  </div>
+                  <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-[#0B1322] p-1 border border-white/10">
                   {[
                     { id: 'register', label: 'Đăng ký mới' },
                     { id: 'login', label: 'Đăng nhập' },
@@ -834,7 +882,8 @@ export default function FreePortalPage({ onLogin }) {
                       {tab.label}
                     </button>
                   ))}
-                </div>
+                  </div>
+                </>
               )}
 
               {/* ═══════════════════════════════════════════════════
@@ -1206,6 +1255,17 @@ export default function FreePortalPage({ onLogin }) {
           setError('');
           setNotFoundAccount(false);
           if (val) setPhone(val);
+        }}
+      />
+      <Try30sMiniQuizModal
+        open={tryDemoOpen}
+        onClose={() => setTryDemoOpen(false)}
+        onCompleteToRegister={(summary) => {
+          setDemoPendingXp(Number(summary?.earnedXp) || 15);
+          setTryDemoOpen(false);
+          setMode('register');
+          setError('');
+          setNotFoundAccount(false);
         }}
       />
     </>

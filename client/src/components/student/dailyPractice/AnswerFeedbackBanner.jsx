@@ -207,9 +207,8 @@ export default function AnswerFeedbackBanner({
 
               <button
                 type="button"
-                disabled={busy || isSpeaking}
+                disabled={busy}
                 onClick={() => {
-                  if (isSpeaking) return;
                   gameSounds.tap();
                   setExplainOpen(false);
                   cancelMascotSpeech();
@@ -319,7 +318,7 @@ export default function AnswerFeedbackBanner({
                   type="button"
                   onClick={() => speakMascot(feedbackLine, { lang: language, force: true })}
                   aria-label={isEn ? 'Replay mascot voice' : 'Nghe lại giọng đọc'}
-                  className={`absolute right-2 top-2 z-[2] flex h-7 w-7 items-center justify-center rounded-full text-white transition active:scale-95 cursor-pointer ${isCorrect
+                  className={`absolute right-2 top-2 z-[2] flex h-7 w-7 items-center justify-center rounded-full text-white transition active:scale-95 cursor-pointer ${isSpeaking ? 'animate-pulse ring-2 ring-white/80' : ''} ${isCorrect
                     ? 'bg-emerald-600 hover:bg-emerald-700'
                     : 'bg-red-500 hover:bg-red-600'
                     }`}
@@ -346,9 +345,8 @@ export default function AnswerFeedbackBanner({
 
               <button
                 type="button"
-                disabled={busy || isSpeaking}
+                disabled={busy}
                 onClick={() => {
-                  if (isSpeaking) return;
                   gameSounds.tap();
                   cancelMascotSpeech();
                   onNext?.();
@@ -405,7 +403,7 @@ export default function AnswerFeedbackBanner({
                       onClick={() => speakMascot(feedbackLine, { lang: language, force: true })}
                       aria-label={isEn ? 'Replay mascot voice' : 'Nghe lại giọng đọc'}
                       title={isEn ? 'Replay voice' : 'Nghe lại'}
-                      className={`relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition cursor-pointer ${isCorrect
+                      className={`relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition cursor-pointer ${isSpeaking ? 'animate-pulse ring-2 ring-white/80' : ''} ${isCorrect
                         ? 'bg-emerald-600 hover:bg-emerald-700'
                         : 'bg-red-500 hover:bg-red-600'
                         }`}
@@ -453,9 +451,8 @@ export default function AnswerFeedbackBanner({
 
                 <button
                   type="button"
-                  disabled={busy || isSpeaking}
+                  disabled={busy}
                   onClick={() => {
-                    if (isSpeaking) return;
                     gameSounds.tap();
                     cancelMascotSpeech();
                     onNext?.();

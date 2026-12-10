@@ -1,13 +1,24 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { Check, Flame, Gift, Target, Video, Zap } from 'lucide-react-native';
+import { Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react-native';
 import { DewCard } from '../dewskill/DewCard';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
+const QUEST_CHEST_PREFIX = 'dew_daily_quest_chests:';
+
+function vnTodayDateKey() {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
 
 export type QuestItem = {
   id: string;
@@ -70,6 +81,50 @@ export function DuoDailyQuestsCard({
 
   const completedCount = resolvedQuests.filter((q) => q.current >= q.target).length;
   const prevCompletedCountRef = useRef<number | null>(null);
+  const todayKey = vnTodayDateKey();
+  const [claimedIds, setClaimedIds] = useState<string[]>([]);
+  const [recentClaim, setRecentClaim] = useState<{ id: string; xp: number } | null>(null);
+  const burstScale = useRef(new Animated.Value(0.85)).current;
+
+  useEffect(() => {
+    let alive = true;
+    void AsyncStorage.getItem(`${QUEST_CHEST_PREFIX}${todayKey}`)
+      .then((raw) => {
+        if (!alive) return;
+        const parsed = raw ? JSON.parse(raw) : [];
+        setClaimedIds(Array.isArray(parsed) ? parsed.map(String) : []);
+      })
+      .catch(() => {
+        if (alive) setClaimedIds([]);
+      });
+    return () => { alive = false; };
+  }, [todayKey]);
+
+  useEffect(() => {
+    if (!recentClaim) return undefined;
+    burstScale.setValue(0.85);
+    Animated.spring(burstScale, {
+      toValue: 1,
+      friction: 5,
+      tension: 150,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+    const timer = setTimeout(() => setRecentClaim(null), 2800);
+    return () => clearTimeout(timer);
+  }, [recentClaim, burstScale]);
+
+  const claimQuestChest = (quest: QuestItem) => {
+    if (claimedIds.includes(quest.id)) return;
+    const next = [...new Set([...claimedIds, quest.id])];
+    setClaimedIds(next);
+    setRecentClaim({ id: quest.id, xp: quest.rewardXp || 0 });
+    void AsyncStorage.setItem(`${QUEST_CHEST_PREFIX}${todayKey}`, JSON.stringify(next)).catch(() => {});
+    void playDewNotificationSound();
+    triggerDewHaptic('complete');
+  };
+
+  const allQuestsClaimed = resolvedQuests.length > 0
+    && resolvedQuests.every((q) => q.current >= q.target && claimedIds.includes(q.id));
 
   useEffect(() => {
     if (!dewdropStyle) {
@@ -97,18 +152,34 @@ export function DuoDailyQuestsCard({
       </View>
 
       <View style={styles.questsList}>
+        {recentClaim ? (
+          <Animated.View style={[styles.chestBurstBanner, { transform: [{ scale: burstScale }] }]}>
+            <Sparkles size={14} color="#B45309" />
+            <Text style={styles.chestBurstText}>{`Đã mở rương thưởng +${recentClaim.xp} XP!`}</Text>
+          </Animated.View>
+        ) : null}
+
         {resolvedQuests.map((quest) => {
           const isDone = quest.current >= quest.target;
+          const isClaimed = isDone && claimedIds.includes(quest.id);
+          const canClaim = isDone && !isClaimed;
           const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
 
           return (
             <Pressable
               key={quest.id}
-              onPress={onOpenPractice}
+              onPress={() => {
+                if (canClaim) {
+                  claimQuestChest(quest);
+                } else {
+                  onOpenPractice?.();
+                }
+              }}
               style={[
                 styles.questRow,
                 styles.dewQuestRow,
-                isDone && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+                canClaim && styles.questRowClaimable,
+                isClaimed && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
               ]}
               accessibilityRole="button"
             >
@@ -138,18 +209,25 @@ export function DuoDailyQuestsCard({
                 </View>
               </View>
 
-              {/* Reward pill */}
-              <View style={[styles.rewardPill, isDone && { backgroundColor: '#DCFCE7' }]}>
-                <Gift size={13} color={isDone ? '#16A34A' : '#D97706'} />
+              {/* Reward / Chest pill */}
+              <View style={[styles.rewardPill, canClaim && styles.rewardPillClaimable, isClaimed && { backgroundColor: '#DCFCE7' }]}>
+                <Gift size={13} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} />
                 {quest.rewardXp ? (
-                  <Text style={[styles.rewardText, isDone && { color: '#16A34A' }]}>
-                    {`+${quest.rewardXp}`}
+                  <Text style={[styles.rewardText, canClaim && styles.rewardTextClaimable, isClaimed && { color: '#16A34A' }]}>
+                    {canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}
                   </Text>
                 ) : null}
               </View>
             </Pressable>
           );
         })}
+
+        {allQuestsClaimed ? (
+          <View style={styles.allDoneBanner}>
+            <Trophy size={14} color="#F59E0B" />
+            <Text style={styles.allDoneText}>Hoàn thành 3/3 Nhiệm vụ hôm nay!</Text>
+          </View>
+        ) : null}
       </View>
     </>
   );
@@ -301,5 +379,52 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.86)',
     borderColor: 'rgba(226, 232, 240, 0.9)',
+  },
+  questRowClaimable: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FCD34D',
+  },
+  rewardPillClaimable: {
+    backgroundColor: '#FDE047',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+  },
+  rewardTextClaimable: {
+    color: '#78350F',
+    fontWeight: '900',
+  },
+  chestBurstBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1,
+    borderColor: '#FDE047',
+  },
+  chestBurstText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#78350F',
+  },
+  allDoneBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: '#F0FDF4',
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+  },
+  allDoneText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#166534',
   },
 });

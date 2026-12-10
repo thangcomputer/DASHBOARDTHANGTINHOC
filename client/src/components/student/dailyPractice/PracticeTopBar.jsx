@@ -15,6 +15,7 @@ import {
   toggleDewVoiceRegion,
 } from '../../../utils/dewMascotVoice';
 import { AnimatedXpCounter } from './XPRewardAnimation';
+import { QuizProgressBar } from './AnimatedProgressBar';
 
 function formatDoubleXpCountdown(sec) {
   const m = Math.floor(sec / 60);
@@ -110,7 +111,9 @@ export default function PracticeTopBar({
             {/* Giữa: Thanh tiến độ xanh ngọc + chỉ số 3/10 */}
             <div className="flex min-w-0 flex-1 items-center gap-2">
               <div
-                className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200/75"
+                className={`h-2 flex-1 overflow-hidden rounded-full bg-slate-200/75 transition-shadow ${
+                  combo >= 3 ? 'ring-2 ring-amber-400/75 shadow-[0_0_10px_rgba(245,158,11,0.4)]' : ''
+                }`}
                 role="progressbar"
                 aria-valuenow={Math.round(safePct)}
                 aria-valuemin={0}
@@ -118,7 +121,11 @@ export default function PracticeTopBar({
                 aria-label={`Tiến độ ${safeIndex} trên ${safeTotal} câu`}
               >
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-500 ease-out"
+                  className={`h-full rounded-full transition-all duration-500 ease-out ${
+                    combo >= 3
+                      ? 'bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-400'
+                      : 'bg-emerald-500'
+                  }`}
                   style={{ width: `${Math.max(safePct, 6)}%` }}
                 />
               </div>
@@ -214,36 +221,16 @@ export default function PracticeTopBar({
       </button>
 
       {/* Giữa: Hộp kính tiến độ + badge +5 XP khi đúng */}
-      <div className="min-w-[200px] flex-1 rounded-2xl border border-white bg-white/88 px-4 py-2.5 shadow-sm backdrop-blur-xl">
-        <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-xs font-extrabold text-slate-700 sm:text-[13px]">
-            {contextLabel}
-          </span>
-          <div className="flex shrink-0 items-center gap-2">
-            {confirmedXp > 0 ? (
-              <span className="dp-pop inline-flex items-center gap-0.5 rounded-full border border-amber-300 bg-gradient-to-r from-[#FEF3C7] via-[#FDE68A] to-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 shadow-[0_0_12px_rgba(251,191,36,0.45)]">
-                +{confirmedXp} XP
-              </span>
-            ) : null}
-            <span className="text-xs font-bold tabular-nums text-slate-500">
-              {safeIndex}/{safeTotal}
-            </span>
-          </div>
-        </div>
-
-        <div
-          className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-emerald-100"
-          role="progressbar"
-          aria-valuenow={Math.round(safePct)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`Tiến độ ${safeIndex} trên ${safeTotal} câu`}
-        >
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-[#059669] via-[#10B981] to-[#34D399] shadow-[0_0_10px_rgba(16,185,129,0.45)] transition-all duration-500 ease-out"
-            style={{ width: `${Math.max(safePct, 6)}%` }}
-          />
-        </div>
+      <div className={`min-w-[200px] flex-1 rounded-2xl border bg-white/88 px-4 py-2.5 shadow-sm backdrop-blur-xl transition-all ${
+        combo >= 3 ? 'border-amber-300/90 ring-2 ring-amber-300/50 shadow-[0_0_16px_rgba(245,158,11,0.28)]' : 'border-white'
+      }`}>
+        <QuizProgressBar
+          progress={Math.max(safePct, 6)}
+          currentStep={safeIndex}
+          totalSteps={safeTotal}
+          label={contextLabel}
+          confirmedXp={confirmedXp}
+        />
         {remainingMsg ? (
           <p className="mt-1.5 text-[11px] font-bold text-emerald-700" data-remaining-encouragement="true">
             {remainingMsg}

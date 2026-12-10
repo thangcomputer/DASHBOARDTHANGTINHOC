@@ -1,6 +1,11 @@
 import { AppState, Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import type * as NotificationsType from 'expo-notifications';
+import {
+  SMART_STREAK_REMINDER_STORAGE_KEY,
+  computeSmartStreakReminders,
+} from '../../../shared/dailyPractice/streakReminderPlan.mjs';
 import { getMobileApiTokens, mobileApiRequest } from './apiClient';
 import { getMobileSoundEnabled } from './soundPreferences';
 
@@ -38,13 +43,14 @@ function getProjectId() {
     || '';
 }
 
-export type MobilePushCategory = 'schedule' | 'message' | 'promo' | 'default' | 'calls';
+export type MobilePushCategory = 'schedule' | 'message' | 'promo' | 'practice' | 'default' | 'calls';
 
 export const MOBILE_NOTIFICATION_ACTIONS = {
   OPEN_SCHEDULE: 'OPEN_SCHEDULE',
   JOIN_MEET: 'JOIN_MEET',
   OPEN_MESSAGE: 'OPEN_MESSAGE',
   OPEN_PROMO: 'OPEN_PROMO',
+  OPEN_PRACTICE: 'OPEN_PRACTICE',
 } as const;
 
 async function configureNotificationCategories() {
@@ -74,6 +80,13 @@ async function configureNotificationCategories() {
         {
           identifier: MOBILE_NOTIFICATION_ACTIONS.OPEN_PROMO,
           buttonTitle: 'Xem ưu đãi',
+          options: { opensAppToForeground: true },
+        },
+      ]),
+      nativeNotifications.setNotificationCategoryAsync('practice', [
+        {
+          identifier: MOBILE_NOTIFICATION_ACTIONS.OPEN_PRACTICE,
+          buttonTitle: 'Luyện tập ngay',
           options: { opensAppToForeground: true },
         },
       ]),
@@ -113,6 +126,12 @@ async function configureAndroidChannels() {
         name: 'Khuyến mãi & Sự kiện',
         importance: nativeNotifications.AndroidImportance.DEFAULT,
         sound: 'default',
+      }),
+      nativeNotifications.setNotificationChannelAsync('practice', {
+        name: 'Nhắc nhở giữ chuỗi & Luyện tập',
+        importance: nativeNotifications.AndroidImportance.HIGH,
+        sound: 'default',
+        vibrationPattern: [0, 260, 140, 260],
       }),
       nativeNotifications.setNotificationChannelAsync('silent', {
         name: 'Thông báo (không âm thanh)',
@@ -328,7 +347,10 @@ export async function scheduleCategorizedLocalNotification(options: {
   if (Platform.OS === 'web' || !nativeNotifications) return null;
   await configureAndroidChannels();
   await configureNotificationCategories();
-  const categoryIdentifier = options.category === 'schedule' || options.category === 'message' || options.category === 'promo'
+  const categoryIdentifier = options.category === 'schedule'
+    || options.category === 'message'
+    || options.category === 'promo'
+    || options.category === 'practice'
     ? options.category
     : undefined;
   return nativeNotifications.scheduleNotificationAsync({
@@ -346,4 +368,102 @@ export async function scheduleCategorizedLocalNotification(options: {
       ? { type: nativeNotifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: Math.max(1, options.secondsDelay) }
       : null,
   });
+}
+
+export const SMART_STREAK_OPT_IN_KEY = 'dewskill_smart_streak_reminder_enabled';
+
+export async function getSmartStreakReminderEnabled(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(SMART_STREAK_OPT_IN_KEY);
+    return raw !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export async function cancelSmartStreakReminders(): Promise<void> {
+  try {
+    const raw = await AsyncStorage.getItem(SMART_STREAK_REMINDER_STORAGE_KEY);
+    const ids = raw ? (JSON.parse(raw) as unknown[]) : [];
+    if (Platform.OS !== 'web' && nativeNotifications && Array.isArray(ids)) {
+      await Promise.all(
+        ids
+          .map((id) => String(id || '').trim())
+          .filter(Boolean)
+          .map((id) => nativeNotifications.cancelScheduledNotificationAsync(id).catch(() => {})),
+      );
+    }
+    await AsyncStorage.removeItem(SMART_STREAK_REMINDER_STORAGE_KEY);
+  } catch {
+    /* ignore cancel error */
+  }
+}
+
+export async function syncSmartStreakReminders(params: {
+  playedToday?: boolean;
+  streak?: number;
+  iceShields?: number;
+} = {}): Promise<{ scheduled: number; cancelled: boolean }> {
+  await cancelSmartStreakReminders();
+  if (Platform.OS === 'web' || !nativeNotifications) {
+    return { scheduled: 0, cancelled: true };
+  }
+  const optedIn = await getSmartStreakReminderEnabled();
+  if (!optedIn || params.playedToday) {
+    return { scheduled: 0, cancelled: true };
+  }
+  const permission = await nativeNotifications.getPermissionsAsync();
+  if (permission.status !== 'granted') {
+    return { scheduled: 0, cancelled: true };
+  }
+  const plan = computeSmartStreakReminders({
+    playedToday: Boolean(params.playedToday),
+    streak: Number(params.streak) || 0,
+    iceShields: Number(params.iceShields) || 0,
+  });
+  if (!plan.shouldSchedule || !plan.reminders.length) {
+    return { scheduled: 0, cancelled: true };
+  }
+  const createdIds: string[] = [];
+  for (const slot of plan.reminders) {
+    try {
+      const id = await scheduleCategorizedLocalNotification({
+        category: 'practice',
+        title: slot.title,
+        body: slot.body,
+        secondsDelay: slot.secondsDelay,
+        data: { route: 'DailyPractice', kind: slot.slotId },
+      });
+      if (id) createdIds.push(id);
+    } catch { /* ignore individual slot error */ }
+  }
+  if (createdIds.length > 0) {
+    await AsyncStorage.setItem(SMART_STREAK_REMINDER_STORAGE_KEY, JSON.stringify(createdIds)).catch(() => {});
+  }
+  return { scheduled: createdIds.length, cancelled: false };
+}
+
+export async function enableSmartStreakRemindersWithPermission(params: {
+  playedToday?: boolean;
+  streak?: number;
+  iceShields?: number;
+} = {}): Promise<{ granted: boolean; scheduled: number }> {
+  await AsyncStorage.setItem(SMART_STREAK_OPT_IN_KEY, 'true').catch(() => {});
+  if (Platform.OS === 'web' || !nativeNotifications) {
+    return { granted: false, scheduled: 0 };
+  }
+  let permission = await nativeNotifications.getPermissionsAsync();
+  if (permission.status !== 'granted') {
+    permission = await nativeNotifications.requestPermissionsAsync();
+  }
+  if (permission.status !== 'granted') {
+    return { granted: false, scheduled: 0 };
+  }
+  const res = await syncSmartStreakReminders(params);
+  return { granted: true, scheduled: res.scheduled };
+}
+
+export async function disableSmartStreakReminders(): Promise<void> {
+  await AsyncStorage.setItem(SMART_STREAK_OPT_IN_KEY, 'false').catch(() => {});
+  await cancelSmartStreakReminders();
 }

@@ -158,6 +158,12 @@ function ComboArtOverlay({ tier, exiting, bonusXp = 0 }) {
               else setArtFailed(true);
             }}
           />
+          {bonusXp > 0 ? (
+            <span className="dp-combo-pill mt-2 inline-flex items-center gap-1 rounded-full border border-amber-300 bg-gradient-to-r from-amber-300 to-amber-400 px-3.5 py-1 text-sm font-black text-amber-950 shadow-lg">
+              <Zap size={14} className="fill-amber-950 text-amber-950" aria-hidden="true" />
+              +{bonusXp} XP Combo!
+            </span>
+          ) : null}
         </div>
       )}
     </div>

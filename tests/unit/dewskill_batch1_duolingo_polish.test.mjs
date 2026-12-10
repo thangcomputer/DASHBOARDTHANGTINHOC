@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = (relPath) => fs.readFileSync(path.join(ROOT, relPath), 'utf8');
+
+test('Đợt 1 Practice Flow: Continue buttons never lock during mascot speech and completion modal never pairs +XP with Không tính XP', () => {
+  const webFeedback = read('client/src/components/student/dailyPractice/AnswerFeedbackBanner.jsx');
+  assert.doesNotMatch(webFeedback, /disabled=\{busy \|\| isSpeaking\}/);
+  assert.doesNotMatch(webFeedback, /if \(isSpeaking\) return;/);
+  assert.match(webFeedback, /cancelMascotSpeech\(\)/);
+
+  const mobFeedback = read('thang-tin-hoc-mobile/src/components/dailyPractice/MobileAnswerFeedback.tsx');
+  assert.doesNotMatch(mobFeedback, /disabled=\{busy \|\| isSpeaking\}/);
+  assert.doesNotMatch(mobFeedback, /if \(isSpeaking\) return;/);
+
+  const webPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
+  assert.doesNotMatch(webPractice, /if \(isMascotSpeaking\(\)\) return;/);
+  assert.match(webPractice, /sticky md:static top-\[62px\] md:top-0/);
+  assert.match(webPractice, /handleFinishContinue[\s\S]*?resumeMilestoneAfterPractice\(false\)/);
+
+  const completionModal = read('client/src/components/student/dailyPractice/PracticeCompletionModal.jsx');
+  assert.match(completionModal, /const isNoXpReview = isReview && !\(xpDisplay\.amount > 0\)/);
+
+  const dashboardLayout = read('client/src/components/DashboardLayout.jsx');
+  assert.match(dashboardLayout, /onPartCompleted[\s\S]*?session\?\.freePortal === true \|\| session\?\.accountType === 'dewskill'/);
+});
+
+test('Đợt 1 Duolingo Effects: Combo overlays enabled for DewSkill, QuizProgressBar wired into PracticeTopBar, and Interactive Quest Chests across Web & Mobile', () => {
+  const webPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
+  assert.doesNotMatch(webPractice, /\{!isDewSkill && comboCelebration \?/);
+  assert.match(webPractice, /<ComboCelebrationOverlay[\s\S]*?bonusXp=\{isDewSkill \? lastComboBonus : 0\}/);
+
+  const webCombo = read('client/src/components/student/dailyPractice/ComboCelebrationOverlay.jsx');
+  assert.match(webCombo, /bonusXp > 0/);
+  assert.match(webCombo, /\+\{bonusXp\} XP Combo!/);
+
+  const mobPractice = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
+  assert.doesNotMatch(mobPractice, /!isDewSkillPlay && \[3, 5, 10\]\.includes\(nextCombo\)/);
+  assert.doesNotMatch(mobPractice, /\{!isDewSkillPlay && comboCelebration \?/);
+  assert.match(mobPractice, /<MobileComboCelebrationOverlay[\s\S]*?bonusXp=\{comboBonusXp\}/);
+
+  const mobCombo = read('thang-tin-hoc-mobile/src/components/dailyPractice/MobileComboCelebrationOverlay.tsx');
+  assert.match(mobCombo, /\+\$\{bonusXp\} XP Combo!/);
+
+  const topBar = read('client/src/components/student/dailyPractice/PracticeTopBar.jsx');
+  assert.match(topBar, /import \{ QuizProgressBar \} from '\.\/AnimatedProgressBar'/);
+  assert.match(topBar, /<QuizProgressBar/);
+
+  const webQuests = read('client/src/components/duo/DuoDailyQuestsCard.jsx');
+  const mobQuests = read('thang-tin-hoc-mobile/src/components/duo/DuoDailyQuestsCard.tsx');
+  assert.match(webQuests, /Mở rương/);
+  assert.match(webQuests, /Hoàn thành 3\/3 Nhiệm vụ hôm nay!/);
+  assert.match(mobQuests, /Mở rương/);
+  assert.match(mobQuests, /Hoàn thành 3\/3 Nhiệm vụ hôm nay!/);
+});
+
+test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock guide, companionReadOnly IAP guard, DewPremiere survey gating, and FreeSurvey skip', () => {
+  const webCheckout = read('client/src/components/student/courses/CourseEnrollmentModal.jsx');
+  assert.match(webCheckout, /dewSound\.victory\(\)/);
+  assert.match(webCheckout, /triggerDewHaptic\('complete'\)/);
+  assert.match(webCheckout, /<DewSplashParticles active variant="crown"/);
+  assert.match(webCheckout, /pendingUnlockDispatchRef/);
+  assert.match(webCheckout, /Đang chờ xác nhận tự động/);
+  assert.match(webCheckout, /Phiên QR đã hết hạn/);
+
+  const webPreview = read('client/src/components/student/courses/CoursePreviewModal.jsx');
+  assert.match(webPreview, /Nội dung mở thêm khi đăng ký trọn khóa/);
+
+  const mobCheckout = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
+  assert.match(mobCheckout, /companionReadOnly/);
+  assert.match(mobCheckout, /restoreMobileBillingPurchases/);
+  assert.match(mobCheckout, /Đang chờ xác nhận tự động/);
+  assert.match(mobCheckout, /Lưu \/ Chia sẻ mã QR/);
+  assert.match(mobCheckout, /triggerDewHaptic\('complete'\)/);
+  assert.doesNotMatch(mobCheckout, /Alert\.alert\('Kích hoạt thành công'/);
+  assert.doesNotMatch(mobCheckout, /Alert\.alert\('Mở khóa thành công'/);
+
+  const rootNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
+  assert.match(rootNav, /surveyPending[\s\S]*?surveyDismissed/);
+
+  const mobSurvey = read('thang-tin-hoc-mobile/src/components/FreePortalModals.tsx');
+  assert.match(mobSurvey, /Cơ duyên nào đưa bạn đến với DewSkill\?/);
+  assert.match(mobSurvey, /Bỏ qua/);
+});

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DeviceEventEmitter, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ArrowRight, Crown, Trophy } from 'lucide-react-native';
+import { ArrowRight, Clock, Crown, Trophy } from 'lucide-react-native';
 import Svg, { Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import type { AppStackParamList } from '../navigation/types';
 import { getMobileImageSource } from '../services/apiClient';
@@ -13,6 +13,7 @@ import {
   getLearningLeaderboard,
   type LearningLeaderboard,
 } from '../services/learningGoalApi';
+import { formatWeeklyLeagueCountdown, getLeagueZoneDividers } from '../../../shared/dailyPractice/weeklyLeague.mjs';
 import { RankBadgeIcon } from './dewskill/RankBadgeIcon';
 import { DewButton } from './dewskill/DewButton';
 
@@ -121,13 +122,23 @@ function Avatar({ name, avatar, index = 0 }: { name: string; avatar: string; ind
 export function LearningLeaderboardCard({
   isBrandStudent: _isBrandStudent = false,
   dewdropStyle: _dewdropStyle = false,
+  compact = false,
 }: {
   isBrandStudent?: boolean;
   dewdropStyle?: boolean;
+  compact?: boolean;
 }) {
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const [data, setData] = useState<LearningLeaderboard | null>(null);
   const [error, setError] = useState('');
+  const [countdown, setCountdown] = useState(() => formatWeeklyLeagueCountdown());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCountdown(formatWeeklyLeagueCountdown());
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   const load = useCallback(() => {
     getLearningLeaderboard()
@@ -148,6 +159,8 @@ export function LearningLeaderboardCard({
 
   const me = data?.me;
   const top = data?.top || [];
+  const visibleTop = compact ? top.slice(0, 5) : top;
+  const zoneDividers = getLeagueZoneDividers(visibleTop.length);
   const meInTop = top.some((row) => row.isMe);
   const myLeague = leagueForRow(me);
   const myTierIdx = Math.max(0, LEAGUE_TIERS.findIndex((t) => t.key === myLeague.key));
@@ -189,7 +202,15 @@ export function LearningLeaderboardCard({
           </View>
           <View style={styles.flex}>
             <Text numberOfLines={1} style={styles.title}>Bảng xếp hạng tuần</Text>
-            <Text numberOfLines={1} style={styles.meta}>{subtitle}</Text>
+            <View style={styles.metaCountdownRow}>
+              <Text numberOfLines={1} style={styles.meta}>{subtitle}</Text>
+              <View style={[styles.countdownPill, countdown.urgent && styles.countdownPillUrgent]}>
+                <Clock size={10} color={countdown.urgent ? '#BE123C' : '#475569'} />
+                <Text style={[styles.countdownText, countdown.urgent && styles.countdownTextUrgent]}>
+                  {countdown.label}
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
         <View style={styles.leagueBadge}>
@@ -289,27 +310,44 @@ export function LearningLeaderboardCard({
         </View>
       ) : (
         <View style={styles.list}>
-          {top.map((row, index) => (
-            <View
-              key={`${row.rank}-${row.name}`}
-              style={[styles.row, row.isMe ? styles.rowMe : styles.rowOther]}
-            >
-              <View style={styles.rowLeft}>
-                <RankBadge rank={row.rank} />
-                <Avatar name={row.name} avatar={row.avatar} index={index} />
-                <View style={styles.nameWrap}>
-                  <Text numberOfLines={1} style={styles.name}>{row.name}</Text>
-                  {row.isMe ? (
-                    <View style={styles.meBadge}>
-                      <Text style={styles.meBadgeText}>Bạn</Text>
-                    </View>
-                  ) : null}
+          {visibleTop.map((row, index) => (
+            <React.Fragment key={`${row.rank}-${row.name}`}>
+              {zoneDividers.demoteBeforeIndex === index ? (
+                <View style={styles.zoneDividerRow}>
+                  <View style={[styles.zoneDividerLine, styles.zoneDividerLineDanger]} />
+                  <Text style={styles.zoneDividerTextDanger}>▼ Vùng cần giữ hạng</Text>
+                  <View style={[styles.zoneDividerLine, styles.zoneDividerLineDanger]} />
                 </View>
+              ) : null}
+              <View
+                style={[styles.row, row.isMe ? styles.rowMe : styles.rowOther]}
+              >
+                <View style={styles.rowLeft}>
+                  <RankBadge rank={row.rank} />
+                  <Avatar name={row.name} avatar={row.avatar} index={index} />
+                  <View style={styles.nameWrap}>
+                    <Text numberOfLines={1} style={styles.name}>{row.name}</Text>
+                    {row.isMe ? (
+                      <View style={styles.meBadge}>
+                        <Text style={styles.meBadgeText}>Bạn</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+                <Text style={styles.rowRight}>
+                  {`${formatStudyMinutes(row.minutes)} · ${row.goalDays}/${data?.daysSoFar || 7} ngày`}
+                </Text>
               </View>
-              <Text style={styles.rowRight}>
-                {`${formatStudyMinutes(row.minutes)} · ${row.goalDays}/${data?.daysSoFar || 7} ngày`}
-              </Text>
-            </View>
+              {zoneDividers.promoteAfterIndex === index ? (
+                <View style={styles.zoneDividerRow}>
+                  <View style={[styles.zoneDividerLine, styles.zoneDividerLinePromote]} />
+                  <Text style={styles.zoneDividerTextPromote}>
+                    {`▲ Vùng thăng hạng (Top ${zoneDividers.promoteCount})`}
+                  </Text>
+                  <View style={[styles.zoneDividerLine, styles.zoneDividerLinePromote]} />
+                </View>
+              ) : null}
+            </React.Fragment>
           ))}
         </View>
       )}
@@ -662,5 +700,60 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontSize: 12,
     lineHeight: 17,
+  },
+  metaCountdownRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  countdownPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 999,
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  countdownPillUrgent: {
+    backgroundColor: '#FFF1F2',
+  },
+  countdownText: {
+    color: '#475569',
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  countdownTextUrgent: {
+    color: '#BE123C',
+  },
+  zoneDividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  zoneDividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  zoneDividerLinePromote: {
+    backgroundColor: '#BBF7D0',
+  },
+  zoneDividerLineDanger: {
+    backgroundColor: '#FECDD3',
+  },
+  zoneDividerTextPromote: {
+    color: '#15803D',
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+  },
+  zoneDividerTextDanger: {
+    color: '#BE123C',
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
   },
 });

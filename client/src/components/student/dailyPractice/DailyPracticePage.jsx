@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Info, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, X, Zap,
+  ArrowLeft, ArrowRight, BookOpen, Bot, Brain, Check, CheckCircle2, ChevronDown, ChevronRight, Crown, Flame, Info, Lightbulb, Loader2, Lock, Maximize2, Minimize2, Play, PlayCircle, Plus, RotateCcw, Route, Shuffle, Sparkles, Star, Store, Target, Trophy, Volume2, X, Zap,
 } from 'lucide-react';
 import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { getCompletedRegisteredSubjects } from '../../../../../shared/dailyPractice/completedSubjects.mjs';
@@ -18,6 +18,11 @@ import {
 import DailyPracticeHero from './DailyPracticeHero';
 import DailyPracticeSubjectBar from './DailyPracticeSubjectBar';
 import DailyPracticeGoalPanel from './DailyPracticeGoalPanel';
+import DewMicroGoalCard from './DewMicroGoalCard';
+import DewStreakReminderCard from './DewStreakReminderCard';
+import DewSkillMascotAvatar from './DewSkillMascotAvatar';
+import { DuoDailyQuestsCard } from '../../duo/DuoDailyQuestsCard';
+import LearningLeaderboardCard from '../LearningLeaderboardCard';
 import LessonPracticeCatalogPage from '../lessonPractice/LessonPracticeCatalogPage';
 import Mascot from './Mascot';
 import PracticeTopBar from './PracticeTopBar';
@@ -49,7 +54,6 @@ import {
   DEW_VOICE_GENDER_CHANGED_EVENT,
   DEW_VOICE_REGION_CHANGED_EVENT,
   isDewVoiceEnabled,
-  isMascotSpeaking,
   pickContextualMascotLine,
   prefetchMascotLine,
   prefetchMascotVoices,
@@ -237,6 +241,7 @@ function HomeScreen({
     return { scopedPathTopics: allTopics, usingSharedStarterFallback: true };
   }, [freePortal, activeCourse, path?.topics]);
   const [sharedNoticeDismissed, setSharedNoticeDismissed] = useState(false);
+  const [newLearnerBannerDismissed, setNewLearnerBannerDismissed] = useState(false);
 
   const scopedPath = useMemo(
     () => (path ? { ...path, topics: scopedPathTopics } : path),
@@ -336,7 +341,7 @@ function HomeScreen({
       {freePortal && (
         <div
           ref={mobileCourseMenuRef}
-          className="sticky md:static top-0 z-30 -mx-2.5 md:mx-0 bg-white/88 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white md:border-0 px-3 py-2.5 md:p-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)] md:shadow-none"
+          className="sticky md:static top-[62px] md:top-0 z-30 -mx-2.5 md:mx-0 bg-white/88 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white md:border-0 px-3 py-2.5 md:p-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)] md:shadow-none"
         >
           <div className="relative min-w-0 max-w-[54%] sm:max-w-xs flex items-center gap-2">
             <button
@@ -457,6 +462,45 @@ function HomeScreen({
         </div>
       )}
 
+      {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && studyXp <= 50 && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-emerald-200/85 bg-gradient-to-r from-emerald-50 via-white to-sky-50 px-4 py-3 shadow-xs">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <DewSkillMascotAvatar size={40} framed />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs sm:text-sm font-black text-slate-900">
+                Chào bạn mới! Chọn nhịp học 5–10 phút bên cạnh và làm bài đầu tiên nhé
+              </p>
+              <p className="mt-0.5 text-[11.5px] font-semibold text-emerald-700">
+                Hoàn thành bài đầu tiên để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                speakMascot('Chào bạn mới! Chọn nhịp học mỗi ngày và làm ngay bài đầu tiên để nhận XP nhé!', {
+                  lang: 'vi',
+                  userGesture: true,
+                });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+            >
+              <Volume2 size={13} aria-hidden="true" />
+              <span>Nghe Hạt Nước</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewLearnerBannerDismissed(true)}
+              aria-label="Đóng lời chào bạn mới"
+              className="rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+      )}
+
       {!freePortal && (
         <DailyPracticeHero
           stats={stats}
@@ -575,7 +619,28 @@ function HomeScreen({
 
         <aside className={freePortal ? 'min-w-0 space-y-4' : 'min-w-0 space-y-4 lg:col-span-4'}>
           {!freePortal && (
-            <DailyPracticeGoalPanel practiceStats={stats} canSetGoal />
+            <>
+              <DailyPracticeGoalPanel practiceStats={stats} canSetGoal />
+              <DuoDailyQuestsCard
+                todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
+                todayVideos={Number(stats?.todayVideos) || 0}
+                todayXp={Number(stats?.todayXp) || 0}
+                onOpenPractice={heroAction}
+                dewdropStyle={false}
+              />
+            </>
+          )}
+          {freePortal && (
+            <>
+              <DewMicroGoalCard todayXp={Number(stats?.todayXp) || 0} dewdropStyle />
+              <DuoDailyQuestsCard
+                todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
+                todayVideos={Number(stats?.todayVideos) || 0}
+                todayXp={Number(stats?.todayXp) || 0}
+                onOpenPractice={heroAction}
+                dewdropStyle
+              />
+            </>
           )}
           {(() => {
             const spaced = overview?.spacedRepetition || stats?.spacedRepetition || { dueCount: 0, totalQueued: 0, rewardXp: 15, nextDueDay: '' };
@@ -704,7 +769,11 @@ function HomeScreen({
             </section>
           )}
           {freePortal && (
-            <DailyPracticeGoalPanel practiceStats={stats} canSetGoal dewdropStyle />
+            <>
+              <LearningLeaderboardCard compact />
+              <DewStreakReminderCard stats={stats} />
+              <DailyPracticeGoalPanel practiceStats={stats} canSetGoal dewdropStyle />
+            </>
           )}
         </aside>
       </div>
@@ -970,6 +1039,9 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           } else {
             setLastComboBonus(0);
           }
+          if (shouldShowComboCelebration(comboStep.nextCombo)) {
+            setComboCelebration(comboStep.nextCombo);
+          }
           dewSound.correct();
         } else {
           if (shouldShowComboCelebration(comboStep.nextCombo)) {
@@ -1225,8 +1297,8 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
       if (s.result) {
         if (key === 'Enter' || key === 'ArrowRight') {
-          if (isMascotSpeaking()) return;
           event.preventDefault();
+          cancelMascotSpeech();
           gameSounds.tap();
           s.next();
         }
@@ -1679,9 +1751,10 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
         />
       )}
 
-      {!isDewSkill && comboCelebration ? (
+      {comboCelebration ? (
         <ComboCelebrationOverlay
           combo={comboCelebration}
+          bonusXp={isDewSkill ? lastComboBonus : 0}
           onDone={() => setComboCelebration(null)}
         />
       ) : null}
@@ -2382,7 +2455,7 @@ export default function DailyPracticePage() {
       return;
     }
     setCelebrationQueue([]);
-    resumeMilestoneAfterPractice(true);
+    resumeMilestoneAfterPractice(false);
   };
 
   const handleEnterNextStage = () => {
@@ -2412,7 +2485,7 @@ export default function DailyPracticePage() {
 
   const handleFinishContinue = () => {
     setCelebrationQueue([]);
-    resumeMilestoneAfterPractice(true);
+    resumeMilestoneAfterPractice(false);
   };
 
   const handleFinishReplay = () => {

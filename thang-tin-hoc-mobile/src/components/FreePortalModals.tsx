@@ -667,7 +667,7 @@ export function FreeSurveyModal({
 
             {surveyStep === 0 ? (
               <View style={styles.surveySection}>
-                <Text style={styles.surveyQuestion}>Cơ duyên nào đưa bạn đến với Thắng Tin Học?</Text>
+                <Text style={styles.surveyQuestion}>Cơ duyên nào đưa bạn đến với DewSkill?</Text>
                 <View style={styles.surveyOptionsList}>
                   {SURVEY_SOURCES.map((item) => {
                     const active = source === item.id;
@@ -795,7 +795,7 @@ export function FreeSurveyModal({
             )}
           </ScrollView>
 
-          {/* ── Hàng nút chân modal (không có nút đóng / bỏ qua) ── */}
+          {/* ── Hàng nút chân modal (có Quay lại + Bỏ qua + Tiếp tục) ── */}
           <View style={styles.surveyFooter}>
             {surveyStep > 0 ? (
               <Pressable
@@ -805,7 +805,19 @@ export function FreeSurveyModal({
                 <ArrowLeft size={15} color="#334155" />
                 <Text style={styles.surveyBackBtnText}>Quay lại</Text>
               </Pressable>
-            ) : null}
+            ) : (
+              <Pressable
+                onPress={() => {
+                  if (saving) return;
+                  onDone();
+                }}
+                style={({ pressed }) => [styles.surveyBackBtn, pressed && { opacity: 0.8 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Bỏ qua khảo sát"
+              >
+                <Text style={styles.surveyBackBtnText}>Bỏ qua</Text>
+              </Pressable>
+            )}
             <Pressable
               onPress={() => { if (surveyStep < 2) handleNext(); else void handleSubmit(); }}
               disabled={saving || !canAdvance}

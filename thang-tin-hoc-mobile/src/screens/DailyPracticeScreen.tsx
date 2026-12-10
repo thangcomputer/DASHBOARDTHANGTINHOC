@@ -88,6 +88,10 @@ import { setMobilePracticeSessionActive } from '../utils/practiceSessionMode';
 import { readReloadAbandonNotice, writeReloadAbandonNotice } from '../utils/dailyPracticeReloadNotice';
 import { DuoButton } from '../components/duo/DuoButton';
 import { formatStudyMinutes, getLearningGoal, invalidateLearningGoalCache, periodLabel, LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT, STUDY_MINUTE_EVENT, type LearningGoalData, type LearningGoalProgress } from '../services/learningGoalApi';
+import { DuoDailyQuestsCard } from '../components/duo/DuoDailyQuestsCard';
+import { LearningLeaderboardCard } from '../components/LearningLeaderboardCard';
+import { DewMicroGoalCard } from '../components/dailyPractice/DewMicroGoalCard';
+import { syncSmartStreakReminders } from '../services/mobilePushNotifications';
 import {
   DAILY_PRACTICE_STATS_EVENT, DP_DIFFICULTIES, DP_PLAN_XP_CAP, DP_PLANS, DP_TOPIC_COLORS, DP_TYPES,
   QUESTION_STAKE_XP, SESSION_STAKE_XP, TEST_OUT_XP,
@@ -862,6 +866,7 @@ function HomeView({
   });
   const [centerLessonOpen, setCenterLessonOpen] = useState(false);
   const [mobileCoursePickerOpen, setMobileCoursePickerOpen] = useState(false);
+  const [newLearnerBannerDismissed, setNewLearnerBannerDismissed] = useState(false);
   const [, setSubjectStageOpen] = useState<boolean>(() => Boolean(
     freePortal && (initialTopicId || initialWatchStage || pendingResume || requestedLesson),
   ));
@@ -1208,6 +1213,28 @@ function HomeView({
         </View>
       ) : null}
 
+      {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && (Number(stats?.xpTotal) || 0) <= 50 ? (
+        <View style={styles.newLearnerBanner}>
+          <DewSkillMascotAvatar size={40} userId={user?.id} framed />
+          <View style={styles.flex}>
+            <Text style={styles.newLearnerTitle}>
+              Chào bạn mới! Chọn nhịp học 5–10 phút và làm bài đầu tiên nhé
+            </Text>
+            <Text style={styles.newLearnerDesc}>
+              Hoàn thành 1 bài ngắn để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
+            </Text>
+          </View>
+          <Pressable
+            onPress={() => setNewLearnerBannerDismissed(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Đóng lời chào bạn mới"
+            style={styles.newLearnerCloseBtn}
+          >
+            <X size={15} color="#64748B" />
+          </Pressable>
+        </View>
+      ) : null}
+
       {freePortal && error ? <Text style={styles.error}>{error}</Text> : null}
       {freePortal && pathError ? <Text style={styles.error}>{pathError}</Text> : null}
 
@@ -1289,6 +1316,19 @@ function HomeView({
           </View>
 
           <View style={styles.dewMainRightCol}>
+            <DewMicroGoalCard
+              todayXp={Number(stats?.todayXp) || 0}
+              playedToday={Boolean(stats?.playedToday)}
+              streak={Number(stats?.streak) || 0}
+            />
+            <DuoDailyQuestsCard
+              todayAnswers={Number(stats?.todayQuestions) || 0}
+              todayVideos={Number(stats?.todayVideos) || 0}
+              todayXp={Number(stats?.todayXp) || 0}
+              onOpenPractice={onScrollToPath}
+              isBrandStudent
+              dewdropStyle
+            />
             <SpacedReviewCard
               dewdropStyle
               spaced={_spacedRepetition}
@@ -1304,6 +1344,7 @@ function HomeView({
                 onPress={_onOpenPlacement}
               />
             ) : null}
+            <LearningLeaderboardCard isBrandStudent dewdropStyle compact />
             <DailyPracticeGoalPanel
               stats={stats}
               dewdropStyle
@@ -1373,6 +1414,20 @@ function HomeView({
               <Text style={[styles.muted, styles.center]}>Vui lòng quay lại sau nhé!</Text>
             </View>
           )}
+          <DewMicroGoalCard
+            todayXp={Number(stats?.todayXp) || 0}
+            playedToday={Boolean(stats?.playedToday)}
+            streak={Number(stats?.streak) || 0}
+          />
+          <DuoDailyQuestsCard
+            todayAnswers={Number(stats?.todayQuestions) || 0}
+            todayVideos={Number(stats?.todayVideos) || 0}
+            todayXp={Number(stats?.todayXp) || 0}
+            onOpenPractice={onScrollToPath}
+            isBrandStudent
+            dewdropStyle
+          />
+          <LearningLeaderboardCard isBrandStudent dewdropStyle compact />
         </View>
       )}
 
@@ -5397,7 +5452,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       const nextWrongStreak = isCorrect ? 0 : wrongStreakRef.current + 1;
       wrongStreakRef.current = nextWrongStreak;
       prevWasWrongRef.current = !isCorrect;
-      if (!isDewSkillPlay && [3, 5, 10].includes(nextCombo)) {
+      if ([3, 5, 10].includes(nextCombo)) {
         setComboCelebration(nextCombo);
       }
       const comboStep = evaluateComboStep({
@@ -6251,9 +6306,10 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
             }}
           />
         ) : null}
-        {!isDewSkillPlay && comboCelebration ? (
+        {comboCelebration ? (
           <MobileComboCelebrationOverlay
             combo={comboCelebration}
+            bonusXp={comboBonusXp}
             play={play}
             onDone={() => setComboCelebration(null)}
           />
@@ -6710,6 +6766,14 @@ export function DailyPracticeScreen() {
       .catch(() => { });
   }, [isDewskillStudent]);
   useEffect(() => { load(false); loadPath(false); loadDewClasses(); }, [load, loadPath, loadDewClasses]);
+
+  useEffect(() => {
+    if (!isDewskillStudent || !stats) return;
+    void syncSmartStreakReminders({
+      playedToday: Boolean(stats.playedToday),
+      streak: Number(stats.streak) || 0,
+    }).catch(() => {});
+  }, [isDewskillStudent, stats?.playedToday, stats?.streak]);
 
   useEffect(() => {
     if (!isDewskillStudent) return undefined;
@@ -9477,5 +9541,32 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: 'rgba(226, 232, 240, 0.7)',
     gap: 10,
+  },
+  newLearnerBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  newLearnerTitle: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '800',
+    lineHeight: 18,
+  },
+  newLearnerDesc: {
+    color: '#15803D',
+    fontSize: 11.5,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  newLearnerCloseBtn: {
+    padding: 4,
+    borderRadius: 999,
   },
 }));

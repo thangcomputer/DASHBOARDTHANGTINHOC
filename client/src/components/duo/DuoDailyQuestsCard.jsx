@@ -1,6 +1,29 @@
-import React, { useEffect, useMemo, useRef } from 'react';
-import { Check, Flame, Gift, Target, Video, Zap } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
+import { dewSound } from '../../utils/dewSound';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
+import { vnTodayKey } from '../../utils/dailyPractice';
+
+const QUEST_CHEST_PREFIX = 'dew_daily_quest_chests:';
+
+function readClaimedQuestIds(todayKey) {
+  try {
+    if (typeof localStorage === 'undefined') return [];
+    const raw = localStorage.getItem(`${QUEST_CHEST_PREFIX}${todayKey}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeClaimedQuestIds(todayKey, ids) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(`${QUEST_CHEST_PREFIX}${todayKey}`, JSON.stringify(ids));
+  } catch { /* ignore */ }
+}
 
 function QuestIcon({ quest, isDone }) {
   if (isDone) return <Check size={16} color="#FFFFFF" strokeWidth={3} aria-hidden="true" />;
@@ -50,6 +73,32 @@ export function DuoDailyQuestsCard({
 
   const completedCount = resolvedQuests.filter((q) => q.current >= q.target).length;
   const prevCompletedRef = useRef(null);
+  const todayKey = vnTodayKey();
+  const [claimedIds, setClaimedIds] = useState(() => readClaimedQuestIds(todayKey));
+  const [recentClaim, setRecentClaim] = useState(null);
+
+  useEffect(() => {
+    setClaimedIds(readClaimedQuestIds(todayKey));
+  }, [todayKey]);
+
+  useEffect(() => {
+    if (!recentClaim) return undefined;
+    const t = window.setTimeout(() => setRecentClaim(null), 2800);
+    return () => window.clearTimeout(t);
+  }, [recentClaim]);
+
+  const claimQuestChest = (quest) => {
+    if (!quest || claimedIds.includes(quest.id)) return;
+    const next = [...new Set([...claimedIds, quest.id])];
+    setClaimedIds(next);
+    writeClaimedQuestIds(todayKey, next);
+    setRecentClaim({ id: quest.id, xp: quest.rewardXp || 0 });
+    dewSound.victory();
+    triggerDewHaptic('complete');
+  };
+
+  const allQuestsClaimed = resolvedQuests.length > 0
+    && resolvedQuests.every((q) => q.current >= q.target && claimedIds.includes(q.id));
 
   useEffect(() => {
     if (!isDewdrop) {
@@ -74,17 +123,35 @@ export function DuoDailyQuestsCard({
             {completedCount}/{resolvedQuests.length} xong
           </span>
         </div>
+        {recentClaim ? (
+          <div className="dp-pop flex items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-[#FEF9C3] to-emerald-50 px-3 py-2 text-xs font-extrabold text-amber-900 shadow-xs">
+            <Sparkles size={14} className="text-amber-500" aria-hidden="true" />
+            <span>Đã mở rương thưởng +{recentClaim.xp} XP!</span>
+          </div>
+        ) : null}
         <ul className="space-y-2.5">
           {resolvedQuests.map((quest) => {
             const isDone = quest.current >= quest.target;
+            const isClaimed = isDone && claimedIds.includes(quest.id);
+            const canClaim = isDone && !isClaimed;
             const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
             return (
               <li key={quest.id}>
                 <button
                   type="button"
-                  onClick={onOpenPractice}
+                  onClick={() => {
+                    if (canClaim) {
+                      claimQuestChest(quest);
+                    } else {
+                      onOpenPractice?.();
+                    }
+                  }}
                   className={`w-full rounded-2xl backdrop-blur-md border px-4 py-2.5 flex items-center justify-between gap-3 text-left shadow-[0_4px_12px_-6px_rgba(15,23,42,0.08),inset_0_1px_0_#fff] transition hover:border-emerald-200 cursor-pointer ${
-                    isDone ? 'bg-emerald-50/85 border-emerald-200/80' : 'bg-white/80 border-slate-100 hover:bg-white'
+                    canClaim
+                      ? 'bg-gradient-to-r from-amber-50/90 to-emerald-50/85 border-amber-300/90 ring-1 ring-amber-200'
+                      : isDone
+                        ? 'bg-emerald-50/85 border-emerald-200/80'
+                        : 'bg-white/80 border-slate-100 hover:bg-white'
                   }`}
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -114,13 +181,21 @@ export function DuoDailyQuestsCard({
                   {quest.rewardXp ? (
                     <span
                       className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black border ${
-                        isDone
-                          ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                          : 'bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] text-amber-950 border-amber-200/80 shadow-[0_4px_10px_-3px_rgba(217,119,6,0.35),inset_0_1.5px_1px_rgba(255,255,255,0.75)]'
+                        canClaim
+                          ? 'animate-bounce bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] text-amber-950 border-amber-300 shadow-[0_6px_14px_-3px_rgba(245,158,11,0.5)]'
+                          : isClaimed
+                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : 'bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] text-amber-950 border-amber-200/80 shadow-[0_4px_10px_-3px_rgba(217,119,6,0.35),inset_0_1.5px_1px_rgba(255,255,255,0.75)]'
                       }`}
                     >
                       <Gift size={12} aria-hidden="true" />
-                      +{quest.rewardXp}
+                      <span>
+                        {canClaim
+                          ? `Mở rương +${quest.rewardXp}`
+                          : isClaimed
+                            ? `Đã nhận +${quest.rewardXp}`
+                            : `+${quest.rewardXp}`}
+                      </span>
                     </span>
                   ) : null}
                 </button>
@@ -128,6 +203,12 @@ export function DuoDailyQuestsCard({
             );
           })}
         </ul>
+        {allQuestsClaimed ? (
+          <div className="flex items-center justify-center gap-1.5 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs font-black text-emerald-800">
+            <Trophy size={14} className="text-amber-500" aria-hidden="true" />
+            <span>Hoàn thành 3/3 Nhiệm vụ hôm nay!</span>
+          </div>
+        ) : null}
       </section>
     );
   }
@@ -148,14 +229,23 @@ export function DuoDailyQuestsCard({
       <ul className="space-y-2.5">
         {resolvedQuests.map((quest) => {
           const isDone = quest.current >= quest.target;
+          const isClaimed = isDone && claimedIds.includes(quest.id);
+          const canClaim = isDone && !isClaimed;
           const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
           return (
             <li key={quest.id}>
               <button
                 type="button"
-                onClick={onOpenPractice}
-                className={`duo-pressable flex w-full items-center gap-2.5 rounded-2xl p-2.5 text-left transition hover:brightness-[0.99] ${
-                  isDone ? 'border-emerald-200 bg-emerald-50' : 'border-slate-100 bg-slate-50'
+                onClick={() => {
+                  if (canClaim) claimQuestChest(quest);
+                  else onOpenPractice?.();
+                }}
+                className={`duo-pressable flex w-full items-center gap-2.5 rounded-2xl p-2.5 text-left transition hover:brightness-[0.99] cursor-pointer ${
+                  canClaim
+                    ? 'border-amber-300 bg-amber-50'
+                    : isDone
+                      ? 'border-emerald-200 bg-emerald-50'
+                      : 'border-slate-100 bg-slate-50'
                 }`}
               >
                 <span
@@ -184,11 +274,15 @@ export function DuoDailyQuestsCard({
                 {quest.rewardXp ? (
                   <span
                     className={`inline-flex shrink-0 items-center gap-0.5 rounded-[10px] px-2 py-1 text-[11px] font-black ${
-                      isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+                      canClaim
+                        ? 'animate-bounce bg-amber-200 text-amber-950'
+                        : isClaimed
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-900'
                     }`}
                   >
                     <Gift size={13} aria-hidden="true" />
-                    +{quest.rewardXp}
+                    <span>{canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}</span>
                   </span>
                 ) : null}
               </button>
@@ -196,6 +290,12 @@ export function DuoDailyQuestsCard({
           );
         })}
       </ul>
+      {allQuestsClaimed ? (
+        <div className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-xs font-black text-emerald-800">
+          <Trophy size={14} className="text-amber-500" aria-hidden="true" />
+          <span>Hoàn thành 3/3 Nhiệm vụ hôm nay!</span>
+        </div>
+      ) : null}
     </section>
   );
 }

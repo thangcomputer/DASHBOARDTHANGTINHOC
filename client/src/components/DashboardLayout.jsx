@@ -911,6 +911,8 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     const onOpen = () => setLearningGoalOpen(true);
     const onChanged = (event) => { if (event.detail) setLearningGoalData(event.detail); };
     const onPartCompleted = () => {
+      if (session?.freePortal === true || session?.accountType === 'dewskill') return;
+      if (typeof document !== 'undefined' && document.body.style.overflow === 'hidden') return;
       if (learningGoalRef.current) return;
       const key = `cms_goal_first_prompted:${myId}`;
       try {

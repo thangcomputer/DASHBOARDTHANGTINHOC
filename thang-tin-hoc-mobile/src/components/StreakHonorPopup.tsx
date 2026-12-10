@@ -16,11 +16,11 @@ import { useGameSounds } from './dailyPractice/useGameSounds';
 import { resolveMobilePublicUrl } from '../services/apiClient';
 import { SOCKET_EVENTS } from '../services/socketService';
 import type { StreakHonorPayload } from '../services/courseVideoApi';
-import { isFreePortalMenu } from './FreePortalModals';
 import { setMobileOverlay } from '../utils/mobileOverlayGate';
+import { triggerDewHaptic } from '../utils/dewHaptics';
 import type { DemoUser } from '../types';
 
-const AUTO_HIDE_MS = 3000;
+const AUTO_HIDE_MS = 5000;
 
 export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: { user: DemoUser | null }) {
   const insets = useSafeAreaInsets();
@@ -29,11 +29,12 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
   playSoundRef.current = playSound;
 
   const [queue, setQueue] = useState<Array<StreakHonorPayload & { _key: string }>>([]);
+  const [highFivedKey, setHighFivedKey] = useState('');
   const seenIdsRef = useRef(new Set<string>());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const progressAnim = useRef(new Animated.Value(1)).current;
 
-  const enabled = Boolean(user && user.role === 'student' && !isFreePortalMenu(user));
+  const enabled = Boolean(user && user.role === 'student');
   const current = queue[0] || null;
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
   }, [enabled, enqueue]);
 
   useEffect(() => {
+    setHighFivedKey('');
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -84,6 +86,17 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
       }
     };
   }, [current?._key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleHighFive = () => {
+    if (!current || highFivedKey === current._key) return;
+    setHighFivedKey(current._key);
+    triggerDewHaptic('correct');
+    playSoundRef.current('mascotVictory');
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setQueue((prev) => prev.slice(1));
+    }, 1200);
+  };
 
   if (!enabled || !current) return null;
 
@@ -129,6 +142,27 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
             <Text style={styles.desc}>
               {`Vừa hoàn thành chuỗi ${current.streak || 7} ngày học liên tiếp!`}
             </Text>
+            <View style={styles.highFiveRow}>
+              <Pressable
+                onPress={handleHighFive}
+                disabled={highFivedKey === current._key}
+                style={({ pressed }) => [
+                  styles.highFiveBtn,
+                  highFivedKey === current._key && styles.highFiveBtnDone,
+                  pressed && { opacity: 0.85 },
+                ]}
+                accessibilityRole="button"
+              >
+                <Text
+                  style={[
+                    styles.highFiveText,
+                    highFivedKey === current._key && styles.highFiveTextDone,
+                  ]}
+                >
+                  {highFivedKey === current._key ? 'Đã chúc mừng 🙌' : 'Chúc mừng 🎉'}
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <Pressable
@@ -224,4 +258,25 @@ const styles = StyleSheet.create({
   closeBtn: { padding: 4 },
   progressTrack: { height: 4, borderRadius: 999, backgroundColor: '#FDE68A', overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#16A34A' },
+  highFiveRow: { flexDirection: 'row', marginTop: 6 },
+  highFiveBtn: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FCD34D',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  highFiveBtnDone: {
+    backgroundColor: '#16A34A',
+    borderColor: '#16A34A',
+  },
+  highFiveText: {
+    color: '#92400E',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  highFiveTextDone: {
+    color: '#FFFFFF',
+  },
 });

@@ -406,11 +406,10 @@ export function MobileAnswerFeedback({
                   size="md"
                   fullWidth
                   loading={busy}
-                  disabled={busy || isSpeaking}
+                  disabled={busy}
                   label={isEn ? 'Continue' : 'Tiếp tục'}
                   rightIcon={<CtaArrowBadge size="md" />}
                   onPress={() => {
-                    if (isSpeaking) return;
                     play('tap');
                     cancelMascotSpeech();
                     onNext();
@@ -418,16 +417,15 @@ export function MobileAnswerFeedback({
                 />
               ) : (
                 <Pressable
-                  disabled={busy || isSpeaking}
+                  disabled={busy}
                   onPress={() => {
-                    if (isSpeaking) return;
                     play('tap');
                     cancelMascotSpeech();
                     onNext();
                   }}
                   style={[
                     styles.dewDangerContinueBtn,
-                    (busy || isSpeaking) && { opacity: 0.55 },
+                    busy && { opacity: 0.55 },
                   ]}
                   accessibilityRole="button"
                 >
@@ -503,11 +501,10 @@ export function MobileAnswerFeedback({
                 size="md"
                 fullWidth
                 loading={busy}
-                disabled={busy || isSpeaking}
+                disabled={busy}
                 label={isEn ? 'Got it, continue' : 'Đã hiểu, tiếp tục'}
                 rightIcon={<CtaArrowBadge size="md" />}
                 onPress={() => {
-                  if (isSpeaking) return;
                   play('tap');
                   setExplainOpen(false);
                   cancelMascotSpeech();

@@ -862,7 +862,8 @@ export function RootNavigator() {
   }, []);
   useEffect(() => {
     const dew = Boolean(user && user.role === 'student' && isFreePortalMenu(user));
-    if (!dew || user?.mustChangePassword) {
+    const surveyPending = Boolean(user?.needsFreeSurvey && !surveyDismissed);
+    if (!dew || user?.mustChangePassword || surveyPending) {
       setPremiereVisible(false);
       return undefined;
     }
@@ -871,7 +872,7 @@ export function RootNavigator() {
       if (alive && !seen && !quiet) setPremiereVisible(true);
     }).catch(() => undefined);
     return () => { alive = false; };
-  }, [user]);
+  }, [user, surveyDismissed]);
   useEffect(() => {
     setMobileOverlay('incoming-call', Boolean(incomingCall));
     return () => setMobileOverlay('incoming-call', false);

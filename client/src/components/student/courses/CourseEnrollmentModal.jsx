@@ -25,6 +25,8 @@ import { useToast } from '../../../utils/useToast';
 import { ADMIN_ZALO_PHONE } from '../../../utils/adminZaloContact';
 import { getDewSkillThemeAttr, isDewSkillAccount } from '../../../utils/dewskillTheme';
 import { dewSound } from '../../../utils/dewSound';
+import { triggerDewHaptic } from '../../../utils/dewHaptics';
+import { DewSplashParticles } from '../dailyPractice/DewFeedbackFx';
 import { emitAiQuotaUpdated } from '../../ui/AiUsageIndicator';
 import { buildAiPackageTransferRef, formatAiPlanExpiry } from '../../../data/aiPackagesData';
 import { getCourseTimeRemaining } from '../../../utils/courseAccessTime';
@@ -123,7 +125,9 @@ export default function CourseEnrollmentModal({
 
   const [activated, setActivated] = useState(false);
   const activatedHandledRef = useRef(false);
+  const pendingUnlockDispatchRef = useRef(false);
   const initRunIdRef = useRef(0);
+  const [qrRemainingSec, setQrRemainingSec] = useState(900);
 
   const courseRef = useRef(course);
   courseRef.current = course;
@@ -141,12 +145,28 @@ export default function CourseEnrollmentModal({
   const [activatedAiPlan, setActivatedAiPlan] = useState(null);
   const [activatedCourseMeta, setActivatedCourseMeta] = useState(null);
 
+  const flushPendingUnlockEvent = useCallback(() => {
+    if (!pendingUnlockDispatchRef.current) return;
+    pendingUnlockDispatchRef.current = false;
+    try {
+      window.dispatchEvent(new CustomEvent('free-portal-unlocked'));
+      window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));
+    } catch { /* ignore */ }
+  }, []);
+
+  const handleClose = useCallback(() => {
+    flushPendingUnlockEvent();
+    onCloseRef.current?.();
+  }, [flushPendingUnlockEvent]);
+
   const handleActivationSuccess = useCallback((notifyToast = true, paidData = null) => {
     if (activatedHandledRef.current) return;
     activatedHandledRef.current = true;
     setActivated(true);
     setStatusNotice('');
     setCodeError('');
+    dewSound.victory();
+    triggerDewHaptic('complete');
     const currentAiPackage = aiPackageRef.current;
     if (currentAiPackage) {
       const nextAiPlan = paidData?.aiPlan || {
@@ -203,9 +223,11 @@ export default function CourseEnrollmentModal({
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && parsed.freePortal === true && parsed.freeUnlocked !== true) {
         localStorage.setItem('student_user', JSON.stringify({ ...parsed, freeUnlocked: true }));
+        // Trì hoãn sự kiện mở khóa tới khi học viên đóng modal chúc mừng để FreeUnlockGuide không đè lên Mascot.
+        pendingUnlockDispatchRef.current = true;
+      } else {
+        window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));
       }
-      window.dispatchEvent(new CustomEvent('free-portal-unlocked'));
-      window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));
     } catch { /* ignore */ }
     if (notifyToast) {
       toastRef.current?.success(`Đã mở khóa thành công ${cleanCourseShortTitle(currentCourse?.name)}!`);
@@ -283,6 +305,8 @@ export default function CourseEnrollmentModal({
     setActivatedCourseMeta(null);
     setPaymentSession(null);
     setSessionError('');
+    setQrRemainingSec(900);
+    pendingUnlockDispatchRef.current = false;
     initCheckout();
     return () => {
       initRunIdRef.current += 1;
@@ -290,10 +314,36 @@ export default function CourseEnrollmentModal({
   }, [open, targetKey, previewAsAdmin, initCheckout]);
 
   useEffect(() => {
+    if (!open && pendingUnlockDispatchRef.current) {
+      flushPendingUnlockEvent();
+    }
+  }, [open, flushPendingUnlockEvent]);
+
+  useEffect(() => {
+    if (!open || activated || previewAsAdmin || activeTab !== 'qr' || !paymentSession?.sessionId) {
+      return undefined;
+    }
+    const expRaw = paymentSession?.expiresAt ? new Date(paymentSession.expiresAt).getTime() : 0;
+    const calcLeft = () => (expRaw > Date.now()
+      ? Math.max(0, Math.floor((expRaw - Date.now()) / 1000))
+      : null);
+    const initial = calcLeft();
+    if (initial != null) setQrRemainingSec(initial);
+    const timer = window.setInterval(() => {
+      if (expRaw > 0) {
+        setQrRemainingSec(Math.max(0, Math.floor((expRaw - Date.now()) / 1000)));
+      } else {
+        setQrRemainingSec((prev) => Math.max(0, prev - 1));
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [open, activated, previewAsAdmin, activeTab, paymentSession?.sessionId, paymentSession?.expiresAt]);
+
+  useEffect(() => {
     if (!open) return undefined;
     dewSound.popup();
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onCloseRef.current?.();
+      if (e.key === 'Escape') handleClose();
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -302,7 +352,7 @@ export default function CourseEnrollmentModal({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [open, handleClose]);
 
   const checkSessionStatus = useCallback(async (silent = true) => {
     const sid = paymentSession?.sessionId;
@@ -508,7 +558,7 @@ export default function CourseEnrollmentModal({
       aria-modal="true"
       aria-label={isAiPackageMode ? 'Kích hoạt Gói Hỏi AI Không Giới Hạn' : 'Kích hoạt khóa học'}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget) handleClose();
       }}
     >
       <div className="relative w-full max-w-[94vw] sm:max-w-lg md:max-w-2xl lg:max-w-[740px]">
@@ -544,7 +594,7 @@ export default function CourseEnrollmentModal({
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Đóng hộp thoại thanh toán"
               className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
             >
@@ -554,7 +604,8 @@ export default function CourseEnrollmentModal({
 
           {activated ? (
             /* 3. TRẠNG THÁI KÍCH HOẠT THÀNH CÔNG */
-            <div className={`flex flex-col items-center justify-center gap-3 overflow-y-auto p-5 text-center sm:p-7 ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7]/90 via-white to-[#F0FDF4]/85' : 'bg-gradient-to-b from-[#ECFDF5]/85 via-white to-[#E0F2FE]/70'}`}>
+            <div className={`relative flex flex-col items-center justify-center gap-3 overflow-y-auto p-5 text-center sm:p-7 ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7]/90 via-white to-[#F0FDF4]/85' : 'bg-gradient-to-b from-[#ECFDF5]/85 via-white to-[#E0F2FE]/70'}`}>
+              <DewSplashParticles active variant="crown" className="left-1/2 top-12" />
               {isDewSkill ? (
                 <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-[#DCFCE7] to-[#BBF7D0] shadow-[0_18px_36px_-10px_rgba(22,163,74,0.38),inset_0_3px_6px_rgba(255,255,255,0.85)]">
                   <img
@@ -642,7 +693,7 @@ export default function CourseEnrollmentModal({
                     </button>
                     <button
                       type="button"
-                      onClick={onClose}
+                      onClick={handleClose}
                       className="dew-btn-white px-5 py-3 text-xs font-bold cursor-pointer"
                     >
                       Xem danh mục khóa học
@@ -824,9 +875,34 @@ export default function CourseEnrollmentModal({
                             </p>
                           )}
                         </div>
-                        <span className="text-[11.5px] font-semibold text-slate-500">
-                          Kích hoạt tự động sau 1-3 phút
-                        </span>
+                        {paymentSession?.sessionId && !previewAsAdmin ? (
+                          qrRemainingSec > 0 ? (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-[11px] font-extrabold text-emerald-800 tabular-nums">
+                              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
+                              <span>
+                                Đang chờ xác nhận tự động · Còn {Math.floor(qrRemainingSec / 60)}:{String(qrRemainingSec % 60).padStart(2, '0')}
+                              </span>
+                            </span>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800">
+                                Phiên QR đã hết hạn
+                              </span>
+                              <button
+                                type="button"
+                                onClick={initCheckout}
+                                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                              >
+                                <RefreshCw size={11} />
+                                <span>Tạo mã QR mới</span>
+                              </button>
+                            </div>
+                          )
+                        ) : (
+                          <span className="text-[11.5px] font-semibold text-slate-500">
+                            Kích hoạt tự động sau 1-3 phút
+                          </span>
+                        )}
                       </div>
 
                       <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50/75 divide-y divide-slate-200/70">

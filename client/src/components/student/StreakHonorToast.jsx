@@ -2,16 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Flame, Trophy, X, Zap } from 'lucide-react';
 import { useSocket } from '../../context/SocketContext';
 import { resolveMediaUrl } from '../../services/api';
-import { isFreePortalSelfRegistrationStudent } from '../../utils/enrollments';
+import { dewSound } from '../../utils/dewSound';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { GameSoundManager, isSoundMuted, playNotifySound } from '../../utils/sound';
 
-const AUTO_HIDE_MS = 3000;
+const AUTO_HIDE_MS = 5000;
 
-function isCenterStudentSession(session) {
-  if (!session || session.role !== 'student') return false;
-  if (session.accountType === 'dewskill' || session.freePortal === true) return false;
-  if (isFreePortalSelfRegistrationStudent(session)) return false;
-  return true;
+function isEligibleStudentSession(session) {
+  return Boolean(session && session.role === 'student');
 }
 
 function playHonorSound() {
@@ -29,9 +27,10 @@ function playHonorSound() {
 export default function StreakHonorToast({ session }) {
   const { socket } = useSocket();
   const [queue, setQueue] = useState([]);
+  const [highFivedKey, setHighFivedKey] = useState('');
   const seenIdsRef = useRef(new Set());
   const timerRef = useRef(null);
-  const enabled = isCenterStudentSession(session);
+  const enabled = isEligibleStudentSession(session);
   const current = queue[0] || null;
 
   const enqueue = useCallback((raw) => {
@@ -57,6 +56,7 @@ export default function StreakHonorToast({ session }) {
   }, [enabled, socket, enqueue]);
 
   useEffect(() => {
+    setHighFivedKey('');
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -73,6 +73,23 @@ export default function StreakHonorToast({ session }) {
       }
     };
   }, [current?._key]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const handleHighFive = () => {
+    if (!current || highFivedKey === current._key) return;
+    setHighFivedKey(current._key);
+    dewSound.victory();
+    triggerDewHaptic('correct');
+    try {
+      socket?.emit('streak:congratulate', {
+        studentId: current.studentId,
+        streak: current.streak,
+      });
+    } catch { /* optional socket emit */ }
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      setQueue((prev) => prev.slice(1));
+    }, 1200);
+  };
 
   if (!enabled || !current) return null;
 
@@ -114,6 +131,20 @@ export default function StreakHonorToast({ session }) {
             <p className="text-xs font-semibold text-slate-600">
               Vừa hoàn thành chuỗi {current.streak || 7} ngày học liên tiếp!
             </p>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleHighFive}
+                disabled={highFivedKey === current._key}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-black transition cursor-pointer ${
+                  highFivedKey === current._key
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-white border border-amber-300 text-amber-900 hover:bg-amber-100'
+                }`}
+              >
+                {highFivedKey === current._key ? 'Đã chúc mừng 🙌' : 'Chúc mừng 🎉'}
+              </button>
+            </div>
           </div>
 
           <button

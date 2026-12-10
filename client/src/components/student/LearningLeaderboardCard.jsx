@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Crown, Trophy } from 'lucide-react';
+import { ArrowRight, Clock, Crown, Trophy } from 'lucide-react';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { DAILY_PRACTICE_STATS_EVENT } from '../../services/dailyPracticeApi';
 import { resolveMediaUrl } from '../../services/api';
 import { LEARNING_GOAL_CHANGED_EVENT, formatStudyMinutes } from '../../utils/learningGoal';
+import { formatWeeklyLeagueCountdown, getLeagueZoneDividers } from '../../../../shared/dailyPractice/weeklyLeague.mjs';
 import RankBadgeIcon from '../dewskill/RankBadgeIcon';
 
 const LEAGUE_TIERS = [
@@ -126,10 +127,18 @@ function gapMessage(me) {
 }
 
 /** Bảng xếp hạng tuần - đồng bộ bố cục & huy hiệu cúp Đồng/Bạc/Vàng/Bạch kim/Kim cương cho cả DewSkill và Học viên Trung tâm. */
-export default function LearningLeaderboardCard() {
+export default function LearningLeaderboardCard({ compact = false } = {}) {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [countdown, setCountdown] = useState(() => formatWeeklyLeagueCountdown());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setCountdown(formatWeeklyLeagueCountdown());
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const load = useCallback(() => {
     lessonPracticeApi.student.learningLeaderboard()
@@ -152,6 +161,8 @@ export default function LearningLeaderboardCard() {
 
   const me = data?.me;
   const top = data?.top || [];
+  const visibleTop = compact ? top.slice(0, 5) : top;
+  const zoneDividers = getLeagueZoneDividers(visibleTop.length);
   const meInTop = top.some((row) => row.isMe);
   const myLeague = leagueForRow(me);
   const myTierIdx = Math.max(0, LEAGUE_TIERS.findIndex((t) => t.key === myLeague.key));
@@ -196,7 +207,19 @@ export default function LearningLeaderboardCard() {
               <Trophy size={20} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="text-base font-bold text-slate-900 leading-tight truncate">Bảng xếp hạng tuần</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-bold text-slate-900 leading-tight truncate">Bảng xếp hạng tuần</h3>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums ${
+                    countdown.urgent
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                      : 'bg-slate-100 text-slate-600'
+                  }`}
+                >
+                  <Clock size={10} aria-hidden="true" />
+                  <span>{countdown.label}</span>
+                </span>
+              </div>
               <p className="text-xs text-slate-500 tabular-nums mt-0.5 truncate">{subtitle}</p>
             </div>
           </div>
@@ -299,38 +322,53 @@ export default function LearningLeaderboardCard() {
           </div>
         ) : (
           <ol className="mt-4 space-y-2">
-            {top.map((row, index) => (
-              <li
-                key={`${row.rank}-${row.name}`}
-                className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition ${
-                  row.isMe
-                    ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
-                    : 'bg-white border-slate-100 hover:bg-slate-50/80'
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                  <RankBadge rank={row.rank} />
-                  <Avatar name={row.name} avatar={row.avatar} index={index} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="text-sm font-bold text-slate-900 truncate">{row.name}</span>
-                      {row.isMe ? (
-                        <span className="shrink-0 bg-[#16A34A] text-white text-[10.5px] font-semibold px-2 py-0.5 rounded-full">
-                          Bạn
-                        </span>
-                      ) : null}
+            {visibleTop.map((row, index) => (
+              <React.Fragment key={`${row.rank}-${row.name}`}>
+                {zoneDividers.demoteBeforeIndex === index ? (
+                  <li className="flex items-center gap-2 py-1 text-[10.5px] font-black uppercase tracking-wider text-rose-600" aria-hidden="true">
+                    <span className="h-px flex-1 bg-rose-200" />
+                    <span>▼ Vùng cần giữ hạng</span>
+                    <span className="h-px flex-1 bg-rose-200" />
+                  </li>
+                ) : null}
+                <li
+                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border transition ${
+                    row.isMe
+                      ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
+                      : 'bg-white border-slate-100 hover:bg-slate-50/80'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <RankBadge rank={row.rank} />
+                    <Avatar name={row.name} avatar={row.avatar} index={index} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-sm font-bold text-slate-900 truncate">{row.name}</span>
+                        {row.isMe ? (
+                          <span className="shrink-0 bg-[#16A34A] text-white text-[10.5px] font-semibold px-2 py-0.5 rounded-full">
+                            Bạn
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-xs text-slate-500 truncate mt-0.5">
+                        {row.hoursPerDay ? `Mục tiêu: ${row.hoursPerDay}g/ngày` : `Hạng ${leagueForRow(row).name}`}
+                      </p>
                     </div>
-                    <p className="text-xs text-slate-500 truncate mt-0.5">
-                      {row.hoursPerDay ? `Mục tiêu: ${row.hoursPerDay}g/ngày` : `Hạng ${leagueForRow(row).name}`}
-                    </p>
                   </div>
-                </div>
-                <div className="text-right text-xs sm:text-sm tabular-nums whitespace-nowrap shrink-0 text-slate-600">
-                  <span>{row.goalDays}/{data?.daysSoFar || 7} ngày</span>
-                  <span aria-hidden="true"> · </span>
-                  <strong className="font-bold text-[#15803D]">{formatStudyMinutes(row.minutes)}</strong>
-                </div>
-              </li>
+                  <div className="text-right text-xs sm:text-sm tabular-nums whitespace-nowrap shrink-0 text-slate-600">
+                    <span>{row.goalDays}/{data?.daysSoFar || 7} ngày</span>
+                    <span aria-hidden="true"> · </span>
+                    <strong className="font-bold text-[#15803D]">{formatStudyMinutes(row.minutes)}</strong>
+                  </div>
+                </li>
+                {zoneDividers.promoteAfterIndex === index ? (
+                  <li className="flex items-center gap-2 py-1 text-[10.5px] font-black uppercase tracking-wider text-emerald-600" aria-hidden="true">
+                    <span className="h-px flex-1 bg-emerald-200" />
+                    <span>{`▲ Vùng thăng hạng (Top ${zoneDividers.promoteCount})`}</span>
+                    <span className="h-px flex-1 bg-emerald-200" />
+                  </li>
+                ) : null}
+              </React.Fragment>
             ))}
           </ol>
         )}
@@ -350,7 +388,13 @@ export default function LearningLeaderboardCard() {
               <Trophy size={19} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <h3 className="text-[15px] font-bold text-slate-900 leading-tight truncate">Bảng xếp hạng tuần</h3>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h3 className="text-[15px] font-bold text-slate-900 leading-tight truncate">Bảng xếp hạng tuần</h3>
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 tabular-nums">
+                  <Clock size={10} aria-hidden="true" />
+                  <span>{countdown.label}</span>
+                </span>
+              </div>
               <p className="text-xs text-slate-500 tabular-nums mt-0.5 truncate">{subtitle}</p>
             </div>
           </div>
@@ -449,31 +493,46 @@ export default function LearningLeaderboardCard() {
           </div>
         ) : (
           <ol className="mt-3.5 space-y-2">
-            {top.map((row, index) => (
-              <li
-                key={`${row.rank}-${row.name}`}
-                className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border ${
-                  row.isMe
-                    ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
-                    : 'bg-slate-50/60 border-slate-100'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <RankBadge rank={row.rank} />
-                  <Avatar name={row.name} avatar={row.avatar} index={index} />
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-xs font-bold text-slate-900 truncate">{row.name}</span>
-                    {row.isMe ? (
-                      <span className="shrink-0 bg-emerald-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
-                        Bạn
-                      </span>
-                    ) : null}
+            {visibleTop.map((row, index) => (
+              <React.Fragment key={`${row.rank}-${row.name}`}>
+                {zoneDividers.demoteBeforeIndex === index ? (
+                  <li className="flex items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider text-rose-600" aria-hidden="true">
+                    <span className="h-px flex-1 bg-rose-200" />
+                    <span>▼ Vùng cần giữ hạng</span>
+                    <span className="h-px flex-1 bg-rose-200" />
+                  </li>
+                ) : null}
+                <li
+                  className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border ${
+                    row.isMe
+                      ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
+                      : 'bg-slate-50/60 border-slate-100'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <RankBadge rank={row.rank} />
+                    <Avatar name={row.name} avatar={row.avatar} index={index} />
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="text-xs font-bold text-slate-900 truncate">{row.name}</span>
+                      {row.isMe ? (
+                        <span className="shrink-0 bg-emerald-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                          Bạn
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
-                <span className="text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap shrink-0">
-                  {formatStudyMinutes(row.minutes)} · {row.goalDays}/{data?.daysSoFar || 7} ngày
-                </span>
-              </li>
+                  <span className="text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap shrink-0">
+                    {formatStudyMinutes(row.minutes)} · {row.goalDays}/{data?.daysSoFar || 7} ngày
+                  </span>
+                </li>
+                {zoneDividers.promoteAfterIndex === index ? (
+                  <li className="flex items-center gap-2 py-1 text-[10px] font-black uppercase tracking-wider text-emerald-600" aria-hidden="true">
+                    <span className="h-px flex-1 bg-emerald-200" />
+                    <span>{`▲ Vùng thăng hạng (Top ${zoneDividers.promoteCount})`}</span>
+                    <span className="h-px flex-1 bg-emerald-200" />
+                  </li>
+                ) : null}
+              </React.Fragment>
             ))}
           </ol>
         )}
