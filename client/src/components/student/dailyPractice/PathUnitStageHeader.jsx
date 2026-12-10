@@ -1,10 +1,6 @@
-import { useMemo } from 'react';
 import { BookOpen, Crown, Play } from 'lucide-react';
 import { unitStageCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
-import { useData } from '../../../context/DataContext';
-import { useLanguage } from '../../../context/LanguageContext';
-import { getStageCoachLine } from '../../../utils/dewMascotVoice';
-import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../../dewskill/DewMascotCoach';
+import DewSkillMascotAvatar from './DewSkillMascotAvatar';
 
 function darken(hex, amount = 0.28) {
   const value = String(hex || '#047857').replace('#', '');
@@ -168,35 +164,7 @@ export function UnitStageHeader({
   const ctaLabel = (!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học')
     ? 'Bắt đầu học'
     : rawCtaLabel;
-  const { currentUser, students } = useData() || {};
-  const learnerProfile = useMemo(() => {
-    const uid = String(currentUser?.id || currentUser?._id || '').trim();
-    const matchedStudent = uid && Array.isArray(students)
-      ? students.find((s) => String(s?.id || s?._id || '') === uid)
-      : null;
-    if (!matchedStudent) return currentUser;
-    return { ...currentUser, ...matchedStudent, profile: matchedStudent, user: currentUser };
-  }, [currentUser, students]);
-  const { language: appLanguage } = useLanguage();
-  const coachLang = appLanguage === 'en' ? 'en' : 'vi';
   const progressPct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : Math.round(progress * 100);
-  const showStageCoach = Boolean(isDewdrop && !locked);
-  const stageCoachLine = useMemo(() => {
-    if (!showStageCoach) return '';
-    return getStageCoachLine({
-      user: learnerProfile,
-      stageTitle: unit.title,
-      progressPct,
-      done,
-      lang: coachLang,
-    });
-  }, [showStageCoach, learnerProfile, unit.title, progressPct, done, coachLang]);
-  const stageCoach = useDewMascotCoach({
-    message: stageCoachLine,
-    lang: coachLang,
-    autoSpeak: Boolean(showStageCoach && !done && isNextUnit),
-    speakKey: `stage-banner:${unit.id || unit.index}`,
-  });
 
   if (isDewdrop) {
     return (
@@ -224,28 +192,8 @@ export function UnitStageHeader({
               ) : null}
             </div>
             {!locked ? (
-              <div className="relative z-30 flex shrink-0 items-center">
-                {stageCoach.typedText ? (
-                  <DewMascotCoachBubble
-                    text={stageCoach.typedText}
-                    isTyping={stageCoach.isTyping}
-                    isSpeaking={stageCoach.isSpeaking}
-                    isVisible={stageCoach.isBubbleVisible}
-                    isFadingOut={stageCoach.isFadingOut}
-                    floating
-                    onSpeak={() => stageCoach.speakNow(true)}
-                    onBubbleClick={stageCoach.revealOrReplay}
-                  />
-                ) : null}
-                <DewMascotCoachAvatar
-                  size={76}
-                  isTalking={stageCoach.isTalking}
-                  framed
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    stageCoach.summonCoach();
-                  }}
-                />
+              <div className="relative z-10 flex shrink-0 items-center pointer-events-none">
+                <DewSkillMascotAvatar size={76} framed />
               </div>
             ) : null}
           </div>

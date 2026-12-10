@@ -94,6 +94,11 @@ test('Web and Mobile floating headers overlay scrollable content so scrolling re
     uiSrc,
     /brandingTopBarContainerFloating:\s*\{[^}]*position:\s*'absolute'/,
   );
+  assert.match(
+    uiSrc,
+    /minHeight:\s*0,[\s\S]*?paddingTop:\s*headerProgress\.interpolate[\s\S]*?paddingBottom:\s*headerProgress\.interpolate[\s\S]*?borderBottomWidth:\s*headerProgress\.interpolate[\s\S]*?overflow:\s*'hidden'/,
+    'Non-floating BrandingTopBar must collapse minHeight/padding/border when hidden so no blank top gap remains',
+  );
 });
 
 test('Web and Mobile scroll containers keep bottom spacing tight instead of leaving oversized blank tail space', () => {

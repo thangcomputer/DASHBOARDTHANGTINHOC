@@ -136,12 +136,29 @@ export default function LmsBrandedPlayerChrome({
   const [dragRatio, setDragRatio] = useState(0);
   const [showVol, setShowVol] = useState(false);
   const [showAntiSeekNotice, setShowAntiSeekNotice] = useState(false);
+  const [actionFlash, setActionFlash] = useState(null);
   const barRef = useRef(null);
   const preferredMaxOnceRef = useRef(false);
   const noticeTimerRef = useRef(null);
+  const actionFlashTimerRef = useRef(null);
+  const lastActionFlashRef = useRef({ kind: 'play', at: 0 });
+  const prevPlayingRef = useRef(isPlaying);
+
+  const triggerActionFlash = useCallback((kind) => {
+    const now = Date.now();
+    if (now - lastActionFlashRef.current.at < 300 && lastActionFlashRef.current.kind === kind) return;
+    lastActionFlashRef.current = { kind, at: now };
+    if (actionFlashTimerRef.current) clearTimeout(actionFlashTimerRef.current);
+    setActionFlash((prev) => ({ kind, seq: (prev?.seq ?? 0) + 1 }));
+    actionFlashTimerRef.current = setTimeout(() => {
+      actionFlashTimerRef.current = null;
+      setActionFlash(null);
+    }, 720);
+  }, []);
 
   useEffect(() => () => {
     if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    if (actionFlashTimerRef.current) clearTimeout(actionFlashTimerRef.current);
   }, []);
 
   const rawDur = Math.max(0, Number(duration) || 0);
@@ -246,6 +263,26 @@ export default function LmsBrandedPlayerChrome({
     };
   }, [dragging, ratioFromEvent, commitSeek, clampRatio, lockSeek, safeDur, seekCap, triggerAntiSeekNotice]);
 
+  const hasEndedNow = hasEnded || (safeDur > 0 && displayTime >= safeDur - 0.5);
+
+  useEffect(() => {
+    const prev = prevPlayingRef.current;
+    prevPlayingRef.current = isPlaying;
+    if (overlayVisible || hasEndedNow) {
+      if (actionFlashTimerRef.current) {
+        clearTimeout(actionFlashTimerRef.current);
+        actionFlashTimerRef.current = null;
+      }
+      setActionFlash(null);
+      return;
+    }
+    if (prev && !isPlaying && displayTime > 0.5) {
+      triggerActionFlash('pause');
+    } else if (!prev && isPlaying) {
+      triggerActionFlash('play');
+    }
+  }, [isPlaying, overlayVisible, hasEndedNow, displayTime, triggerActionFlash]);
+
   if (!visible) return null;
 
   const VolIcon = muted || volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
@@ -318,32 +355,33 @@ export default function LmsBrandedPlayerChrome({
           style={{ bottom: 72 }}
           onClick={() => {
             if (isPlaying) {
+              if (!hasEndedNow) triggerActionFlash('pause');
               onPause?.();
             } else {
+              if (!hasEndedNow) triggerActionFlash('play');
               onPlay?.();
             }
           }}
         />
       )}
 
-      {!overlayVisible && !isPlaying && !hasEnded && (
+      {!overlayVisible && !hasEndedNow && actionFlash && (
         <div
-          className="pointer-events-none absolute inset-0 z-[17] flex flex-col items-center justify-center backdrop-blur-[2px]"
-          style={{
-            background: 'radial-gradient(circle at 50% 50%, rgba(15,23,42,0.75) 0%, rgba(15,23,42,0.52) 55%, rgba(15,23,42,0.35) 100%)',
-          }}
+          key={actionFlash.seq}
           aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[18] flex items-center justify-center"
         >
-          <div className="relative flex items-center justify-center">
-            <span className="lms-play-ripple" />
-            <span className="lms-play-ripple lms-play-ripple--delay" />
-            <span
-              className={`lms-play-orb flex items-center justify-center ${windowLook ? 'h-16 w-16 sm:h-20 sm:w-20' : 'h-14 w-14 sm:h-16 sm:w-16'}`}
-            >
-              <Play size={windowLook ? 32 : 26} className="relative z-10 ml-1 text-white drop-shadow-lg" fill="white" />
-            </span>
+          <div className="lms-play-flash relative flex items-center justify-center">
+            <span className="lms-play-ripple" aria-hidden="true" />
+            <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
+            <div className={`lms-play-orb flex items-center justify-center text-white ${windowLook ? 'w-20 h-20 sm:w-[88px] sm:h-[88px]' : 'w-[72px] h-[72px] sm:w-20 sm:h-20'}`}>
+              {actionFlash.kind === 'pause' ? (
+                <Pause size={windowLook ? 34 : 28} className="relative z-10 text-white drop-shadow-[0_2px_6px_rgba(21,128,61,0.55)]" fill="white" />
+              ) : (
+                <Play size={windowLook ? 36 : 28} className="relative z-10 text-white ml-1 drop-shadow-[0_2px_6px_rgba(21,128,61,0.55)]" fill="white" />
+              )}
+            </div>
           </div>
-          {renderPlayPill(false)}
         </div>
       )}
 
@@ -361,7 +399,7 @@ export default function LmsBrandedPlayerChrome({
 
       {!overlayVisible && (
         <div
-          className={`absolute inset-x-0 bottom-0 z-[30] px-2.5 sm:px-4 pt-6 sm:pt-8 pb-2 sm:pb-3 transition-opacity duration-200 ${dragging || showVol
+          className={`absolute inset-x-0 bottom-0 z-[30] px-2.5 sm:px-4 pt-6 sm:pt-8 pb-2 sm:pb-3 transition-opacity duration-200 ${!isPlaying || dragging || showVol
               ? 'opacity-100 pointer-events-auto'
               : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
             }`}
@@ -474,8 +512,10 @@ export default function LmsBrandedPlayerChrome({
               onClick={(e) => {
                 e.stopPropagation();
                 if (isPlaying) {
+                  if (!hasEndedNow) triggerActionFlash('pause');
                   onPause?.();
                 } else {
+                  if (!hasEndedNow) triggerActionFlash('play');
                   onPlay?.();
                 }
               }}

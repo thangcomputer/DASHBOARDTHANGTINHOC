@@ -126,6 +126,7 @@ export function PathVideoModal({
   const [notesOpen, setNotesOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const lastFullscreenExitAtRef = useRef(0);
   const { width, height } = useWindowDimensions();
   const isCompact = width < 480;
   const isLandscape = width > height;
@@ -793,7 +794,10 @@ export function PathVideoModal({
             chromeRightSlot={!frameless && !isCompact ? watchStatusControl : null}
             initialAtSec={!initialVideoId || current.id === initialVideoId ? initialAtSec : 0}
             pausedCheckpointSec={gate && !cheer ? (gate.atSec || 0) : null}
-            onFullscreenChange={setFullscreen}
+            onFullscreenChange={(next) => {
+              if (!next) lastFullscreenExitAtRef.current = Date.now();
+              setFullscreen(next);
+            }}
             playerApiRef={playerApiRef}
             onProgress={(progress: VideoPlayerProgress) => {
               noteStudyMediaProgress(progress.playing);
@@ -1036,8 +1040,24 @@ export function PathVideoModal({
     );
   }
 
+  const handleModalRequestClose = useCallback(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const fsEl = document.fullscreenElement
+        || (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement;
+      if (fsEl) {
+        void document.exitFullscreen?.().catch(() => { });
+        return;
+      }
+      if (Date.now() - lastFullscreenExitAtRef.current < 450) {
+        return;
+      }
+    }
+    if (fullscreen) return;
+    onClose();
+  }, [fullscreen, onClose]);
+
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
+    <Modal visible transparent animationType="fade" onRequestClose={handleModalRequestClose} supportedOrientations={['portrait', 'landscape']}>
       <View style={styles.backdrop}>
         {Platform.OS !== 'android' ? (
           <BlurView intensity={48} tint="light" pointerEvents="none" style={StyleSheet.absoluteFill} />

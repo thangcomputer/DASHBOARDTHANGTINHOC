@@ -120,9 +120,7 @@ import { DewButton } from '../components/dewskill/DewButton';
 import { DewCard } from '../components/dewskill/DewCard';
 import { DewCourseEnrollmentModal } from '../components/dewskill/DewCourseEnrollmentModal';
 import { DewGradientFill } from '../components/dewskill/DewGradientFill';
-import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../components/dewskill/DewMascotCoach';
 import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
-import { getStageCoachLine } from '../utils/dewMascotVoice';
 import { DewWaterOrb } from '../components/dewskill/DewWaterOrb';
 import { DewdropHorizontalJourney } from '../components/dailyPractice/DewdropHorizontalJourney';
 import { ComboBadge } from '../components/dailyPractice/ComboBadge';
@@ -1250,62 +1248,83 @@ function HomeView({
             onLessonOpenChange={setCenterLessonOpen}
           />
         </View>
-      ) : isWide ? (
-        <View style={styles.dewMainGridWide}>
-          <View style={styles.dewMainLeftCol}>
+      ) : (
+        <View style={isWide ? styles.dewMainGridWide : styles.gapMd}>
+          <View style={isWide ? styles.dewMainLeftCol : styles.gapMd}>
+            {!isWide ? (
+              <>
+                <SpacedReviewCard
+                  dewdropStyle
+                  compact
+                  spaced={_spacedRepetition}
+                  starting={starting}
+                  onStart={_onStartSpacedReview}
+                />
+                {completedSubjects.length > 0 ? (
+                  <PlacementEntryCard
+                    dewdropStyle
+                    compact
+                    completedSubjectsCount={completedSubjects.length}
+                    completedSubjectNames={completedSubjects.map((s) => s.name)}
+                    placementResult={_placementResult}
+                    onPress={_onOpenPlacement}
+                  />
+                ) : null}
+              </>
+            ) : null}
+
+            {isWide && filteredPathTopics.length > 1 ? (
+              <DewCard contentStyle={{ padding: 12 }}>
+                <PracticeSubjectStrip
+                  pathTopics={filteredPathTopics}
+                  freeTopics={topics}
+                  variant="path"
+                  dewdropStyle
+                  activeId={subjectBarActiveId}
+                  onSelect={(id) => {
+                    setTopicId(id);
+                    setSelectedPathTopicId(id);
+                    setSubjectStageOpen(true);
+                  }}
+                  play={play}
+                />
+              </DewCard>
+            ) : null}
+
             {pathLoading && !filteredPathTopics.length ? (
               <ActivityIndicator color={theme.brand} style={{ marginVertical: 20 }} />
             ) : filteredPathTopics.length > 0 ? (
-              <>
-                {filteredPathTopics.length > 1 ? (
-                  <DewCard contentStyle={{ padding: 12 }}>
-                    <PracticeSubjectStrip
-                      pathTopics={filteredPathTopics}
-                      freeTopics={topics}
-                      variant="path"
-                      dewdropStyle
-                      activeId={subjectBarActiveId}
-                      onSelect={(id) => {
-                        setTopicId(id);
-                        setSelectedPathTopicId(id);
-                        setSubjectStageOpen(true);
-                      }}
-                      play={play}
-                    />
-                  </DewCard>
-                ) : null}
-                <PathView
-                  freePortal
-                  stats={stats}
-                  dewClasses={dewVisibleClasses}
-                  onRefreshCourses={onRefreshCourses}
-                  topics={filteredPathTopics}
-                  activeTopicId={selectedPathTopicId || pathActiveTopicId}
-                  loading={pathLoading}
-                  error={pathError}
-                  canTestOut={pathCanTestOut}
-                  starting={starting}
-                  play={play}
-                  initialTopicId={selectedPathTopicId || initialTopicId}
-                  onTopicChange={setSelectedPathTopicId}
-                  onStartStep={onStartStep}
-                  onPathChanged={onPathChanged}
-                  onOpenUpgrade={onOpenUpgrade}
-                  continueVideo={continueVideo}
-                  onContinueVideoOpened={() => {
-                    setContinueVideo(false);
-                    onContinueVideoOpened?.();
-                  }}
-                  pendingResume={pendingResume}
-                  onResumeConsumed={onResumeConsumed}
-                  requestedLesson={requestedLesson}
-                  onRequestedLessonOpened={onRequestedLessonOpened}
-                  focusLessonSeq={focusLessonSeq}
-                  xpTotal={stats?.xpTotal ?? null}
-                  onBuyXp={onBuyXp}
-                  bleedEdge={false}
-                />
-              </>
+              <PathView
+                freePortal
+                stats={stats}
+                dewClasses={dewVisibleClasses}
+                onRefreshCourses={onRefreshCourses}
+                topics={filteredPathTopics}
+                activeTopicId={selectedPathTopicId || pathActiveTopicId}
+                loading={pathLoading}
+                error={pathError}
+                canTestOut={pathCanTestOut}
+                starting={starting}
+                play={play}
+                initialTopicId={selectedPathTopicId || initialTopicId}
+                onTopicChange={setSelectedPathTopicId}
+                onStartStep={onStartStep}
+                onPathChanged={onPathChanged}
+                onOpenUpgrade={onOpenUpgrade}
+                continueVideo={continueVideo}
+                onContinueVideoOpened={() => {
+                  setContinueVideo(false);
+                  onContinueVideoOpened?.();
+                }}
+                pendingResume={pendingResume}
+                onResumeConsumed={onResumeConsumed}
+                requestedLesson={requestedLesson}
+                onRequestedLessonOpened={onRequestedLessonOpened}
+                focusLessonSeq={focusLessonSeq}
+                xpTotal={stats?.xpTotal ?? null}
+                onBuyXp={onBuyXp}
+                bleedEdge={false}
+              />
             ) : (
               <View style={styles.empty}>
                 <Mascot mood="thinking" size={72} />
@@ -1315,7 +1334,7 @@ function HomeView({
             )}
           </View>
 
-          <View style={styles.dewMainRightCol}>
+          <View style={isWide ? styles.dewMainRightCol : styles.gapMd}>
             <DewMicroGoalCard
               todayXp={Number(stats?.todayXp) || 0}
               playedToday={Boolean(stats?.playedToday)}
@@ -1329,105 +1348,35 @@ function HomeView({
               isBrandStudent
               dewdropStyle
             />
-            <SpacedReviewCard
-              dewdropStyle
-              spaced={_spacedRepetition}
-              starting={starting}
-              onStart={_onStartSpacedReview}
-            />
-            {completedSubjects.length > 0 ? (
-              <PlacementEntryCard
-                dewdropStyle
-                completedSubjectsCount={completedSubjects.length}
-                completedSubjectNames={completedSubjects.map((s) => s.name)}
-                placementResult={_placementResult}
-                onPress={_onOpenPlacement}
-              />
+            {isWide ? (
+              <>
+                <SpacedReviewCard
+                  dewdropStyle
+                  spaced={_spacedRepetition}
+                  starting={starting}
+                  onStart={_onStartSpacedReview}
+                />
+                {completedSubjects.length > 0 ? (
+                  <PlacementEntryCard
+                    dewdropStyle
+                    completedSubjectsCount={completedSubjects.length}
+                    completedSubjectNames={completedSubjects.map((s) => s.name)}
+                    placementResult={_placementResult}
+                    onPress={_onOpenPlacement}
+                  />
+                ) : null}
+              </>
             ) : null}
             <LearningLeaderboardCard isBrandStudent dewdropStyle compact />
-            <DailyPracticeGoalPanel
-              stats={stats}
-              dewdropStyle
-              canSetGoal={hasCompletedFirstNode}
-              onViewProgress={_onViewProgress}
-            />
+            {isWide ? (
+              <DailyPracticeGoalPanel
+                stats={stats}
+                dewdropStyle
+                canSetGoal={hasCompletedFirstNode}
+                onViewProgress={_onViewProgress}
+              />
+            ) : null}
           </View>
-        </View>
-      ) : (
-        <View style={styles.gapMd}>
-          <SpacedReviewCard
-            dewdropStyle
-            compact
-            spaced={_spacedRepetition}
-            starting={starting}
-            onStart={_onStartSpacedReview}
-          />
-          {completedSubjects.length > 0 ? (
-            <PlacementEntryCard
-              dewdropStyle
-              compact
-              completedSubjectsCount={completedSubjects.length}
-              completedSubjectNames={completedSubjects.map((s) => s.name)}
-              placementResult={_placementResult}
-              onPress={_onOpenPlacement}
-            />
-          ) : null}
-
-          {pathLoading && !filteredPathTopics.length ? (
-            <ActivityIndicator color={theme.brand} style={{ marginVertical: 20 }} />
-          ) : filteredPathTopics.length > 0 ? (
-            <PathView
-              freePortal
-              stats={stats}
-              dewClasses={dewVisibleClasses}
-              onRefreshCourses={onRefreshCourses}
-              topics={filteredPathTopics}
-              activeTopicId={selectedPathTopicId || pathActiveTopicId}
-              loading={pathLoading}
-              error={pathError}
-              canTestOut={pathCanTestOut}
-              starting={starting}
-              play={play}
-              initialTopicId={selectedPathTopicId || initialTopicId}
-              onTopicChange={setSelectedPathTopicId}
-              onStartStep={onStartStep}
-              onPathChanged={onPathChanged}
-              onOpenUpgrade={onOpenUpgrade}
-              continueVideo={continueVideo}
-              onContinueVideoOpened={() => {
-                setContinueVideo(false);
-                onContinueVideoOpened?.();
-              }}
-              pendingResume={pendingResume}
-              onResumeConsumed={onResumeConsumed}
-              requestedLesson={requestedLesson}
-              onRequestedLessonOpened={onRequestedLessonOpened}
-              focusLessonSeq={focusLessonSeq}
-              xpTotal={stats?.xpTotal ?? null}
-              onBuyXp={onBuyXp}
-              bleedEdge={false}
-            />
-          ) : (
-            <View style={styles.empty}>
-              <Mascot mood="thinking" size={72} />
-              <Text style={styles.emptyTitle}>Trung tâm đang soạn lộ trình luyện tập.</Text>
-              <Text style={[styles.muted, styles.center]}>Vui lòng quay lại sau nhé!</Text>
-            </View>
-          )}
-          <DewMicroGoalCard
-            todayXp={Number(stats?.todayXp) || 0}
-            playedToday={Boolean(stats?.playedToday)}
-            streak={Number(stats?.streak) || 0}
-          />
-          <DuoDailyQuestsCard
-            todayAnswers={Number(stats?.todayQuestions) || 0}
-            todayVideos={Number(stats?.todayVideos) || 0}
-            todayXp={Number(stats?.todayXp) || 0}
-            onOpenPractice={onScrollToPath}
-            isBrandStudent
-            dewdropStyle
-          />
-          <LearningLeaderboardCard isBrandStudent dewdropStyle compact />
         </View>
       )}
 
@@ -3125,7 +3074,6 @@ function UnitStageHeader({
 }) {
   const { width: unitHeaderWidth } = useWindowDimensions();
   const { user: stageAuthUser } = useAuth();
-  const { language: stageHeaderLang } = useLanguage();
   const isNarrowMobileHeader = unitHeaderWidth < 720;
   const isDesktopStageHeader = unitHeaderWidth >= 1024;
   const hasRoadmap = (unit.pathNodes || []).length > 0;
@@ -3141,26 +3089,6 @@ function UnitStageHeader({
         : locked
           ? 'Chưa mở'
           : 'Chưa bắt đầu';
-
-  const progressPct = Math.min(100, Math.max(0, Math.round(progress * 100)));
-  const stageCoachLang = stageHeaderLang === 'en' ? 'en' : 'vi';
-  const showStageCoach = Boolean(freePortal && !locked);
-  const stageCoachLine = useMemo(() => {
-    if (!showStageCoach) return '';
-    return getStageCoachLine({
-      user: stageAuthUser,
-      stageTitle: unit.title,
-      progressPct,
-      done,
-      lang: stageCoachLang,
-    });
-  }, [showStageCoach, stageAuthUser, unit.title, progressPct, done, stageCoachLang]);
-  const stageCoach = useDewMascotCoach({
-    message: stageCoachLine,
-    lang: stageCoachLang,
-    autoSpeak: Boolean(showStageCoach && !done && isNextUnit),
-    speakKey: `mobile-stage-banner:${unit.id || unit.index}`,
-  });
 
   const ctaLabel = unitStageCtaLabel(unit, { isNextUnit });
   const bannerBody = freePortal && !locked ? (
@@ -3183,52 +3111,14 @@ function UnitStageHeader({
               <Text numberOfLines={1} style={styles.dewStageDesktopDesc}>{unit.description}</Text>
             ) : null}
           </View>
-          <View style={[styles.dewStageDesktopCoachCol, { position: 'relative', zIndex: 30 }]}>
-            {stageCoach.typedText ? (
-              <DewMascotCoachBubble
-                text={stageCoach.typedText}
-                isTyping={stageCoach.isTyping}
-                isSpeaking={stageCoach.isSpeaking}
-                isVisible={stageCoach.isBubbleVisible}
-                isFadingOut={stageCoach.isFadingOut}
-                floating
-                anchorWidth={72}
-                onSpeak={() => stageCoach.speakNow(true)}
-                onPress={stageCoach.revealOrReplay}
-              />
-            ) : null}
-            <DewMascotCoachAvatar
-              size={72}
-              userId={stageAuthUser?.id}
-              isTalking={stageCoach.isTalking}
-              framed
-              onPress={stageCoach.summonCoach}
-            />
+          <View style={styles.dewStageDesktopCoachCol}>
+            <DewSkillMascotAvatar size={72} userId={stageAuthUser?.id} framed />
           </View>
         </View>
       ) : (
         <>
-          <View style={[styles.dewMobileMascotCorner, { zIndex: 30 }]}>
-            {stageCoach.typedText ? (
-              <DewMascotCoachBubble
-                text={stageCoach.typedText}
-                isTyping={stageCoach.isTyping}
-                isSpeaking={stageCoach.isSpeaking}
-                isVisible={stageCoach.isBubbleVisible}
-                isFadingOut={stageCoach.isFadingOut}
-                floating
-                anchorWidth={68}
-                onSpeak={() => stageCoach.speakNow(true)}
-                onPress={stageCoach.revealOrReplay}
-              />
-            ) : null}
-            <DewMascotCoachAvatar
-              size={68}
-              userId={stageAuthUser?.id}
-              isTalking={stageCoach.isTalking}
-              framed
-              onPress={stageCoach.summonCoach}
-            />
+          <View pointerEvents="none" style={styles.dewMobileMascotCorner}>
+            <DewSkillMascotAvatar size={68} userId={stageAuthUser?.id} framed />
           </View>
 
           <View style={styles.dewUnitHeaderTopRow}>

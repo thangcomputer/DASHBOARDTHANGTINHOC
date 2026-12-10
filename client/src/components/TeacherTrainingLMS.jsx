@@ -224,15 +224,9 @@ const YouTubePlayerSecure = ({
 
   const pauseYoutubeBehindCurtain = useCallback(() => {
     cancelPendingYtPause();
-    revealYtCurtainNow();
     setIsPlaying(false);
-    pendingPauseRafRef.current.r1 = window.requestAnimationFrame(() => {
-      pendingPauseRafRef.current.r2 = window.requestAnimationFrame(() => {
-        pendingPauseRafRef.current = { r1: 0, r2: 0 };
-        try { playerRef.current?.pauseVideo?.(); } catch { void 0; }
-      });
-    });
-  }, [cancelPendingYtPause, revealYtCurtainNow]);
+    try { playerRef.current?.pauseVideo?.(); } catch { void 0; }
+  }, [cancelPendingYtPause]);
 
   useEffect(() => () => {
     cancelPendingYtPause();
@@ -569,7 +563,6 @@ const YouTubePlayerSecure = ({
     }
     if (state === window.YT.PlayerState.PAUSED) {
       stopCounting();
-      revealYtCurtainNow();
       setIsPlaying(false);
     }
     if (state === window.YT.PlayerState.ENDED) {
@@ -706,7 +699,7 @@ const YouTubePlayerSecure = ({
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${
-              ytCurtainVisible || !isPlaying || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
+              ytCurtainVisible || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
             }`}
           >
             <img

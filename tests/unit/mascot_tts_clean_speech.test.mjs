@@ -35,7 +35,7 @@ test('Web and Mobile mascot voice modules are synced to cache v8 and purge legac
   }
 });
 
-test('Stage banner autoSpeak only fires for the single active non-completed stage and passes learner user on Web', () => {
+test('Stage banner on Web and Mobile omits speech bubble and autoSpeak while retaining mascot avatar', () => {
   const webStage = fs.readFileSync(
     path.join(rootDir, 'client/src/components/student/dailyPractice/PathUnitStageHeader.jsx'),
     'utf8',
@@ -45,7 +45,12 @@ test('Stage banner autoSpeak only fires for the single active non-completed stag
     'utf8',
   );
 
-  assert.match(webStage, /user:\s*learnerProfile/);
-  assert.match(webStage, /autoSpeak:\s*Boolean\(showStageCoach && !done && isNextUnit\)/);
-  assert.match(mobileDp, /autoSpeak:\s*Boolean\(showStageCoach && !done && isNextUnit\)/);
+  assert.doesNotMatch(webStage, /DewMascotCoach/);
+  assert.doesNotMatch(webStage, /autoSpeak/);
+  assert.match(webStage, /DewSkillMascotAvatar/);
+
+  assert.doesNotMatch(mobileDp, /DewMascotCoach/);
+  assert.doesNotMatch(mobileDp, /autoSpeak/);
+  assert.doesNotMatch(mobileDp, /showStageCoach/);
+  assert.match(mobileDp, /DewSkillMascotAvatar/);
 });

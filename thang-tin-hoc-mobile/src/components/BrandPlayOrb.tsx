@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
-import { Play } from 'lucide-react-native';
+import { Pause, Play } from 'lucide-react-native';
 import { DewGradientFill } from './dewskill/DewGradientFill';
 
 const ORB_GRADIENT = ['#4ADE80', '#22C55E', '#16A34A'] as const;
@@ -10,6 +10,8 @@ const ORB_GRADIENT = ['#4ADE80', '#22C55E', '#16A34A'] as const;
 type BrandPlayOrbProps = {
   size?: number;
   iconSize?: number;
+  icon?: 'play' | 'pause';
+  rippleSpeed?: 'normal' | 'burst';
   label?: string;
   onPress?: () => void;
   disabled?: boolean;
@@ -18,11 +20,13 @@ type BrandPlayOrbProps = {
 };
 
 /**
- * Nút phát video bóng 3D đồng bộ Web `.lms-play-orb` (tông xanh lá DewDrop + vòng sóng lan tỏa).
+ * Nút phát/tạm dừng video bóng 3D đồng bộ Web `.lms-play-orb` (tông xanh lá DewDrop + vòng sóng lan tỏa).
  */
 export function BrandPlayOrb({
   size = 72,
   iconSize = 30,
+  icon = 'play',
+  rippleSpeed = 'normal',
   label,
   onPress,
   disabled = false,
@@ -40,6 +44,36 @@ export function BrandPlayOrb({
       ripple2.setValue(0);
       breath.setValue(0);
       return undefined;
+    }
+
+    if (rippleSpeed === 'burst') {
+      ripple1.setValue(0);
+      ripple2.setValue(0);
+      breath.setValue(0);
+
+      const burst1 = Animated.timing(ripple1, {
+        toValue: 1,
+        duration: 620,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      });
+      const burst2 = Animated.timing(ripple2, {
+        toValue: 1,
+        duration: 580,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: USE_NATIVE_DRIVER,
+      });
+
+      burst1.start();
+      const delayTimer = setTimeout(() => {
+        burst2.start();
+      }, 130);
+
+      return () => {
+        clearTimeout(delayTimer);
+        burst1.stop();
+        burst2.stop();
+      };
     }
 
     const r1Loop = Animated.loop(
@@ -89,22 +123,23 @@ export function BrandPlayOrb({
       r2Loop.stop();
       breathLoop.stop();
     };
-  }, [animated, disabled, ripple1, ripple2, breath]);
+  }, [animated, disabled, rippleSpeed, ripple1, ripple2, breath]);
 
   const radius = size / 2;
+  const maxRippleScale = rippleSpeed === 'burst' ? 1.72 : 1.56;
   const r1Style = {
     width: size,
     height: size,
     borderRadius: radius,
-    opacity: ripple1.interpolate({ inputRange: [0, 1], outputRange: [0.58, 0] }),
-    transform: [{ scale: ripple1.interpolate({ inputRange: [0, 1], outputRange: [1, 1.56] }) }],
+    opacity: ripple1.interpolate({ inputRange: [0, 1], outputRange: [rippleSpeed === 'burst' ? 0.65 : 0.58, 0] }),
+    transform: [{ scale: ripple1.interpolate({ inputRange: [0, 1], outputRange: [1, maxRippleScale] }) }],
   };
   const r2Style = {
     width: size,
     height: size,
     borderRadius: radius,
-    opacity: ripple2.interpolate({ inputRange: [0, 1], outputRange: [0.52, 0] }),
-    transform: [{ scale: ripple2.interpolate({ inputRange: [0, 1], outputRange: [1, 1.56] }) }],
+    opacity: ripple2.interpolate({ inputRange: [0, 1], outputRange: [rippleSpeed === 'burst' ? 0.56 : 0.52, 0] }),
+    transform: [{ scale: ripple2.interpolate({ inputRange: [0, 1], outputRange: [1, maxRippleScale] }) }],
   };
   const orbTransform = [
     { scale: Animated.multiply(pressScale, breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.045] })) },
@@ -148,12 +183,20 @@ export function BrandPlayOrb({
           ]}
         />
         <View style={styles.iconWrap} pointerEvents="none">
-          <Play
-            size={iconSize}
-            color="#FFFFFF"
-            fill="#FFFFFF"
-            style={{ marginLeft: Math.max(3, Math.round(iconSize * 0.14)) }}
-          />
+          {icon === 'pause' ? (
+            <Pause
+              size={iconSize}
+              color="#FFFFFF"
+              fill="#FFFFFF"
+            />
+          ) : (
+            <Play
+              size={iconSize}
+              color="#FFFFFF"
+              fill="#FFFFFF"
+              style={{ marginLeft: Math.max(3, Math.round(iconSize * 0.14)) }}
+            />
+          )}
         </View>
       </View>
     </Animated.View>

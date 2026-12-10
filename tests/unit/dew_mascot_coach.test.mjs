@@ -38,13 +38,9 @@ test('buildStageCoachLine adapts to <30%, 30%-69%, >=70%, and completed stages',
 
 test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summons on mascot click for DewSkill Web and Mobile', () => {
   const webOverview = fs.readFileSync(path.join(rootDir, 'client/src/components/student/StudentOverviewTab.jsx'), 'utf8');
-  assert.match(webOverview, /useDewMascotCoach/);
-  assert.match(webOverview, /getStreakCoachLine/);
-  assert.match(webOverview, /!overflow-visible/);
-  assert.match(webOverview, /isVisible=\{overviewCoach\.isBubbleVisible\}/);
-  assert.match(webOverview, /isFadingOut=\{overviewCoach\.isFadingOut\}/);
-  assert.match(webOverview, /onClick=\{overviewCoach\.summonCoach\}/);
-  assert.match(webOverview, /coach=\{freePortalUi \? overviewCoach : null\}/);
+  assert.doesNotMatch(webOverview, /DewMascotCoachBubble/);
+  assert.doesNotMatch(webOverview, /useDewMascotCoach/);
+  assert.doesNotMatch(webOverview, /getStreakCoachLine/);
 
   const webHero = fs.readFileSync(path.join(rootDir, 'client/src/components/WelcomeHero.jsx'), 'utf8');
   assert.match(webHero, /overflow-visible/);
@@ -53,23 +49,19 @@ test('DewMascotCoach floats at high z-index, auto-hides after 10s, and re-summon
   assert.match(webHero, /floating/);
 
   const webStage = fs.readFileSync(path.join(rootDir, 'client/src/components/student/dailyPractice/PathUnitStageHeader.jsx'), 'utf8');
-  assert.match(webStage, /getStageCoachLine/);
-  assert.match(webStage, /overflow-visible/);
-  assert.match(webStage, /isVisible=\{stageCoach\.isBubbleVisible\}/);
-  assert.match(webStage, /isFadingOut=\{stageCoach\.isFadingOut\}/);
-  assert.match(webStage, /stageCoach\.summonCoach/);
+  assert.doesNotMatch(webStage, /DewMascotCoachBubble/);
+  assert.doesNotMatch(webStage, /useDewMascotCoach/);
+  assert.doesNotMatch(webStage, /getStageCoachLine/);
 
   const mobileHome = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/screens/HomeScreen.tsx'), 'utf8');
-  assert.match(mobileHome, /getStreakCoachLine/);
-  assert.match(mobileHome, /overflow:\s*'visible'/);
-  assert.match(mobileHome, /isVisible=\{overviewCoach\.isBubbleVisible\}/);
-  assert.match(mobileHome, /onPress=\{overviewCoach\.summonCoach\}/);
+  assert.doesNotMatch(mobileHome, /DewMascotCoachBubble/);
+  assert.doesNotMatch(mobileHome, /useDewMascotCoach/);
+  assert.doesNotMatch(mobileHome, /getStreakCoachLine/);
 
   const mobileDp = fs.readFileSync(path.join(rootDir, 'thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx'), 'utf8');
-  assert.match(mobileDp, /getStageCoachLine/);
-  assert.match(mobileDp, /overflow:\s*'visible'/);
-  assert.match(mobileDp, /isVisible=\{stageCoach\.isBubbleVisible\}/);
-  assert.match(mobileDp, /onPress=\{stageCoach\.summonCoach\}/);
+  assert.doesNotMatch(mobileDp, /DewMascotCoachBubble/);
+  assert.doesNotMatch(mobileDp, /useDewMascotCoach/);
+  assert.doesNotMatch(mobileDp, /getStageCoachLine/);
 
   // Auto-speak persists once + 10s auto-hide (9.7s fade, 10s hide) + floating z-30 glass bubble
   const webCoach = fs.readFileSync(path.join(rootDir, 'client/src/components/dewskill/DewMascotCoach.jsx'), 'utf8');

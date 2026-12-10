@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
+  Animated, Easing, LayoutChangeEvent, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions,
 } from 'react-native';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 import {
   Maximize2, Minimize2, Pause, Play, Volume1, Volume2, VolumeX,
 } from 'lucide-react-native';
@@ -127,11 +129,17 @@ export function MobileLmsPlayerChrome({
   const [volDragging, setVolDragging] = useState(false);
   const [chromeHovered, setChromeHovered] = useState(false);
   const [chromeTapped, setChromeTapped] = useState(false);
+  const [actionFlash, setActionFlash] = useState<{ kind: 'play' | 'pause'; seq: number } | null>(null);
   const overlayRootRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const progressTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volTrackRef = useRef<React.ComponentRef<typeof Pressable> | null>(null);
   const volWrapRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const hideChromeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashOpacity = useRef(new Animated.Value(0)).current;
+  const flashScale = useRef(new Animated.Value(0.86)).current;
+  const lastFlashRef = useRef<{ kind: 'play' | 'pause'; at: number }>({ kind: 'play', at: 0 });
+  const prevPlayingRef = useRef(isPlaying);
   const blockedDragNotifiedRef = useRef(false);
 
   const wakeChromeTemporarily = useCallback(() => {
@@ -142,8 +150,58 @@ export function MobileLmsPlayerChrome({
     }, 3200);
   }, []);
 
+  const triggerActionFlash = useCallback((kind: 'play' | 'pause') => {
+    const now = Date.now();
+    if (now - lastFlashRef.current.at < 300 && lastFlashRef.current.kind === kind) return;
+    lastFlashRef.current = { kind, at: now };
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
+    flashOpacity.stopAnimation();
+    flashScale.stopAnimation();
+    flashOpacity.setValue(1);
+    flashScale.setValue(0.86);
+    setActionFlash((prev) => ({ kind, seq: (prev?.seq ?? 0) + 1 }));
+
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(flashScale, {
+          toValue: 1.04,
+          duration: 160,
+          easing: Easing.out(Easing.back(1.2)),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(flashScale, {
+          toValue: 1,
+          duration: 180,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(flashScale, {
+          toValue: 1.15,
+          duration: 340,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.delay(340),
+        Animated.timing(flashOpacity, {
+          toValue: 0,
+          duration: 340,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    ]).start();
+
+    flashTimerRef.current = setTimeout(() => {
+      flashTimerRef.current = null;
+      setActionFlash(null);
+    }, 720);
+  }, [flashOpacity, flashScale]);
+
   useEffect(() => () => {
     if (hideChromeTimerRef.current) clearTimeout(hideChromeTimerRef.current);
+    if (flashTimerRef.current) clearTimeout(flashTimerRef.current);
   }, []);
 
   const safeDur = Math.max(0, Number(duration) || 0);
@@ -285,8 +343,26 @@ export function MobileLmsPlayerChrome({
     : displayTime > 0.5
       ? 'Tiếp tục xem tiếp'
       : 'Nhấn để bắt đầu học';
+
+  useEffect(() => {
+    const prev = prevPlayingRef.current;
+    prevPlayingRef.current = isPlaying;
+    if (startOverlayVisible || isEnded) {
+      if (flashTimerRef.current) {
+        clearTimeout(flashTimerRef.current);
+        flashTimerRef.current = null;
+      }
+      setActionFlash(null);
+      return;
+    }
+    if (prev && !isPlaying && displayTime > 0.5) {
+      triggerActionFlash('pause');
+    } else if (!prev && isPlaying) {
+      triggerActionFlash('play');
+    }
+  }, [isPlaying, startOverlayVisible, isEnded, displayTime, triggerActionFlash]);
   const showBottomChrome = !startOverlayVisible && (
-    chromeHovered || chromeTapped || seekingDrag || volDragging || volPopoverOpen
+    !isPlaying || chromeHovered || chromeTapped || seekingDrag || volDragging || volPopoverOpen
   );
   const webHoverProps = Platform.OS === 'web'
     ? ({
@@ -324,8 +400,10 @@ export function MobileLmsPlayerChrome({
               return;
             }
             if (isPlaying) {
+              if (!isEnded) triggerActionFlash('pause');
               onPause();
             } else {
+              if (!isEnded) triggerActionFlash('play');
               onPlay();
             }
           }}
@@ -372,7 +450,7 @@ export function MobileLmsPlayerChrome({
               </Text>
             </View>
           </View>
-        ) : (
+        ) : displayTime <= 0.5 || isEnded ? (
           <View pointerEvents="none" style={styles.centerPlayWrap}>
             <BrandPlayOrb
               size={windowLook ? 76 : 68}
@@ -380,7 +458,28 @@ export function MobileLmsPlayerChrome({
               label={playOrbLabel}
             />
           </View>
-        )
+        ) : null
+      ) : null}
+
+      {actionFlash && !startOverlayVisible && !isEnded && (isPlaying || displayTime > 0.5) ? (
+        <Animated.View
+          key={actionFlash.seq}
+          pointerEvents="none"
+          style={[
+            styles.actionFlashWrap,
+            {
+              opacity: flashOpacity,
+              transform: [{ scale: flashScale }],
+            },
+          ]}
+        >
+          <BrandPlayOrb
+            icon={actionFlash.kind}
+            rippleSpeed="burst"
+            size={windowLook ? 80 : 74}
+            iconSize={windowLook ? 32 : 28}
+          />
+        </Animated.View>
       ) : null}
 
       {showAntiSeekNotice ? (
@@ -492,8 +591,10 @@ export function MobileLmsPlayerChrome({
                 wakeChromeTemporarily();
                 if (volPopoverOpen) setVolPopoverOpen(false);
                 if (isPlaying) {
+                  if (!isEnded) triggerActionFlash('pause');
                   onPause();
                 } else {
+                  if (!isEnded) triggerActionFlash('play');
                   onPlay();
                 }
               }}
@@ -689,13 +790,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 14,
   },
-  checkpointPausedWrap: {
+  actionFlashWrap: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingBottom: 32,
-    backgroundColor: 'rgba(8,15,28,0.42)',
+    zIndex: 15,
+  },
+  checkpointPausedWrap: {
+    position: 'absolute',
+    top: 12,
+    left: 16,
+    right: 16,
+    alignItems: 'center',
+    justifyContent: 'flex-start',
     zIndex: 14,
   },
   checkpointPausedPill: {

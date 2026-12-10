@@ -22,7 +22,7 @@ import {
 import { openDeepLinkInApp } from './linking';
 import {
   BookOpen, Building2, CalendarDays, CheckSquare, FileBox, FileText, Gamepad2, GraduationCap,
-  DollarSign, Headphones, House, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Minimize2, Newspaper, Phone, PhoneOff, Play, Radio, Sparkles, Star, Target, UserRound, Users, Volume2, VolumeX, WalletCards, X,
+  DollarSign, Headphones, House, Layers, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Minimize2, Newspaper, Phone, PhoneOff, Radio, Star, Target, UserRound, Users, Volume2, VolumeX, WalletCards, X,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -88,8 +88,6 @@ import {
   DEW_PREMIERE_EVENT,
   getDewPremiereSeen,
   loadDewRecordingMode,
-  requestDewPremiere,
-  setDewRecordingQuiet,
   subscribeDewRecordingQuiet,
 } from '../utils/dewRecordingMode';
 import { OPEN_AI_PACKAGES_EVENT, openAiPackagesModal } from '../services/aiSupportApi';
@@ -1571,7 +1569,6 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
   });
   const [activeDestination, setActiveDestination] = useState<MenuDestination | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  const [recordingQuiet, setRecordingQuietState] = useState(false);
 
   const menuSections = useMemo<MenuSection[]>(() => (
     isTeacher
@@ -1722,12 +1719,9 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
       .then((enabled) => { if (active) setSoundEnabled(enabled); })
       .catch(() => undefined);
     const unsubscribe = subscribeToMobileSoundPreference(setSoundEnabled);
-    loadDewRecordingMode().then((on) => { if (active) setRecordingQuietState(on); }).catch(() => undefined);
-    const unsubscribeQuiet = subscribeDewRecordingQuiet((on) => { if (active) setRecordingQuietState(on); });
     return () => {
       active = false;
       unsubscribe();
-      unsubscribeQuiet();
     };
   }, []);
 
@@ -1885,7 +1879,6 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                   onPress={toggleSound}
                   style={[
                     styles.drawerFooterIconBtn,
-                    freeMenu && styles.drawerFooterIconBtnCompact,
                     dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark,
                   ]}
                   accessibilityRole="button"
@@ -1896,40 +1889,6 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                     ? <Volume2 size={15} color={dewdropStyle ? '#15803D' : '#86EFAC'} />
                     : <VolumeX size={15} color={dewdropStyle ? '#15803D' : '#86EFAC'} />}
                 </Pressable>
-                {freeMenu ? (
-                  <>
-                    <Pressable
-                      onPress={() => { void setDewRecordingQuiet(!recordingQuiet); }}
-                      style={[
-                        styles.drawerFooterIconBtn,
-                        styles.drawerFooterIconBtnCompact,
-                        recordingQuiet
-                          ? styles.drawerFooterIconBtnActive
-                          : (dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark),
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityLabel={recordingQuiet ? 'Tắt chế độ quay' : 'Bật chế độ quay'}
-                      accessibilityState={{ checked: recordingQuiet }}
-                    >
-                      <Sparkles
-                        size={15}
-                        color={recordingQuiet ? '#FFFFFF' : (dewdropStyle ? '#15803D' : '#86EFAC')}
-                      />
-                    </Pressable>
-                    <Pressable
-                      onPress={() => { closeMenuImmediate(); requestDewPremiere(); }}
-                      style={[
-                        styles.drawerFooterIconBtn,
-                        styles.drawerFooterIconBtnCompact,
-                        dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark,
-                      ]}
-                      accessibilityRole="button"
-                      accessibilityLabel="Phát cảnh mở đầu"
-                    >
-                      <Play size={14} color={dewdropStyle ? '#15803D' : '#86EFAC'} />
-                    </Pressable>
-                  </>
-                ) : null}
               </View>
             </View>
             <View style={styles.drawerFooterActionRow}>

@@ -517,6 +517,8 @@ export function VideoPlayerFrame({
   const [fullscreenResumeSec, setFullscreenResumeSec] = useState(0);
   const watchSyncPendingRef = useRef(false);
   const [awaitingStart, setAwaitingStart] = useState(true);
+  const [hasStarted, setHasStarted] = useState(false);
+  const hasStartedRef = useRef(false);
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const [ytPosterFallback, setYtPosterFallback] = useState(false);
   const [maxSeekable, setMaxSeekable] = useState(Math.max(0, Math.floor(Number(initialAtSec) || 0)));
@@ -538,6 +540,8 @@ export function VideoPlayerFrame({
     setIsFullscreen(false);
     setFullscreenResumeSec(0);
     watchSyncPendingRef.current = false;
+    hasStartedRef.current = false;
+    setHasStarted(false);
     setYtCurtainVisible(true);
     setYtPosterFallback(false);
     const seedMax = Math.max(0, Math.floor(Number(initialAtSecRef.current) || 0));
@@ -560,13 +564,18 @@ export function VideoPlayerFrame({
       clearTimeout(ytCurtainTimerRef.current);
       ytCurtainTimerRef.current = null;
     }
+    const isEnded = uiProgress.duration > 0 && uiProgress.currentTime >= uiProgress.duration - 0.5;
     if (uiProgress.playing) {
+      hasStartedRef.current = true;
+      setHasStarted(true);
       ytCurtainTimerRef.current = setTimeout(() => {
         ytCurtainTimerRef.current = null;
         setYtCurtainVisible(false);
       }, 600);
-    } else {
+    } else if (!hasStarted || isEnded) {
       setYtCurtainVisible(true);
+    } else {
+      setYtCurtainVisible(false);
     }
     return () => {
       if (ytCurtainTimerRef.current) {
@@ -574,7 +583,7 @@ export function VideoPlayerFrame({
         ytCurtainTimerRef.current = null;
       }
     };
-  }, [isYouTube, uiProgress.playing]);
+  }, [isYouTube, uiProgress.playing, uiProgress.currentTime, uiProgress.duration, hasStarted]);
 
   useEffect(() => () => {
     cancelPendingPause();
@@ -675,11 +684,16 @@ export function VideoPlayerFrame({
 
   const pauseNativeBehindCurtain = useCallback(() => {
     cancelPendingPause();
-    if (ytCurtainTimerRef.current) {
-      clearTimeout(ytCurtainTimerRef.current);
-      ytCurtainTimerRef.current = null;
+    const dur = Number(progressRef.current.duration) || 0;
+    const cur = Number(progressRef.current.currentTime) || 0;
+    const isEnded = dur > 0 && cur >= dur - 0.5;
+    if (!hasStartedRef.current || isEnded) {
+      if (ytCurtainTimerRef.current) {
+        clearTimeout(ytCurtainTimerRef.current);
+        ytCurtainTimerRef.current = null;
+      }
+      setYtCurtainVisible(true);
     }
-    setYtCurtainVisible(true);
     setUiProgress((prev) => ({ ...prev, playing: false }));
     if (isYouTube) {
       pendingPauseTimerRef.current = setTimeout(() => {
@@ -773,7 +787,11 @@ export function VideoPlayerFrame({
       }
       return progress;
     });
-    if (progress.playing) setAwaitingStart(false);
+    if (progress.playing) {
+      hasStartedRef.current = true;
+      setHasStarted(true);
+      setAwaitingStart(false);
+    }
     if (message.playbackQuality) {
       const q = String(message.playbackQuality);
       if (q && q !== 'unknown') setLiveQuality(q);

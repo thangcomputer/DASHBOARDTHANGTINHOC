@@ -20,9 +20,6 @@ import DashboardAdBannerCarousel from '../DashboardAdBannerCarousel';
 import SeasonalBannerDecor from '../SeasonalBannerDecor';
 import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
 import DewSkillMascotAvatar from './dailyPractice/DewSkillMascotAvatar';
-import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../dewskill/DewMascotCoach';
-import { getStreakCoachLine } from '../../utils/dewMascotVoice';
-import { useLanguage } from '../../context/LanguageContext';
 import api, { resolveMediaUrl } from '../../services/api';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../../services/dailyPracticeApi';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
@@ -1107,8 +1104,6 @@ export default function StudentOverviewTab({
     </section>
   ) : null;
 
-  const { language: appLanguage } = useLanguage();
-  const coachLang = appLanguage === 'en' ? 'en' : 'vi';
   const previewHoliday = resolvePreviewHolidayFromSearch(location?.search || '');
   const seasonalTheme = useSeasonalBannerTheme({
     previewHoliday,
@@ -1118,32 +1113,6 @@ export default function StudentOverviewTab({
   const mobileArtworkSrc = resolveMediaUrl(seasonalTheme.customImageUrl)
     || seasonalTheme.customImageUrl
     || seasonalTheme.mascotImage;
-  const overviewCoachLine = useMemo(() => {
-    if (!freePortalUi) return '';
-    return getStreakCoachLine({
-      user: studentData || viewStudent,
-      streak: practiceStats?.streak ?? 0,
-      streakState: practiceStats?.streakState,
-      missedDays: practiceStats?.missedDays,
-      sessionsCount: practiceStats?.sessionsCount,
-      lang: coachLang,
-    });
-  }, [
-    freePortalUi,
-    studentData,
-    viewStudent,
-    practiceStats?.streak,
-    practiceStats?.streakState,
-    practiceStats?.missedDays,
-    practiceStats?.sessionsCount,
-    coachLang,
-  ]);
-  const overviewCoach = useDewMascotCoach({
-    message: overviewCoachLine,
-    lang: coachLang,
-    autoSpeak: Boolean(freePortalUi && practiceStats),
-    speakKey: 'overview-streak-coach',
-  });
 
   const nextChip = heroChips[0] || null;
 
@@ -1156,7 +1125,6 @@ export default function StudentOverviewTab({
           chips={heroChips}
           showJoin={false}
           accent={freePortalAccount ? 'emerald' : 'brand'}
-          coach={freePortalUi ? overviewCoach : null}
         />
         <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
       </header>
@@ -1230,36 +1198,15 @@ export default function StudentOverviewTab({
             </div>
 
             <div className="relative z-30 shrink-0 -mt-1 -mr-0.5">
-              {freePortalUi && overviewCoach.typedText ? (
-                <DewMascotCoachBubble
-                  text={overviewCoach.typedText}
-                  isTyping={overviewCoach.isTyping}
-                  isSpeaking={overviewCoach.isSpeaking}
-                  isVisible={overviewCoach.isBubbleVisible}
-                  isFadingOut={overviewCoach.isFadingOut}
-                  floating
-                  onSpeak={() => overviewCoach.speakNow(true)}
-                  onBubbleClick={overviewCoach.revealOrReplay}
-                />
-              ) : null}
               {mobileArtworkSrc ? (
                 <img
                   src={mobileArtworkSrc}
                   alt={seasonalTheme.badgeText}
-                  onClick={freePortalUi ? overviewCoach.summonCoach : undefined}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
                   }}
-                  className={`w-16 h-16 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)] ${freePortalUi ? 'cursor-pointer' : 'pointer-events-none'}`}
-                />
-              ) : freePortalUi ? (
-                <DewMascotCoachAvatar
-                  size={56}
-                  isTalking={overviewCoach.isTalking}
-                  blendOnLight
-                  onClick={overviewCoach.summonCoach}
-                  className="w-14 h-14"
+                  className="w-16 h-16 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)] pointer-events-none"
                 />
               ) : (
                 <DewSkillMascotAvatar

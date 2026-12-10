@@ -146,13 +146,15 @@ export default function DewdropHorizontalJourney({
 
   return (
     <div data-theme="dewskill" className="w-full">
-      <div className="dew-stepper-surface relative overflow-hidden md:rounded-[26px] md:border md:border-white/95 md:bg-gradient-to-br md:from-[#EFF9FF] md:via-[#F7FDFF] md:to-[#ECFDF6] md:px-6 md:py-6 md:shadow-[inset_0_2px_0_rgba(255,255,255,0.95),0_14px_34px_-18px_rgba(14,165,233,0.2)]">
+      <div className="dew-stepper-surface relative overflow-visible md:rounded-[26px] md:border md:border-white/95 md:bg-gradient-to-br md:from-[#EFF9FF] md:via-[#F7FDFF] md:to-[#ECFDF6] md:px-6 md:py-6 md:shadow-[inset_0_2px_0_rgba(255,255,255,0.95),0_14px_34px_-18px_rgba(14,165,233,0.2)]">
         {/* Hạt sương pha lê 3D trong suốt trang trí nền */}
-        <span aria-hidden="true" className="dew-water-orb hidden md:block -top-3 right-[33%] h-12 w-12 opacity-90" />
-        <span aria-hidden="true" className="dew-water-orb hidden md:block top-[48%] -left-2.5 h-8 w-8 opacity-85" />
-        <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-5 left-[6%] h-5 w-5 opacity-75" />
-        <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-4 right-[4.5%] h-10 w-10 opacity-90" />
-        <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-11 right-[2.5%] h-4 w-4 opacity-80" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden md:rounded-[26px]">
+          <span aria-hidden="true" className="dew-water-orb hidden md:block -top-3 right-[33%] h-12 w-12 opacity-90" />
+          <span aria-hidden="true" className="dew-water-orb hidden md:block top-[48%] -left-2.5 h-8 w-8 opacity-85" />
+          <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-5 left-[6%] h-5 w-5 opacity-75" />
+          <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-4 right-[4.5%] h-10 w-10 opacity-90" />
+          <span aria-hidden="true" className="dew-water-orb hidden md:block bottom-11 right-[2.5%] h-4 w-4 opacity-80" />
+        </div>
         {/* Stepper Giọt Nước Pha Lê 3D */}
         <DewdropStageStepper
           stages={crystalStages}

@@ -358,6 +358,11 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
           }
           : {
             height: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, BRANDING_HEADER_HEIGHT] }),
+            minHeight: 0,
+            paddingTop: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
+            paddingBottom: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
+            borderBottomWidth: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] }),
+            overflow: 'hidden',
             opacity: headerProgress,
             transform: [{ translateY: headerProgress.interpolate({ inputRange: [0, 1], outputRange: [-BRANDING_HEADER_HEIGHT, 0] }) }],
           },

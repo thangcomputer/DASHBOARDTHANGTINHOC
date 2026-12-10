@@ -59,12 +59,9 @@ import { DewCard } from '../components/dewskill/DewCard';
 import { DewGradientFill } from '../components/dewskill/DewGradientFill';
 import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascotAvatar';
-import { DewMascotCoachAvatar, DewMascotCoachBubble, useDewMascotCoach } from '../components/dewskill/DewMascotCoach';
 import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { SeasonalBannerDecor } from '../components/SeasonalBannerDecor';
 import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
-import { getStreakCoachLine } from '../utils/dewMascotVoice';
-import { useLanguage } from '../i18n/LanguageContext';
 import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
 import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
 import { cleanCourseShortTitle, dewskillClassApi, type DewSkillClassItem } from '../services/dewskillClassApi';
@@ -222,60 +219,18 @@ async function openDashboardLink(url: string) {
 }
 
 const HomeOverviewMascotCoach = React.memo(function HomeOverviewMascotCoach({
-  freeMenu,
-  message,
-  lang,
-  autoSpeak,
-  isHoliday,
   holidayMascotSource,
   userId,
 }: {
-  freeMenu: boolean;
-  message: string;
-  lang: 'vi' | 'en';
-  autoSpeak: boolean;
-  isHoliday: boolean;
   holidayMascotSource?: React.ComponentProps<typeof Image>['source'];
   userId?: string;
 }) {
-  const overviewCoach = useDewMascotCoach({
-    message,
-    lang,
-    autoSpeak,
-    speakKey: 'mobile-overview-streak-coach',
-  });
-
   return (
     <View style={[styles.dewHeroMascotWrap, { position: 'relative', zIndex: 30, width: 60, height: 60, marginTop: 0, marginRight: 0 }]}>
-      {freeMenu && overviewCoach.typedText ? (
-        <DewMascotCoachBubble
-          text={overviewCoach.typedText}
-          isTyping={overviewCoach.isTyping}
-          isSpeaking={overviewCoach.isSpeaking}
-          isVisible={overviewCoach.isBubbleVisible}
-          isFadingOut={overviewCoach.isFadingOut}
-          floating
-          anchorWidth={60}
-          onSpeak={() => overviewCoach.speakNow(true)}
-          onPress={overviewCoach.revealOrReplay}
-        />
-      ) : null}
       {holidayMascotSource ? (
-        <Pressable
-          onPress={freeMenu ? overviewCoach.summonCoach : undefined}
-          disabled={!freeMenu}
-          accessibilityRole={freeMenu ? 'button' : undefined}
-          style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}
-        >
+        <View style={{ width: 60, height: 60, alignItems: 'center', justifyContent: 'center' }}>
           <Image source={holidayMascotSource} style={{ width: 60, height: 60 }} resizeMode="contain" />
-        </Pressable>
-      ) : freeMenu ? (
-        <DewMascotCoachAvatar
-          size={58}
-          userId={userId}
-          isTalking={overviewCoach.isTalking}
-          onPress={overviewCoach.summonCoach}
-        />
+        </View>
       ) : (
         <DewSkillMascotAvatar size={58} userId={userId} />
       )}
@@ -810,28 +765,7 @@ export function HomeScreen() {
     .filter((quiz) => !quiz.mySubmission && (!quiz.deadline || deadlineOf(quiz.deadline) > nowMs))
     .sort((a, b) => deadlineOf(a.deadline) - deadlineOf(b.deadline));
   const practiceStats = practice?.stats;
-  const { language: homeLanguage } = useLanguage();
-  const homeCoachLang = homeLanguage === 'en' ? 'en' : 'vi';
   const isTabletHero = windowWidth >= 768;
-  const overviewCoachLine = useMemo(() => {
-    if (!freeMenu) return '';
-    return getStreakCoachLine({
-      user,
-      streak: practiceStats?.streak ?? 0,
-      streakState: practiceStats?.streakState,
-      missedDays: practiceStats?.missedDays,
-      sessionsCount: practiceStats?.sessionsCount,
-      lang: homeCoachLang,
-    });
-  }, [
-    freeMenu,
-    user,
-    practiceStats?.streak,
-    practiceStats?.streakState,
-    practiceStats?.missedDays,
-    practiceStats?.sessionsCount,
-    homeCoachLang,
-  ]);
   useEffect(() => {
     const streak = Number(practiceStats?.streak || 0);
     if (!freeMenu || streak < 7) return;
@@ -1164,11 +1098,6 @@ export function HomeScreen() {
               </View>
 
               <HomeOverviewMascotCoach
-                freeMenu={freeMenu}
-                message={overviewCoachLine}
-                lang={homeCoachLang}
-                autoSpeak={Boolean(freeMenu && practiceStats)}
-                isHoliday={seasonalTheme.isHoliday}
                 holidayMascotSource={seasonalTheme.mascotSource}
                 userId={user?.id}
               />

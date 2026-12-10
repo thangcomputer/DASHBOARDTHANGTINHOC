@@ -418,6 +418,7 @@ export function VideoLessonWorkspace({
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
+  const lastFullscreenExitAtRef = useRef(0);
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const currentTimeRef = useRef(0);
@@ -1071,7 +1072,10 @@ export function VideoLessonWorkspace({
             checkpoints={checkpointPins}
             maxCheckpointSec={maxCheckpointSec}
             pausedCheckpointSec={pausedCheckpoint && !isVideoFullscreen ? pausedCheckpoint.atSec : null}
-            onFullscreenChange={setIsVideoFullscreen}
+            onFullscreenChange={(next) => {
+              if (!next) lastFullscreenExitAtRef.current = Date.now();
+              setIsVideoFullscreen(next);
+            }}
             checkpointGateModal={({ isFullscreen }) => (
               isFullscreen && pausedCheckpoint ? (
                 <View style={styles.fullscreenQuizOverlay}>
@@ -1440,8 +1444,24 @@ export function VideoLessonWorkspace({
     </DewCard>
   ) : null;
 
+  const handleModalRequestClose = useCallback(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      const fsEl = document.fullscreenElement
+        || (document as unknown as { webkitFullscreenElement?: Element | null }).webkitFullscreenElement;
+      if (fsEl) {
+        void document.exitFullscreen?.().catch(() => { });
+        return;
+      }
+      if (Date.now() - lastFullscreenExitAtRef.current < 450) {
+        return;
+      }
+    }
+    if (isVideoFullscreen) return;
+    onClose();
+  }, [isVideoFullscreen, onClose]);
+
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={handleModalRequestClose}>
       <SafeAreaView style={styles.root}>
         <DewGradientFill colors={['#E0F2FE', '#ECFEFF', '#F0FDF4']} direction="diagonal" />
         <DewWaterOrb size={56} opacity={0.55} style={styles.orbLeft} />

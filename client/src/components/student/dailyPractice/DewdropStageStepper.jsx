@@ -251,20 +251,21 @@ function CenterDropIcon({ icon, status, compact = false }) {
   return <GraduationCap className={cls} strokeWidth={2.1} aria-hidden="true" />;
 }
 
-function ActivePillIcon({ status }) {
+function ActivePillIcon({ status, compact = false }) {
+  const iconSize = compact ? 11 : 13;
   if (status === 'completed') {
-    return <Check size={14} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />;
+    return <Check size={iconSize} strokeWidth={2.6} className="shrink-0" aria-hidden="true" />;
   }
   if (status === 'incomplete') {
-    return <AlertCircle size={14} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />;
+    return <AlertCircle size={iconSize} strokeWidth={2.4} className="shrink-0" aria-hidden="true" />;
   }
   if (status === 'milestone') {
-    return <Trophy size={14} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
+    return <Trophy size={iconSize} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
   }
   if (status === 'locked') {
-    return <Lock size={13} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
+    return <Lock size={compact ? 11 : 12} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
   }
-  return <BookOpen size={14} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
+  return <BookOpen size={iconSize} strokeWidth={2.2} className="shrink-0" aria-hidden="true" />;
 }
 
 /** Nút Giọt Nước Pha Lê 3D có vòng tiến độ SVG, chất lỏng dâng theo % và pill phát sáng. */
@@ -273,6 +274,8 @@ export function DewdropNode({
   isSelected = false,
   isPillHighlighted = false,
   compact = false,
+  isFirst = false,
+  isLast = false,
   anchorRef,
 }) {
   const uid = useId().replace(/:/g, '');
@@ -324,6 +327,14 @@ export function DewdropNode({
           ? 'Mốc vượt chặng · Thưởng XP'
           : 'Hoàn thành bước trước';
 
+  const tooltipPosClass = isFirst && !isLast
+    ? 'left-0 text-left'
+    : isLast && !isFirst
+      ? 'right-0 text-right'
+      : 'left-1/2 -translate-x-1/2 text-center';
+  const isLongLabel = String(stage?.label || '').trim().length > 10;
+  const compactPill = compact || isLongLabel;
+
   return (
     <div
       data-path-hub=""
@@ -336,7 +347,7 @@ export function DewdropNode({
         onClick={handleActivate}
         aria-label={`${stage?.id} · ${stage?.label} · ${pct}%`}
         aria-expanded={isSelected}
-        className={`group relative flex w-full min-w-0 flex-col items-center focus:outline-none ${isLocked
+        className={`group relative flex w-full min-w-0 flex-col items-center outline-none focus:outline-none focus-visible:outline-none ${isLocked
           ? 'cursor-not-allowed'
           : 'cursor-pointer transition-all duration-300 hover:-translate-y-0.5'
           }`}
@@ -344,7 +355,7 @@ export function DewdropNode({
         {/* Hover Tooltip nổi phía trên Giọt Nước */}
         <div
           role="tooltip"
-          className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-1 w-max max-w-none whitespace-nowrap -translate-x-1/2 translate-y-1 rounded-xl border border-emerald-200/80 bg-white/95 px-2.5 py-1 text-center opacity-0 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:visible group-focus-visible:translate-y-0 group-focus-visible:opacity-100"
+          className={`pointer-events-none invisible absolute bottom-full z-40 mb-2 w-max max-w-none whitespace-nowrap translate-y-1 rounded-xl border border-emerald-200/80 bg-white/95 px-2.5 py-1 opacity-0 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:visible group-focus-visible:translate-y-0 group-focus-visible:opacity-100 ${tooltipPosClass}`}
         >
           <p className="text-[11px] font-black text-slate-900 leading-tight">
             {stage?.id}. {stage?.label}
@@ -570,15 +581,15 @@ export function DewdropNode({
         >
           {isPillHighlighted ? (
             <span
-              className={`relative inline-flex max-w-full items-center justify-center gap-1.5 overflow-hidden rounded-full border border-white/45 px-3.5 py-1.5 text-[12.5px] lg:text-[13px] font-extrabold text-white whitespace-nowrap transition ${theme.activePillClass}`}
+              className={`relative inline-flex max-w-full items-center justify-center overflow-hidden rounded-2xl border border-white/45 font-extrabold text-white whitespace-normal text-center transition ${compactPill ? 'px-2.5 py-1 text-[10.5px] lg:text-[11px] leading-tight' : 'px-3 py-1 text-[11.5px] lg:text-[12px] leading-tight'} ${theme.activePillClass}`}
             >
               <span
                 aria-hidden="true"
                 className="pointer-events-none absolute top-[2px] left-3 right-3 h-[42%] rounded-full bg-gradient-to-b from-white/40 to-transparent"
               />
-              <span className="relative z-10 inline-flex items-center gap-1.5">
-                <ActivePillIcon status={status} />
-                <span title={stage?.label}>{stage?.label}</span>
+              <span className="relative z-10 inline-flex min-w-0 max-w-full items-center justify-center gap-1">
+                <ActivePillIcon status={status} compact={compactPill} />
+                <span className="break-words" title={stage?.label}>{stage?.label}</span>
               </span>
             </span>
           ) : (
@@ -825,6 +836,8 @@ export default function DewdropStageStepper({
                     isSelected={isSelected}
                     isPillHighlighted={isPillHighlighted}
                     compact={stages.length >= 5}
+                    isFirst={index === 0}
+                    isLast={index === stages.length - 1}
                     anchorRef={anchorRef}
                   />
                 </div>

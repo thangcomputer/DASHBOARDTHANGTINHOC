@@ -85,4 +85,11 @@ test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock 
   const mobSurvey = read('thang-tin-hoc-mobile/src/components/FreePortalModals.tsx');
   assert.match(mobSurvey, /Cơ duyên nào đưa bạn đến với DewSkill\?/);
   assert.match(mobSurvey, /Bỏ qua/);
+
+  const mobPremiere = read('thang-tin-hoc-mobile/src/components/dewskill/DewPremiere.tsx');
+  assert.match(mobPremiere, /<DewScreenBackdrop \/>/);
+  assert.match(mobPremiere, /<DewSkillMascotAvatar/);
+  assert.match(mobPremiere, /<DewButton/);
+  assert.match(mobPremiere, /Bắt đầu học ngay/);
+  assert.match(mobPremiere, /markDewPremiereSeen\(\)/);
 });

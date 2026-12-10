@@ -161,6 +161,8 @@ export function VideoPlayerFrame({
   const [qualityOptions, setQualityOptions] = useState<string[]>(['default']);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [awaitingStart, setAwaitingStart] = useState(appearance === 'window');
+  const [hasStarted, setHasStarted] = useState(false);
+  const hasStartedRef = useRef(false);
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const [maxSeekable, setMaxSeekable] = useState(0);
   const maxSeekableRef = useRef(0);
@@ -188,11 +190,16 @@ export function VideoPlayerFrame({
 
   const pauseYoutubeBehindCurtain = useCallback(() => {
     cancelPendingYtPause();
-    if (ytCurtainTimerRef.current) {
-      clearTimeout(ytCurtainTimerRef.current);
-      ytCurtainTimerRef.current = null;
+    const dur = Number(progressRef.current.duration) || 0;
+    const cur = Number(progressRef.current.currentTime) || 0;
+    const isEnded = dur > 0 && cur >= dur - 0.5;
+    if (!hasStartedRef.current || isEnded) {
+      if (ytCurtainTimerRef.current) {
+        clearTimeout(ytCurtainTimerRef.current);
+        ytCurtainTimerRef.current = null;
+      }
+      setYtCurtainVisible(true);
     }
-    setYtCurtainVisible(true);
     setUiProgress((prev) => ({ ...prev, playing: false }));
     if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
       pendingPauseRafRef.current.r1 = window.requestAnimationFrame(() => {
@@ -261,21 +268,40 @@ export function VideoPlayerFrame({
 
   useEffect(() => {
     const onFsChange = () => {
-      const next = Boolean(document.fullscreenElement);
+      const doc = document as unknown as {
+        fullscreenElement?: Element | null;
+        webkitFullscreenElement?: Element | null;
+      };
+      const next = Boolean(doc.fullscreenElement || doc.webkitFullscreenElement);
       setIsFullscreen(next);
       onFullscreenChange?.(next);
     };
     document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
   }, [onFullscreenChange]);
 
   const toggleFullscreen = useCallback(() => {
-    const el = containerRef.current;
+    const el = containerRef.current as (HTMLDivElement & {
+      webkitRequestFullscreen?: () => Promise<void> | void;
+    }) | null;
     if (!el) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen?.().catch(() => { });
+    const doc = document as unknown as {
+      fullscreenElement?: Element | null;
+      webkitFullscreenElement?: Element | null;
+      exitFullscreen?: () => Promise<void>;
+      webkitExitFullscreen?: () => Promise<void> | void;
+    };
+    if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+      if (doc.exitFullscreen) void doc.exitFullscreen().catch(() => { });
+      else void Promise.resolve(doc.webkitExitFullscreen?.()).catch(() => { });
     } else if (el.requestFullscreen) {
       void el.requestFullscreen().catch(() => { });
+    } else if (el.webkitRequestFullscreen) {
+      void Promise.resolve(el.webkitRequestFullscreen()).catch(() => { });
     }
   }, []);
 
@@ -415,6 +441,9 @@ export function VideoPlayerFrame({
     let lastWatchStateSavedAt = 0;
 
     setPlayerError('');
+    hasStartedRef.current = false;
+    setHasStarted(false);
+    setYtCurtainVisible(true);
     const startDisplayTime = doneRef.current ? 0 : initialMaxPosition;
     progressRef.current = {
       currentTime: startDisplayTime,
@@ -669,6 +698,8 @@ export function VideoPlayerFrame({
               const state = youtubePlayer.getPlayerState();
               const playing = state === 1;
               if (playing) {
+                hasStartedRef.current = true;
+                setHasStarted(true);
                 setAwaitingStart(false);
                 disableYouTubeCaptions(youtubePlayer);
                 const rawLevels = youtubePlayer.getAvailableQualityLevels?.() || [];
@@ -768,7 +799,6 @@ export function VideoPlayerFrame({
         pauseYoutubeBehindCurtain();
         return;
       }
-      setYtCurtainVisible(true);
       setUiProgress((prev) => ({ ...prev, playing: false }));
       internalPlayerApiRef.current?.pause?.();
       return;
@@ -843,13 +873,18 @@ export function VideoPlayerFrame({
       clearTimeout(ytCurtainTimerRef.current);
       ytCurtainTimerRef.current = null;
     }
+    const isEnded = uiProgress.duration > 0 && uiProgress.currentTime >= uiProgress.duration - 0.5;
     if (uiProgress.playing) {
+      hasStartedRef.current = true;
+      setHasStarted(true);
       ytCurtainTimerRef.current = setTimeout(() => {
         ytCurtainTimerRef.current = null;
         setYtCurtainVisible(false);
       }, 600);
-    } else {
+    } else if (!hasStarted || isEnded) {
       setYtCurtainVisible(true);
+    } else {
+      setYtCurtainVisible(false);
     }
     return () => {
       if (ytCurtainTimerRef.current) {
@@ -857,7 +892,7 @@ export function VideoPlayerFrame({
         ytCurtainTimerRef.current = null;
       }
     };
-  }, [youtubeId, uiProgress.playing]);
+  }, [youtubeId, uiProgress.playing, uiProgress.currentTime, uiProgress.duration, hasStarted]);
 
   return (
     <div

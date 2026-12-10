@@ -419,6 +419,8 @@ export default function VideoLessonWorkspace({
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [isPlayerHovered, setIsPlayerHovered] = useState(false);
   const [controlsTapped, setControlsTapped] = useState(false);
+  const [hasStarted, setHasStarted] = useState(false);
+  const hasStartedRef = useRef(false);
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
   const hideControlsTimerRef = useRef(null);
   const ytCurtainTimerRef = useRef(null);
@@ -434,6 +436,7 @@ export default function VideoLessonWorkspace({
   const [xpPillPop, setXpPillPop] = useState(false);
   const [mascotCelebrate, setMascotCelebrate] = useState(false);
   const [wrongShake, setWrongShake] = useState(null);
+  const [actionFlash, setActionFlash] = useState(null);
 
   const videoSectionRef = useRef(null);
   const quizSectionRef = useRef(null);
@@ -442,6 +445,9 @@ export default function VideoLessonWorkspace({
   const xpPillTimerRef = useRef(null);
   const pulseTimerRef = useRef(null);
   const shakeTimerRef = useRef(null);
+  const actionFlashTimerRef = useRef(null);
+  const lastActionFlashRef = useRef({ kind: 'play', at: 0 });
+  const prevPlayingFlashRef = useRef(isPlaying);
   const playerFrameRef = useRef(null);
   const videoRef = useRef(null);
   const ytMountRef = useRef(null);
@@ -502,7 +508,20 @@ export default function VideoLessonWorkspace({
     if (hideControlsTimerRef.current) window.clearTimeout(hideControlsTimerRef.current);
     if (ytCurtainTimerRef.current) window.clearTimeout(ytCurtainTimerRef.current);
     if (antiSeekNoticeTimerRef.current) window.clearTimeout(antiSeekNoticeTimerRef.current);
+    if (actionFlashTimerRef.current) window.clearTimeout(actionFlashTimerRef.current);
   }, [cancelPendingYtPause]);
+
+  const triggerActionFlash = useCallback((kind) => {
+    const now = Date.now();
+    if (now - lastActionFlashRef.current.at < 300 && lastActionFlashRef.current.kind === kind) return;
+    lastActionFlashRef.current = { kind, at: now };
+    if (actionFlashTimerRef.current) window.clearTimeout(actionFlashTimerRef.current);
+    setActionFlash((prev) => ({ kind, seq: (prev?.seq ?? 0) + 1 }));
+    actionFlashTimerRef.current = window.setTimeout(() => {
+      actionFlashTimerRef.current = null;
+      setActionFlash(null);
+    }, 720);
+  }, []);
 
   const triggerAntiSeekNotice = useCallback(() => {
     setShowAntiSeekNotice(true);
@@ -890,7 +909,7 @@ export default function VideoLessonWorkspace({
     clearAutoResumeTimers();
     cancelPendingYtPause();
     setIsPlaying(false);
-    revealYtCurtainNow();
+    if (!hasStartedRef.current) revealYtCurtainNow();
     if (videoRef.current) {
       try { videoRef.current.pause(); } catch { /* ignore */ }
     }
@@ -909,6 +928,8 @@ export default function VideoLessonWorkspace({
     const t = currentTimeRef.current;
     if (d > 0 && t >= d - 0.4) return;
     cancelPendingYtPause();
+    hasStartedRef.current = true;
+    setHasStarted(true);
     setIsPlaying(true);
     if (videoRef.current) {
       videoRef.current.volume = Math.max(0, Math.min(100, volumeRef.current)) / 100;
@@ -938,6 +959,8 @@ export default function VideoLessonWorkspace({
         try { ytPlayerRef.current.seekTo(0, true); } catch { /* ignore */ }
       }
     }
+    hasStartedRef.current = true;
+    setHasStarted(true);
     setIsPlaying(true);
     if (videoRef.current) {
       videoRef.current.volume = Math.max(0, Math.min(100, volumeRef.current)) / 100;
@@ -1045,6 +1068,8 @@ export default function VideoLessonWorkspace({
     if (!ytId) return undefined;
     let cancelled = false;
     let pollTimer = null;
+    hasStartedRef.current = false;
+    setHasStarted(false);
     revealYtCurtainNow();
 
     const stopPoll = () => {
@@ -1138,12 +1163,14 @@ export default function VideoLessonWorkspace({
                 const tNow = Number(ytPlayerRef.current.getCurrentTime?.()) || 0;
                 if (dNow > 0) setDuration(dNow);
                 if (playing) {
+                  hasStartedRef.current = true;
+                  setHasStarted(true);
                   setIsPlaying(true);
                   hideYtCurtainSmoothly();
                   handleTimeAdvanceRef.current?.(tNow);
                 } else if (state === 2) {
                   setIsPlaying(false);
-                  revealYtCurtainNow();
+                  if (!hasStartedRef.current) revealYtCurtainNow();
                 } else if (state === 0) {
                   setIsPlaying(false);
                   revealYtCurtainNow();
@@ -1155,6 +1182,8 @@ export default function VideoLessonWorkspace({
           onStateChange: (e) => {
             if (cancelled || !window.YT?.PlayerState) return;
             if (e.data === window.YT.PlayerState.PLAYING) {
+              hasStartedRef.current = true;
+              setHasStarted(true);
               setIsPlaying(true);
               hideYtCurtainSmoothly();
               preferMaxYouTubeQuality(e.target);
@@ -1164,7 +1193,7 @@ export default function VideoLessonWorkspace({
               handleTimeAdvanceRef.current?.(t);
             } else if (e.data === window.YT.PlayerState.PAUSED) {
               setIsPlaying(false);
-              revealYtCurtainNow();
+              if (!hasStartedRef.current) revealYtCurtainNow();
             } else if (e.data === window.YT.PlayerState.ENDED) {
               setIsPlaying(false);
               revealYtCurtainNow();
@@ -1218,9 +1247,28 @@ export default function VideoLessonWorkspace({
   }, [isPlaying, resolvedDirectUrl, ytId, duration]);
 
   const togglePlayPause = () => {
-    if (isPlaying) pauseVideo();
-    else playVideo();
+    const isEndedNow = durationRef.current > 0 && currentTimeRef.current >= durationRef.current - 0.35;
+    if (isPlaying) {
+      if (!isEndedNow && hasStartedRef.current) triggerActionFlash('pause');
+      pauseVideo();
+    } else {
+      if (!isEndedNow) triggerActionFlash('play');
+      playVideo();
+    }
   };
+
+  useEffect(() => {
+    const prev = prevPlayingFlashRef.current;
+    if (prev === isPlaying) return;
+    prevPlayingFlashRef.current = isPlaying;
+    const endedNow = durationRef.current > 0 && currentTimeRef.current >= durationRef.current - 0.35;
+    if (endedNow) return;
+    if (prev && !isPlaying && hasStartedRef.current) {
+      triggerActionFlash('pause');
+    } else if (!prev && isPlaying) {
+      triggerActionFlash('play');
+    }
+  }, [isPlaying, triggerActionFlash]);
 
   const applyVolumeToPlayers = useCallback((vol, muted) => {
     const clamped = Math.max(0, Math.min(100, Math.round(Number(vol) || 0)));
@@ -1622,7 +1670,11 @@ export default function VideoLessonWorkspace({
                       e.currentTarget.volume = volume / 100;
                       e.currentTarget.muted = isMuted || volume === 0;
                     }}
-                    onPlay={() => setIsPlaying(true)}
+                    onPlay={() => {
+                      hasStartedRef.current = true;
+                      setHasStarted(true);
+                      setIsPlaying(true);
+                    }}
                     onPause={() => setIsPlaying(false)}
                     onEnded={(e) => {
                       setIsPlaying(false);
@@ -1691,6 +1743,8 @@ export default function VideoLessonWorkspace({
                     }
                     togglePlayPause();
                   };
+                  const isEnded = duration > 0 && currentTime >= duration - 0.35;
+                  const showInitialOrEndedOrb = !isPlaying && (!hasStarted || isEnded) && !blockingCheckpoint;
                   return (
                     <>
                       <button
@@ -1700,14 +1754,23 @@ export default function VideoLessonWorkspace({
                         className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-emerald-500"
                       />
 
-                      {/* Nút Play / Xem tiếp / Xem lại bóng 3D + vòng sóng lan tỏa */}
-                      {!isPlaying ? (
+                      {blockingCheckpoint ? (
+                        <div className="pointer-events-none absolute inset-x-3 top-3 z-[4] flex justify-center">
+                          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/60 bg-slate-950/90 px-3.5 py-1.5 text-xs font-extrabold text-emerald-50 shadow-lg backdrop-blur-md">
+                            <Pause size={12} className="text-emerald-400" aria-hidden="true" />
+                            <span>Trả lời câu hỏi bên dưới để tiếp tục</span>
+                          </span>
+                        </div>
+                      ) : null}
+
+                      {/* Nút Play / Xem lại bóng 3D chỉ hiện trước khi bắt đầu hoặc khi kết thúc để tránh che nội dung khi tạm dừng ghi bài */}
+                      {showInitialOrEndedOrb ? (
                         <div className="pointer-events-none absolute inset-0 z-[4] flex flex-col items-center justify-center">
                           <div className="relative flex items-center justify-center">
                             <span className="lms-play-ripple" aria-hidden="true" />
                             <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
                             <div className="lms-play-orb flex h-[76px] w-[76px] items-center justify-center text-white">
-                              {duration > 0 && currentTime >= duration - 0.35 ? (
+                              {isEnded ? (
                                 <RotateCcw size={32} color="#FFFFFF" strokeWidth={2.4} className="relative z-10" />
                               ) : (
                                 <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="relative z-10 ml-1" />
@@ -1717,15 +1780,34 @@ export default function VideoLessonWorkspace({
                           <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md">
                             <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
                             <span>
-                              {blockingCheckpoint
-                                ? 'Trả lời câu hỏi bên dưới để tiếp tục'
-                                : duration > 0 && currentTime >= duration - 0.35
-                                  ? 'Xem lại bài học'
-                                  : currentTime > 0.5
-                                    ? 'Tiếp tục xem tiếp'
-                                    : 'Nhấn để bắt đầu học'}
+                              {isEnded
+                                ? 'Xem lại bài học'
+                                : currentTime > 0.5
+                                  ? 'Tiếp tục xem tiếp'
+                                  : 'Nhấn để bắt đầu học'}
                             </span>
                           </span>
+                        </div>
+                      ) : null}
+
+                      {/* Hiệu ứng nháy tròn DewSkill xanh lá khi Phát / Tạm dừng giữa video (tự mờ sau ~700ms để không che nội dung ghi bài) */}
+                      {actionFlash && !showInitialOrEndedOrb ? (
+                        <div
+                          key={actionFlash.seq}
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 z-[5] flex items-center justify-center"
+                        >
+                          <div className="lms-play-flash relative flex items-center justify-center">
+                            <span className="lms-play-ripple" aria-hidden="true" />
+                            <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
+                            <div className="lms-play-orb flex h-[76px] w-[76px] items-center justify-center text-white">
+                              {actionFlash.kind === 'pause' ? (
+                                <Pause size={32} fill="#FFFFFF" color="#FFFFFF" className="relative z-10" />
+                              ) : (
+                                <Play size={34} fill="#FFFFFF" color="#FFFFFF" className="relative z-10 ml-1" />
+                              )}
+                            </div>
+                          </div>
                         </div>
                       ) : null}
                     </>
@@ -1747,7 +1829,7 @@ export default function VideoLessonWorkspace({
                 {/* Thanh điều khiển custom kiểu Mobile DewSkill (chỉ hiện khi rê chuột / chạm, ẩn khi rời chuột) */}
                 <div
                   className={`absolute inset-x-0 bottom-0 z-[5] bg-gradient-to-t from-[rgba(8,15,28,0.95)] via-[rgba(8,15,28,0.65)] to-transparent px-3 pt-6 pb-2.5 transition-opacity duration-200 ${
-                    isPlayerHovered || controlsTapped
+                    !isPlaying || isPlayerHovered || controlsTapped
                       ? 'opacity-100 pointer-events-auto'
                       : 'opacity-0 pointer-events-none'
                   }`}

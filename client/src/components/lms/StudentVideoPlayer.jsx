@@ -163,15 +163,9 @@ export const StudentVideoPlayer = ({
 
   const pauseYoutubeBehindCurtain = useCallback(() => {
     cancelPendingYtPause();
-    revealYtCurtainNow();
     setIsPlaying(false);
-    pendingPauseRafRef.current.r1 = window.requestAnimationFrame(() => {
-      pendingPauseRafRef.current.r2 = window.requestAnimationFrame(() => {
-        pendingPauseRafRef.current = { r1: 0, r2: 0 };
-        try { playerRef.current?.pauseVideo?.(); } catch { /* ignore */ }
-      });
-    });
-  }, [cancelPendingYtPause, revealYtCurtainNow]);
+    try { playerRef.current?.pauseVideo?.(); } catch { /* ignore */ }
+  }, [cancelPendingYtPause]);
 
   useEffect(() => () => {
     cancelPendingYtPause();
@@ -623,7 +617,6 @@ export const StudentVideoPlayer = ({
     }
     if (state === window.YT.PlayerState.PAUSED) {
       stopCounting();
-      revealYtCurtainNow();
       setIsPlaying(false);
       setIsPaused(true);
       clearTimeout(pauseTimeoutRef.current);
@@ -779,7 +772,7 @@ export const StudentVideoPlayer = ({
         {yId ? (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${ytCurtainVisible || !isPlaying || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${ytCurtainVisible || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
               }`}
           >
             <img
