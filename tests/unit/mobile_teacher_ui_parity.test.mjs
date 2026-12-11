@@ -110,6 +110,13 @@ test('Web and Mobile scroll containers keep bottom spacing tight instead of leav
 
   const studentOverviewSrc = read('client/src/components/student/StudentOverviewTab.jsx');
   assert.doesNotMatch(studentOverviewSrc, /th-dashboard-overview--student[^"]*pb-24/);
+
+  const indexCss = read('client/src/index.css');
+  assert.doesNotMatch(
+    indexCss,
+    /#main-content\s*>\s*\.overflow-y-auto\s*\{[^}]*padding-bottom:\s*calc\((?:[4-9]|\d{2})/,
+    'index.css must not re-introduce oversized bottom padding on mobile scroll container',
+  );
 });
 
 test('Header and Footer across Web and Mobile share bright crystal liquid glass finish', () => {

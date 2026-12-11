@@ -109,14 +109,15 @@ test('Đợt 2 Web & Mobile Wiring: 30s Demo, Micro-Goal, Weekly League + Quests
   const webPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
   assert.match(webPractice, /<DewMicroGoalCard/);
   assert.match(webPractice, /<DuoDailyQuestsCard/);
-  assert.match(webPractice, /<LearningLeaderboardCard compact/);
-  assert.match(webPractice, /<DewStreakReminderCard/);
+  assert.doesNotMatch(webPractice, /<LearningLeaderboardCard/);
+  assert.match(webPractice, /<DewStreakReminderCard stats=\{stats\} compact/);
   assert.match(webPractice, /Nghe Hạt Nước/);
 
   const mobPractice = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
   assert.match(mobPractice, /<DewMicroGoalCard/);
   assert.match(mobPractice, /<DuoDailyQuestsCard/);
-  assert.match(mobPractice, /<LearningLeaderboardCard isBrandStudent dewdropStyle compact/);
+  assert.doesNotMatch(mobPractice, /<LearningLeaderboardCard/);
+  assert.match(mobPractice, /<SpacedReviewCard[\s\S]*?<DewMicroGoalCard[\s\S]*?<DuoDailyQuestsCard[\s\S]*?<PathView/);
   assert.match(mobPractice, /syncSmartStreakReminders/);
 
   // 3. Leaderboard preserves overview_redesign constraint while adding Weekly League zones & countdown

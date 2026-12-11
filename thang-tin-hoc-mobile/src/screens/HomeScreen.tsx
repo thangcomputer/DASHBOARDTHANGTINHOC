@@ -24,8 +24,7 @@ import {
 import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../utils/meetJoin';
 import { dedupeTeacherSchedules, normalizeTimeHHmm, selectTeacherTodaySchedules } from '../../../shared/schedule/dedupeTodaySchedules.mjs';
 import { buildTeacherOverviewAssignments } from '../../../shared/students/teacherAssignedStudents.mjs';
-import { FreeMeetPlanModal, isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
-import { SubscriptionRenewPanel } from '../components/subscription/SubscriptionRenew';
+import { isFreePortalLocked, isFreePortalMenu } from '../components/FreePortalModals';
 import { hasMeetAccessClient } from '../services/subscriptionApi';
 import { CompactCoursePicker, type CoursePickerItem } from '../components/CompactCoursePicker';
 import { WelcomeHero, type WelcomeChip } from '../components/WelcomeHero';
@@ -240,8 +239,6 @@ const HomeOverviewMascotCoach = React.memo(function HomeOverviewMascotCoach({
 
 export function HomeScreen() {
   const { user, subscription, refreshSubscription } = useAuth();
-  const [meetPlanOpen, setMeetPlanOpen] = useState(false);
-  const [renewSheetOpen, setRenewSheetOpen] = useState(false);
   const [xpShopOpen, setXpShopOpen] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const { width: windowWidth } = useWindowDimensions();
@@ -486,7 +483,7 @@ export function HomeScreen() {
   const freePortalCourse = currentCourse.trim().toLocaleLowerCase('vi') === 'tài khoản miễn phí' || freeMenu;
 
   const coursePickerItems = useMemo<CoursePickerItem[]>(() => courseOptions.map((enrollment) => {
-    const total = enrollment.totalSessions ?? 12;
+    const total = Number(enrollment.totalSessions) > 0 ? Number(enrollment.totalSessions) : 12;
     const done = enrollment.completedSessions ?? 0;
     return {
       key: enrollment.id,
@@ -692,8 +689,11 @@ export function HomeScreen() {
     evaluationActivity.data || [],
     currentCourse,
   );
-  const completedSessions = currentEnrollment?.completedSessions ?? user?.completedSessions;
-  const totalSessions = currentEnrollment?.totalSessions ?? user?.totalSessions;
+  const completedSessions = Number(currentEnrollment?.completedSessions ?? user?.completedSessions) || 0;
+  const rawTotalSessions = currentEnrollment?.totalSessions ?? user?.totalSessions;
+  const totalSessions = currentEnrollment
+    ? (Number(rawTotalSessions) > 0 ? Number(rawTotalSessions) : 12)
+    : (Number(rawTotalSessions) > 0 ? Number(rawTotalSessions) : null);
   const sessionCountsAvailable = completedSessions != null && totalSessions != null && totalSessions > 0;
   const studentProgress = currentEnrollment?.progress != null
     ? Math.min(100, Math.max(0, Math.round(currentEnrollment.progress)))
@@ -1609,8 +1609,8 @@ export function HomeScreen() {
                             variant="primary"
                             size="xs"
                             icon={<Calendar size={14} color="#FFFFFF" />}
-                            label="Gia hạn ngay"
-                            onPress={() => setRenewSheetOpen(true)}
+                            label="Xem khóa học"
+                            onPress={() => navigation?.navigate('StudentCourses')}
                           />
                         </>
                       ) : (
@@ -1825,16 +1825,16 @@ export function HomeScreen() {
                         variant="primary"
                         size="sm"
                         fullWidth
-                        label="Mua gói Meet"
-                        onPress={() => setMeetPlanOpen(true)}
+                        label="Đăng ký khóa học"
+                        onPress={() => navigation?.navigate('StudentCourses')}
                       />
                     ) : meetEmptyMode === 'renew' ? (
                       <DuoButton
                         variant="primary"
                         size="sm"
                         fullWidth
-                        label="Gia hạn Meet"
-                        onPress={() => setRenewSheetOpen(true)}
+                        label="Xem khóa học"
+                        onPress={() => navigation?.navigate('StudentCourses')}
                       />
                     ) : (nextMeetForEmpty || nextLesson.length > 0) ? (
                       <DuoButton
@@ -1850,9 +1850,9 @@ export function HomeScreen() {
                         variant="secondary"
                         size="sm"
                         fullWidth
-                        label={needsUnlockMeetCta ? 'Mở khóa Meet' : 'Xem lịch học'}
+                        label={needsUnlockMeetCta ? 'Đăng ký khóa học' : 'Xem lịch học'}
                         onPress={() => {
-                          if (needsUnlockMeetCta) setMeetPlanOpen(true);
+                          if (needsUnlockMeetCta) navigation?.navigate('StudentCourses');
                           else tabNavigation.navigate('Schedule');
                         }}
                       />
@@ -2017,40 +2017,6 @@ export function HomeScreen() {
           )}
         </View>
       )}
-      <FreeMeetPlanModal
-        visible={meetPlanOpen}
-        onClose={() => setMeetPlanOpen(false)}
-        onUnlocked={() => {
-          setMeetPlanOpen(false);
-          void refreshSubscription();
-          mobileApiRequest<{ data?: MeetClassRow[] }>('/meet-classes/mine')
-            .then((res) => setMeetClasses(Array.isArray(res?.data) ? res.data : []))
-            .catch(() => { });
-        }}
-      />
-      <Modal visible={renewSheetOpen} transparent animationType="slide" onRequestClose={() => setRenewSheetOpen(false)}>
-        <View style={styles.sheetBackdrop}>
-          <View style={styles.sheet}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Gia hạn gói Meet</Text>
-              <Pressable onPress={() => setRenewSheetOpen(false)} accessibilityRole="button" accessibilityLabel="Đóng">
-                <X size={20} color={colors.muted} />
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={styles.sheetBody}>
-              {subscription ? (
-                <SubscriptionRenewPanel
-                  overview={subscription}
-                  onRenewed={() => {
-                    setRenewSheetOpen(false);
-                    void refreshSubscription();
-                  }}
-                />
-              ) : null}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
       {!isTeacher ? (
         <DewSkillXPShopModal
           visible={xpShopOpen}

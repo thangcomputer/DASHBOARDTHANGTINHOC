@@ -21,13 +21,15 @@ const mobileBillingTransactionSchema = new mongoose.Schema({
   },
   productCategory: {
     type: String,
-    enum: ['digital_video_course', 'digital_xp_pack', 'digital_subscription'],
+    enum: ['digital_video_course', 'digital_ai_package', 'digital_dewskill_class'],
     required: true,
   },
   productId: { type: String, required: true, trim: true },
   targetEntityId: { type: String, default: '', trim: true },
   storeTransactionId: { type: String, required: true, trim: true },
   originalTransactionId: { type: String, default: '', trim: true, index: true },
+  purchaseToken: { type: String, default: '' },
+  storeProductType: { type: String, default: '', trim: true },
   status: {
     type: String,
     enum: ['pending', 'verified', 'rejected', 'refunded', 'revoked'],

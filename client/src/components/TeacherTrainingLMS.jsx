@@ -1669,7 +1669,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
 
         <div
           data-lms-scroll
-          className="flex-1 basis-0 min-w-0 min-h-0 w-full overflow-y-scroll overscroll-y-contain custom-scrollbar-dark"
+          className="flex-1 basis-0 min-w-0 min-h-0 w-full overflow-y-auto overscroll-y-contain custom-scrollbar-dark"
         >
 
           <div className="bg-[#0b1018]">

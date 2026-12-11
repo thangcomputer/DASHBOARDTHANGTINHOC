@@ -42,6 +42,8 @@ const TYPE_LABELS = {
   SYSTEM: 'Hệ thống',
   COURSE: 'Khóa học',
   STUDENT: 'Khóa học',
+  ASSIGNMENT: 'Khóa học',
+  LESSON: 'Khóa học',
   FINANCE: 'Tài chính',
   SCHEDULE: 'Lịch dạy',
   EXAM: 'Thi',

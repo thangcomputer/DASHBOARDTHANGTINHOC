@@ -272,14 +272,14 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
 
   return (
     <div
-      className="fixed inset-0 z-[10050] bg-slate-900/35 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-[10050] flex items-start justify-center overflow-x-hidden overflow-y-auto bg-slate-900/35 p-3 backdrop-blur-md sm:items-center sm:p-4"
       data-theme="dewskill"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Cá nhân hóa lộ trình học"
-        className="dew-login-glass-card w-full max-w-[440px] rounded-[28px] overflow-hidden my-auto"
+        className="dew-login-glass-card my-auto w-full max-w-[440px] max-h-[min(92dvh,720px)] overflow-x-hidden overflow-y-auto rounded-[28px]"
       >
         {/* ── Phần đầu sáng giọt nước (thay header đen cũ) ── */}
         <div className="px-5 pt-4 pb-3.5 bg-white/55 border-b border-white/80">

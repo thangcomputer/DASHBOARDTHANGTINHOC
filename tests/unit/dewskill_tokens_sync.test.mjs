@@ -127,7 +127,8 @@ test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bri
   assert.match(webPage, /dew-badge-blue/);
   assert.match(webPage, /lg:grid-cols-\[minmax\(0,1fr\)_340px\]/);
   assert.match(webPage, /dew-card-accent-blue/);
-  assert.match(webPage, /<DailyPracticeGoalPanel practiceStats=\{stats\} canSetGoal dewdropStyle \/>/);
+  assert.match(webPage, /<DewStreakReminderCard stats=\{stats\} compact \/>/);
+  assert.doesNotMatch(webPage, /<DailyPracticeGoalPanel[^>]*dewdropStyle/);
   assert.doesNotMatch(webPage, /hidden md:block dew-app-card dew-app-card--emerald/, 'Placement card must use unified blue card on Web Desktop');
 
   assert.match(mobilePage, /dewBadges\.amber/);
@@ -215,7 +216,7 @@ test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro fo
   const indexHtml = read('client/index.html');
   const indexCss = read('client/src/index.css');
   const tailwindCfg = read('client/tailwind.config.js');
-  assert.ok(indexHtml.includes('Be+Vietnam+Pro:wght@400;500;600;700'), 'index.html must load Be Vietnam Pro 400..700');
+  assert.ok(indexCss.includes('"Segoe UI"') && tailwindCfg.includes('"Segoe UI"'), 'Web font stack must use system Segoe UI stack');
   assert.ok(!indexHtml.includes('600;700;800'), 'index.html must not request unrendered weight 800');
   assert.ok(!indexHtml.includes("'Inter'") && !indexCss.includes("'Inter'") && !tailwindCfg.includes('"Inter"'), 'Web font stack must not depend on unhosted Inter');
 
@@ -227,8 +228,8 @@ test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro fo
   const typeBridge = read('thang-tin-hoc-mobile/src/components/dewskill/DewSkillTypeBridge.tsx');
   const rnTranslated = read('thang-tin-hoc-mobile/src/i18n/reactNativeTranslated.ts');
   assert.ok(typeBridge.includes('setDewNativeTypographyEnabled'), 'DewSkillTypeBridge must toggle native typography bridge');
-  assert.ok(typeBridge.includes('Be+Vietnam+Pro:wght@400;500;600;700'), 'DewSkillTypeBridge must clamp web font weights to 400..700');
-  assert.ok(rnTranslated.includes('pickDewFontStyle') && rnTranslated.includes('withDewNativeFont'), 'reactNativeTranslated must map numeric weights to native BeVietnamPro font files');
+  assert.ok(typeBridge.includes('dewFontFamily.web'), 'DewSkillTypeBridge must apply shared web system font stack');
+  assert.ok(rnTranslated.includes('pickDewFontStyle') && rnTranslated.includes('withDewNativeFont'), 'reactNativeTranslated must map numeric weights cleanly');
 
   const pathVideoPanels = read('thang-tin-hoc-mobile/src/components/dailyPractice/PathVideoPanels.tsx');
   const noteQuickTagsBlock = pathVideoPanels.slice(

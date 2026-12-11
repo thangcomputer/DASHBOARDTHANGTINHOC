@@ -8,8 +8,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import {
   ArrowLeft, ArrowRight, Award, BookOpen, Bot, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Circle, Code2, Cpu, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Gift, Globe,
-  HelpCircle, Image as ImageIcon, Info, Keyboard, Layers, Lightbulb, Lock, LogOut, Mail, Maximize2, Minimize2, Monitor, Play, PlayCircle, Plus, Presentation, QrCode, RefreshCw, RotateCcw, Route, Sheet, ShieldCheck,
-  ShoppingBag, Shuffle, Sparkles, Star, Store, Target, Trophy, Video as VideoIcon, Volume2, VolumeX, X, XCircle, Zap,
+  HelpCircle, Image as ImageIcon, Info, Keyboard, Layers, Lightbulb, Lock, LogOut, Mail, Maximize2, Minimize2, Monitor, Play, PlayCircle, Plus, Presentation, RefreshCw, RotateCcw, Route, Sheet, ShieldCheck,
+  Shuffle, Sparkles, Star, Store, Target, Trophy, Video as VideoIcon, Volume2, VolumeX, X, XCircle, Zap,
   type LucideIcon,
 } from 'lucide-react-native';
 import Svg, { Circle as SvgCircle, Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -42,11 +42,9 @@ import * as VideoPlayerMod from './VideoPlayerFrame';
 import type { VideoPlayerApi, VideoPlayerProgress } from './VideoPlayerFrame';
 import { DailyPracticeHero } from '../components/dailyPractice/DailyPracticeHero';
 import { WelcomeBackModal, takeWelcomeBackTurn } from '../components/dailyPractice/WelcomeBackModal';
-import { FreeMeetPlanModal } from '../components/FreePortalModals';
 import { DigitalCertificateModal } from '../components/DigitalCertificateModal';
 import { ShareAchievementModal, ShareTriggerButton, type ShareAchievementData } from '../components/ShareAchievementModal';
 import { buildPracticeShareData } from '../../../shared/dailyPractice/shareAchievement.mjs';
-import { buildVietQrUrl, getCenterBankAccount, type CenterBankAccount } from '../services/courseVideoApi';
 import { CenterFreePracticePanel } from './CourseVideosScreen';
 import { useSafeIsFocused } from '../hooks/useSafeIsFocused';
 import { subscriptionApi } from '../services/subscriptionApi';
@@ -89,7 +87,6 @@ import { readReloadAbandonNotice, writeReloadAbandonNotice } from '../utils/dail
 import { DuoButton } from '../components/duo/DuoButton';
 import { formatStudyMinutes, getLearningGoal, invalidateLearningGoalCache, periodLabel, LEARNING_GOAL_CHANGED_EVENT, OPEN_LEARNING_GOAL_EVENT, STUDY_MINUTE_EVENT, type LearningGoalData, type LearningGoalProgress } from '../services/learningGoalApi';
 import { DuoDailyQuestsCard } from '../components/duo/DuoDailyQuestsCard';
-import { LearningLeaderboardCard } from '../components/LearningLeaderboardCard';
 import { DewMicroGoalCard } from '../components/dailyPractice/DewMicroGoalCard';
 import { syncSmartStreakReminders } from '../services/mobilePushNotifications';
 import {
@@ -1260,6 +1257,19 @@ function HomeView({
                   starting={starting}
                   onStart={_onStartSpacedReview}
                 />
+                <DewMicroGoalCard
+                  todayXp={Number(stats?.todayXp) || 0}
+                  playedToday={Boolean(stats?.playedToday)}
+                  streak={Number(stats?.streak) || 0}
+                />
+                <DuoDailyQuestsCard
+                  todayAnswers={Number(stats?.todayQuestions) || 0}
+                  todayVideos={Number(stats?.todayVideos) || 0}
+                  todayXp={Number(stats?.todayXp) || 0}
+                  onOpenPractice={onScrollToPath}
+                  isBrandStudent
+                  dewdropStyle
+                />
                 {completedSubjects.length > 0 ? (
                   <PlacementEntryCard
                     dewdropStyle
@@ -1334,49 +1344,44 @@ function HomeView({
             )}
           </View>
 
-          <View style={isWide ? styles.dewMainRightCol : styles.gapMd}>
-            <DewMicroGoalCard
-              todayXp={Number(stats?.todayXp) || 0}
-              playedToday={Boolean(stats?.playedToday)}
-              streak={Number(stats?.streak) || 0}
-            />
-            <DuoDailyQuestsCard
-              todayAnswers={Number(stats?.todayQuestions) || 0}
-              todayVideos={Number(stats?.todayVideos) || 0}
-              todayXp={Number(stats?.todayXp) || 0}
-              onOpenPractice={onScrollToPath}
-              isBrandStudent
-              dewdropStyle
-            />
-            {isWide ? (
-              <>
-                <SpacedReviewCard
+          {isWide ? (
+            <View style={styles.dewMainRightCol}>
+              <SpacedReviewCard
+                dewdropStyle
+                spaced={_spacedRepetition}
+                starting={starting}
+                onStart={_onStartSpacedReview}
+              />
+              <DewMicroGoalCard
+                todayXp={Number(stats?.todayXp) || 0}
+                playedToday={Boolean(stats?.playedToday)}
+                streak={Number(stats?.streak) || 0}
+              />
+              <DuoDailyQuestsCard
+                todayAnswers={Number(stats?.todayQuestions) || 0}
+                todayVideos={Number(stats?.todayVideos) || 0}
+                todayXp={Number(stats?.todayXp) || 0}
+                onOpenPractice={onScrollToPath}
+                isBrandStudent
+                dewdropStyle
+              />
+              {completedSubjects.length > 0 ? (
+                <PlacementEntryCard
                   dewdropStyle
-                  spaced={_spacedRepetition}
-                  starting={starting}
-                  onStart={_onStartSpacedReview}
+                  completedSubjectsCount={completedSubjects.length}
+                  completedSubjectNames={completedSubjects.map((s) => s.name)}
+                  placementResult={_placementResult}
+                  onPress={_onOpenPlacement}
                 />
-                {completedSubjects.length > 0 ? (
-                  <PlacementEntryCard
-                    dewdropStyle
-                    completedSubjectsCount={completedSubjects.length}
-                    completedSubjectNames={completedSubjects.map((s) => s.name)}
-                    placementResult={_placementResult}
-                    onPress={_onOpenPlacement}
-                  />
-                ) : null}
-              </>
-            ) : null}
-            <LearningLeaderboardCard isBrandStudent dewdropStyle compact />
-            {isWide ? (
+              ) : null}
               <DailyPracticeGoalPanel
                 stats={stats}
                 dewdropStyle
                 canSetGoal={hasCompletedFirstNode}
                 onViewProgress={_onViewProgress}
               />
-            ) : null}
-          </View>
+            </View>
+          ) : null}
         </View>
       )}
 
@@ -4345,241 +4350,6 @@ function PathResultCard({ result }: { result: DpPathResult }) {
   );
 }
 
-// ── Mua thêm XP (VietQR + Polling + Sandbox - đồng bộ BuyXpModal.jsx) ────────
-const DEFAULT_XP_PACKS: DpXpPack[] = [
-  { id: 'xp_100', xp: 100, priceVnd: 10000, label: '100 XP · 10.000đ' },
-  { id: 'xp_300', xp: 300, priceVnd: 25000, label: '300 XP · 25.000đ' },
-  { id: 'xp_800', xp: 800, priceVnd: 59000, label: '800 XP · 59.000đ' },
-];
-
-function BuyXpModal({ packs, play, onClose, onPurchased }: {
-  packs?: DpXpPack[];
-  play: (s: GameSound) => void;
-  onClose: () => void;
-  onPurchased: (status?: DpXpPurchaseStatus) => void;
-}) {
-  const list = packs?.length ? packs : DEFAULT_XP_PACKS;
-  const [selectedXp, setSelectedXp] = useState<number>(list[0]?.xp || 100);
-  const [checkout, setCheckout] = useState<DpXpCheckout | null>(null);
-  const [bank, setBank] = useState<CenterBankAccount | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [simulating, setSimulating] = useState(false);
-  const [paid, setPaid] = useState(false);
-  const [errMsg, setErrMsg] = useState('');
-  const firedRef = useRef(false);
-  const onPurchasedRef = useRef(onPurchased);
-  onPurchasedRef.current = onPurchased;
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  const selectedPack = list.find((p) => p.xp === selectedXp) || list[0];
-  const sessionKey = checkout?.sessionId || checkout?.orderCode || '';
-
-  useEffect(() => {
-    let cancelled = false;
-    getCenterBankAccount()
-      .then((account) => { if (!cancelled) setBank(account); })
-      .catch(() => { if (!cancelled) setBank(null); });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    if (!sessionKey || paid) return undefined;
-    let closeTimer: ReturnType<typeof setTimeout> | null = null;
-    const markComplete = (res: DpXpPurchaseStatus) => {
-      if (firedRef.current) return;
-      firedRef.current = true;
-      setPaid(true);
-      play('win');
-      onPurchasedRef.current(res);
-      closeTimer = setTimeout(() => onCloseRef.current(), 2800);
-    };
-    const timer = setInterval(() => {
-      dailyPracticeApi.xpPurchaseStatus(sessionKey)
-        .then((res) => {
-          if (res.paid || res.status === 'paid') {
-            markComplete(res);
-          }
-        })
-        .catch(() => { });
-    }, 3000);
-    return () => {
-      clearInterval(timer);
-      if (closeTimer) clearTimeout(closeTimer);
-    };
-  }, [sessionKey, paid, play]);
-
-  const createOrder = async () => {
-    setBusy(true);
-    setErrMsg('');
-    firedRef.current = false;
-    try {
-      const packId = selectedPack?.id || `xp_${selectedXp}`;
-      const data = await dailyPracticeApi.buyXp(packId);
-      setCheckout(data);
-    } catch (err) {
-      setErrMsg(err instanceof Error ? err.message : 'Không tạo được đơn mua XP');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const simulatePaid = async () => {
-    if (!sessionKey || simulating || paid) return;
-    setSimulating(true);
-    setErrMsg('');
-    try {
-      const res = await dailyPracticeApi.simulateXpPaid(sessionKey);
-      if (res.paid || res.status === 'paid') {
-        if (!firedRef.current) {
-          firedRef.current = true;
-          setPaid(true);
-          play('win');
-          onPurchased(res);
-        }
-      }
-    } catch (err) {
-      setErrMsg(err instanceof Error ? err.message : 'Không xác nhận được thanh toán thử');
-    } finally {
-      setSimulating(false);
-    }
-  };
-
-  const transferContent = checkout?.payment?.transferContent || checkout?.transferContent || checkout?.ref || checkout?.orderCode || '';
-  const directQr = checkout?.payment?.qrUrl || checkout?.qrUrl || '';
-  const generatedQr = !directQr && bank?.bankCode && bank?.accountNumber && checkout
-    ? buildVietQrUrl(bank, checkout.amount, transferContent)
-    : '';
-  const qrUrl = directQr || generatedQr;
-  const bankName = checkout?.payment?.bankName || checkout?.bankName || bank?.bankName || bank?.bankCode || '';
-  const accountNo = checkout?.payment?.accountNo || checkout?.accountNo || bank?.accountNumber || '';
-  const canSimulate = Boolean(checkout?.payment?.canSimulate || checkout?.canSimulate || __DEV__);
-
-  return (
-    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.quitBackdrop}>
-        <View style={[styles.quitCard, { maxWidth: 420 }]}>
-          <View style={styles.buyXpHeader}>
-            <View style={styles.buyXpIconWrap}>
-              <ShoppingBag size={18} color="#D97706" />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.buyXpTitle}>Mua XP luyện tập</Text>
-              <Text style={styles.muted}>Chuyển khoản là cộng XP, luyện tiếp được ngay</Text>
-            </View>
-            <Pressable onPress={onClose} style={{ padding: 6 }} accessibilityRole="button">
-              <X size={18} color="#64748B" />
-            </Pressable>
-          </View>
-
-          {paid ? (
-            <View style={{ alignItems: 'center', padding: spacing.xl, gap: 10 }}>
-              <Mascot mood="celebrate" size={88} />
-              <Text style={[styles.quitTitle, { color: '#15803D' }]}>{`Đã cộng +${checkout?.xp || selectedXp} XP!`}</Text>
-              <Text style={styles.quitText}>Ví XP của bạn đã được cập nhật. Chúc bạn luyện tập vui vẻ!</Text>
-              <View style={{ width: '100%', marginTop: 8 }}>
-                <DuoButton
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  text="Luyện tiếp ngay"
-                  icon={<Check size={16} color="#FFFFFF" />}
-                  onPress={onClose}
-                />
-              </View>
-            </View>
-          ) : checkout ? (
-            <View style={{ padding: spacing.lg, gap: 12, alignItems: 'center' }}>
-              {qrUrl ? (
-                <Image source={{ uri: qrUrl }} style={{ width: 210, height: 210, borderRadius: 14 }} resizeMode="contain" />
-              ) : (
-                <View style={{ padding: 24, borderRadius: 16, backgroundColor: '#F8FAFC', alignItems: 'center', gap: 6 }}>
-                  <QrCode size={42} color="#64748B" />
-                  <Text style={styles.muted}>Chuyển khoản theo thông tin bên dưới</Text>
-                </View>
-              )}
-              <View style={styles.buyXpTransferBox}>
-                <Text style={styles.buyXpTransferLine}>{`Gói: +${checkout.xp} XP · ${(checkout.amount || 0).toLocaleString('vi-VN')}đ`}</Text>
-                {bankName || accountNo ? <Text style={styles.muted}>{`Ngân hàng: ${bankName} · STK: ${accountNo}`}</Text> : null}
-                {transferContent ? <Text style={styles.buyXpCode}>{`Nội dung CK: ${transferContent}`}</Text> : null}
-              </View>
-              <View style={styles.inline}>
-                <ActivityIndicator size="small" color="#D97706" />
-                <Text style={styles.muted}>Đang chờ xác nhận thanh toán tự động…</Text>
-              </View>
-              {errMsg ? <Text style={styles.errorInline}>{errMsg}</Text> : null}
-              <View style={[styles.row, { alignSelf: 'stretch', gap: 10 }]}>
-                <View style={styles.flex}>
-                  <DuoButton
-                    variant="secondary"
-                    size="md"
-                    fullWidth
-                    text="Đổi gói"
-                    onPress={() => setCheckout(null)}
-                  />
-                </View>
-                {canSimulate ? (
-                  <View style={styles.flex}>
-                    <DuoButton
-                      variant="primary"
-                      size="md"
-                      fullWidth
-                      text="Giả lập đã TT"
-                      icon={simulating ? undefined : <RefreshCw size={15} color="#FFFFFF" />}
-                      loading={simulating}
-                      disabled={simulating}
-                      onPress={() => { void simulatePaid(); }}
-                    />
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          ) : (
-            <View style={{ padding: spacing.lg, gap: 10 }}>
-              {list.map((pack) => {
-                const active = pack.xp === selectedXp;
-                return (
-                  <Pressable
-                    key={pack.id || pack.xp}
-                    onPress={() => { play('tap'); setSelectedXp(pack.xp); }}
-                    style={[
-                      styles.buyXpPackCard,
-                      active && styles.buyXpPackCardActive,
-                    ]}
-                    accessibilityRole="button"
-                  >
-                    <View style={[styles.buyXpPackBolt, { backgroundColor: active ? '#F59E0B' : '#F1F5F9' }]}>
-                      <Zap size={16} color={active ? '#FFFFFF' : '#64748B'} fill={active ? '#FEF08A' : 'transparent'} />
-                    </View>
-                    <View style={styles.flex}>
-                      <Text style={styles.buyXpPackTitle}>{`+${pack.xp} XP`}</Text>
-                      <Text style={styles.muted}>{`Đủ khoảng ${Math.max(1, Math.round(pack.xp / 20))} lượt luyện`}</Text>
-                    </View>
-                    <Text style={styles.buyXpPackPrice}>{`${pack.priceVnd.toLocaleString('vi-VN')}đ`}</Text>
-                  </Pressable>
-                );
-              })}
-              {errMsg ? <Text style={styles.errorInline}>{errMsg}</Text> : null}
-              <View style={{ width: '100%', marginTop: 4 }}>
-                <DuoButton
-                  variant="gold"
-                  size="lg"
-                  fullWidth
-                  text={`Mua ${selectedXp} XP`}
-                  icon={busy ? undefined : <ShoppingBag size={16} color="#FFFFFF" />}
-                  loading={busy}
-                  disabled={busy}
-                  onPress={() => { void createOrder(); }}
-                />
-              </View>
-            </View>
-          )}
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
 // ── Xác nhận mức cược XP trước khi vào bài ───────────────────────────────────
 function StakeSessionConfirm({
   variant = 'rematch',
@@ -5212,7 +4982,6 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
   const comboRef = useRef(0);
   const [comboCelebration, setComboCelebration] = useState<number | null>(null);
   const [explainOpen, setExplainOpen] = useState(false);
-  const [buyXpOpen, setBuyXpOpen] = useState(false);
   const [videoDoneIds, setVideoDoneIds] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
     for (const q of session?.questions || []) {
@@ -5547,7 +5316,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
     busy,
     immediate,
     pending,
-    blocked: quitOpen || buyXpOpen || Boolean(comboCelebration),
+    blocked: quitOpen || Boolean(comboCelebration),
     submit,
     next,
     askHint,
@@ -5561,7 +5330,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
     busy,
     immediate,
     pending,
-    blocked: quitOpen || buyXpOpen || Boolean(comboCelebration),
+    blocked: quitOpen || Boolean(comboCelebration),
     submit,
     next,
     askHint,
@@ -5987,7 +5756,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                         setError('');
                       }
                     }}
-                    onBuyXp={() => setBuyXpOpen(true)}
+                    onBuyXp={() => openAiPackagesModal(null)}
                   />
                 );
               })()}
@@ -6184,16 +5953,6 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
             play={play}
             onStay={() => { setQuitOpen(false); setQuitMode('quit'); }}
             onQuit={() => { void confirmQuit(); }}
-          />
-        ) : null}
-        {buyXpOpen ? (
-          <BuyXpModal
-            packs={stats?.xpPacks || session.xpPacks}
-            play={play}
-            onClose={() => setBuyXpOpen(false)}
-            onPurchased={(status) => {
-              if (typeof status?.profileXp === 'number') setProfileXp(status.profileXp);
-            }}
           />
         ) : null}
         {comboCelebration ? (
@@ -6504,8 +6263,6 @@ export function DailyPracticeScreen() {
     testOut: boolean;
     review: boolean;
   } | null>(null);
-  const [buyXpOpen, setBuyXpOpen] = useState(false);
-  const [meetOfferOpen, setMeetOfferOpen] = useState(false);
   const [welcomeTarget, setWelcomeTarget] = useState<{
     topicId: string;
     unit: DpPathUnit;
@@ -6582,7 +6339,6 @@ export function DailyPracticeScreen() {
             timer = setTimeout(() => {
               if (cancelled) return;
               void AsyncStorage.setItem(storageKey, '1').catch(() => { });
-              setMeetOfferOpen(true);
             }, 5000);
           })
           .catch(() => { });
@@ -7196,7 +6952,7 @@ export function DailyPracticeScreen() {
             onQuickStart={quickStart}
             onPathChanged={() => { load(); loadPath(); }}
             onBuyXp={goToBuyXp}
-            onOpenUpgrade={() => setMeetOfferOpen(true)}
+            onOpenUpgrade={() => navigation.navigate('StudentCourses')}
             onViewProgress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
             onScrollToPath={() => scrollRef.current?.scrollTo({ y: 360, animated: true })}
             initialWatchStage={pendingWatchStage}
@@ -7262,7 +7018,7 @@ export function DailyPracticeScreen() {
           onBuyXp={() => {
             const lockedTestOut = stakePrompt.testOut && !pathCanTestOut;
             setStakePrompt(null);
-            if (lockedTestOut) setMeetOfferOpen(true);
+            if (lockedTestOut) navigation.navigate('StudentCourses');
             else openAiPackagesModal(null);
           }}
         />
@@ -7287,19 +7043,6 @@ export function DailyPracticeScreen() {
           }}
         />
       ) : null}
-      {buyXpOpen ? (
-        <BuyXpModal
-          packs={stats?.xpPacks}
-          play={play}
-          onClose={() => setBuyXpOpen(false)}
-          onPurchased={() => { load(); loadPath(); }}
-        />
-      ) : null}
-      <FreeMeetPlanModal
-        visible={meetOfferOpen && !session}
-        onClose={() => setMeetOfferOpen(false)}
-        onUnlocked={() => { load(); loadPath(); }}
-      />
       <PlacementTestModal
         visible={placementOpen && completedSubjectsForModal.length > 0}
         onClose={() => {
@@ -8409,31 +8152,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   pathTrophyEyebrow: { color: '#B45309', fontSize: 11, fontWeight: '600' },
   pathTrophyTitle: { color: colors.ink, fontSize: 16, fontWeight: '700', marginTop: 2 },
-  buyXpHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.lg,
-    borderBottomWidth: 1, borderBottomColor: '#F1F5F9',
-  },
-  buyXpIconWrap: {
-    width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A',
-  },
-  buyXpTitle: { color: colors.ink, fontSize: 17, fontWeight: '700' },
-  buyXpTransferBox: {
-    alignSelf: 'stretch', padding: 12, borderRadius: 14, backgroundColor: '#FFFBEB',
-    borderWidth: 1, borderColor: '#FDE68A', gap: 4, alignItems: 'center',
-  },
-  buyXpTransferLine: { color: colors.ink, fontSize: 14, fontWeight: '600' },
-  buyXpCode: { color: '#B45309', fontSize: 13, fontWeight: '600', marginTop: 2 },
-  buyXpPackCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 18,
-    borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF',
-  },
-  buyXpPackCardActive: {
-    borderColor: '#F59E0B', backgroundColor: '#FFFBEB',
-  },
-  buyXpPackBolt: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  buyXpPackTitle: { color: colors.ink, fontSize: 15, fontWeight: '800' },
-  buyXpPackPrice: { color: colors.brand, fontSize: 15, fontWeight: '900' },
   stakeGrid2Col: { flexDirection: 'row', gap: 8, alignSelf: 'stretch', marginTop: 8 },
   stakeColBox: {
     flex: 1, padding: 12, borderRadius: 16, backgroundColor: '#FFFFFF',

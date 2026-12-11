@@ -220,11 +220,11 @@ const LoginPage = ({ onLogin }) => {
             <p className="text-slate-300/85 text-base lg:text-lg leading-relaxed max-w-lg">
               Tổ chức đào tạo, luyện thi và cấp chứng nhận tin học văn phòng thực chiến với lộ trình cá nhân hóa.
             </p>
-            <div className="grid max-w-xl grid-cols-3 gap-3 pt-1">
+            <div className="grid max-w-xl grid-cols-1 gap-3 pt-1 min-[1100px]:grid-cols-3">
               {LOGIN_HIGHLIGHTS.map((item) => (
                 <div
                   key={item.label}
-                  className="group rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-emerald-500/[0.08] hover:shadow-[0_12px_30px_rgba(16,185,129,0.16)]"
+                  className="group min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-emerald-500/[0.08] hover:shadow-[0_12px_30px_rgba(16,185,129,0.16)]"
                 >
                   <span className="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/15 text-emerald-300 transition-transform duration-300 group-hover:scale-110 group-hover:bg-emerald-500/25">
                     <item.icon size={17} aria-hidden="true" />

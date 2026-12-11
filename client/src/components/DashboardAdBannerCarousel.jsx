@@ -69,7 +69,7 @@ export default function DashboardAdBannerCarousel({
   return (
     <div
       data-dashboard-ad-carousel={isTeacher ? 'teacher' : 'student'}
-      className={`group relative w-full overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14)] aspect-[16/5] sm:aspect-[5/1] ${
+      className={`group relative w-full overflow-hidden rounded-[20px] border border-slate-200/80 bg-slate-950 shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14)] aspect-[2.5/1] ${
         clickTarget ? 'cursor-pointer' : ''
       } ${className}`}
       onClick={clickTarget ? handleOpen : undefined}
@@ -88,7 +88,7 @@ export default function DashboardAdBannerCarousel({
           src={resolveMediaUrl(banner.imageUrl) || banner.imageUrl}
           alt="Banner thông báo"
           loading={idx === 0 ? 'eager' : 'lazy'}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out ${
+          className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ease-in-out ${
             idx === safeIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />

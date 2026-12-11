@@ -4,27 +4,28 @@
 
 @layer base {
   :root {
-    --font-family-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    /* Cùng chồng font Facebook trên web. Cỡ chữ số nguyên để dấu tiếng Việt của Segoe UI không bị lệch. */
+    --font-family-sans: "Segoe UI", Helvetica, Arial, sans-serif;
 
-    --font-size-xs: clamp(14px, 13.5px + 0.12vw, 15px);
-    --font-size-sm: clamp(15px, 14.5px + 0.14vw, 16px);
-    --font-size-md: clamp(16px, 15.6px + 0.12vw, 17px);
-    --font-size-lg: clamp(18px, 17px + 0.18vw, 20px);
-    --font-size-xl: clamp(21px, 19.5px + 0.24vw, 23px);
-    --font-size-2xl: clamp(24px, 22px + 0.55vw, 30px);
-    --font-size-3xl: clamp(30px, 26px + 0.9vw, 40px);
+    --font-size-xs: 12px;
+    --font-size-sm: 13px;
+    --font-size-md: 15px;
+    --font-size-lg: 17px;
+    --font-size-xl: 20px;
+    --font-size-2xl: 22px;
+    --font-size-3xl: 24px;
 
     --font-weight-regular: 400;
     --font-weight-medium: 500;
     --font-weight-semibold: 600;
-    --font-weight-bold: 700;
-    --font-weight-extrabold: 800;
-    --font-weight-black: 900;
+    --font-weight-bold: 600;
+    --font-weight-extrabold: 600;
+    --font-weight-black: 600;
 
-    --line-height-compact: 1.25;
+    --line-height-compact: 1.4;
     --line-height-normal: 1.5;
-    --line-height-relaxed: 1.6;
-    --letter-spacing-tight: -0.02em;
+    --line-height-relaxed: 1.55;
+    --letter-spacing-tight: 0;
     --letter-spacing-normal: 0;
     --color-text-primary: #172033;
     --color-text-secondary: #64748b;
@@ -130,37 +131,22 @@
 
   * {
     font-family: var(--font-family-sans);
+    font-optical-sizing: none;
   }
 
   html {
-    /* Font-size chuẩn tối ưu cho mọi độ phân giải & Windows display scaling */
-    font-size: 14.5px;
+    /* 1rem cố định 16px để ô nhập không bị phóng to trên điện thoại. Cỡ chữ đọc lấy từ token px bên trên. */
+    font-size: 16px;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     overflow-x: clip;
     scroll-behavior: smooth;
   }
 
-  @media (min-width: 640px) {
-    html {
-      font-size: 15px;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    html {
-      font-size: 15.5px;
-    }
-  }
-
-  @media (min-width: 1440px) {
-    html {
-      font-size: 16px;
-    }
-  }
-
   body {
-    @apply bg-gray-100 min-h-screen antialiased;
+    @apply bg-gray-100 min-h-screen;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
     font-size: var(--font-size-md);
     color: var(--color-text-primary);
     overflow-x: clip;
@@ -695,7 +681,7 @@
   }
 
   .cms-shell-gutter {
-    scrollbar-gutter: stable;
+    scrollbar-gutter: auto;
   }
 
   .cms-topbar-glass,
@@ -714,8 +700,7 @@
   }
 
   .cms-topbar.cms-shell-gutter {
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
   }
 
   #main-content>header.cms-topbar.cms-topbar--floating {
@@ -1001,8 +986,9 @@
     }
 
     .cms-topbar__actions {
-      flex: 1 1 0%;
-      min-width: max-content;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: min(100%, 46rem);
     }
 
     .cms-topbar__title {
@@ -2282,7 +2268,7 @@
   }
 
   .cms-students-badge {
-    @apply inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold leading-none whitespace-nowrap;
+    @apply inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold leading-normal whitespace-nowrap;
   }
 
   .cms-students-badge-info {
@@ -2742,20 +2728,8 @@
   --cms-shadow-lg: 0 8px 28px rgba(15, 23, 42, 0.12);
   --cms-duration: 180ms;
   --cms-ease: cubic-bezier(0.2, 0.9, 0.3, 1);
-  --page-gutter: 16px;
+  --page-gutter: clamp(12px, 1.5vw, 24px);
   --header-h: 56px;
-}
-
-@media (min-width: 768px) {
-  :root {
-    --page-gutter: 20px;
-  }
-}
-
-@media (min-width: 1024px) {
-  :root {
-    --page-gutter: 24px;
-  }
 }
 
 html.cms-app-shell,
@@ -3640,7 +3614,7 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
   align-items: flex-end;
 }
 
-@media (max-width: 359.98px) {
+@media (max-width: 519.98px) {
   .cms-form-row {
     grid-template-columns: 1fr;
   }
@@ -3669,7 +3643,7 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  width: min(96vw, var(--cms-modal-max));
+  width: min(calc(100vw - 1rem), var(--cms-modal-max));
   max-height: min(92dvh, 900px);
   overflow: hidden;
   background: var(--cms-surface);
@@ -3742,11 +3716,12 @@ body:has([data-role-teacher]) .cms-chat-composer-send:hover:not(:disabled) {
 }
 
 .cms-sheet-body {
-  flex: 1;
+  flex: 0 1 auto;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-gutter: auto;
   -webkit-overflow-scrolling: touch;
   padding: var(--cms-modal-pad);
   padding-bottom: calc(var(--cms-modal-pad) + env(safe-area-inset-bottom, 0px));
@@ -6419,7 +6394,7 @@ details[open]>summary .cms-rbac-accordion-chevron {
 }
 
 .cms-dash-badge {
-  @apply inline-flex items-center px-2 py-0.5 text-[11px] font-semibold leading-none rounded-md;
+  @apply inline-flex items-center px-2 py-0.5 text-[11px] font-semibold leading-normal rounded-md;
 }
 
 .cms-dash-badge-success {
@@ -8915,12 +8890,265 @@ body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']
   }
 }
 
+/* Trung tâm: hai cột chỉ khi chính vùng nội dung đủ rộng, kể cả khi menu đang ghim. */
+.cms-overview-shell {
+  container-type: inline-size;
+  container-name: overview;
+}
+
+.cms-overview-shell > .cms-overview-split {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.cms-overview-shell > .cms-overview-split > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@container overview (min-width: 900px) {
+  .cms-overview-shell > .cms-overview-split {
+    grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+  }
+
+  .cms-overview-shell > .cms-overview-split > .cms-overview-main {
+    grid-column: span 7 / span 7;
+  }
+
+  .cms-overview-shell > .cms-overview-split > .cms-overview-side {
+    grid-column: span 5 / span 5;
+  }
+}
+
 /* Narrow laptop/half-screen with 284px pinned sidebar: stack 2-column grids cleanly into 1 column */
 @media (min-width: 1024px) and (max-width: 1279px) {
-  html.cms-sidebar-pinned .cms-overview-grid {
+  html.cms-sidebar-pinned .cms-overview-grid:not(.cms-overview-split) {
     grid-template-columns: minmax(0, 1fr) !important;
   }
-  html.cms-sidebar-pinned .cms-overview-grid > * {
+  html.cms-sidebar-pinned .cms-overview-grid:not(.cms-overview-split) > * {
     grid-column: auto / span 1 !important;
+  }
+}
+
+/* Khung co giãn khi kéo cửa sổ: chữ xuống dòng, lưới không đội ngang. */
+.cms-page,
+.cms-modal-panel,
+.cms-login-bg {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cms-page .grid > *,
+.cms-modal-panel .grid > * {
+  min-width: 0;
+}
+
+.cms-page h1,
+.cms-page h2,
+.cms-page h3,
+.cms-page p,
+.cms-modal-panel h1,
+.cms-modal-panel h2,
+.cms-modal-panel p {
+  overflow-wrap: break-word;
+}
+
+.cms-page h1.cms-hero-name,
+.cms-page .cms-hero-name {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.cms-hero-shell {
+  container-type: inline-size;
+  container-name: hero;
+}
+
+.cms-hero-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.cms-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@container hero (min-width: 520px) {
+  .cms-hero-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container hero (min-width: 920px) {
+  .cms-hero-card {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .cms-hero-copy {
+    min-width: 12rem;
+  }
+}
+
+.cms-page img,
+.cms-page video,
+.cms-page canvas,
+.cms-page iframe,
+.cms-modal-panel img {
+  max-width: 100%;
+}
+
+.cms-page pre {
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.cms-modal-panel {
+  width: min(100%, var(--cms-modal-max, 32rem));
+  max-width: calc(100vw - 1.5rem);
+}
+
+/* Popup / modal: vừa cửa sổ khi thu nhỏ, chỉ hiện thanh cuộn khi nội dung dài hơn khung. */
+.cms-sheet,
+.cms-modal-panel,
+.dew-modal {
+  box-sizing: border-box;
+  max-width: calc(100vw - 1rem);
+  scrollbar-width: thin;
+}
+
+.cms-modal-panel {
+  max-height: min(92dvh, 900px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: auto;
+}
+
+@media (max-width: 767.98px) {
+  .cms-sheet {
+    width: calc(100vw - 0.75rem);
+    max-height: calc(100dvh - 0.5rem - env(safe-area-inset-bottom, 0px));
+  }
+
+  .cms-sheet-footer {
+    flex-wrap: wrap;
+  }
+
+  .cms-sheet-footer > .cms-btn {
+    white-space: normal;
+  }
+
+  .cms-modal-shell {
+    align-items: flex-end;
+    padding: 0.5rem;
+  }
+}
+
+/* Mọi tài khoản: chữ nhỏ hơn 12px kéo lên chú thích, tiêu đề lớn kéo về tên/trang. */
+.text-\[8px\],
+.text-\[8\.5px\],
+.text-\[9px\],
+.text-\[9\.5px\],
+.text-\[10px\],
+.text-\[10\.5px\],
+.text-\[11px\],
+.text-\[11\.5px\],
+.text-\[12px\],
+.text-\[12\.5px\] {
+  font-size: var(--font-size-xs) !important;
+  line-height: 1.5 !important;
+}
+
+.text-\[13px\],
+.text-\[13\.5px\],
+.text-\[14px\],
+.text-\[14\.5px\] {
+  font-size: var(--font-size-sm) !important;
+  line-height: 1.5 !important;
+}
+
+.text-\[15px\],
+.text-\[16px\] {
+  font-size: var(--font-size-md) !important;
+  line-height: 1.5 !important;
+}
+
+.text-\[17px\],
+.text-\[18px\],
+.text-\[19px\] {
+  font-size: var(--font-size-lg) !important;
+  line-height: 1.45 !important;
+}
+
+.text-\[20px\],
+.text-\[21px\],
+.text-\[22px\] {
+  font-size: var(--font-size-xl) !important;
+  line-height: 1.4 !important;
+}
+
+.text-\[24px\],
+.text-2xl {
+  font-size: var(--font-size-2xl) !important;
+  line-height: 1.4 !important;
+}
+
+.text-\[26px\],
+.text-\[28px\],
+.text-\[32px\],
+.text-3xl,
+.text-4xl,
+.text-5xl,
+.text-6xl {
+  font-size: var(--font-size-3xl) !important;
+  line-height: 1.4 !important;
+}
+
+.font-bold,
+.font-extrabold,
+.font-black {
+  font-weight: 600;
+}
+
+.tracking-tight,
+.tracking-tighter,
+.font-bold,
+.font-extrabold,
+.font-black {
+  letter-spacing: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+p,
+li,
+label {
+  text-wrap: pretty;
+}
+
+.dp-welcome-shell {
+  container-type: inline-size;
+  height: 100%;
+}
+
+.dp-welcome-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  height: 100%;
+}
+
+@container (min-width: 760px) {
+  .dp-welcome-card {
+    flex-direction: row;
+    align-items: center;
   }
 }

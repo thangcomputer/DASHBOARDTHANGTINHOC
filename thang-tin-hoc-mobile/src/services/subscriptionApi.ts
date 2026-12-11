@@ -58,10 +58,49 @@ export const subscriptionApi = {
 
 export type MobileBillingRestoreResult = {
   restoredCourseIds: string[];
+  restoredClassIds?: string[];
   subscription: StudentSubscription | null;
+  aiPlan?: Record<string, unknown> | null;
   verifiedTransactionCount: number;
   reconciledCount: number;
+  verifiedFromStoreCount?: number;
 };
+
+export type MobileBillingVerifyRequest = {
+  platform: 'apple_iap' | 'google_play';
+  environment?: 'sandbox' | 'production';
+  productCategory:
+    | 'digital_video_course'
+    | 'digital_ai_package'
+    | 'digital_dewskill_class';
+  productId: string;
+  targetEntityId?: string;
+  storeTransactionId: string;
+  originalTransactionId?: string;
+  purchaseToken?: string;
+  jwsRepresentation?: string;
+  storeProductType?: 'in-app' | 'subs';
+  amount?: number;
+  currency?: string;
+  courseTitle?: string;
+};
+
+export type MobileBillingVerifyResponse = {
+  success?: boolean;
+  alreadyGranted?: boolean;
+  data?: Record<string, unknown>;
+  entitlement?: Record<string, unknown> | null;
+};
+
+export async function verifyMobileBillingPurchase(
+  payload: MobileBillingVerifyRequest,
+): Promise<MobileBillingVerifyResponse> {
+  return mobileApiRequest<MobileBillingVerifyResponse>('/mobile-billing/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+}
 
 export async function getMobileBillingCatalog() {
   return mobileApiRequest<{
@@ -73,11 +112,14 @@ export async function getMobileBillingCatalog() {
         missingCredentials: { apple_iap: string[]; google_play: string[] };
       };
       products: Array<Record<string, unknown>>;
+      skus?: Record<string, unknown>;
     };
   }>('/mobile-billing/catalog');
 }
 
-export async function restoreMobileBillingPurchases(): Promise<{
+export async function restoreMobileBillingPurchases(
+  purchases: Array<Partial<MobileBillingVerifyRequest>> = [],
+): Promise<{
   message: string;
   data: MobileBillingRestoreResult;
 }> {
@@ -87,12 +129,13 @@ export async function restoreMobileBillingPurchases(): Promise<{
   }>('/mobile-billing/restore', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({}),
+    body: JSON.stringify(purchases.length > 0 ? { purchases } : {}),
   });
   return {
     message: payload.message || 'Đã đồng bộ quyền truy cập khóa học và gói tài khoản.',
     data: payload.data || {
       restoredCourseIds: [],
+      restoredClassIds: [],
       subscription: null,
       verifiedTransactionCount: 0,
       reconciledCount: 0,

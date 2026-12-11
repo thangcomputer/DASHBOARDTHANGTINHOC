@@ -133,6 +133,18 @@ const dewskillClassSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    appleProductId: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 140,
+    },
+    googleProductId: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 140,
+    },
     sortOrder: {
       type: Number,
       default: 0,

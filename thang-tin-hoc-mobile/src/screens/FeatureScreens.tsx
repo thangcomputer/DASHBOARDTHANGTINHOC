@@ -51,7 +51,8 @@ import {
 import { clearBiometricCredential, getBiometricAvailability, type BiometricAvailability } from '../services/biometricAuth';
 import { checkAndApplyOtaUpdate, getOtaUpdateInfo, reloadAppForOtaUpdate } from '../services/otaUpdates';
 import { PinLockSettingsModal } from '../components/pinLock/PinLockSettingsModal';
-import { restoreMobileBillingPurchases } from '../services/subscriptionApi';
+import { restoreViaNativeStore } from '../services/nativeIapService';
+import { triggerDewHaptic } from '../utils/dewHaptics';
 import { DuoButton } from '../components/duo/DuoButton';
 import { DewButton } from '../components/dewskill/DewButton';
 import { DewCard } from '../components/dewskill/DewCard';
@@ -5744,14 +5745,16 @@ export function ProfileScreen() {
           subtitle="Đồng bộ lại khóa học và gói thuê bao đã kích hoạt"
           onPress={() => {
             if (restoringPurchases) return;
+            triggerDewHaptic('tap');
             setRestoringPurchases(true);
-            void restoreMobileBillingPurchases()
+            void restoreViaNativeStore()
               .then(async (res) => {
                 await refreshSubscription();
                 studentProfileResource.reload();
                 Alert.alert('Khôi phục giao dịch mua', res.message);
               })
               .catch((error: unknown) => {
+                triggerDewHaptic('wrong');
                 Alert.alert('Không thể khôi phục', error instanceof Error ? error.message : 'Vui lòng thử lại.');
               })
               .finally(() => setRestoringPurchases(false));

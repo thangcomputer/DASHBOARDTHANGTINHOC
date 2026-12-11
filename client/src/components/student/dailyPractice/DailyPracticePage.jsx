@@ -22,7 +22,6 @@ import DewMicroGoalCard from './DewMicroGoalCard';
 import DewStreakReminderCard from './DewStreakReminderCard';
 import DewSkillMascotAvatar from './DewSkillMascotAvatar';
 import { DuoDailyQuestsCard } from '../../duo/DuoDailyQuestsCard';
-import LearningLeaderboardCard from '../LearningLeaderboardCard';
 import LessonPracticeCatalogPage from '../lessonPractice/LessonPracticeCatalogPage';
 import Mascot from './Mascot';
 import PracticeTopBar from './PracticeTopBar';
@@ -130,6 +129,71 @@ function readStudentCertificateMeta() {
   }
 }
 
+function CourseMenuPopover({
+  enrolledCourses,
+  activeCourseId,
+  scopedPathTopics,
+  subjectBarActiveId,
+  onSelectCourse,
+  onSelectTopic,
+  onAddCourse,
+}) {
+  return (
+    <div className="absolute left-0 top-full mt-1.5 z-50 w-64 rounded-2xl border border-[var(--dew-border)] bg-white/95 p-2 shadow-2xl backdrop-blur-xl">
+      {enrolledCourses.length > 0 && (
+        <div className="space-y-1">
+          <p className="px-2 pt-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lớp đang học</p>
+          {enrolledCourses.map((course) => {
+            const isSelected = course.id === activeCourseId;
+            return (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => onSelectCourse(course)}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition cursor-pointer ${isSelected ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                  }`}
+              >
+                <span className="truncate">{course.shortTitle}</span>
+                <span className={`shrink-0 text-[11px] font-extrabold ${isSelected ? 'text-[var(--dew-primary-600)]' : 'text-slate-400'}`}>
+                  {course.progress > 0 ? `${course.progress}%` : 'Mới'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {scopedPathTopics.length > 1 && (
+        <div className="mt-1.5 space-y-1 border-t border-slate-100 pt-1.5">
+          <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Chủ đề</p>
+          {scopedPathTopics.map((item) => {
+            const active = item.topic.id === subjectBarActiveId;
+            return (
+              <button
+                key={item.topic.id}
+                type="button"
+                onClick={() => onSelectTopic(item)}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
+                  }`}
+              >
+                <span className="truncate">{item.topic.name}</span>
+                <span className="shrink-0 text-[11px] font-semibold text-slate-400">{item.completedUnits}/{item.totalUnits}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={onAddCourse}
+        className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--dew-primary-400)] bg-[var(--dew-primary-soft)] px-3 py-2 text-xs font-extrabold text-[var(--dew-primary-700)] cursor-pointer"
+      >
+        <Plus size={13} aria-hidden="true" />
+        <span>Đăng ký thêm khóa</span>
+      </button>
+    </div>
+  );
+}
+
 function HomeScreen({
   overview, loading: _loading, error: _error, onStart: _onStart, onStartSpacedReview, starting, initialTopicId = '',
   mode, onModeChange: _onModeChange, path, pathLoading, pathError, onStartStep, onPathChanged, onBuyXpPaid,
@@ -142,10 +206,13 @@ function HomeScreen({
   const [certOpen, setCertOpen] = useState(false);
   const [mobileCourseMenuOpen, setMobileCourseMenuOpen] = useState(false);
   const mobileCourseMenuRef = useRef(null);
+  const desktopCourseMenuRef = useRef(null);
   useEffect(() => {
     if (!mobileCourseMenuOpen) return undefined;
     const onPointerDown = (e) => {
-      if (mobileCourseMenuRef.current && !mobileCourseMenuRef.current.contains(e.target)) {
+      const insideMobile = mobileCourseMenuRef.current?.contains(e.target);
+      const insideDesktop = desktopCourseMenuRef.current?.contains(e.target);
+      if (!insideMobile && !insideDesktop) {
         setMobileCourseMenuOpen(false);
       }
     };
@@ -336,12 +403,39 @@ function HomeScreen({
 
   const activeCourseLabel = activeCourse?.shortTitle || activeTopicForHome?.topic?.name || 'Chọn lớp';
 
+  const courseMenuPopover = (
+    <CourseMenuPopover
+      enrolledCourses={enrolledCourses}
+      activeCourseId={activeCourseId}
+      scopedPathTopics={scopedPathTopics}
+      subjectBarActiveId={subjectBarActiveId}
+      onSelectCourse={(course) => {
+        gameSounds.tap();
+        setActiveCourseId(course.id);
+        if (course.topicIds?.[0]) {
+          setActivePathTopicId(course.topicIds[0]);
+          setTopicId(course.topicIds[0]);
+        }
+        setMobileCourseMenuOpen(false);
+      }}
+      onSelectTopic={(item) => {
+        gameSounds.tap();
+        pickSubject(item.topic.id);
+        setMobileCourseMenuOpen(false);
+      }}
+      onAddCourse={() => {
+        setMobileCourseMenuOpen(false);
+        openAddCourse();
+      }}
+    />
+  );
+
   return (
     <div className={`dp-shell mx-auto w-full max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6 ${freePortal ? 'pb-24 md:pb-6 lg:pb-0' : ''}`} data-lms-ui>
       {freePortal && (
         <div
           ref={mobileCourseMenuRef}
-          className="sticky md:static top-[62px] md:top-0 z-30 -mx-2.5 md:mx-0 bg-white/88 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white md:border-0 px-3 py-2.5 md:p-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)] md:shadow-none"
+          className="md:hidden sticky md:static top-[62px] md:top-0 z-30 -mx-2.5 md:mx-0 bg-white/88 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white md:border-0 px-3 py-2.5 md:p-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)] md:shadow-none"
         >
           <div className="relative min-w-0 max-w-[54%] sm:max-w-xs flex items-center gap-2">
             <button
@@ -369,75 +463,7 @@ function HomeScreen({
                 <span>Chứng chỉ</span>
               </button>
             )}
-            {mobileCourseMenuOpen && (
-              <div className="absolute left-0 top-full mt-1.5 z-50 w-64 rounded-2xl border border-[var(--dew-border)] bg-white/95 p-2 shadow-2xl backdrop-blur-xl">
-                {enrolledCourses.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="px-2 pt-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lớp đang học</p>
-                    {enrolledCourses.map((course) => {
-                      const isSelected = course.id === activeCourseId;
-                      return (
-                        <button
-                          key={course.id}
-                          type="button"
-                          onClick={() => {
-                            gameSounds.tap();
-                            setActiveCourseId(course.id);
-                            if (course.topicIds?.[0]) {
-                              setActivePathTopicId(course.topicIds[0]);
-                              setTopicId(course.topicIds[0]);
-                            }
-                            setMobileCourseMenuOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-bold transition cursor-pointer ${isSelected ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
-                            }`}
-                        >
-                          <span className="truncate">{course.shortTitle}</span>
-                          <span className={`shrink-0 text-[11px] font-extrabold ${isSelected ? 'text-[var(--dew-primary-600)]' : 'text-slate-400'}`}>
-                            {course.progress > 0 ? `${course.progress}%` : 'Mới'}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                {scopedPathTopics.length > 1 && (
-                  <div className="mt-1.5 space-y-1 border-t border-slate-100 pt-1.5">
-                    <p className="px-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Chủ đề</p>
-                    {scopedPathTopics.map((item) => {
-                      const active = item.topic.id === subjectBarActiveId;
-                      return (
-                        <button
-                          key={item.topic.id}
-                          type="button"
-                          onClick={() => {
-                            gameSounds.tap();
-                            pickSubject(item.topic.id);
-                            setMobileCourseMenuOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-bold cursor-pointer ${active ? 'bg-[var(--dew-primary-soft)] text-[var(--dew-primary-700)]' : 'text-[var(--dew-text-2)] hover:bg-[var(--dew-surface-soft)]'
-                            }`}
-                        >
-                          <span className="truncate">{item.topic.name}</span>
-                          <span className="shrink-0 text-[11px] font-semibold text-slate-400">{item.completedUnits}/{item.totalUnits}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileCourseMenuOpen(false);
-                    openAddCourse();
-                  }}
-                  className="mt-2 flex w-full items-center justify-center gap-1 rounded-xl border border-dashed border-[var(--dew-primary-400)] bg-[var(--dew-primary-soft)] px-3 py-2 text-xs font-extrabold text-[var(--dew-primary-700)] cursor-pointer"
-                >
-                  <Plus size={13} aria-hidden="true" />
-                  <span>Đăng ký thêm khóa</span>
-                </button>
-              </div>
-            )}
+            {mobileCourseMenuOpen && courseMenuPopover}
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
@@ -501,25 +527,59 @@ function HomeScreen({
         </section>
       )}
 
-      {!freePortal && (
-        <DailyPracticeHero
-          stats={stats}
-          mode={effectiveMode}
-          onPrimaryAction={heroAction}
-          primaryDisabled={heroDisabled}
-          primaryLabel={heroLabel}
-          pathTopic={effectiveMode === 'path' ? activeTopicForHome : null}
-          pathContinue={Boolean(effectivePathContinue)}
-          courseProgress={effectiveMode === 'free' ? {
-            completed: centerSummary.completedUnits,
-            total: centerSummary.totalUnits,
-            subjectName: centerSummary.activeSubjectName,
-          } : undefined}
-          freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
-          onBuyXp={undefined}
-          onOpenCertificate={undefined}
-        />
-      )}
+      <DailyPracticeHero
+        stats={stats}
+        mode={effectiveMode}
+        onPrimaryAction={heroAction}
+        primaryDisabled={heroDisabled}
+        primaryLabel={heroLabel}
+        pathTopic={effectiveMode === 'path' ? activeTopicForHome : null}
+        pathContinue={Boolean(effectivePathContinue)}
+        courseProgress={effectiveMode === 'free' ? {
+          completed: centerSummary.completedUnits,
+          total: centerSummary.totalUnits,
+          subjectName: centerSummary.activeSubjectName,
+        } : undefined}
+        freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
+        isDewSkillBrand={freePortal}
+        courseSwitcher={freePortal ? (
+          <div ref={desktopCourseMenuRef} className="relative hidden md:flex flex-col items-start gap-1">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+              Chọn lớp học
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  gameSounds.tap();
+                  setMobileCourseMenuOpen((v) => !v);
+                }}
+                aria-expanded={mobileCourseMenuOpen}
+                className="dew-btn-white inline-flex max-w-[240px] items-center justify-between gap-2 px-3 py-1.5 text-xs font-extrabold !text-[var(--dew-text-1)] cursor-pointer"
+              >
+                <span className="truncate">{activeCourseLabel}</span>
+                <ChevronDown size={13} className={`shrink-0 text-[var(--dew-text-3)] transition-transform ${mobileCourseMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {effectiveTopicPathDone && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameSounds.tap();
+                    setCertOpen(true);
+                  }}
+                  className="dew-btn-white inline-flex items-center gap-1 px-3 py-1.5 text-xs font-extrabold cursor-pointer"
+                >
+                  <Trophy size={12} aria-hidden="true" />
+                  <span>Chứng chỉ</span>
+                </button>
+              )}
+            </div>
+            {mobileCourseMenuOpen && courseMenuPopover}
+          </div>
+        ) : null}
+        onBuyXp={freePortal ? openHomeXpOrUpgrade : undefined}
+        onOpenCertificate={freePortal && effectiveTopicPathDone ? () => setCertOpen(true) : undefined}
+      />
 
       {freePortal && showLowAiBanner && (
         <section className="flex flex-col gap-3 rounded-[24px] border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 px-4 py-3.5 sm:flex-row sm:items-center">
@@ -632,7 +692,11 @@ function HomeScreen({
           )}
           {freePortal && (
             <>
-              <DewMicroGoalCard todayXp={Number(stats?.todayXp) || 0} dewdropStyle />
+              <DewMicroGoalCard
+                todayXp={Number(stats?.todayXp) || 0}
+                dewdropStyle
+                footer={<DewStreakReminderCard stats={stats} compact />}
+              />
               <DuoDailyQuestsCard
                 todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
                 todayVideos={Number(stats?.todayVideos) || 0}
@@ -647,6 +711,26 @@ function HomeScreen({
             const dueCount = Number(spaced.dueCount) || 0;
             const totalQueued = Number(spaced.totalQueued) || 0;
             const rewardXp = Number(spaced.rewardXp) || 15;
+            if (freePortal && totalQueued === 0) {
+              return (
+                <section className="dew-card flex items-center justify-between gap-2.5 px-4 py-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-[var(--dew-primary-600)]">
+                      <Brain size={16} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-black text-slate-900">Ôn tập ngắt quãng</h3>
+                      <p className="truncate text-[11px] font-semibold text-slate-500">
+                        Chu kỳ 1–3–7 ngày · +{rewardXp} XP
+                      </p>
+                    </div>
+                  </div>
+                  <span className="dew-badge-emerald shrink-0 px-2.5 py-0.5 text-[11px] font-black">
+                    Sạch lỗi
+                  </span>
+                </section>
+              );
+            }
             return (
               <section className={freePortal
                 ? 'dew-card dew-card-accent-emerald p-4 md:p-5'
@@ -767,13 +851,6 @@ function HomeScreen({
                 <span>{placementResult ? 'Đánh giá lại / Chọn môn' : 'Đánh giá kiến thức đã học'}</span>
               </button>
             </section>
-          )}
-          {freePortal && (
-            <>
-              <LearningLeaderboardCard compact />
-              <DewStreakReminderCard stats={stats} />
-              <DailyPracticeGoalPanel practiceStats={stats} canSetGoal dewdropStyle />
-            </>
           )}
         </aside>
       </div>
@@ -2528,7 +2605,7 @@ export default function DailyPracticePage() {
   };
 
   return (
-    <div className={`dp-dew-page cms-sd-page min-h-full pb-10 lg:pb-0 ${isFreePortalAccount() ? 'bg-transparent' : 'bg-slate-50/80'}`}>
+    <div className={`dp-dew-page cms-sd-page min-h-full !pb-0 ${isFreePortalAccount() ? 'bg-transparent' : 'bg-slate-50/80'}`}>
       {session ? (
         <PlayScreen
           session={session}

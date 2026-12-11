@@ -6,7 +6,7 @@ import { hasMeetAccessClient } from '../../utils/subscription';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight, Award, BookOpen, Calendar, CheckCircle2, ChevronRight, ClipboardList, Clock, Code2, Compass, Copy, Cpu, ExternalLink, FileText, Flame, Gamepad2, Gift, Laptop, Monitor, Play, Plus,
-  PlayCircle, Presentation, Sheet, Target, Trophy, Video, Zap,
+  PlayCircle, Presentation, Sheet, Target, TrendingUp, Trophy, Video, Zap,
 } from 'lucide-react';
 import { useToast } from '../../utils/useToast';
 import { useActiveCourse } from '../../context/ActiveCourseContext';
@@ -225,8 +225,8 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
           <Icon size={20} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-black text-slate-900">{title}</span>
-          {sub ? <span className="block truncate text-xs text-slate-500">{sub}</span> : null}
+          <span className="block text-sm font-black leading-snug text-slate-900">{title}</span>
+          {sub ? <span className="block text-xs leading-snug text-slate-500">{sub}</span> : null}
         </div>
       </div>
       <DuoButton
@@ -549,7 +549,7 @@ export default function StudentOverviewTab({
     return (enrollments || []).map((c, index) => {
       const name = c.courseName || c.name || `Khóa học ${index + 1}`;
       const d = Number(c.completedSessions) || 0;
-      const t = Number(c.totalSessions) || 0;
+      const t = Number(c.totalSessions) > 0 ? Number(c.totalSessions) : 12;
       const p = t ? Math.min(100, Math.round((d / t) * 100)) : 0;
       return {
         key: c.enrollmentId || c.id || name,
@@ -564,10 +564,15 @@ export default function StudentOverviewTab({
     });
   }, [enrollments]);
 
-  const done = Number(viewStudent?.completedSessions) || 0;
-  const total = Number(viewStudent?.totalSessions) || 0;
+  const activeCourseStats = coursePickerItems.find((item) => item.name === currentCourseName) || coursePickerItems[0] || null;
+  const done = activeCourseStats ? activeCourseStats.done : (Number(viewStudent?.completedSessions) || 0);
+  const total = activeCourseStats
+    ? activeCourseStats.total
+    : (Number(viewStudent?.totalSessions) > 0 ? Number(viewStudent.totalSessions) : 12);
   const unit = 'buổi';
-  const pct = Number(progressPct) || 0;
+  const pct = activeCourseStats
+    ? activeCourseStats.pct
+    : (Number(progressPct) || (total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0));
   const freePortalCourse = isFreePortalCourseName(currentCourseName);
   const freePortalUi = Boolean(
     portalSession?.freePortal === true
@@ -717,6 +722,9 @@ export default function StudentOverviewTab({
   );
   const todayVideos = Number(practiceStats?.todayVideos) || 0;
   const todayXp = practiceStats?.todayXp ?? studentData?.lms?.dailyXpToday ?? 0;
+  const avgCourseProgress = enrolledCourses.length
+    ? Math.round(enrolledCourses.reduce((sum, c) => sum + (Number(c.progress) || 0), 0) / enrolledCourses.length)
+    : 0;
 
   const effectiveLastStudy = useMemo(() => {
     if (lastStudy) return lastStudy;
@@ -828,7 +836,7 @@ export default function StudentOverviewTab({
 
   const todayTasksSection = (
     <section className={freePortalUi
-      ? 'dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3 p-5'
+      ? `dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3 ${tasks.length ? 'p-5' : 'p-4'}`
       : 'flex min-w-0 flex-col gap-2.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}
     >
       <h3 className={`flex items-center gap-2 ${freePortalUi ? 'text-[15px] font-extrabold text-slate-900' : 'text-base font-black text-slate-900'}`}>
@@ -839,7 +847,7 @@ export default function StudentOverviewTab({
           {tasks.map(({ key, ...task }) => <TaskRow key={key} freePortalUi={freePortalUi} {...task} />)}
         </div>
       ) : (
-        <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${freePortalUi ? 'bg-emerald-50/80 border border-emerald-100' : 'bg-emerald-50'}`}>
+        <div className={`flex items-center gap-3 rounded-2xl px-4 ${freePortalUi ? 'py-2.5 bg-emerald-50/80 border border-emerald-100' : 'py-3 bg-emerald-50'}`}>
           <CheckCircle2 size={26} className="shrink-0 text-emerald-500" aria-hidden="true" />
           <div className="min-w-0">
             <p className="text-sm font-black text-emerald-700">Hôm nay bạn đã hoàn thành hết việc!</p>
@@ -882,7 +890,7 @@ export default function StudentOverviewTab({
         <h3 className={`flex items-center gap-2 ${freePortalUi ? 'text-[15px] font-extrabold text-slate-900' : 'text-base font-black text-slate-900'}`}>
           <Calendar size={18} className={accentIconClass} aria-hidden="true" /> Lịch học hôm nay
         </h3>
-        {canOpenScheduleTab ? (
+        {canOpenScheduleTab && (freePortalUi || todayClasses.length > 0) ? (
           <button
             type="button"
             onClick={() => navigate('/student#schedule')}
@@ -1028,23 +1036,22 @@ export default function StudentOverviewTab({
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-600">
-          <span>Đã học <span className="text-slate-900">{done}/{total}</span> {unit}</span>
-          {viewStudent?.teacher && (
-            <span className="truncate">GV: {viewStudent.teacher}</span>
-          )}
+        <div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-bold text-slate-600">
+            <span>Đã học <span className="text-slate-900">{done}/{total}</span> {unit}</span>
+            {viewStudent?.teacher && (
+              <span className="truncate">GV: {viewStudent.teacher}</span>
+            )}
+          </div>
+          <DuoButton
+            variant={hasLiveTodayClass ? 'secondary' : 'primary'}
+            size="md"
+            className="w-full sm:w-auto sm:min-w-[148px] shrink-0"
+            icon={<Video size={16} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
+            label="Vào bài học"
+            onClick={() => navigate('/student/daily-practice')}
+          />
         </div>
-      </div>
-
-      <div className="flex items-center justify-end">
-        <DuoButton
-          variant={hasLiveTodayClass ? 'secondary' : 'primary'}
-          size="md"
-          className="w-[calc(50%-0.375rem)] min-w-[168px]"
-          icon={<Video size={16} color={hasLiveTodayClass ? '#0F172A' : '#FFFFFF'} aria-hidden="true" />}
-          label="Vào bài học"
-          onClick={() => navigate('/student/daily-practice')}
-        />
       </div>
     </section>
   ) : null;
@@ -1116,6 +1123,193 @@ export default function StudentOverviewTab({
 
   const nextChip = heroChips[0] || null;
 
+  const overviewHeroMetrics = freePortalUi ? [
+    {
+      key: 'courses',
+      label: 'Khóa học',
+      value: `${enrolledCourses.length}`,
+      icon: BookOpen,
+      iconWrapClass: 'bg-emerald-50 text-emerald-600',
+      valueClass: 'text-slate-900',
+      title: 'Số khóa học hiện có của bạn',
+      onClick: () => navigate('/student/courses'),
+    },
+    {
+      key: 'progress',
+      label: 'Tiến độ',
+      value: `${avgCourseProgress}%`,
+      icon: TrendingUp,
+      iconWrapClass: 'bg-sky-50 text-sky-600',
+      valueClass: 'text-sky-700',
+      title: 'Tiến độ trung bình các khóa học',
+    },
+    {
+      key: 'streak',
+      label: 'Chuỗi học',
+      value: `${practiceStats?.streak ?? 0} ngày`,
+      icon: Flame,
+      iconWrapClass: 'bg-orange-50 text-orange-500',
+      valueClass: 'text-orange-600',
+      title: 'Chuỗi ngày học liên tiếp',
+    },
+    {
+      key: 'xp',
+      label: 'XP Học tập',
+      value: `${dewStudyXp.toLocaleString('vi-VN')} XP`,
+      icon: Zap,
+      iconWrapClass: 'bg-amber-50 text-amber-500',
+      valueClass: 'text-emerald-700',
+      title: 'Mở Cửa hàng Đổi XP',
+      onClick: () => navigate('/student/xp-shop'),
+    },
+  ] : [
+    {
+      key: 'courses',
+      label: 'Khóa học',
+      value: `${Math.max(coursePickerItems.length, currentCourseName ? 1 : 0)}`,
+      icon: BookOpen,
+      iconWrapClass: 'bg-emerald-50 text-emerald-600',
+      valueClass: 'text-slate-900',
+      title: 'Số khóa học Trung tâm đang theo học',
+    },
+    {
+      key: 'sessions',
+      label: 'Buổi học',
+      value: `${done}/${total || 0}`,
+      icon: Calendar,
+      iconWrapClass: 'bg-sky-50 text-sky-600',
+      valueClass: 'text-sky-700',
+      title: `Tiến độ buổi học khóa đang xem (${pct}%)`,
+    },
+    {
+      key: 'streak',
+      label: 'Chuỗi học',
+      value: `${practiceStats?.streak ?? 0} ngày`,
+      icon: Flame,
+      iconWrapClass: 'bg-orange-50 text-orange-500',
+      valueClass: 'text-orange-600',
+      title: 'Chuỗi ngày học liên tiếp',
+    },
+    {
+      key: 'xp',
+      label: 'XP Học tập',
+      value: `${dewStudyXp.toLocaleString('vi-VN')} XP`,
+      icon: Zap,
+      iconWrapClass: 'bg-amber-50 text-amber-500',
+      valueClass: 'text-emerald-700',
+      title: 'XP tích lũy luyện tập',
+    },
+  ];
+
+  const overviewQuickAction = freePortalUi ? {
+    label: 'Học tiếp ngay',
+    onClick: () => {
+      if (effectiveLastStudy?.href) handleOpenLastStudy();
+      else navigate('/student/daily-practice');
+    },
+  } : {
+    label: 'Vào bài học',
+    onClick: () => navigate('/student/daily-practice'),
+  };
+
+  const referralSection = freePortalUi && referralInfo && referralInfo.enabled !== false ? (
+    <section className="dew-app-card dew-app-card--amber flex min-w-0 flex-col gap-3 p-4 md:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
+            <Gift size={18} className="shrink-0 text-amber-500" aria-hidden="true" />
+            {referralDiscountVnd > 0
+              ? `Giới thiệu bạn bè · Giảm ${referralShortDiscount}`
+              : 'Giới thiệu bạn bè'}
+          </h3>
+          <p className="mt-0.5 text-xs font-medium text-slate-500">
+            {referralDiscountVnd > 0 ? (
+              <>
+                Giảm ngay{' '}
+                <span className="font-extrabold text-emerald-700">
+                  {referralDiscountVnd.toLocaleString('vi-VN')}đ
+                </span>{' '}
+                khi được giới thiệu
+                {referralReferrerVnd > 0 ? ` · Người giới thiệu nhận giảm ${referralShortReferrer}` : ''}
+                {Number(referralInfo.minOrderAmountVnd) > 0
+                  ? ` (khóa từ ${formatShortReferralVnd(referralInfo.minOrderAmountVnd)})`
+                  : ''}.
+              </>
+            ) : (
+              'Chia sẻ mã để giới thiệu bạn bè cùng học tại DewSkill.'
+            )}
+          </p>
+        </div>
+        {(referralAvailableVnd > 0 || referralInfo.referralCount > 0) ? (
+          <span className="shrink-0 rounded-full bg-amber-100/90 border border-amber-200/70 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-800">
+            {referralAvailableVnd > 0
+              ? `Đang có -${referralAvailableVnd.toLocaleString('vi-VN')}đ`
+              : `${referralInfo.referralCount} bạn`}
+          </span>
+        ) : null}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 border border-slate-200/70 px-3.5 py-2.5">
+          <p className="min-w-0 truncate text-xs text-slate-500 font-semibold">
+            MÃ CỦA BẠN:{' '}
+            <span className="font-mono text-sm font-bold tracking-wide text-slate-900">{referralInfo.code}</span>
+          </p>
+          <button
+            type="button"
+            onClick={handleCopyReferral}
+            className="dew-btn-white inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-bold cursor-pointer"
+          >
+            <Copy size={13} aria-hidden="true" />
+            {referralCopied ? 'Đã sao chép' : 'Sao chép'}
+          </button>
+        </div>
+
+        {referralInfo.redeemed ? (
+          <p className="flex items-center rounded-xl bg-emerald-50/90 border border-emerald-100 px-3.5 py-2 text-xs font-semibold text-emerald-700">
+            ✓ Đã áp dụng mã giới thiệu {referralInfo.referredByCode || ''}
+            {referralAvailableVnd > 0
+              ? ` · Còn ưu đãi giảm ${referralAvailableVnd.toLocaleString('vi-VN')}đ.`
+              : '.'}
+          </p>
+        ) : (
+          <form onSubmit={handleRedeemReferral} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={referralInput}
+              onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
+              placeholder="Nhập mã bạn bè (VD: DEW-XXXXXX)"
+              maxLength={32}
+              className="min-w-0 flex-1 rounded-full border border-slate-200/80 bg-white px-3.5 py-2 text-xs font-bold uppercase text-slate-800 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+            />
+            <button
+              type="submit"
+              disabled={referralBusy || !referralInput.trim()}
+              className="dew-btn-gold shrink-0 px-3.5 py-2 text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
+            >
+              {referralBusy
+                ? 'Đang gửi...'
+                : referralDiscountVnd > 0
+                  ? `Nhận giảm ${referralShortDiscount}`
+                  : 'Áp dụng'}
+            </button>
+          </form>
+        )}
+      </div>
+
+      {referralFeedback.text ? (
+        <p
+          className={`rounded-2xl px-3.5 py-2 text-xs font-semibold ${referralFeedback.type === 'success'
+            ? 'bg-emerald-50 text-emerald-700'
+            : 'bg-rose-50 text-rose-700'
+            }`}
+        >
+          {referralFeedback.text}
+        </p>
+      ) : null}
+    </section>
+  ) : null;
+
   return (
     <div className="cms-sd cms-sd-stack min-w-0 lg:!gap-6 lg:mb-0 th-dashboard-overview th-dashboard-overview--student">
       <header className="hidden lg:flex flex-col gap-3 cms-sd-page !py-0 min-w-0">
@@ -1125,6 +1319,8 @@ export default function StudentOverviewTab({
           chips={heroChips}
           showJoin={false}
           accent={freePortalAccount ? 'emerald' : 'brand'}
+          overviewMetrics={overviewHeroMetrics}
+          quickAction={overviewQuickAction}
         />
         <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
       </header>
@@ -1328,9 +1524,9 @@ export default function StudentOverviewTab({
         ) : null}
       </div>
 
-      <div className={freePortalUi ? 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-sd-page !pt-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
-        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
-          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6 xl:col-span-7' : 'flex min-w-0 flex-col gap-4 lg:col-span-7 lg:gap-6'}>
+      <div className={freePortalUi ? 'cms-sd-page !py-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-overview-shell cms-sd-page !py-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
+        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'cms-overview-grid cms-overview-split grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
+          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6 xl:col-span-7' : 'cms-overview-main flex min-w-0 flex-col gap-4 lg:gap-6'}>
             {freePortalUi ? (
               <section className="dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3.5 md:gap-4 p-4 md:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1343,7 +1539,7 @@ export default function StudentOverviewTab({
                   <button
                     type="button"
                     onClick={() => openAddCourse()}
-                    className="dew-btn-primary inline-flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold cursor-pointer"
+                    className="dew-btn-white inline-flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold cursor-pointer"
                   >
                     <Plus size={14} aria-hidden="true" />
                     <span>Đăng ký thêm khóa</span>
@@ -1351,9 +1547,10 @@ export default function StudentOverviewTab({
                 </div>
 
                 {enrolledCourses.length > 0 ? (
-                  <div className="flex gap-3 overflow-x-auto pb-2 snap-x md:grid md:grid-cols-2 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0">
+                  <div className={`flex gap-3 overflow-x-auto pb-2 snap-x ${enrolledCourses.length === 1 ? 'md:grid md:grid-cols-1 md:overflow-visible md:pb-0' : 'md:grid md:grid-cols-2 md:gap-4 lg:gap-5 md:overflow-visible md:pb-0'}`}>
                     {enrolledCourses.map((course) => {
                       const hasProgress = course.progress > 0;
+                      const isSingleCourse = enrolledCourses.length === 1;
                       const visual = getCourseSubjectVisual(course.title);
                       const SubjectIcon = visual.Icon;
                       const goPractice = () => {
@@ -1366,12 +1563,12 @@ export default function StudentOverviewTab({
                       return (
                         <div
                           key={course.id}
-                          className={`min-w-[205px] w-[215px] shrink-0 snap-start dew-card p-3.5 md:w-auto md:min-w-0 md:p-4 flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 ${hasProgress
+                          className={`min-w-[205px] w-[215px] shrink-0 snap-start dew-card p-3.5 md:w-auto md:min-w-0 md:p-4 flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 ${isSingleCourse ? 'md:w-full md:flex-row md:items-center md:justify-between md:gap-5' : ''} ${hasProgress
                             ? 'border-emerald-200/80 bg-gradient-to-br from-[#F7FEE7]/90 to-[#F0FDF4]/85'
                             : 'border-sky-200/80 bg-gradient-to-br from-[#F0F9FF]/90 to-[#F8FFFA]/85'
                             }`}
                         >
-                          <div className="space-y-2">
+                          <div className={isSingleCourse ? 'space-y-2 md:flex-1 md:min-w-0' : 'space-y-2'}>
                             <div className="flex items-start gap-2.5">
                               <span
                                 className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${visual.gradient} ${visual.shadow} text-white overflow-hidden`}
@@ -1401,7 +1598,7 @@ export default function StudentOverviewTab({
                             </div>
                           </div>
 
-                          <div className="flex justify-end pt-0.5">
+                          <div className={`flex justify-end pt-0.5 ${isSingleCourse ? 'md:shrink-0 md:pt-0' : ''}`}>
                             <button
                               type="button"
                               onClick={goPractice}
@@ -1454,10 +1651,11 @@ export default function StudentOverviewTab({
             )}
 
             {freePortalUi ? todayScheduleSection : null}
+            {freePortalUi ? referralSection : null}
 
           </div>
 
-          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 lg:gap-6 xl:col-span-5' : 'flex min-w-0 flex-col gap-4 lg:col-span-5 lg:gap-6'}>
+          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 lg:gap-6 xl:col-span-5' : 'cms-overview-side flex min-w-0 flex-col gap-4 lg:gap-6'}>
             {todayTasksSection}
             <LearningLeaderboardCard dewdropStyle={freePortalUi} />
             {!practiceLocked ? (
@@ -1467,103 +1665,8 @@ export default function StudentOverviewTab({
                 todayXp={todayXp}
                 onOpenPractice={() => navigate('/student/daily-practice')}
                 dewdropStyle={freePortalUi}
+                compact
               />
-            ) : null}
-
-            {freePortalUi && referralInfo && referralInfo.enabled !== false ? (
-              <section className="dew-app-card dew-app-card--amber flex min-w-0 flex-col gap-3 p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h3 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
-                      <Gift size={18} className="shrink-0 text-amber-500" aria-hidden="true" />
-                      {referralDiscountVnd > 0
-                        ? `Giới thiệu bạn bè · Giảm ${referralShortDiscount}`
-                        : 'Giới thiệu bạn bè'}
-                    </h3>
-                    <p className="mt-0.5 text-xs font-medium text-slate-500">
-                      {referralDiscountVnd > 0 ? (
-                        <>
-                          Giảm ngay{' '}
-                          <span className="font-extrabold text-emerald-700">
-                            {referralDiscountVnd.toLocaleString('vi-VN')}đ
-                          </span>{' '}
-                          khi được giới thiệu
-                          {referralReferrerVnd > 0 ? ` · Người giới thiệu nhận giảm ${referralShortReferrer}` : ''}
-                          {Number(referralInfo.minOrderAmountVnd) > 0
-                            ? ` (khóa từ ${formatShortReferralVnd(referralInfo.minOrderAmountVnd)})`
-                            : ''}.
-                        </>
-                      ) : (
-                        'Chia sẻ mã để giới thiệu bạn bè cùng học tại DewSkill.'
-                      )}
-                    </p>
-                  </div>
-                  {(referralAvailableVnd > 0 || referralInfo.referralCount > 0) ? (
-                    <span className="shrink-0 rounded-full bg-amber-100/90 border border-amber-200/70 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-800">
-                      {referralAvailableVnd > 0
-                        ? `Đang có -${referralAvailableVnd.toLocaleString('vi-VN')}đ`
-                        : `${referralInfo.referralCount} bạn`}
-                    </span>
-                  ) : null}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 border border-slate-200/70 px-3.5 py-2.5">
-                  <p className="min-w-0 truncate text-xs text-slate-500 font-semibold">
-                    MÃ CỦA BẠN:{' '}
-                    <span className="font-mono text-sm font-bold tracking-wide text-slate-900">{referralInfo.code}</span>
-                  </p>
-                  <button
-                    type="button"
-                    onClick={handleCopyReferral}
-                    className="dew-btn-primary inline-flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
-                  >
-                    <Copy size={13} aria-hidden="true" />
-                    {referralCopied ? 'Đã sao chép' : 'Sao chép'}
-                  </button>
-                </div>
-
-                {referralInfo.redeemed ? (
-                  <p className="rounded-xl bg-emerald-50/90 border border-emerald-100 px-3.5 py-2 text-xs font-semibold text-emerald-700">
-                    ✓ Đã áp dụng mã giới thiệu {referralInfo.referredByCode || ''}
-                    {referralAvailableVnd > 0
-                      ? ` · Còn ưu đãi giảm ${referralAvailableVnd.toLocaleString('vi-VN')}đ (tự động trừ khi đăng ký khóa học).`
-                      : '.'}
-                  </p>
-                ) : (
-                  <form onSubmit={handleRedeemReferral} className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={referralInput}
-                      onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
-                      placeholder="Nhập mã bạn bè (Ví dụ: DEW-XXXXXX)"
-                      maxLength={32}
-                      className="min-w-0 flex-1 rounded-full border border-slate-200/80 bg-white px-4 py-2 text-xs font-bold uppercase text-slate-800 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
-                    />
-                    <button
-                      type="submit"
-                      disabled={referralBusy || !referralInput.trim()}
-                      className="dew-btn-gold shrink-0 px-4 py-2 text-xs font-semibold cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
-                    >
-                      {referralBusy
-                        ? 'Đang gửi...'
-                        : referralDiscountVnd > 0
-                          ? `Nhận giảm ${referralShortDiscount}`
-                          : 'Áp dụng'}
-                    </button>
-                  </form>
-                )}
-
-                {referralFeedback.text ? (
-                  <p
-                    className={`rounded-2xl px-3.5 py-2 text-xs font-semibold ${referralFeedback.type === 'success'
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-rose-50 text-rose-700'
-                      }`}
-                  >
-                    {referralFeedback.text}
-                  </p>
-                ) : null}
-              </section>
             ) : null}
           </div>
         </div>

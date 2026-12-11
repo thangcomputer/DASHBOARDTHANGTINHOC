@@ -20,7 +20,7 @@ function readStoredMicroGoal() {
   }
 }
 
-export default function DewMicroGoalCard({ todayXp = 0, dewdropStyle = true }) {
+export default function DewMicroGoalCard({ todayXp = 0, dewdropStyle = true, footer = null }) {
   const [minutes, setMinutes] = useState(() => readStoredMicroGoal());
   const preset = getMicroGoalPreset(minutes);
   const safeXp = Math.max(0, Number(todayXp) || 0);
@@ -116,6 +116,7 @@ export default function DewMicroGoalCard({ todayXp = 0, dewdropStyle = true }) {
           {pct}%
         </span>
       </div>
+      {footer}
     </section>
   );
 }

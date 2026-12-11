@@ -88,6 +88,7 @@ import {
   DEW_PREMIERE_EVENT,
   getDewPremiereSeen,
   loadDewRecordingMode,
+  markDewPremiereSeen,
   subscribeDewRecordingQuiet,
 } from '../utils/dewRecordingMode';
 import { OPEN_AI_PACKAGES_EVENT, openAiPackagesModal } from '../services/aiSupportApi';
@@ -866,7 +867,7 @@ export function RootNavigator() {
       return undefined;
     }
     let alive = true;
-    Promise.all([getDewPremiereSeen(), loadDewRecordingMode()]).then(([seen, quiet]) => {
+    Promise.all([getDewPremiereSeen(user?.id), loadDewRecordingMode()]).then(([seen, quiet]) => {
       if (alive && !seen && !quiet) setPremiereVisible(true);
     }).catch(() => undefined);
     return () => { alive = false; };
@@ -880,8 +881,9 @@ export function RootNavigator() {
   }, []);
   const handleFreeSurveyDone = useCallback(() => {
     setSurveyDismissed(true);
+    void markDewPremiereSeen(user?.id);
     void refreshUser();
-  }, [refreshUser]);
+  }, [refreshUser, user?.id]);
   if (isRestoringSession) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: isDark ? darkColors.canvas : colors.canvas }}>
@@ -922,6 +924,7 @@ export function RootNavigator() {
           />
           <FreeSurveyModal
             visible={Boolean(!recordingQuiet && user.role === 'student' && user.needsFreeSurvey && !surveyDismissed)}
+            userName={user.name}
             onDone={handleFreeSurveyDone}
           />
         </>
@@ -976,7 +979,12 @@ export function RootNavigator() {
       {!recordingQuiet ? <MobilePopupBanner role={user?.role || 'student'} /> : null}
       {!recordingQuiet ? <StreakHonorPopup user={user} /> : null}
       <DewRewardHost enabled={Boolean(user.role === 'student' && isFreePortalMenu(user))} />
-      <DewPremiere visible={premiereVisible} onClose={() => setPremiereVisible(false)} />
+      <DewPremiere
+        visible={premiereVisible}
+        userName={user.name}
+        userId={user.id}
+        onClose={() => setPremiereVisible(false)}
+      />
       <Modal
         visible={Boolean(incomingCall)}
         transparent

@@ -143,17 +143,18 @@ export const droplet = {
   navHomeBrand: '0px 6px 18px rgba(22, 163, 74, 0.30), 0px 0px 0px 3px rgba(187, 247, 208, 0.55), inset 0px 2px 4px rgba(255, 255, 255, 0.55)',
 } as const;
 
+/** Cùng thang với web: tên 24, tiêu đề 20, thẻ 17, nội dung 15, phụ 13, chú thích 12. */
 export const typography = {
-  hero: 32,
-  display: 24,
-  title: 20,
-  heading: 18,
-  subheading: 16,
-  body: 16,
-  small: 14,
+  hero: 24,
+  display: 20,
+  title: 17,
+  heading: 17,
+  subheading: 15,
+  body: 15,
+  small: 13,
   secondary: 13,
   caption: 12,
-  micro: 11,
+  micro: 12,
 } as const;
 
 export const fontWeights = {

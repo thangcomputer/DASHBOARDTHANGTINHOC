@@ -26,6 +26,8 @@ import {
   Phone,
   Play,
   RefreshCw,
+  ShieldCheck,
+  Smartphone,
   Sparkles,
   X,
 } from 'lucide-react-native';
@@ -51,7 +53,14 @@ import {
 } from '../../services/dewskillClassApi';
 import { SOCKET_EVENTS } from '../../services/socketService';
 import { dewColors, dewGradients, dewShadows } from '../../theme/dewskillTokens';
-import { restoreMobileBillingPurchases } from '../../services/subscriptionApi';
+import {
+  fetchNativeStoreProducts,
+  getNativeStoreBrand,
+  purchaseViaNativeStore,
+  restoreViaNativeStore,
+  type NativeStoreProductInfo,
+} from '../../services/nativeIapService';
+import { resolveAiPackageStoreSku, resolveCourseStoreSku } from '../../services/storeSkuCatalog';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { DewButton } from './DewButton';
@@ -156,6 +165,14 @@ export function DewCourseEnrollmentModal({
   const isNativeStoreApp = Platform.OS === 'ios' || Platform.OS === 'android';
   const nativeIapReady = process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
   const companionReadOnly = isNativeStoreApp && !nativeIapReady;
+  const nativeIapActive = isNativeStoreApp && nativeIapReady;
+  const storeBrand = getNativeStoreBrand();
+
+  const storeSku = useMemo(() => (
+    isAiPackageMode
+      ? resolveAiPackageStoreSku(aiPackageId || '3m')
+      : resolveCourseStoreSku(course as (DewSkillClassItem & { slug?: string; appleProductId?: string; googleProductId?: string }) | null)
+  ), [isAiPackageMode, aiPackageId, course]);
 
   const [activeTab, setActiveTab] = useState<'qr' | 'code'>('qr');
   const [loadingSession, setLoadingSession] = useState(false);
@@ -164,6 +181,9 @@ export function DewCourseEnrollmentModal({
   const [checkingNow, setCheckingNow] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [purchasingNative, setPurchasingNative] = useState(false);
+  const [nativeProduct, setNativeProduct] = useState<NativeStoreProductInfo | null>(null);
+  const [nativeError, setNativeError] = useState('');
   const [qrRemainingSec, setQrRemainingSec] = useState(900);
   const [statusNotice, setStatusNotice] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
@@ -250,7 +270,7 @@ export function DewCourseEnrollmentModal({
 
   const initCheckout = useCallback(async () => {
     if (!open || !targetKey) return;
-    if (companionReadOnly) {
+    if (companionReadOnly || nativeIapActive) {
       setLoadingSession(false);
       return;
     }
@@ -288,7 +308,25 @@ export function DewCourseEnrollmentModal({
     } finally {
       if (runId === initRunIdRef.current) setLoadingSession(false);
     }
-  }, [open, targetKey, isAiPackageMode, aiPackageId, courseId, companionReadOnly, handleActivationSuccess]);
+  }, [open, targetKey, isAiPackageMode, aiPackageId, courseId, companionReadOnly, nativeIapActive, handleActivationSuccess]);
+
+  useEffect(() => {
+    if (!open || !nativeIapActive || !storeSku.productId) {
+      setNativeProduct(null);
+      setNativeError('');
+      return undefined;
+    }
+    let cancelled = false;
+    setNativeError('');
+    fetchNativeStoreProducts([storeSku.productId], storeSku.storeType)
+      .then((map) => {
+        if (!cancelled) setNativeProduct(map[storeSku.productId] || null);
+      })
+      .catch(() => {
+        if (!cancelled) setNativeProduct(null);
+      });
+    return () => { cancelled = true; };
+  }, [open, nativeIapActive, storeSku.productId, storeSku.storeType]);
 
   useEffect(() => {
     if (!open || !targetKey) {
@@ -313,7 +351,7 @@ export function DewCourseEnrollmentModal({
   }, [open, targetKey, initCheckout]);
 
   useEffect(() => {
-    if (!open || activated || companionReadOnly || activeTab !== 'qr' || !paymentSession?.sessionId) {
+    if (!open || activated || companionReadOnly || nativeIapActive || activeTab !== 'qr' || !paymentSession?.sessionId) {
       return undefined;
     }
     const expRaw = paymentSession?.expiresAt ? new Date(paymentSession.expiresAt).getTime() : 0;
@@ -453,6 +491,65 @@ export function DewCourseEnrollmentModal({
     void Linking.openURL(url).catch(() => {
       Alert.alert('Liên hệ Zalo', `Nhắn Zalo hoặc gọi hotline ${HOTLINE_PHONE}`);
     });
+  };
+
+  const handleNativePurchase = async () => {
+    if (purchasingNative) return;
+    triggerDewHaptic('medium');
+    setNativeError('');
+    setPurchasingNative(true);
+    try {
+      const outcome = await purchaseViaNativeStore({
+        productId: storeSku.productId,
+        productCategory: storeSku.productCategory,
+        targetEntityId: storeSku.targetEntityId,
+        storeType: storeSku.storeType,
+        isConsumable: storeSku.isConsumable,
+        fallbackAmount: priceNumber,
+        courseTitle: shortTitle,
+      });
+      if (outcome.status === 'cancelled') {
+        return;
+      }
+      if (outcome.status === 'pending') {
+        setStatusNotice(outcome.message);
+        return;
+      }
+      handleActivationSuccess(true, {
+        paid: true,
+        status: 'paid',
+        aiPlan: (outcome.verifyResponse?.entitlement as { aiPlan?: AiPlanSummary } | null)?.aiPlan || null,
+      });
+    } catch (err) {
+      triggerDewHaptic('wrong');
+      setNativeError(err instanceof Error ? err.message : 'Không thể hoàn tất thanh toán cửa hàng.');
+    } finally {
+      setPurchasingNative(false);
+    }
+  };
+
+  const handleRestorePurchases = () => {
+    if (restoring) return;
+    triggerDewHaptic('tap');
+    setRestoring(true);
+    void restoreViaNativeStore()
+      .then((res) => {
+        if (
+          res.data.reconciledCount > 0
+          || (res.data.verifiedFromStoreCount || 0) > 0
+          || res.data.restoredCourseIds.length > 0
+          || (res.data.restoredClassIds?.length || 0) > 0
+        ) {
+          handleActivationSuccess(false, null);
+        } else {
+          setStatusNotice(res.message || 'Chưa thấy giao dịch cửa hàng nào cần khôi phục.');
+        }
+      })
+      .catch((err) => {
+        triggerDewHaptic('wrong');
+        Alert.alert('Không thể khôi phục', err instanceof Error ? err.message : 'Vui lòng thử lại.');
+      })
+      .finally(() => setRestoring(false));
   };
 
   const handleManualCheck = async () => {
@@ -729,7 +826,7 @@ export function DewCourseEnrollmentModal({
                             <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
                           ) : null}
                           <Text style={[styles.tabText, activeTab === 'qr' && styles.tabTextActive]}>
-                            Chuyển khoản QR
+                            {isNativeStoreApp ? storeBrand.shortName : 'Chuyển khoản QR'}
                           </Text>
                         </Pressable>
 
@@ -749,7 +846,9 @@ export function DewCourseEnrollmentModal({
                       </View>
                     ) : (
                       <View style={styles.aiSingleTabPill}>
-                        <Text style={styles.aiSingleTabText}>Thanh toán chuyển khoản VietQR</Text>
+                        <Text style={styles.aiSingleTabText}>
+                          {isNativeStoreApp ? `Thanh toán qua ${storeBrand.fullName}` : 'Thanh toán chuyển khoản VietQR'}
+                        </Text>
                       </View>
                     )}
 
@@ -769,22 +868,50 @@ export function DewCourseEnrollmentModal({
                             fullWidth
                             loading={restoring}
                             label={restoring ? 'Đang khôi phục...' : 'Khôi phục giao dịch mua'}
-                            onPress={() => {
-                              if (restoring) return;
-                              setRestoring(true);
-                              void restoreMobileBillingPurchases()
-                                .then((res) => {
-                                  if (res.data.reconciledCount > 0 || res.data.restoredCourseIds.length > 0) {
-                                    handleActivationSuccess(false, null);
-                                  } else {
-                                    setStatusNotice(res.message || 'Chưa thấy giao dịch cửa hàng nào cần khôi phục.');
-                                  }
-                                })
-                                .catch((err) => {
-                                  Alert.alert('Không thể khôi phục', err instanceof Error ? err.message : 'Vui lòng thử lại.');
-                                })
-                                .finally(() => setRestoring(false));
-                            }}
+                            onPress={handleRestorePurchases}
+                          />
+                        </View>
+                      ) : nativeIapActive ? (
+                        <View style={styles.companionCard}>
+                          <View style={styles.nativeStorePill}>
+                            <Smartphone size={13} color="#15803D" />
+                            <Text style={styles.nativeStorePillText}>{storeBrand.fullName}</Text>
+                          </View>
+                          <Text style={styles.companionTitle}>
+                            {nativeProduct?.displayPrice
+                              ? `Giá cửa hàng: ${nativeProduct.displayPrice}`
+                              : `Giá dự kiến: ${priceText || 'Theo cửa hàng'}`}
+                          </Text>
+                          <View style={styles.nativeStoreSafeRow}>
+                            <ShieldCheck size={15} color="#16A34A" style={{ marginTop: 2 }} />
+                            <Text style={styles.companionDesc}>
+                              {`Giao dịch được xử lý an toàn qua ${storeBrand.shortName}. Quyền học và hỏi AI sẽ mở khóa ngay khi cửa hàng xác nhận.`}
+                            </Text>
+                          </View>
+                          {nativeError ? <Text style={styles.codeErrorText}>{nativeError}</Text> : null}
+                          {statusNotice ? (
+                            <View style={styles.noticeBox}>
+                              <Text style={styles.noticeText}>{statusNotice}</Text>
+                            </View>
+                          ) : null}
+                          <DewButton
+                            variant="primary"
+                            size="md"
+                            fullWidth
+                            loading={purchasingNative}
+                            label={purchasingNative
+                              ? 'Đang kết nối cửa hàng...'
+                              : `${storeBrand.payButtonPrefix}${nativeProduct?.displayPrice ? ` · ${nativeProduct.displayPrice}` : (priceText ? ` · ${priceText}` : '')}`}
+                            rightIcon={!purchasingNative ? <ArrowRight size={15} color="#FFFFFF" /> : undefined}
+                            onPress={() => { void handleNativePurchase(); }}
+                          />
+                          <DewButton
+                            variant="white"
+                            size="sm"
+                            fullWidth
+                            loading={restoring}
+                            label={restoring ? 'Đang khôi phục...' : 'Khôi phục giao dịch mua'}
+                            onPress={handleRestorePurchases}
                           />
                         </View>
                       ) : (
@@ -963,7 +1090,7 @@ export function DewCourseEnrollmentModal({
                   {/* Cụm 2 nút đáy */}
                   <View style={styles.ctaStack}>
                     {activeTab === 'qr' ? (
-                      !companionReadOnly ? (
+                      !companionReadOnly && !nativeIapActive ? (
                         <DewButton
                           variant="primary"
                           size="md"
@@ -1012,7 +1139,7 @@ export function DewCourseEnrollmentModal({
                       ) : null}
                     </View>
 
-                    {__DEV__ && !companionReadOnly && activeTab === 'qr' && paymentSession?.sessionId ? (
+                    {__DEV__ && !companionReadOnly && !nativeIapActive && activeTab === 'qr' && paymentSession?.sessionId ? (
                       <Pressable
                         onPress={() => { void handleSimulatePaid(); }}
                         disabled={simulating}
@@ -1717,6 +1844,28 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
     color: '#475569',
+  },
+  nativeStorePill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+  },
+  nativeStorePillText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
+  },
+  nativeStoreSafeRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
   },
   countdownPill: {
     alignSelf: 'center',

@@ -6,6 +6,7 @@ import {
   DeviceEventEmitter,
   Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -543,7 +544,9 @@ export function StudentCoursesScreen() {
                 <Text style={styles.referralStrong}>
                   {`${Number(referralDiscount?.availableDiscountVnd || 0).toLocaleString('vi-VN')}đ`}
                 </Text>
-                {' - tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học.'}
+                {Platform.OS === 'ios' || Platform.OS === 'android'
+                  ? ' - áp dụng theo chính sách ưu đãi khóa học trên tài khoản của bạn.'
+                  : ' - tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học.'}
               </Text>
             </View>
             {referralDiscount?.referredByCode ? (

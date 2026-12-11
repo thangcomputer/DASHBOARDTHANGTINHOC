@@ -26,8 +26,9 @@ test('Onboarding coordinator: prevents overlapping startup modals, adds skip & D
   assert.match(freeSurvey, /Cơ duyên nào đưa bạn đến với DewSkill\?/);
 
   assert.match(onboardingModal, /const active = tier\.key === displayTier/);
-  assert.match(onboardingModal, /grid max-h-\[250px\] grid-cols-1 gap-2\.5 overflow-y-auto/);
-  assert.match(onboardingModal, /whitespace-nowrap text-xs font-extrabold/);
+  assert.match(onboardingModal, /overflow-x-hidden overflow-y-auto/);
+  assert.match(onboardingModal, /grid grid-cols-1 gap-2\.5/);
+  assert.match(onboardingModal, /text-xs font-extrabold leading-snug/);
 });
 
 test('DewSkill Dark Mode overrides cover canvases, cards, stepper, rings, quiz & lazy LoadingScreen', () => {

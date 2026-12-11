@@ -51,7 +51,7 @@ export default function DewHeaderSearchAI({
   };
 
   return (
-    <div className={`inline-flex items-center shrink-0 ${className}`.trim()}>
+    <div className={`inline-flex min-w-0 max-w-full items-center shrink ${className}`.trim()}>
       {/* ── MOBILE (< 1024px) - MẪU 2: VIÊN THUỐC GỌN 1 KHỐI ── */}
       <div className="lg:hidden inline-flex items-center h-9 p-1 rounded-full bg-white dark:bg-slate-800/95 border border-emerald-200/80 dark:border-emerald-700/60 shadow-xs">
         <button
@@ -78,7 +78,7 @@ export default function DewHeaderSearchAI({
       </div>
 
       {/* ── DESKTOP (>= 1024px) - MẪU 3: THANH TÌM KIẾM AI ── */}
-      <div className={`hidden lg:flex items-center justify-between ${compact ? 'w-[220px] xl:w-[270px] 2xl:w-[340px] max-w-[340px]' : 'w-[240px] xl:w-[340px] 2xl:w-[420px] max-w-[420px]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-600 shadow-xs transition`}>
+      <div className={`hidden lg:flex items-center justify-between min-w-0 ${compact ? 'w-[min(220px,24vw)] xl:w-[min(270px,26vw)] 2xl:w-[min(340px,28vw)]' : 'w-[min(240px,26vw)] xl:w-[min(340px,30vw)] 2xl:w-[min(420px,32vw)]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-600 shadow-xs transition`}>
         <button
           type="button"
           onClick={handleOpenSearch}

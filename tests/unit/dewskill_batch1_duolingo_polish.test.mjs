@@ -72,7 +72,9 @@ test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock 
 
   const mobCheckout = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
   assert.match(mobCheckout, /companionReadOnly/);
-  assert.match(mobCheckout, /restoreMobileBillingPurchases/);
+  assert.match(mobCheckout, /restoreViaNativeStore/);
+  const nativeIap = read('thang-tin-hoc-mobile/src/services/nativeIapService.ts');
+  assert.match(nativeIap, /restoreMobileBillingPurchases/);
   assert.match(mobCheckout, /Đang chờ xác nhận tự động/);
   assert.match(mobCheckout, /Lưu \/ Chia sẻ mã QR/);
   assert.match(mobCheckout, /triggerDewHaptic\('complete'\)/);
@@ -91,5 +93,5 @@ test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock 
   assert.match(mobPremiere, /<DewSkillMascotAvatar/);
   assert.match(mobPremiere, /<DewButton/);
   assert.match(mobPremiere, /Bắt đầu học ngay/);
-  assert.match(mobPremiere, /markDewPremiereSeen\(\)/);
+  assert.match(mobPremiere, /markDewPremiereSeen\(/);
 });

@@ -35,24 +35,17 @@
   --brand-900: #14532D;
   --surface-canvas: #F0FDF4;
 
-  /* Type scale 6 bậc — đè biến Tailwind chỉ trong DewSkill */
   --dew-fs-micro: 12px;
-  --dew-fs-caption: 14px;
-  --dew-fs-body: 16px;
-  --dew-fs-title: 20px;
-  --dew-fs-display: 24px;
-  --dew-fs-headline: 28px;
-  --dew-fs-hero: 32px;
-  --font-size-xs: var(--dew-fs-micro);
-  --font-size-sm: var(--dew-fs-caption);
-  --font-size-md: var(--dew-fs-body);
-  --font-size-lg: var(--dew-fs-title);
-  --font-size-xl: var(--dew-fs-display);
-  --font-size-2xl: var(--dew-fs-headline);
-  --font-size-3xl: var(--dew-fs-hero);
-  --font-weight-extrabold: 700;
-  --font-weight-black: 700;
-  --font-family-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --dew-fs-caption: 13px;
+  --dew-fs-body: 15px;
+  --dew-fs-title: 17px;
+  --dew-fs-display: 20px;
+  --dew-fs-headline: 22px;
+  --dew-fs-hero: 24px;
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+  --font-family-sans: "Segoe UI", Helvetica, Arial, sans-serif;
 
   /* 2. Xanh Linh Vật chủ đạo (Vibrant Leaf-Green & Lime — đồng bộ Mascot) */
   --dew-lime-400: #65E01B;
@@ -335,8 +328,9 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 
 /* ── Anti-slop: chỉ trong [data-theme="dewskill"], không đụng Trung tâm ── */
 [data-theme="dewskill"] .font-black,
-[data-theme="dewskill"] .font-extrabold {
-  font-weight: 700;
+[data-theme="dewskill"] .font-extrabold,
+[data-theme="dewskill"] .font-bold {
+  font-weight: 600;
 }
 
 [data-theme="dewskill"] .border-black {
@@ -456,75 +450,22 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   pointer-events: none;
 }
 
-/* Arbitrary text-[Npx] → 6 bậc (micro 12 / caption 14 / body 16 / title 20 / display 24 / hero 32) */
-[data-theme="dewskill"] .text-\[8px\],
-[data-theme="dewskill"] .text-\[8\.5px\],
-[data-theme="dewskill"] .text-\[9px\],
-[data-theme="dewskill"] .text-\[9\.5px\],
-[data-theme="dewskill"] .text-\[10px\],
-[data-theme="dewskill"] .text-\[10\.5px\],
-[data-theme="dewskill"] .text-\[11px\],
-[data-theme="dewskill"] .text-\[11\.5px\] {
-  font-size: var(--dew-fs-micro) !important;
-  line-height: 1.4;
-}
-
-[data-theme="dewskill"] .text-\[12px\],
-[data-theme="dewskill"] .text-\[12\.5px\],
-[data-theme="dewskill"] .text-\[13px\],
-[data-theme="dewskill"] .text-\[13\.5px\],
-[data-theme="dewskill"] .text-\[14px\],
-[data-theme="dewskill"] .text-\[14\.5px\] {
-  font-size: var(--dew-fs-caption) !important;
-  line-height: 1.45;
-}
-
-[data-theme="dewskill"] .text-\[15px\],
-[data-theme="dewskill"] .text-\[17px\] {
-  font-size: var(--dew-fs-body) !important;
-  line-height: 1.5;
-}
-
-[data-theme="dewskill"] .text-\[18px\],
-[data-theme="dewskill"] .text-\[19px\],
-[data-theme="dewskill"] .text-\[20px\] {
-  font-size: var(--dew-fs-title) !important;
-  line-height: 1.3;
-}
-
-[data-theme="dewskill"] .text-\[22px\],
-[data-theme="dewskill"] .text-\[24px\],
-[data-theme="dewskill"] .text-\[26px\],
-[data-theme="dewskill"] .text-2xl {
-  font-size: var(--dew-fs-display) !important;
-  line-height: 1.25;
-}
-
-[data-theme="dewskill"] .text-\[32px\],
-[data-theme="dewskill"] .text-3xl,
-[data-theme="dewskill"] .text-4xl,
-[data-theme="dewskill"] .text-5xl,
-[data-theme="dewskill"] .text-6xl {
-  font-size: var(--dew-fs-hero) !important;
-  line-height: 1.15;
-}
-
 [data-theme="dewskill"] h1 {
-  font-size: var(--dew-fs-display);
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: var(--font-size-3xl);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 [data-theme="dewskill"] h2 {
-  font-size: var(--dew-fs-title);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: var(--font-size-2xl);
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 [data-theme="dewskill"] h3 {
-  font-size: var(--dew-fs-body);
+  font-size: var(--font-size-lg);
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 [data-theme="dewskill"] .font-medium {
@@ -536,7 +477,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 }
 
 [data-theme="dewskill"] .font-bold {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ── P2 Consolidated Layout, Focus, Disabled & Concentric Radius Rules ── */

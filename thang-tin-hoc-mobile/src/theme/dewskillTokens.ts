@@ -1,13 +1,13 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
-/** Type scale DewSkill - 12 / 14 / 16 / 20 / 24 / 32 */
+/** Cùng thang chữ web và app trung tâm. */
 export const dewType = {
   micro: 12,
-  caption: 14,
-  body: 16,
-  title: 20,
-  display: 24,
-  hero: 32,
+  caption: 13,
+  body: 15,
+  title: 17,
+  display: 20,
+  hero: 24,
 } as const;
 
 export const dewFontFamily = {
@@ -15,7 +15,7 @@ export const dewFontFamily = {
   medium: 'BeVietnamPro_500Medium',
   semibold: 'BeVietnamPro_600SemiBold',
   bold: 'BeVietnamPro_700Bold',
-  web: '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  web: '"Segoe UI", Helvetica, Arial, sans-serif',
 } as const;
 
 export const dewTextBase: TextStyle = {

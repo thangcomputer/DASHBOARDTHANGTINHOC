@@ -1,4 +1,4 @@
-import { CalendarDays, GraduationCap, Presentation, Video } from 'lucide-react';
+import { CalendarDays, GraduationCap, Play, Presentation, Video } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import studentHero from '../assets/student-hero.png';
 import teacherHero from '../assets/teacher-hero.png';
@@ -83,6 +83,8 @@ export default function WelcomeHero({
   showJoin = true,
   accent,
   coach = null,
+  overviewMetrics = null,
+  quickAction = null,
 }) {
   const location = useLocation();
   const isFreePortal = (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'));
@@ -112,25 +114,35 @@ export default function WelcomeHero({
     || seasonalTheme.customImageUrl
     || seasonalTheme.mascotImage;
   const allowCoachInteraction = isStudentHero && isDewSkillAccount() && Boolean(coach);
+  const hasMetricsHero = Array.isArray(overviewMetrics) && overviewMetrics.length > 0;
+  const heroBgStyle = hasMetricsHero && !seasonalTheme.isHoliday
+    ? {
+      background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+      borderColor: 'rgba(226, 232, 240, 0.92)',
+    }
+    : {
+      background: seasonalTheme.bgGradient,
+      borderColor: seasonalTheme.borderColor,
+    };
 
   return (
+    <div className="cms-hero-shell min-w-0 flex-1">
     <section
       data-seasonal-holiday={seasonalTheme.id}
-      style={{
-        background: seasonalTheme.bgGradient,
-        borderColor: seasonalTheme.borderColor,
-      }}
-      className="relative min-w-0 flex-1 overflow-visible rounded-[22px] border px-5 py-3.5 md:px-6 md:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.12)]"
+      style={heroBgStyle}
+      className="cms-hero-card relative w-full min-w-0 overflow-visible rounded-[22px] border px-5 py-3.5 md:px-6 md:py-4 justify-between gap-4 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.12)]"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]" aria-hidden="true">
-        <SeasonalBannerDecor
-          patternType={seasonalTheme.patternType}
-          ringColor={seasonalTheme.ringColor}
-          ringFill={seasonalTheme.ringFill}
-        />
-      </div>
+      {(!hasMetricsHero || seasonalTheme.isHoliday) ? (
+        <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]" aria-hidden="true">
+          <SeasonalBannerDecor
+            patternType={seasonalTheme.patternType}
+            ringColor={seasonalTheme.ringColor}
+            ringFill={seasonalTheme.ringFill}
+          />
+        </div>
+      ) : null}
 
-      <div className="relative z-10 min-w-0 flex-1">
+      <div className="cms-hero-copy relative z-10 min-w-0 flex-1">
         <p
           style={{
             backgroundColor: seasonalTheme.badgeBg,
@@ -144,32 +156,40 @@ export default function WelcomeHero({
         </p>
         <p
           className="mt-1.5 text-[13px] md:text-sm font-semibold"
-          style={{ color: isLight ? '#475569' : seasonalTheme.subTextColor }}
+          style={{ color: (hasMetricsHero && !seasonalTheme.isHoliday) || isLight ? '#475569' : seasonalTheme.subTextColor }}
         >
           {heroDateLabel}
         </p>
         <h1
-          className="mt-0.5 break-words text-xl md:text-[24px] font-extrabold leading-tight tracking-tight"
-          style={{ color: seasonalTheme.textColor }}
+          className="cms-hero-name mt-0.5 text-xl md:text-[24px] font-extrabold leading-tight tracking-tight"
+          style={{ color: (hasMetricsHero && !seasonalTheme.isHoliday) ? '#0F172A' : seasonalTheme.textColor }}
         >
           {name || variant.fallbackName}
         </h1>
-        <p
-          className="mt-1 text-[13px] italic font-medium"
-          style={{ color: seasonalTheme.subTextColor }}
-        >
-          {`“${heroQuote}”`}
-        </p>
-        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs font-bold">
+        {!hasMetricsHero ? (
+          <p
+            className="mt-1 text-[13px] italic font-medium"
+            style={{ color: seasonalTheme.subTextColor }}
+          >
+            {`“${heroQuote}”`}
+          </p>
+        ) : null}
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-bold">
           <span
-            style={{
-              backgroundColor: seasonalTheme.chipBg,
-              color: seasonalTheme.chipText,
-              borderColor: seasonalTheme.chipBorder,
-            }}
+            style={hasMetricsHero && !seasonalTheme.isHoliday
+              ? {
+                backgroundColor: '#F8FAFC',
+                color: '#334155',
+                borderColor: '#E2E8F0',
+              }
+              : {
+                backgroundColor: seasonalTheme.chipBg,
+                color: seasonalTheme.chipText,
+                borderColor: seasonalTheme.chipBorder,
+              }}
             className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold shadow-xs"
           >
-            <CalendarDays size={12} style={{ color: seasonalTheme.accentColor }} aria-hidden="true" />
+            <CalendarDays size={12} style={{ color: hasMetricsHero && !seasonalTheme.isHoliday ? '#16A34A' : seasonalTheme.accentColor }} aria-hidden="true" />
             <span className="first-letter:uppercase">{date}</span>
           </span>
           {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
@@ -215,66 +235,127 @@ export default function WelcomeHero({
       </div>
 
       <div className="relative z-10 flex shrink-0 flex-col items-center justify-center self-center sm:self-auto">
-        {showJoin && (onJoin || joinUrl) ? (
-          <div className="mb-2">
-            {onJoin ? (
-              <button type="button" onClick={onJoin} className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold sm:text-sm cursor-pointer">
-                <Video size={15} aria-hidden="true" /> {variant.joinLabel}
+        {hasMetricsHero ? (
+          <div className="flex flex-col items-end gap-2.5">
+            <div className="flex items-center gap-3">
+              {seasonalTheme.isHoliday && heroArtworkSrc ? (
+                <img
+                  src={heroArtworkSrc}
+                  alt={seasonalTheme.badgeText || variant.eyebrow}
+                  className="hidden xl:block w-16 h-16 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]"
+                />
+              ) : null}
+              <dl className="cms-hero-metrics gap-2">
+                {overviewMetrics.map((m) => {
+                  const MetricIcon = m.icon;
+                  const cardCls = `flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-left shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] ${
+                    m.onClick ? 'cursor-pointer transition hover:-translate-y-0.5 hover:border-emerald-200' : ''
+                  }`;
+                  const inner = (
+                    <>
+                      {MetricIcon ? (
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${m.iconWrapClass || 'bg-emerald-50 text-emerald-600'}`}>
+                          <MetricIcon size={15} aria-hidden="true" />
+                        </span>
+                      ) : null}
+                      <div className="min-w-0">
+                        <dt className="text-[10px] font-semibold text-slate-500 whitespace-nowrap">{m.label}</dt>
+                        <dd className={`text-xs sm:text-[13.5px] font-black tabular-nums whitespace-nowrap ${m.valueClass || 'text-slate-900'}`}>
+                          {m.value}
+                        </dd>
+                      </div>
+                    </>
+                  );
+                  return m.onClick ? (
+                    <button key={m.key} type="button" onClick={m.onClick} title={m.title} className={cardCls}>
+                      {inner}
+                    </button>
+                  ) : (
+                    <div key={m.key} title={m.title} className={cardCls}>
+                      {inner}
+                    </div>
+                  );
+                })}
+              </dl>
+            </div>
+            {quickAction?.onClick ? (
+              <button
+                type="button"
+                onClick={quickAction.onClick}
+                className={(isFreePortal || accent === 'emerald' || isDewSkillAccount())
+                  ? 'dew-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-extrabold cursor-pointer'
+                  : 'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#15803D,0_8px_16px_-8px_rgba(22,163,74,0.6)] transition hover:brightness-105 active:translate-y-px cursor-pointer'}
+              >
+                <Play size={13} fill="currentColor" aria-hidden="true" />
+                <span>{quickAction.label || 'Học tiếp ngay'}</span>
               </button>
-            ) : (
-              <a href={joinUrl} target="_blank" rel="noopener noreferrer" className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold sm:text-sm">
-                <Video size={15} aria-hidden="true" /> {variant.joinLabel}
-              </a>
-            )}
+            ) : null}
           </div>
-        ) : null}
-        <div className="relative z-30 flex items-center justify-center">
-          {isStudentHero && isDewSkillAccount() && coach?.typedText ? (
-            <DewMascotCoachBubble
-              text={coach.typedText}
-              isTyping={coach.isTyping}
-              isSpeaking={coach.isSpeaking}
-              isVisible={coach.isBubbleVisible}
-              isFadingOut={coach.isFadingOut}
-              floating
-              onSpeak={() => coach.speakNow(true)}
-              onBubbleClick={coach.revealOrReplay}
-            />
-          ) : null}
-          <div className="relative flex items-center justify-center">
-            {heroArtworkSrc ? (
-              <img
-                src={heroArtworkSrc}
-                alt={seasonalTheme.badgeText || variant.eyebrow}
-                onClick={allowCoachInteraction ? () => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true)) : undefined}
-                onError={(e) => {
-                  e.currentTarget.onerror = null;
-                  e.currentTarget.src = variant.image || '/assets/mascots/mascot-graduation.png';
-                }}
-                className={`relative w-28 h-24 md:w-36 md:h-28 object-contain drop-shadow-[0_10px_18px_rgba(15,23,42,0.16)] ${
-                  allowCoachInteraction ? 'cursor-pointer transition-transform hover:scale-[1.03]' : 'pointer-events-none'
-                }`}
-              />
-            ) : allowCoachInteraction ? (
-              <DewMascotCoachAvatar
-                size={92}
-                isTalking={coach.isTalking}
-                blendOnLight
-                onClick={() => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true))}
-                className="relative w-24 h-24 md:w-28 md:h-28"
-              />
-            ) : isStudentHero ? (
-              <DewSkillMascotAvatar
-                size={92}
-                blendOnLight
-                className="pointer-events-none relative w-24 h-24 md:w-28 md:h-28 drop-shadow-[0_8px_14px_rgba(16,185,129,0.16)]"
-              />
-            ) : (
-              <img src={variant.image} alt={variant.eyebrow} className="pointer-events-none relative w-28 h-24 md:w-36 md:h-28 object-contain" />
-            )}
-          </div>
-        </div>
+        ) : (
+          <>
+            {showJoin && (onJoin || joinUrl) ? (
+              <div className="mb-2">
+                {onJoin ? (
+                  <button type="button" onClick={onJoin} className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold sm:text-sm cursor-pointer">
+                    <Video size={15} aria-hidden="true" /> {variant.joinLabel}
+                  </button>
+                ) : (
+                  <a href={joinUrl} target="_blank" rel="noopener noreferrer" className="dew-btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold sm:text-sm">
+                    <Video size={15} aria-hidden="true" /> {variant.joinLabel}
+                  </a>
+                )}
+              </div>
+            ) : null}
+            <div className="relative z-30 flex items-center justify-center">
+              {isStudentHero && isDewSkillAccount() && coach?.typedText ? (
+                <DewMascotCoachBubble
+                  text={coach.typedText}
+                  isTyping={coach.isTyping}
+                  isSpeaking={coach.isSpeaking}
+                  isVisible={coach.isBubbleVisible}
+                  isFadingOut={coach.isFadingOut}
+                  floating
+                  onSpeak={() => coach.speakNow(true)}
+                  onBubbleClick={coach.revealOrReplay}
+                />
+              ) : null}
+              <div className="relative flex items-center justify-center">
+                {heroArtworkSrc ? (
+                  <img
+                    src={heroArtworkSrc}
+                    alt={seasonalTheme.badgeText || variant.eyebrow}
+                    onClick={allowCoachInteraction ? () => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true)) : undefined}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = variant.image || '/assets/mascots/mascot-graduation.png';
+                    }}
+                    className={`relative w-28 h-24 md:w-36 md:h-28 object-contain drop-shadow-[0_10px_18px_rgba(15,23,42,0.16)] ${
+                      allowCoachInteraction ? 'cursor-pointer transition-transform hover:scale-[1.03]' : 'pointer-events-none'
+                    }`}
+                  />
+                ) : allowCoachInteraction ? (
+                  <DewMascotCoachAvatar
+                    size={92}
+                    isTalking={coach.isTalking}
+                    blendOnLight
+                    onClick={() => (coach.summonCoach ? coach.summonCoach() : coach.speakNow(true))}
+                    className="relative w-24 h-24 md:w-28 md:h-28"
+                  />
+                ) : isStudentHero ? (
+                  <DewSkillMascotAvatar
+                    size={92}
+                    blendOnLight
+                    className="pointer-events-none relative w-24 h-24 md:w-28 md:h-28 drop-shadow-[0_8px_14px_rgba(16,185,129,0.16)]"
+                  />
+                ) : (
+                  <img src={variant.image} alt={variant.eyebrow} className="pointer-events-none relative w-28 h-24 md:w-36 md:h-28 object-contain" />
+                )}
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </section>
+    </div>
   );
 }

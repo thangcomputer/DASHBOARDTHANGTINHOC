@@ -27,7 +27,9 @@ import {
   MessageSquare, Newspaper, Paperclip, Pencil, Play, Radio, Reply, Search, Send, Sparkles, Star, ThumbsUp, Trash2, TrendingUp, WalletCards, X,
   Users, Video, Link2, Plus, Lock,
 } from 'lucide-react-native';
-import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess, restoreMobileBillingPurchases } from '../services/subscriptionApi';
+import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
+import { restoreViaNativeStore } from '../services/nativeIapService';
+import { triggerDewHaptic } from '../utils/dewHaptics';
 import {
   AppHeader, AppScreen, Avatar, Card, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton,
   ProgressBar, SearchField, SectionHeading, StatusBadge,
@@ -3454,13 +3456,15 @@ export function TuitionScreen() {
         title="Khôi phục giao dịch mua"
         variant="secondary"
         onPress={() => {
-          void restoreMobileBillingPurchases()
+          triggerDewHaptic('tap');
+          void restoreViaNativeStore()
             .then((res) => {
               Alert.alert('Khôi phục giao dịch', res.message);
               profileResource.reload();
               paymentResource.reload();
             })
             .catch((err: unknown) => {
+              triggerDewHaptic('wrong');
               Alert.alert('Không thể khôi phục', err instanceof Error ? err.message : 'Vui lòng thử lại.');
             });
         }}

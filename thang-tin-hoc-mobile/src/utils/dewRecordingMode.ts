@@ -57,17 +57,23 @@ export function requestDewPremiere() {
   DeviceEventEmitter.emit(DEW_PREMIERE_EVENT);
 }
 
-export async function getDewPremiereSeen() {
+export async function getDewPremiereSeen(userId?: string) {
   try {
+    const scopedKey = userId ? `${PREMIERE_SEEN_KEY}:${userId}` : PREMIERE_SEEN_KEY;
+    const scoped = await AsyncStorage.getItem(scopedKey);
+    if (scoped === '1') return true;
     return (await AsyncStorage.getItem(PREMIERE_SEEN_KEY)) === '1';
   } catch {
     return false;
   }
 }
 
-export async function markDewPremiereSeen() {
+export async function markDewPremiereSeen(userId?: string) {
   try {
     await AsyncStorage.setItem(PREMIERE_SEEN_KEY, '1');
+    if (userId) {
+      await AsyncStorage.setItem(`${PREMIERE_SEEN_KEY}:${userId}`, '1');
+    }
   } catch {
     // A missed write only replays the intro next launch.
   }

@@ -19,7 +19,7 @@ function pct(value, target) {
 }
 
 /** Cột phải: mục tiêu + nhiệm vụ + chuỗi (dữ liệu API thật). */
-export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = true, dewdropStyle }) {
+export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = true, dewdropStyle, showStreakCard = false }) {
   const isDewdrop = dewdropStyle ?? isDewSkillAccount();
   const navigate = useNavigate();
   const [data, setData] = useState(null);
@@ -194,6 +194,7 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
         )}
       </section>
 
+      {showStreakCard ? (
       <section className={isDewdrop ? 'dew-app-card dew-app-card--amber p-5' : 'dp-dew-side-card p-4'}>
         <div className="flex items-start justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
@@ -251,6 +252,7 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
           <span>Xem tiến độ học tập</span>
         </button>
       </section>
+      ) : null}
     </div>
   );
 }

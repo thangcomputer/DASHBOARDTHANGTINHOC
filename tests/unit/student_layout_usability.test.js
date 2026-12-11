@@ -121,6 +121,9 @@ test('Responsive narrow-window polish: AppSidebar uses inert on bottom docks, gr
 
   const indexCss = read('client/src/index.css');
   assert.match(indexCss, /html\.cms-sidebar-pinned \.cms-overview-grid/);
+  assert.match(indexCss, /\.cms-overview-shell\s*>\s*\.cms-overview-split\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*!important;/);
+  assert.match(indexCss, /\.cms-overview-shell\s*>\s*\.cms-overview-split\s*>\s*\*\s*\{\s*grid-column:\s*1\s*\/\s*-1;/);
+  assert.match(indexCss, /@container overview \(min-width:\s*900px\)\s*\{[\s\S]*?\.cms-overview-shell\s*>\s*\.cms-overview-split\s*\{\s*grid-template-columns:\s*repeat\(12,\s*minmax\(0,\s*1fr\)\)\s*!important;/);
 
   const overview = read('client/src/components/student/StudentOverviewTab.jsx');
   assert.ok(overview.includes('cms-overview-grid grid min-w-0'));

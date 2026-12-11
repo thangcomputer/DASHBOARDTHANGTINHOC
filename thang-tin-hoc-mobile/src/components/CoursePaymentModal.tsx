@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { RefreshCw, X } from 'lucide-react-native';
+import { RefreshCw, ShieldCheck, Smartphone, X } from 'lucide-react-native';
 import { PrimaryButton } from './ui';
 import {
   buildVietQrUrl,
@@ -9,7 +9,15 @@ import {
   simulateCoursePurchase,
   type CenterBankAccount,
 } from '../services/courseVideoApi';
-import { restoreMobileBillingPurchases } from '../services/subscriptionApi';
+import {
+  fetchNativeStoreProducts,
+  getNativeStoreBrand,
+  purchaseViaNativeStore,
+  restoreViaNativeStore,
+  type NativeStoreProductInfo,
+} from '../services/nativeIapService';
+import type { MobileBillingVerifyRequest } from '../services/subscriptionApi';
+import { triggerDewHaptic } from '../utils/dewHaptics';
 import { colors, radius, spacing, typography } from '../theme/tokens';
 
 const POLL_MS = 3000;
@@ -19,6 +27,11 @@ export type CoursePaymentCheckout = {
   ref: string;
   amount: number;
   courseTitle: string;
+  productCategory?: MobileBillingVerifyRequest['productCategory'];
+  targetEntityId?: string;
+  storeProductId?: string;
+  storeType?: 'in-app' | 'subs';
+  isConsumable?: boolean;
 };
 
 function formatVnd(value: number) {
@@ -43,6 +56,8 @@ export function CoursePaymentModal({
   const isNativeStoreApp = Platform.OS === 'ios' || Platform.OS === 'android';
   const nativeIapReady = process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
   const companionReadOnly = isNativeStoreApp && !nativeIapReady;
+  const nativeIapActive = isNativeStoreApp && nativeIapReady;
+  const storeBrand = getNativeStoreBrand();
 
   const getSessionRef = useRef(getSession);
   getSessionRef.current = getSession;
@@ -51,13 +66,36 @@ export function CoursePaymentModal({
   const [seconds, setSeconds] = useState(0);
   const [simulating, setSimulating] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [purchasingNative, setPurchasingNative] = useState(false);
+  const [nativeProduct, setNativeProduct] = useState<NativeStoreProductInfo | null>(null);
+  const [nativeError, setNativeError] = useState('');
   const firedRef = useRef(false);
   const onPaidRef = useRef(onPaid);
   onPaidRef.current = onPaid;
   const sessionId = checkout?.sessionId || '';
+  const storeSku = checkout?.storeProductId || '';
+  const storeType = checkout?.storeType || 'in-app';
 
   useEffect(() => {
-    if (!sessionId || companionReadOnly) {
+    if (!checkout || !nativeIapActive || !storeSku) {
+      setNativeProduct(null);
+      setNativeError('');
+      return undefined;
+    }
+    let cancelled = false;
+    setNativeError('');
+    fetchNativeStoreProducts([storeSku], storeType)
+      .then((map) => {
+        if (!cancelled) setNativeProduct(map[storeSku] || null);
+      })
+      .catch(() => {
+        if (!cancelled) setNativeProduct(null);
+      });
+    return () => { cancelled = true; };
+  }, [checkout, nativeIapActive, storeSku, storeType]);
+
+  useEffect(() => {
+    if (!sessionId || companionReadOnly || nativeIapActive) {
       setLoadingBank(false);
       return undefined;
     }
@@ -68,10 +106,10 @@ export function CoursePaymentModal({
       .catch(() => { if (!cancelled) setBank(null); })
       .finally(() => { if (!cancelled) setLoadingBank(false); });
     return () => { cancelled = true; };
-  }, [sessionId, companionReadOnly]);
+  }, [sessionId, companionReadOnly, nativeIapActive]);
 
   useEffect(() => {
-    if (!sessionId || companionReadOnly) return undefined;
+    if (!sessionId || companionReadOnly || nativeIapActive) return undefined;
     firedRef.current = false;
     setSeconds(0);
     const markPaid = () => {
@@ -92,7 +130,7 @@ export function CoursePaymentModal({
       clearInterval(poll);
       clearInterval(timer);
     };
-  }, [sessionId, companionReadOnly]);
+  }, [sessionId, companionReadOnly, nativeIapActive]);
 
   const handleSimulate = async () => {
     if (!sessionId) return;
@@ -112,28 +150,82 @@ export function CoursePaymentModal({
 
   const handleRestorePurchases = async () => {
     if (restoring) return;
+    triggerDewHaptic('tap');
     setRestoring(true);
     try {
-      const res = await restoreMobileBillingPurchases();
+      const res = await restoreViaNativeStore();
       Alert.alert('Khôi phục giao dịch mua', res.message);
-      if (res.data.reconciledCount > 0 || res.data.restoredCourseIds.length > 0) {
+      if (
+        res.data.reconciledCount > 0
+        || (res.data.verifiedFromStoreCount || 0) > 0
+        || res.data.restoredCourseIds.length > 0
+        || (res.data.restoredClassIds?.length || 0) > 0
+      ) {
         onPaidRef.current();
       }
     } catch (error) {
+      triggerDewHaptic('wrong');
       Alert.alert('Không thể khôi phục', error instanceof Error ? error.message : 'Vui lòng thử lại.');
     } finally {
       setRestoring(false);
     }
   };
 
-  const qrUrl = bank && checkout && !companionReadOnly ? buildVietQrUrl(bank, checkout.amount, checkout.ref) : null;
+  const handleNativePurchase = async () => {
+    if (!checkout || purchasingNative) return;
+    if (!checkout.storeProductId || !checkout.productCategory) {
+      setNativeError('Sản phẩm này chưa gắn mã gói cửa hàng (SKU).');
+      return;
+    }
+    triggerDewHaptic('medium');
+    setNativeError('');
+    setPurchasingNative(true);
+    try {
+      const outcome = await purchaseViaNativeStore({
+        productId: checkout.storeProductId,
+        productCategory: checkout.productCategory,
+        targetEntityId: checkout.targetEntityId || checkout.storeProductId,
+        storeType: checkout.storeType || 'in-app',
+        isConsumable: Boolean(checkout.isConsumable),
+        fallbackAmount: checkout.amount,
+        courseTitle: checkout.courseTitle,
+      });
+      if (outcome.status === 'cancelled') {
+        return;
+      }
+      if (outcome.status === 'pending') {
+        Alert.alert('Đang chờ xác nhận', outcome.message);
+        return;
+      }
+      if (!firedRef.current) {
+        firedRef.current = true;
+        onPaidRef.current();
+      }
+    } catch (err) {
+      triggerDewHaptic('wrong');
+      setNativeError(err instanceof Error ? err.message : 'Không thể hoàn tất giao dịch cửa hàng.');
+    } finally {
+      setPurchasingNative(false);
+    }
+  };
+
+  const qrUrl = bank && checkout && !companionReadOnly && !nativeIapActive
+    ? buildVietQrUrl(bank, checkout.amount, checkout.ref)
+    : null;
+  const storePriceLabel = nativeProduct?.displayPrice || (checkout ? formatVnd(checkout.amount) : '');
 
   return (
     <Modal visible={Boolean(checkout)} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.header}>
-            <Text style={styles.title}>{companionReadOnly ? 'Đồng bộ quyền truy cập' : title}</Text>
+            <Text style={styles.title}>
+              {companionReadOnly
+                ? 'Đồng bộ quyền truy cập'
+                : nativeIapActive
+                  ? storeBrand.fullName
+                  : title}
+            </Text>
             <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng thanh toán">
               <X size={20} color={colors.muted} />
             </Pressable>
@@ -149,6 +241,35 @@ export function CoursePaymentModal({
               </Text>
               <PrimaryButton
                 title={restoring ? 'Đang khôi phục…' : 'Khôi phục giao dịch mua'}
+                onPress={() => { void handleRestorePurchases(); }}
+                loading={restoring}
+              />
+            </View>
+          ) : nativeIapActive ? (
+            <View style={styles.nativeBox}>
+              <View style={styles.nativeBadge}>
+                <Smartphone size={14} color={colors.brandDark} />
+                <Text style={styles.nativeBadgeText}>{storeBrand.shortName}</Text>
+              </View>
+              <View style={styles.nativePriceCard}>
+                <Text style={styles.nativePriceLabel}>Giá hiển thị trên cửa hàng</Text>
+                <Text style={styles.nativePriceValue}>{storePriceLabel}</Text>
+              </View>
+              <View style={styles.nativeSafeRow}>
+                <ShieldCheck size={15} color={colors.brand} />
+                <Text style={styles.nativeSafeText}>
+                  {`Thanh toán an toàn trực tiếp qua ${storeBrand.shortName}. Quyền học được đồng bộ ngay sau khi cửa hàng xác nhận.`}
+                </Text>
+              </View>
+              {nativeError ? <Text style={styles.nativeError}>{nativeError}</Text> : null}
+              <PrimaryButton
+                title={purchasingNative ? 'Đang kết nối cửa hàng…' : `${storeBrand.payButtonPrefix} · ${storePriceLabel}`}
+                onPress={() => { void handleNativePurchase(); }}
+                loading={purchasingNative}
+              />
+              <PrimaryButton
+                title={restoring ? 'Đang khôi phục…' : 'Khôi phục giao dịch mua'}
+                variant="secondary"
                 onPress={() => { void handleRestorePurchases(); }}
                 loading={restoring}
               />
@@ -208,4 +329,32 @@ const styles = StyleSheet.create({
   rowValue: { fontSize: 13, color: colors.ink, textAlign: 'right', flexShrink: 1 },
   rowValueStrong: { fontWeight: '900', color: colors.brandDark },
   polling: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, borderRadius: radius.sm, backgroundColor: colors.canvas, paddingVertical: spacing.sm, marginTop: spacing.xs },
+  nativeBox: { gap: spacing.sm, paddingVertical: spacing.xs },
+  nativeBadge: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.brandSoft,
+  },
+  nativeBadgeText: { fontSize: 11.5, fontWeight: '800', color: colors.brandDark },
+  nativePriceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.canvas,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  nativePriceLabel: { fontSize: 12.5, fontWeight: '600', color: colors.muted },
+  nativePriceValue: { fontSize: 18, fontWeight: '900', color: colors.brandDark },
+  nativeSafeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
+  nativeSafeText: { flex: 1, fontSize: 12, lineHeight: 17, color: colors.muted },
+  nativeError: { fontSize: 12, fontWeight: '700', color: colors.red },
 });

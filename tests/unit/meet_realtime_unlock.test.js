@@ -40,7 +40,7 @@ test('socketHub.emitSubscriptionRealtime broadcasts unlock/lock/subscription upd
 test('Meet empty schedule card does not show "Mở khóa Meet" after user registers Meet plan', () => {
   const home = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
   assert.match(home, /const needsUnlockMeetCta = freeMenu && !meetAccess && user\?\.freeUnlocked !== true;/);
-  assert.match(home, /label=\{needsUnlockMeetCta \? 'Mở khóa Meet' : 'Xem lịch học'\}/);
+  assert.match(home, /label=\{needsUnlockMeetCta \? 'Đăng ký khóa học' : 'Xem lịch học'\}/);
   assert.match(home, /tabNavigation\.navigate\('Schedule'\)/);
   assert.match(home, /Chưa có lịch Meet hôm nay/);
 

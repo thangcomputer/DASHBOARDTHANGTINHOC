@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Image,
   KeyboardAvoidingView,
   Linking,
@@ -54,6 +55,7 @@ import { authService } from '../services/mockService';
 import { getBiometricAvailability, type BiometricAvailability } from '../services/biometricAuth';
 import { getBrandAssets, peekCachedBrandAssets, type MobileBrandAssets } from '../services/webSettingsApi';
 import { Try30sMiniQuizModal } from '../components/Try30sMiniQuizModal';
+import { triggerDewHaptic } from '../utils/dewHaptics';
 import { brandScale, ink, semantic, surface } from '../theme/tokens';
 import type { UserRole } from '../types';
 
@@ -235,6 +237,7 @@ export function LoginScreen() {
   const [loginLogoFailed, setLoginLogoFailed] = useState(false);
   const [tryDemoOpen, setTryDemoOpen] = useState(false);
   const [demoEarnedXp, setDemoEarnedXp] = useState(0);
+  const errorShakeX = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     setLoginLogoFailed(false);
@@ -311,6 +314,7 @@ export function LoginScreen() {
   };
 
   const chooseRole = (nextRole: UserRole) => {
+    triggerDewHaptic('selection');
     setRole(nextRole);
     setError('');
     setErrorCode('');
@@ -318,6 +322,7 @@ export function LoginScreen() {
   };
 
   const switchMode = (nextMode: 'login' | 'register') => {
+    triggerDewHaptic('selection');
     setMode(nextMode);
     setError('');
     setErrorCode('');
@@ -355,7 +360,9 @@ export function LoginScreen() {
         false,
       );
       await signIn('student', registerTargetContact.value, password);
+      triggerDewHaptic('correct');
     } catch (reason) {
+      triggerDewHaptic('wrong');
       setError(reason instanceof Error ? reason.message : 'Mã xác thực không chính xác hoặc đã hết hạn.');
     } finally {
       setIsRegistering(false);
@@ -485,8 +492,10 @@ export function LoginScreen() {
       await signIn(role, contact.value, password, {
         saveBiometric: Boolean(biometricInfo?.enrolled && saveBiometric),
       });
+      triggerDewHaptic('correct');
       resetLoginLockHint();
     } catch (reason) {
+      triggerDewHaptic('wrong');
       if (reason instanceof MobileApiError && reason.code === 'DEVICE_CONFLICT') {
         Alert.alert(
           'Phát hiện đăng nhập khác',
@@ -522,8 +531,10 @@ export function LoginScreen() {
     setError('');
     try {
       await signInWithBiometrics();
+      triggerDewHaptic('correct');
       resetLoginLockHint();
     } catch (reason) {
+      triggerDewHaptic('wrong');
       applyLoginFailureMeta(reason);
       setError(reason instanceof Error ? reason.message : 'Không thể đăng nhập bằng sinh trắc học.');
     }
@@ -531,6 +542,19 @@ export function LoginScreen() {
 
   const busy = isSigningIn || isRegistering;
   const message = error || authError;
+
+  useEffect(() => {
+    if (!message) return undefined;
+    errorShakeX.setValue(0);
+    const anim = Animated.sequence([
+      Animated.timing(errorShakeX, { toValue: -7, duration: 55, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(errorShakeX, { toValue: 7, duration: 55, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(errorShakeX, { toValue: -4, duration: 50, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(errorShakeX, { toValue: 0, duration: 50, useNativeDriver: Platform.OS !== 'web' }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+  }, [errorShakeX, message]);
   const heroSubtitle = mode === 'register'
     ? 'Đăng ký 30 giây để học thử Tin học & MOS miễn phí.'
     : role === 'teacher'
@@ -657,7 +681,7 @@ export function LoginScreen() {
                 ) : null}
 
                 {message ? (
-                  <View style={styles.errorStack} accessibilityRole="alert">
+                  <Animated.View style={[styles.errorStack, { transform: [{ translateX: errorShakeX }] }]} accessibilityRole="alert">
                     <View style={styles.errorBox}>
                       <AlertCircle size={18} color={loginPalette.errorText} />
                       <Text style={styles.errorText}>{message}</Text>
@@ -698,7 +722,7 @@ export function LoginScreen() {
                         <ArrowRight size={14} color={loginPalette.white} />
                       </Pressable>
                     ) : null}
-                  </View>
+                  </Animated.View>
                 ) : null}
 
                 {mode === 'register' && registerOtpStep ? (

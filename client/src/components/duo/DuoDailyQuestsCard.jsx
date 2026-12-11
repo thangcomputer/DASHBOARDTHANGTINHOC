@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react';
+import { ArrowRight, Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { dewSound } from '../../utils/dewSound';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
@@ -39,6 +39,7 @@ export function DuoDailyQuestsCard({
   todayXp = 0,
   onOpenPractice,
   dewdropStyle,
+  compact = false,
 }) {
   const isDewdrop = dewdropStyle ?? (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student'));
   const resolvedQuests = useMemo(() => quests || [
@@ -99,6 +100,8 @@ export function DuoDailyQuestsCard({
 
   const allQuestsClaimed = resolvedQuests.length > 0
     && resolvedQuests.every((q) => q.current >= q.target && claimedIds.includes(q.id));
+  const unclaimedQuests = resolvedQuests.filter((q) => q.current >= q.target && !claimedIds.includes(q.id));
+  const unclaimedXp = unclaimedQuests.reduce((sum, q) => sum + (Number(q.rewardXp) || 0), 0);
 
   useEffect(() => {
     if (!isDewdrop) {
@@ -110,6 +113,80 @@ export function DuoDailyQuestsCard({
     }
     prevCompletedRef.current = completedCount;
   }, [completedCount, isDewdrop]);
+
+  if (compact) {
+    const stripToneCls = unclaimedQuests.length > 0
+      ? 'border-amber-200/85 bg-gradient-to-r from-amber-50/90 via-[#FEF9C3]/65 to-emerald-50/75'
+      : allQuestsClaimed
+        ? 'border-emerald-200/80 bg-emerald-50/80'
+        : 'border-slate-100 bg-slate-50/85';
+    return (
+      <section className={isDewdrop
+        ? 'dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3 p-4'
+        : 'flex min-w-0 flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm'}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <Target size={17} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <h3 className={isDewdrop ? 'text-[15px] font-extrabold leading-tight text-slate-900' : 'text-base font-black leading-tight text-slate-900'}>
+              Nhiệm vụ hôm nay
+            </h3>
+          </div>
+          <span
+            className={`shrink-0 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums ${
+              completedCount >= resolvedQuests.length
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                : 'border-slate-200/80 bg-slate-100 text-slate-700'
+            }`}
+          >
+            {completedCount}/{resolvedQuests.length} xong
+          </span>
+        </div>
+
+        <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 ${stripToneCls}`}>
+          <div className="min-w-[8rem] flex-1">
+            <p className={`text-[12.5px] font-extrabold leading-snug ${unclaimedQuests.length > 0 ? 'text-amber-950' : 'text-slate-900'}`}>
+              {unclaimedQuests.length > 0
+                ? `${unclaimedQuests.length} rương thưởng (+${unclaimedXp} XP)`
+                : allQuestsClaimed
+                  ? 'Đã nhận toàn bộ thưởng hôm nay'
+                  : 'Nhận thêm XP từ nhiệm vụ ngày'}
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-500">
+              {unclaimedQuests.length > 0
+                ? 'Chờ mở tại trang Luyện tập'
+                : allQuestsClaimed
+                  ? 'Hoàn thành 3/3 nhiệm vụ hôm nay'
+                  : 'Luyện tập & xem video để mở rương'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenPractice?.()}
+            className={isDewdrop
+              ? (unclaimedQuests.length > 0
+                ? 'dew-btn-gold inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold cursor-pointer'
+                : 'dew-btn-white inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold cursor-pointer')
+              : (unclaimedQuests.length > 0
+                ? 'inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-extrabold text-amber-900 transition hover:bg-amber-100 cursor-pointer'
+                : 'inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer')}
+          >
+            {unclaimedQuests.length > 0 ? (
+              <>
+                <Gift size={13} aria-hidden="true" />
+                <span>Mở ngay</span>
+              </>
+            ) : (
+              <>
+                <span>Luyện tập</span>
+                <ArrowRight size={13} aria-hidden="true" />
+              </>
+            )}
+          </button>
+        </div>
+      </section>
+    );
+  }
 
   if (isDewdrop) {
     return (

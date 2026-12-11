@@ -4,6 +4,7 @@ import {
   DeviceEventEmitter,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +25,7 @@ import {
 import { useAiQuota } from '../../hooks/useAiQuota';
 import { fetchAiPackages, type AiPlanTierPolicy } from '../../services/aiSupportApi';
 import { dewGradients, dewShadows } from '../../theme/dewskillTokens';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { DewButton } from './DewButton';
 import { DewCard } from './DewCard';
 import { DewCourseEnrollmentModal } from './DewCourseEnrollmentModal';
@@ -264,6 +266,7 @@ export function DewAiPackagesModal({
                                 <Pressable
                                   key={optId}
                                   onPress={() => {
+                                    triggerDewHaptic('selection');
                                     if (card.key === 'standard') setSelectedStandardPlan(optId);
                                     if (card.key === 'longterm') setSelectedLongTermPlan(optId);
                                   }}
@@ -336,7 +339,10 @@ export function DewAiPackagesModal({
                               : activePlan.ctaLabel.replace(/\s*→$/, '')
                           }
                           rightIcon={<CtaArrowBadge size="sm" tone={meta.ctaVariant === 'white' ? 'slate' : 'solid'} />}
-                          onPress={() => setCheckoutPackage(activePlan)}
+                          onPress={() => {
+                            triggerDewHaptic('tap');
+                            setCheckoutPackage(activePlan);
+                          }}
                         />
                       )}
                     </DewCard>
@@ -351,7 +357,9 @@ export function DewAiPackagesModal({
                 </Text>
                 <Pressable onPress={() => { void Linking.openURL('tel:0984623486').catch(() => {}); }}>
                   <Text style={styles.footerHotline}>
-                    Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web & Mobile · Hỗ trợ:{' '}
+                    {Platform.OS === 'ios' || Platform.OS === 'android'
+                      ? `${Platform.OS === 'ios' ? 'Thanh toán qua Apple App Store' : 'Thanh toán qua Google Play'} · Dùng chung trên Web & Mobile · Hỗ trợ: `
+                      : 'Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web & Mobile · Hỗ trợ: '}
                     <Text style={styles.footerHotlineStrong}>0984 623 486</Text>
                   </Text>
                 </Pressable>

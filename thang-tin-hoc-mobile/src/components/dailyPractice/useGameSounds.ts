@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Platform, Vibration } from 'react-native';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { getMobileSoundEnabled, subscribeToMobileSoundPreference } from '../../services/soundPreferences';
+import { triggerDewHaptic, type DewHapticType } from '../../utils/dewHaptics';
 
 export type GameSound = 'tap' | 'pick' | 'drop' | 'correct' | 'wrong' | 'hint' | 'win' | 'sad' | 'lightning' | 'mascotVictory' | 'streak';
 export type HapticKind = 'light' | 'medium' | 'success' | 'error' | 'celebration';
@@ -10,7 +11,15 @@ let mobileSoundEnabledCache = true;
 getMobileSoundEnabled().then((enabled) => { mobileSoundEnabledCache = enabled; }).catch(() => { });
 subscribeToMobileSoundPreference((enabled) => { mobileSoundEnabledCache = enabled; });
 
-/** Phản hồi rung đa cấp độ theo thao tác; tôn trọng cài đặt âm thanh/rung và prefers-reduced-motion. */
+const HAPTIC_KIND_MAP: Record<HapticKind, DewHapticType> = {
+  light: 'tap',
+  medium: 'medium',
+  success: 'correct',
+  error: 'wrong',
+  celebration: 'celebration',
+};
+
+/** Phản hồi rung đa cấp độ theo thao tác; ưu tiên Taptic/Haptics gốc trên iOS/Android, tôn trọng cài đặt âm thanh/rung. */
 export function triggerMobileHaptic(kind: HapticKind = 'light') {
   if (!mobileSoundEnabledCache) return;
   try {
@@ -29,6 +38,9 @@ export function triggerMobileHaptic(kind: HapticKind = 'light') {
         };
         nav.vibrate(webPatterns[kind] ?? 8);
       }
+      return;
+    }
+    if (triggerDewHaptic(HAPTIC_KIND_MAP[kind] || 'tap')) {
       return;
     }
     const nativePatterns: Record<HapticKind, number | number[]> = {

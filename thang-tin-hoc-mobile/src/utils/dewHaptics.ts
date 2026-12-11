@@ -4,15 +4,58 @@ import { DeviceEventEmitter, Platform, Vibration } from 'react-native';
 export const DEW_HAPTICS_ENABLED_KEY = 'dew_haptics_enabled';
 export const DEW_HAPTICS_CHANGED_EVENT = 'mobile:dew-haptics-changed';
 
-export type DewHapticType = 'tap' | 'correct' | 'combo' | 'wrong' | 'complete';
+export type DewHapticType =
+  | 'selection'
+  | 'tap'
+  | 'medium'
+  | 'correct'
+  | 'combo'
+  | 'wrong'
+  | 'complete'
+  | 'celebration';
 
 export const DEW_HAPTIC_PATTERNS: Record<DewHapticType, number[]> = {
+  selection: [6],
   tap: [10],
+  medium: [16],
   correct: [14, 38, 22],
   combo: [14, 30, 16, 30, 28],
   wrong: [32],
   complete: [18, 40, 22, 40, 35],
+  celebration: [18, 40, 22, 40, 35],
 };
+
+type ExpoHapticsModule = {
+  selectionAsync?: () => Promise<void>;
+  impactAsync?: (style: unknown) => Promise<void>;
+  notificationAsync?: (type: unknown) => Promise<void>;
+  ImpactFeedbackStyle?: {
+    Light?: unknown;
+    Medium?: unknown;
+    Heavy?: unknown;
+    Soft?: unknown;
+    Rigid?: unknown;
+  };
+  NotificationFeedbackType?: {
+    Success?: unknown;
+    Warning?: unknown;
+    Error?: unknown;
+  };
+};
+
+let expoHapticsCache: ExpoHapticsModule | null | undefined;
+function getExpoHaptics(): ExpoHapticsModule | null {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null;
+  if (expoHapticsCache !== undefined) return expoHapticsCache;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('expo-haptics') as ExpoHapticsModule;
+    expoHapticsCache = mod || null;
+  } catch {
+    expoHapticsCache = null;
+  }
+  return expoHapticsCache;
+}
 
 let hapticsEnabledCache = true;
 let hydrated = false;
@@ -66,6 +109,52 @@ export function toggleHapticsEnabled(): boolean {
   return next;
 }
 
+function triggerNativeExpoHaptics(haptics: ExpoHapticsModule, type: DewHapticType): boolean {
+  const impact = haptics.impactAsync;
+  const notify = haptics.notificationAsync;
+  const ImpactStyle = haptics.ImpactFeedbackStyle || {};
+  const NotifyType = haptics.NotificationFeedbackType || {};
+
+  if (type === 'selection' && typeof haptics.selectionAsync === 'function') {
+    void haptics.selectionAsync().catch(() => {});
+    return true;
+  }
+  if (type === 'tap' && typeof impact === 'function') {
+    void impact(ImpactStyle.Light ?? 'light').catch(() => {});
+    return true;
+  }
+  if (type === 'medium' && typeof impact === 'function') {
+    void impact(ImpactStyle.Medium ?? 'medium').catch(() => {});
+    return true;
+  }
+  if (type === 'correct' && typeof notify === 'function') {
+    void notify(NotifyType.Success ?? 'success').catch(() => {});
+    return true;
+  }
+  if (type === 'wrong' && typeof notify === 'function') {
+    void notify(NotifyType.Error ?? 'error').catch(() => {});
+    return true;
+  }
+  if (type === 'combo' && typeof impact === 'function') {
+    void impact(ImpactStyle.Medium ?? 'medium').catch(() => {});
+    setTimeout(() => {
+      void impact(ImpactStyle.Heavy ?? 'heavy').catch(() => {});
+    }, 70);
+    return true;
+  }
+  if ((type === 'complete' || type === 'celebration') && typeof impact === 'function' && typeof notify === 'function') {
+    void impact(ImpactStyle.Light ?? 'light').catch(() => {});
+    setTimeout(() => {
+      void impact(ImpactStyle.Medium ?? 'medium').catch(() => {});
+    }, 85);
+    setTimeout(() => {
+      void notify(NotifyType.Success ?? 'success').catch(() => {});
+    }, 180);
+    return true;
+  }
+  return false;
+}
+
 export function triggerDewHaptic(type: DewHapticType = 'tap'): boolean {
   try {
     if (!isHapticsEnabled()) return false;
@@ -76,11 +165,11 @@ export function triggerDewHaptic(type: DewHapticType = 'tap'): boolean {
         ? (window as unknown as { Capacitor?: { Plugins?: { Haptics?: { impact?: (o: { style: string }) => unknown; notification?: (o: { type: string }) => unknown } } } }).Capacitor?.Plugins?.Haptics
         : null);
       if (capHaptics) {
-        if (type === 'tap' && typeof capHaptics.impact === 'function') {
-          void Promise.resolve(capHaptics.impact({ style: 'LIGHT' })).catch(() => {});
+        if ((type === 'tap' || type === 'selection' || type === 'medium') && typeof capHaptics.impact === 'function') {
+          void Promise.resolve(capHaptics.impact({ style: type === 'medium' ? 'MEDIUM' : 'LIGHT' })).catch(() => {});
           return true;
         }
-        if ((type === 'correct' || type === 'combo' || type === 'complete') && typeof capHaptics.notification === 'function') {
+        if ((type === 'correct' || type === 'combo' || type === 'complete' || type === 'celebration') && typeof capHaptics.notification === 'function') {
           void Promise.resolve(capHaptics.notification({ type: 'SUCCESS' })).catch(() => {});
           return true;
         }
@@ -95,7 +184,12 @@ export function triggerDewHaptic(type: DewHapticType = 'tap'): boolean {
       return false;
     }
 
-    // Native Android / iOS: React Native Vibration API (Android expects leading 0 delay for patterns)
+    const expoHaptics = getExpoHaptics();
+    if (expoHaptics && triggerNativeExpoHaptics(expoHaptics, type)) {
+      return true;
+    }
+
+    // Fallback when native expo-haptics module is unavailable
     if (pattern.length === 1) {
       Vibration.vibrate(pattern[0]);
     } else if (Platform.OS === 'android') {

@@ -255,7 +255,7 @@ function ToastItem({ toast: t, onDismiss }) {
           ? 'toastOut 0.28s ease forwards'
           : 'toastIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards',
         overflow: 'hidden',
-        fontFamily: 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+        fontFamily: '"Segoe UI", Helvetica, Arial, sans-serif',
         display: 'flex',
         alignItems: 'flex-start',
         gap: '8px',

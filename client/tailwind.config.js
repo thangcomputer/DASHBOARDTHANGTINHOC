@@ -38,7 +38,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
       },
       borderRadius: {
         cms: '1rem',

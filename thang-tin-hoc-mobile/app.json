@@ -107,7 +107,8 @@
         {
           "faceIDPermission": "Cho phép sử dụng Face ID để đăng nhập nhanh vào ứng dụng Thắng Tin Học."
         }
-      ]
+      ],
+      "expo-iap"
     ],
     "extra": {
       "eas": {

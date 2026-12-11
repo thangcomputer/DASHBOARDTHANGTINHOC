@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  DeviceEventEmitter,
-  Image,
+  Animated,
+  Easing,
   Modal,
   Platform,
   Pressable,
@@ -10,49 +10,26 @@ import {
   StyleSheet,
   Text,
   TextInput,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   Check,
-  CloudSun,
-  Crown,
-  FolderOpen,
-  Headphones,
-  KeyRound,
-  Layers,
-  Lock,
-  MessageCircle,
-  MessageCircleQuestion,
-  Moon,
   Rocket,
   ShieldCheck,
   Smile,
   Sparkles,
-  Sun,
-  Ticket,
-  Users,
-  X,
   Zap,
 } from 'lucide-react-native';
-import { CoursePaymentModal, type CoursePaymentCheckout } from './CoursePaymentModal';
-import {
-  formatActivationCodeInput,
-  subscriptionApi,
-  type SubscriptionPlanId,
-} from '../services/subscriptionApi';
 import { DewGradientFill } from './dewskill/DewGradientFill';
 import { DewSkillMascotAvatar } from './dailyPractice/DewSkillMascotAvatar';
+import { useGameSounds } from './dailyPractice/useGameSounds';
+import { triggerDewHaptic } from '../utils/dewHaptics';
+import { isDewRecordingQuiet } from '../utils/dewRecordingMode';
 import { mobileApiRequest } from '../services/apiClient';
-import { colors, tabularNums } from '../theme/tokens';
 import { DuoButton } from './duo/DuoButton';
-
-const GOOGLE_MEET_LOGO = require('../../assets/google-meet.webp');
-const MASCOT_STUDY = require('../../assets/mascot/cam-xuc-hoc-bai.gif');
 
 import {
   FREE_PORTAL_COURSE_NAME,
@@ -67,425 +44,6 @@ export {
   isFreePortalLocked,
   isFreePortalMenu,
 };
-
-const LOCKED_ITEMS = [
-  { key: 'support', label: 'Hỗ trợ', Icon: Headphones },
-  { key: 'inbox', label: 'Tin nhắn', Icon: MessageCircle },
-  { key: 'exam', label: 'Phòng thi', Icon: Award },
-  { key: 'materials-files', label: 'Bài tập', Icon: FolderOpen },
-] as const;
-
-const MEET_SLOTS = [
-  { key: 'morning', label: 'Sáng', time: '9:00 – 12:00', Icon: Sun, iconColor: '#F59E0B' },
-  { key: 'afternoon', label: 'Chiều', time: '14:00 – 16:00', Icon: CloudSun, iconColor: '#F97316' },
-  { key: 'evening', label: 'Tối', time: '19:00 – 21:00', Icon: Moon, iconColor: '#6366F1' },
-] as const;
-
-const MEET_BENEFITS = [
-  'Học trực tiếp cùng giảng viên qua Google Meet',
-  'Hỏi đáp ngay trong buổi học, không giới hạn lượt hỏi',
-  'Có video ghi hình xem lại sau mỗi buổi học',
-  'Thực hành bài bản Word · Excel · PowerPoint',
-  'Đồng hành hỗ trợ đến khi làm thành thạo',
-] as const;
-
-const OFFICE_APPS = [
-  { short: 'W', name: 'Word', bg: '#2B579A' },
-  { short: 'X', name: 'Excel', bg: '#217346' },
-  { short: 'P', name: 'PowerPoint', bg: '#D24726' },
-] as const;
-
-type OfferPlan = {
-  id: SubscriptionPlanId;
-  label: string;
-  hint: string;
-  price: number;
-  featured?: boolean;
-};
-
-const DEFAULT_OFFER_PLANS: OfferPlan[] = [
-  { id: '1m', label: '1 tháng', hint: 'Làm quen', price: 199000 },
-  { id: '3m', label: '3 tháng', hint: 'Nền tảng vững', price: 399000, featured: true },
-  { id: '6m', label: '6 tháng', hint: 'Học chắc', price: 599000 },
-  { id: '12m', label: '1 năm', hint: 'Tiết kiệm nhất', price: 999000 },
-  { id: 'lifetime', label: 'Trọn khóa', hint: 'Học đến khi thành thạo', price: 1500000 },
-];
-
-function formatVnd(n: number) {
-  return `${Math.max(0, Number(n) || 0).toLocaleString('vi-VN')}đ`;
-}
-
-/**
- * Đã tắt hoàn toàn popup "Học tin học cùng giảng viên qua Google Meet" theo yêu cầu.
- */
-export function FreeMeetPlanModal({
-  visible,
-  onClose,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  onUnlocked?: () => void;
-}) {
-  const onCloseRef = React.useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    if (visible) onCloseRef.current?.();
-  }, [visible]);
-
-  return null;
-}
-
-function _disabledFreeMeetPlanModalLegacy({
-  visible,
-  onClose,
-  onUnlocked,
-}: {
-  visible: boolean;
-  onClose: () => void;
-  onUnlocked?: () => void;
-}) {
-  const { width, height } = useWindowDimensions();
-  const isWide = width >= 620;
-  const planColumns = width >= 720 ? 5 : width >= 540 ? 3 : 2;
-
-  const [plans, setPlans] = useState<OfferPlan[]>(DEFAULT_OFFER_PLANS);
-  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanId>('3m');
-  const [loading, setLoading] = useState(true);
-  const [buying, setBuying] = useState(false);
-  const [error, setError] = useState('');
-  const [checkout, setCheckout] = useState<CoursePaymentCheckout | null>(null);
-  const [activationCode, setActivationCode] = useState('');
-  const [activating, setActivating] = useState(false);
-  const [activateSuccess, setActivateSuccess] = useState('');
-
-  useEffect(() => {
-    if (!visible) return;
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-    setActivateSuccess('');
-    subscriptionApi
-      .overview()
-      .then((overview) => {
-        if (cancelled) return;
-        const serverPlans = overview?.plans || [];
-        if (serverPlans.length > 0) {
-          const map = new Map(serverPlans.map((p) => [p.id, p]));
-          setPlans((prev) =>
-            prev.map((item) => {
-              const sp = map.get(item.id);
-              return sp && Number(sp.price) > 0 ? { ...item, price: Number(sp.price) } : item;
-            }),
-          );
-        }
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Không tải được gói học.');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [visible]);
-
-  const activePlan = plans.find((p) => p.id === selectedPlan) || plans[1] || plans[0];
-
-  const handleCheckout = async (planItem: OfferPlan = activePlan) => {
-    if (!planItem || buying) return;
-    setBuying(true);
-    setError('');
-    try {
-      const session = await subscriptionApi.checkout(planItem.id);
-      setCheckout({
-        sessionId: session.sessionId,
-        ref: session.ref,
-        amount: session.amount ?? planItem.price,
-        courseTitle: `Gói Meet ${session.planLabel || planItem.label}`,
-      });
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Không tạo được đơn thanh toán.');
-    } finally {
-      setBuying(false);
-    }
-  };
-
-  const handleRedeem = async () => {
-    const code = activationCode.trim();
-    if (!code) {
-      setError('Vui lòng nhập mã kích hoạt.');
-      return;
-    }
-    setActivating(true);
-    setError('');
-    try {
-      const res = await subscriptionApi.redeem(code);
-      setActivateSuccess(`Kích hoạt thành công gói ${res.redeemedPlanLabel || res.planLabel || 'Meet'}!`);
-      DeviceEventEmitter.emit('mobile:free-portal-unlocked');
-      onUnlocked?.();
-      setTimeout(() => {
-        onClose();
-      }, 1600);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Mã kích hoạt không đúng hoặc đã hết hạn.');
-    } finally {
-      setActivating(false);
-    }
-  };
-
-  if (!visible) return null;
-
-  const planBasis = planColumns === 5 ? '18%' : planColumns === 3 ? '31%' : '47%';
-
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={[styles.backdrop, isWide && { padding: 20 }]}>
-        <View
-          style={[
-            styles.dialog,
-            styles.meetPlanDialog,
-            {
-              maxWidth: isWide ? 780 : 480,
-              maxHeight: Math.min(Math.round(height * 0.92), 840),
-            },
-          ]}
-        >
-          {/* Header cố định gọn gàng */}
-          <View style={[styles.meetPlanHeader, isWide && { paddingHorizontal: 22, paddingVertical: 15 }]}>
-            <View style={styles.meetPlanHeaderLeft}>
-              <View style={styles.meetPlanIconBox}>
-                <Image source={GOOGLE_MEET_LOGO} style={styles.meetPlanIconImg} resizeMode="contain" />
-              </View>
-              <View style={styles.meetPlanHeaderTextWrap}>
-                <View style={styles.meetPlanTitleRow}>
-                  <Text style={[styles.meetPlanTitle, isWide && { fontSize: 17 }]} numberOfLines={2}>
-                    Học tin học cùng giảng viên qua Google Meet
-                  </Text>
-                  <View style={styles.meetBrandPill}>
-                    <Text style={styles.meetBrandPillText}>DewSkill</Text>
-                  </View>
-                </View>
-                <Text style={styles.meetPlanSubtitle}>
-                  Word · Excel · PowerPoint bài bản - Hướng dẫn thực hành từng bước
-                </Text>
-              </View>
-            </View>
-            <Pressable
-              onPress={onClose}
-              style={({ pressed }) => [styles.meetCloseCircleBtn, pressed && { opacity: 0.75 }]}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel="Đóng popup"
-            >
-              <X size={16} color="#475569" />
-            </Pressable>
-          </View>
-
-          <ScrollView
-            style={styles.meetPlanScroll}
-            contentContainerStyle={[
-              styles.meetPlanScrollContent,
-              isWide && { paddingHorizontal: 22, paddingVertical: 18, gap: 16 },
-            ]}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Khối giới thiệu lộ trình, lịch 3 ca học & quyền lợi (cân đối 2 cột trên màn rộng, xếp dọc trên mobile) */}
-            <View style={[styles.meetInfoSection, isWide && styles.meetInfoSectionWide]}>
-              <View style={[styles.meetOverviewCard, isWide && { flex: 1.15 }]}>
-                <View style={styles.meetOverviewTop}>
-                  <View style={styles.meetEyebrowPill}>
-                    <Text style={styles.meetEyebrowText}>LỘ TRÌNH KÈM TRỰC TIẾP</Text>
-                  </View>
-                  <View style={styles.officeBadges}>
-                    {OFFICE_APPS.map((app) => (
-                      <View key={app.short} style={[styles.officeBadge, { backgroundColor: app.bg }]}>
-                        <Text style={styles.officeBadgeText}>{app.short}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-
-                <Text style={styles.meetOverviewHeading}>
-                  Thực hành trực tiếp & hỏi đáp ngay trong ca học
-                </Text>
-                <Text style={styles.meetOverviewDesc}>
-                  Phù hợp cho người mới bắt đầu, người mất gốc hoặc cần chuẩn hóa kỹ năng văn phòng bài bản.
-                </Text>
-
-                <View style={styles.slotDivider} />
-
-                <View style={styles.slotGridRow}>
-                  {MEET_SLOTS.map(({ key, label, time, Icon, iconColor }) => (
-                    <View key={key} style={styles.slotPillCard}>
-                      <View style={styles.slotPillTop}>
-                        <Icon size={12} color={iconColor} />
-                        <Text style={styles.slotPillLabel}>{label}</Text>
-                      </View>
-                      <Text style={styles.slotPillTime} numberOfLines={1}>
-                        {time}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-
-              <View style={[styles.meetBenefitsCard, isWide && { flex: 1 }]}>
-                <View style={styles.meetBenefitsHeader}>
-                  <Crown size={14} color="#16A34A" />
-                  <Text style={styles.meetBenefitsHeaderText}>QUYỀN LỢI GÓI MEET</Text>
-                </View>
-                <View style={styles.meetBenefitsList}>
-                  {MEET_BENEFITS.map((item) => (
-                    <View key={item} style={styles.meetBenefitRow}>
-                      <View style={styles.meetBenefitCheckCircle}>
-                        <Check size={10} color="#FFFFFF" strokeWidth={3.2} />
-                      </View>
-                      <Text style={styles.meetBenefitText}>{item}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            </View>
-
-            {/* Khối chọn gói học dạng lưới responsive (không bị cắt khuất thẻ) */}
-            <View style={styles.plansSectionWrap}>
-              <View style={styles.plansSectionHeader}>
-                <Text style={styles.plansSectionHeading}>CHỌN GÓI HỌC PHÙ HỢP</Text>
-                <Text style={styles.plansSectionHint}>Chạm vào gói để chọn</Text>
-              </View>
-
-              <View style={styles.plansGrid} accessibilityRole="radiogroup">
-                {plans.map((p) => {
-                  const isSelected = p.id === selectedPlan;
-                  const sellable = Number(p.price) > 0;
-                  return (
-                    <Pressable
-                      key={p.id}
-                      onPress={() => {
-                        setSelectedPlan(p.id);
-                        if (error) setError('');
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: isSelected }}
-                      accessibilityLabel={`${p.label}, ${sellable ? formatVnd(p.price) : 'Chỉ dùng mã'}`}
-                      style={({ pressed }) => [
-                        styles.planGridCard,
-                        { flexBasis: planBasis, flexGrow: 1 },
-                        isSelected && styles.planGridCardSelected,
-                        pressed && { opacity: 0.9 },
-                      ]}
-                    >
-                      {p.featured ? (
-                        <View style={styles.featuredBadge}>
-                          <Text style={styles.featuredBadgeText}>★ Nên chọn</Text>
-                        </View>
-                      ) : null}
-
-                      <View style={styles.planCardTopRow}>
-                        <Text style={[styles.planNameText, isSelected && styles.planNameTextSelected]} numberOfLines={1}>
-                          {p.label}
-                        </Text>
-                        <View style={[styles.planRadioDot, isSelected && styles.planRadioDotSelected]}>
-                          {isSelected ? <Check size={10} color="#FFFFFF" strokeWidth={3} /> : null}
-                        </View>
-                      </View>
-
-                      <View style={[styles.planHintPill, isSelected && styles.planHintPillSelected]}>
-                        <Text style={[styles.planHintText, isSelected && styles.planHintTextSelected]} numberOfLines={1}>
-                          {p.hint}
-                        </Text>
-                      </View>
-
-                      <View style={[styles.planDivider, isSelected && styles.planDividerSelected]} />
-
-                      <Text style={[styles.planPriceNew, isSelected && styles.planPriceNewSelected]}>
-                        {sellable ? formatVnd(p.price) : 'Chỉ dùng mã'}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* Thông báo lỗi hoặc kích hoạt thành công */}
-            {error ? (
-              <View style={styles.meetErrorBox}>
-                <Text style={styles.meetErrorText}>{error}</Text>
-              </View>
-            ) : null}
-
-            {activateSuccess ? (
-              <View style={styles.successBox}>
-                <Text style={styles.successText}>{activateSuccess}</Text>
-              </View>
-            ) : null}
-
-            {/* Nút hành động chính */}
-            <DuoButton
-              variant="primary"
-              size="lg"
-              fullWidth
-              loading={buying}
-              disabled={!activePlan || buying || loading}
-              icon={<Crown size={17} color="#FFFFFF" />}
-              text={activePlan ? `ĐĂNG KÝ GÓI ${activePlan.label.toUpperCase()} (${formatVnd(activePlan.price)})` : 'ĐĂNG KÝ HỌC NGAY'}
-              rightIcon={<ArrowRight size={17} color="#FFFFFF" />}
-              onPress={() => void handleCheckout(activePlan)}
-            />
-
-            {/* Khối nhập mã kích hoạt gọn gàng bên dưới */}
-            <View style={styles.activationBox}>
-              <View style={styles.activationLabelRow}>
-                <Ticket size={14} color="#16A34A" />
-                <Text style={styles.activationTitle}>Đã có mã kích hoạt? Nhập mã trung tâm cấp (TTH-XXXX-XXXX)</Text>
-              </View>
-              <View style={styles.activationRow}>
-                <View style={styles.activationInputWrap}>
-                  <KeyRound size={15} color="#64748B" />
-                  <TextInput
-                    value={activationCode}
-                    onChangeText={(val) => setActivationCode(formatActivationCodeInput(val))}
-                    placeholder="TTH-XXXX-XXXX"
-                    placeholderTextColor="#94A3B8"
-                    autoCapitalize="characters"
-                    maxLength={13}
-                    style={styles.activationInput}
-                    accessibilityLabel="Mã kích hoạt"
-                  />
-                </View>
-                <DuoButton
-                  variant="primary"
-                  size="md"
-                  disabled={activating || activationCode.trim().length < 13}
-                  loading={activating}
-                  text="Kích hoạt"
-                  onPress={() => void handleRedeem()}
-                  style={{ minWidth: 102 }}
-                />
-              </View>
-            </View>
-          </ScrollView>
-        </View>
-      </View>
-
-      <CoursePaymentModal
-        checkout={checkout}
-        title="Đăng ký gói Meet"
-        getSession={subscriptionApi.session}
-        simulate={subscriptionApi.simulatePaid}
-        onClose={() => setCheckout(null)}
-        onPaid={() => {
-          setCheckout(null);
-          DeviceEventEmitter.emit('mobile:free-portal-unlocked');
-          onUnlocked?.();
-          onClose();
-        }}
-      />
-    </Modal>
-  );
-}
 
 export function FreeFeatureLockModal({
   visible: _visible,
@@ -529,14 +87,42 @@ const FEAR_NOTES: Record<string, string> = {
   none: 'Tuyệt vời! Chúc bạn có những giờ học thật hứng khởi - khi nào cần người kèm riêng, tụi mình luôn sẵn sàng.',
 };
 
+const TRACK_BADGES: Record<string, { badge: string; title: string; subtitle: string }> = {
+  beginner: {
+    badge: 'LỘ TRÌNH KHỞI ĐỘNG TỪ CON SỐ 0',
+    title: 'Làm chủ thao tác & Word/Excel nền tảng',
+    subtitle: 'Bắt đầu với bài tập tương tác 5 phút/ngày, giải thích từng bước dễ hiểu.',
+  },
+  some: {
+    badge: 'LỘ TRÌNH CHUẨN HÓA VĂN PHÒNG',
+    title: 'Hệ thống lại Word · Excel · PowerPoint',
+    subtitle: 'Luyện phím tắt, công thức thực chiến và sửa lỗi ngay trong lúc làm bài.',
+  },
+  advanced: {
+    badge: 'LỘ TRÌNH TĂNG TỐC & CHỨNG CHỈ',
+    title: 'Thực chiến nâng cao & Chinh phục MOS',
+    subtitle: 'Thử thách các bài mô phỏng Ribbon, hàm nâng cao và chuỗi ngày bứt phá.',
+  },
+};
+
+const STARTER_PERKS = [
+  { key: 'xp', title: '+60 XP mỗi ngày', sub: 'Nạp mới lúc 00:00 để luyện tập mỗi ngày', bg: '#FEF9C3', border: '#FDE68A', accent: '#D97706' },
+  { key: 'quiz', title: 'Bài tập tương tác 3D', sub: 'Chạm chọn, ghép nối, mô phỏng Ribbon trực quan', bg: '#DCFCE7', border: '#BBF7D0', accent: '#15803D' },
+  { key: 'ai', title: 'Trợ lý AI giải đáp', sub: 'Hỗ trợ gợi ý nhanh khi gặp câu hỏi khó', bg: '#E0F2FE', border: '#BAE6FD', accent: '#0284C7' },
+  { key: 'streak', title: 'Chuỗi học & Bảng xếp hạng', sub: 'Mở rương thưởng & nhận phụ kiện Mascot', bg: '#FCE7F3', border: '#FBCFE8', accent: '#BE185D' },
+] as const;
+
 export function FreeSurveyModal({
   visible,
+  userName,
   onDone,
 }: {
   visible: boolean;
+  userName?: string;
   onDone: () => void;
 }) {
-  const [step, setStep] = useState<'survey' | 'guide'>('survey');
+  const playGameSound = useGameSounds();
+  const [step, setStep] = useState<'survey' | 'celebration'>('survey');
   const [surveyStep, setSurveyStep] = useState(0);
   const [source, setSource] = useState('');
   const [sourceNote, setSourceNote] = useState('');
@@ -545,31 +131,109 @@ export function FreeSurveyModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
+  const useNative = Platform.OS !== 'web';
+  const stepOpacity = useRef(new Animated.Value(1)).current;
+  const stepRise = useRef(new Animated.Value(0)).current;
+  const mascotScale = useRef(new Animated.Value(1)).current;
+  const progressAnim = useRef(new Animated.Value(1 / 3)).current;
+  const celebScale = useRef(new Animated.Value(0.84)).current;
+  const celebHalo = useRef(new Animated.Value(1)).current;
+
+  const firstName = String(userName || '').trim().split(/\s+/).filter(Boolean).pop() || 'bạn';
+
+  useEffect(() => {
+    if (!visible) return;
+    setStep('survey');
+    setSurveyStep(0);
+    setError('');
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible || step !== 'survey') return undefined;
+    stepOpacity.setValue(0);
+    stepRise.setValue(12);
+    const anim = Animated.parallel([
+      Animated.timing(stepOpacity, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: useNative }),
+      Animated.spring(stepRise, { toValue: 0, friction: 8, tension: 95, useNativeDriver: useNative }),
+    ]);
+    const barAnim = Animated.timing(progressAnim, {
+      toValue: (surveyStep + 1) / 3,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    anim.start();
+    barAnim.start();
+    return () => {
+      anim.stop();
+      barAnim.stop();
+    };
+  }, [progressAnim, step, stepOpacity, stepRise, surveyStep, useNative, visible]);
+
+  useEffect(() => {
+    if (!visible || step !== 'celebration') return undefined;
+    celebScale.setValue(0.84);
+    celebHalo.setValue(1);
+    const enter = Animated.spring(celebScale, { toValue: 1, friction: 6, tension: 100, useNativeDriver: useNative });
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(celebHalo, { toValue: 1.08, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: useNative }),
+        Animated.timing(celebHalo, { toValue: 1, duration: 1200, easing: Easing.inOut(Easing.ease), useNativeDriver: useNative }),
+      ]),
+    );
+    enter.start();
+    pulse.start();
+    return () => {
+      enter.stop();
+      pulse.stop();
+    };
+  }, [celebHalo, celebScale, step, useNative, visible]);
+
+  const bounceMascot = () => {
+    mascotScale.setValue(0.88);
+    Animated.spring(mascotScale, { toValue: 1, friction: 5, tension: 160, useNativeDriver: useNative }).start();
+  };
+
+  const handleSelectChoice = (setter: () => void) => {
+    triggerDewHaptic('selection');
+    if (!isDewRecordingQuiet()) playGameSound('tap');
+    setter();
+    setError('');
+    bounceMascot();
+  };
+
   const handleNext = () => {
     if (surveyStep === 0) {
       if (!source) {
+        triggerDewHaptic('wrong');
         setError('Vui lòng chọn một kênh bạn biết đến chúng tôi nhé.');
         return;
       }
       if (source === 'other' && sourceNote.trim().length < 2) {
+        triggerDewHaptic('wrong');
         setError('Bạn ghi giúp tụi mình nguồn bạn biết đến nhé (ví dụ: YouTube...).');
         return;
       }
     }
     if (surveyStep === 1 && !level) {
+      triggerDewHaptic('wrong');
       setError('Hãy chọn mức độ hiện tại để hệ thống gợi ý bài học phù hợp.');
       return;
     }
+    triggerDewHaptic('medium');
+    if (!isDewRecordingQuiet()) playGameSound('correct');
     setError('');
     setSurveyStep((cur) => Math.min(2, cur + 1));
   };
 
   const handleSubmit = async () => {
     if (!source || !level || !fear) {
+      triggerDewHaptic('wrong');
       setError('Bạn chọn giúp mình đầy đủ cả 3 bước nhé.');
       return;
     }
     if (source === 'other' && sourceNote.trim().length < 2) {
+      triggerDewHaptic('wrong');
       setError('Bạn ghi giúp tụi mình nguồn bạn biết đến nhé.');
       return;
     }
@@ -590,21 +254,106 @@ export function FreeSurveyModal({
       if (Platform.OS === 'web') {
         try { globalThis.localStorage?.setItem('dewskill_survey_level', level); } catch { /* ignore */ }
       }
-      onDone();
+      triggerDewHaptic('celebration');
+      if (!isDewRecordingQuiet()) playGameSound('win');
+      setStep('celebration');
     } catch (err: unknown) {
+      triggerDewHaptic('wrong');
       setError(err instanceof Error ? err.message : 'Không thể lưu thông tin. Vui lòng thử lại.');
     } finally {
       setSaving(false);
     }
   };
 
-  if (!visible || step === 'guide') return null;
+  if (!visible) return null;
 
   const canAdvance = surveyStep === 0
     ? Boolean(source) && (source !== 'other' || sourceNote.trim().length >= 2)
     : surveyStep === 1
       ? Boolean(level)
       : Boolean(fear);
+
+  const trackMeta = TRACK_BADGES[level] || TRACK_BADGES.beginner;
+  const progressBarWidth = progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+
+  if (step === 'celebration') {
+    return (
+      <Modal visible={visible} transparent animationType="fade">
+        <View
+          style={[
+            styles.surveyBackdrop,
+            Platform.OS === 'web' && ({
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+            } as never),
+          ]}
+        >
+          <Animated.View
+            style={[
+              styles.surveyGlassCard,
+              styles.celebCard,
+              { transform: [{ scale: celebScale }] },
+              Platform.OS === 'web' && ({
+                backdropFilter: 'blur(22px) saturate(160%)',
+                WebkitBackdropFilter: 'blur(22px) saturate(160%)',
+                boxShadow: '0 20px 48px rgba(21, 128, 61, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+              } as never),
+            ]}
+          >
+            <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#FFFFFF']} direction="vertical" borderRadius={28} />
+            <ScrollView contentContainerStyle={styles.celebContent} showsVerticalScrollIndicator={false}>
+              <View style={styles.celebPodiumWrap}>
+                <Animated.View style={[styles.celebHaloOuter, { transform: [{ scale: celebHalo }] }]} />
+                <View style={styles.celebHaloInner}>
+                  <DewSkillMascotAvatar size={84} mascotId="default" />
+                </View>
+                <View style={styles.celebXpBadge}>
+                  <Zap size={12} color="#78350F" fill="#FDE047" />
+                  <Text style={styles.celebXpBadgeText}>+60 XP Sẵn Sàng</Text>
+                </View>
+              </View>
+
+              <View style={styles.celebTrackPill}>
+                <Sparkles size={12} color="#15803D" />
+                <Text style={styles.celebTrackPillText}>{trackMeta.badge}</Text>
+              </View>
+
+              <Text style={styles.celebTitle}>{`Chào mừng ${firstName} đến với Thắng Tin Học!`}</Text>
+              <Text style={styles.celebTrackName}>{trackMeta.title}</Text>
+              <Text style={styles.celebDesc}>{trackMeta.subtitle}</Text>
+
+              <View style={styles.celebPerksGrid}>
+                {STARTER_PERKS.map((perk) => (
+                  <View key={perk.key} style={[styles.celebPerkCard, { backgroundColor: perk.bg, borderColor: perk.border }]}>
+                    <Text style={[styles.celebPerkTitle, { color: perk.accent }]} numberOfLines={1}>
+                      {perk.title}
+                    </Text>
+                    <Text style={styles.celebPerkSub} numberOfLines={2}>
+                      {perk.sub}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              <DuoButton
+                variant="primary"
+                size="lg"
+                fullWidth
+                icon={<Rocket size={17} color="#FFFFFF" />}
+                text="Khám phá bài học đầu tiên ngay"
+                rightIcon={<ArrowRight size={17} color="#FFFFFF" />}
+                onPress={() => {
+                  triggerDewHaptic('complete');
+                  if (!isDewRecordingQuiet()) playGameSound('tap');
+                  onDone();
+                }}
+              />
+            </ScrollView>
+          </Animated.View>
+        </View>
+      </Modal>
+    );
+  }
 
   return (
     <Modal visible={visible} transparent animationType="fade">
@@ -627,23 +376,16 @@ export function FreeSurveyModal({
             } as never),
           ]}
         >
-          {/* ── Phần đầu sáng giọt nước (thay header đen cũ) ── */}
+          {/* ── Phần đầu sáng giọt nước ── */}
           <View style={styles.surveyLightHeader}>
-            <View style={styles.surveyProgressRow}>
-              {[0, 1, 2].map((idx) => (
-                <View
-                  key={idx}
-                  style={[
-                    styles.surveyProgressSeg,
-                    idx <= surveyStep && styles.surveyProgressSegActive,
-                  ]}
-                />
-              ))}
+            <View style={styles.surveyProgressTrackAnimated}>
+              <Animated.View style={[styles.surveyProgressFillAnimated, { width: progressBarWidth }]} />
             </View>
             <View style={styles.surveyTitleRow}>
-              <View
+              <Animated.View
                 style={[
                   styles.surveyMascotOrb,
+                  { transform: [{ scale: mascotScale }] },
                   Platform.OS === 'web' && ({
                     backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
                     boxShadow: '0 8px 20px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95)',
@@ -651,14 +393,20 @@ export function FreeSurveyModal({
                 ]}
               >
                 <DewSkillMascotAvatar size={34} mascotId="default" />
+              </Animated.View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.surveyHeaderTitle}>
+                  {`Cá nhân hóa lộ trình · ${surveyStep + 1}/3`}
+                </Text>
+                <Text style={styles.surveyHeaderSub}>
+                  {`Thiết lập trải nghiệm cho ${firstName}`}
+                </Text>
               </View>
-              <Text style={styles.surveyHeaderTitle}>
-                {`Cá nhân hóa lộ trình · ${surveyStep + 1}/3`}
-              </Text>
             </View>
           </View>
 
           <ScrollView style={styles.meetBody} contentContainerStyle={styles.surveyBodyContent}>
+            <Animated.View style={{ opacity: stepOpacity, transform: [{ translateY: stepRise }], gap: 10 }}>
             {error ? (
               <View style={[styles.errorBox, { borderColor: '#FECDD3', backgroundColor: '#FFF1F2' }]}>
                 <Text style={[styles.errorText, { color: '#BE123C' }]}>{error}</Text>
@@ -674,11 +422,11 @@ export function FreeSurveyModal({
                     return (
                       <Pressable
                         key={item.id}
-                        onPress={() => { setSource(item.id); setError(''); }}
+                        onPress={() => handleSelectChoice(() => setSource(item.id))}
                         style={({ pressed }) => [
                           styles.surveyChoiceCard,
                           active && styles.surveyChoiceCardActive,
-                          pressed && { transform: [{ scale: 0.99 }] },
+                          pressed && { transform: [{ scale: 0.985 }] },
                         ]}
                       >
                         <View style={styles.surveyChoiceLeft}>
@@ -714,11 +462,11 @@ export function FreeSurveyModal({
                     return (
                       <Pressable
                         key={item.id}
-                        onPress={() => { setLevel(item.id); setError(''); }}
+                        onPress={() => handleSelectChoice(() => setLevel(item.id))}
                         style={({ pressed }) => [
                           styles.surveyChoiceCard,
                           active && styles.surveyChoiceCardActive,
-                          pressed && { transform: [{ scale: 0.99 }] },
+                          pressed && { transform: [{ scale: 0.985 }] },
                         ]}
                       >
                         <View style={styles.surveyChoiceRow}>
@@ -763,11 +511,11 @@ export function FreeSurveyModal({
                     return (
                       <Pressable
                         key={item.id}
-                        onPress={() => { setFear(item.id); setError(''); }}
+                        onPress={() => handleSelectChoice(() => setFear(item.id))}
                         style={({ pressed }) => [
                           styles.surveyChoiceCard,
                           active && styles.surveyChoiceCardActive,
-                          pressed && { transform: [{ scale: 0.99 }] },
+                          pressed && { transform: [{ scale: 0.985 }] },
                         ]}
                       >
                         <View style={styles.surveyChoiceRow}>
@@ -793,13 +541,18 @@ export function FreeSurveyModal({
                 ) : null}
               </View>
             )}
+            </Animated.View>
           </ScrollView>
 
           {/* ── Hàng nút chân modal (có Quay lại + Bỏ qua + Tiếp tục) ── */}
           <View style={styles.surveyFooter}>
             {surveyStep > 0 ? (
               <Pressable
-                onPress={() => { setError(''); setSurveyStep((cur) => Math.max(0, cur - 1)); }}
+                onPress={() => {
+                  triggerDewHaptic('tap');
+                  setError('');
+                  setSurveyStep((cur) => Math.max(0, cur - 1));
+                }}
                 style={({ pressed }) => [styles.surveyBackBtn, pressed && { opacity: 0.8 }]}
               >
                 <ArrowLeft size={15} color="#334155" />
@@ -809,6 +562,7 @@ export function FreeSurveyModal({
               <Pressable
                 onPress={() => {
                   if (saving) return;
+                  triggerDewHaptic('tap');
                   onDone();
                 }}
                 style={({ pressed }) => [styles.surveyBackBtn, pressed && { opacity: 0.8 }]}
@@ -915,10 +669,141 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   surveyHeaderTitle: {
-    flex: 1,
     fontSize: 16,
     fontWeight: '700',
     color: '#0F172A',
+  },
+  surveyHeaderSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#15803D',
+    marginTop: 2,
+  },
+  surveyProgressTrackAnimated: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: 'rgba(226, 232, 240, 0.9)',
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  surveyProgressFillAnimated: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#22C55E',
+  },
+  celebCard: {
+    position: 'relative',
+  },
+  celebContent: {
+    padding: 22,
+    alignItems: 'center',
+    gap: 10,
+  },
+  celebPodiumWrap: {
+    width: '100%',
+    height: 132,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  celebHaloOuter: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(187, 247, 208, 0.55)',
+  },
+  celebHaloInner: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#86EFAC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  celebXpBadge: {
+    position: 'absolute',
+    bottom: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#FDE047',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
+  },
+  celebXpBadgeText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#78350F',
+  },
+  celebTrackPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+    marginTop: 4,
+  },
+  celebTrackPillText: {
+    fontSize: 10.5,
+    fontWeight: '800',
+    color: '#15803D',
+    letterSpacing: 0.4,
+  },
+  celebTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0F172A',
+    textAlign: 'center',
+    lineHeight: 26,
+  },
+  celebTrackName: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#15803D',
+    textAlign: 'center',
+  },
+  celebDesc: {
+    fontSize: 12.5,
+    color: '#475569',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 4,
+  },
+  celebPerksGrid: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  celebPerkCard: {
+    width: '48%',
+    flexGrow: 1,
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    gap: 2,
+  },
+  celebPerkTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  celebPerkSub: {
+    fontSize: 11,
+    fontWeight: '500',
+    color: '#334155',
+    lineHeight: 15,
   },
   surveyBodyContent: {
     padding: 20,
@@ -1100,840 +985,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     zIndex: 1,
   },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 16,
-  },
-  dialog: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  meetPlanDialog: {
-    width: '100%',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#DCFCE7',
-    borderRadius: 24,
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 14 },
-    shadowOpacity: 0.2,
-    shadowRadius: 24,
-    elevation: 12,
-  },
-  meetPlanHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    backgroundColor: '#F2FCF7',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
-    paddingHorizontal: 16,
-    paddingVertical: 13,
-  },
-  meetPlanHeaderLeft: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    minWidth: 0,
-  },
-  meetPlanIconBox: {
-    width: 40,
-    height: 40,
-    borderRadius: 13,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  meetPlanIconImg: {
-    width: 22,
-    height: 22,
-  },
-  meetPlanHeaderTextWrap: {
-    flex: 1,
-    minWidth: 0,
-  },
-  meetPlanTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  meetPlanTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0F172A',
-    lineHeight: 20,
-    flexShrink: 1,
-  },
-  meetBrandPill: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  meetBrandPillText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#166534',
-  },
-  meetPlanSubtitle: {
-    marginTop: 2,
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#64748B',
-    lineHeight: 16,
-  },
-  meetCloseCircleBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  meetPlanScroll: {
-    flexShrink: 1,
-  },
-  meetPlanScrollContent: {
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-    gap: 14,
-  },
-  meetInfoSection: {
-    flexDirection: 'column',
-    gap: 10,
-  },
-  meetInfoSectionWide: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 12,
-  },
-  meetOverviewCard: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 18,
-    padding: 13,
-    gap: 8,
-    justifyContent: 'space-between',
-  },
-  meetOverviewTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  meetEyebrowPill: {
-    backgroundColor: '#DCFCE7',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  meetEyebrowText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#166534',
-    letterSpacing: 0.4,
-  },
-  officeBadges: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  officeBadge: {
-    width: 21,
-    height: 21,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  officeBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10.5,
-    fontWeight: '900',
-  },
-  meetOverviewHeading: {
-    fontSize: 13.5,
-    fontWeight: '800',
-    color: '#0F172A',
-    lineHeight: 19,
-  },
-  meetOverviewDesc: {
-    fontSize: 11.5,
-    fontWeight: '500',
-    color: '#475569',
-    lineHeight: 16.5,
-  },
-  slotDivider: {
-    height: 1,
-    backgroundColor: '#E2E8F0',
-    marginTop: 2,
-  },
-  slotGridRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  slotPillCard: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingVertical: 7,
-    paddingHorizontal: 4,
-    gap: 2,
-  },
-  slotPillTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  slotPillLabel: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#64748B',
-  },
-  slotPillTime: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0F172A',
-    ...tabularNums,
-  },
-  meetBenefitsCard: {
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 18,
-    padding: 13,
-    gap: 10,
-  },
-  meetBenefitsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  meetBenefitsHeaderText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#166534',
-    letterSpacing: 0.6,
-  },
-  meetBenefitsList: {
-    gap: 7.5,
-  },
-  meetBenefitRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  meetBenefitCheckCircle: {
-    width: 17,
-    height: 17,
-    borderRadius: 8.5,
-    marginTop: 1,
-    backgroundColor: '#16A34A',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  meetBenefitText: {
-    flex: 1,
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: '#1E293B',
-    lineHeight: 16.5,
-  },
-  plansSectionWrap: {
-    gap: 6,
-  },
-  plansSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  plansSectionHeading: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#64748B',
-    letterSpacing: 0.6,
-  },
-  plansSectionHint: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#94A3B8',
-  },
-  plansGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 9,
-    paddingTop: 10,
-  },
-  planGridCard: {
-    position: 'relative',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingTop: 13,
-    paddingBottom: 11,
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  planGridCardSelected: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
-    shadowColor: '#16A34A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.14,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  featuredBadge: {
-    position: 'absolute',
-    top: -10,
-    alignSelf: 'center',
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 1.5,
-  },
-  featuredBadgeText: {
-    fontSize: 9.5,
-    fontWeight: '800',
-    color: '#92400E',
-  },
-  planCardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  planNameText: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-    flexShrink: 1,
-  },
-  planNameTextSelected: {
-    color: '#166534',
-  },
-  planRadioDot: {
-    width: 17,
-    height: 17,
-    borderRadius: 8.5,
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  planRadioDotSelected: {
-    borderColor: '#16A34A',
-    backgroundColor: '#16A34A',
-  },
-  planHintPill: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 999,
-    paddingHorizontal: 8,
-    paddingVertical: 2.5,
-  },
-  planHintPillSelected: {
-    backgroundColor: '#DCFCE7',
-  },
-  planHintText: {
-    fontSize: 10.5,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  planHintTextSelected: {
-    color: '#15803D',
-  },
-  planDivider: {
-    width: '100%',
-    height: 1,
-    backgroundColor: '#F1F5F9',
-    marginTop: 2,
-  },
-  planDividerSelected: {
-    backgroundColor: '#BBF7D0',
-  },
-  planPriceNew: {
-    fontSize: 14.5,
-    fontWeight: '900',
-    color: '#0F172A',
-    ...tabularNums,
-  },
-  planPriceNewSelected: {
-    color: '#15803D',
-  },
-  meetErrorBox: {
-    backgroundColor: '#FFF1F2',
-    borderWidth: 1,
-    borderColor: '#FECDD3',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  meetErrorText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#BE123C',
-    textAlign: 'center',
-  },
-  activationBox: {
-    backgroundColor: '#F8FAFC',
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#CBD5E1',
-    borderRadius: 16,
-    padding: 11,
-    gap: 8,
-  },
-  activationLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  activationTitle: {
-    flex: 1,
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  activationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  activationInputWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    minHeight: 42,
-  },
-  activationInput: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-    paddingVertical: 6,
-    letterSpacing: 0.8,
-  },
-  successBox: {
-    backgroundColor: '#F0FDF4',
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  successText: {
-    color: '#166534',
-    fontSize: 12,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-  meetDialog: {
-    maxWidth: 520,
-    maxHeight: '90%',
-  },
-  closeBtn: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 5,
-  },
-  lockHeader: {
-    backgroundColor: '#1E1B4B',
-    paddingHorizontal: 24,
-    paddingTop: 28,
-    paddingBottom: 22,
-    alignItems: 'center',
-  },
-  lockMascotWrap: {
-    position: 'relative',
-    width: 76,
-    height: 76,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockMascot: {
-    width: 72,
-    height: 72,
-  },
-  lockCornerBadge: {
-    position: 'absolute',
-    right: -2,
-    bottom: -2,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#FBBF24',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockTitle: {
-    marginTop: 12,
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  lockSubtitle: {
-    marginTop: 4,
-    fontSize: 12,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.75)',
-    textAlign: 'center',
-  },
-  lockBody: {
-    padding: 20,
-    gap: 14,
-  },
-  lockedGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  lockedItemRow: {
-    width: '48%',
-    flexGrow: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  lockedItemIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    backgroundColor: '#F0FDF4',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockedItemLabel: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#1E293B',
-  },
-  primaryCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    borderRadius: 16,
-    backgroundColor: colors.brand,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-  },
-  primaryCtaText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  disabledBtn: {
-    opacity: 0.55,
-  },
-  meetHeader: {
-    backgroundColor: '#1E1B4B',
-    paddingHorizontal: 20,
-    paddingVertical: 18,
-  },
-  meetHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingRight: 28,
-  },
-  teacherAvatarWrap: {
-    width: 54,
-    height: 54,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  teacherAvatar: {
-    width: 46,
-    height: 46,
-  },
-  meetTitle: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  meetSubtitle: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#FDE68A',
-  },
   meetBody: {
     maxHeight: 500,
-  },
-  meetBodyContent: {
-    padding: 18,
-    gap: 14,
-  },
-  benefitGrid: {
-    gap: 10,
-  },
-  benefitAmberCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    backgroundColor: '#FFFBEB',
-    padding: 12,
-  },
-  benefitIconAmber: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#F59E0B',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  benefitBlueCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
-    backgroundColor: '#EFF6FF',
-    padding: 12,
-  },
-  benefitIconBlue: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#2563EB',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  benefitTitle: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: '#0F172A',
-  },
-  benefitSub: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#475569',
-    marginTop: 1,
-  },
-  slotSection: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    padding: 12,
-    gap: 10,
-  },
-  slotTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  slotSectionLabel: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#475569',
-    letterSpacing: 0.4,
-  },
-  slotGrid: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  slotCard: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-    alignItems: 'center',
-  },
-  slotLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#64748B',
-  },
-  slotTime: {
-    marginTop: 2,
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#0F172A',
-  },
-  unlockStrip: {
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
-    padding: 12,
-    gap: 8,
-  },
-  unlockStripHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  unlockStripTitle: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#166534',
-  },
-  unlockBadgeWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  unlockPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-  },
-  unlockPillText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#14532D',
-  },
-  planSection: {
-    gap: 8,
-  },
-  loadingWrap: {
-    paddingVertical: 20,
-    alignItems: 'center',
-  },
-  planGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  planCard: {
-    width: '48%',
-    flexGrow: 1,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    padding: 12,
-    position: 'relative',
-  },
-  planCardSelected: {
-    borderColor: colors.brand,
-    backgroundColor: colors.brandSoft,
-  },
-  planBadge: {
-    alignSelf: 'flex-start',
-    borderRadius: 999,
-    backgroundColor: '#E2E8F0',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginBottom: 6,
-  },
-  planBadgeSelected: {
-    backgroundColor: colors.brand,
-  },
-  planBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: '#334155',
-    textTransform: 'uppercase',
-  },
-  planBadgeTextSelected: {
-    color: '#FFFFFF',
-  },
-  planCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  planCardLabel: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#334155',
-  },
-  planCardLabelSelected: {
-    color: colors.brandDark,
-  },
-  planRadio: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  planRadioSelected: {
-    borderColor: colors.brand,
-    backgroundColor: colors.brand,
-  },
-  planPrice: {
-    marginTop: 6,
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#0F172A',
-  },
-  planPerMonth: {
-    marginTop: 2,
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#64748B',
   },
   errorBox: {
     borderRadius: 12,
@@ -1948,52 +1001,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#15803D',
   },
-  guideHintBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    backgroundColor: '#FFFBEB',
-    padding: 12,
-  },
-  guideHintText: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#78350F',
-    lineHeight: 18,
-  },
-  surveyHeader: {
-    backgroundColor: '#0F172A',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  surveyMascotBox: {
-    width: 50,
-    height: 50,
-    borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fieldGroup: {
-    gap: 6,
-  },
-  fieldLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#334155',
-  },
   input: {
     borderRadius: 12,
     borderWidth: 1,
@@ -2004,30 +1011,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: '#0F172A',
-  },
-  occGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  occChip: {
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  occChipActive: {
-    borderColor: colors.brand,
-    backgroundColor: colors.brandSoft,
-  },
-  occChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  occChipTextActive: {
-    color: colors.brandDark,
   },
 });

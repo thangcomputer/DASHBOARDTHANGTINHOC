@@ -152,7 +152,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
   return createPortal(
     <div
       data-theme={getDewSkillThemeAttr()}
-      className="fixed inset-0 z-[9400] flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-[9400] flex items-start justify-center overflow-x-hidden overflow-y-auto bg-slate-950/55 p-3 backdrop-blur-md sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="dew-onboarding-title"
@@ -176,7 +176,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
           className="dew-water-orb pointer-events-none absolute bottom-10 -right-5 z-20 hidden h-8 w-8 opacity-75 sm:block"
         />
 
-        <div className="dew-modal dew-app-card !overflow-visible relative w-full max-w-2xl rounded-[32px] border border-white bg-gradient-to-b from-white/95 via-[#F0FDF9]/95 to-[#E0F2FE]/90 p-7 md:p-8 shadow-[0_28px_70px_-14px_rgba(4,120,87,0.34),inset_0_2px_0_#fff]">
+        <div className="dew-modal dew-app-card relative w-full max-w-2xl overflow-x-hidden rounded-[32px] border border-white bg-gradient-to-b from-white/95 via-[#F0FDF9]/95 to-[#E0F2FE]/90 p-4 sm:p-7 md:p-8 shadow-[0_28px_70px_-14px_rgba(4,120,87,0.34),inset_0_2px_0_#fff]">
           {/* Thanh nhấn xanh ngọc cắt khớp chính xác theo bo góc của modal */}
           <div
             aria-hidden="true"
@@ -229,7 +229,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center [&>*]:!h-8 [&>*]:!w-8">
                         <TierIcon3D tierKey={tier.key} />
                       </span>
-                      <span className="min-w-0 flex-1 whitespace-nowrap text-xs font-extrabold leading-snug text-slate-900 sm:text-[13px]">
+                      <span className="min-w-0 flex-1 text-xs font-extrabold leading-snug text-slate-900 sm:text-[13px]">
                         {tier.label}
                       </span>
                       {active ? (
@@ -248,7 +248,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
               <p className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
                 2. Chọn lớp học thử
               </p>
-              <div className="mt-2.5 grid max-h-[250px] grid-cols-1 gap-2.5 overflow-y-auto pr-0.5">
+              <div className="mt-2.5 grid grid-cols-1 gap-2.5">
                 {tierClasses.map((cls) => {
                   const cid = String(cls._id);
                   const active = Boolean(chosenClass && String(chosenClass._id) === cid);

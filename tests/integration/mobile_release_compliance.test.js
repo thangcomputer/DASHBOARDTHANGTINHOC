@@ -205,8 +205,8 @@ test('Giai doan 4: billing catalog covers 6 products, fails closed without store
   const categories = billingService.PRODUCT_CLASSIFICATION_CATALOG.map((p) => p.category);
   for (const cat of [
     'digital_video_course',
-    'digital_xp_pack',
-    'digital_subscription',
+    'digital_ai_package',
+    'digital_dewskill_class',
     'live_1on1_tutoring',
     'live_group_class',
     'offline_classroom',

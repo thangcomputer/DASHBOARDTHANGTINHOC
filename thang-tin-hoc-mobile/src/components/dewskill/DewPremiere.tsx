@@ -6,7 +6,9 @@ import { useAppTheme } from '../../theme/ThemeContext';
 import { dewBadges, dewColors, dewFontFamily, dewGradients, dewShadows } from '../../theme/dewskillTokens';
 import { peekCachedBrandAssets } from '../../services/webSettingsApi';
 import { setMobileOverlay } from '../../utils/mobileOverlayGate';
-import { markDewPremiereSeen } from '../../utils/dewRecordingMode';
+import { isDewRecordingQuiet, markDewPremiereSeen } from '../../utils/dewRecordingMode';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
+import { useGameSounds } from '../dailyPractice/useGameSounds';
 import { DewSkillMascotAvatar } from '../dailyPractice/DewSkillMascotAvatar';
 import { DewButton } from './DewButton';
 import { DewGradientFill } from './DewGradientFill';
@@ -47,13 +49,18 @@ const BEATS = [
 
 export function DewPremiere({
   visible,
+  userName,
+  userId,
   onClose,
 }: {
   visible: boolean;
+  userName?: string;
+  userId?: string;
   onClose: () => void;
 }) {
   const { isDark } = useAppTheme();
   const insets = useSafeAreaInsets();
+  const playSound = useGameSounds();
   const [beat, setBeat] = useState(0);
   const [logoFailed, setLogoFailed] = useState(false);
 
@@ -63,19 +70,23 @@ export function DewPremiere({
   const sceneRise = useRef(new Animated.Value(16)).current;
   const sceneScale = useRef(new Animated.Value(0.97)).current;
   const mascotBob = useRef(new Animated.Value(0)).current;
+  const haloPulse = useRef(new Animated.Value(1)).current;
   const xpPopScale = useRef(new Animated.Value(0.85)).current;
   const xpLift = useRef(new Animated.Value(10)).current;
 
   const progressAnim = useRef(new Animated.Value(0)).current;
   const xpBarAnim = useRef(new Animated.Value(0.35)).current;
 
+  const firstName = String(userName || '').trim().split(/\s+/).filter(Boolean).pop() || '';
   const cachedLogo = peekCachedBrandAssets()?.dewskillMobileLogoUrl || '';
   const logoSource = cachedLogo && !logoFailed ? { uri: cachedLogo } : DEWSKILL_LOGO;
 
   const finish = useCallback(() => {
-    void markDewPremiereSeen();
+    triggerDewHaptic('celebration');
+    if (!isDewRecordingQuiet()) playSound('win');
+    void markDewPremiereSeen(userId);
     onClose();
-  }, [onClose]);
+  }, [onClose, playSound, userId]);
 
   useEffect(() => {
     setMobileOverlay('dew-premiere', visible);
@@ -151,21 +162,34 @@ export function DewPremiere({
   useEffect(() => {
     if (!visible || beat !== 0) return undefined;
     mascotBob.setValue(0);
+    haloPulse.setValue(1);
     const bobLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(mascotBob, { toValue: -7, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
         Animated.timing(mascotBob, { toValue: 0, duration: 1100, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
       ]),
     );
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(haloPulse, { toValue: 1.07, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.timing(haloPulse, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.ease), useNativeDriver: USE_NATIVE_DRIVER }),
+      ]),
+    );
     bobLoop.start();
-    return () => bobLoop.stop();
-  }, [beat, mascotBob, visible]);
+    pulseLoop.start();
+    return () => {
+      bobLoop.stop();
+      pulseLoop.stop();
+    };
+  }, [beat, haloPulse, mascotBob, visible]);
 
   useEffect(() => {
     if (!visible || beat !== 1) return undefined;
     xpPopScale.setValue(0.82);
     xpLift.setValue(10);
     xpBarAnim.setValue(0.35);
+    triggerDewHaptic('correct');
+    if (!isDewRecordingQuiet()) playSound('correct');
 
     const badgePop = Animated.parallel([
       Animated.spring(xpPopScale, {
@@ -194,7 +218,7 @@ export function DewPremiere({
       badgePop.stop();
       barFill.stop();
     };
-  }, [beat, visible, xpBarAnim, xpLift, xpPopScale]);
+  }, [beat, playSound, visible, xpBarAnim, xpLift, xpPopScale]);
 
   if (!visible) return null;
 
@@ -247,7 +271,10 @@ export function DewPremiere({
               return (
                 <Pressable
                   key={item.key}
-                  onPress={() => setBeat(index)}
+                  onPress={() => {
+                    triggerDewHaptic('selection');
+                    setBeat(index);
+                  }}
                   style={styles.progressTouchTarget}
                   accessibilityRole="button"
                   accessibilityLabel={`Chuyển đến bước ${index + 1}: ${item.title}`}
@@ -307,9 +334,15 @@ export function DewPremiere({
         >
           {beat === 0 ? (
             <View style={styles.visualBlock}>
+              {firstName ? (
+                <View style={styles.welcomeUserPill}>
+                  <Sparkles size={13} color="#15803D" />
+                  <Text style={styles.welcomeUserPillText}>{`Xin chào, ${firstName}!`}</Text>
+                </View>
+              ) : null}
               <View style={styles.podiumWrap}>
-                <View style={[styles.haloOuter, isDark && styles.haloOuterDark]} />
-                <View style={[styles.haloMid, isDark && styles.haloMidDark]} />
+                <Animated.View style={[styles.haloOuter, isDark && styles.haloOuterDark, { transform: [{ scale: haloPulse }] }]} />
+                <Animated.View style={[styles.haloMid, isDark && styles.haloMidDark, { transform: [{ scale: haloPulse }] }]} />
                 <DewWaterOrb size={36} opacity={0.9} style={styles.podiumOrbTopLeft} />
                 <DewWaterOrb size={26} opacity={0.85} style={styles.podiumOrbBottomLeft} />
 
@@ -533,7 +566,10 @@ export function DewPremiere({
               return (
                 <Pressable
                   key={item.key}
-                  onPress={() => setBeat(index)}
+                  onPress={() => {
+                    triggerDewHaptic('selection');
+                    setBeat(index);
+                  }}
                   hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={`Xem bước ${index + 1}`}
@@ -558,6 +594,7 @@ export function DewPremiere({
               if (isLastBeat) {
                 finish();
               } else {
+                triggerDewHaptic('tap');
                 setBeat((prev) => Math.min(BEATS.length - 1, prev + 1));
               }
             }}
@@ -1078,5 +1115,22 @@ const styles = StyleSheet.create({
   dotActive: {
     width: 24,
     backgroundColor: '#16A34A',
+  },
+  welcomeUserPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(240, 253, 244, 0.94)',
+    borderWidth: 1,
+    borderColor: 'rgba(34, 197, 94, 0.28)',
+  },
+  welcomeUserPillText: {
+    color: '#15803D',
+    fontSize: 12.5,
+    fontWeight: '800',
+    fontFamily: webFont,
   },
 });
