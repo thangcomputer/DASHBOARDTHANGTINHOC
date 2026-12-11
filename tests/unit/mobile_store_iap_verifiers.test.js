@@ -308,19 +308,19 @@ test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures
   assert.match(formModal, /googleProductId:\s*form\.googleProductId\.trim\(\)/);
 
   const enrollModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
-  assert.match(enrollModal, /https:\/\/thangtinhoc\.vn\/terms-of-service/);
-  assert.match(enrollModal, /https:\/\/thangtinhoc\.vn\/privacy-policy/);
+  assert.match(enrollModal, /https:\/\/thangtinhoc\.edu\.vn\/terms-of-service/);
+  assert.match(enrollModal, /https:\/\/thangtinhoc\.edu\.vn\/privacy-policy/);
   assert.match(enrollModal, /tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ/);
   assert.match(enrollModal, /\{!isNativeStoreApp \? \([\s\S]*?Tư vấn Zalo/);
 
   const aiModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx');
-  assert.match(aiModal, /https:\/\/thangtinhoc\.vn\/terms-of-service/);
-  assert.match(aiModal, /https:\/\/thangtinhoc\.vn\/privacy-policy/);
+  assert.match(aiModal, /https:\/\/thangtinhoc\.edu\.vn\/terms-of-service/);
+  assert.match(aiModal, /https:\/\/thangtinhoc\.edu\.vn\/privacy-policy/);
   assert.match(aiModal, /tự động gia hạn qua Apple ID \/ Google Play/);
 
   const legalScreen = read('thang-tin-hoc-mobile/src/screens/LegalDocumentScreen.tsx');
-  assert.match(legalScreen, /https:\/\/thangtinhoc\.vn\/privacy-policy/);
-  assert.match(legalScreen, /https:\/\/thangtinhoc\.vn\/terms-of-service/);
+  assert.match(legalScreen, /https:\/\/thangtinhoc\.edu\.vn\/privacy-policy/);
+  assert.match(legalScreen, /https:\/\/thangtinhoc\.edu\.vn\/terms-of-service/);
 
   const policyRoutes = read('routes/publicPolicyRoutes.js');
   assert.match(policyRoutes, /router\.get\('\/bao-mat'.*\/privacy-policy/);

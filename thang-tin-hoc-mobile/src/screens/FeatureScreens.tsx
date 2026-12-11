@@ -5315,7 +5315,7 @@ export function ProfileScreen() {
   const configuredLinks = [
     {
       title: 'Trang yêu cầu xóa tài khoản (Web)',
-      url: process.env.EXPO_PUBLIC_DELETE_ACCOUNT_URL || 'https://thangtinhoc.vn/delete-account',
+      url: process.env.EXPO_PUBLIC_DELETE_ACCOUNT_URL || 'https://thangtinhoc.edu.vn/delete-account',
     },
     {
       title: 'Liên hệ hỗ trợ',

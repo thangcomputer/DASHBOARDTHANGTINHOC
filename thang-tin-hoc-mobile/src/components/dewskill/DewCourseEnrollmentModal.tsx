@@ -74,9 +74,9 @@ const BENEFITS = [
 ];
 
 const STORE_TERMS_URL =
-  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://thangtinhoc.vn/terms-of-service';
+  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://thangtinhoc.edu.vn/terms-of-service';
 const STORE_PRIVACY_URL =
-  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://thangtinhoc.vn/privacy-policy';
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://thangtinhoc.edu.vn/privacy-policy';
 
 const HOTLINE_PHONE = '0984623486';
 

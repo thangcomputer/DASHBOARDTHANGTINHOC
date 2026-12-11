@@ -21,6 +21,15 @@
     "production": {
       "autoIncrement": true,
       "channel": "production",
+      "env": {
+        "EXPO_PUBLIC_MOBILE_API_BASE_URL": "https://thangtinhoc.edu.vn",
+        "EXPO_PUBLIC_WEB_BASE_URL": "https://thangtinhoc.edu.vn",
+        "EXPO_PUBLIC_PRIVACY_POLICY_URL": "https://thangtinhoc.edu.vn/privacy-policy",
+        "EXPO_PUBLIC_TERMS_OF_SERVICE_URL": "https://thangtinhoc.edu.vn/terms-of-service",
+        "EXPO_PUBLIC_DELETE_ACCOUNT_URL": "https://thangtinhoc.edu.vn/delete-account",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "63dc6f6a-3364-4638-b926-79d5484efdee",
+        "EXPO_PUBLIC_NATIVE_IAP_ENABLED": "true"
+      },
       "android": {
         "buildType": "app-bundle"
       }

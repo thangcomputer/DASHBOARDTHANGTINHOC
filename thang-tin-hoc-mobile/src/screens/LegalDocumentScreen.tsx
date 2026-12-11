@@ -24,9 +24,9 @@ type Navigation = NativeStackNavigationProp<AppStackParamList>;
 type LegalRoute = RouteProp<AppStackParamList, 'LegalDocument'>;
 
 const EXTERNAL_PRIVACY_URL =
-  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://thangtinhoc.vn/privacy-policy';
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://thangtinhoc.edu.vn/privacy-policy';
 const EXTERNAL_TERMS_URL =
-  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://thangtinhoc.vn/terms-of-service';
+  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://thangtinhoc.edu.vn/terms-of-service';
 
 export function LegalDocumentScreen() {
   const navigation = useNavigation<Navigation>();
