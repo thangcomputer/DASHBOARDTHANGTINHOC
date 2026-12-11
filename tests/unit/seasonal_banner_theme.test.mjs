@@ -151,6 +151,11 @@ test('Web and Mobile student + teacher home banners wire seasonal theme, Seasona
   assert.match(webTeacherOverview, /WelcomeHero/);
   assert.match(webTeacherOverview, /DashboardAdBannerCarousel/);
 
+  const webAdCarousel = fs.readFileSync(path.join(ROOT, 'client/src/components/DashboardAdBannerCarousel.jsx'), 'utf8');
+  assert.match(webAdCarousel, /aspect-\[5\/1\]/);
+  assert.match(webAdCarousel, /object-cover/);
+  assert.doesNotMatch(webAdCarousel, /bg-slate-950|aspect-\[2\.5\/1\]|object-contain/);
+
   const webSettings = fs.readFileSync(path.join(ROOT, 'client/src/components/WebSettingsTab.jsx'), 'utf8');
   assert.match(webSettings, /SeasonalAdminManagerCard/);
 
