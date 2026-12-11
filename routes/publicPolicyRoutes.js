@@ -260,4 +260,8 @@ router.post('/api/public/account-deletion-request', sensitiveFlowLimiter, async 
   }
 });
 
+router.get('/bao-mat', (_req, res) => res.redirect(301, '/privacy-policy'));
+router.get('/dieu-khoan', (_req, res) => res.redirect(301, '/terms-of-service'));
+router.get('/xoa-tai-khoan', (_req, res) => res.redirect(301, '/delete-account'));
+
 module.exports = router;

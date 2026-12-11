@@ -47,6 +47,8 @@ const DEFAULT_FORM = {
   dailyXpAllowance: 100,
   sortOrder: 0,
   isActive: true,
+  appleProductId: '',
+  googleProductId: '',
   dailyPracticeTopicIds: [],
   certPrepCourseIds: [],
 };
@@ -94,6 +96,8 @@ export default function DewskillClassFormModal({
         dailyXpAllowance: initialData.dailyXpAllowance ?? 100,
         sortOrder: initialData.sortOrder ?? 0,
         isActive: initialData.isActive !== false,
+        appleProductId: initialData.appleProductId || '',
+        googleProductId: initialData.googleProductId || '',
         dailyPracticeTopicIds: normalizeIdArray(initialData.dailyPracticeTopicIds),
         certPrepCourseIds: normalizeIdArray(initialData.certPrepCourseIds),
       });
@@ -159,6 +163,8 @@ export default function DewskillClassFormModal({
       dailyXpAllowance: Math.max(0, Math.round(Number(form.dailyXpAllowance) || 0)),
       sortOrder: Number(form.sortOrder) || 0,
       isActive: Boolean(form.isActive),
+      appleProductId: form.appleProductId.trim(),
+      googleProductId: form.googleProductId.trim(),
       dailyPracticeTopicIds: form.dailyPracticeTopicIds,
       certPrepCourseIds: form.certPrepCourseIds,
     });
@@ -541,7 +547,7 @@ export default function DewskillClassFormModal({
                   Cài đặt nâng cao
                 </span>
                 <span className="text-[11px] text-slate-400">
-                  (Mã khóa, giáo trình, màu thẻ, XP/ngày, đề cương...)
+                  (Mã khóa, SKU App Store / Google Play, giáo trình, XP/ngày...)
                 </span>
               </div>
               <ChevronDown
@@ -678,6 +684,36 @@ export default function DewskillClassFormModal({
                     })}
                   </div>
                 </div>
+
+                <div className="sm:col-span-6">
+                  <label className={LABEL_CLASS} htmlFor="dew-class-apple-sku">
+                    Apple Product ID (App Store IAP)
+                  </label>
+                  <input
+                    id="dew-class-apple-sku"
+                    className={INPUT_CLASS}
+                    value={form.appleProductId}
+                    onChange={(e) => setForm((p) => ({ ...p, appleProductId: e.target.value }))}
+                    placeholder="VD: vn.thangcomputer.thangtinhoc.course.tin-hoc-lop-6"
+                  />
+                </div>
+
+                <div className="sm:col-span-6">
+                  <label className={LABEL_CLASS} htmlFor="dew-class-google-sku">
+                    Google Product ID (Google Play Billing)
+                  </label>
+                  <input
+                    id="dew-class-google-sku"
+                    className={INPUT_CLASS}
+                    value={form.googleProductId}
+                    onChange={(e) => setForm((p) => ({ ...p, googleProductId: e.target.value }))}
+                    placeholder="VD: vn.thangcomputer.thangtinhoc.course.tin-hoc-lop-6"
+                  />
+                </div>
+
+                <p className="sm:col-span-12 text-[11px] text-slate-500">
+                  Để trống hệ thống tự dùng SKU mặc định dạng <code className="font-mono">vn.thangcomputer.thangtinhoc.course.&lt;slug&gt;</code>.
+                </p>
 
                 <div className="sm:col-span-12">
                   <label className={LABEL_CLASS} htmlFor="dew-class-desc">

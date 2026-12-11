@@ -290,3 +290,40 @@ test('MobileBillingService: preserves 6-item catalog, resolves active SKUs, and 
   assert.equal(billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.xp.100'), null);
   assert.equal(billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.xp.300'), null);
 });
+
+test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures, zero native steering, and canonical legal URLs', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const ROOT = path.resolve(__dirname, '../..');
+  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+
+  const classService = read('services/dewskillClassService.js');
+  assert.match(classService, /out\.appleProductId\s*=/);
+  assert.match(classService, /out\.googleProductId\s*=/);
+
+  const formModal = read('client/src/components/admin/dewskillClasses/DewskillClassFormModal.jsx');
+  assert.match(formModal, /dew-class-apple-sku/);
+  assert.match(formModal, /dew-class-google-sku/);
+  assert.match(formModal, /appleProductId:\s*form\.appleProductId\.trim\(\)/);
+  assert.match(formModal, /googleProductId:\s*form\.googleProductId\.trim\(\)/);
+
+  const enrollModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
+  assert.match(enrollModal, /https:\/\/thangtinhoc\.vn\/terms-of-service/);
+  assert.match(enrollModal, /https:\/\/thangtinhoc\.vn\/privacy-policy/);
+  assert.match(enrollModal, /tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ/);
+  assert.match(enrollModal, /\{!isNativeStoreApp \? \([\s\S]*?Tư vấn Zalo/);
+
+  const aiModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx');
+  assert.match(aiModal, /https:\/\/thangtinhoc\.vn\/terms-of-service/);
+  assert.match(aiModal, /https:\/\/thangtinhoc\.vn\/privacy-policy/);
+  assert.match(aiModal, /tự động gia hạn qua Apple ID \/ Google Play/);
+
+  const legalScreen = read('thang-tin-hoc-mobile/src/screens/LegalDocumentScreen.tsx');
+  assert.match(legalScreen, /https:\/\/thangtinhoc\.vn\/privacy-policy/);
+  assert.match(legalScreen, /https:\/\/thangtinhoc\.vn\/terms-of-service/);
+
+  const policyRoutes = read('routes/publicPolicyRoutes.js');
+  assert.match(policyRoutes, /router\.get\('\/bao-mat'.*\/privacy-policy/);
+  assert.match(policyRoutes, /router\.get\('\/dieu-khoan'.*\/terms-of-service/);
+  assert.match(policyRoutes, /router\.get\('\/xoa-tai-khoan'.*\/delete-account/);
+});

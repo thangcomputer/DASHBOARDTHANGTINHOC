@@ -556,6 +556,12 @@ function sanitizeClassPayload(payload = {}) {
   if (payload.isActive !== undefined) {
     out.isActive = Boolean(payload.isActive);
   }
+  if (payload.appleProductId !== undefined) {
+    out.appleProductId = String(payload.appleProductId || '').trim().slice(0, 160);
+  }
+  if (payload.googleProductId !== undefined) {
+    out.googleProductId = String(payload.googleProductId || '').trim().slice(0, 160);
+  }
   return out;
 }
 

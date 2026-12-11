@@ -73,6 +73,11 @@ const BENEFITS = [
   'Chấm điểm tự động & cố vấn hỗ trợ trên Web + Mobile',
 ];
 
+const STORE_TERMS_URL =
+  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://thangtinhoc.vn/terms-of-service';
+const STORE_PRIVACY_URL =
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://thangtinhoc.vn/privacy-policy';
+
 const HOTLINE_PHONE = '0984623486';
 
 type ModalPaymentSession = {
@@ -171,7 +176,7 @@ export function DewCourseEnrollmentModal({
   const storeSku = useMemo(() => (
     isAiPackageMode
       ? resolveAiPackageStoreSku(aiPackageId || '3m')
-      : resolveCourseStoreSku(course as (DewSkillClassItem & { slug?: string; appleProductId?: string; googleProductId?: string }) | null)
+      : resolveCourseStoreSku(course)
   ), [isAiPackageMode, aiPackageId, course]);
 
   const [activeTab, setActiveTab] = useState<'qr' | 'code'>('qr');
@@ -913,6 +918,28 @@ export function DewCourseEnrollmentModal({
                             label={restoring ? 'Đang khôi phục...' : 'Khôi phục giao dịch mua'}
                             onPress={handleRestorePurchases}
                           />
+                          <View style={styles.storeLegalBox}>
+                            <Text style={styles.storeLegalText}>
+                              {storeSku.storeType === 'subs'
+                                ? 'Thanh toán được tính vào tài khoản Apple ID / Google Play khi xác nhận. Gói tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ trước khi hết chu kỳ hiện tại. Quản lý hoặc hủy bất cứ lúc nào trong phần Cài đặt tài khoản Apple ID / Google Play.'
+                                : `Giao dịch mua một lần qua ${storeBrand.fullName}, không tự động gia hạn.`}
+                            </Text>
+                            <View style={styles.storeLegalLinksRow}>
+                              <Pressable
+                                onPress={() => { void Linking.openURL(STORE_TERMS_URL).catch(() => {}); }}
+                                accessibilityRole="link"
+                              >
+                                <Text style={styles.storeLegalLink}>Điều khoản sử dụng</Text>
+                              </Pressable>
+                              <Text style={styles.storeLegalSep}>·</Text>
+                              <Pressable
+                                onPress={() => { void Linking.openURL(STORE_PRIVACY_URL).catch(() => {}); }}
+                                accessibilityRole="link"
+                              >
+                                <Text style={styles.storeLegalLink}>Chính sách bảo mật</Text>
+                              </Pressable>
+                            </View>
+                          </View>
                         </View>
                       ) : (
                         <View style={styles.qrSection}>
@@ -1113,31 +1140,33 @@ export function DewCourseEnrollmentModal({
                       />
                     )}
 
-                    <View style={styles.secondaryActionRow}>
-                      <Pressable
-                        onPress={handleOpenZalo}
-                        style={styles.secondaryActionBtn}
-                        accessibilityRole="button"
-                        accessibilityLabel="Nhắn Zalo tư vấn trước khi đăng ký"
-                      >
-                        <View style={styles.zaloTag}>
-                          <Text style={styles.zaloTagText}>Zalo</Text>
-                        </View>
-                        <Text style={styles.zaloBtnLabel} numberOfLines={1}>Tư vấn Zalo</Text>
-                      </Pressable>
-
-                      {!isTwoCol ? (
+                    {!isNativeStoreApp ? (
+                      <View style={styles.secondaryActionRow}>
                         <Pressable
-                          onPress={() => { void Linking.openURL(`tel:${HOTLINE_PHONE}`).catch(() => {}); }}
+                          onPress={handleOpenZalo}
                           style={styles.secondaryActionBtn}
                           accessibilityRole="button"
-                          accessibilityLabel={`Gọi hotline ${HOTLINE_PHONE}`}
+                          accessibilityLabel="Nhắn Zalo tư vấn trước khi đăng ký"
                         >
-                          <Phone size={13} color="#16A34A" />
-                          <Text style={styles.zaloBtnLabel} numberOfLines={1}>0984 623 486</Text>
+                          <View style={styles.zaloTag}>
+                            <Text style={styles.zaloTagText}>Zalo</Text>
+                          </View>
+                          <Text style={styles.zaloBtnLabel} numberOfLines={1}>Tư vấn Zalo</Text>
                         </Pressable>
-                      ) : null}
-                    </View>
+
+                        {!isTwoCol ? (
+                          <Pressable
+                            onPress={() => { void Linking.openURL(`tel:${HOTLINE_PHONE}`).catch(() => {}); }}
+                            style={styles.secondaryActionBtn}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Gọi hotline ${HOTLINE_PHONE}`}
+                          >
+                            <Phone size={13} color="#16A34A" />
+                            <Text style={styles.zaloBtnLabel} numberOfLines={1}>0984 623 486</Text>
+                          </Pressable>
+                        ) : null}
+                      </View>
+                    ) : null}
 
                     {__DEV__ && !companionReadOnly && !nativeIapActive && activeTab === 'qr' && paymentSession?.sessionId ? (
                       <Pressable
@@ -1941,5 +1970,35 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '800',
     color: '#D97706',
+  },
+  storeLegalBox: {
+    width: '100%',
+    gap: 6,
+    paddingTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#DCFCE7',
+  },
+  storeLegalText: {
+    fontSize: 11,
+    lineHeight: 16,
+    color: '#475569',
+    textAlign: 'center',
+  },
+  storeLegalLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  storeLegalLink: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#15803D',
+    textDecorationLine: 'underline',
+  },
+  storeLegalSep: {
+    fontSize: 11,
+    color: '#94A3B8',
   },
 });

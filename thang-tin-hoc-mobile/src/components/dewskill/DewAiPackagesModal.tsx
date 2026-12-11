@@ -38,6 +38,11 @@ interface DewAiPackagesModalProps {
   onClose: () => void;
 }
 
+const STORE_TERMS_URL =
+  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://thangtinhoc.vn/terms-of-service';
+const STORE_PRIVACY_URL =
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://thangtinhoc.vn/privacy-policy';
+
 const ACCENT_META = {
   blue: {
     badgeColors: ['#3B82F6', '#0EA5E9'] as const,
@@ -355,14 +360,34 @@ export function DewAiPackagesModal({
                 <Text style={styles.footerNote}>
                   Chính sách Fair-Use: Khi hết lượt Model Mạnh ưu tiên trong ngày, hệ thống tự hạ sang Model Nhanh để bạn tiếp tục hỏi không gián đoạn (reset 00:00 mỗi ngày).
                 </Text>
-                <Pressable onPress={() => { void Linking.openURL('tel:0984623486').catch(() => {}); }}>
-                  <Text style={styles.footerHotline}>
-                    {Platform.OS === 'ios' || Platform.OS === 'android'
-                      ? `${Platform.OS === 'ios' ? 'Thanh toán qua Apple App Store' : 'Thanh toán qua Google Play'} · Dùng chung trên Web & Mobile · Hỗ trợ: `
-                      : 'Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web & Mobile · Hỗ trợ: '}
-                    <Text style={styles.footerHotlineStrong}>0984 623 486</Text>
-                  </Text>
-                </Pressable>
+                {(Platform.OS === 'ios' || Platform.OS === 'android') ? (
+                  <>
+                    <Text style={styles.footerNote}>
+                      Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua Apple ID / Google Play và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.
+                    </Text>
+                    <View style={styles.footerLinksRow}>
+                      <Pressable
+                        onPress={() => { void Linking.openURL(STORE_TERMS_URL).catch(() => {}); }}
+                        accessibilityRole="link"
+                      >
+                        <Text style={styles.footerLink}>Điều khoản sử dụng</Text>
+                      </Pressable>
+                      <Text style={styles.footerLinkSep}>·</Text>
+                      <Pressable
+                        onPress={() => { void Linking.openURL(STORE_PRIVACY_URL).catch(() => {}); }}
+                        accessibilityRole="link"
+                      >
+                        <Text style={styles.footerLink}>Chính sách bảo mật</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                ) : (
+                  <Pressable onPress={() => { void Linking.openURL('tel:0984623486').catch(() => {}); }}>
+                    <Text style={styles.footerHotline}>
+                      Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web &amp; Mobile · Hỗ trợ: <Text style={styles.footerHotlineStrong}>0984 623 486</Text>
+                    </Text>
+                  </Pressable>
+                )}
               </View>
             </ScrollView>
           </View>
@@ -711,5 +736,23 @@ const styles = StyleSheet.create({
   footerHotlineStrong: {
     fontWeight: '800',
     color: '#15803D',
+  },
+  footerLinksRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  footerLink: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#15803D',
+    textDecorationLine: 'underline',
+  },
+  footerLinkSep: {
+    fontSize: 11,
+    color: '#94A3B8',
   },
 });

@@ -17,8 +17,11 @@ export type LinkedCertCourse = {
 export type DewSkillClassItem = {
   _id: string;
   id?: string;
+  slug?: string;
   name: string;
   code?: string;
+  appleProductId?: string;
+  googleProductId?: string;
   tier: string;
   level?: 'basic' | 'intermediate' | 'advanced' | string;
   grade?: number | null;
