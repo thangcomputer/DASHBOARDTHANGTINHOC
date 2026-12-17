@@ -1562,13 +1562,13 @@ export default function AdminTrainingTab({ section }) {
       {/* Modal xem / tải bài thực hành */}
       {gvReviewModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
-            <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 sm:px-6 py-4 rounded-t-2xl">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden">
+            <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 sm:px-6 py-4 rounded-t-2xl shrink-0">
               <h3 className="text-white font-bold text-lg sm:text-xl flex items-center gap-2">
                 <FileSpreadsheet size={20} /> Kiểm Tra Bài Thực Hành
               </h3>
             </div>
-            <div className="p-4 sm:p-6 space-y-4">
+            <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
               <div className="bg-gray-50 rounded-xl p-4 space-y-1">
                 <p className="text-sm"><strong>Giảng viên:</strong> {gvReviewModal.name}</p>
                 <p className="text-sm break-all"><strong>Tệp:</strong> {practicalFileDisplayName(gvReviewModal.practicalFile)}</p>
@@ -1591,7 +1591,7 @@ export default function AdminTrainingTab({ section }) {
                 </a>
               </div>
             </div>
-            <div className="px-4 sm:px-6 pb-4 sm:pb-6 flex flex-col sm:flex-row gap-3">
+            <div className="px-4 sm:px-6 pb-4 sm:pb-6 flex flex-col sm:flex-row gap-3 shrink-0">
               <button type="button" onClick={() => setGvReviewModal(null)} className="flex-1 min-h-11 py-3 border-2 border-gray-200 rounded-2xl font-semibold text-gray-600 hover:bg-gray-50">
                 Đóng
               </button>

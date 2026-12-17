@@ -121,7 +121,10 @@
   html[data-theme="dark"] .cms-card,
   html[data-theme="dark"] .cms-sd-card,
   html[data-theme="dark"] .duo-card,
-  html[data-theme="dark"] .cms-m-card {
+  html[data-theme="dark"] .cms-m-card,
+  html[data-theme="dark"] .cms-dash-panel,
+  html[data-theme="dark"] .cms-kpi-card,
+  html[data-theme="dark"] .cms-quick-item {
     background: var(--surface-0) !important;
     background-color: var(--surface-0) !important;
     border-color: var(--cms-border) !important;
@@ -546,7 +549,9 @@
   html[data-theme="dark"] .cms-m-heading,
   html[data-theme="dark"] .cms-hr-heading,
   html[data-theme="dark"] .cms-hr-stat-value,
-  html[data-theme="dark"] .cms-topbar__title {
+  html[data-theme="dark"] .cms-topbar__title,
+  html[data-theme="dark"] .cms-dash-panel-title,
+  html[data-theme="dark"] .cms-kpi-value {
     color: #f8fafc !important;
   }
 
@@ -581,6 +586,17 @@
     background-color: var(--surface-0) !important;
     border-color: var(--cms-border) !important;
     color: var(--ink-900);
+  }
+
+  html[data-theme="dark"] .cms-dash-panel-head {
+    border-color: var(--cms-border) !important;
+  }
+
+  html[data-theme="dark"] .cms-dash-row:hover,
+  html[data-theme="dark"] .cms-dash-row:active,
+  html[data-theme="dark"] .cms-dash-list-row:hover,
+  html[data-theme="dark"] .cms-dash-list-row:active {
+    background-color: rgba(148, 163, 184, 0.08) !important;
   }
 
   html[data-theme="dark"] .cms-hr-input,

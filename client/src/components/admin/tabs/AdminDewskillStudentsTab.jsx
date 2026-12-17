@@ -778,7 +778,7 @@ export default function AdminDewskillStudentsTab() {
 
         {/* Pagination */}
         {pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-600">
             <span>
               Trang <strong>{pagination.page}</strong> / {pagination.totalPages} ({pagination.total} học viên)
             </span>
@@ -807,8 +807,8 @@ export default function AdminDewskillStudentsTab() {
       {/* Modal Tạo / Sửa học viên */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
               <h3 className="text-base font-extrabold text-slate-900">
                 {editingStudent ? 'Cập nhật học viên DewSkill' : 'Tạo tài khoản học viên DewSkill'}
               </h3>
@@ -821,7 +821,7 @@ export default function AdminDewskillStudentsTab() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveStudent} className="space-y-4 p-5">
+            <form onSubmit={handleSaveStudent} className="space-y-4 overflow-y-auto p-5">
               <div>
                 <label className="mb-1 block text-xs font-bold text-slate-700">Họ và tên *</label>
                 <input
@@ -906,7 +906,7 @@ export default function AdminDewskillStudentsTab() {
                 </label>
 
                 {form.freeUnlocked && (
-                  <div className="grid grid-cols-2 gap-3 pl-6">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:pl-6">
                     <div>
                       <label className="mb-1 block text-[11px] font-bold text-slate-600">Tên gói</label>
                       <input
@@ -1063,7 +1063,7 @@ export default function AdminDewskillStudentsTab() {
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3.5">
               <span className="text-xs font-semibold text-slate-500">
                 Đã chọn {selectedClassIds.length} lớp học
               </span>

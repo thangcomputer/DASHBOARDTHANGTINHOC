@@ -239,7 +239,7 @@ export default function AdminDeviceSecurityTab() {
         <h2 className="text-sm font-black text-slate-900">Thiết bị cố định (tối đa 2)</h2>
         <p className="mt-1 text-xs text-slate-500">Đăng xuất không xóa đăng ký. Chỉ Admin gỡ sau khi xác minh chủ tài khoản. Không hiện mã định danh thiết bị.</p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <input value={registryUserId} onChange={(e) => setRegistryUserId(e.target.value)} placeholder="ID học viên / giảng viên" className="min-w-[220px] rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+          <input value={registryUserId} onChange={(e) => setRegistryUserId(e.target.value)} placeholder="ID học viên / giảng viên" className="w-full sm:w-auto sm:min-w-[220px] flex-1 min-w-0 max-w-sm rounded-xl border border-slate-200 px-3 py-2 text-sm" />
           <CmsSelect value={registryRole} onChange={(e) => setRegistryRole(e.target.value)} className="rounded-xl border border-slate-200 px-3 py-2 text-sm">
             <option value="student">Học viên</option>
             <option value="teacher">Giảng viên</option>
@@ -273,7 +273,7 @@ export default function AdminDeviceSecurityTab() {
             Theo dõi phiên trình duyệt Web & App Mobile, đăng xuất thiết bị lạ từ xa và bảo vệ tài khoản Admin bằng OTP Zalo / Email.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={loadSessions}

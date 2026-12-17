@@ -224,7 +224,7 @@ export default function AdminLogsTab() {
           <option value="income">Khoản thu (+)</option>
           <option value="expense">Khoản chi (−)</option>
         </CmsSelect>
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
           <span className="font-semibold">Từ:</span>
           <input
             type="date"

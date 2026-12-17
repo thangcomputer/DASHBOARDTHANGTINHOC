@@ -557,7 +557,7 @@ export default function AdminDewskillClassesTab() {
           ) : (
             <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-100">
               {/* Desktop header */}
-              <div className="hidden lg:grid lg:grid-cols-[minmax(0,1fr)_148px_185px_165px_auto] items-center gap-3 bg-slate-50/90 px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+              <div className="hidden xl:grid xl:grid-cols-[minmax(0,1fr)_148px_185px_165px_auto] items-center gap-3 bg-slate-50/90 px-4 py-2.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
                 <div>Khóa học</div>
                 <div>Đối tượng</div>
                 <div>Trình độ (khớp HV)</div>
@@ -577,7 +577,7 @@ export default function AdminDewskillClassesTab() {
                 return (
                   <div
                     key={cls._id}
-                    className="grid grid-cols-1 gap-3 px-4 py-3.5 transition hover:bg-slate-50/60 lg:grid-cols-[minmax(0,1fr)_148px_185px_165px_auto] lg:items-center"
+                    className="grid grid-cols-1 gap-3 px-4 py-3.5 transition hover:bg-slate-50/60 xl:grid-cols-[minmax(0,1fr)_148px_185px_165px_auto] xl:items-center"
                   >
                     {/* Cột 1: Tên & thông tin cốt lõi (không nhồi chip) */}
                     <div className="min-w-0 space-y-1">
@@ -640,7 +640,7 @@ export default function AdminDewskillClassesTab() {
 
                     {/* Cột 2: Đối tượng (Inline Select) */}
                     <div>
-                      <div className="mb-1 text-[10px] font-bold uppercase text-slate-400 lg:hidden">
+                      <div className="mb-1 text-[10px] font-bold uppercase text-slate-400 xl:hidden">
                         Đối tượng
                       </div>
                       <CmsSelect
@@ -660,7 +660,7 @@ export default function AdminDewskillClassesTab() {
 
                     {/* Cột 3: Trình độ (Inline Select + trạng thái tự động/chỉ định) */}
                     <div className="space-y-1">
-                      <div className="mb-1 text-[10px] font-bold uppercase text-slate-400 lg:hidden">
+                      <div className="mb-1 text-[10px] font-bold uppercase text-slate-400 xl:hidden">
                         Trình độ
                       </div>
                       <CmsSelect
@@ -685,7 +685,7 @@ export default function AdminDewskillClassesTab() {
 
                     {/* Cột 4: Hiển thị (Inline Select) */}
                     <div>
-                      <div className="mb-1 text-[10px] font-bold uppercase text-slate-400 lg:hidden">
+                      <div className="mb-1 text-[10px] font-bold uppercase text-slate-400 xl:hidden">
                         Hiển thị
                       </div>
                       <CmsSelect

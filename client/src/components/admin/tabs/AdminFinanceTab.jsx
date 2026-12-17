@@ -235,7 +235,7 @@ export default function AdminFinanceTab() {
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 mt-3 sm:mt-4 text-xs font-semibold text-emerald-100 border-t border-white/10 pt-3">
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-3 gap-2 sm:gap-3 mt-3 sm:mt-4 text-xs font-semibold text-emerald-100 border-t border-white/10 pt-3">
                 <div className="min-w-0 bg-white/5 px-2.5 sm:px-3 py-2 rounded-xl border border-white/5">
                   <p className="opacity-70 mb-0.5 truncate">Dự kiến</p>
                   <p className="text-sm sm:text-[15px] font-bold text-white break-words tabular-nums">{totalListed.toLocaleString('vi-VN')}đ</p>

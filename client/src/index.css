@@ -6358,7 +6358,7 @@ details[open]>summary .cms-rbac-accordion-chevron {
 }
 
 .cms-dash-panel-head {
-  @apply flex items-center justify-between gap-2 px-3 sm:px-4 py-3 border-b border-slate-100;
+  @apply flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-3 border-b border-slate-100;
 }
 
 .cms-dash-panel-title {
@@ -6371,7 +6371,7 @@ details[open]>summary .cms-rbac-accordion-chevron {
 }
 
 .cms-dash-link {
-  @apply text-[12px] sm:text-[13px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors duration-200 flex-shrink-0;
+  @apply inline-flex items-center gap-1 whitespace-nowrap text-[12px] sm:text-[13px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors duration-200 flex-shrink-0;
 }
 
 .cms-dash-list {
@@ -6393,8 +6393,27 @@ details[open]>summary .cms-rbac-accordion-chevron {
   }
 }
 
+.cms-dash-list-row {
+  @apply flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-4 py-3 min-w-0;
+  transition: background-color 200ms ease;
+}
+
+.cms-dash-list-row:active {
+  background-color: #f8fafc;
+}
+
+@media (hover: hover) {
+  .cms-dash-list-row:hover {
+    background-color: #f8fafc;
+  }
+}
+
 .cms-dash-badge {
   @apply inline-flex items-center px-2 py-0.5 text-[11px] font-semibold leading-normal rounded-md;
+}
+
+.cms-pill {
+  @apply inline-flex items-center justify-center gap-1 px-2.5 py-1 text-[11px] font-bold leading-none rounded-full whitespace-nowrap self-start sm:self-center;
 }
 
 .cms-dash-badge-success {

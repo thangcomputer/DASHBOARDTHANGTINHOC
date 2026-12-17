@@ -188,11 +188,11 @@ export default function AdminOverviewTab({ session }) {
       {/* Dashboard thời gian thực & Biểu đồ Funnel chuyển đổi */}
       <section className="cms-dash-panel">
         <div className="cms-dash-panel-head">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex h-7 w-7 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
               <Activity size={16} aria-hidden="true" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="cms-dash-panel-title">Dashboard thời gian thực &amp; Phễu chuyển đổi</h3>
               <p className="text-xs text-slate-500">Số người đang online, doanh thu hôm nay và tỷ lệ chuyển đổi học viên.</p>
             </div>
@@ -210,8 +210,8 @@ export default function AdminOverviewTab({ session }) {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 pt-1">
-          <div className="lg:col-span-5 grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4">
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3">
               <p className="text-[11px] font-bold text-emerald-700 flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
@@ -389,9 +389,9 @@ export default function AdminOverviewTab({ session }) {
       {/* Cảnh báo học viên có nguy cơ bỏ học */}
       <section className="cms-dash-panel">
         <div className="cms-dash-panel-head">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <AlertTriangle size={18} className="text-amber-500 shrink-0" aria-hidden="true" />
-            <div>
+            <div className="min-w-0">
               <h3 className="cms-dash-panel-title">Cảnh báo học viên có nguy cơ bỏ học</h3>
               <p className="text-xs text-slate-500 mt-0.5">
                 Lọc tự động học viên ≥ 5 ngày chưa đăng nhập, điểm TB giảm (&lt; 5.5) hoặc ngưng học ≥ 7 ngày.
@@ -446,16 +446,16 @@ export default function AdminOverviewTab({ session }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
         <section className="cms-dash-panel lg:col-span-8">
           <div className="cms-dash-panel-head">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <Bell size={18} className="text-emerald-600 shrink-0" aria-hidden="true" />
-              <div>
+              <div className="min-w-0">
                 <h3 className="cms-dash-panel-title">Tự động hóa nhắc học · Gia hạn gói · Sinh nhật</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Tổng hợp mẫu tin Zalo/Email tự động cá nhân hóa theo trạng thái từng học viên.
                 </p>
               </div>
             </div>
-            <span className="cms-pill bg-emerald-50 text-emerald-700">{realtime.automationsTotal} gợi ý</span>
+            <span className="cms-pill shrink-0 bg-emerald-50 text-emerald-700">{realtime.automationsTotal} gợi ý</span>
           </div>
 
           {realtime.automations.length > 0 ? (
@@ -482,7 +482,7 @@ export default function AdminOverviewTab({ session }) {
                         /* ignore */
                       }
                     }}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="inline-flex shrink-0 self-start sm:self-center items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
                   >
                     {copiedAutoId === item.id ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
                     {copiedAutoId === item.id ? 'Đã chép' : 'Chép tin gửi'}
@@ -497,15 +497,15 @@ export default function AdminOverviewTab({ session }) {
 
         <section className="cms-dash-panel lg:col-span-4">
           <div className="cms-dash-panel-head">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
               <ShieldCheck size={18} className="text-emerald-600 shrink-0" aria-hidden="true" />
-              <div>
+              <div className="min-w-0">
                 <h3 className="cms-dash-panel-title">Thiết bị &amp; Bảo mật phiên</h3>
                 <p className="text-xs text-slate-500 mt-0.5">Phiên đăng nhập quản trị đang hoạt động</p>
               </div>
             </div>
           </div>
-          <div className="space-y-3 pt-1">
+          <div className="space-y-3 p-3 sm:p-4">
             <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-3">
               <Laptop size={20} className="shrink-0 text-emerald-600 mt-0.5" aria-hidden="true" />
               <div className="min-w-0">

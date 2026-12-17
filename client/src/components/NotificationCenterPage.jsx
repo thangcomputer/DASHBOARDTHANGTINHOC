@@ -671,9 +671,9 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
       {/* ── Quick Popup: Học viên mới đăng ký / Điểm danh ── */}
       {quickPopup && (
         <div className="fixed inset-0 bg-slate-900/60 z-[9999] flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+          <div className="bg-white rounded-2xl w-full max-w-sm max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
+            <div className="flex shrink-0 items-center justify-between px-5 py-4 border-b border-slate-100">
               <div className="flex items-center gap-2">
                 <span className="text-lg">{quickPopup.type === 'register' ? '📋' : '✅'}</span>
                 <span className="font-black text-slate-800 text-base">
@@ -685,7 +685,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
               </button>
             </div>
             {/* Body */}
-            <div className="px-5 py-4 space-y-3 text-sm">
+            <div className="px-5 py-4 space-y-3 text-sm overflow-y-auto">
               {quickPopup.type === 'register' ? (
                 <>
                   <div className="flex justify-between border-b border-slate-50 pb-2">
@@ -751,7 +751,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
               )}
             </div>
             {/* Footer */}
-            <div className="p-4 bg-slate-50 border-t border-slate-100 flex gap-3">
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex shrink-0 gap-3">
               <button
                 type="button"
                 onClick={() => setQuickPopup(null)}
