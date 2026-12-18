@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { API_BASE, ensureCsrfToken } from '../services/api';
 import { LEGAL_META } from '../../../shared/legal/termsAndPrivacy.mjs';
+import CmsSelect from './ui/CmsSelect';
 
 export default function DeleteAccountPage() {
   const navigate = useNavigate();
@@ -185,15 +186,15 @@ export default function DeleteAccountPage() {
                 <label htmlFor="del-role" className="mb-1.5 block text-sm font-bold text-[#0F172A]">
                   Loại tài khoản
                 </label>
-                <select
+                <CmsSelect
                   id="del-role"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] outline-none transition-colors focus:border-emerald-500"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A]"
                 >
                   <option value="student">Học viên</option>
                   <option value="teacher">Giảng viên</option>
-                </select>
+                </CmsSelect>
               </div>
 
               <div>
