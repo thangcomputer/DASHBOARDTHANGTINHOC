@@ -405,9 +405,13 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   label: {
-    fontFamily: Platform.OS === 'web' ? dewFontFamily.web : dewFontFamily.semibold,
-    fontWeight: '600',
-    letterSpacing: 0.15,
+    ...(Platform.OS === 'web'
+      ? { fontFamily: dewFontFamily.web }
+      : dewFontFamily.semibold
+        ? { fontFamily: dewFontFamily.semibold }
+        : {}),
+    fontWeight: Platform.OS === 'android' ? undefined : '600',
+    letterSpacing: 0,
     textAlign: 'center',
     flexShrink: 1,
   },

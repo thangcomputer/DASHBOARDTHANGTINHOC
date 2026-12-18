@@ -210,6 +210,12 @@ export default function LegalDocumentPage({ initialTab = 'terms' }) {
                     Xem {activeTab === 'terms' ? LEGAL_DOCUMENTS.privacy.title : LEGAL_DOCUMENTS.terms.title}
                   </Link>
                   <Link
+                    to="/delete-account"
+                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-rose-300 hover:text-rose-700"
+                  >
+                    Xóa tài khoản
+                  </Link>
+                  <Link
                     to="/login"
                     className="rounded-lg bg-[#15803D] px-3.5 py-1.5 text-white transition-colors hover:bg-[#166534]"
                   >

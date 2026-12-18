@@ -209,22 +209,42 @@ export default function DailyPracticeHero({
   const hasTopSwitcherRow = Boolean(dewHero && courseSwitcher);
 
   const renderStatGrid = (compact = false) => {
-    const iconSize = compact ? 22 : 32;
+    const iconSize = compact ? 18 : 26;
     const pillCls = compact
-      ? 'flex min-w-0 items-center gap-1.5 rounded-2xl border border-slate-100 bg-white px-2.5 py-2 text-left shadow-[0_4px_14px_-8px_rgba(15,23,42,0.14),0_1px_2px_rgba(15,23,42,0.04)]'
-      : 'flex min-w-0 items-center gap-2.5 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-left shadow-[0_6px_20px_-10px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] sm:px-3.5 sm:py-2.5';
+      ? 'flex min-w-0 flex-col justify-center gap-0.5 rounded-xl border border-slate-100 bg-white px-2.5 py-1.5 text-left shadow-[0_3px_10px_-6px_rgba(15,23,42,0.12),0_1px_2px_rgba(15,23,42,0.04)]'
+      : 'flex min-w-0 items-center gap-2 rounded-xl border border-slate-100 bg-white px-3 py-1.5 text-left shadow-[0_4px_14px_-8px_rgba(15,23,42,0.14),0_1px_2px_rgba(15,23,42,0.04)] sm:px-3 sm:py-2';
     const labelCls = compact
-      ? 'flex items-center gap-1 text-[12px] font-semibold leading-snug text-slate-500'
-      : 'flex items-center gap-1 text-[12px] font-semibold leading-snug text-slate-500';
+      ? 'flex items-center gap-1 text-[11px] font-semibold leading-tight text-slate-500 whitespace-nowrap'
+      : 'flex items-center gap-1 text-[11.5px] font-semibold leading-tight text-slate-500 whitespace-nowrap';
     const valCls = compact
-      ? 'text-[13px] font-black tabular-nums whitespace-nowrap'
-      : 'text-sm font-black tabular-nums whitespace-nowrap sm:text-[15.5px]';
+      ? 'text-[13.5px] font-black leading-tight tabular-nums whitespace-nowrap'
+      : 'text-[13.5px] font-black leading-tight tabular-nums whitespace-nowrap sm:text-[14.5px]';
+
+    const renderTileContent = (icon, label, valueNode) => (
+      compact ? (
+        <>
+          <dt className={labelCls}>
+            {icon}
+            <span className="truncate">{label}</span>
+          </dt>
+          <dd className={`${valCls} pl-0.5`}>{valueNode}</dd>
+        </>
+      ) : (
+        <>
+          {icon}
+          <div className="min-w-0">
+            <dt className={labelCls}>{label}</dt>
+            <dd className={valCls}>{valueNode}</dd>
+          </div>
+        </>
+      )
+    );
 
     return (
       <dl
         className={compact
-          ? 'dp-dew-stat-grid dp-stat-compact grid w-full grid-cols-2 gap-2'
-          : 'dp-dew-stat-grid dp-stat-wide grid w-full grid-cols-2 gap-2.5'}
+          ? 'dp-dew-stat-grid dp-stat-compact grid w-full grid-cols-2 gap-1.5'
+          : 'dp-dew-stat-grid dp-stat-wide grid w-full grid-cols-2 gap-2'}
       >
         <button
           type="button"
@@ -232,13 +252,13 @@ export default function DailyPracticeHero({
           title={aiStatTone.title}
           className={`${pillCls} dp-hero-v2__stat-btn cursor-pointer transition hover:-translate-y-0.5 hover:border-emerald-200`}
         >
-          <AiRobotStatSvg size={iconSize} />
-          <div className="min-w-0">
-            <dt className={labelCls}>Hỗ trợ AI</dt>
-            <dd className={`${valCls} ${aiStatTone.value}`}>
+          {renderTileContent(
+            <AiRobotStatSvg size={iconSize} />,
+            'Hỗ trợ AI',
+            <span className={aiStatTone.value}>
               {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
-            </dd>
-          </div>
+            </span>,
+          )}
         </button>
 
         {pathMode ? (
@@ -248,57 +268,57 @@ export default function DailyPracticeHero({
             title="XP học tập & Cửa hàng đổi XP - bấm để mở Cửa hàng XP"
             className={`${pillCls} dp-hero-v2__stat-btn cursor-pointer transition hover:-translate-y-0.5 hover:border-sky-200`}
           >
-            <GoldStarStatSvg size={iconSize} />
-            <div className="min-w-0">
-              <dt className={labelCls}>
+            {renderTileContent(
+              <GoldStarStatSvg size={iconSize} />,
+              <>
                 <span>XP Học tập</span>
                 {!compact ? (
                   <span className="rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-extrabold text-sky-700">
                     Cửa hàng
                   </span>
                 ) : null}
-              </dt>
-              <dd className={`${valCls} text-slate-900`}>
+              </>,
+              <span className="text-slate-900">
                 <AnimatedXpCounter value={studyXp} formatLocale />
-                <span className="ml-0.5 text-[11px] font-extrabold text-sky-600">XP</span>
-              </dd>
-            </div>
+                <span className="ml-0.5 text-[10.5px] font-extrabold text-sky-600">XP</span>
+              </span>,
+            )}
           </button>
         ) : (
           <div
             title="XP học tập & chuỗi tích lũy - chỉ tăng khi học, không bị trừ khi hỏi AI hay làm sai"
             className={pillCls}
           >
-            <GoldStarStatSvg size={iconSize} />
-            <div className="min-w-0">
-              <dt className={labelCls}>XP Học tập</dt>
-              <dd className={`${valCls} text-slate-900`}>
+            {renderTileContent(
+              <GoldStarStatSvg size={iconSize} />,
+              'XP Học tập',
+              <span className="text-slate-900">
                 <AnimatedXpCounter value={studyXp} formatLocale />
-                <span className="ml-0.5 text-[11px] font-extrabold text-sky-600">XP</span>
-              </dd>
-            </div>
+                <span className="ml-0.5 text-[10.5px] font-extrabold text-sky-600">XP</span>
+              </span>,
+            )}
           </div>
         )}
 
         <div className={pillCls}>
-          <FlameStatSvg size={iconSize} />
-          <div className="min-w-0">
-            <dt className={labelCls}>Chuỗi học</dt>
-            <dd className={valCls}>
+          {renderTileContent(
+            <FlameStatSvg size={iconSize} />,
+            'Chuỗi học',
+            <>
               <span className="text-orange-500">{streak}</span>
               <span className="ml-0.5 font-extrabold text-slate-800">ngày</span>
-            </dd>
-          </div>
+            </>,
+          )}
         </div>
 
         <div className={pillCls}>
-          <TrophyStatSvg size={iconSize} />
-          <div className="min-w-0">
-            <dt className={labelCls}>Chương</dt>
-            <dd className={`${valCls} text-slate-900`}>
+          {renderTileContent(
+            <TrophyStatSvg size={iconSize} />,
+            'Chương',
+            <span className="text-slate-900">
               {(pathMode || courseTotal > 0) ? `${courseCompleted}/${courseTotal || '-'}` : '0/0'}
-            </dd>
-          </div>
+            </span>,
+          )}
         </div>
       </dl>
     );
@@ -306,97 +326,100 @@ export default function DailyPracticeHero({
 
   const welcomeCard = (
     <div className="dp-welcome-shell h-full">
-    <div className="dp-welcome-card relative h-full overflow-hidden rounded-[20px] border border-emerald-100/90 bg-gradient-to-br from-[#DDF8EE] via-[#EFFCF7] to-[#FFFFFF] p-4 sm:p-5">
-      <div className="dp-dew-welcome__mascot relative flex h-[126px] w-[138px] shrink-0 items-center justify-center sm:h-[140px] sm:w-[150px]">
-        <svg
-          width="26"
-          height="24"
-          viewBox="0 0 26 24"
-          fill="none"
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-1 -top-0.5"
-        >
-          <path d="M5 9L9 3M13 11L21 8M15 17L23 19" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" />
-        </svg>
-        {heroMascotSrc ? (
-          <img
-            src={heroMascotSrc}
-            alt={seasonalTheme.badgeText}
-            onError={(e) => {
-              e.currentTarget.onerror = null;
-              e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
-            }}
-            className="h-full w-full object-contain drop-shadow-[0_10px_18px_rgba(15,23,42,0.14)]"
-          />
-        ) : dewHero ? (
-          <DewSkillMascotAvatar size="lg" framed />
-        ) : (
-          <Mascot mood={mood} size={112} />
-        )}
-      </div>
-
-      <div className="flex min-w-0 w-full flex-1 flex-col gap-3">
-        {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
-          <p
-            style={{
-              backgroundColor: seasonalTheme.practiceBadgeBg,
-              color: seasonalTheme.practiceBadgeText,
-              borderColor: seasonalTheme.practiceBadgeBorder,
-            }}
-            className="inline-flex w-fit items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold shadow-2xs"
-          >
-            {seasonalTheme.holidayPillEmoji ? (
-              <span aria-hidden="true">{seasonalTheme.holidayPillEmoji}</span>
-            ) : null}
-            <span>{seasonalTheme.holidayPillText}</span>
-          </p>
-        ) : null}
-
-        <h1 className="!text-[16px] sm:!text-[17.5px] font-extrabold !leading-snug text-slate-900">
-          {renderHighlightedTagline(tagline)}
-        </h1>
-
-        {showStreakBadge ? (
-          <div>
-            <StreakCelebration streak={streak} streakIncreased={playedToday} compact />
+      <div className="dp-welcome-card relative flex h-full flex-col justify-between gap-2.5 overflow-hidden rounded-[18px] border border-emerald-100/90 bg-gradient-to-br from-[#DDF8EE] via-[#EFFCF7] to-[#FFFFFF] p-3 sm:p-3.5">
+        <div className="flex items-center gap-3">
+          <div className="dp-dew-welcome__mascot relative flex h-[74px] w-[80px] shrink-0 items-center justify-center sm:h-[84px] sm:w-[90px]">
+            <svg
+              width="20"
+              height="18"
+              viewBox="0 0 26 24"
+              fill="none"
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-1 -top-0.5"
+            >
+              <path d="M5 9L9 3M13 11L21 8M15 17L23 19" stroke="#F59E0B" strokeWidth="2.8" strokeLinecap="round" />
+            </svg>
+            {heroMascotSrc ? (
+              <img
+                src={heroMascotSrc}
+                alt={seasonalTheme.badgeText}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
+                }}
+                className="h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]"
+              />
+            ) : dewHero ? (
+              <DewSkillMascotAvatar size="md" framed />
+            ) : (
+              <Mascot mood={mood} size={76} />
+            )}
           </div>
-        ) : null}
 
-        <div className="rounded-2xl border border-emerald-100/90 bg-white/95 px-3.5 py-3 shadow-[0_4px_14px_-8px_rgba(15,23,42,0.1)]">
-          <div className="mb-2 flex items-center justify-between gap-2 text-[12px] font-bold text-slate-700">
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
+              <p
+                style={{
+                  backgroundColor: seasonalTheme.practiceBadgeBg,
+                  color: seasonalTheme.practiceBadgeText,
+                  borderColor: seasonalTheme.practiceBadgeBorder,
+                }}
+                className="inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-extrabold shadow-2xs"
+              >
+                {seasonalTheme.holidayPillEmoji ? (
+                  <span aria-hidden="true">{seasonalTheme.holidayPillEmoji}</span>
+                ) : null}
+                <span>{seasonalTheme.holidayPillText}</span>
+              </p>
+            ) : null}
+
+            <h1 className="!text-[14.5px] sm:!text-[15.5px] font-extrabold !leading-snug text-slate-900">
+              {renderHighlightedTagline(tagline)}
+            </h1>
+
+            {showStreakBadge ? (
+              <div>
+                <StreakCelebration streak={streak} streakIncreased={playedToday} compact />
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-emerald-100/90 bg-white/95 px-3 py-2.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.1)]">
+          <div className="mb-1.5 flex items-center justify-between gap-2 text-[11.5px] font-bold text-slate-700">
             <span className="inline-flex items-center gap-1.5">
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                <CalendarCheck size={13} aria-hidden="true" />
+                <CalendarCheck size={12} aria-hidden="true" />
               </span>
               Tiến độ khóa học
             </span>
             <span className="font-black tabular-nums text-emerald-600">{coursePct}%</span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div className="dp-dew-progress-fill h-full" style={{ width: `${courseBar}%` }} />
           </div>
           {pathMode && chapterTotal > 0 ? (
-            <div className="mt-2 space-y-0.5">
-              <p className="text-[11.5px] font-semibold text-slate-700">
+            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+              <p className="text-[11px] font-semibold text-slate-700">
                 {chapterDone
                   ? 'Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.'
                   : `Đang học: ${pathTopic.topic.name} · ${chapterCompleted}/${chapterTotal} chặng`}
               </p>
-              <p className="text-[11.5px] font-bold text-emerald-600">
+              <p className="text-[10.5px] font-bold text-emerald-600">
                 (hoàn thành chặng để mở bài mới & nhận XP)
               </p>
             </div>
           ) : mode === 'free' && courseProgress?.subjectName ? (
-            <div className="mt-2 space-y-0.5">
-              <p className="text-[11.5px] font-semibold text-slate-700">
+            <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+              <p className="text-[11px] font-semibold text-slate-700">
                 Đang học: {courseProgress.subjectName} · {courseCompleted}/{courseTotal} bài
               </p>
-              <p className="text-[11.5px] font-bold text-emerald-600">
+              <p className="text-[10.5px] font-bold text-emerald-600">
                 (trả lời đúng +5 XP · sai −5 XP)
               </p>
             </div>
           ) : (
-            <p className="mt-2 text-[11.5px] font-semibold text-emerald-700">
+            <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
               {mode === 'free'
                 ? 'Chọn môn học bên dưới để xem video, làm trắc nghiệm theo mốc và nhận XP mỗi ngày.'
                 : 'Chọn chủ đề bên dưới để bắt đầu hành trình học theo lộ trình.'}
@@ -405,39 +428,40 @@ export default function DailyPracticeHero({
         </div>
       </div>
     </div>
-    </div>
   );
 
   const streakCard = (
-    <div className="flex-1 rounded-[20px] border border-slate-100 bg-white p-4 sm:p-5 flex flex-col justify-between gap-4 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.12),0_1px_4px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center lg:flex-col lg:items-stretch xl:flex-row xl:items-center">
-        <div className="flex min-w-[12rem] flex-1 items-center gap-2.5">
-          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+    <div className="flex flex-1 flex-col justify-between gap-2.5 rounded-[18px] border border-slate-100 bg-white p-3 sm:p-3.5 shadow-[0_6px_18px_-12px_rgba(15,23,42,0.12),0_1px_3px_rgba(15,23,42,0.04)]">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center lg:flex-col lg:items-stretch xl:flex-row xl:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
             <svg
-              width="24"
-              height="10"
+              width="20"
+              height="8"
               viewBox="0 0 24 10"
               fill="none"
               aria-hidden="true"
-              className="pointer-events-none absolute -top-1"
+              className="pointer-events-none absolute -top-0.5"
             >
               <path d="M5 8L2 3M12 7V1M19 8L22 3" stroke="#FBBF24" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
-            <FlameStatSvg size={48} />
+            <FlameStatSvg size={36} />
           </div>
           <div className="min-w-0">
-            <p className="text-[13.5px] font-extrabold text-slate-900">Chuỗi học tập</p>
-            <p className="text-[24px] font-black tabular-nums leading-tight text-orange-500">
-              {streak} ngày
-            </p>
-            <p className="mt-0.5 text-[11px] font-medium leading-snug text-slate-500">
+            <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+              <p className="text-[12.5px] font-extrabold text-slate-900 whitespace-nowrap">Chuỗi học tập</p>
+              <span className="text-[16.5px] font-black tabular-nums leading-none text-orange-500 whitespace-nowrap">
+                {streak} ngày
+              </span>
+            </div>
+            <p className="mt-0.5 text-[10.5px] font-medium leading-snug text-slate-500">
               Học đều mỗi ngày để duy trì chuỗi và nhận thưởng lớn hơn!
             </p>
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-          <div className="grid grid-cols-7 gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="grid grid-cols-7 gap-1">
             {WEEK_LABELS.map((label, index) => {
               const isToday = index === todayIndex;
               const active = (isToday && playedToday)
@@ -446,57 +470,57 @@ export default function DailyPracticeHero({
                 <div key={label} className="relative flex min-w-0 flex-col items-center">
                   {isToday ? (
                     <svg
-                      width="18"
-                      height="7"
+                      width="14"
+                      height="6"
                       viewBox="0 0 18 7"
                       fill="none"
                       aria-hidden="true"
-                      className="pointer-events-none absolute -top-2"
+                      className="pointer-events-none absolute -top-1.5"
                     >
                       <path d="M3 6L1.5 2M9 5.5V1M15 6L16.5 2" stroke="#F59E0B" strokeWidth="1.8" strokeLinecap="round" />
                     </svg>
                   ) : null}
                   <span
                     title={active ? `${label}: Đã hoàn thành (Chuỗi ${streak} ngày)` : isToday ? `${label}: Hôm nay (Chưa hoàn thành lượt luyện)` : label}
-                    className={`flex h-9 w-9 items-center justify-center rounded-full text-[11px] font-extrabold transition-all ${active
-                      ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_4px_12px_-2px_rgba(249,115,22,0.5)] border border-white'
+                    className={`flex h-7 w-7 2xl:h-8 2xl:w-8 items-center justify-center rounded-full text-[10.5px] font-extrabold transition-all ${active
+                      ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] border border-white'
                       : isToday
-                        ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_4px_12px_-2px_rgba(249,115,22,0.5)] ring-2 ring-orange-200/80'
+                        ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] ring-2 ring-orange-200/80'
                         : 'border border-slate-200/70 bg-slate-100/90 text-slate-500'
                       }`}
                   >
-                    {active ? <Flame size={14} className="fill-amber-200" aria-hidden="true" /> : label}
+                    {active ? <Flame size={13} className="fill-amber-200" aria-hidden="true" /> : label}
                   </span>
                 </div>
               );
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-emerald-100/90 bg-emerald-50/90 px-3 py-1.5 text-[11.5px] font-bold text-emerald-700">
-            <Gift size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 rounded-lg border border-emerald-100/90 bg-emerald-50/90 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700">
+            <Gift size={13} className="shrink-0 text-emerald-600" aria-hidden="true" />
             <span className="leading-snug">Học liên tục 7 ngày để nhận thưởng đặc biệt!</span>
           </div>
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-3.5">
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5">
         <button
           type="button"
           disabled={primaryDisabled}
           onClick={onPrimaryAction}
-          className="inline-flex min-w-[150px] flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-5 py-2.5 text-sm font-black text-white shadow-[0_4px_0_#15803D,0_10px_20px_-10px_rgba(22,163,74,0.65)] transition hover:brightness-105 active:translate-y-[2px] active:shadow-[0_2px_0_#15803D] cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex h-9 min-w-[136px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-4 text-[13px] font-black text-white shadow-[0_3px_0_#15803D,0_8px_16px_-10px_rgba(22,163,74,0.65)] transition hover:brightness-105 active:translate-y-[1.5px] active:shadow-[0_1.5px_0_#15803D] cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
         >
           {mode === 'free'
-            ? <Rocket size={17} aria-hidden="true" />
-            : <Play size={16} fill="currentColor" aria-hidden="true" />}
+            ? <Rocket size={15} aria-hidden="true" />
+            : <Play size={14} fill="currentColor" aria-hidden="true" />}
           <span>{ctaLabel}</span>
         </button>
 
-        <SoundToggleButton className="h-10 !rounded-xl !border-slate-200/90 !bg-white !px-3.5 !text-slate-700 hover:!border-emerald-300" />
+        <SoundToggleButton className="h-9 !rounded-xl !border-slate-200/90 !bg-white !px-3 !text-xs !text-slate-700 hover:!border-emerald-300" />
 
         {typeof stats?.todayXp === 'number' ? (
-          <div className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-200/80 bg-amber-50/90 px-3.5 text-xs font-bold tabular-nums text-slate-700 whitespace-nowrap">
-            <Zap size={14} className="text-amber-500 fill-amber-400" aria-hidden="true" />
+          <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-200/80 bg-amber-50/90 px-3 text-[11.5px] font-bold tabular-nums text-slate-700 whitespace-nowrap">
+            <Zap size={13} className="text-amber-500 fill-amber-400" aria-hidden="true" />
             <span>Học hôm nay:</span>
             <span className="font-black text-emerald-600">+{todayStudyXp} XP</span>
           </div>
@@ -506,9 +530,9 @@ export default function DailyPracticeHero({
           <button
             type="button"
             onClick={onOpenCertificate}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-extrabold text-emerald-700 transition hover:bg-emerald-50 cursor-pointer"
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-200 bg-white px-2.5 text-[11.5px] font-extrabold text-emerald-700 transition hover:bg-emerald-50 cursor-pointer"
           >
-            <Award size={14} className="text-emerald-600" aria-hidden="true" />
+            <Award size={13} className="text-emerald-600" aria-hidden="true" />
             <span>Chứng nhận QR</span>
           </button>
         ) : null}
@@ -525,11 +549,11 @@ export default function DailyPracticeHero({
         borderColor: seasonalTheme.borderColor,
       } : undefined}
     >
-      <div className="relative flex flex-col gap-3.5 p-4 sm:p-5">
+      <div className="relative flex flex-col gap-2.5 p-3 sm:p-3.5">
         {hasTopSwitcherRow ? (
           <>
-            <div className="relative flex flex-col gap-3.5 xl:flex-row xl:items-center xl:gap-6 xl:justify-between">
-              <div className="hidden md:flex min-w-0 flex-wrap items-center gap-3.5">
+            <div className="relative flex flex-col gap-2.5 xl:flex-row xl:items-center xl:gap-6 xl:justify-between">
+              <div className="hidden md:flex min-w-0 flex-wrap items-center gap-3">
                 {courseSwitcher}
               </div>
               {renderStatGrid(false)}
@@ -542,7 +566,7 @@ export default function DailyPracticeHero({
         ) : (
           <div className="dp-hero-split">
             <div className="dp-hero-col">{welcomeCard}</div>
-            <div className="dp-hero-col flex flex-col gap-3">
+            <div className="dp-hero-col flex flex-col gap-2">
               {renderStatGrid(true)}
               {streakCard}
             </div>

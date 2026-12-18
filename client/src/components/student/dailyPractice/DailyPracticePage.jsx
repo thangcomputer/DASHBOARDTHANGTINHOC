@@ -206,13 +206,10 @@ function HomeScreen({
   const [certOpen, setCertOpen] = useState(false);
   const [mobileCourseMenuOpen, setMobileCourseMenuOpen] = useState(false);
   const mobileCourseMenuRef = useRef(null);
-  const desktopCourseMenuRef = useRef(null);
   useEffect(() => {
     if (!mobileCourseMenuOpen) return undefined;
     const onPointerDown = (e) => {
-      const insideMobile = mobileCourseMenuRef.current?.contains(e.target);
-      const insideDesktop = desktopCourseMenuRef.current?.contains(e.target);
-      if (!insideMobile && !insideDesktop) {
+      if (!mobileCourseMenuRef.current?.contains(e.target)) {
         setMobileCourseMenuOpen(false);
       }
     };
@@ -403,21 +400,27 @@ function HomeScreen({
 
   const activeCourseLabel = activeCourse?.shortTitle || activeTopicForHome?.topic?.name || 'Chọn lớp';
 
+  const handleSelectCourse = (course) => {
+    if (!course) return;
+    gameSounds.tap();
+    setActiveCourseId(course.id);
+    if (course.topicIds?.[0]) {
+      setActivePathTopicId(course.topicIds[0]);
+      setTopicId(course.topicIds[0]);
+    } else {
+      setActivePathTopicId('');
+      setTopicId('');
+    }
+    setMobileCourseMenuOpen(false);
+  };
+
   const courseMenuPopover = (
     <CourseMenuPopover
       enrolledCourses={enrolledCourses}
       activeCourseId={activeCourseId}
       scopedPathTopics={scopedPathTopics}
       subjectBarActiveId={subjectBarActiveId}
-      onSelectCourse={(course) => {
-        gameSounds.tap();
-        setActiveCourseId(course.id);
-        if (course.topicIds?.[0]) {
-          setActivePathTopicId(course.topicIds[0]);
-          setTopicId(course.topicIds[0]);
-        }
-        setMobileCourseMenuOpen(false);
-      }}
+      onSelectCourse={handleSelectCourse}
       onSelectTopic={(item) => {
         gameSounds.tap();
         pickSubject(item.topic.id);
@@ -435,7 +438,7 @@ function HomeScreen({
       {freePortal && (
         <div
           ref={mobileCourseMenuRef}
-          className="md:hidden sticky md:static top-[62px] md:top-0 z-30 -mx-2.5 md:mx-0 bg-white/88 md:bg-transparent backdrop-blur-xl md:backdrop-blur-none border-b border-white md:border-0 px-3 py-2.5 md:p-0 flex flex-wrap items-center justify-between gap-2 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.18)] md:shadow-none"
+          className="md:hidden relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-100/90 bg-white/90 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
         >
           <div className="relative min-w-0 max-w-[54%] sm:max-w-xs flex items-center gap-2">
             <button
@@ -542,41 +545,6 @@ function HomeScreen({
         } : undefined}
         freeTopicName={effectiveMode === 'free' ? centerSummary.activeSubjectName : (selected?.name || topics[0]?.name || '')}
         isDewSkillBrand={freePortal}
-        courseSwitcher={freePortal ? (
-          <div ref={desktopCourseMenuRef} className="relative hidden md:flex flex-col items-start gap-1">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
-              Chọn lớp học
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  gameSounds.tap();
-                  setMobileCourseMenuOpen((v) => !v);
-                }}
-                aria-expanded={mobileCourseMenuOpen}
-                className="dew-btn-white inline-flex max-w-[240px] items-center justify-between gap-2 px-3 py-1.5 text-xs font-extrabold !text-[var(--dew-text-1)] cursor-pointer"
-              >
-                <span className="truncate">{activeCourseLabel}</span>
-                <ChevronDown size={13} className={`shrink-0 text-[var(--dew-text-3)] transition-transform ${mobileCourseMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-              {effectiveTopicPathDone && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    gameSounds.tap();
-                    setCertOpen(true);
-                  }}
-                  className="dew-btn-white inline-flex items-center gap-1 px-3 py-1.5 text-xs font-extrabold cursor-pointer"
-                >
-                  <Trophy size={12} aria-hidden="true" />
-                  <span>Chứng chỉ</span>
-                </button>
-              )}
-            </div>
-            {mobileCourseMenuOpen && courseMenuPopover}
-          </div>
-        ) : null}
         onBuyXp={freePortal ? openHomeXpOrUpgrade : undefined}
         onOpenCertificate={freePortal && effectiveTopicPathDone ? () => setCertOpen(true) : undefined}
       />
@@ -596,6 +564,109 @@ function HomeScreen({
           <button type="button" onClick={openHomeXpOrUpgrade} className="cms-btn cms-btn-primary shrink-0 !py-2.5">
             <Sparkles size={16} className="text-amber-200" /> Nâng cấp gói AI
           </button>
+        </section>
+      )}
+
+      {freePortal && (
+        <section
+          aria-label="Đổi khóa học đã đăng ký"
+          className="dew-card flex flex-col gap-2.5 rounded-2xl border border-slate-200/90 bg-white px-3.5 py-3 shadow-[0_6px_18px_-14px_rgba(15,23,42,0.14)] sm:px-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                <BookOpen size={14} aria-hidden="true" />
+              </span>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+                Lớp học đã đăng ký
+              </span>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
+                {enrolledCourses.length}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {effectiveTopicPathDone && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    gameSounds.tap();
+                    setCertOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 cursor-pointer"
+                >
+                  <Trophy size={13} aria-hidden="true" />
+                  <span>Chứng chỉ</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  gameSounds.tap();
+                  openAddCourse();
+                }}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-xs font-bold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100/70 cursor-pointer"
+              >
+                <Plus size={13} aria-hidden="true" />
+                <span>Đăng ký thêm lớp</span>
+              </button>
+            </div>
+          </div>
+
+          {enrolledCourses.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Danh sách lớp học đã đăng ký">
+              {enrolledCourses.map((course) => {
+                const isSelected = course.id === activeCourseId;
+                const badgeText = course.progress > 0
+                  ? `${course.progress}%`
+                  : (course.status === 'trial' ? 'Học thử' : '0%');
+                return (
+                  <button
+                    key={course.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleSelectCourse(course)}
+                    className={`inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-bold transition cursor-pointer ${
+                      isSelected
+                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-900'
+                    }`}
+                  >
+                    {isSelected ? (
+                      <Check size={13} strokeWidth={3} className="shrink-0 text-white" aria-hidden="true" />
+                    ) : null}
+                    <span className="max-w-[240px] truncate sm:max-w-[280px]">{course.shortTitle}</span>
+                    <span
+                      className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
+                        isSelected
+                          ? 'bg-white/20 text-white'
+                          : course.status === 'trial'
+                            ? 'border border-amber-200/80 bg-amber-50 text-amber-700'
+                            : 'border border-slate-200/80 bg-white text-slate-500'
+                      }`}
+                    >
+                      {badgeText}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-500">
+              <span>Bạn chưa đăng ký lớp học nào. Chọn lớp để bắt đầu lộ trình học.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  gameSounds.tap();
+                  openAddCourse();
+                }}
+                className="font-bold text-emerald-700 hover:underline cursor-pointer"
+              >
+                Chọn lớp ngay
+              </button>
+            </div>
+          )}
         </section>
       )}
 

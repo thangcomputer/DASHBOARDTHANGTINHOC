@@ -214,7 +214,7 @@ export function DigitalCertificateModal({
     const origin =
       Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin
         ? window.location.origin
-        : 'https://thangtinhoc.edu.vn';
+        : 'https://dashboard.thangtinhoc.edu.vn';
     return `${origin}/verify-certificate/${encodeURIComponent(certCode)}`;
   }, [certCode]);
 

@@ -164,9 +164,9 @@ export default function StudentProfileTab({
       {/* ── 1. Thẻ Hero hồ sơ cá nhân (Đồng bộ 100% Mobile App + Responsive Desktop) ── */}
       <div
         data-dewskill-profile-mascot="true"
-        className="rounded-[22px] sm:rounded-[24px] border-[1.5px] p-4 sm:p-6 lg:px-7 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 shadow-[0_2px_8px_rgba(15,23,42,0.06)] border-[#CCFBF1] bg-[#F0FDFA] dark:border-emerald-800/60 dark:bg-emerald-950/35"
+        className="rounded-[22px] sm:rounded-[24px] border-[1.5px] p-4 sm:p-5 lg:px-7 lg:py-6 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-5 shadow-[0_2px_8px_rgba(15,23,42,0.06)] border-[#CCFBF1] bg-[#F0FDFA] dark:border-emerald-800/60 dark:bg-emerald-950/35"
       >
-        <div className="flex items-center gap-3.5 sm:gap-5 min-w-0 flex-1">
+        <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
           <div className="relative shrink-0">
             <EditableAvatar
               avatar={studentData?.avatar}
@@ -174,9 +174,9 @@ export default function StudentProfileTab({
               role="student"
               gender={profileGender}
               blankPlaceholder
-              className="w-[72px] h-[72px] sm:w-[76px] sm:h-[76px] lg:w-[88px] lg:h-[88px] rounded-full border-2 border-white dark:border-emerald-700 shadow-xs cursor-pointer bg-[#E2E8F0] dark:bg-slate-800"
+              className="w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] lg:w-[84px] lg:h-[84px] rounded-full border-2 border-white dark:border-emerald-700 shadow-sm cursor-pointer bg-[#E2E8F0] dark:bg-slate-800"
             />
-            <div className="absolute right-0 bottom-0 z-20 w-[25px] h-[25px] lg:w-[28px] lg:h-[28px] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-xs pointer-events-none bg-[#0FAF9F]">
+            <div className="absolute right-0 bottom-0 z-20 w-[25px] h-[25px] lg:w-[28px] lg:h-[28px] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-sm pointer-events-none bg-[#0FAF9F]">
               <Camera size={14} className="text-white" />
             </div>
           </div>
@@ -187,22 +187,22 @@ export default function StudentProfileTab({
             <h2 className="text-[18px] sm:text-[22px] lg:text-[24px] font-black text-[#0F172A] dark:text-slate-50 truncate leading-tight">
               {studentData?.name || studentData?.phone || 'Học viên'}
             </h2>
-            <p className="text-[12px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-300">
+            <p className="text-[12px] sm:text-[13px] font-medium text-[#64748B] dark:text-slate-300 leading-snug">
               Chạm vào ảnh để thay đổi ảnh đại diện
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2.5 border-t border-emerald-200/60 pt-3 dark:border-emerald-800/50 lg:w-auto lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0">
           <button
             type="button"
             data-dewskill-profile-companion="true"
             onClick={() => navigate('/student/xp-shop')}
-            className="inline-flex items-center gap-2 rounded-2xl border border-emerald-200/90 bg-white/90 px-3 py-1.5 text-left shadow-xs transition hover:border-emerald-300 hover:bg-white cursor-pointer"
+            className="inline-flex min-w-0 items-center gap-2 rounded-2xl border border-emerald-200/90 bg-white/90 px-3 py-1.5 text-left shadow-sm transition hover:border-emerald-300 hover:bg-white cursor-pointer"
           >
             <DewSkillMascotAvatar size={40} framed />
             <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700">Bạn đồng hành</p>
-              <p className="max-w-[130px] truncate text-xs font-black text-slate-900">{equippedMascot.name}</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 whitespace-nowrap">Bạn đồng hành</p>
+              <p className="max-w-[140px] truncate text-xs font-black text-slate-900">{equippedMascot.name}</p>
             </div>
           </button>
           <button
@@ -235,7 +235,7 @@ export default function StudentProfileTab({
               )}
             </div>
 
-            <div className="mt-3.5 p-3.5 rounded-[16px] bg-[#F8FAFC] border border-[#F1F5F9] flex items-center justify-between gap-3">
+            <div className="mt-3.5 p-3.5 rounded-[16px] bg-[#F8FAFC] border border-[#F1F5F9] flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className={`w-11 h-11 rounded-[12px] flex items-center justify-center shrink-0 text-white ${aiCardTone.iconBg}`}>
                   <Sparkles size={22} />

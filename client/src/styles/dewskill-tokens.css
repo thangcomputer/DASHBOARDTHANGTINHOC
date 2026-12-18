@@ -796,7 +796,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
 }
 
 [data-theme="dewskill"] .dew-modal,
-[data-theme="dewskill"] [role="dialog"] {
+[data-theme="dewskill"] [role="dialog"]:not(.fixed.inset-0) {
   border-radius: var(--dew-radius-modal);
 }
 

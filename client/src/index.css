@@ -890,7 +890,7 @@
     height: 2.5rem;
     margin: auto;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     padding: 0;
     overflow: hidden;
     border: 0;
@@ -986,9 +986,9 @@
     }
 
     .cms-topbar__actions {
-      flex: 0 1 auto;
-      min-width: 0;
-      max-width: min(100%, 46rem);
+      flex: 1 1 0%;
+      min-width: fit-content;
+      max-width: none;
     }
 
     .cms-topbar__title {
@@ -1027,7 +1027,7 @@
       inset: auto;
       grid-column: 2;
       grid-row: 1;
-      justify-self: start;
+      justify-self: center;
       width: 6.25rem;
       max-width: 6.25rem;
       height: 2.2rem;
@@ -8988,21 +8988,99 @@ body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']
   align-items: stretch;
 }
 
+.cms-hero-card.cms-hero-card--metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "copy"
+    "metrics";
+  gap: 0.875rem;
+  align-items: center;
+}
+
+.cms-hero-card.cms-hero-card--metrics.cms-hero-card--has-cta {
+  grid-template-areas:
+    "copy"
+    "metrics"
+    "cta";
+}
+
+.cms-hero-card--metrics .cms-hero-copy {
+  grid-area: copy;
+}
+
+.cms-hero-card--metrics .cms-hero-metrics-wrap {
+  grid-area: metrics;
+  width: 100%;
+}
+
+.cms-hero-card--metrics .cms-hero-cta-wrap {
+  grid-area: cta;
+  width: 100%;
+}
+
+.cms-hero-card--metrics .cms-hero-cta-wrap > button {
+  width: 100%;
+}
+
 .cms-hero-metrics {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @container hero (min-width: 520px) {
+  .cms-hero-card.cms-hero-card--metrics.cms-hero-card--has-cta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "copy cta"
+      "metrics metrics";
+    gap: 0.875rem 1rem;
+  }
+
+  .cms-hero-card--metrics .cms-hero-cta-wrap {
+    width: auto;
+    justify-self: end;
+    align-self: center;
+  }
+
+  .cms-hero-card--metrics .cms-hero-cta-wrap > button {
+    width: auto;
+  }
+}
+
+@container hero (min-width: 560px) {
   .cms-hero-metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @container hero (min-width: 920px) {
-  .cms-hero-card {
+  .cms-hero-card:not(.cms-hero-card--metrics) {
     flex-direction: row;
     align-items: center;
+  }
+
+  .cms-hero-card.cms-hero-card--metrics {
+    grid-template-columns: minmax(12rem, 1fr) auto;
+    grid-template-areas: "copy metrics";
+    gap: 0.625rem 1.25rem;
+  }
+
+  .cms-hero-card.cms-hero-card--metrics.cms-hero-card--has-cta {
+    grid-template-areas:
+      "copy metrics"
+      "copy cta";
+  }
+
+  .cms-hero-card--metrics .cms-hero-metrics-wrap {
+    width: auto;
+    justify-self: end;
+  }
+
+  .cms-hero-card--metrics .cms-hero-cta-wrap {
+    width: auto;
+    justify-self: end;
+    align-self: start;
   }
 
   .cms-hero-copy {
@@ -9024,17 +9102,23 @@ body button.dp-3d-btn.dp-3d-btn--light:not(:disabled):not([aria-disabled='true']
   white-space: pre-wrap;
 }
 
-.cms-modal-panel {
-  width: min(100%, var(--cms-modal-max, 32rem));
-  max-width: calc(100vw - 1.5rem);
+/* Popup / modal: đặt giới hạn width mặc định trong @layer components để không ghi đè max-w-sm / max-w-md / max-w-lg của Tailwind. */
+@layer components {
+  .cms-modal-panel {
+    width: 100%;
+    max-width: min(var(--cms-modal-max, 32rem), calc(100vw - 1.5rem));
+  }
+
+  .cms-sheet,
+  .dew-modal {
+    max-width: calc(100vw - 1rem);
+  }
 }
 
-/* Popup / modal: vừa cửa sổ khi thu nhỏ, chỉ hiện thanh cuộn khi nội dung dài hơn khung. */
 .cms-sheet,
 .cms-modal-panel,
 .dew-modal {
   box-sizing: border-box;
-  max-width: calc(100vw - 1rem);
   scrollbar-width: thin;
 }
 
@@ -9160,14 +9244,7 @@ label {
 .dp-welcome-card {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: 0.625rem;
   height: 100%;
-}
-
-@container (min-width: 760px) {
-  .dp-welcome-card {
-    flex-direction: row;
-    align-items: center;
-  }
 }

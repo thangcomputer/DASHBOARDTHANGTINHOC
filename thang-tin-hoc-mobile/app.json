@@ -20,10 +20,21 @@
       "supportsTablet": true,
       "bundleIdentifier": "vn.thangcomputer.thangtinhoc.mobile",
       "associatedDomains": [
-        "applinks:thangtinhoc.vn",
-        "applinks:www.thangtinhoc.vn",
+        "applinks:dashboard.thangtinhoc.edu.vn",
         "applinks:thangtinhoc.edu.vn"
       ],
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      },
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
         "NSFaceIDUsageDescription": "Cho phép sử dụng Face ID để đăng nhập nhanh và bảo vệ tài khoản Thắng Tin Học.",
@@ -57,12 +68,7 @@
             },
             {
               "scheme": "https",
-              "host": "thangtinhoc.vn",
-              "pathPrefix": "/"
-            },
-            {
-              "scheme": "https",
-              "host": "www.thangtinhoc.vn",
+              "host": "dashboard.thangtinhoc.edu.vn",
               "pathPrefix": "/"
             },
             {
@@ -94,6 +100,7 @@
       ],
       "expo-sharing",
       "expo-asset",
+      "expo-status-bar",
       "expo-notifications",
       [
         "@config-plugins/react-native-webrtc",

@@ -50,6 +50,7 @@ const NewsPage = lazy(() => import('./components/NewsPage'));
 const CenterInfoPage = lazy(() => import('./components/centerInfo/CenterInfoPage'));
 const SupportEntryPage = lazy(() => import('./components/SupportEntryPage'));
 const LegalDocumentPage = lazy(() => import('./components/LegalDocumentPage'));
+const DeleteAccountPage = lazy(() => import('./components/DeleteAccountPage'));
 const CenterInfoManagePage = lazy(() => import('./components/centerInfo/CenterInfoManagePage'));
 const CertPrepCatalogPage = lazy(() => import('./components/student/certPrep/CertPrepCatalogPage'));
 const CertPrepLevelPage = lazy(() => import('./components/student/certPrep/CertPrepLevelPage'));
@@ -311,6 +312,8 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
       <Route path="/terms-of-service" element={<LegalDocumentPage initialTab="terms" />} />
       <Route path="/bao-mat" element={<LegalDocumentPage initialTab="privacy" />} />
       <Route path="/privacy-policy" element={<LegalDocumentPage initialTab="privacy" />} />
+      <Route path="/xoa-tai-khoan" element={<DeleteAccountPage />} />
+      <Route path="/delete-account" element={<DeleteAccountPage />} />
       <Route path="/pay/:sessionId" element={<Suspense fallback={<LoadingScreen message="Đang nạp cổng thanh toán…" />}><PublicPaymentPage /></Suspense>} />
 
       {/* ═══ Admin ═══ */}

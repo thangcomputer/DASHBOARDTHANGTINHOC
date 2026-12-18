@@ -51,11 +51,14 @@ export default function StudentMaterialsTab({
   return (
           <div className={`cms-sd cms-sd-page min-h-full ${isFreePortalOnly ? 'bg-transparent' : 'bg-slate-50'}`}>
             {!isFreePortalOnly && (
-              <CourseSwitcher
-                courses={initialMainTab === 'courses' ? [] : enrollments}
-                activeCourseName={activeCourseName || viewStudent?.course}
-                onChange={setActiveCourseName}
-              />
+              <div className="mb-3 max-w-xl">
+                <CourseSwitcher
+                  courses={initialMainTab === 'courses' ? [] : enrollments}
+                  activeCourseName={activeCourseName || viewStudent?.course}
+                  onChange={setActiveCourseName}
+                  variant="compact"
+                />
+              </div>
             )}
             <StudentTrainingLMS 
               key={initialMainTab || 'materials'}

@@ -69,7 +69,7 @@ export default function DashboardAdBannerCarousel({
   return (
     <div
       data-dashboard-ad-carousel={isTeacher ? 'teacher' : 'student'}
-      className={`group relative w-full overflow-hidden rounded-[20px] border border-slate-200/80 bg-white shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14)] aspect-[5/1] min-h-[74px] ${
+      className={`group relative w-full overflow-hidden rounded-[18px] border border-slate-200/80 bg-white shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14)] aspect-[10/1] min-h-[64px] max-h-[124px] ${
         clickTarget ? 'cursor-pointer' : ''
       } ${className}`}
       onClick={clickTarget ? handleOpen : undefined}
@@ -82,17 +82,32 @@ export default function DashboardAdBannerCarousel({
         }
       } : undefined}
     >
-      {activeBanners.map((banner, idx) => (
-        <img
-          key={`${banner.imageUrl}-${idx}`}
-          src={resolveMediaUrl(banner.imageUrl) || banner.imageUrl}
-          alt="Banner thông báo"
-          loading={idx === 0 ? 'eager' : 'lazy'}
-          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-in-out ${
-            idx === safeIdx ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        />
-      ))}
+      {activeBanners.map((banner, idx) => {
+        const src = resolveMediaUrl(banner.imageUrl) || banner.imageUrl;
+        const active = idx === safeIdx;
+        return (
+          <div
+            key={`${banner.imageUrl}-${idx}`}
+            className={`absolute inset-0 overflow-hidden transition-opacity duration-700 ease-in-out ${
+              active ? 'opacity-100' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            <img
+              src={src}
+              alt=""
+              aria-hidden="true"
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl opacity-90"
+            />
+            <img
+              src={src}
+              alt="Banner thông báo"
+              loading={idx === 0 ? 'eager' : 'lazy'}
+              className="relative z-[1] mx-auto h-full w-full object-contain"
+            />
+          </div>
+        );
+      })}
 
       {activeBanners.length > 1 ? (
         <>

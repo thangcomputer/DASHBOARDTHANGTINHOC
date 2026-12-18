@@ -67,39 +67,79 @@ export const RawText = RN.Text;
 export const RawTextInput = RN.TextInput;
 export const RawAlert = RN.Alert;
 
-let dewNativeTypographyEnabled = false;
+let dewNativeTypographyEnabled = true;
 
 export function setDewNativeTypographyEnabled(enabled: boolean) {
   dewNativeTypographyEnabled = Boolean(enabled);
 }
 
-const DEW_NATIVE_FONT_STYLES = {
-  regular: { fontFamily: dewFontFamily.regular, fontWeight: undefined } as RN.TextStyle,
-  medium: { fontFamily: dewFontFamily.medium, fontWeight: undefined } as RN.TextStyle,
-  semibold: { fontFamily: dewFontFamily.semibold, fontWeight: undefined } as RN.TextStyle,
-  bold: { fontFamily: dewFontFamily.bold, fontWeight: undefined } as RN.TextStyle,
-} as const;
+const MONOSPACE_FONT_RE = /mono|menlo|courier|consolas/i;
+const IS_ANDROID = RN.Platform.OS === 'android';
+const IS_WEB = RN.Platform.OS === 'web';
 
-function pickDewFontStyle(weight: RN.TextStyle['fontWeight']): RN.TextStyle {
+const META_FONT_STYLES: Record<'inherit' | 'regular' | 'medium' | 'semibold' | 'bold', RN.TextStyle> = {
+  inherit: IS_WEB
+    ? { fontFamily: dewFontFamily.web }
+    : {},
+  regular: {
+    ...(IS_WEB ? { fontFamily: dewFontFamily.web } : dewFontFamily.regular ? { fontFamily: dewFontFamily.regular } : {}),
+    fontWeight: '400',
+  },
+  medium: {
+    ...(IS_WEB ? { fontFamily: dewFontFamily.web } : dewFontFamily.medium ? { fontFamily: dewFontFamily.medium } : {}),
+    fontWeight: IS_ANDROID ? undefined : '500',
+  },
+  semibold: {
+    ...(IS_WEB ? { fontFamily: dewFontFamily.web } : dewFontFamily.semibold ? { fontFamily: dewFontFamily.semibold } : {}),
+    fontWeight: IS_ANDROID ? undefined : '600',
+  },
+  bold: {
+    ...(IS_WEB ? { fontFamily: dewFontFamily.web } : dewFontFamily.bold ? { fontFamily: dewFontFamily.bold } : {}),
+    fontWeight: '700',
+  },
+};
+
+const META_FONT_STYLES_ZERO_TRACK: Record<'inherit' | 'regular' | 'medium' | 'semibold' | 'bold', RN.TextStyle> = {
+  inherit: { ...META_FONT_STYLES.inherit, letterSpacing: 0 },
+  regular: { ...META_FONT_STYLES.regular, letterSpacing: 0 },
+  medium: { ...META_FONT_STYLES.medium, letterSpacing: 0 },
+  semibold: { ...META_FONT_STYLES.semibold, letterSpacing: 0 },
+  bold: { ...META_FONT_STYLES.bold, letterSpacing: 0 },
+};
+
+function pickDewFontStyle(
+  weight: RN.TextStyle['fontWeight'],
+  fontSize?: number,
+  resetTightTracking = false,
+): RN.TextStyle {
+  const table = resetTightTracking ? META_FONT_STYLES_ZERO_TRACK : META_FONT_STYLES;
   const key = weight == null ? '' : String(weight);
-  if (key === '500') return DEW_NATIVE_FONT_STYLES.medium;
-  if (key === '600') return DEW_NATIVE_FONT_STYLES.semibold;
+  if (!key) return table.inherit;
+  if (key === '400' || key === 'normal') return table.regular;
+  if (key === '500') return table.medium;
+  if (key === '600') return table.semibold;
   if (key === '700' || key === '800' || key === '900' || key === 'bold') {
-    return DEW_NATIVE_FONT_STYLES.bold;
+    // Chuẩn Meta Facebook: chữ UI/thân dùng semibold (600) sắc nét, chỉ tiêu đề lớn >= 20px dùng bold (700)
+    return typeof fontSize === 'number' && fontSize >= 20 ? table.bold : table.semibold;
   }
-  return DEW_NATIVE_FONT_STYLES.regular;
+  return table.inherit;
 }
 
 function withDewNativeFont(style: TextProps['style']): TextProps['style'] {
-  if (!style) return DEW_NATIVE_FONT_STYLES.regular;
-  if (!Array.isArray(style) && typeof style === 'object') {
-    const single = style as RN.TextStyle;
-    if (single.fontFamily) return style;
-    return [style, pickDewFontStyle(single.fontWeight)];
+  if (!style) return IS_WEB ? META_FONT_STYLES.inherit : style;
+  const flat = (!Array.isArray(style) && typeof style === 'object')
+    ? (style as RN.TextStyle)
+    : (RN.StyleSheet.flatten(style) as RN.TextStyle | undefined);
+  if (flat?.fontFamily && MONOSPACE_FONT_RE.test(flat.fontFamily)) {
+    return style;
   }
-  const flat = RN.StyleSheet.flatten(style) as RN.TextStyle | undefined;
-  if (flat?.fontFamily) return style;
-  return [style, pickDewFontStyle(flat?.fontWeight)];
+  const resetTightTracking = typeof flat?.letterSpacing === 'number' && flat.letterSpacing < 0;
+  const hasExplicitWeight = flat?.fontWeight != null && String(flat.fontWeight) !== '';
+  const hasLegacyFont = Boolean(flat?.fontFamily && !IS_WEB && flat.fontFamily.startsWith('BeVietnamPro'));
+  if (!IS_WEB && !hasExplicitWeight && !resetTightTracking && !hasLegacyFont) {
+    return style;
+  }
+  return [style, pickDewFontStyle(flat?.fontWeight, flat?.fontSize, resetTightTracking)];
 }
 
 type TextInstance = React.ComponentRef<typeof RN.Text>;
@@ -107,9 +147,9 @@ type TextInputInstance = React.ComponentRef<typeof RN.TextInput>;
 
 export const Text = React.forwardRef<TextInstance, TextProps>(function TranslatedText(props, ref) {
   const lang = useAppLanguage();
-  const applyNativeFont = dewNativeTypographyEnabled && RN.Platform.OS !== 'web';
+  const applyMetaFont = dewNativeTypographyEnabled;
   if (lang !== 'en') {
-    if (!applyNativeFont) {
+    if (!applyMetaFont) {
       return React.createElement(RN.Text, ref == null ? props : { ...props, ref });
     }
     return React.createElement(
@@ -133,7 +173,7 @@ export const Text = React.forwardRef<TextInstance, TextProps>(function Translate
     {
       ...rest,
       ref,
-      style: applyNativeFont ? withDewNativeFont(style) : style,
+      style: applyMetaFont ? withDewNativeFont(style) : style,
       accessibilityLabel: nextA11yLabel,
       accessibilityHint: nextA11yHint,
     },
@@ -144,9 +184,9 @@ export const Text = React.forwardRef<TextInstance, TextProps>(function Translate
 export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
   function TranslatedTextInput(props, ref) {
     const lang = useAppLanguage();
-    const applyNativeFont = dewNativeTypographyEnabled && RN.Platform.OS !== 'web';
+    const applyMetaFont = dewNativeTypographyEnabled;
     if (lang !== 'en') {
-      if (!applyNativeFont) {
+      if (!applyMetaFont) {
         return React.createElement(RN.TextInput, ref == null ? props : { ...props, ref });
       }
       return React.createElement(
@@ -171,7 +211,7 @@ export const TextInput = React.forwardRef<TextInputInstance, TextInputProps>(
     return React.createElement(RN.TextInput, {
       ...rest,
       ref,
-      style: applyNativeFont ? withDewNativeFont(style) : style,
+      style: applyMetaFont ? withDewNativeFont(style) : style,
       placeholder: nextPlaceholder,
       accessibilityLabel: nextA11yLabel,
       accessibilityHint: nextA11yHint,

@@ -160,3 +160,43 @@ test('Inbox & FloatingMessenger chat images shrink-wrap tightly without cropping
   assert.match(indexCss, /\.cms-chat-bubble--media\s*\{[\s\S]*?width:\s*fit-content;/);
   assert.match(indexCss, /\.cms-fm-img\s*\{[\s\S]*?object-contain/);
 });
+
+test('Modal width rules for .dew-modal and .cms-modal-panel stay in @layer components so Tailwind max-w-* utilities are never overridden to 100vw', () => {
+  const indexCss = read('client/src/index.css');
+  assert.match(
+    indexCss,
+    /@layer components\s*\{[\s\S]*?\.cms-sheet,\s*\.dew-modal\s*\{\s*max-width:\s*calc\(100vw - 1rem\);/,
+    '.dew-modal max-width fallback must live inside @layer components',
+  );
+  assert.doesNotMatch(
+    indexCss,
+    /\.cms-sheet,\s*\.cms-modal-panel,\s*\.dew-modal\s*\{[^}]*max-width:\s*calc\(100vw/,
+    'Unlayered .dew-modal must not set max-width: calc(100vw...) after Tailwind utilities',
+  );
+});
+
+test('DewSkill DailyPracticePage uses compact unified DailyPracticeHero and displays all enrolled courses directly above the path/goal grid', () => {
+  const dp = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');
+  const heroIdx = dp.indexOf('<DailyPracticeHero');
+  const switcherIdx = dp.indexOf('aria-label="Đổi khóa học đã đăng ký"');
+  const gridIdx = dp.indexOf('cms-overview-grid flex flex-col');
+
+  assert.ok(heroIdx !== -1 && switcherIdx !== -1 && gridIdx !== -1, 'DailyPracticePage must render Hero, Enrolled Courses bar, and main grid');
+  assert.ok(heroIdx < switcherIdx && switcherIdx < gridIdx, 'Enrolled Courses switcher must sit below DailyPracticeHero and directly above the path/goal grid');
+  assert.ok(!dp.slice(heroIdx, switcherIdx).includes('courseSwitcher='), 'DailyPracticeHero should use the unified compact layout without top courseSwitcher row for DewSkill');
+  assert.ok(dp.includes('Lớp học đã đăng ký'), 'Enrolled courses section must label registered classes clearly');
+  assert.ok(dp.includes('{enrolledCourses.length}'), 'Enrolled courses section must show total registered count');
+  assert.ok(dp.includes('enrolledCourses.map((course)'), 'Enrolled courses section must render every registered class');
+  assert.doesNotMatch(dp, /mobileCourseMenuRef[\s\S]{0,120}\bsticky\b/, 'DewSkill narrow quick bar must not stick/float over content on scroll');
+  assert.doesNotMatch(dp, /top-\[62px\]/, 'DewSkill narrow quick bar must not add top-[62px] on top of scroll-padding-top');
+});
+
+test('VideoLessonWorkspace header and fullscreen dialog stay responsive on narrow viewports without giant pill deformation or rounded fullscreen edges', () => {
+  const ws = read('client/src/components/student/dailyPractice/VideoLessonWorkspace.jsx');
+  const tokens = read('client/src/styles/dewskill-tokens.css');
+
+  assert.match(ws, /className="fixed inset-0 z-\[9200\] flex flex-col overflow-hidden !rounded-none/);
+  assert.match(ws, /<header className="mx-auto flex w-full max-w-5xl flex-col gap-2\.5 rounded-2xl[\s\S]*?md:flex-row md:items-center md:justify-between/);
+  assert.doesNotMatch(ws, /<header[^>]*rounded-full/);
+  assert.match(tokens, /\[data-theme="dewskill"\] \[role="dialog"\]:not\(\.fixed\.inset-0\)/);
+});

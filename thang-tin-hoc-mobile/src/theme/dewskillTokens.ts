@@ -10,16 +10,41 @@ export const dewType = {
   hero: 24,
 } as const;
 
+export const META_FACEBOOK_WEB_FONT =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+/**
+ * Hệ font chuẩn Meta Facebook theo từng nền tảng:
+ * - iOS: San Francisco (native System font)
+ * - Android: Roboto (sans-serif / sans-serif-medium)
+ * - Web: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
+ */
 export const dewFontFamily = {
-  regular: 'BeVietnamPro_400Regular',
-  medium: 'BeVietnamPro_500Medium',
-  semibold: 'BeVietnamPro_600SemiBold',
-  bold: 'BeVietnamPro_700Bold',
-  web: '"Segoe UI", Helvetica, Arial, sans-serif',
+  regular: Platform.select<string | undefined>({
+    ios: undefined,
+    android: 'sans-serif',
+    default: META_FACEBOOK_WEB_FONT,
+  }),
+  medium: Platform.select<string | undefined>({
+    ios: undefined,
+    android: 'sans-serif-medium',
+    default: META_FACEBOOK_WEB_FONT,
+  }),
+  semibold: Platform.select<string | undefined>({
+    ios: undefined,
+    android: 'sans-serif-medium',
+    default: META_FACEBOOK_WEB_FONT,
+  }),
+  bold: Platform.select<string | undefined>({
+    ios: undefined,
+    android: 'sans-serif',
+    default: META_FACEBOOK_WEB_FONT,
+  }),
+  web: META_FACEBOOK_WEB_FONT,
 } as const;
 
 export const dewTextBase: TextStyle = {
-  fontFamily: Platform.OS === 'web' ? dewFontFamily.web : dewFontFamily.regular,
+  ...(dewFontFamily.regular ? { fontFamily: dewFontFamily.regular } : {}),
   fontSize: dewType.body,
 };
 

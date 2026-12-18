@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, AppState, DeviceEventEmitter, Easing, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Animated, AppState, DeviceEventEmitter, Easing, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import {
-  ArrowRight, Award, BookOpen, Calendar, CalendarDays, CheckCircle, ChevronRight, ClipboardList,
+  ArrowRight, Award, BookOpen, Calendar, CalendarDays, CheckCircle, ChevronLeft, ChevronRight, ClipboardList,
   Clock, Code2, Compass, Cpu, ExternalLink, Flame, Gamepad2, GraduationCap, Laptop, Lock, Monitor, Play, PlayCircle, Plus, Presentation, Sheet, Target, Trophy, Video, X, Zap, type LucideIcon,
 } from 'lucide-react-native';
 import { ClipboardCheck, FileText, WalletCards } from 'lucide-react-native';
@@ -1472,15 +1472,9 @@ export function HomeScreen() {
                         return renderCourseCard(enrolledDewCourses[0]);
                       }
                       return (
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={false}
-                          snapToInterval={225}
-                          decelerationRate="fast"
-                          contentContainerStyle={{ gap: 10, paddingRight: 6 }}
-                        >
+                        <DewCoursesCarousel>
                           {enrolledDewCourses.map((course) => renderCourseCard(course, styles.dewScrollCourseCard))}
-                        </ScrollView>
+                        </DewCoursesCarousel>
                       );
                     })()
                   ) : (
@@ -1670,36 +1664,6 @@ export function HomeScreen() {
               {!user?.previewMode ? (
                 <View style={isWide ? styles.duoColRight : styles.studentColStack}>
                   <LearningLeaderboardCard isBrandStudent={false} dewdropStyle />
-
-                  <DewCard accent="emerald">
-                    <View style={styles.ovHeadRow}>
-                      <CheckCircle size={18} color="#16A34A" />
-                      <Text style={[styles.ovTitle, styles.flex]}>Việc cần làm hôm nay</Text>
-                    </View>
-                    {studentTasks.length > 0 ? (
-                      <View style={{ gap: 8 }}>
-                        {studentTasks.map(({ key, ...task }) => (
-                          <OverviewTaskRow key={key} {...task} freeMenu />
-                        ))}
-                      </View>
-                    ) : (
-                      <OverviewDoneBox
-                        title="Hôm nay bạn đã hoàn thành hết việc!"
-                        text="Không còn bài tập, trắc nghiệm hay lượt luyện tập nào đang chờ."
-                      />
-                    )}
-                  </DewCard>
-
-                  {!practiceLocked ? (
-                    <DuoDailyQuestsCard
-                      todayAnswers={todayQuestAnswers}
-                      todayVideos={todayQuestVideos}
-                      todayXp={todayQuestXp}
-                      onOpenPractice={() => tabNavigation.navigate('DailyPractice')}
-                      isBrandStudent={false}
-                      dewdropStyle
-                    />
-                  ) : null}
 
                   {(practice?.referral || practiceStats?.referral) ? (
                     <ReferralRewardCard
@@ -2073,6 +2037,147 @@ function OverviewTaskRow({ icon: Icon, tone, title, sub, cta, onPress }: Omit<Ov
         rightIcon={<ChevronRight size={13} color="#FFFFFF" />}
         onPress={onPress}
       />
+    </View>
+  );
+}
+
+function DewCoursesCarousel({ children }: { children: React.ReactNode }) {
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [scrollX, setScrollX] = useState(0);
+  const [viewportW, setViewportW] = useState(0);
+  const [contentW, setContentW] = useState(0);
+  const [arrowsVisible, setArrowsVisible] = useState(false);
+  const hoveringRef = useRef(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const arrowOpacity = useRef(new Animated.Value(0)).current;
+
+  const hasOverflow = contentW > viewportW + 8;
+  const maxScroll = Math.max(0, contentW - viewportW);
+  const canScrollLeft = hasOverflow && scrollX > 6;
+  const canScrollRight = hasOverflow && scrollX < maxScroll - 6;
+
+  const animateArrows = useCallback((show: boolean) => {
+    setArrowsVisible(show);
+    Animated.timing(arrowOpacity, {
+      toValue: show ? 1 : 0,
+      duration: show ? 160 : 240,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  }, [arrowOpacity]);
+
+  const scheduleHide = useCallback(() => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = setTimeout(() => {
+      if (!hoveringRef.current) animateArrows(false);
+    }, 3200);
+  }, [animateArrows]);
+
+  const revealArrows = useCallback(() => {
+    if (!hasOverflow) return;
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+    animateArrows(true);
+    if (!hoveringRef.current) scheduleHide();
+  }, [hasOverflow, animateArrows, scheduleHide]);
+
+  useEffect(() => () => {
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+  }, []);
+
+  const nudge = useCallback((dir: -1 | 1) => {
+    const nextX = Math.max(0, Math.min(maxScroll, scrollX + dir * 225));
+    scrollRef.current?.scrollTo({ x: nextX, animated: true });
+    revealArrows();
+  }, [maxScroll, scrollX, revealArrows]);
+
+  const webHoverProps = Platform.OS === 'web'
+    ? ({
+      onMouseEnter: () => {
+        hoveringRef.current = true;
+        revealArrows();
+      },
+      onMouseLeave: () => {
+        hoveringRef.current = false;
+        if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+        animateArrows(false);
+      },
+    } as Record<string, unknown>)
+    : {};
+
+  return (
+    <View
+      style={styles.dewCarouselWrap}
+      onStartShouldSetResponderCapture={() => {
+        revealArrows();
+        return false;
+      }}
+      onTouchStart={revealArrows}
+      {...webHoverProps}
+    >
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={225}
+        decelerationRate="fast"
+        scrollEventThrottle={16}
+        onLayout={(e) => setViewportW(e.nativeEvent.layout.width)}
+        onContentSizeChange={(w) => setContentW(w)}
+        onScrollBeginDrag={revealArrows}
+        onScroll={(e) => setScrollX(e.nativeEvent.contentOffset.x)}
+        contentContainerStyle={{ gap: 10, paddingRight: 6 }}
+      >
+        {children}
+      </ScrollView>
+
+      {hasOverflow ? (
+        <>
+          <Animated.View
+            pointerEvents={arrowsVisible && canScrollLeft ? 'box-none' : 'none'}
+            style={[
+              styles.dewCarouselArrowSlot,
+              styles.dewCarouselArrowLeft,
+              { opacity: arrowOpacity },
+            ]}
+          >
+            <Pressable
+              onPress={() => canScrollLeft && nudge(-1)}
+              disabled={!canScrollLeft}
+              accessibilityRole="button"
+              accessibilityLabel="Xem khóa học trước"
+              style={({ pressed }) => [
+                styles.dewCarouselArrowBtn,
+                !canScrollLeft && styles.dewCarouselArrowBtnDisabled,
+                pressed && canScrollLeft && styles.dewCarouselArrowBtnPressed,
+              ]}
+            >
+              <ChevronLeft size={18} color={canScrollLeft ? '#16A34A' : '#94A3B8'} strokeWidth={2.5} />
+            </Pressable>
+          </Animated.View>
+
+          <Animated.View
+            pointerEvents={arrowsVisible && canScrollRight ? 'box-none' : 'none'}
+            style={[
+              styles.dewCarouselArrowSlot,
+              styles.dewCarouselArrowRight,
+              { opacity: arrowOpacity },
+            ]}
+          >
+            <Pressable
+              onPress={() => canScrollRight && nudge(1)}
+              disabled={!canScrollRight}
+              accessibilityRole="button"
+              accessibilityLabel="Xem khóa học tiếp theo"
+              style={({ pressed }) => [
+                styles.dewCarouselArrowBtn,
+                !canScrollRight && styles.dewCarouselArrowBtnDisabled,
+                pressed && canScrollRight && styles.dewCarouselArrowBtnPressed,
+              ]}
+            >
+              <ChevronRight size={18} color={canScrollRight ? '#16A34A' : '#94A3B8'} strokeWidth={2.5} />
+            </Pressable>
+          </Animated.View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -2956,6 +3061,44 @@ const styles = StyleSheet.create({
     minHeight: 142,
     padding: 14,
     justifyContent: 'space-between',
+  },
+  dewCarouselWrap: {
+    position: 'relative',
+  },
+  dewCarouselArrowSlot: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -17,
+    zIndex: 10,
+  },
+  dewCarouselArrowLeft: {
+    left: 4,
+  },
+  dewCarouselArrowRight: {
+    right: 4,
+  },
+  dewCarouselArrowBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
+    borderWidth: 1,
+    borderColor: 'rgba(22, 163, 74, 0.28)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.14,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  dewCarouselArrowBtnDisabled: {
+    opacity: 0.42,
+    borderColor: 'rgba(148, 163, 184, 0.35)',
+  },
+  dewCarouselArrowBtnPressed: {
+    transform: [{ scale: 0.94 }],
+    backgroundColor: '#F0FDF4',
   },
   dewCourseHeaderRow: {
     flexDirection: 'row',

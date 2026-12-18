@@ -37,17 +37,20 @@ test('Giai doan 1: self-service account deletion and public legal URLs are prope
   assert.ok(mobileService.includes("mobileApiRequest<{ success?: boolean; message?: string }>('/auth/delete-account'"));
   assert.ok(
     featureScreens.includes("navigation.navigate('LegalDocument', { tab: 'privacy' })")
-      || featureScreens.includes('https://thangtinhoc.edu.vn/privacy-policy')
-      || featureScreens.includes('https://thangtinhoc.vn/privacy-policy'),
+      || featureScreens.includes('https://dashboard.thangtinhoc.edu.vn/privacy-policy'),
   );
   assert.ok(
     featureScreens.includes("navigation.navigate('LegalDocument', { tab: 'terms' })")
-      || featureScreens.includes('https://thangtinhoc.edu.vn/terms-of-service')
-      || featureScreens.includes('https://thangtinhoc.vn/terms-of-service'),
+      || featureScreens.includes('https://dashboard.thangtinhoc.edu.vn/terms-of-service'),
   );
-  assert.ok(featureScreens.includes('https://thangtinhoc.edu.vn/delete-account'));
+  assert.ok(featureScreens.includes('https://dashboard.thangtinhoc.edu.vn/delete-account'));
   assert.ok(featureScreens.includes('Xóa tài khoản vĩnh viễn'));
   assert.ok(featureScreens.includes('DeleteAccountModal'));
+
+  const clientApp = read('client/src/App.jsx');
+  const deletePage = read('client/src/components/DeleteAccountPage.jsx');
+  assert.ok(clientApp.includes('path="/delete-account"'));
+  assert.ok(deletePage.includes('/public/account-deletion-request'));
 });
 
 test('Giai doan 1 & 5: mobile app removes vulnerable xlsx package and round-trips quiz Excel via fflate', async () => {

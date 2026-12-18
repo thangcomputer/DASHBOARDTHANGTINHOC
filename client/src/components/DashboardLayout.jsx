@@ -39,7 +39,6 @@ import { LMS_PLAYER_OPEN_EVENT, isLmsPlayerOpen } from '../utils/lmsPlayerOverla
 import { getMessagingRole } from '../lib/messagingRoles';
 import StudentAssignedTeacherModal from './student/StudentAssignedTeacherModal';
 import AdminAttendanceDisputeModal from './admin/shared/AdminAttendanceDisputeModal';
-import FreeUnlockGuide from './student/dailyPractice/FreeUnlockGuide';
 import DeferredMount, { IdleMount } from './ui/DeferredMount';
 import { useAttendanceConfirmFlush } from '../utils/attendanceConfirmStore';
 import { isStudentConfirmExpired } from '../utils/scheduleTime';
@@ -644,7 +643,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const [freeSurveyClosed, setFreeSurveyClosed] = useState(false);
   const [freeUnlockShow, setFreeUnlockShow] = useState(null);
   const finishFreeFireworks = useCallback(() => {
-    setFreeUnlockShow((current) => (current === 'fireworks' ? 'guide' : current));
+    setFreeUnlockShow(null);
   }, []);
   const welcomeMarkedRef = React.useRef(false);
   const [courseCelebration, setCourseCelebration] = useState(null);
@@ -2285,7 +2284,6 @@ const DashboardLayout = ({ role, session, onLogout }) => {
             onClose={finishFreeFireworks}
           />
         </DeferredMount>
-        <FreeUnlockGuide open={freeUnlockShow === 'guide'} onClose={() => setFreeUnlockShow(null)} />
         <DeferredMount when={showWelcomeCelebration && !showFreeSurvey}>
           <WelcomeCelebrationOverlay
             open={showWelcomeCelebration && !showFreeSurvey}
@@ -3223,7 +3221,7 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
       aria-modal="true"
       aria-labelledby="change-password-title"
     >
-      <div className={`bg-white rounded-2xl sm:rounded-3xl w-full max-w-sm max-h-[min(92dvh,900px)] overflow-y-auto overflow-x-hidden shadow-xl${isDewPw ? ' dew-modal' : ''}`}>
+      <div className={`bg-white rounded-2xl sm:rounded-3xl w-full max-w-[420px] max-h-[min(92dvh,900px)] overflow-y-auto overflow-x-hidden shadow-2xl${isDewPw ? ' dew-modal' : ''}`}>
         <div className={isDewPw
           ? 'bg-gradient-to-r from-[#047857] via-[#0D9488] to-[#0284C7] px-6 py-5 flex items-center justify-between'
           : 'bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 flex items-center justify-between'}

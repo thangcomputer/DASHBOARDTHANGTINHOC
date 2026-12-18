@@ -223,7 +223,7 @@ export default function CourseEnrollmentModal({
       const parsed = raw ? JSON.parse(raw) : null;
       if (parsed && parsed.freePortal === true && parsed.freeUnlocked !== true) {
         localStorage.setItem('student_user', JSON.stringify({ ...parsed, freeUnlocked: true }));
-        // Trì hoãn sự kiện mở khóa tới khi học viên đóng modal chúc mừng để FreeUnlockGuide không đè lên Mascot.
+        // Trì hoãn sự kiện mở khóa tới khi học viên đóng modal chúc mừng để hiệu ứng mở khóa không đè lên Mascot.
         pendingUnlockDispatchRef.current = true;
       } else {
         window.dispatchEvent(new CustomEvent('cms:subscription-updated', { detail: { freeUnlocked: true } }));

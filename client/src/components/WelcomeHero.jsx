@@ -115,6 +115,7 @@ export default function WelcomeHero({
     || seasonalTheme.mascotImage;
   const allowCoachInteraction = isStudentHero && isDewSkillAccount() && Boolean(coach);
   const hasMetricsHero = Array.isArray(overviewMetrics) && overviewMetrics.length > 0;
+  const hasQuickAction = Boolean(hasMetricsHero && quickAction?.onClick);
   const heroBgStyle = hasMetricsHero && !seasonalTheme.isHoliday
     ? {
       background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
@@ -130,7 +131,7 @@ export default function WelcomeHero({
     <section
       data-seasonal-holiday={seasonalTheme.id}
       style={heroBgStyle}
-      className="cms-hero-card relative w-full min-w-0 overflow-visible rounded-[22px] border px-5 py-3.5 md:px-6 md:py-4 justify-between gap-4 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.12)]"
+      className={`cms-hero-card ${hasMetricsHero ? 'cms-hero-card--metrics' : ''} ${hasQuickAction ? 'cms-hero-card--has-cta' : ''} relative w-full min-w-0 overflow-visible rounded-[22px] border px-4 py-3.5 sm:px-5 md:px-6 md:py-4 justify-between gap-4 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.12)]`}
     >
       {(!hasMetricsHero || seasonalTheme.isHoliday) ? (
         <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]" aria-hidden="true">
@@ -234,65 +235,67 @@ export default function WelcomeHero({
         </div>
       </div>
 
-      <div className="relative z-10 flex shrink-0 flex-col items-center justify-center self-center sm:self-auto">
-        {hasMetricsHero ? (
-          <div className="flex flex-col items-end gap-2.5">
-            <div className="flex items-center gap-3">
-              {seasonalTheme.isHoliday && heroArtworkSrc ? (
-                <img
-                  src={heroArtworkSrc}
-                  alt={seasonalTheme.badgeText || variant.eyebrow}
-                  className="hidden xl:block w-16 h-16 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]"
-                />
-              ) : null}
-              <dl className="cms-hero-metrics gap-2">
-                {overviewMetrics.map((m) => {
-                  const MetricIcon = m.icon;
-                  const cardCls = `flex items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-left shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] ${
-                    m.onClick ? 'cursor-pointer transition hover:-translate-y-0.5 hover:border-emerald-200' : ''
-                  }`;
-                  const inner = (
-                    <>
-                      {MetricIcon ? (
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${m.iconWrapClass || 'bg-emerald-50 text-emerald-600'}`}>
-                          <MetricIcon size={15} aria-hidden="true" />
-                        </span>
-                      ) : null}
-                      <div className="min-w-0">
-                        <dt className="text-[10px] font-semibold text-slate-500 whitespace-nowrap">{m.label}</dt>
-                        <dd className={`text-xs sm:text-[13.5px] font-black tabular-nums whitespace-nowrap ${m.valueClass || 'text-slate-900'}`}>
-                          {m.value}
-                        </dd>
-                      </div>
-                    </>
-                  );
-                  return m.onClick ? (
-                    <button key={m.key} type="button" onClick={m.onClick} title={m.title} className={cardCls}>
-                      {inner}
-                    </button>
-                  ) : (
-                    <div key={m.key} title={m.title} className={cardCls}>
-                      {inner}
+      {hasMetricsHero ? (
+        <>
+          <div className="cms-hero-metrics-wrap relative z-10 flex min-w-0 items-center gap-3">
+            {seasonalTheme.isHoliday && heroArtworkSrc ? (
+              <img
+                src={heroArtworkSrc}
+                alt={seasonalTheme.badgeText || variant.eyebrow}
+                className="hidden xl:block w-16 h-16 shrink-0 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]"
+              />
+            ) : null}
+            <dl className="cms-hero-metrics w-full gap-2 sm:gap-2.5">
+              {overviewMetrics.map((m) => {
+                const MetricIcon = m.icon;
+                const cardCls = `flex min-w-0 w-full items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-left shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] ${
+                  m.onClick ? 'cursor-pointer transition hover:-translate-y-0.5 hover:border-emerald-200' : ''
+                }`;
+                const inner = (
+                  <>
+                    {MetricIcon ? (
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${m.iconWrapClass || 'bg-emerald-50 text-emerald-600'}`}>
+                        <MetricIcon size={15} aria-hidden="true" />
+                      </span>
+                    ) : null}
+                    <div className="min-w-0">
+                      <dt className="text-[10.5px] font-semibold text-slate-500 whitespace-nowrap">{m.label}</dt>
+                      <dd className={`text-xs sm:text-[13.5px] font-black tabular-nums whitespace-nowrap ${m.valueClass || 'text-slate-900'}`}>
+                        {m.value}
+                      </dd>
                     </div>
-                  );
-                })}
-              </dl>
-            </div>
-            {quickAction?.onClick ? (
+                  </>
+                );
+                return m.onClick ? (
+                  <button key={m.key} type="button" onClick={m.onClick} title={m.title} className={cardCls}>
+                    {inner}
+                  </button>
+                ) : (
+                  <div key={m.key} title={m.title} className={cardCls}>
+                    {inner}
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
+
+          {hasQuickAction ? (
+            <div className="cms-hero-cta-wrap relative z-10 flex shrink-0">
               <button
                 type="button"
                 onClick={quickAction.onClick}
                 className={(isFreePortal || accent === 'emerald' || isDewSkillAccount())
-                  ? 'dew-btn-primary inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-extrabold cursor-pointer'
-                  : 'inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#15803D,0_8px_16px_-8px_rgba(22,163,74,0.6)] transition hover:brightness-105 active:translate-y-px cursor-pointer'}
+                  ? 'dew-btn-primary inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-extrabold cursor-pointer'
+                  : 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#15803D,0_8px_16px_-8px_rgba(22,163,74,0.6)] transition hover:brightness-105 active:translate-y-px cursor-pointer'}
               >
                 <Play size={13} fill="currentColor" aria-hidden="true" />
                 <span>{quickAction.label || 'Học tiếp ngay'}</span>
               </button>
-            ) : null}
-          </div>
-        ) : (
-          <>
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <div className="relative z-10 flex shrink-0 flex-col items-center justify-center self-center sm:self-auto">
             {showJoin && (onJoin || joinUrl) ? (
               <div className="mb-2">
                 {onJoin ? (
@@ -352,9 +355,8 @@ export default function WelcomeHero({
                 )}
               </div>
             </div>
-          </>
-        )}
-      </div>
+        </div>
+      )}
     </section>
     </div>
   );

@@ -6,23 +6,29 @@ import { dewFontFamily } from '../../theme/dewskillTokens';
 const WEB_STYLE_ID = 'lms-facebook-font';
 
 /**
- * Mọi tài khoản dùng font hệ thống giống Facebook:
- * web là Segoe UI / Helvetica, iOS là San Francisco, Android là Roboto.
+ * Đồng bộ hệ font Meta Facebook cho toàn bộ ứng dụng mobile:
+ * - Web: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
+ * - iOS: San Francisco (native System font)
+ * - Android: Roboto (sans-serif / sans-serif-medium)
  */
 export function DewSkillTypeBridge({ children }: { children: React.ReactNode }) {
   useEffect(() => {
-    setDewNativeTypographyEnabled(false);
+    setDewNativeTypographyEnabled(true);
     if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
 
     document.getElementById('dew-be-vietnam-pro')?.remove();
     document.getElementById('dew-be-vietnam-pro-css')?.remove();
 
-    if (!document.getElementById(WEB_STYLE_ID)) {
-      const style = document.createElement('style');
+    let style = document.getElementById(WEB_STYLE_ID) as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement('style');
       style.id = WEB_STYLE_ID;
-      style.textContent = `html, body, input, textarea, button, select { font-family: ${dewFontFamily.web}; }`;
       document.head.appendChild(style);
     }
+    style.textContent = [
+      `html, body, #root, #root div, #root span, #root p, #root a, #root button, #root input, #root textarea, #root select, [dir="auto"] { font-family: ${dewFontFamily.web}; font-optical-sizing: none; }`,
+      'html, body { -webkit-font-smoothing: auto; -moz-osx-font-smoothing: auto; text-rendering: optimizeLegibility; }',
+    ].join('\n');
     document.documentElement.style.fontFamily = dewFontFamily.web;
     document.body.style.fontFamily = dewFontFamily.web;
 
