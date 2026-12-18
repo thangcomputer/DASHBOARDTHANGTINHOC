@@ -2,13 +2,23 @@ const fs = require('fs');
 const path = require('path');
 const { fixMojibakeText } = require('./escapeRegex');
 
-const RETENTION_DAYS = Math.max(1, Number(process.env.MESSAGE_FILE_RETENTION_DAYS) || 10);
-const RETENTION_MS = RETENTION_DAYS * 24 * 60 * 60 * 1000;
+function parseRetentionDays(raw = process.env.MESSAGE_FILE_RETENTION_DAYS) {
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+// Mặc định 0 = không tự động xóa file/ảnh tin nhắn cũ (chỉ bật khi cấu hình MESSAGE_FILE_RETENTION_DAYS > 0)
+const RETENTION_DAYS = parseRetentionDays();
+const RETENTION_MS = RETENTION_DAYS > 0 ? RETENTION_DAYS * 24 * 60 * 60 * 1000 : 0;
 
 function buildExpiredNotice(fileName, messageType) {
   const label = messageType === 'image' ? 'H\u00ecnh \u1ea3nh' : 'T\u1ec7p \u0111\u00ednh k\u00e8m';
   const namePart = fileName ? ` "${fileName}"` : '';
-  return `${label}${namePart} \u0111\u00e3 h\u1ebft h\u1ea1n l\u01b0u tr\u1eef (${RETENTION_DAYS} ng\u00e0y) v\u00e0 kh\u00f4ng c\u00f2n \u0111\u01b0\u1ee3c l\u01b0u tr\u00ean h\u1ec7 th\u1ed1ng.`;
+  const days = parseRetentionDays();
+  if (days > 0) {
+    return `${label}${namePart} \u0111\u00e3 h\u1ebft h\u1ea1n l\u01b0u tr\u1eef (${days} ng\u00e0y) v\u00e0 kh\u00f4ng c\u00f2n \u0111\u01b0\u1ee3c l\u01b0u tr\u00ean h\u1ec7 th\u1ed1ng.`;
+  }
+  return `${label}${namePart} \u0111\u00e3 b\u1ecb g\u1ee1 kh\u1ecfi h\u1ec7 th\u1ed1ng.`;
 }
 
 function resolveDiskPath(fileUrl) {
@@ -40,9 +50,11 @@ function isAttachmentMessage(msg) {
 
 function isExpiredByAge(msg) {
   if (!isAttachmentMessage(msg) || !msg.fileUrl || msg.fileExpired) return false;
+  const days = parseRetentionDays();
+  if (days <= 0) return false;
   const created = new Date(msg.createdAt || 0).getTime();
   if (!Number.isFinite(created)) return false;
-  return Date.now() - created >= RETENTION_MS;
+  return Date.now() - created >= days * 24 * 60 * 60 * 1000;
 }
 
 function sanitizeMessageDoc(msg) {
@@ -90,7 +102,9 @@ async function expireMessageFile(message, { save = true } = {}) {
 }
 
 async function purgeExpiredMessageFiles(MessageModel, logger) {
-  const cutoff = new Date(Date.now() - RETENTION_MS);
+  const days = parseRetentionDays();
+  if (days <= 0) return 0;
+  const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const candidates = await MessageModel.find({
     messageType: { $in: ['file', 'image'] },
     fileUrl: { $nin: ['', null] },
@@ -112,6 +126,7 @@ async function purgeExpiredMessageFiles(MessageModel, logger) {
 module.exports = {
   RETENTION_DAYS,
   RETENTION_MS,
+  parseRetentionDays,
   buildExpiredNotice,
   resolveDiskPath,
   sanitizeMessageDoc,

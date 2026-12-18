@@ -262,6 +262,7 @@ function isSpecialMessagingPeerId(id) {
   const s = String(id || '');
   return !s
     || s === 'admin'
+    || s === 'system'
     || s === 'ai_support'
     || s.startsWith('ALL_')
     || s.startsWith('group_');

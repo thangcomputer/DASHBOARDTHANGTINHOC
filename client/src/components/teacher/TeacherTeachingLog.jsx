@@ -242,6 +242,21 @@ export default function TeacherTeachingLog({
     ) || studentById.get(sid) || null;
   };
 
+  const resolveScheduleLink = (sch) => {
+    const direct = String(sch?.linkHoc || sch?.meetingUrl || '').trim();
+    if (direct) return direct;
+    const sid = resolveStudentId(sch);
+    if (!sid) return '';
+    const schCourse = String(sch?.course || sch?.courseName || '').trim().toLowerCase();
+    const matched = schCourse
+      ? (students || []).find(
+        (s) => String(s._id || s.id) === sid
+          && String(s.course || s.courseName || '').trim().toLowerCase() === schCourse,
+      )
+      : studentById.get(sid);
+    return String(matched?.linkHoc || '').trim();
+  };
+
   const pendingForSchedule = (sch) => {
     void confirmTick;
     const student = matchStudent(sch);
@@ -705,26 +720,19 @@ export default function TeacherTeachingLog({
                   ) : null}
                   {canAct ? (
                     <div className="flex flex-wrap gap-2 mt-2">
-                      {(
-                        sch.linkHoc
-                        || studentById.get(resolveStudentId(sch))?.linkHoc
-                        || studentById.get(resolveStudentId(sch))?.joinClassUrl
-                        || studentById.get(resolveStudentId(sch))?.online_meeting_url
-                      ) ? (
-                        <a
-                          href={
-                            sch.linkHoc
-                            || studentById.get(resolveStudentId(sch))?.linkHoc
-                            || studentById.get(resolveStudentId(sch))?.joinClassUrl
-                            || studentById.get(resolveStudentId(sch))?.online_meeting_url
-                          }
-                          target="_blank"
-                          rel="noreferrer"
-                          className="dew-btn-primary inline-flex items-center gap-1.5 h-8 px-3 text-white text-xs font-black cursor-pointer"
-                        >
-                          <Video size={13} /> Vào lớp
-                        </a>
-                      ) : null}
+                      {(() => {
+                        const joinHref = resolveScheduleLink(sch);
+                        return joinHref ? (
+                          <a
+                            href={joinHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="dew-btn-primary inline-flex items-center gap-1.5 h-8 px-3 text-white text-xs font-black cursor-pointer"
+                          >
+                            <Video size={13} /> Vào lớp
+                          </a>
+                        ) : null;
+                      })()}
                       <button
                         type="button"
                         onClick={() => onOpenSession(sch)}

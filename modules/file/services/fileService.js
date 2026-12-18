@@ -15,7 +15,10 @@ const CATEGORIES = {
     dir: 'messages',
     maxBytes: 50 * 1024 * 1024,
     exts: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.rar', '.7z', '.txt', '.mp4', '.webm', '.mp3', '.wav'],
-    retentionDays: () => Math.max(1, Number(process.env.MESSAGE_FILE_RETENTION_DAYS) || 10),
+    retentionDays: () => {
+      const n = Number(process.env.MESSAGE_FILE_RETENTION_DAYS);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+    },
   },
   assignments: {
     dir: 'assignments',
@@ -304,10 +307,13 @@ async function getStats() {
  * Danh dau het han + xoa file tren disk.
  */
 async function purgeExpired() {
-  const now = new Date();
+  const keepMessageFiles = !(Number(process.env.MESSAGE_FILE_RETENTION_DAYS) > 0);
   const expired = await FileRepository.findExpired(200);
   let purged = 0;
   for (const asset of expired) {
+    if (keepMessageFiles && String(asset?.category || '').toLowerCase() === 'messages') {
+      continue;
+    }
     try {
       await deleteAsset(asset, { hard: true, finalStatus: 'expired' });
       purged += 1;

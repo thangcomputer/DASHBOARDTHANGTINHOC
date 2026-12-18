@@ -585,7 +585,7 @@ function expandStudentsForTeacher(students, teacherId) {
           remainingSessions: enr.remainingSessions ?? Math.max(0, (enr.totalSessions || 12) - completed),
           completedSessions: completed,
           grades: enr.grades || [],
-          linkHoc: enr.linkHoc || student.linkHoc,
+          linkHoc: enr.linkHoc || ((enr.isPrimary || enrollments.length === 1) ? student.linkHoc : ''),
           nextClass: enr.nextClass || student.nextClass,
           nextClassTime: enr.nextClassTime || student.nextClassTime,
           teacherAlert: sanitizeTeacherAlert(enr.teacherAlert),

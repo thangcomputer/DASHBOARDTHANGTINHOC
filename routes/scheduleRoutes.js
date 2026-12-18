@@ -629,152 +629,106 @@ function extractRefId(value) {
   return String(value?._id || value?.id || value || '').trim();
 }
 
-function pickEnrollmentLink(enrollments, { tid = '', enrId = '', courseName = '' } = {}) {
-  const list = Array.isArray(enrollments) ? enrollments : [];
-  const withLink = (e) => Boolean(String(e?.linkHoc || '').trim());
-  const searchPool = (pool) => (
-    (enrId && pool.find((e) => extractRefId(e) === enrId && withLink(e)))
-    || (tid && courseName && pool.find((e) => (
-      extractRefId(e?.teacherId) === tid
-      && String(e?.courseName || '').trim().toLowerCase() === courseName
-      && withLink(e)
-    )))
-    || (tid && pool.find((e) => extractRefId(e?.teacherId) === tid && withLink(e)))
-    || (courseName && pool.find((e) => (
-      String(e?.courseName || '').trim().toLowerCase() === courseName
-      && withLink(e)
-    )))
-    || pool.find((e) => e?.isPrimary && withLink(e))
-    || pool.find(withLink)
-  );
-  const activePool = list.filter((e) => !['cancelled', 'refunded'].includes(String(e?.status || '').toLowerCase()));
-  return String((searchPool(activePool) || searchPool(list))?.linkHoc || '').trim();
+function isCancelledEnrollment(enr) {
+  return ['cancelled', 'refunded'].includes(String(enr?.status || '').trim().toLowerCase());
 }
 
-/** Bổ sung link Meet dự phòng từ hồ sơ/khóa học HV hoặc phòng Meet quen thuộc của GV. */
+/**
+ * Resolve link học trực tuyến chính xác cho đúng học viên + đúng khóa học (enrollment).
+ * Tuyệt đối không mượn link từ giảng viên, học viên khác, khóa học khác hoặc khóa đã hủy.
+ */
+function resolveStudentScheduleLink(
+  student,
+  { tid = '', enrId = '', courseName = '', selectedEnrollment = null } = {},
+) {
+  if (!student || typeof student !== 'object') return '';
+  const list = Array.isArray(student.enrollments) ? student.enrollments : [];
+  const rootLink = String(student.linkHoc || student.online_meeting_url || '').trim();
+
+  if (selectedEnrollment) {
+    if (isCancelledEnrollment(selectedEnrollment)) return '';
+    const direct = String(selectedEnrollment.linkHoc || '').trim();
+    if (direct) return direct;
+    const allowRootFallback = Boolean(selectedEnrollment.isPrimary) || list.length <= 1;
+    return allowRootFallback ? rootLink : '';
+  }
+
+  if (list.length === 0) {
+    const rootStatus = String(student.status || '').trim().toLowerCase();
+    if (['hủy', 'cancelled', 'refunded', 'thôi học'].includes(rootStatus)) return '';
+    return rootLink;
+  }
+
+  const matchesEnrId = (e) => Boolean(enrId) && (
+    extractRefId(e) === enrId
+    || String(e?.enrollmentId || '').trim() === enrId
+  );
+
+  // Nếu lịch gắn rõ enrollmentId thì bám đúng enrollment đó (khóa đã hủy → không trả link)
+  if (enrId) {
+    const exactById = list.find(matchesEnrId);
+    if (exactById) {
+      if (isCancelledEnrollment(exactById)) return '';
+      const direct = String(exactById.linkHoc || '').trim();
+      if (direct) return direct;
+      const allowRootFallback = Boolean(exactById.isPrimary) || list.length === 1;
+      return allowRootFallback ? rootLink : '';
+    }
+  }
+
+  const normCourse = String(courseName || '').trim().toLowerCase();
+  const nonCancelled = list.filter((e) => !isCancelledEnrollment(e));
+  const matched = (
+    (tid && normCourse && nonCancelled.find((e) => (
+      extractRefId(e?.teacherId) === tid
+      && String(e?.courseName || e?.course || e?.name || '').trim().toLowerCase() === normCourse
+    )))
+    || (normCourse && nonCancelled.find((e) => (
+      String(e?.courseName || e?.course || e?.name || '').trim().toLowerCase() === normCourse
+    )))
+    || (tid && !normCourse && nonCancelled.find((e) => extractRefId(e?.teacherId) === tid))
+    || (!enrId && !tid && !normCourse && (
+      nonCancelled.find((e) => e?.isPrimary)
+      || (nonCancelled.length === 1 ? nonCancelled[0] : null)
+    ))
+    || null
+  );
+
+  if (!matched) return '';
+  const direct = String(matched.linkHoc || '').trim();
+  if (direct) return direct;
+  const allowRootFallback = Boolean(matched.isPrimary) || list.length === 1;
+  return allowRootFallback ? rootLink : '';
+}
+
+/**
+ * Đồng bộ link học trực tuyến của từng buổi học từ đúng hồ sơ/khóa học của học viên đó.
+ * Không mượn link từ buổi học hoặc học viên khác của giảng viên; đồng thời xóa link cũ/mượn nếu học viên chưa gắn link.
+ */
 async function attachFallbackScheduleLinks(schedules) {
   if (!Array.isArray(schedules) || schedules.length === 0) return;
   const isOid = (id) => /^[a-f\d]{24}$/i.test(id);
-  const missing = schedules.filter((sch) => sch && !String(sch.linkHoc || '').trim());
-  if (!missing.length) return;
 
-  const missingStudentIds = Array.from(new Set(
-    missing.map((sch) => extractRefId(sch.studentId)).filter(isOid),
+  const studentIds = Array.from(new Set(
+    schedules.map((sch) => extractRefId(sch?.studentId)).filter(isOid),
   ));
-  if (missingStudentIds.length > 0) {
-    const students = await Student.find({ _id: { $in: missingStudentIds } })
-      .select('linkHoc online_meeting_url enrollments')
-      .lean();
-    const studentMap = new Map(students.map((s) => [String(s._id), s]));
-    missing.forEach((sch) => {
-      const sid = extractRefId(sch.studentId);
-      const st = studentMap.get(sid);
-      if (!st) return;
-      const fallbackLink = String(
-        pickEnrollmentLink(st.enrollments, {
-          tid: extractRefId(sch.teacherId),
-          enrId: extractRefId(sch.enrollmentId),
-          courseName: String(sch.course || '').trim().toLowerCase(),
-        })
-        || st.linkHoc
-        || st.online_meeting_url
-        || '',
-      ).trim();
-      if (fallbackLink) {
-        sch.linkHoc = fallbackLink;
-      }
-    });
-  }
+  if (!studentIds.length) return;
 
-  let stillMissing = missing.filter((sch) => !String(sch.linkHoc || '').trim());
-  if (!stillMissing.length) return;
+  const students = await Student.find({ _id: { $in: studentIds } })
+    .select('status linkHoc online_meeting_url enrollments')
+    .lean();
+  const studentMap = new Map((students || []).map((s) => [String(s._id), s]));
 
-  const inBatchStudentLink = new Map();
-  const inBatchTeacherLink = new Map();
   schedules.forEach((sch) => {
-    const link = String(sch?.linkHoc || '').trim();
-    if (!link) return;
+    if (!sch) return;
     const sid = extractRefId(sch.studentId);
-    const tid = extractRefId(sch.teacherId);
-    if (sid && !inBatchStudentLink.has(sid)) inBatchStudentLink.set(sid, link);
-    if (tid && !inBatchTeacherLink.has(tid)) inBatchTeacherLink.set(tid, link);
-  });
-
-  stillMissing.forEach((sch) => {
-    const sid = extractRefId(sch.studentId);
-    const tid = extractRefId(sch.teacherId);
-    const link = inBatchStudentLink.get(sid) || inBatchTeacherLink.get(tid) || '';
-    if (link) sch.linkHoc = link;
-  });
-
-  stillMissing = stillMissing.filter((sch) => !String(sch.linkHoc || '').trim());
-  if (!stillMissing.length) return;
-
-  const remStudentIds = Array.from(new Set(stillMissing.map((s) => extractRefId(s.studentId)).filter(isOid)));
-  const remTeacherIds = Array.from(new Set(stillMissing.map((s) => extractRefId(s.teacherId)).filter(isOid)));
-  if (!remStudentIds.length && !remTeacherIds.length) return;
-
-  const scheduleOr = [];
-  if (remStudentIds.length) scheduleOr.push({ studentId: { $in: remStudentIds } });
-  if (remTeacherIds.length) scheduleOr.push({ teacherId: { $in: remTeacherIds } });
-
-  const [recentWithLink, teacherStudents] = await Promise.all([
-    Schedule.find({ $or: scheduleOr, status: { $ne: 'cancelled' }, linkHoc: { $nin: ['', null] } })
-      .sort({ date: -1, createdAt: -1 })
-      .limit(50)
-      .select('studentId teacherId linkHoc')
-      .lean(),
-    remTeacherIds.length
-      ? Student.find({
-        $or: [
-          { teacherId: { $in: remTeacherIds } },
-          { 'enrollments.teacherId': { $in: remTeacherIds } },
-        ],
-      })
-        .select('teacherId linkHoc online_meeting_url enrollments')
-        .lean()
-      : Promise.resolve([]),
-  ]);
-
-  const recentByStudent = new Map();
-  const recentByTeacher = new Map();
-  (recentWithLink || []).forEach((row) => {
-    const link = String(row?.linkHoc || '').trim();
-    if (!link) return;
-    const sid = extractRefId(row.studentId);
-    const tid = extractRefId(row.teacherId);
-    if (sid && !recentByStudent.has(sid)) recentByStudent.set(sid, link);
-    if (tid && !recentByTeacher.has(tid)) recentByTeacher.set(tid, link);
-  });
-
-  const teacherStudentLink = new Map();
-  const recordTeacherLink = (tid, link) => {
-    if (tid && link && !teacherStudentLink.has(tid)) {
-      teacherStudentLink.set(tid, link);
-    }
-  };
-  (teacherStudents || []).forEach((st) => {
-    const direct = String(st?.linkHoc || st?.online_meeting_url || '').trim();
-    const enrollments = Array.isArray(st?.enrollments) ? st.enrollments : [];
-    const active = enrollments.filter((e) => !['cancelled', 'refunded'].includes(String(e?.status || '').toLowerCase()));
-    const inactive = enrollments.filter((e) => ['cancelled', 'refunded'].includes(String(e?.status || '').toLowerCase()));
-    active.forEach((e) => recordTeacherLink(extractRefId(e?.teacherId), String(e?.linkHoc || direct || '').trim()));
-    recordTeacherLink(extractRefId(st?.teacherId), direct);
-    inactive.forEach((e) => recordTeacherLink(extractRefId(e?.teacherId), String(e?.linkHoc || direct || '').trim()));
-  });
-
-  stillMissing.forEach((sch) => {
-    const sid = extractRefId(sch.studentId);
-    const tid = extractRefId(sch.teacherId);
-    const fallbackLink = (
-      recentByStudent.get(sid)
-      || recentByTeacher.get(tid)
-      || teacherStudentLink.get(tid)
-      || ''
-    );
-    if (fallbackLink) {
-      sch.linkHoc = fallbackLink;
-    }
+    const st = studentMap.get(sid);
+    if (!st) return;
+    sch.linkHoc = resolveStudentScheduleLink(st, {
+      tid: extractRefId(sch.teacherId),
+      enrId: extractRefId(sch.enrollmentId),
+      courseName: String(sch.course || '').trim().toLowerCase(),
+    });
   });
 }
 
@@ -1293,9 +1247,12 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
 
     const resolvedScheduleLinkHoc = String(
       linkHoc
-      || selectedEnrollment?.linkHoc
-      || student.linkHoc
-      || student.online_meeting_url
+      || resolveStudentScheduleLink(student, {
+        tid: extractRefId(teacherId),
+        enrId: extractRefId(scheduleEnrollmentId),
+        courseName: String(courseFinal || '').trim().toLowerCase(),
+        selectedEnrollment,
+      })
       || '',
     ).trim();
 
@@ -1372,26 +1329,8 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
 
     res.status(201).json({ success: true, data: responseData });
 
-    // Các tác vụ phụ (ScheduleHistory, tin nhắn hệ thống, chuông thông báo, backfill Meet link) chạy nền ngay sau response
+    // Các tác vụ phụ (ScheduleHistory, tin nhắn hệ thống, chuông thông báo) chạy nền ngay sau response
     setImmediate(async () => {
-      try {
-        if (!resolvedScheduleLinkHoc) {
-          await attachFallbackScheduleLinks([schedule]).catch(() => {});
-          const resolvedFallback = String(schedule.linkHoc || '').trim();
-          if (resolvedFallback) {
-            await Schedule.updateOne({ _id: schedule._id }, { $set: { linkHoc: resolvedFallback } }).catch(() => {});
-            if (io) {
-              emitScheduleEvent(io, scheduleScope, 'schedule:updated', {
-                ...responseData,
-                linkHoc: resolvedFallback,
-              });
-            }
-          }
-        }
-      } catch (linkErr) {
-        logger.warn('[SCHEDULE] Background fallback link error:', linkErr.message);
-      }
-
       ScheduleHistory.create({
         scheduleId: schedule._id,
         actorId: actorSnapshot.id || actorSnapshot._id || teacherId,
@@ -1827,7 +1766,7 @@ router.put('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('upd
     }
     if (status) updates.status = status;
     if (isRejectMakeup) updates.studentConfirmStatus = 'admin_rejected';
-    if (linkHoc) updates.linkHoc = linkHoc;
+    if (linkHoc !== undefined) updates.linkHoc = String(linkHoc || '').trim();
     if (normalizedStartInput) {
       updates.startTime = normalizedStartInput;
       updates.endTime = effectiveEnd;
@@ -2786,5 +2725,6 @@ router.get('/:scheduleId', [authMiddleware, branchFilter, ...schedulesGuard('lis
 });
 
 router.attachFallbackScheduleLinks = attachFallbackScheduleLinks;
+router.resolveStudentScheduleLink = resolveStudentScheduleLink;
 
 module.exports = router;

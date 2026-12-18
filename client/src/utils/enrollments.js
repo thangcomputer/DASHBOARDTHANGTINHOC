@@ -373,6 +373,12 @@ export function scopeStudentToEnrollment(student, enrollment) {
   const teacherLabel = name
     ? (name.startsWith('Thầy ') || name.startsWith('Cô ') ? name : `Thầy ${name}`)
     : 'Chưa phân công';
+  const allEnrollments = getClientEnrollments(student);
+  const allowRootFallback = Boolean(enrollment.isPrimary) || allEnrollments.length <= 1;
+  const scopedLink = String(
+    enrollment.linkHoc
+    || (allowRootFallback ? (student.linkHoc || student.online_meeting_url || '') : ''),
+  ).trim();
   return {
     ...student, course: enrollment.courseName || enrollment.name, teacherId: enrollment.teacherId || '',
     courseId: enrollment.courseId ? String(enrollment.courseId) : '',
@@ -383,8 +389,11 @@ export function scopeStudentToEnrollment(student, enrollment) {
     avgGrade: enrollment.avgGrade ?? student.avgGrade,
     lastGrade: enrollment.isPrimary ? student.lastGrade : (enrollment.avgGrade ?? 0),
     grades: enrollment.grades?.length ? enrollment.grades : (enrollment.isPrimary ? student.grades : []),
-    linkHoc: enrollment.linkHoc || student.linkHoc, nextClass: enrollment.nextClass || student.nextClass,
-    nextClassTime: enrollment.nextClassTime || student.nextClassTime,
+    linkHoc: scopedLink,
+    online_meeting_url: scopedLink,
+    joinClassUrl: scopedLink,
+    nextClass: enrollment.nextClass || (allowRootFallback ? student.nextClass : ''),
+    nextClassTime: enrollment.nextClassTime || (allowRootFallback ? student.nextClassTime : ''),
     teacherAlert: enrollment.teacherAlert || student.teacherAlert || '',
     paid: enrollment.paid ?? student.paid, price: enrollment.price ?? student.price,
     activeEnrollmentId: enrollment.enrollmentId || enrollment.id

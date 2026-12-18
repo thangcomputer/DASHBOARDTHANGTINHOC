@@ -360,13 +360,16 @@ export function resolveStudentChatInfo(rawStudent, options = {}) {
       if (displayPool.length > 0) {
         const { remainingSessions, totalSessions, completedSessions } = sumPoolSessions(displayPool);
         const enrollmentMeeting = displayPool.find((e) => String(e?.linkHoc || e?.online_meeting_url || '').trim());
+        const rawAll = getRawEnrollmentList(rawStudent);
+        const allowRootMeetingFallback = displayPool.some((e) => Boolean(e?.isPrimary)) || rawAll.length <= 1;
         return {
           course: uniqueCourseLabel(displayPool, 'Chưa cập nhật'),
           remainingSessions,
           totalSessions,
           completedSessions,
           notes: collectTeacherAlerts(displayPool) || rootNotes,
-          meetingUrl: String(enrollmentMeeting?.linkHoc || enrollmentMeeting?.online_meeting_url || '').trim() || rootMeetingUrl,
+          meetingUrl: String(enrollmentMeeting?.linkHoc || enrollmentMeeting?.online_meeting_url || '').trim()
+            || (allowRootMeetingFallback ? rootMeetingUrl : ''),
           scopedEnrollments: nonCancelled,
           hasActiveEnrollment: activeMatched.length > 0,
         };
@@ -448,13 +451,15 @@ export function resolveStudentChatInfo(rawStudent, options = {}) {
   if (displayPool.length > 0) {
     const { remainingSessions, totalSessions, completedSessions } = sumPoolSessions(displayPool);
     const enrollmentMeeting = displayPool.find((e) => String(e?.linkHoc || e?.online_meeting_url || '').trim());
+    const allowRootMeetingFallback = displayPool.some((e) => Boolean(e?.isPrimary)) || rawList.length <= 1;
     return {
       course: uniqueCourseLabel(displayPool, rootCourse),
       remainingSessions,
       totalSessions,
       completedSessions,
       notes: collectTeacherAlerts(displayPool) || rootNotes,
-      meetingUrl: String(enrollmentMeeting?.linkHoc || enrollmentMeeting?.online_meeting_url || '').trim() || rootMeetingUrl,
+      meetingUrl: String(enrollmentMeeting?.linkHoc || enrollmentMeeting?.online_meeting_url || '').trim()
+        || (allowRootMeetingFallback ? rootMeetingUrl : ''),
       scopedEnrollments: nonCancelled,
       hasActiveEnrollment: activePool.length > 0,
     };

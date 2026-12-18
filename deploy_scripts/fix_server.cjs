@@ -10,20 +10,31 @@ async function fix() {
   const kill = await ssh.execCommand('pm2 delete dashboardthangtinhoc 2>/dev/null; fuser -k 5000/tcp 2>/dev/null; sleep 1; echo "Done killing port 5000"');
   console.log(kill.stdout || kill.stderr);
 
-  // 2. Fix .env file - KHÔNG ghi secrets cứng vào repo/script.
-  // Chỉ tạo stub; secrets thật lấy từ env máy chạy script hoặc .env sẵn có trên VPS.
-  console.log('\n=== 2. FIX .ENV FILE (non-secret stubs only) ===');
-  const jwtSecret = process.env.JWT_SECRET;
-  const jwtRefresh = process.env.JWT_REFRESH_SECRET;
-  if (!jwtSecret || !jwtRefresh || jwtSecret.length < 32 || jwtRefresh.length < 32) {
-    throw new Error('Thiếu JWT_SECRET / JWT_REFRESH_SECRET (>=32 ký tự) trên môi trường chạy script. Không ghi secret mặc định.');
-  }
-  const envContent = `PORT=5000
+  // 2. Bảo vệ .env hiện có trên VPS — KHÔNG tự ý ghi đè tránh đổi nhầm MONGODB_URI gây mất lịch sử tin nhắn.
+  const forceOverwriteEnv = process.argv.includes('--force-overwrite-env');
+  const existingEnvCheck = await ssh.execCommand('test -f /www/wwwroot/dashboardthangtinhoc/.env && echo EXISTS || echo MISSING');
+  const hasExistingEnv = String(existingEnvCheck.stdout || '').includes('EXISTS');
+
+  if (hasExistingEnv && !forceOverwriteEnv) {
+    console.log('\n=== 2. GIỮ NGUYÊN .ENV HIỆN CÓ TRÊN VPS (tránh đổi MONGODB_URI / mất dữ liệu) ===');
+    console.log('ℹ️  Nếu thực sự muốn ghi đè .env, hãy truyền cờ --force-overwrite-env (sẽ tự sao lưu .env cũ trước).');
+  } else {
+    console.log('\n=== 2. FIX .ENV FILE (non-secret stubs only) ===');
+    if (hasExistingEnv) {
+      await ssh.execCommand('cp -a /www/wwwroot/dashboardthangtinhoc/.env "/www/wwwroot/dashboardthangtinhoc/.env.bak.$(date +%Y%m%d%H%M%S)"');
+    }
+    const jwtSecret = process.env.JWT_SECRET;
+    const jwtRefresh = process.env.JWT_REFRESH_SECRET;
+    if (!jwtSecret || !jwtRefresh || jwtSecret.length < 32 || jwtRefresh.length < 32) {
+      throw new Error('Thiếu JWT_SECRET / JWT_REFRESH_SECRET (>=32 ký tự) trên môi trường chạy script. Không ghi secret mặc định.');
+    }
+    const envContent = `PORT=5000
 MONGODB_URI=${process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/dashboardthangtinhoc'}
 JWT_SECRET=${jwtSecret}
 JWT_REFRESH_SECRET=${jwtRefresh}
 JWT_EXPIRES_IN=8h
 NODE_ENV=production
+MESSAGE_FILE_RETENTION_DAYS=0
 
 # ── Client URL ──────────────────────────────────────────────────────────────
 CLIENT_URL=${process.env.CLIENT_URL || 'https://dashboard.thangtinhoc.edu.vn'}
@@ -47,10 +58,11 @@ ACCOUNT_NO=${process.env.ACCOUNT_NO || 'YOUR_ACCOUNT_NO'}
 ACCOUNT_NAME=${process.env.ACCOUNT_NAME || 'YOUR_ACCOUNT_NAME'}
 `;
 
-  const writeEnv = await ssh.execCommand(`cat > /www/wwwroot/dashboardthangtinhoc/.env << 'ENVEOF'
+    const writeEnv = await ssh.execCommand(`cat > /www/wwwroot/dashboardthangtinhoc/.env << 'ENVEOF'
 ${envContent}
 ENVEOF`);
-  console.log(writeEnv.stdout || writeEnv.stderr || 'ENV file written successfully');
+    console.log(writeEnv.stdout || writeEnv.stderr || 'ENV file written successfully');
+  }
 
   // 3. Verify .env
   console.log('\n=== 3. VERIFY .ENV ===');

@@ -19,7 +19,8 @@
     "health:wait": "node scripts/wait-for-health.cjs",
     "rbac:soak:production": "node scripts/rbac-soak-production.cjs",
     "docker:up": "docker compose up -d --build",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose down",
+    "deploy:vps:safe": "node deploy_scripts/deploy_pull_build.cjs"
   },
   "engines": {
     "node": ">=20"

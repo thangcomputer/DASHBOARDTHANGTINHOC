@@ -13,6 +13,10 @@ services:
       - CACHE_ENABLED=true
     env_file:
       - .env.production
+    volumes:
+      - api_uploads:/app/uploads
+      - api_backups:/app/backups
+      - api_logs:/app/logs
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:5000/diagnostics/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 30s
@@ -28,3 +32,8 @@ services:
         limits:
           cpus: '1.0'
           memory: 1G
+
+volumes:
+  api_uploads:
+  api_backups:
+  api_logs:

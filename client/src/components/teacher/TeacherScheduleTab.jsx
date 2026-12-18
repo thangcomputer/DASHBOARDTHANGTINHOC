@@ -126,12 +126,20 @@ export default function TeacherScheduleTab({
     || 'Học viên'
   ), [studentById]);
 
-  const resolveScheduleMeetLink = useCallback((sch) => (
-    sch?.linkHoc
-    || sch?.meetingUrl
-    || studentById.get(resolveStudentId(sch))?.linkHoc
-    || ''
-  ), [studentById]);
+  const resolveScheduleMeetLink = useCallback((sch) => {
+    const direct = String(sch?.linkHoc || sch?.meetingUrl || '').trim();
+    if (direct) return direct;
+    const sid = resolveStudentId(sch);
+    if (!sid) return '';
+    const courseKey = String(sch?.course || sch?.courseName || '').trim().toLowerCase();
+    const matched = courseKey
+      ? (students || []).find(
+        (st) => String(st?._id || st?.id || '').trim() === sid
+          && String(st?.course || st?.courseName || '').trim().toLowerCase() === courseKey,
+      )
+      : studentById.get(sid);
+    return String(matched?.linkHoc || '').trim();
+  }, [students, studentById]);
 
   const scheduledUpcoming = useMemo(() => {
     const now = new Date();

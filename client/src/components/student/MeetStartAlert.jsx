@@ -64,38 +64,11 @@ function dayLabel(day) {
   }
 }
 
-function extractRefId(value) {
-  return String(value?._id || value?.id || value || '').trim();
-}
-
-function resolveScheduleFallbackLink(scheduleRow, allRows, role, session) {
-  const targetStudentId = extractRefId(scheduleRow?.studentId);
-  const nonCancelled = (Array.isArray(allRows) ? allRows : []).filter(
-    (other) => String(other?.status || '').toLowerCase() !== 'cancelled',
-  );
-  const sameStudentWithLink = targetStudentId
-    ? nonCancelled.find((other) => (
-      extractRefId(other?.studentId) === targetStudentId
-      && resolveMeetJoinLink(other.linkHoc, other.meetingUrl, other.joinClassUrl)
-    ))
-    : null;
-  const anyTeacherScheduleWithLink = role === 'teacher'
-    ? nonCancelled.find((other) => resolveMeetJoinLink(other.linkHoc, other.meetingUrl, other.joinClassUrl))
-    : null;
+function resolveScheduleFallbackLink(scheduleRow) {
   return resolveMeetJoinLink(
     scheduleRow?.linkHoc,
     scheduleRow?.meetingUrl,
     scheduleRow?.joinClassUrl,
-    scheduleRow?.studentId?.linkHoc,
-    scheduleRow?.studentId?.online_meeting_url,
-    sameStudentWithLink?.linkHoc,
-    sameStudentWithLink?.meetingUrl,
-    sameStudentWithLink?.joinClassUrl,
-    anyTeacherScheduleWithLink?.linkHoc,
-    anyTeacherScheduleWithLink?.meetingUrl,
-    anyTeacherScheduleWithLink?.joinClassUrl,
-    session?.linkHoc,
-    session?.online_meeting_url,
   );
 }
 
@@ -152,8 +125,6 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
           reminder.linkHoc,
           reminder.meetingUrl,
           reminder.joinClassUrl,
-          session?.linkHoc,
-          session?.online_meeting_url,
         ),
         personInfo: role === 'teacher' ? (reminder.studentName ? `Học viên: ${reminder.studentName}` : '') : (reminder.teacherName ? `Giảng viên: ${reminder.teacherName}` : ''),
         isLive,
@@ -165,7 +136,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
             ...current,
             ...incoming,
             id: current.id,
-            linkHoc: resolveMeetJoinLink(incoming.linkHoc, current.linkHoc),
+            linkHoc: resolveMeetJoinLink(incoming.linkHoc),
           };
         }
         return current || incoming;
@@ -245,7 +216,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
               nowMinutes: clock.minutes,
             });
 
-            const link = resolveScheduleFallbackLink(s, allSch, role, session);
+            const link = resolveScheduleFallbackLink(s);
             const person = role === 'teacher'
               ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
               : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`;
@@ -297,7 +268,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
               day: m.day,
               startTime: m.startTime,
               endTime: m.endTime || '',
-              linkHoc: resolveMeetJoinLink(m.linkHoc, session?.linkHoc, session?.online_meeting_url),
+              linkHoc: resolveMeetJoinLink(m.linkHoc),
               personInfo: '',
               isLive,
             };
@@ -316,7 +287,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
                 ...current,
                 ...target,
                 id: current.id,
-                linkHoc: resolveMeetJoinLink(target.linkHoc, current.linkHoc),
+                linkHoc: resolveMeetJoinLink(target.linkHoc),
               };
             }
             return current || target;
@@ -473,7 +444,7 @@ export default function MeetStartAlert({ role = 'student', session = null }) {
     stopAlert(meetAlertDismissMs(item, vnScheduleClock().minutes));
   };
 
-  const link = resolveMeetJoinLink(item.linkHoc, session?.linkHoc, session?.online_meeting_url);
+  const link = resolveMeetJoinLink(item.linkHoc);
   const isTeacher = role === 'teacher';
   const untilStart = minutesUntilMeetStart(item.startTime, vnScheduleClock().minutes);
   const kicker = meetAlertKicker({ isLive: item.isLive, isTeacher, minutesUntilStart: untilStart });

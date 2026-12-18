@@ -2021,31 +2021,6 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
   tabsRef.current = tabs;
 
   useEffect(() => {
-    if (!canUseAiSupport || !meId || isInbox || freePortalApiLocked) return undefined;
-    let tokenTail = '';
-    try {
-      tokenTail = String(
-        localStorage.getItem('student_access_token')
-        || localStorage.getItem('teacher_access_token')
-        || '',
-      ).slice(-16);
-    } catch { /* ignore */ }
-    const key = `cms_ai_hist_reset_${meId}_${tokenTail}`;
-    try {
-      if (sessionStorage.getItem(key) === '1') return undefined;
-      sessionStorage.setItem(key, '1');
-    } catch { /* ignore */ }
-    let cancelled = false;
-    (async () => {
-      try {
-        await aiSupportAPI.clearHistory();
-        if (!cancelled) await syncMessages?.(meId);
-      } catch { /* ignore */ }
-    })();
-    return () => { cancelled = true; };
-  }, [canUseAiSupport, meId, isInbox, syncMessages, freePortalApiLocked]);
-
-  useEffect(() => {
     if (!onTypingChange) return undefined;
     return onTypingChange(({ conversationId, userId, show }) => {
       const cid = String(conversationId || '');

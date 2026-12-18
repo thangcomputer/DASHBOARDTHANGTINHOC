@@ -170,12 +170,14 @@ export default function StudentDiaryLog({
             {filteredList.map((item) => {
               const diaryStatus = getStudentDiaryStatus(item);
               const meetingUrl = String(
-                item.meetingUrl
-                || item.linkHoc
-                || student?.linkHoc
-                || student?.joinClassUrl
-                || student?.online_meeting_url
-                || '',
+                item.isMeetClass
+                  ? (item.meetingUrl || item.linkHoc || '')
+                  : (
+                    item.meetingUrl
+                    || item.linkHoc
+                    || student?.linkHoc
+                    || ''
+                  ),
               ).trim();
               const isOngoing = diaryStatus.tone === 'ongoing';
               const isUpcoming = diaryStatus.tone === 'upcoming';

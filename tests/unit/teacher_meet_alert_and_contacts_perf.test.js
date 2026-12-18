@@ -355,7 +355,7 @@ test('Web & Mobile contacts clients apply request coalescing, decoupled loading 
 
   const inboxSrc = readUtf8('client/src/components/Inbox.jsx');
   assert.ok(inboxSrc.includes('visibleConvCount') && inboxSrc.includes('loading="lazy"'), 'Web Inbox slices list & lazy loads avatars');
-  assert.ok(inboxSrc.includes('thvp_purge_orphans_ts'), 'Web Inbox throttles purge-orphans');
+  assert.ok(!inboxSrc.includes('messagesAPI.purgeOrphans()'), 'Web Inbox does not auto-call purge-orphans on mount');
 
   const mobMsgApi = readUtf8('thang-tin-hoc-mobile/src/services/messageApi.ts');
   assert.ok(mobMsgApi.includes('/messages/contacts?mode=compact'), 'Mobile messageApi requests compact contacts');

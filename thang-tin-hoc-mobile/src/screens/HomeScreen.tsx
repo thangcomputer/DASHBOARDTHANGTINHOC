@@ -589,20 +589,37 @@ export function HomeScreen() {
         const enrollmentLinks = Array.isArray(profile.data?.enrollments)
           ? profile.data.enrollments
           : [];
-        const matchedEnrollment = enrollmentLinks.find((e) => (
-          e.linkHoc
-          && (
-            (e.teacherId && item.teacherId && e.teacherId === item.teacherId)
-            || (item.courseName && String(e.courseName || '').trim().toLowerCase() === String(item.courseName || '').trim().toLowerCase())
+        const nonCancelledEnrollments = enrollmentLinks.filter(
+          (e) => !['cancelled', 'refunded'].includes(String((e as { status?: string }).status || '').toLowerCase()),
+        );
+        const itemCourseNorm = String(item.courseName || '').trim().toLowerCase();
+        const matchedEnrollment = (item.teacherId && itemCourseNorm
+          ? nonCancelledEnrollments.find((e) => (
+            e.teacherId === item.teacherId
+            && String(e.courseName || '').trim().toLowerCase() === itemCourseNorm
+          ))
+          : null)
+          || (itemCourseNorm
+            ? nonCancelledEnrollments.find((e) => String(e.courseName || '').trim().toLowerCase() === itemCourseNorm)
+            : null)
+          || (item.teacherId && !itemCourseNorm
+            ? nonCancelledEnrollments.find((e) => e.teacherId === item.teacherId)
+            : null)
+          || null;
+        const allowRootFallback = enrollmentLinks.length === 0
+          || (matchedEnrollment && (Boolean((matchedEnrollment as { isPrimary?: boolean }).isPrimary) || enrollmentLinks.length === 1));
+        const rootMeetFallback = allowRootFallback
+          ? (
+            (typeof profile.data?.student?.linkHoc === 'string' ? profile.data.student.linkHoc : '')
+            || (typeof profile.data?.student?.joinClassUrl === 'string' ? profile.data.student.joinClassUrl : '')
+            || (typeof profile.data?.student?.online_meeting_url === 'string' ? profile.data.student.online_meeting_url : '')
+            || (typeof (user as { linkHoc?: string } | null)?.linkHoc === 'string' ? (user as { linkHoc?: string }).linkHoc : '')
           )
-        )) || enrollmentLinks.find((e) => e.linkHoc);
+          : '';
         const rawMeetLink = item.meetingUrl
           || (item as { linkHoc?: string }).linkHoc
           || matchedEnrollment?.linkHoc
-          || (typeof profile.data?.student?.linkHoc === 'string' ? profile.data.student.linkHoc : '')
-          || (typeof profile.data?.student?.joinClassUrl === 'string' ? profile.data.student.joinClassUrl : '')
-          || (typeof profile.data?.student?.online_meeting_url === 'string' ? profile.data.student.online_meeting_url : '')
-          || (typeof (user as { linkHoc?: string } | null)?.linkHoc === 'string' ? (user as { linkHoc?: string }).linkHoc : '');
+          || rootMeetFallback;
         const trimmedLink = String(rawMeetLink || '').trim();
         const normalizedLink = trimmedLink && !/^https?:\/\//i.test(trimmedLink)
           ? `https://${trimmedLink}`

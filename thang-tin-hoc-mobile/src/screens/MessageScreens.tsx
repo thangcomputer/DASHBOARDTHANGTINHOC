@@ -2328,42 +2328,52 @@ export function ConversationScreen() {
     const resolveEnrollmentLink = (courseName?: string) => {
       const normalizedCourse = String(courseName || '').trim().toLowerCase();
       if (user.role === 'teacher') {
-        const list = studentCard.data?.enrollments || [];
-        const matched = list.find((e) => (
-          e.linkHoc
-          && (
-            (e.teacherId && e.teacherId === user.id)
-            || (normalizedCourse && String(e.courseName || '').trim().toLowerCase() === normalizedCourse)
-          )
-        )) || list.find((e) => e.linkHoc);
+        const list = (studentCard.data?.enrollments || []).filter(
+          (e) => !['cancelled', 'refunded'].includes(String(e.status || '').toLowerCase()),
+        );
+        const matched = (normalizedCourse && list.find((e) => (
+          (!e.teacherId || e.teacherId === user.id)
+          && String(e.courseName || '').trim().toLowerCase() === normalizedCourse
+        )))
+          || (!normalizedCourse && list.find((e) => e.teacherId === user.id))
+          || null;
         return normalizeMeetingUrl(matched?.linkHoc || '');
       }
       const rawEnrollments = Array.isArray(ownStudentProfile.data?.enrollments)
         ? ownStudentProfile.data.enrollments
         : [];
-      const matchedRaw = rawEnrollments.find((entry) => {
-        if (!entry || typeof entry !== 'object') return false;
-        const link = typeof entry.linkHoc === 'string' ? entry.linkHoc.trim() : '';
-        if (!link) return false;
-        const tId = entry.teacherId && typeof entry.teacherId === 'object'
+      const nonCancelledRaw = rawEnrollments.filter((entry) => (
+        entry
+        && typeof entry === 'object'
+        && !['cancelled', 'refunded'].includes(String((entry as Record<string, unknown>).status || '').toLowerCase())
+      ));
+      const extractEntryTeacherId = (entry: Record<string, unknown>) => (
+        entry.teacherId && typeof entry.teacherId === 'object'
           ? String((entry.teacherId as Record<string, unknown>)._id || (entry.teacherId as Record<string, unknown>).id || '')
-          : String(entry.teacherId || '');
-        const cName = String(entry.courseName || entry.course || '').trim().toLowerCase();
-        return (tId && tId === participantId) || (normalizedCourse && cName === normalizedCourse);
-      }) || rawEnrollments.find((entry) => entry && typeof entry === 'object' && typeof entry.linkHoc === 'string' && entry.linkHoc.trim());
-      return normalizeMeetingUrl(typeof matchedRaw?.linkHoc === 'string' ? matchedRaw.linkHoc : '');
-    };
-    const profileMeetingUrl = user.role === 'teacher'
-      ? (resolveEnrollmentLink() || normalizeMeetingUrl(studentCard.data?.meetingUrl))
-      : (
-        resolveEnrollmentLink()
-        || normalizeMeetingUrl(
-          ownStudentProfile.data?.joinClassUrl
-          || ownStudentProfile.data?.linkHoc
-          || ownStudentProfile.data?.online_meeting_url
-          || '',
-        )
+          : String(entry.teacherId || '')
       );
+      const matchedRaw = (normalizedCourse && nonCancelledRaw.find((entry) => (
+        extractEntryTeacherId(entry) === participantId
+        && String(entry.courseName || entry.course || '').trim().toLowerCase() === normalizedCourse
+      )))
+        || (normalizedCourse && nonCancelledRaw.find((entry) => (
+          String(entry.courseName || entry.course || '').trim().toLowerCase() === normalizedCourse
+        )))
+        || (!normalizedCourse && nonCancelledRaw.find((entry) => extractEntryTeacherId(entry) === participantId))
+        || null;
+      const directLink = typeof matchedRaw?.linkHoc === 'string' ? matchedRaw.linkHoc.trim() : '';
+      if (directLink) return normalizeMeetingUrl(directLink);
+      const allowRootFallback = rawEnrollments.length === 0
+        ? (!ownStudentProfile.data?.teacherId || String(ownStudentProfile.data.teacherId) === participantId)
+        : Boolean(matchedRaw && (Boolean(matchedRaw.isPrimary) || rawEnrollments.length === 1));
+      if (!allowRootFallback) return '';
+      return normalizeMeetingUrl(
+        ownStudentProfile.data?.joinClassUrl
+        || ownStudentProfile.data?.linkHoc
+        || ownStudentProfile.data?.online_meeting_url
+        || '',
+      );
+    };
     return scheduleList
       .filter((schedule) => user.role === 'teacher'
         ? schedule.studentId === participantId
@@ -2371,7 +2381,8 @@ export function ConversationScreen() {
       .map((schedule) => getScheduleMeetState(
         schedule,
         scheduleNow,
-        resolveEnrollmentLink(schedule.courseName || schedule.subject) || profileMeetingUrl,
+        resolveEnrollmentLink(schedule.courseName || schedule.subject)
+          || (user.role === 'teacher' && !(studentCard.data?.enrollments?.length) ? normalizeMeetingUrl(studentCard.data?.meetingUrl) : ''),
       ))
       .filter((schedule): schedule is NonNullable<typeof schedule> => Boolean(schedule))
       .sort((left, right) => (

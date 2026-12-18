@@ -269,9 +269,11 @@ const StudentDashboard = () => {
     const base = !activeEnrollment
       ? studentData
       : scopeStudentToEnrollment(studentData, activeEnrollment);
-    const joinClassUrl = [base.linkHoc, studentData.online_meeting_url, studentData.joinClassUrl]
-      .map((u) => (u && String(u).trim()) || '')
-      .find(Boolean) || '';
+    const joinClassUrl = activeEnrollment
+      ? String(base.linkHoc || '').trim()
+      : ([base.linkHoc, studentData.online_meeting_url, studentData.joinClassUrl]
+        .map((u) => (u && String(u).trim()) || '')
+        .find(Boolean) || '');
     let isLikelyLiveClass = false;
     if (base.nextClassTime && joinClassUrl) {
       const t = new Date(base.nextClassTime).getTime();

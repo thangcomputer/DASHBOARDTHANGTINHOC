@@ -782,7 +782,7 @@ class AttendanceApplicationService {
       // Cập nhật các field được phép
       const updates = {};
       if (status) updates.status = status;
-      if (linkHoc) updates.linkHoc = linkHoc;
+      if (linkHoc !== undefined) updates.linkHoc = String(linkHoc || '').trim();
       if (startTime) {
         updates.startTime = startTime;
         updates.endTime = endTimeFromStartOrDefault(startTime);

@@ -16,14 +16,16 @@ test('scheduleRoutes exports attachFallbackScheduleLinks', () => {
   assert.equal(typeof scheduleRoutes.attachFallbackScheduleLinks, 'function');
 });
 
-test('attachFallbackScheduleLinks resolves active enrollment link before cancelled/profile and falls back to teacher schedule/student link', async () => {
+test('attachFallbackScheduleLinks resolves only the matched student/enrollment link, never borrows cross-student/cross-course links, and clears stale polluted schedule links', async () => {
   const origStudentFind = Student.find;
   const origScheduleFind = Schedule.find;
 
   const studentIdA = '6aaaaaaaaaaaaaaaaaaaaaa1';
   const studentIdB = '6aaaaaaaaaaaaaaaaaaaaaa2';
+  const studentIdC = '6aaaaaaaaaaaaaaaaaaaaaa3';
   const teacherIdA = '6bbbbbbbbbbbbbbbbbbbbbb1';
   const teacherIdB = '6bbbbbbbbbbbbbbbbbbbbbb2';
+  let scheduleFindCalled = false;
 
   try {
     Student.find = (query) => ({
@@ -59,38 +61,41 @@ test('attachFallbackScheduleLinks resolves active enrollment link before cancell
                   online_meeting_url: '',
                   enrollments: [],
                 },
+                {
+                  _id: studentIdC,
+                  linkHoc: 'https://meet.google.com/primary-course-room',
+                  online_meeting_url: 'https://meet.google.com/primary-course-room',
+                  enrollments: [
+                    {
+                      _id: '6cccccccccccccccccccccc3',
+                      teacherId: teacherIdA,
+                      courseName: 'Powerpoint trình chiếu',
+                      status: 'active',
+                      isPrimary: true,
+                      linkHoc: 'https://meet.google.com/primary-course-room',
+                    },
+                    {
+                      _id: '6cccccccccccccccccccccc4',
+                      teacherId: teacherIdB,
+                      courseName: 'Tin học văn phòng cơ bản',
+                      status: 'active',
+                      isPrimary: false,
+                      linkHoc: '',
+                    },
+                  ],
+                },
               ];
             }
-            // Teacher-assigned student fallback
             return [];
           },
         };
       },
     });
 
-    Schedule.find = () => ({
-      sort() {
-        return {
-          limit() {
-            return {
-              select() {
-                return {
-                  async lean() {
-                    return [
-                      {
-                        studentId: '6aaaaaaaaaaaaaaaaaaaaaa9',
-                        teacherId: teacherIdB,
-                        linkHoc: 'https://meet.google.com/teacher-b-room',
-                      },
-                    ];
-                  },
-                };
-              },
-            };
-          },
-        };
-      },
-    });
+    Schedule.find = () => {
+      scheduleFindCalled = true;
+      throw new Error('attachFallbackScheduleLinks must not query other schedules to borrow links');
+    };
 
     const schedules = [
       {
@@ -105,18 +110,89 @@ test('attachFallbackScheduleLinks resolves active enrollment link before cancell
         studentId: studentIdB,
         teacherId: teacherIdB,
         course: 'TIN HỌC VĂN PHÒNG CB (1 KÈM 1)',
+        // Simulates a stale/polluted schedule link saved by older fallback logic
+        linkHoc: 'https://meet.google.com/teacher-b-other-student-room',
+      },
+      {
+        _id: '6dddddddddddddddddddddd3',
+        studentId: studentIdC,
+        teacherId: teacherIdB,
+        enrollmentId: '6cccccccccccccccccccccc4',
+        course: 'Tin học văn phòng cơ bản',
+        linkHoc: 'https://meet.google.com/primary-course-room',
+      },
+      {
+        _id: '6dddddddddddddddddddddd4',
+        studentId: studentIdC,
+        teacherId: teacherIdA,
+        enrollmentId: '6cccccccccccccccccccccc3',
+        course: 'Powerpoint trình chiếu',
         linkHoc: '',
       },
     ];
 
     await scheduleRoutes.attachFallbackScheduleLinks(schedules);
 
+    assert.equal(scheduleFindCalled, false, 'never queries other schedules');
     assert.equal(schedules[0].linkHoc, 'https://meet.google.com/active-1on1-room');
-    assert.equal(schedules[1].linkHoc, 'https://meet.google.com/teacher-b-room');
+    assert.equal(schedules[1].linkHoc, '', 'unattached student does not keep or borrow another student link');
+    assert.equal(schedules[2].linkHoc, '', 'secondary enrollment without link does not inherit primary course link');
+    assert.equal(schedules[3].linkHoc, 'https://meet.google.com/primary-course-room');
   } finally {
     Student.find = origStudentFind;
     Schedule.find = origScheduleFind;
   }
+});
+
+test('scopeStudentToEnrollment & resolveStudentChatInfo do not leak primary course link onto unlinked secondary course', async () => {
+  const { pathToFileURL } = require('node:url');
+  const { scopeStudentToEnrollment } = await import(
+    pathToFileURL(path.join(ROOT, 'client/src/utils/enrollments.js')).href
+  );
+  const { resolveStudentChatInfo } = await import(
+    pathToFileURL(path.join(ROOT, 'shared/students/teacherAssignedStudents.mjs')).href
+  );
+
+  const student = {
+    _id: 'stu_1',
+    name: 'Học viên A',
+    linkHoc: 'https://meet.google.com/primary-room',
+    online_meeting_url: 'https://meet.google.com/primary-room',
+    joinClassUrl: 'https://meet.google.com/primary-room',
+    enrollments: [
+      {
+        _id: 'enr_1',
+        courseName: 'Word cơ bản',
+        teacherId: 'teacher_1',
+        status: 'active',
+        isPrimary: true,
+        linkHoc: 'https://meet.google.com/primary-room',
+      },
+      {
+        _id: 'enr_2',
+        courseName: 'Excel nâng cao',
+        teacherId: 'teacher_2',
+        status: 'active',
+        isPrimary: false,
+        linkHoc: '',
+      },
+    ],
+  };
+
+  const scopedSecondary = scopeStudentToEnrollment(student, student.enrollments[1]);
+  assert.equal(scopedSecondary.linkHoc, '');
+  assert.equal(scopedSecondary.online_meeting_url, '');
+  assert.equal(scopedSecondary.joinClassUrl, '');
+
+  const scopedPrimary = scopeStudentToEnrollment(student, student.enrollments[0]);
+  assert.equal(scopedPrimary.linkHoc, 'https://meet.google.com/primary-room');
+  assert.equal(scopedPrimary.joinClassUrl, 'https://meet.google.com/primary-room');
+
+  const chatTeacher2 = resolveStudentChatInfo(student, { viewerRole: 'teacher', viewerId: 'teacher_2' });
+  assert.equal(chatTeacher2.meetingUrl, '');
+
+  const chatTeacher1 = resolveStudentChatInfo(student, { viewerRole: 'teacher', viewerId: 'teacher_1' });
+  assert.equal(chatTeacher1.meetingUrl, 'https://meet.google.com/primary-room');
 });
 
 test('server cron resolves fallback links before emitting class:reminder', () => {

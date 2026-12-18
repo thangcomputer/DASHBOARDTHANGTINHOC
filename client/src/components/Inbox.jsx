@@ -788,40 +788,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     setPendingImage(null);
   }, [conversationReadOnly]);
 
-  // Dọn tin nhắn orphan trên server (trì hoãn sau tải danh bạ & giới hạn mỗi 6 giờ / phiên)
-  useEffect(() => {
-    const elevated = currentUserRole === 'admin'
-      || currentUser?.adminRole === 'SUPER_ADMIN'
-      || currentUser?.adminRole === 'HIGH_ADMIN';
-    if (!elevated || !currentUserId) return undefined;
-    try {
-      const lastRun = Number(window.sessionStorage.getItem('thvp_purge_orphans_ts') || 0);
-      if (lastRun && Date.now() - lastRun < 6 * 3600 * 1000) return undefined;
-    } catch { /* ignore storage */ }
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      if (cancelled) return;
-      try {
-        window.sessionStorage.setItem('thvp_purge_orphans_ts', String(Date.now()));
-      } catch { /* ignore */ }
-      try {
-        const res = await messagesAPI.purgeOrphans();
-        if (cancelled) return;
-        const deleted = Number(res?.data?.deletedMessages || 0);
-        if (res?.success && deleted > 0) {
-          await syncMessages?.(currentUserId);
-          await refreshContacts();
-          toast.info(`Đã dọn ${deleted} tin nhắn từ tài khoản đã xóa`);
-        }
-      } catch {
-        /* ignore - client filter vẫn ẩn ghost */
-      }
-    }, 3000);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [currentUserId, currentUserRole, refreshContacts, syncMessages]);
+  // Không tự động gọi purgeOrphans khi mở Hộp thư để bảo toàn tuyệt đối lịch sử tin nhắn cũ.
 
   useEffect(() => {
     if (!onContactListUpdated) return;
@@ -1132,30 +1099,44 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       });
 
     const schedule = matchingSchedules.find((item) => isScheduleInTimeWindowNow(item, scheduleNow))
-      || matchingSchedules.find((item) => String(item.linkHoc || '').trim())
       || matchingSchedules[0]
       || null;
     const scheduleCourse = String(schedule?.course || schedule?.courseName || '').trim().toLowerCase();
-    const matchedEnrollment = (scheduleCourse && enrollments.find((e) => (
-      entityId(e?.teacherId) === teacherId
-      && String(e?.courseName || e?.name || '').trim().toLowerCase() === scheduleCourse
-      && String(e?.linkHoc || '').trim()
+    const scheduleEnrollmentId = entityId(schedule?.enrollmentId);
+    const nonCancelledEnrollments = enrollments.filter(
+      (e) => !['cancelled', 'refunded'].includes(String(e?.status || '').toLowerCase()),
+    );
+    const matchedEnrollment = (scheduleEnrollmentId && enrollments.find((e) => (
+      entityId(e) === scheduleEnrollmentId || String(e?.enrollmentId || '').trim() === scheduleEnrollmentId
     )))
-      || enrollments.find((e) => entityId(e?.teacherId) === teacherId && String(e?.linkHoc || '').trim())
-      || (scheduleCourse && enrollments.find((e) => (
-        String(e?.courseName || e?.name || '').trim().toLowerCase() === scheduleCourse
-        && String(e?.linkHoc || '').trim()
+      || (scheduleCourse && nonCancelledEnrollments.find((e) => (
+        entityId(e?.teacherId) === teacherId
+        && String(e?.courseName || e?.name || '').trim().toLowerCase() === scheduleCourse
       )))
-      || enrollments.find((e) => e?.isPrimary && String(e?.linkHoc || '').trim())
-      || enrollments.find((e) => String(e?.linkHoc || '').trim());
+      || (scheduleCourse && nonCancelledEnrollments.find((e) => (
+        String(e?.courseName || e?.name || '').trim().toLowerCase() === scheduleCourse
+      )))
+      || (!scheduleCourse && nonCancelledEnrollments.find((e) => entityId(e?.teacherId) === teacherId))
+      || null;
+    const matchedIsCancelled = matchedEnrollment
+      && ['cancelled', 'refunded'].includes(String(matchedEnrollment?.status || '').toLowerCase());
+    const allowRootFallback = enrollments.length === 0
+      ? (!entityId(studentProfile?.teacherId) || entityId(studentProfile?.teacherId) === teacherId)
+      : (matchedEnrollment && !matchedIsCancelled && (Boolean(matchedEnrollment?.isPrimary) || enrollments.length === 1));
+    const resolvedFallbackLink = (matchedEnrollment && !matchedIsCancelled ? String(matchedEnrollment?.linkHoc || '').trim() : '')
+      || (allowRootFallback
+        ? String(
+          studentProfile?.joinClassUrl
+          || studentProfile?.linkHoc
+          || studentProfile?.online_meeting_url
+          || '',
+        ).trim()
+        : '');
     return {
       url: normalizeClassroomUrl(
         schedule?.linkHoc
         || schedule?.meetingUrl
-        || matchedEnrollment?.linkHoc
-        || studentProfile?.joinClassUrl
-        || studentProfile?.linkHoc
-        || studentProfile?.online_meeting_url
+        || resolvedFallbackLink
         || '',
       ),
       scheduleId: String(schedule?._id || schedule?.id || ''),

@@ -1509,10 +1509,12 @@ const runMessageFileRetention = async () => {
   }
 };
 
-// Mỗi 6 giờ + chạy một lần khi server khởi động (sau khi DB sẵn sàng)
-if (!isTest) {
+// Chỉ bật cron xóa file/ảnh tin nhắn khi quản trị chủ động đặt MESSAGE_FILE_RETENTION_DAYS > 0
+if (!isTest && RETENTION_DAYS > 0) {
   setTimeout(() => { runMessageFileRetention(); }, 15_000);
   cron.schedule('0 */6 * * *', runMessageFileRetention);
+} else if (!isTest) {
+  logger.info('[CRON] Giữ nguyên toàn bộ file/ảnh tin nhắn (MESSAGE_FILE_RETENTION_DAYS chưa bật).');
 }
 
 // FileAsset registry - purge file hết hạn (Phase 8)
@@ -1680,11 +1682,12 @@ if (!isTest) cron.schedule('* * * * *', async () => {
           });
         }
 
-        // 2. Đánh dấu đã gửi (và lưu linkHoc dự phòng nếu có)
-        const reminderUpdate = { reminderSent: true, reminderSentAt: new Date() };
-        if (resolvedLinkHoc) {
-          reminderUpdate.linkHoc = resolvedLinkHoc;
-        }
+        // 2. Đánh dấu đã gửi (và đồng bộ linkHoc chính xác từ hồ sơ HV/khóa học)
+        const reminderUpdate = {
+          reminderSent: true,
+          reminderSentAt: new Date(),
+          linkHoc: resolvedLinkHoc,
+        };
         await Schedule.updateOne({ _id: sched._id }, { $set: reminderUpdate });
         logger.info(`[CRON] Đã gửi nhắc lịch học ca ${sched.startTime} môn ${sched.course} cho HV: ${sched.studentName} & GV: ${sched.teacherName}`);
       }

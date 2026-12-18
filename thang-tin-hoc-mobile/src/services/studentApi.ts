@@ -623,7 +623,7 @@ export async function getStudentChatCard(studentId: string, teacherId?: string):
     age: Number.isFinite(age) && age > 0 ? age : null,
     remainingSessions: chatInfo.remainingSessions,
     notes: chatInfo.notes,
-    meetingUrl: text(chatInfo.meetingUrl || enrollments.find((e: DemoEnrollment) => e.linkHoc)?.linkHoc),
+    meetingUrl: text(chatInfo.meetingUrl),
   };
 }
 

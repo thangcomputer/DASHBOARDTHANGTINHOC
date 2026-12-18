@@ -151,14 +151,16 @@ export default function TeacherOverviewTab({
       .map((sch) => {
         const sid = scheduleStudentId(sch);
         const courseKey = normalizeCourseKey(sch.course || sch.courseName);
-        const matchedStudent = (sid && courseKey ? studentLookup.byIdCourse.get(`${sid}::${courseKey}`) : null)
+        const matchedCourseStudent = sid && courseKey ? studentLookup.byIdCourse.get(`${sid}::${courseKey}`) : null;
+        const matchedStudent = matchedCourseStudent
           || (sid ? studentLookup.byId.get(sid) : null)
           || null;
         const kind = getScheduleDisplayKind(sch, now);
         const live = kind === 'ongoing';
         const badge = TODAY_STATUS_BADGE[kind] || TODAY_STATUS_BADGE.upcoming;
         const { weekday, dateLabel } = formatSessionDayLabel(sch.date);
-        const joinUrl = sch.linkHoc || matchedStudent?.linkHoc || '';
+        const linkSourceStudent = courseKey ? matchedCourseStudent : matchedStudent;
+        const joinUrl = sch.linkHoc || linkSourceStudent?.linkHoc || '';
         const studentName = sch.studentName
           || (typeof sch.studentId === 'object' ? sch.studentId?.name : '')
           || matchedStudent?.name

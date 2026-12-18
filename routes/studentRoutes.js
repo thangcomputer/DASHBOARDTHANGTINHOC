@@ -1440,7 +1440,21 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
       if (enrollmentCourse) {
         const doc = await Student.findById(req.params.id);
         if (doc?.enrollments?.length) {
-          const idx = doc.enrollments.findIndex((e) => e.courseName === enrollmentCourse);
+          const actorTid = String(req.user?.id || '');
+          const isNotCancelled = (e) => !['cancelled', 'refunded'].includes(String(e?.status || '').toLowerCase());
+          const sameTeacher = (e) => actorTid && String(e?.teacherId?._id || e?.teacherId || '') === actorTid;
+          let idx = doc.enrollments.findIndex(
+            (e) => e.courseName === enrollmentCourse && sameTeacher(e) && isNotCancelled(e),
+          );
+          if (idx < 0) {
+            idx = doc.enrollments.findIndex((e) => e.courseName === enrollmentCourse && sameTeacher(e));
+          }
+          if (idx < 0) {
+            idx = doc.enrollments.findIndex((e) => e.courseName === enrollmentCourse && isNotCancelled(e));
+          }
+          if (idx < 0) {
+            idx = doc.enrollments.findIndex((e) => e.courseName === enrollmentCourse);
+          }
           if (idx >= 0) {
             const { mapEnrollmentStatusToRoot } = require('../utils/studentStatusMap');
             const patchKeys = ['lastGrade', 'avgGrade', 'grades', 'status', 'notes', 'linkHoc', 'nextClass', 'nextClassTime'];
@@ -1464,7 +1478,7 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
             if (Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc')) {
               const nextLink = String(safeBody.linkHoc || '').trim();
               doc.enrollments[idx].linkHoc = nextLink;
-              if (doc.enrollments[idx].isPrimary || !String(doc.linkHoc || '').trim()) {
+              if (doc.enrollments[idx].isPrimary || doc.enrollments.length === 1) {
                 doc.linkHoc = nextLink;
                 doc.online_meeting_url = nextLink;
               }
@@ -1473,11 +1487,13 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
             await doc.save();
             if (Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc')) {
               const nextLink = String(safeBody.linkHoc || '').trim();
+              const targetEnrId = doc.enrollments[idx]?._id;
               const scheduleFilter = {
                 studentId: doc._id,
                 status: { $ne: 'cancelled' },
-                ...(req.user?.role === 'teacher' && req.user?.id
-                  ? { teacherId: req.user.id }
+                ...(req.user?.role === 'teacher' && req.user?.id ? { teacherId: req.user.id } : {}),
+                ...(targetEnrId && enrollmentCourse
+                  ? { $or: [{ enrollmentId: targetEnrId }, { course: enrollmentCourse }] }
                   : (enrollmentCourse ? { course: enrollmentCourse } : {})),
               };
               await Schedule.updateMany(scheduleFilter, { $set: { linkHoc: nextLink } }).catch(() => {});
@@ -1581,8 +1597,23 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
     }
 
     // Một nguồn đúng cho link vào lớp: GV/Admin sửa linkHoc → đồng bộ online_meeting_url (tránh URL cũ chiếm ưu tiên ở client)
-    if (Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc')) {
-      safeBody.online_meeting_url = safeBody.linkHoc || '';
+    const hasLinkHocPatch = Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc');
+    const incomingLinkHoc = hasLinkHocPatch ? String(safeBody.linkHoc || '').trim() : '';
+    if (hasLinkHocPatch) {
+      const beforeEnrollments = Array.isArray(before?.enrollments) ? before.enrollments : [];
+      const actorTid = req.user?.role === 'teacher' && req.user?.id ? String(req.user.id) : '';
+      const teacherOwnsPrimary = !actorTid
+        || beforeEnrollments.length <= 1
+        || beforeEnrollments.some(
+          (e) => e?.isPrimary && String(e?.teacherId?._id || e?.teacherId || '') === actorTid,
+        );
+      if (teacherOwnsPrimary) {
+        safeBody.linkHoc = incomingLinkHoc;
+        safeBody.online_meeting_url = incomingLinkHoc;
+      } else {
+        delete safeBody.linkHoc;
+        delete safeBody.online_meeting_url;
+      }
     }
 
     // Admin/staff đổi khóa học / số buổi → lấy từ catalog nếu thiếu
@@ -1824,27 +1855,30 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
       }
     }
 
-    if (Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc')) {
-      const nextLink = String(safeBody.linkHoc || '').trim();
+    if (hasLinkHocPatch) {
+      const nextLink = incomingLinkHoc;
+      const touchedEnrollments = [];
       if (Array.isArray(student.enrollments) && student.enrollments.length) {
-        let touchedEnrollment = false;
         const actorTeacherId = req.user?.role === 'teacher' && req.user?.id ? String(req.user.id) : '';
         student.enrollments.forEach((e) => {
           const eTid = String(e?.teacherId?._id || e?.teacherId || '');
-          if (actorTeacherId ? eTid === actorTeacherId : e?.isPrimary) {
+          const matchesTarget = enrollmentCourse
+            ? (e.courseName === enrollmentCourse && (!actorTeacherId || eTid === actorTeacherId))
+            : (actorTeacherId ? eTid === actorTeacherId : e?.isPrimary);
+          if (matchesTarget) {
             e.linkHoc = nextLink;
-            touchedEnrollment = true;
+            touchedEnrollments.push(e);
           }
         });
-        if (!touchedEnrollment) {
+        if (!touchedEnrollments.length && !actorTeacherId) {
           const primaryIdx = student.enrollments.findIndex((e) => e?.isPrimary);
           const targetIdx = primaryIdx >= 0 ? primaryIdx : 0;
           if (student.enrollments[targetIdx]) {
             student.enrollments[targetIdx].linkHoc = nextLink;
-            touchedEnrollment = true;
+            touchedEnrollments.push(student.enrollments[targetIdx]);
           }
         }
-        if (touchedEnrollment) {
+        if (touchedEnrollments.length) {
           student.markModified('enrollments');
           await student.save();
         }
@@ -1854,6 +1888,14 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
         status: { $ne: 'cancelled' },
         ...(req.user?.role === 'teacher' && req.user?.id ? { teacherId: req.user.id } : {}),
       };
+      if (Array.isArray(student.enrollments) && student.enrollments.length > 1 && touchedEnrollments.length > 0) {
+        const enrIds = touchedEnrollments.map((e) => e?._id).filter(Boolean);
+        const enrCourses = touchedEnrollments.map((e) => e?.courseName).filter(Boolean);
+        const scopeOr = [];
+        if (enrIds.length) scopeOr.push({ enrollmentId: { $in: enrIds } });
+        if (enrCourses.length) scopeOr.push({ course: { $in: enrCourses } });
+        if (scopeOr.length) scheduleFilter.$or = scopeOr;
+      }
       await Schedule.updateMany(scheduleFilter, { $set: { linkHoc: nextLink } }).catch(() => {});
     }
 
@@ -1861,7 +1903,7 @@ router.put('/:id', [authMiddleware, branchFilter, policyShadowStudentMutation('u
     if (io) {
       studentRealtime(io, student, 'student:updated', student._id);
       studentDataRefresh(io, student, { type: 'student', id: student._id });
-      if (Object.prototype.hasOwnProperty.call(safeBody, 'linkHoc')) {
+      if (hasLinkHocPatch) {
         studentDataRefresh(io, student, { type: 'schedule', id: student._id });
       }
 

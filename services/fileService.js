@@ -15,7 +15,10 @@ const CATEGORIES = {
     dir: 'messages',
     maxBytes: 50 * 1024 * 1024,
     exts: ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.rar', '.7z', '.txt', '.mp4', '.webm', '.mp3', '.wav'],
-    retentionDays: () => Math.max(1, Number(process.env.MESSAGE_FILE_RETENTION_DAYS) || 10),
+    retentionDays: () => {
+      const n = Number(process.env.MESSAGE_FILE_RETENTION_DAYS);
+      return Number.isFinite(n) && n > 0 ? Math.floor(n) : null;
+    },
   },
   assignments: {
     dir: 'assignments',
@@ -327,10 +330,13 @@ async function getStats() {
  */
 async function purgeExpired() {
   const now = new Date();
-  const expired = await FileAsset.find({
+  const keepMessageFiles = !(Number(process.env.MESSAGE_FILE_RETENTION_DAYS) > 0);
+  const query = {
     status: 'active',
     expiresAt: { $ne: null, $lte: now },
-  }).limit(200);
+    ...(keepMessageFiles ? { category: { $ne: 'messages' } } : {}),
+  };
+  const expired = await FileAsset.find(query).limit(200);
   let purged = 0;
   for (const asset of expired) {
     try {

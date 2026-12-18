@@ -504,21 +504,35 @@ export function useDataAdminCrud({
   const updateStudentLink = useCallback(async (studentId, linkHoc, courseName = '') => {
     const previousStudents = [...students];
     const course = String(courseName || '').trim();
+    const cleanLink = String(linkHoc || '').trim();
     setStudents(prev => prev.map(s => {
       if (String(s.id) !== String(studentId) && String(s._id) !== String(studentId)) return s;
-      const next = { ...s, linkHoc, online_meeting_url: linkHoc };
-      if (course && Array.isArray(s.enrollments) && s.enrollments.length) {
+      const hasEnrollments = Array.isArray(s.enrollments) && s.enrollments.length > 0;
+      const matchedEnr = course && hasEnrollments
+        ? s.enrollments.find((e) => String(e.courseName || e.name || '') === course)
+        : null;
+      const shouldSyncRoot = !course || !hasEnrollments || s.enrollments.length === 1 || Boolean(matchedEnr?.isPrimary);
+      const next = shouldSyncRoot
+        ? { ...s, linkHoc: cleanLink, online_meeting_url: cleanLink }
+        : { ...s };
+      if (course && hasEnrollments) {
         next.enrollments = s.enrollments.map((e) => (
-          String(e.courseName || e.name || '') === course ? { ...e, linkHoc } : e
+          String(e.courseName || e.name || '') === course ? { ...e, linkHoc: cleanLink } : e
         ));
       }
       return next;
     }));
     try {
-      const payload = course ? { linkHoc, courseName: course } : { linkHoc };
+      const payload = course ? { linkHoc: cleanLink, courseName: course } : { linkHoc: cleanLink };
       const res = await api.students?.update(studentId, payload);
       if (!res?.success) throw new Error(res?.message || 'Lỗi cập nhật link học');
-      addNotification(studentId, 'student', `📍 Giảng viên đã cập nhật link học mới. Nhấn vào đây để tham gia.`);
+      addNotification(
+        studentId,
+        'student',
+        cleanLink
+          ? '📍 Giảng viên đã cập nhật link học mới. Nhấn vào đây để tham gia.'
+          : '📍 Giảng viên đã gỡ link học trực tuyến.',
+      );
       triggerBackgroundSync();
     } catch (err) {
       setStudents(previousStudents);

@@ -438,32 +438,48 @@ export default function StudentOverviewTab({
       });
       const live = isScheduleOngoingNow(s) || (s.status !== 'cancelled' && s.status !== 'no_show' && liveByClock);
       const sTeacherId = String(s.teacherId?._id || s.teacherId?.id || s.teacherId || '');
+      const sEnrollmentId = String(s.enrollmentId?._id || s.enrollmentId?.id || s.enrollmentId || '').trim();
       const sCourse = normalizeCourseName(s.course || s.courseName || '');
-      const matchedEnrollment = (enrollments || []).find((e) => (
-        sTeacherId
-        && String(e?.teacherId?._id || e?.teacherId?.id || e?.teacherId || '') === sTeacherId
-        && (!sCourse || normalizeCourseName(e?.courseName || e?.name || '') === sCourse)
-        && String(e?.linkHoc || '').trim()
-      ))
-        || (enrollments || []).find((e) => (
-          sTeacherId
-          && String(e?.teacherId?._id || e?.teacherId?.id || e?.teacherId || '') === sTeacherId
-          && String(e?.linkHoc || '').trim()
-        ))
-        || (enrollments || []).find((e) => (
-          sCourse
+      const nonCancelledEnrollments = (enrollments || []).filter(
+        (e) => !['cancelled', 'refunded'].includes(String(e?.status || '').toLowerCase()),
+      );
+      const matchedEnrollment = (sEnrollmentId && (enrollments || []).find((e) => (
+        String(e?._id || e?.id || e?.enrollmentId || '').trim() === sEnrollmentId
+      )))
+        || (sTeacherId && sCourse && nonCancelledEnrollments.find((e) => (
+          String(e?.teacherId?._id || e?.teacherId?.id || e?.teacherId || '') === sTeacherId
           && normalizeCourseName(e?.courseName || e?.name || '') === sCourse
-          && String(e?.linkHoc || '').trim()
-        ));
+        )))
+        || (sCourse && nonCancelledEnrollments.find((e) => (
+          normalizeCourseName(e?.courseName || e?.name || '') === sCourse
+        )))
+        || (sTeacherId && !sCourse && nonCancelledEnrollments.find((e) => (
+          String(e?.teacherId?._id || e?.teacherId?.id || e?.teacherId || '') === sTeacherId
+        )))
+        || null;
+      const hasStructuredEnrollments = (enrollments || []).length > 0;
+      const matchedIsCancelled = matchedEnrollment
+        && ['cancelled', 'refunded'].includes(String(matchedEnrollment.status || '').toLowerCase());
+      const allowRootFallback = !hasStructuredEnrollments
+        || (matchedEnrollment && !matchedIsCancelled && (Boolean(matchedEnrollment.isPrimary) || enrollments.length === 1));
+      const enrollmentLink = matchedEnrollment && !matchedIsCancelled
+        ? String(matchedEnrollment.linkHoc || '').trim()
+        : '';
+      const rootFallbackLink = allowRootFallback
+        ? String(
+          viewStudent?.linkHoc
+          || viewStudent?.joinClassUrl
+          || viewStudent?.online_meeting_url
+          || studentData?.linkHoc
+          || studentData?.online_meeting_url
+          || '',
+        ).trim()
+        : '';
       const rawMeetLink = String(
         s.linkHoc
         || s.meetingUrl
-        || matchedEnrollment?.linkHoc
-        || viewStudent?.linkHoc
-        || viewStudent?.joinClassUrl
-        || viewStudent?.online_meeting_url
-        || studentData?.linkHoc
-        || studentData?.online_meeting_url
+        || enrollmentLink
+        || rootFallbackLink
         || '',
       ).trim();
       const meetLink = rawMeetLink && !/^https?:\/\//i.test(rawMeetLink)
@@ -517,7 +533,7 @@ export default function StudentOverviewTab({
       });
     });
     return list.sort((a, b) => (b.live ? 1 : 0) - (a.live ? 1 : 0));
-  }, [mySchedules, meetCardsPre, todayKey, currentCourseName, viewStudent, clockForMeet.minutes, nowTick]);
+  }, [mySchedules, meetCardsPre, todayKey, currentCourseName, viewStudent, enrollments, studentData?.linkHoc, studentData?.online_meeting_url, clockForMeet.minutes, nowTick]);
 
   const nextLessons = useMemo(() => {
     const rows = [];

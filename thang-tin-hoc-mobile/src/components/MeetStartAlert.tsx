@@ -76,48 +76,11 @@ function normalizeScheduleDay(raw?: unknown): string {
   return `${year}-${month}-${day}`;
 }
 
-function extractRefId(value: unknown): string {
-  if (value && typeof value === 'object') {
-    const rec = value as Record<string, unknown>;
-    return String(rec._id || rec.id || '').trim();
-  }
-  return String(value || '').trim();
-}
-
-function resolveScheduleFallbackLink(
-  scheduleRow: any,
-  allRows: any[],
-  role: string,
-  currentUser: DemoUser | null | undefined,
-): string {
-  const targetStudentId = extractRefId(scheduleRow?.studentId);
-  const nonCancelled = (Array.isArray(allRows) ? allRows : []).filter(
-    (other) => String(other?.status || '').toLowerCase() !== 'cancelled',
-  );
-  const sameStudentWithLink = targetStudentId
-    ? nonCancelled.find((other) => (
-      extractRefId(other?.studentId) === targetStudentId
-      && resolveMeetJoinLink(other?.linkHoc, other?.meetingUrl, other?.joinClassUrl)
-    ))
-    : null;
-  const anyTeacherScheduleWithLink = role === 'teacher'
-    ? nonCancelled.find((other) => resolveMeetJoinLink(other?.linkHoc, other?.meetingUrl, other?.joinClassUrl))
-    : null;
-  const userRec = (currentUser || {}) as Record<string, unknown>;
+function resolveScheduleFallbackLink(scheduleRow: any): string {
   return resolveMeetJoinLink(
     scheduleRow?.linkHoc,
     scheduleRow?.meetingUrl,
     scheduleRow?.joinClassUrl,
-    scheduleRow?.studentId?.linkHoc,
-    scheduleRow?.studentId?.online_meeting_url,
-    sameStudentWithLink?.linkHoc,
-    sameStudentWithLink?.meetingUrl,
-    sameStudentWithLink?.joinClassUrl,
-    anyTeacherScheduleWithLink?.linkHoc,
-    anyTeacherScheduleWithLink?.meetingUrl,
-    anyTeacherScheduleWithLink?.joinClassUrl,
-    userRec.linkHoc,
-    userRec.online_meeting_url,
   );
 }
 
@@ -130,8 +93,6 @@ function ensureHttpUrl(rawLink: string): string {
 export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { user?: DemoUser | null }) {
   const auth = useAuth();
   const currentUser = user || auth?.user;
-  const currentUserRef = useRef(currentUser);
-  currentUserRef.current = currentUser;
   const role = String(currentUser?.role || 'student').toLowerCase();
   const isTeacher = role === 'teacher';
   const userIdKey = String(currentUser?.id || currentUser?._id || 'anon').trim() || 'anon';
@@ -201,7 +162,6 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
   useEffect(() => {
     const subReminder = DeviceEventEmitter.addListener(SOCKET_EVENTS.CLASS_REMINDER, (data: any) => {
       if (!data) return;
-      const userRec = (currentUserRef.current || {}) as Record<string, unknown>;
       if (Number(data.offsetMinutes) > 1) return;
       const clock = vnScheduleClock();
       const day = String(data.day || clock.day);
@@ -237,8 +197,6 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
           data.linkHoc,
           data.meetingUrl,
           data.joinClassUrl,
-          role === 'student' ? userRec.linkHoc : '',
-          role === 'student' ? userRec.online_meeting_url : '',
         ),
         personInfo: isTeacher
           ? (data.studentName ? `Học viên: ${data.studentName}` : '')
@@ -252,7 +210,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
             ...current,
             ...incoming,
             id: current.id,
-            linkHoc: resolveMeetJoinLink(incoming.linkHoc, current.linkHoc),
+            linkHoc: resolveMeetJoinLink(incoming.linkHoc),
           };
         }
         return current || incoming;
@@ -300,8 +258,6 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
         const clock = vnScheduleClock();
         const todayStr = clock.day;
         const candidates: AlertClassItem[] = [];
-        const activeUser = currentUserRef.current;
-        const userRec = (activeUser || {}) as Record<string, unknown>;
 
         // 1. Quét lịch học 1 kèm 1 / lịch theo khóa từ /schedules (chỉ dành cho GV hoặc học viên chính quy)
         if (!isFreePortal) {
@@ -340,7 +296,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
                   ? `Học viên: ${s.studentName || s.studentId?.name || 'Học viên'}`
                   : `Giảng viên: ${s.teacherName || s.teacherId?.name || 'Giảng viên'}`;
 
-                const link = resolveScheduleFallbackLink(s, schList, role, activeUser);
+                const link = resolveScheduleFallbackLink(s);
 
                 const row: AlertClassItem = {
                   id,
@@ -397,8 +353,6 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
                 linkHoc: resolveMeetJoinLink(
                   m.linkHoc,
                   m.meetingUrl,
-                  role === 'student' ? userRec.linkHoc : '',
-                  role === 'student' ? userRec.online_meeting_url : '',
                 ),
                 personInfo: '',
                 isLive,
@@ -422,7 +376,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
                 ...current,
                 ...target,
                 id: current.id,
-                linkHoc: resolveMeetJoinLink(target.linkHoc, current.linkHoc),
+                linkHoc: resolveMeetJoinLink(target.linkHoc),
               };
             }
             return current || target;
@@ -528,11 +482,7 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
   if (!item) return null;
   void clockTick;
   const clock = vnScheduleClock();
-  const link = ensureHttpUrl(resolveMeetJoinLink(
-    item.linkHoc,
-    role === 'student' ? (currentUser as any)?.linkHoc : '',
-    role === 'student' ? (currentUser as any)?.online_meeting_url : '',
-  ));
+  const link = ensureHttpUrl(resolveMeetJoinLink(item.linkHoc));
   const untilStart = minutesUntilMeetStart(item.startTime, clock.minutes);
   const effectiveLive = item.isLive || untilStart <= 0;
   const kickerText = meetAlertKicker({
