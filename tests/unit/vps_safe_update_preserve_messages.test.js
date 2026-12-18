@@ -18,6 +18,7 @@ test('VPS deploy scripts never wipe project dir, uploads/, backups/, or overwrit
   assert.ok(!/rm\s+-rf\s+["']?\$?\{?(?:APP_DIR|projectPath)\}?\s*\/\*/i.test(safeShellCode), 'never rm -rf project dir');
   assert.ok(!/\bgit\s+clean\b/i.test(safeShellCode), 'never runs git clean (would risk deleting uploads/.env)');
   assert.ok(!/\bgit\s+stash\s+[^\n]*-u\b/i.test(safeShellCode), 'git stash must not include untracked files');
+  assert.ok(!/npm\s+(?:ci|install)\s+--omit=dev\s+--legacy-peer-deps/i.test(safeShellCode), 'backend npm install must not use --legacy-peer-deps (connect-mongo requires mongodb peer)');
   assert.ok(safeShell.includes('messages_snapshot.json.gz'), 'snapshots messages before update');
   assert.ok(safeShell.includes('POST_MESSAGES') && safeShell.includes('PRE_MESSAGES'), 'verifies message count before and after update');
   assert.ok(safeShell.includes('POST_UPLOAD_FILES') && safeShell.includes('PRE_UPLOAD_FILES'), 'verifies uploads/messages count before and after update');

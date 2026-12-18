@@ -20,10 +20,20 @@ test('formatBytes', () => {
   assert.ok(fileService.formatBytes(2 * 1024 * 1024).includes('MB'));
 });
 
-test('expiresAtFor messages is in the future', () => {
-  const d = fileService.expiresAtFor('messages');
-  assert.ok(d instanceof Date);
-  assert.ok(d.getTime() > Date.now());
+test('expiresAtFor messages keeps attachments by default and returns future Date when MESSAGE_FILE_RETENTION_DAYS > 0', () => {
+  const prev = process.env.MESSAGE_FILE_RETENTION_DAYS;
+  try {
+    delete process.env.MESSAGE_FILE_RETENTION_DAYS;
+    assert.equal(fileService.expiresAtFor('messages'), null);
+
+    process.env.MESSAGE_FILE_RETENTION_DAYS = '10';
+    const d = fileService.expiresAtFor('messages');
+    assert.ok(d instanceof Date);
+    assert.ok(d.getTime() > Date.now());
+  } finally {
+    if (prev === undefined) delete process.env.MESSAGE_FILE_RETENTION_DAYS;
+    else process.env.MESSAGE_FILE_RETENTION_DAYS = prev;
+  }
 });
 
 test('expiresAtFor general is null', () => {

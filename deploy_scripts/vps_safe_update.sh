@@ -181,7 +181,9 @@ fi
 if [[ "$SKIP_NPM_INSTALL" != "1" ]]; then
   echo ""
   echo "=== [2/4] Cài dependencies backend ==="
-  npm install --omit=dev --legacy-peer-deps
+  # KHÔNG dùng --legacy-peer-deps ở backend vì connect-mongo cần peer dependency 'mongodb'
+  npm ci --omit=dev || npm install --omit=dev
+  node -e "require('mongodb'); require('connect-mongo'); console.log('✅ mongodb + connect-mongo OK')"
 fi
 
 if [[ "$SKIP_CLIENT_BUILD" != "1" && -d "$APP_DIR/client" ]]; then
@@ -212,8 +214,8 @@ PM2_TARGET="$(pm2 jlist 2>/dev/null | APP_DIR_CHECK="$APP_DIR" node -e '
       const norm = (p) => String(p || "").replace(/\/+$/, "");
       const byDirOnline = list.find((p) => norm(p.pm2_env?.pm_cwd) === appDir && p.pm2_env?.status === "online");
       const byDirAny = list.find((p) => norm(p.pm2_env?.pm_cwd) === appDir);
-      const knownOnline = list.find((p) => ["thangtinhhoc-api", "dashboardthangtinhoc"].includes(p.name) && p.pm2_env?.status === "online");
-      const knownAny = list.find((p) => ["thangtinhhoc-api", "dashboardthangtinhoc"].includes(p.name));
+      const knownOnline = list.find((p) => ["dashboard-thangtinhoc-edu-vn", "thangtinhhoc-api", "dashboardthangtinhoc"].includes(p.name) && p.pm2_env?.status === "online");
+      const knownAny = list.find((p) => ["dashboard-thangtinhoc-edu-vn", "thangtinhhoc-api", "dashboardthangtinhoc"].includes(p.name));
       const picked = byDirOnline || byDirAny || knownOnline || knownAny;
       if (picked && picked.name) process.stdout.write(String(picked.name));
     } catch {}
@@ -236,13 +238,20 @@ PORT_VAL="${PORT_VAL:-5000}"
 
 echo ""
 echo "=== Kiểm tra /healthz & đối soát tin nhắn ==="
-for i in 1 2 3 4 5; do
+HEALTH_OK=0
+for i in 1 2 3 4 5 6 7 8 9 10; do
   if curl -fsS -m 5 "http://127.0.0.1:${PORT_VAL}/healthz" >/dev/null 2>&1; then
     echo "✅ Healthz OK (port $PORT_VAL)"
+    HEALTH_OK=1
     break
   fi
   sleep 2
 done
+if [[ "$HEALTH_OK" != "1" ]]; then
+  echo "❌ Backend chưa phản hồi /healthz trên port $PORT_VAL! Log PM2 gần nhất:"
+  pm2 logs "${PM2_TARGET:-dashboard-thangtinhoc-edu-vn}" --lines 35 --nostream || true
+  exit 1
+fi
 
 POST_UPLOAD_FILES="$(count_upload_files)"
 POST_DB_OUT="$(snapshot_and_count_db "count" "")"
