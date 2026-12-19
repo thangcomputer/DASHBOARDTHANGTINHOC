@@ -34,7 +34,7 @@ test('Apple App Store Verifier: signs ES256 JWT, verifies transaction, falls bac
     issuerId: 'issuer-123',
     keyId: 'KEY123',
     privateKey,
-    bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
+    bundleId: 'vn.edu.thangtinhoc.dewskill',
     nowSec: 1700000000,
   });
 
@@ -45,7 +45,7 @@ test('Apple App Store Verifier: signs ES256 JWT, verifies transaction, falls bac
   assert.equal(header.alg, 'ES256');
   assert.equal(header.kid, 'KEY123');
   assert.equal(claims.iss, 'issuer-123');
-  assert.equal(claims.bid, 'vn.thangcomputer.thangtinhoc.mobile');
+  assert.equal(claims.bid, 'vn.edu.thangtinhoc.dewskill');
   assert.equal(claims.aud, 'appstoreconnect-v1');
 
   const sigValid = crypto.verify(
@@ -60,8 +60,8 @@ test('Apple App Store Verifier: signs ES256 JWT, verifies transaction, falls bac
   const signedTx = makeUnsignedJws({
     transactionId: '2000000123',
     originalTransactionId: '2000000100',
-    bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
-    productId: 'vn.thangcomputer.thangtinhoc.ai.3m',
+    bundleId: 'vn.edu.thangtinhoc.dewskill',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.3m',
     environment: 'Sandbox',
     type: 'Auto-Renewable Subscription',
     price: 149000000,
@@ -86,13 +86,13 @@ test('Apple App Store Verifier: signs ES256 JWT, verifies transaction, falls bac
 
   const okRes = await verifyAppleTransaction({
     storeTransactionId: '2000000123',
-    productId: 'vn.thangcomputer.thangtinhoc.ai.3m',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.3m',
     environment: 'production',
     config: {
       issuerId: 'issuer-123',
       keyId: 'KEY123',
       privateKey,
-      bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
+      bundleId: 'vn.edu.thangtinhoc.dewskill',
     },
     fetchImpl: fetchFallbackMock,
   });
@@ -107,13 +107,13 @@ test('Apple App Store Verifier: signs ES256 JWT, verifies transaction, falls bac
 
   const mismatchRes = await verifyAppleTransaction({
     storeTransactionId: '2000000123',
-    productId: 'vn.thangcomputer.thangtinhoc.ai.12m',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.12m',
     environment: 'sandbox',
     config: {
       issuerId: 'issuer-123',
       keyId: 'KEY123',
       privateKey,
-      bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
+      bundleId: 'vn.edu.thangtinhoc.dewskill',
     },
     fetchImpl: async () => ({
       ok: true,
@@ -125,19 +125,19 @@ test('Apple App Store Verifier: signs ES256 JWT, verifies transaction, falls bac
 
   const revokedSigned = makeUnsignedJws({
     transactionId: '2000000999',
-    bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
-    productId: 'vn.thangcomputer.thangtinhoc.ai.3m',
+    bundleId: 'vn.edu.thangtinhoc.dewskill',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.3m',
     revocationDate: 1700001000000,
   });
   const revokedRes = await verifyAppleTransaction({
     storeTransactionId: '2000000999',
-    productId: 'vn.thangcomputer.thangtinhoc.ai.3m',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.3m',
     environment: 'sandbox',
     config: {
       issuerId: 'issuer-123',
       keyId: 'KEY123',
       privateKey,
-      bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
+      bundleId: 'vn.edu.thangtinhoc.dewskill',
     },
     fetchImpl: async () => ({
       ok: true,
@@ -174,7 +174,7 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
         json: async () => ({ access_token: 'goog-token-abc', expires_in: 3600 }),
       };
     }
-    if (url.includes('/purchases/products/vn.thangcomputer.thangtinhoc.ai.1d/tokens/tok-ok')) {
+    if (url.includes('/purchases/products/vn.edu.thangtinhoc.dewskill.ai.1d/tokens/tok-ok')) {
       return {
         ok: true,
         status: 200,
@@ -187,7 +187,7 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
         }),
       };
     }
-    if (url.includes('/purchases/products/vn.thangcomputer.thangtinhoc.ai.1d/tokens/tok-cancel')) {
+    if (url.includes('/purchases/products/vn.edu.thangtinhoc.dewskill.ai.1d/tokens/tok-cancel')) {
       return {
         ok: true,
         status: 200,
@@ -204,7 +204,7 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
         json: async () => ({
           subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE',
           latestOrderId: 'GPA.9999-1111',
-          lineItems: [{ productId: 'vn.thangcomputer.thangtinhoc.ai.3m' }],
+          lineItems: [{ productId: 'vn.edu.thangtinhoc.dewskill.ai.3m' }],
         }),
       };
     }
@@ -215,7 +215,7 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
         json: async () => ({
           subscriptionState: 'SUBSCRIPTION_STATE_EXPIRED',
           latestOrderId: 'GPA.9999-0000',
-          lineItems: [{ productId: 'vn.thangcomputer.thangtinhoc.ai.3m' }],
+          lineItems: [{ productId: 'vn.edu.thangtinhoc.dewskill.ai.3m' }],
         }),
       };
     }
@@ -226,10 +226,10 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
   assert.equal(token, 'goog-token-abc');
 
   const inAppOk = await verifyGooglePlayPurchase({
-    productId: 'vn.thangcomputer.thangtinhoc.ai.1d',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.1d',
     purchaseToken: 'tok-ok',
     storeProductType: 'in-app',
-    config: { serviceAccountJson, packageName: 'vn.thangcomputer.thangtinhoc.mobile' },
+    config: { serviceAccountJson, packageName: 'vn.edu.thangtinhoc.dewskill' },
     fetchImpl: mockFetch,
   });
   assert.equal(inAppOk.valid, true);
@@ -238,29 +238,29 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
   assert.equal(oauthCount, 1);
 
   const inAppCancel = await verifyGooglePlayPurchase({
-    productId: 'vn.thangcomputer.thangtinhoc.ai.1d',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.1d',
     purchaseToken: 'tok-cancel',
     storeProductType: 'in-app',
-    config: { serviceAccountJson, packageName: 'vn.thangcomputer.thangtinhoc.mobile' },
+    config: { serviceAccountJson, packageName: 'vn.edu.thangtinhoc.dewskill' },
     fetchImpl: mockFetch,
   });
   assert.equal(inAppCancel.valid, false);
 
   const subOk = await verifyGooglePlayPurchase({
-    productId: 'vn.thangcomputer.thangtinhoc.ai.3m',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.3m',
     purchaseToken: 'sub-active',
     storeProductType: 'subs',
-    config: { serviceAccountJson, packageName: 'vn.thangcomputer.thangtinhoc.mobile' },
+    config: { serviceAccountJson, packageName: 'vn.edu.thangtinhoc.dewskill' },
     fetchImpl: mockFetch,
   });
   assert.equal(subOk.valid, true);
   assert.equal(subOk.environment, 'production');
 
   const subExpired = await verifyGooglePlayPurchase({
-    productId: 'vn.thangcomputer.thangtinhoc.ai.3m',
+    productId: 'vn.edu.thangtinhoc.dewskill.ai.3m',
     purchaseToken: 'sub-expired',
     storeProductType: 'subs',
-    config: { serviceAccountJson, packageName: 'vn.thangcomputer.thangtinhoc.mobile' },
+    config: { serviceAccountJson, packageName: 'vn.edu.thangtinhoc.dewskill' },
     fetchImpl: mockFetch,
   });
   assert.equal(subExpired.valid, false);
@@ -268,27 +268,27 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
 
 test('MobileBillingService: preserves 6-item catalog, resolves active SKUs, and ignores retired Meet/XP SKUs', () => {
   assert.equal(billingService.PRODUCT_CLASSIFICATION_CATALOG.length, 6);
-  assert.equal(billingService.STORE_SKU_CATALOG.prefix, 'vn.thangcomputer.thangtinhoc');
+  assert.equal(billingService.STORE_SKU_CATALOG.prefix, 'vn.edu.thangtinhoc.dewskill');
 
-  const ai3m = billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.ai.3m');
+  const ai3m = billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.ai.3m');
   assert.equal(ai3m.productCategory, 'digital_ai_package');
   assert.equal(ai3m.targetEntityId, '3m');
   assert.equal(ai3m.storeType, 'subs');
 
-  const ai1d = billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.ai.1d');
+  const ai1d = billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.ai.1d');
   assert.equal(ai1d.productCategory, 'digital_ai_package');
   assert.equal(ai1d.targetEntityId, '1d');
   assert.equal(ai1d.isConsumable, true);
 
-  const course = billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.course.excel-co-ban');
+  const course = billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.course.excel-co-ban');
   assert.equal(course.productCategory, 'digital_dewskill_class');
   assert.equal(course.targetEntityId, 'excel-co-ban');
   assert.equal(course.storeType, 'in-app');
 
-  assert.equal(billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.sub.3m'), null);
-  assert.equal(billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.sub.lifetime'), null);
-  assert.equal(billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.xp.100'), null);
-  assert.equal(billingService.resolveStoreSku('vn.thangcomputer.thangtinhoc.xp.300'), null);
+  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.sub.3m'), null);
+  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.sub.lifetime'), null);
+  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.xp.100'), null);
+  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.xp.300'), null);
 });
 
 test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures, zero native steering, and canonical legal URLs', () => {

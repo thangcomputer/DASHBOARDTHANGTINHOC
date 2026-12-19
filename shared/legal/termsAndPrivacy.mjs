@@ -7,7 +7,7 @@ export const LEGAL_META = {
   brandName: 'DewSkill',
   operatorName: 'Hệ thống giáo dục Thắng Tin Học',
   appName: 'Thắng Tin Học / DewSkill',
-  bundleId: 'vn.thangcomputer.thangtinhoc.mobile',
+  bundleId: 'vn.edu.thangtinhoc.dewskill',
   websiteUrl: 'https://dewskill.com',
   lmsPortalUrl: 'https://thangtinhoc.vn',
   supportHotline: '093 5758 462',

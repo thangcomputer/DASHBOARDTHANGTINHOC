@@ -18,7 +18,7 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "vn.thangcomputer.thangtinhoc.mobile",
+      "bundleIdentifier": "vn.edu.thangtinhoc.dewskill",
       "associatedDomains": [
         "applinks:dashboard.thangtinhoc.edu.vn",
         "applinks:thangtinhoc.edu.vn"
@@ -53,7 +53,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "vn.thangcomputer.thangtinhoc.mobile",
+      "package": "vn.edu.thangtinhoc.dewskill",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",

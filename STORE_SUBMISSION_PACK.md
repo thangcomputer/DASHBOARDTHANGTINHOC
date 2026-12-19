@@ -9,7 +9,7 @@ Tài liệu tổng hợp toàn bộ nội dung chuẩn để dán trực tiếp 
 | Trường | Giá trị copy-paste | Ghi chú giới hạn |
 |---|---|---|
 | **App Name / Tên ứng dụng** | `Thắng Tin Học` | Đang khớp `app.json` |
-| **Bundle ID (iOS) / Package (Android)** | `vn.thangcomputer.thangtinhoc.mobile` | Không thay đổi sau khi tạo |
+| **Bundle ID (iOS) / Package (Android)** | `vn.edu.thangtinhoc.dewskill` | Không thay đổi sau khi tạo |
 | **iOS Subtitle** | `Học Tin Học & Luyện Tập AI` | 26 / 30 ký tự |
 | **Google Play Short Description** | `Ứng dụng học Tin Học trực tuyến: lịch học, video bài giảng, bài tập & hỏi AI.` | 79 / 80 ký tự |
 | **Primary Category** | `Education` (Giáo dục) | Áp dụng cho cả Apple & Google |

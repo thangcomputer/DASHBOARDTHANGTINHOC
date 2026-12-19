@@ -70,7 +70,7 @@ const PRODUCT_CLASSIFICATION_CATALOG = [
   },
 ];
 
-const SKU_PREFIX = 'vn.thangcomputer.thangtinhoc';
+const SKU_PREFIX = 'vn.edu.thangtinhoc.dewskill';
 
 const STORE_SKU_CATALOG = {
   prefix: SKU_PREFIX,

@@ -694,7 +694,7 @@ export default function DewskillClassFormModal({
                     className={INPUT_CLASS}
                     value={form.appleProductId}
                     onChange={(e) => setForm((p) => ({ ...p, appleProductId: e.target.value }))}
-                    placeholder="VD: vn.thangcomputer.thangtinhoc.course.tin-hoc-lop-6"
+                    placeholder="VD: vn.edu.thangtinhoc.dewskill.course.tin-hoc-lop-6"
                   />
                 </div>
 
@@ -707,12 +707,12 @@ export default function DewskillClassFormModal({
                     className={INPUT_CLASS}
                     value={form.googleProductId}
                     onChange={(e) => setForm((p) => ({ ...p, googleProductId: e.target.value }))}
-                    placeholder="VD: vn.thangcomputer.thangtinhoc.course.tin-hoc-lop-6"
+                    placeholder="VD: vn.edu.thangtinhoc.dewskill.course.tin-hoc-lop-6"
                   />
                 </div>
 
                 <p className="sm:col-span-12 text-[11px] text-slate-500">
-                  Để trống hệ thống tự dùng SKU mặc định dạng <code className="font-mono">vn.thangcomputer.thangtinhoc.course.&lt;slug&gt;</code>.
+                  Để trống hệ thống tự dùng SKU mặc định dạng <code className="font-mono">vn.edu.thangtinhoc.dewskill.course.&lt;slug&gt;</code>.
                 </p>
 
                 <div className="sm:col-span-12">

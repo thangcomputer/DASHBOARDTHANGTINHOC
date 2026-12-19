@@ -1,6 +1,6 @@
 # 04. APP STORE & GOOGLE PLAY RELEASE CHECKLIST
 
-Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** và **Google Play (Android)** đối với ứng dụng **Thắng Tin Học** (`vn.thangcomputer.thangtinhoc.mobile`).
+Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** và **Google Play (Android)** đối với ứng dụng **Thắng Tin Học** (`vn.edu.thangtinhoc.dewskill`).
 
 ---
 
@@ -8,7 +8,7 @@ Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** v
 
 | Hạng mục | Apple App Store | Google Play | Trạng thái hiện tại | Hành động xác minh / Thao tác thủ công bắt buộc |
 |---|---|---|---|---|
-| **Bundle ID / Package Name** | `vn.thangcomputer.thangtinhoc.mobile` | `vn.thangcomputer.thangtinhoc.mobile` | **PASS** (Cấu hình đồng nhất trong `app.json`) | Không thay đổi identifier khi tạo app trên App Store Connect / Play Console. |
+| **Bundle ID / Package Name** | `vn.edu.thangtinhoc.dewskill` | `vn.edu.thangtinhoc.dewskill` | **PASS** (Cấu hình đồng nhất trong `app.json`) | Không thay đổi identifier khi tạo app trên App Store Connect / Play Console. |
 | **Versioning & Auto-increment** | `version: 1.0.0`, `eas.json` `autoIncrement: true` | `app-bundle` + `autoIncrement: true` | **PARTIAL** | Chạy `eas build --platform all --profile production` để xác minh `buildNumber` / `versionCode` được EAS gán đúng. |
 | **Target API & 16 KB Page Size (Android)** | N/A | Bắt buộc nhắm mục tiêu API 36 (Android 16) theo mốc 31/08/2026 & hỗ trợ page size 16 KB | **BLOCKED / NOT TESTED** | Xuất bản `.aab` từ Expo SDK 58 (`eas build -p android --profile production`) và kiểm tra `targetSdkVersion` + native `.so` alignment trên Play Console / APK Analyzer. |
 | **Privacy Manifest (`PrivacyInfo.xcprivacy`)** | Bắt buộc cho API nhạy cảm (`UserDefaults`/SecureStore/File timestamp) trên Xcode Archive | N/A | **NOT TESTED** | Sau `eas build -p ios`, kiểm tra log Archive của Xcode/EAS đảm bảo không có cảnh báo thiếu `PrivacyInfo.xcprivacy`. |
@@ -44,9 +44,9 @@ Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** v
   - `APPLE_IAP_ISSUER_ID=...`
   - `APPLE_IAP_KEY_ID=...`
   - `APPLE_IAP_PRIVATE_KEY=...`
-  - `APPLE_BUNDLE_ID=vn.thangcomputer.thangtinhoc.mobile`
+  - `APPLE_BUNDLE_ID=vn.edu.thangtinhoc.dewskill`
   - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON=...`
-  - `GOOGLE_PLAY_PACKAGE_NAME=vn.thangcomputer.thangtinhoc.mobile`
+  - `GOOGLE_PLAY_PACKAGE_NAME=vn.edu.thangtinhoc.dewskill`
   - `MOBILE_BILLING_WEBHOOK_SECRET=...`
 
 ### 3.2. Biến môi trường Mobile (`eas.json` / `.env` Build Profile `production`)
