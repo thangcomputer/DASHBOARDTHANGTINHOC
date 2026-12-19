@@ -39,3 +39,8 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase credentials (never commit; uploaded via EAS env / credentials)
+google-services.json
+GoogleService-Info.plist
+*firebase-adminsdk*.json
