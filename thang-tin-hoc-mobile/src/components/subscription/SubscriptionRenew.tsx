@@ -78,7 +78,9 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
           <Text style={styles.sectionTitle}>Học trực tiếp Google Meet đã gộp trong Khóa học</Text>
         </View>
         <Text style={styles.muted}>
-          Mỗi khóa học DewSkill đã bao gồm video bài giảng, bài tập thực hành và quyền học qua Google Meet cùng giảng viên. Hãy chọn khóa học phù hợp hoặc nhập mã kích hoạt từ trung tâm.
+          {isNativeStoreApp
+            ? 'Mỗi khóa học DewSkill đã bao gồm video bài giảng, bài tập thực hành và quyền học trực tuyến cùng giảng viên. Bạn có thể xem danh sách khóa học hoặc đồng bộ lại quyền đã sở hữu.'
+            : 'Mỗi khóa học DewSkill đã bao gồm video bài giảng, bài tập thực hành và quyền học qua Google Meet cùng giảng viên. Hãy chọn khóa học phù hợp hoặc nhập mã kích hoạt từ trung tâm.'}
         </Text>
         <DuoButton
           variant="primary"
@@ -101,34 +103,36 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
         ) : null}
       </View>
 
-      <View style={styles.codeBox}>
-        <View style={styles.headRow}><Ticket size={16} color={colors.brand} /><Text style={styles.sectionTitle}>Có mã kích hoạt?</Text></View>
-        <View style={styles.codeRow}>
-          <View style={styles.codeInputWrap}>
-            <KeyRound size={16} color="#94A3B8" />
-            <TextInput
-              value={code}
-              onChangeText={(value) => setCode(formatActivationCodeInput(value))}
-              placeholder="TTH-XXXX-XXXX"
-              placeholderTextColor="#94A3B8"
-              autoCapitalize="characters"
-              autoCorrect={false}
-              style={styles.codeInput}
-              accessibilityLabel="Mã kích hoạt"
+      {!isNativeStoreApp ? (
+        <View style={styles.codeBox}>
+          <View style={styles.headRow}><Ticket size={16} color={colors.brand} /><Text style={styles.sectionTitle}>Có mã kích hoạt?</Text></View>
+          <View style={styles.codeRow}>
+            <View style={styles.codeInputWrap}>
+              <KeyRound size={16} color="#94A3B8" />
+              <TextInput
+                value={code}
+                onChangeText={(value) => setCode(formatActivationCodeInput(value))}
+                placeholder="TTH-XXXX-XXXX"
+                placeholderTextColor="#94A3B8"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={styles.codeInput}
+                accessibilityLabel="Mã kích hoạt"
+              />
+            </View>
+            <DuoButton
+              variant="primary"
+              size="md"
+              text="Kích hoạt"
+              loading={redeeming}
+              disabled={code.length < 13 || redeeming}
+              onPress={() => { void redeem(); }}
+              style={styles.codeButton}
             />
           </View>
-          <DuoButton
-            variant="primary"
-            size="md"
-            text="Kích hoạt"
-            loading={redeeming}
-            disabled={code.length < 13 || redeeming}
-            onPress={() => { void redeem(); }}
-            style={styles.codeButton}
-          />
+          <Text style={styles.muted}>Nhập mã do trung tâm cấp (TTH-XXXX-XXXX) để mở quyền truy cập khóa học.</Text>
         </View>
-        <Text style={styles.muted}>Nhập mã do trung tâm cấp (TTH-XXXX-XXXX) để mở quyền truy cập khóa học.</Text>
-      </View>
+      ) : null}
     </View>
   );
 }
@@ -145,8 +149,8 @@ export function SubscriptionExpiredScreen() {
         <Text style={styles.heroTitle}>{neverActivated ? 'Tài khoản chưa được kích hoạt' : 'Tài khoản đã hết hạn'}</Text>
         <Text style={styles.heroText}>
           {neverActivated
-            ? 'Nhập mã kích hoạt trung tâm cấp hoặc chọn khóa học để bắt đầu học.'
-            : `Tài khoản của ${user?.name || 'bạn'} đã hết hạn ngày ${formatExpiryDate(subscription.subscription.expiresAt)}. Đăng ký khóa học hoặc nhập mã để tiếp tục - tiến độ học vẫn được giữ nguyên.`}
+            ? 'Tài khoản của bạn hiện chưa có khóa học đang hoạt động. Bạn có thể xem danh sách khóa học hoặc đồng bộ lại quyền đã sở hữu.'
+            : `Tài khoản của ${user?.name || 'bạn'} đã hết hạn ngày ${formatExpiryDate(subscription.subscription.expiresAt)}. Vui lòng đồng bộ lại quyền học để tiếp tục - tiến độ học vẫn được giữ nguyên.`}
         </Text>
         <DuoButton
           variant="secondary"

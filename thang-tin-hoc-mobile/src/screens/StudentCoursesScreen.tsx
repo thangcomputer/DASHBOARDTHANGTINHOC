@@ -45,6 +45,7 @@ import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { DewWaterOrb } from '../components/dewskill/DewWaterOrb';
 import type { AppStackParamList } from '../navigation/types';
 import { getMobileImageSource } from '../services/apiClient';
+import { isNativeCompanionMode } from '../services/nativeIapService';
 import {
   CATALOG_CATEGORY_FILTERS,
   CATALOG_LEVEL_FILTERS,
@@ -608,6 +609,7 @@ export function StudentCoursesScreen() {
               const allowReg = cls.allowRegistration !== false;
               const priceText = formatPriceVnd(cls.price);
               const origPriceText = formatPriceVnd(cls.originalPrice);
+              const nativeCompanion = isNativeCompanionMode();
               const primaryBadge = cls.badge || tierInfo.cardTag || tierInfo.shortLabel;
               const durationMonths = Math.max(1, Number(cls.durationMonths) || 12);
               const includesMeet = cls.includesMeet !== false;
@@ -656,7 +658,7 @@ export function StudentCoursesScreen() {
 
                     <Text style={styles.courseName} numberOfLines={2}>{cls.name}</Text>
 
-                    {!isFull && priceText ? (
+                    {!isFull && priceText && !nativeCompanion ? (
                       <View style={{ gap: 2 }}>
                         <View style={styles.priceRow}>
                           <Text style={styles.coursePrice}>{priceText}</Text>
@@ -673,7 +675,7 @@ export function StudentCoursesScreen() {
                         <Text style={styles.courseDesc} numberOfLines={2}>
                           {cls.shortDescription || tierInfo.curriculum}
                         </Text>
-                        {!isFull ? (
+                        {!isFull && !nativeCompanion ? (
                           <Text style={styles.courseMetaNote}>
                             {`Gói ${durationMonths} tháng${includesMeet ? ' · Có học Meet cùng GV' : ''}`}
                           </Text>
@@ -731,7 +733,7 @@ export function StudentCoursesScreen() {
                             />
                           </View>
                         ) : null}
-                        {allowReg ? (
+                        {allowReg && !nativeCompanion ? (
                           <View style={{ flex: 1 }}>
                             <DewButton
                               variant="primary"
@@ -819,7 +821,7 @@ export function StudentCoursesScreen() {
                 </View>
 
                 <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
-                  {selectedClass.accessLevel !== 'full' && selectedClass.allowRegistration !== false ? (
+                  {selectedClass.accessLevel !== 'full' && selectedClass.allowRegistration !== false && !isNativeCompanionMode() ? (
                     <View style={styles.trialBanner}>
                       <Text style={styles.trialBannerTitle}>
                         {`Đang học thử (${Math.max(0, Number(selectedClass.freePreviewTopics ?? 1))} chủ đề đầu)`}
@@ -872,7 +874,12 @@ export function StudentCoursesScreen() {
                             key={t._id}
                             onPress={() => {
                               if (locked) {
-                                if (selectedClass.allowRegistration !== false) {
+                                if (isNativeCompanionMode()) {
+                                  Alert.alert(
+                                    'Nội dung thuộc khóa học đã đăng ký',
+                                    'Bạn đang xem chế độ học thử. Nếu tài khoản của bạn đã có quyền truy cập khóa học này, hãy vào Hồ sơ → Khôi phục giao dịch mua để đồng bộ.',
+                                  );
+                                } else if (selectedClass.allowRegistration !== false) {
                                   handleOpenCourseModal(selectedClass);
                                 } else {
                                   Alert.alert(
@@ -910,7 +917,12 @@ export function StudentCoursesScreen() {
                               key={c._id}
                               onPress={() => {
                                 if (!isFull) {
-                                  if (selectedClass.allowRegistration !== false) {
+                                  if (isNativeCompanionMode()) {
+                                    Alert.alert(
+                                      'Nội dung thuộc khóa học đã đăng ký',
+                                      'Bạn đang xem chế độ học thử. Nếu tài khoản của bạn đã có quyền truy cập khóa học này, hãy vào Hồ sơ → Khôi phục giao dịch mua để đồng bộ.',
+                                    );
+                                  } else if (selectedClass.allowRegistration !== false) {
                                     handleOpenCourseModal(selectedClass);
                                   } else {
                                     Alert.alert(
@@ -927,7 +939,7 @@ export function StudentCoursesScreen() {
                             >
                               {!isFull ? <Lock size={16} color="#D97706" /> : <Award size={17} color="#D97706" />}
                               <Text style={styles.topicTitle}>{c.name}</Text>
-                              <Text style={styles.certGoText}>{!isFull ? 'Đăng ký' : 'Vào thi'}</Text>
+                              <Text style={styles.certGoText}>{!isFull ? (isNativeCompanionMode() ? 'Đã khóa' : 'Đăng ký') : 'Vào thi'}</Text>
                             </TouchableOpacity>
                           );
                         })}

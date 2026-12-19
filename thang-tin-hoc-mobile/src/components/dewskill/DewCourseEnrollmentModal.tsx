@@ -758,36 +758,38 @@ export function DewCourseEnrollmentModal({
                     </View>
 
                     {/* Thẻ giá gọn gàng */}
-                    <View style={styles.priceBox}>
-                      <View style={styles.priceTopRow}>
-                        <View style={styles.priceRow}>
-                          <Text style={styles.priceMain}>{priceText || 'Trọn gói trung tâm'}</Text>
-                          {hasDiscount ? <Text style={styles.priceOriginal}>{originalPriceText}</Text> : null}
+                    {!companionReadOnly ? (
+                      <View style={styles.priceBox}>
+                        <View style={styles.priceTopRow}>
+                          <View style={styles.priceRow}>
+                            <Text style={styles.priceMain}>{priceText || 'Trọn gói trung tâm'}</Text>
+                            {hasDiscount ? <Text style={styles.priceOriginal}>{originalPriceText}</Text> : null}
+                          </View>
+                          <View style={styles.durationPill}>
+                            <Clock size={11} color="#166534" />
+                            <Text style={styles.durationPillText}>
+                              {isAiPackageMode
+                                ? (aiPackage?.durationLabel || 'Không giới hạn')
+                                : `${courseDurationMonths} tháng`}
+                            </Text>
+                          </View>
                         </View>
-                        <View style={styles.durationPill}>
-                          <Clock size={11} color="#166534" />
-                          <Text style={styles.durationPillText}>
-                            {isAiPackageMode
-                              ? (aiPackage?.durationLabel || 'Không giới hạn')
-                              : `${courseDurationMonths} tháng`}
-                          </Text>
-                        </View>
+
+                        {referralDiscountVnd > 0 ? (
+                          <View style={styles.referralPill}>
+                            <Text style={styles.referralPillText}>
+                              {`Ưu đãi giới thiệu -${referralDiscountVnd.toLocaleString('vi-VN')}đ`}
+                            </Text>
+                          </View>
+                        ) : null}
+
+                        <Text style={styles.priceNote}>
+                          {isAiPackageMode
+                            ? 'Dùng chung trên Web & Mobile'
+                            : 'Hết hạn cần gia hạn để tiếp tục lộ trình'}
+                        </Text>
                       </View>
-
-                      {referralDiscountVnd > 0 ? (
-                        <View style={styles.referralPill}>
-                          <Text style={styles.referralPillText}>
-                            {`Ưu đãi giới thiệu -${referralDiscountVnd.toLocaleString('vi-VN')}đ`}
-                          </Text>
-                        </View>
-                      ) : null}
-
-                      <Text style={styles.priceNote}>
-                        {isAiPackageMode
-                          ? 'Dùng chung trên Web & Mobile'
-                          : 'Hết hạn cần gia hạn để tiếp tục lộ trình'}
-                      </Text>
-                    </View>
+                    ) : null}
 
                     {/* Quyền lợi gọn với dấu tích trắng rõ nét */}
                     <View style={styles.benefitsList}>
@@ -802,7 +804,7 @@ export function DewCourseEnrollmentModal({
                     </View>
                   </View>
 
-                  {isTwoCol ? (
+                  {!isNativeStoreApp && isTwoCol ? (
                     <Pressable
                       onPress={() => { void Linking.openURL(`tel:${HOTLINE_PHONE}`).catch(() => {}); }}
                       style={styles.hotlineCard}
@@ -819,7 +821,7 @@ export function DewCourseEnrollmentModal({
                 {/* CỘT PHẢI */}
                 <View style={[styles.rightCol, isTwoCol && styles.rightColWide]}>
                   <View style={styles.rightTopGroup}>
-                    {!isAiPackageMode ? (
+                    {!isAiPackageMode && !isNativeStoreApp ? (
                       <View style={styles.tabWrap}>
                         <Pressable
                           onPress={() => setActiveTab('qr')}
@@ -831,7 +833,7 @@ export function DewCourseEnrollmentModal({
                             <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
                           ) : null}
                           <Text style={[styles.tabText, activeTab === 'qr' && styles.tabTextActive]}>
-                            {isNativeStoreApp ? storeBrand.shortName : 'Chuyển khoản QR'}
+                            Chuyển khoản QR
                           </Text>
                         </Pressable>
 
@@ -849,23 +851,23 @@ export function DewCourseEnrollmentModal({
                           </Text>
                         </Pressable>
                       </View>
-                    ) : (
+                    ) : !companionReadOnly ? (
                       <View style={styles.aiSingleTabPill}>
                         <Text style={styles.aiSingleTabText}>
                           {isNativeStoreApp ? `Thanh toán qua ${storeBrand.fullName}` : 'Thanh toán chuyển khoản VietQR'}
                         </Text>
                       </View>
-                    )}
+                    ) : null}
 
-                    {activeTab === 'qr' ? (
+                    {activeTab === 'qr' || isNativeStoreApp ? (
                       companionReadOnly ? (
                         <View style={styles.companionCard}>
                           <Text style={styles.companionTitle}>Đồng bộ quyền truy cập</Text>
                           <Text style={styles.companionDesc}>
-                            Để tuân thủ chính sách thanh toán nội dung số của App Store và Google Play, giao dịch mua trực tiếp trong ứng dụng chỉ mở khi sản phẩm cửa hàng (Apple IAP / Google Play Billing) được kích hoạt.
+                            Quyền truy cập khóa học và gói Hỏi AI được đồng bộ trực tiếp theo tài khoản học viên của bạn.
                           </Text>
                           <Text style={styles.companionHint}>
-                            Nếu bạn đã đăng ký gói hoặc khóa học hợp lệ, bấm nút bên dưới để khôi phục ngay hoặc chuyển sang tab Nhập mã kích hoạt.
+                            Nếu tài khoản của bạn đã có quyền truy cập khóa học, bấm nút bên dưới để đồng bộ lại ngay.
                           </Text>
                           <DewButton
                             variant="primary"
@@ -921,7 +923,9 @@ export function DewCourseEnrollmentModal({
                           <View style={styles.storeLegalBox}>
                             <Text style={styles.storeLegalText}>
                               {storeSku.storeType === 'subs'
-                                ? 'Thanh toán được tính vào tài khoản Apple ID / Google Play khi xác nhận. Gói tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ trước khi hết chu kỳ hiện tại. Quản lý hoặc hủy bất cứ lúc nào trong phần Cài đặt tài khoản Apple ID / Google Play.'
+                                ? Platform.OS === 'ios'
+                                  ? 'Thanh toán được tính vào tài khoản Apple ID khi xác nhận. Gói tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ trước khi hết chu kỳ hiện tại. Quản lý hoặc hủy bất cứ lúc nào trong Cài đặt tài khoản Apple ID.'
+                                  : 'Thanh toán được tính vào tài khoản Google Play khi xác nhận. Gói tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ trước khi hết chu kỳ hiện tại. Quản lý hoặc hủy bất cứ lúc nào trong Cài đặt tài khoản Google Play.'
                                 : `Giao dịch mua một lần qua ${storeBrand.fullName}, không tự động gia hạn.`}
                             </Text>
                             <View style={styles.storeLegalLinksRow}>

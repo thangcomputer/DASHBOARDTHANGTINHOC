@@ -75,6 +75,10 @@ export function isNativeIapEnabled(): boolean {
   return isNativeStorePlatform() && process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
 }
 
+export function isNativeCompanionMode(): boolean {
+  return isNativeStorePlatform() && !isNativeIapEnabled();
+}
+
 export function isNativeIapModuleAvailable(): boolean {
   return Boolean(getExpoIapModule());
 }

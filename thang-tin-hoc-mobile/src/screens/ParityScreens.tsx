@@ -154,7 +154,7 @@ export function MobileMenuScreen() {
             key={item.label}
             onPress={() => {
               if (!item.screen) {
-                Alert.alert(item.label, 'Chức năng này hiện được thực hiện trên website.');
+                Alert.alert(item.label, 'Mục này hiện chưa khả dụng cho tài khoản của bạn.');
                 return;
               }
               navigation.navigate(item.screen);

@@ -17,7 +17,7 @@
       "url": "https://u.expo.dev/63dc6f6a-3364-4638-b926-79d5484efdee"
     },
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "vn.thangcomputer.thangtinhoc.mobile",
       "associatedDomains": [
         "applinks:dashboard.thangtinhoc.edu.vn",
@@ -38,7 +38,10 @@
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
         "NSFaceIDUsageDescription": "Cho phép sử dụng Face ID để đăng nhập nhanh và bảo vệ tài khoản Thắng Tin Học.",
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false
+        }
       },
       "bitcode": false
     },
@@ -57,6 +60,13 @@
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.USE_BIOMETRIC",
         "android.permission.USE_FINGERPRINT"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
       "intentFilters": [
         {
@@ -95,7 +105,7 @@
         {
           "photosPermission": "Cho phép chọn ảnh để đổi ảnh đại diện, gửi tin nhắn hoặc nộp bài tập.",
           "cameraPermission": "Cho phép sử dụng camera để chụp ảnh gửi trong tin nhắn.",
-          "microphonePermission": false
+          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên."
         }
       ],
       "expo-sharing",
@@ -108,7 +118,14 @@
           "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên."
         }
       ],
-      "expo-audio",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
+        }
+      ],
       [
         "expo-local-authentication",
         {

@@ -124,6 +124,7 @@ import { ComboBadge } from '../components/dailyPractice/ComboBadge';
 import { StageNodePopover, type DewPathStage, type DewPathStageTier } from '../components/dailyPractice/StageNodePopover';
 import { evaluateComboStep, getRemainingQuestionsMessage } from '../utils/dewCelebrationQueue';
 import { useAiQuota } from '../hooks/useAiQuota';
+import { isNativeCompanionMode } from '../services/nativeIapService';
 import { openAiPackagesModal } from '../services/aiSupportApi';
 import { cleanCourseShortTitle, dewskillClassApi, type DewSkillClassItem } from '../services/dewskillClassApi';
 import { dewBadges, dewColors, dewGradients, dewShadows } from '../theme/dewskillTokens';
@@ -1192,19 +1193,23 @@ function HomeView({
             <View style={styles.flex}>
               <Text style={styles.dewLowAiTitle}>Hạn mức AI sắp hết</Text>
               <Text style={styles.dewLowAiDesc}>
-                {`Chỉ còn ${aiQuota.aiQuotaPercent}% lượt hỗ trợ AI. Nâng cấp gói AI để luyện tập & chấm bài không gián đoạn.`}
+                {isNativeCompanionMode()
+                  ? `Hạn mức AI hôm nay còn ${aiQuota.aiQuotaPercent}% (làm mới lúc 00:00 mỗi ngày).`
+                  : `Chỉ còn ${aiQuota.aiQuotaPercent}% lượt hỗ trợ AI. Nâng cấp gói AI để luyện tập & chấm bài không gián đoạn.`}
               </Text>
             </View>
           </View>
-          <DewButton
-            variant="primary"
-            size="xs"
-            label="Nâng cấp gói AI"
-            onPress={() => {
-              play('tap');
-              openAiPackagesModal(null);
-            }}
-          />
+          {!isNativeCompanionMode() ? (
+            <DewButton
+              variant="primary"
+              size="xs"
+              label="Nâng cấp gói AI"
+              onPress={() => {
+                play('tap');
+                openAiPackagesModal(null);
+              }}
+            />
+          ) : null}
         </View>
       ) : null}
 

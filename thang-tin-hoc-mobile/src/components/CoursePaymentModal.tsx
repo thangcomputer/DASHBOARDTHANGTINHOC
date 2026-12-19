@@ -234,7 +234,7 @@ export function CoursePaymentModal({
           {companionReadOnly ? (
             <View style={{ gap: spacing.sm, paddingVertical: spacing.xs }}>
               <Text style={{ fontSize: 13, lineHeight: 20, color: colors.ink }}>
-                Để tuân thủ chính sách thanh toán nội dung số của App Store và Google Play, giao dịch mua trực tiếp trong ứng dụng chỉ mở khi sản phẩm cửa hàng (Apple IAP / Google Play Billing) đã được kích hoạt.
+                Quyền truy cập khóa học được đồng bộ trực tiếp theo tài khoản học viên của bạn.
               </Text>
               <Text style={styles.muted}>
                 Nếu bạn đã có quyền truy cập hợp lệ trên tài khoản học viên, bấm nút bên dưới để đồng bộ lại khóa học và gói của bạn.

@@ -76,6 +76,7 @@ import { DewButton } from './dewskill/DewButton';
 import { DewGradientFill } from './dewskill/DewGradientFill';
 import { deriveSidebarAiPlan, formatAiPlanExpiry } from '../data/aiPackagesData';
 import { useAiQuota } from '../hooks/useAiQuota';
+import { isNativeCompanionMode } from '../services/nativeIapService';
 import { readLastStudySession, type LastStudySession } from '../utils/resumeLearning';
 import { MobileApiError } from '../services/apiClient';
 import { OPEN_LEARNING_GOAL_EVENT } from '../services/learningGoalApi';
@@ -1413,17 +1414,19 @@ export function QuickAiPopupModal({
               {`${isEn ? 'Unlimited AI' : 'Không giới hạn'}${expiryText ? ` · ${isEn ? 'Until' : 'Hạn đến'} ${expiryText}` : ''}`}
             </Text>
           </View>
-          <Pressable
-            onPress={() => {
-              onClose();
-              openAiPackagesModal(null);
-            }}
-            style={({ pressed }) => [styles.quotaRenewBtn, pressed && styles.rowPressed]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.quotaRenewText}>{isEn ? 'Renew' : 'Gia hạn'}</Text>
-            <ArrowUpRight size={11} color="#15803D" />
-          </Pressable>
+          {!isNativeCompanionMode() ? (
+            <Pressable
+              onPress={() => {
+                onClose();
+                openAiPackagesModal(null);
+              }}
+              style={({ pressed }) => [styles.quotaRenewBtn, pressed && styles.rowPressed]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.quotaRenewText}>{isEn ? 'Renew' : 'Gia hạn'}</Text>
+              <ArrowUpRight size={11} color="#15803D" />
+            </Pressable>
+          ) : null}
         </View>
       );
     }
@@ -1452,23 +1455,36 @@ export function QuickAiPopupModal({
           </View>
 
           {isEmpty || isLow ? (
-            <Pressable
-              onPress={() => {
-                onClose();
-                openAiPackagesModal(null);
-              }}
-              style={({ pressed }) => [styles.quotaStatusPillWrap, pressed && { opacity: 0.9 }]}
-              accessibilityRole="button"
-            >
-              <DewGradientFill
-                colors={isEmpty ? ['#EF4444', '#F97316'] : ['#F59E0B', '#EA580C']}
-                direction="horizontal"
-                borderRadius={999}
-              />
-              <Text style={styles.quotaStatusPillText}>
-                {isEmpty ? (isEn ? 'Empty · Upgrade' : 'Đã hết · Nâng cấp') : (isEn ? 'Low · Top up' : 'Sắp hết · Mua thêm')}
-              </Text>
-            </Pressable>
+            isNativeCompanionMode() ? (
+              <View style={styles.quotaStatusPillWrap}>
+                <DewGradientFill
+                  colors={isEmpty ? ['#EF4444', '#F97316'] : ['#F59E0B', '#EA580C']}
+                  direction="horizontal"
+                  borderRadius={999}
+                />
+                <Text style={styles.quotaStatusPillText}>
+                  {isEmpty ? (isEn ? 'Empty today' : 'Đã hết lượt hôm nay') : (isEn ? 'Low quota' : 'Sắp hết lượt')}
+                </Text>
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  openAiPackagesModal(null);
+                }}
+                style={({ pressed }) => [styles.quotaStatusPillWrap, pressed && { opacity: 0.9 }]}
+                accessibilityRole="button"
+              >
+                <DewGradientFill
+                  colors={isEmpty ? ['#EF4444', '#F97316'] : ['#F59E0B', '#EA580C']}
+                  direction="horizontal"
+                  borderRadius={999}
+                />
+                <Text style={styles.quotaStatusPillText}>
+                  {isEmpty ? (isEn ? 'Empty · Upgrade' : 'Đã hết · Nâng cấp') : (isEn ? 'Low · Top up' : 'Sắp hết · Mua thêm')}
+                </Text>
+              </Pressable>
+            )
           ) : (
             <View style={styles.quotaStatusPillWrap}>
               <DewGradientFill colors={['#16A34A', '#22C55E']} direction="horizontal" borderRadius={999} />
@@ -1529,7 +1545,7 @@ export function QuickAiPopupModal({
         {attachError ? (
           <View style={styles.attachErrorRow}>
             <Text style={styles.attachErrorText}>{attachError}</Text>
-            {questionQuotaBlocked ? (
+            {questionQuotaBlocked && !isNativeCompanionMode() ? (
               <DewButton
                 variant="primary"
                 size="xs"

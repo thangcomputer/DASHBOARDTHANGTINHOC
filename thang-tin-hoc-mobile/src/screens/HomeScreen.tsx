@@ -64,6 +64,7 @@ import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
 import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopModal';
 import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
 import { cleanCourseShortTitle, dewskillClassApi, type DewSkillClassItem } from '../services/dewskillClassApi';
+import { isNativeCompanionMode } from '../services/nativeIapService';
 
 function getMobileCourseSubjectVisual(title = ''): { Icon: LucideIcon; gradient: readonly [string, string, string] } {
   const s = String(title || '').toLowerCase();
@@ -1389,7 +1390,7 @@ export function HomeScreen() {
                       variant="primary"
                       size="xs"
                       icon={<Plus size={14} color="#FFFFFF" />}
-                      label="Đăng ký thêm khóa"
+                      label={isNativeCompanionMode() ? 'Khám phá khóa học' : 'Đăng ký thêm khóa'}
                       onPress={() => navigation?.navigate('StudentCourses')}
                     />
                   </View>

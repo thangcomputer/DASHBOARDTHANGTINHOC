@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { isNativeCompanionMode, restoreViaNativeStore } from '../../services/nativeIapService';
 import { ArrowRight, Check, Infinity as InfinityIcon, Sparkles, X } from 'lucide-react-native';
 import {
   AI_PACKAGE_CARDS,
@@ -97,6 +98,22 @@ export function DewAiPackagesModal({
   const [selectedLongTermPlan, setSelectedLongTermPlan] = useState<AiPackageId>('12m');
   const [checkoutPackage, setCheckoutPackage] = useState<AiPackageConfig | null>(null);
   const [livePolicyByPlan, setLivePolicyByPlan] = useState<Record<string, AiPlanTierPolicy> | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const nativeCompanion = isNativeCompanionMode();
+
+  const handleCompanionRestore = async () => {
+    if (restoring) return;
+    triggerDewHaptic('tap');
+    setRestoring(true);
+    try {
+      await restoreViaNativeStore();
+      await refresh();
+    } catch {
+      // handled silently in companion status card
+    } finally {
+      setRestoring(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -167,7 +184,11 @@ export function DewAiPackagesModal({
                 </View>
 
                 <Text style={styles.title}>
-                  Nâng cấp gói <Text style={styles.titleHighlight}>Hỏi AI Không Giới Hạn</Text>
+                  {nativeCompanion ? (
+                    <>Trạng thái <Text style={styles.titleHighlight}>Hỏi AI</Text></>
+                  ) : (
+                    <>Nâng cấp gói <Text style={styles.titleHighlight}>Hỏi AI Không Giới Hạn</Text></>
+                  )}
                 </Text>
 
                 <View style={styles.statusPillWrap}>
@@ -204,18 +225,38 @@ export function DewAiPackagesModal({
                 </View>
 
                 <Text style={styles.subtitle}>
-                  {isPaidUnlimited
-                    ? currentPlanId === '12m' || !currentPlanId
-                      ? `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Hỏi AI Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}.`
-                      : `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}. Bạn có thể nâng cấp lên gói dài hạn hơn bất kỳ lúc nào.`
-                    : aiQuotaPercent <= 0
-                      ? 'Hết dung lượng miễn phí - chọn gói bên dưới để hỏi AI không giới hạn.'
-                      : 'Chọn gói bên dưới để hỏi AI không giới hạn mỗi ngày trên cả Web & Mobile.'}
+                  {nativeCompanion
+                    ? isPaidUnlimited
+                      ? `Bạn đang sử dụng ${currentPlanObj?.name || 'quyền Hỏi AI Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}.`
+                      : `Dung lượng hỏi AI hôm nay còn ${aiQuotaPercent}% và được làm mới lúc 00:00 mỗi ngày.`
+                    : isPaidUnlimited
+                      ? currentPlanId === '12m' || !currentPlanId
+                        ? `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Hỏi AI Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}.`
+                        : `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}. Bạn có thể nâng cấp lên gói dài hạn hơn bất kỳ lúc nào.`
+                      : aiQuotaPercent <= 0
+                        ? 'Hết dung lượng miễn phí - chọn gói bên dưới để hỏi AI không giới hạn.'
+                        : 'Chọn gói bên dưới để hỏi AI không giới hạn mỗi ngày trên cả Web & Mobile.'}
                 </Text>
               </View>
 
-              {/* Grid 3 thẻ gói */}
-              <View style={isThreeCol ? styles.cardsGridRow : styles.cardsGridCol}>
+              {nativeCompanion ? (
+                <View style={{ gap: 12, paddingVertical: 8 }}>
+                  <DewCard accent="emerald" contentStyle={{ gap: 10, padding: 16 }}>
+                    <Text style={{ fontSize: 13.5, lineHeight: 20, color: '#334155' }}>
+                      Quyền truy cập Hỏi AI được đồng bộ trực tiếp theo tài khoản học viên của bạn. Nếu tài khoản của bạn đã có gói hoặc khóa học hợp lệ, chạm nút bên dưới để đồng bộ lại.
+                    </Text>
+                    <DewButton
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      loading={restoring}
+                      label={restoring ? 'Đang đồng bộ...' : 'Khôi phục giao dịch mua'}
+                      onPress={() => { void handleCompanionRestore(); }}
+                    />
+                  </DewCard>
+                </View>
+              ) : (
+                <View style={isThreeCol ? styles.cardsGridRow : styles.cardsGridCol}>
                 {AI_PACKAGE_CARDS.map((card) => {
                   const meta = ACCENT_META[card.accent];
                   const activePlan = getActivePlanForCard(card.key);
@@ -353,7 +394,8 @@ export function DewAiPackagesModal({
                     </DewCard>
                   );
                 })}
-              </View>
+                </View>
+              )}
 
               {/* Footer */}
               <View style={styles.footer}>
@@ -362,9 +404,13 @@ export function DewAiPackagesModal({
                 </Text>
                 {(Platform.OS === 'ios' || Platform.OS === 'android') ? (
                   <>
-                    <Text style={styles.footerNote}>
-                      Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua Apple ID / Google Play và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.
-                    </Text>
+                    {!nativeCompanion ? (
+                      <Text style={styles.footerNote}>
+                        {Platform.OS === 'ios'
+                          ? 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua tài khoản Apple ID và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'
+                          : 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua Google Play và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'}
+                      </Text>
+                    ) : null}
                     <View style={styles.footerLinksRow}>
                       <Pressable
                         onPress={() => { void Linking.openURL(STORE_TERMS_URL).catch(() => {}); }}

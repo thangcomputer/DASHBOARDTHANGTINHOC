@@ -316,7 +316,20 @@ test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures
   const aiModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx');
   assert.match(aiModal, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/terms-of-service/);
   assert.match(aiModal, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/privacy-policy/);
-  assert.match(aiModal, /tự động gia hạn qua Apple ID \/ Google Play/);
+  assert.match(aiModal, /tự động gia hạn qua tài khoản Apple ID/);
+  assert.match(aiModal, /tự động gia hạn qua Google Play/);
+
+  const featureScreens = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
+  assert.equal(featureScreens.includes('WEB-ONLY TẠM THỜI'), false);
+
+  const appConfig = JSON.parse(read('thang-tin-hoc-mobile/app.json')).expo;
+  assert.equal(appConfig.ios?.supportsTablet, false);
+  assert.equal(appConfig.ios?.infoPlist?.NSAppTransportSecurity?.NSAllowsArbitraryLoads, false);
+  assert.ok(Array.isArray(appConfig.android?.blockedPermissions));
+  assert.ok(appConfig.android.blockedPermissions.includes('android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'));
+  assert.ok(appConfig.android.blockedPermissions.includes('android.permission.SYSTEM_ALERT_WINDOW'));
+  const audioPlugin = (appConfig.plugins || []).find((p) => Array.isArray(p) && p[0] === 'expo-audio');
+  assert.ok(audioPlugin && audioPlugin[1]?.enableBackgroundPlayback === false && audioPlugin[1]?.microphonePermission);
 
   const legalScreen = read('thang-tin-hoc-mobile/src/screens/LegalDocumentScreen.tsx');
   assert.match(legalScreen, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/privacy-policy/);

@@ -3869,7 +3869,7 @@ export function NotificationsScreen({ overlay = false, onClose }: { overlay?: bo
     const path = String(item.targetPath || '').toLowerCase();
     const payload = item.payload || {};
     if (item.payload?.kind === 'lms_qa') {
-      Alert.alert('Thông báo', 'Chi tiết hỏi đáp LMS hiện chỉ mở được trên website.');
+      navigation.navigate('CourseVideos');
       return;
     }
     if (payload.kind === 'class_link_updated' && typeof payload.linkHoc === 'string' && payload.linkHoc.trim()) {
@@ -3914,7 +3914,7 @@ export function NotificationsScreen({ overlay = false, onClose }: { overlay?: bo
           navigation.navigate('StudentExam', { quizId });
           return;
         }
-        Alert.alert('Thông báo', 'Kết quả thi/chứng nhận chi tiết hiện chỉ xem được trên website.');
+        navigation.navigate('Grades');
         return;
       }
       navigation.navigate('TeacherQuizzes');
@@ -3956,7 +3956,7 @@ export function NotificationsScreen({ overlay = false, onClose }: { overlay?: bo
                       ? { screen: 'CenterInfo' as const }
                       : null;
     if (!target) {
-      Alert.alert('Thông báo', 'Chưa có màn hình mobile phù hợp cho loại thông báo này; vui lòng mở trên website.');
+      Alert.alert(item.title || 'Thông báo', item.message || 'Bạn có thông báo mới.');
       return;
     }
     if ('tab' in target) navigation.navigate('MainTabs', target.tab === 'Messages' ? { screen: 'Messages' } : { screen: 'Schedule' });
@@ -5100,10 +5100,6 @@ export function GradesScreen() {
           ))}
         </Card>
       ))}
-      <Card style={styles.examNotice}>
-        <Text style={styles.cardTitle}>Phòng thi / Điểm thi</Text>
-        <Text style={styles.muted}>WEB-ONLY TẠM THỜI - vui lòng thực hiện bài thi và xem kết quả thi trên website.</Text>
-      </Card>
       {!resource.loading && !resource.error && !records.length ? <EmptyState title="Chưa có dữ liệu điểm số" message="Bài nộp, trắc nghiệm và điểm sẽ hiển thị tại đây." /> : null}
     </AppScreen>
   );

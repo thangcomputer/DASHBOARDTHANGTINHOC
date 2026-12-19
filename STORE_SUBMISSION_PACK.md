@@ -64,6 +64,8 @@ Phiên bản chính thức 1.0.0 của Thắng Tin Học LMS:
 
 Sau khi chạy script `node scripts/seed_store_review_accounts.js` trên VPS, thay 2 cặp SĐT/mật khẩu thật in ra ở terminal vào mẫu tiếng Anh bên dưới và dán vào **Apple App Store Connect → App Review Information** và **Google Play Console → App Access**:
 
+- **App Review Notes (update for v1.0.0 — iPhone only `supportsTablet: false`):**
+
 ```text
 DEMO / REVIEW CREDENTIALS (Production environment):
 1. Student Role (Select "Học viên" on Sign-in screen):
@@ -77,13 +79,14 @@ DEMO / REVIEW CREDENTIALS (Production environment):
 Note: Sign-in uses standard Phone/Email + Password (no third-party social login). Both accounts are pre-populated with active classes, schedules, and sample learning materials.
 
 RELEASE MODE & COMPLIANCE NOTES (v1.0.0):
-- This v1.0.0 native release runs in Companion / Reader mode (`EXPO_PUBLIC_NATIVE_IAP_ENABLED=false`). No external payment links, QR transfers, or external checkout webviews are displayed for digital content on iOS or Android. Users with existing entitlements can use "Khôi phục giao dịch mua" (Restore Purchases) or enter a center activation code if already issued by their school.
+- This v1.0.0 native release runs in Companion / Reader mode (`EXPO_PUBLIC_NATIVE_IAP_ENABLED=false`). All external payment links, VietQR transfers, paid upgrade buttons, hotline checkout links, and activation-code inputs are hidden on iOS and Android native builds. Users can browse trial lessons, access courses already granted to their account, and use "Khôi phục giao dịch mua" (Restore Purchases) to resync entitlements.
 - In-app Account Deletion (Guideline 5.1.1(v)): Available inside Profile ("Hồ sơ") -> "Xóa tài khoản vĩnh viễn", plus web request fallback at https://dashboard.thangtinhoc.edu.vn/delete-account. (Please avoid deleting the main reviewer credentials above; you may create a temporary student account via registration to test self-deletion.)
 - User-Generated Content Safety (Guideline 1.2): Direct chat messages support in-app Violation Reporting ("Báo cáo vi phạm", notifying admins immediately) and two-way User Blocking ("Chặn" / "Bỏ chặn").
+- Support Contact: support@thangtinhoc.edu.vn (no external Zalo redirect on native sign-in).
 - On-Demand Permissions:
   • Notifications: Requested only when the user taps "Bật thông báo trên thiết bị" in Profile.
   • Camera / Photo Library: Requested only when picking an avatar, sending a chat image, or submitting an assignment.
-  • Microphone: Requested only when starting an audio call in chat.
+  • Microphone: Requested only when starting an audio call in chat (no background audio mode).
   • Face ID / Biometrics: Optional quick-unlock after explicit user opt-in.
 ```
 
@@ -122,5 +125,5 @@ RELEASE MODE & COMPLIANCE NOTES (v1.0.0):
 - **Google Play Feature Graphic (`1024×500`):** `store-assets/google-play-feature-graphic-1024x500.png`
 - **App Store Icon (`1024×1024`, RGB không alpha):** `thang-tin-hoc-mobile/assets/icon.png`
 - **Screenshots cần tự chụp trên máy thật / Simulator trước khi Submit:**
-  - **iOS:** Tối thiểu 3–5 ảnh màn hình thật cho **iPhone 6.9"/6.5"** và **iPad 13"** (Màn Đăng nhập / Trang chủ khóa học / Lộ trình luyện tập / Bài học video / Tin nhắn).
+  - **iOS:** Tối thiểu 3–5 ảnh màn hình thật cho **iPhone 6.9"/6.5"** (`supportsTablet: false` trong `app.json` nên **không bắt buộc ảnh iPad** ở bản v1.0).
   - **Android:** Tối thiểu 2–4 ảnh màn hình thật trên điện thoại Android.
