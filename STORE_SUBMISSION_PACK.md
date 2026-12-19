@@ -8,18 +8,18 @@ Tài liệu tổng hợp toàn bộ nội dung chuẩn để dán trực tiếp 
 
 | Trường | Giá trị copy-paste | Ghi chú giới hạn |
 |---|---|---|
-| **App Name / Tên ứng dụng** | `Thắng Tin Học` | Đang khớp `app.json` |
-| **Bundle ID (iOS) / Package (Android)** | `vn.edu.thangtinhoc.dewskill` | Không thay đổi sau khi tạo |
+| **App Name / Tên ứng dụng** | `GiaSuTinHoc24h` | Đang khớp `app.json` |
+| **Bundle ID (iOS) / Package (Android)** | `com.giasutinhoc24h.app` | Không thay đổi sau khi tạo |
 | **iOS Subtitle** | `Học Tin Học & Luyện Tập AI` | 26 / 30 ký tự |
 | **Google Play Short Description** | `Ứng dụng học Tin Học trực tuyến: lịch học, video bài giảng, bài tập & hỏi AI.` | 79 / 80 ký tự |
 | **Primary Category** | `Education` (Giáo dục) | Áp dụng cho cả Apple & Google |
-| **iOS Keywords** | `tin hoc,word,excel,powerpoint,mos,ic3,lap trinh,luyen thi,hoc truc tuyen,thang tin hoc` | 85 / 100 ký tự |
-| **Support Email** | `support@thangtinhoc.edu.vn` | Email hỗ trợ kỹ thuật |
+| **iOS Keywords** | `tin hoc,word,excel,powerpoint,mos,ic3,lap trinh,luyen thi,giasutinhoc24h,thang tin hoc` | 86 / 100 ký tự |
+| **Support Email** | `support@giasutinhoc24h.com` | Email hỗ trợ kỹ thuật |
 
 ### Mô tả đầy đủ (Full Description — copy-paste cho cả iOS & CH Play)
 
 ```text
-Thắng Tin Học là ứng dụng học tập và quản lý lớp học trực tuyến toàn diện dành cho Học viên và Giảng viên của Hệ thống Đào tạo Thắng Tin Học.
+GiaSuTinHoc24h là ứng dụng học tập và quản lý lớp học trực tuyến toàn diện dành cho Học viên và Giảng viên của Hệ thống Đào tạo Thắng Tin Học.
 
 TÍNH NĂNG DÀNH CHO HỌC VIÊN:
 • Lịch học & Nhắc buổi học thông minh: Theo dõi thời khóa biểu, trạng thái điểm danh và nhận thông báo nhắc giờ học trực tiếp.
@@ -41,7 +41,7 @@ LƯU Ý TÀI KHOẢN:
 ### Release Notes (What's New — v1.0.0)
 
 ```text
-Phiên bản chính thức 1.0.0 của Thắng Tin Học LMS:
+Phiên bản chính thức 1.0.0 của GiaSuTinHoc24h LMS:
 • Đồng bộ lịch học, video bài giảng, bài tập và tiến độ luyện tập theo thời gian thực.
 • Hỗ trợ nhắn tin, gọi thoại với giảng viên và nhận thông báo nhắc lịch học.
 • Tích hợp khôi phục quyền khóa học đã đăng ký và quản lý tài khoản ngay trong ứng dụng.
@@ -53,10 +53,10 @@ Phiên bản chính thức 1.0.0 của Thắng Tin Học LMS:
 
 | Mục trên Store Console | URL chính xác |
 |---|---|
-| **Privacy Policy URL** *(Apple & Google Play)* | `https://dashboard.thangtinhoc.edu.vn/privacy-policy` |
-| **Terms of Service URL** *(Apple Support / EULA)* | `https://dashboard.thangtinhoc.edu.vn/terms-of-service` |
-| **Support URL** *(Apple)* | `https://dashboard.thangtinhoc.edu.vn/terms-of-service` |
-| **Delete Account URL** *(Google Play Data Safety)* | `https://dashboard.thangtinhoc.edu.vn/delete-account` |
+| **Privacy Policy URL** *(Apple & Google Play)* | `https://dashboard.giasutinhoc24h.com/privacy-policy` |
+| **Terms of Service URL** *(Apple Support / EULA)* | `https://dashboard.giasutinhoc24h.com/terms-of-service` |
+| **Support URL** *(Apple)* | `https://dashboard.giasutinhoc24h.com/terms-of-service` |
+| **Delete Account URL** *(Google Play Data Safety)* | `https://dashboard.giasutinhoc24h.com/delete-account` |
 
 ---
 
@@ -80,9 +80,9 @@ Note: Sign-in uses standard Phone/Email + Password (no third-party social login)
 
 RELEASE MODE & COMPLIANCE NOTES (v1.0.0):
 - This v1.0.0 native release runs in Companion / Reader mode (`EXPO_PUBLIC_NATIVE_IAP_ENABLED=false`). All external payment links, VietQR transfers, paid upgrade buttons, hotline checkout links, and activation-code inputs are hidden on iOS and Android native builds. Users can browse trial lessons, access courses already granted to their account, and use "Khôi phục giao dịch mua" (Restore Purchases) to resync entitlements.
-- In-app Account Deletion (Guideline 5.1.1(v)): Available inside Profile ("Hồ sơ") -> "Xóa tài khoản vĩnh viễn", plus web request fallback at https://dashboard.thangtinhoc.edu.vn/delete-account. (Please avoid deleting the main reviewer credentials above; you may create a temporary student account via registration to test self-deletion.)
+- In-app Account Deletion (Guideline 5.1.1(v)): Available inside Profile ("Hồ sơ") -> "Xóa tài khoản vĩnh viễn", plus web request fallback at https://dashboard.giasutinhoc24h.com/delete-account. (Please avoid deleting the main reviewer credentials above; you may create a temporary student account via registration to test self-deletion.)
 - User-Generated Content Safety (Guideline 1.2): Direct chat messages support in-app Violation Reporting ("Báo cáo vi phạm", notifying admins immediately) and two-way User Blocking ("Chặn" / "Bỏ chặn").
-- Support Contact: support@thangtinhoc.edu.vn (no external Zalo redirect on native sign-in).
+- Support Contact: support@giasutinhoc24h.com (no external Zalo redirect on native sign-in).
 - On-Demand Permissions:
   • Notifications: Requested only when the user taps "Bật thông báo trên thiết bị" in Profile.
   • Camera / Photo Library: Requested only when picking an avatar, sending a chat image, or submitting an assignment.
@@ -103,8 +103,8 @@ RELEASE MODE & COMPLIANCE NOTES (v1.0.0):
 
 ### B. Google Play Data Safety
 - **Does your app collect or share any of the required user data types?** → **Yes**
-- **Is all of the user data collected by your app encrypted in transit?** → **Yes** (HTTPS/TLS tới `https://dashboard.thangtinhoc.edu.vn`)
-- **Account creation & deletion:** Hỗ trợ xóa ngay trong app **và** có Delete account URL `https://dashboard.thangtinhoc.edu.vn/delete-account`.
+- **Is all of the user data collected by your app encrypted in transit?** → **Yes** (HTTPS/TLS tới `https://dashboard.giasutinhoc24h.com`)
+- **Account creation & deletion:** Hỗ trợ xóa ngay trong app **và** có Delete account URL `https://dashboard.giasutinhoc24h.com/delete-account`.
 - **Các loại dữ liệu cần tích (Collected = Yes, Shared = No, Required/Optional, Purpose = App functionality):**
   - *Personal info:* Name, Email address, Phone number, User IDs
   - *Messages:* Other in-app messages

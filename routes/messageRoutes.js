@@ -508,10 +508,10 @@ async function resolveAndValidateGroupParticipants(rawParticipants, actorUser, {
 
     if (resolvedGroupType === 'dewskill_class') {
       if (st && String(st.accountType || '').toLowerCase() !== 'dewskill' && st.freePortal !== true) {
-        return { ok: false, status: 403, message: 'Nhóm lớp DewSkill chỉ nhận học viên DewSkill' };
+        return { ok: false, status: 403, message: 'Nhóm lớp GiaSuTinHoc24h chỉ nhận học viên GiaSuTinHoc24h' };
       }
       if (st && classAccessSet && !isDewAdmin && !classAccessSet.has(uid)) {
-        return { ok: false, status: 403, message: 'Học viên chưa thuộc lớp DewSkill này' };
+        return { ok: false, status: 403, message: 'Học viên chưa thuộc lớp GiaSuTinHoc24h này' };
       }
       if (!isDewAdmin && !discoverableSet.has(uid)) {
         return { ok: false, status: 403, message: 'Bạn không có quyền thêm thành viên ngoài phạm vi phụ trách' };
@@ -632,7 +632,7 @@ router.get('/dewskill-class-group-options', async (req, res) => {
     const hasDewPerm = hasDewskillGroupManagePermission(req.user);
     const isTeacherUser = req.user.role === 'teacher';
     if (!hasDewPerm && !isTeacherUser) {
-      return res.status(403).json({ success: false, message: 'Bạn không có quyền quản lý nhóm lớp DewSkill' });
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền quản lý nhóm lớp GiaSuTinHoc24h' });
     }
     const nowMs = Date.now();
 
@@ -715,7 +715,7 @@ router.get('/dewskill-class-group-options', async (req, res) => {
       const id = String(st._id);
       return {
         id,
-        name: st.name || 'Học viên DewSkill',
+        name: st.name || 'Học viên GiaSuTinHoc24h',
         phone: st.phone || '',
         email: st.email || '',
         avatar: st.avatar || '',
@@ -2070,19 +2070,19 @@ router.post('/groups', messagesGuard('group_create'), async (req, res) => {
     let resolvedClassId = null;
     let resolvedClassName = typeof dewskillClassName === 'string' ? dewskillClassName.trim().slice(0, 160) : '';
     if (resolvedGroupType === 'dewskill_class' && !hasDewskillGroupManagePermission(req.user)) {
-      return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp DewSkill' });
+      return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp GiaSuTinHoc24h' });
     }
     if (dewskillClassId) {
       const mongoose = require('mongoose');
       if (!mongoose.Types.ObjectId.isValid(String(dewskillClassId))) {
-        return res.status(400).json({ success: false, message: 'Mã lớp DewSkill không hợp lệ' });
+        return res.status(400).json({ success: false, message: 'Mã lớp GiaSuTinHoc24h không hợp lệ' });
       }
       if (!hasDewskillGroupManagePermission(req.user)) {
-        return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp DewSkill' });
+        return res.status(403).json({ success: false, message: 'Bạn không có quyền tạo nhóm lớp GiaSuTinHoc24h' });
       }
       const cls = await DewskillClass.findById(String(dewskillClassId)).select('_id name').lean();
       if (!cls) {
-        return res.status(404).json({ success: false, message: 'Không tìm thấy lớp DewSkill đã chọn' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy lớp GiaSuTinHoc24h đã chọn' });
       }
       resolvedGroupType = 'dewskill_class';
       resolvedClassId = cls._id;

@@ -12,7 +12,7 @@ const PLACEHOLDER = 'Hỏi Word, Excel, LMS…';
  */
 export default function AiSearchPillButton({
   onClick,
-  title = 'Hỏi DewSkill AI: Office, CNTT, LMS (Ctrl+K)',
+  title = 'Hỏi GiaSuTinHoc24h AI: Office, CNTT, LMS (Ctrl+K)',
   ariaLabel = 'Tìm kiếm bằng AI',
   showSearchLabel = true,
   className = '',

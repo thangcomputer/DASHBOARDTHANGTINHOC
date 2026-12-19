@@ -519,7 +519,7 @@ export default function DropletExercisesPanel({
             <div className="flex min-w-0 flex-1 items-center gap-2.5 text-xs font-bold sm:text-[13px]">
               <img
                 src={unfinishedCount === 0 ? '/mascot/om-trai-tim-vui.gif' : '/mascot/cam-xuc-suy-nghi.gif'}
-                alt="DewSkill Mascot"
+                alt="GiaSuTinHoc24h Mascot"
                 className="h-8 w-8 shrink-0 object-contain"
               />
               <span className={unfinishedCount === 0 ? 'text-emerald-900' : 'text-slate-700'}>

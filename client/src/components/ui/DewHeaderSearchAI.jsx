@@ -69,7 +69,7 @@ export default function DewHeaderSearchAI({
         <button
           type="button"
           onClick={handleOpenAI}
-          aria-label="Mở Trợ lý AI DewSkill"
+          aria-label="Mở Trợ lý AI GiaSuTinHoc24h"
           title="Mở Trợ lý AI"
           className="h-7 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
         >

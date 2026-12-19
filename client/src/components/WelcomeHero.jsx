@@ -105,7 +105,7 @@ export default function WelcomeHero({
     ? seasonalTheme.greetingPrefix
     : greetingFor(hour);
   const heroEyebrowLabel = isStudentHero
-    ? (isDewSkillAccount() ? 'DewSkill' : variant.eyebrow)
+    ? (isDewSkillAccount() ? 'GiaSuTinHoc24h' : variant.eyebrow)
     : variant.eyebrow;
   const heroQuote = seasonalTheme.isHoliday || isStudentHero
     ? seasonalTheme.greetingQuote

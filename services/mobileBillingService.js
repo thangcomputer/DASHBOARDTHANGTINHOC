@@ -34,7 +34,7 @@ const PRODUCT_CLASSIFICATION_CATALOG = [
   },
   {
     category: 'digital_dewskill_class',
-    title: 'Khóa học DewSkill (tích hợp video, bài tập & Google Meet)',
+    title: 'Khóa học GiaSuTinHoc24h (tích hợp video, bài tập & Google Meet)',
     requiresStoreBillingOnNative: true,
     storeProductType: 'non_consumable',
     companionReadOnlyOnNative: true,
@@ -70,7 +70,7 @@ const PRODUCT_CLASSIFICATION_CATALOG = [
   },
 ];
 
-const SKU_PREFIX = 'vn.edu.thangtinhoc.dewskill';
+const SKU_PREFIX = 'com.giasutinhoc24h.app';
 
 const STORE_SKU_CATALOG = {
   prefix: SKU_PREFIX,
@@ -360,7 +360,7 @@ async function grantEntitlementForTransaction(tx, { io = null } = {}) {
   if (tx.productCategory === 'digital_dewskill_class') {
     const cls = await findDewskillClassByTargetOrSku(tx.targetEntityId, tx.productId);
     if (!cls) {
-      throw makeStoreError(404, 'Không tìm thấy khóa học DewSkill tương ứng với sản phẩm cửa hàng.', 'CLASS_NOT_FOUND');
+      throw makeStoreError(404, 'Không tìm thấy khóa học GiaSuTinHoc24h tương ứng với sản phẩm cửa hàng.', 'CLASS_NOT_FOUND');
     }
     const student = await Student.findById(studentId).select('_id branchId').lean();
     if (!student) throw makeStoreError(404, 'Không tìm thấy học viên.');

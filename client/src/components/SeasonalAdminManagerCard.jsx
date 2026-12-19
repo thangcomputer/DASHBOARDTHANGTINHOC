@@ -35,7 +35,7 @@ const THEME_PRESET_OPTIONS = [
 
 const AUDIENCE_TARGETS = [
   { key: 'student', label: 'HV Trung tâm' },
-  { key: 'dewskill', label: 'DewSkill' },
+  { key: 'dewskill', label: 'GiaSuTinHoc24h' },
   { key: 'teacher', label: 'Giảng viên' },
 ];
 
@@ -158,7 +158,7 @@ export default function SeasonalAdminManagerCard({
             Quản lý Banner Ngày lễ &amp; Khung Avatar Đồng bộ
           </h3>
           <p className="text-[11px] text-gray-500 mt-0.5">
-            Áp dụng đồng bộ cho Học viên (Trung tâm + DewSkill), Giảng viên trên Web App và Mobile App.
+            Áp dụng đồng bộ cho Học viên (Trung tâm + GiaSuTinHoc24h), Giảng viên trên Web App và Mobile App.
           </p>
         </div>
         <div className="flex items-center gap-2">

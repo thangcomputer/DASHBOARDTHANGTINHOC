@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Thắng Tin Học",
+    "name": "GiaSuTinHoc24h",
     "slug": "thang-tin-hoc-mobile",
     "version": "1.0.0",
     "scheme": "thangtinhoc",
@@ -18,8 +18,10 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "vn.edu.thangtinhoc.dewskill",
+      "bundleIdentifier": "com.giasutinhoc24h.app",
       "associatedDomains": [
+        "applinks:dashboard.giasutinhoc24h.com",
+        "applinks:giasutinhoc24h.com",
         "applinks:dashboard.thangtinhoc.edu.vn",
         "applinks:thangtinhoc.edu.vn"
       ],
@@ -37,7 +39,7 @@
       },
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Cho phép sử dụng micro để gọi thoại với giảng viên hoặc học viên.",
-        "NSFaceIDUsageDescription": "Cho phép sử dụng Face ID để đăng nhập nhanh và bảo vệ tài khoản Thắng Tin Học.",
+        "NSFaceIDUsageDescription": "Cho phép sử dụng Face ID để đăng nhập nhanh và bảo vệ tài khoản GiaSuTinHoc24h.",
         "ITSAppUsesNonExemptEncryption": false,
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false
@@ -53,7 +55,7 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "vn.edu.thangtinhoc.dewskill",
+      "package": "com.giasutinhoc24h.app",
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -75,6 +77,16 @@
           "data": [
             {
               "scheme": "thangtinhoc"
+            },
+            {
+              "scheme": "https",
+              "host": "dashboard.giasutinhoc24h.com",
+              "pathPrefix": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "giasutinhoc24h.com",
+              "pathPrefix": "/"
             },
             {
               "scheme": "https",
@@ -129,7 +141,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Cho phép sử dụng Face ID để đăng nhập nhanh vào ứng dụng Thắng Tin Học."
+          "faceIDPermission": "Cho phép sử dụng Face ID để đăng nhập nhanh vào ứng dụng GiaSuTinHoc24h."
         }
       ],
       "expo-iap"

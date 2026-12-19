@@ -36,7 +36,7 @@ const TIER_META = {
     mascot: 'combo10',
     ribbonClass: 'dp-combo-ribbon--x10',
     ribbonLabel: 'COMBO ×10',
-    message: 'Mười câu đúng liên tiếp - huyền thoại DewSkill!',
+    message: 'Mười câu đúng liên tiếp - huyền thoại GiaSuTinHoc24h!',
     stars: 5,
     laurel: true,
     confetti: true,

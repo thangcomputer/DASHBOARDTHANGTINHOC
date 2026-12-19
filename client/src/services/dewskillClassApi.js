@@ -22,7 +22,7 @@ function qs(params = {}) {
 
 export function dewskillClassErrorMessage(err, fallback = 'Không thể thực hiện thao tác. Vui lòng thử lại.') {
   const status = err?.status;
-  if (status === 403) return 'Bạn không có quyền quản lý Danh mục lớp học DewSkill.';
+  if (status === 403) return 'Bạn không có quyền quản lý Danh mục lớp học GiaSuTinHoc24h.';
   if (status === 401) return err?.message || 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.';
   if (status >= 500) return 'Lỗi máy chủ, vui lòng thử lại sau.';
   return err?.message || fallback;

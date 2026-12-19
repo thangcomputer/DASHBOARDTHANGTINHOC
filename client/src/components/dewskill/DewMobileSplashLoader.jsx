@@ -55,7 +55,7 @@ function DewMascotSplashSvg() {
       viewBox="0 0 160 160"
       className="dew-splash-bounce relative z-10 h-32 w-32 drop-shadow-[0_12px_22px_rgba(5,150,105,0.22)]"
       role="img"
-      aria-label="Hạt Nước DewSkill"
+      aria-label="Hạt Nước GiaSuTinHoc24h"
     >
       <defs>
         <radialGradient id="dewSplashBodyGrad" cx="38%" cy="28%" r="72%">
@@ -257,7 +257,7 @@ export default function DewMobileSplashLoader({
       data-theme="dewskill"
       role="status"
       aria-live="polite"
-      aria-label="Đang mở ứng dụng DewSkill"
+      aria-label="Đang mở ứng dụng GiaSuTinHoc24h"
       className={`fixed inset-0 z-[90] lg:hidden flex flex-col items-center justify-between py-12 px-6 bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA] select-none transition-all duration-300 ease-out ${
         isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
       }`}
@@ -296,7 +296,7 @@ export default function DewMobileSplashLoader({
       <div className="flex flex-col items-center text-center">
         <img
           src="/brand/logo.webp"
-          alt="DewSkill"
+          alt="GiaSuTinHoc24h"
           className="h-10 w-auto max-w-[180px] object-contain"
         />
         <p className="mt-1 text-xs font-medium text-slate-500">

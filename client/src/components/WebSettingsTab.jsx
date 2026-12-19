@@ -404,7 +404,7 @@ export default function WebSettingsTab() {
               <Image size={16} className="text-emerald-600" /> Logo Web App, Mobile App &amp; Favicon
             </h3>
             <p className="text-[11px] text-gray-500 mt-0.5">
-              Tách biệt hoàn toàn nhận diện giữa <strong>Trung tâm (Thắng Tin Học)</strong> và <strong>DewSkill</strong>. Logo khuyến nghị 400×100px (PNG/WEBP), Favicon khuyến nghị 192×192px (PNG/ICO/WEBP).
+              Tách biệt hoàn toàn nhận diện giữa <strong>Trung tâm (Thắng Tin Học)</strong> và <strong>GiaSuTinHoc24h</strong>. Logo khuyến nghị 400×100px (PNG/WEBP), Favicon khuyến nghị 192×192px (PNG/ICO/WEBP).
             </p>
           </div>
           <button
@@ -504,17 +504,17 @@ export default function WebSettingsTab() {
               </span>
               <div>
                 <h4 className="text-xs sm:text-sm font-extrabold text-emerald-900">
-                  Thương hiệu DewSkill
+                  Thương hiệu GiaSuTinHoc24h
                 </h4>
                 <p className="text-[10.5px] text-emerald-700/80">
-                  Áp dụng riêng cho tài khoản DewSkill, cổng đăng nhập DewSkill &amp; Mobile DewSkill
+                  Áp dụng riêng cho tài khoản GiaSuTinHoc24h, cổng đăng nhập GiaSuTinHoc24h &amp; Mobile GiaSuTinHoc24h
                 </p>
               </div>
             </div>
 
             <BrandAssetRow
-              label="Logo Web App (DewSkill)"
-              hint="Hiển thị trên thanh tiêu đề Web & trang đăng nhập DewSkill"
+              label="Logo Web App (GiaSuTinHoc24h)"
+              hint="Hiển thị trên thanh tiêu đề Web & trang đăng nhập GiaSuTinHoc24h"
               icon={Monitor}
               tone="emerald"
               value={config.dewskillLogoUrl}
@@ -527,8 +527,8 @@ export default function WebSettingsTab() {
             />
 
             <BrandAssetRow
-              label="Logo Mobile App (DewSkill)"
-              hint="Hiển thị trên Mobile App tài khoản DewSkill (để trống sẽ tự dùng Logo Web DewSkill)"
+              label="Logo Mobile App (GiaSuTinHoc24h)"
+              hint="Hiển thị trên Mobile App tài khoản GiaSuTinHoc24h (để trống sẽ tự dùng Logo Web GiaSuTinHoc24h)"
               icon={Smartphone}
               tone="emerald"
               value={config.dewskillMobileLogoUrl}
@@ -541,8 +541,8 @@ export default function WebSettingsTab() {
             />
 
             <BrandAssetRow
-              label="Favicon DewSkill"
-              hint="Biểu tượng tab trình duyệt cho cổng & tài khoản DewSkill (Web + Mobile Web)"
+              label="Favicon GiaSuTinHoc24h"
+              hint="Biểu tượng tab trình duyệt cho cổng & tài khoản GiaSuTinHoc24h (Web + Mobile Web)"
               icon={Globe}
               tone="emerald"
               previewShape="square"
@@ -575,7 +575,7 @@ export default function WebSettingsTab() {
               <Image size={14} className="text-emerald-600" /> Banner Quảng cáo Học viên
             </h3>
             <p className="text-[11px] text-gray-400 mt-0.5">
-              Hiển thị dạng carousel trên Trang Tổng quan Học viên (Trung tâm &amp; DewSkill) và Mobile App. Khuyến nghị 1000x200px hoặc 1200x240px (Tỷ lệ 5:1). Để trống Từ ngày/Đến ngày để luôn hiển thị.
+              Hiển thị dạng carousel trên Trang Tổng quan Học viên (Trung tâm &amp; GiaSuTinHoc24h) và Mobile App. Khuyến nghị 1000x200px hoặc 1200x240px (Tỷ lệ 5:1). Để trống Từ ngày/Đến ngày để luôn hiển thị.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -640,7 +640,7 @@ export default function WebSettingsTab() {
                 options={[
                   { value: 'all', label: 'Tất cả học viên' },
                   { value: 'center', label: 'Chỉ HV Trung tâm' },
-                  { value: 'dewskill', label: 'Chỉ HV DewSkill' },
+                  { value: 'dewskill', label: 'Chỉ HV GiaSuTinHoc24h' },
                 ]}
                 className="w-full text-[10px]"
               />

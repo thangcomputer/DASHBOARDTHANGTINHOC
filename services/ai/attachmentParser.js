@@ -579,7 +579,7 @@ function extractAttachmentForAi(att) {
     return {
       kind: 'office_legacy',
       isVision: false,
-      unsupportedReason: `Tệp "${name}" đang ở định dạng Office cũ (.doc / .ppt) nên hệ thống chưa trích xuất trực tiếp được. Bạn hãy mở tệp và chọn **Save As → .docx / .pptx** (hoặc **PDF**), sau đó tải lên lại để DewSkill AI đọc trọn vẹn nội dung và giải chính xác nhé.`,
+      unsupportedReason: `Tệp "${name}" đang ở định dạng Office cũ (.doc / .ppt) nên hệ thống chưa trích xuất trực tiếp được. Bạn hãy mở tệp và chọn **Save As → .docx / .pptx** (hoặc **PDF**), sau đó tải lên lại để GiaSuTinHoc24h AI đọc trọn vẹn nội dung và giải chính xác nhé.`,
       meta: { name },
     };
   }

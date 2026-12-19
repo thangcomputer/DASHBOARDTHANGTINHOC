@@ -29,9 +29,9 @@ test('Web Inbox hides Nhóm theo lớp chip bar, enables Admin group creation/vi
   assert.doesNotMatch(inbox, /Kênh lớp:/);
   assert.doesNotMatch(inbox, /Nhóm theo lớp:/);
   assert.match(inbox, /Chưa có nhóm theo lớp/);
-  assert.match(inbox, /Nhóm theo lớp DewSkill/);
+  assert.match(inbox, /Nhóm theo lớp GiaSuTinHoc24h/);
   assert.match(inbox, /getDewskillClassGroupOptions/);
-  assert.match(inbox, /Trợ lý AI DewSkill/);
+  assert.match(inbox, /Trợ lý AI GiaSuTinHoc24h/);
   assert.match(inbox, /Trực tuyến 24\/7/);
   assert.match(inbox, /aiSupportAPI\.open\(\)/);
   assert.match(inbox, /resolveDewInboxAvatarUrl/);
@@ -80,7 +80,7 @@ test('Backend restricts DewSkill 1-1 contacts to Support + assigned teachers onl
 test('Mobile App hides NHÓM THEO LỚP chip bar, syncs group/member avatars, and renders member names in group chat', () => {
   const mobileScreen = read('thang-tin-hoc-mobile/src/screens/MessageScreens.tsx');
   assert.doesNotMatch(mobileScreen, /NHÓM THEO LỚP:/);
-  assert.match(mobileScreen, /Nhóm theo lớp DewSkill/);
+  assert.match(mobileScreen, /Nhóm theo lớp GiaSuTinHoc24h/);
   assert.match(mobileScreen, /getDewskillClassGroupOptions/);
   assert.match(mobileScreen, /groupHeaderAvatar/);
   assert.match(mobileScreen, /groupSenderHeader/);

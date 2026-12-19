@@ -28,7 +28,7 @@ function formatPurchaseTime(iso) {
 export function PurchaseNotificationReceipt({ notif, compact = false }) {
   const p = notif?.payload || {};
   const isAi = p.purchaseType === 'ai_package' || p.kind === 'ai_package_paid';
-  const itemName = p.itemName || notif?.title || (isAi ? 'Gói hỗ trợ AI' : 'Khóa học DewSkill');
+  const itemName = p.itemName || notif?.title || (isAi ? 'Gói hỗ trợ AI' : 'Khóa học GiaSuTinHoc24h');
   const purchasedText = p.purchasedAtText || formatPurchaseTime(p.purchasedAt || notif?.time || notif?.createdAt);
   const amountNum = Number(p.amount || 0);
   const amountText = p.amountText || (amountNum > 0 ? `${amountNum.toLocaleString('vi-VN')}đ` : (p.paymentMethodLabel || 'Đã kích hoạt'));
@@ -55,7 +55,7 @@ export function PurchaseNotificationReceipt({ notif, compact = false }) {
           }`}
         >
           {isAi ? <Sparkles size={11} /> : <Tag size={11} />}
-          <span>{isAi ? 'Gói hỗ trợ AI' : 'Khóa học DewSkill'}</span>
+          <span>{isAi ? 'Gói hỗ trợ AI' : 'Khóa học GiaSuTinHoc24h'}</span>
         </span>
         {expiresAt ? (
           <span

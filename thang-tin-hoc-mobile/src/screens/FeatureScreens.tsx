@@ -1166,7 +1166,7 @@ export function ScheduleScreen() {
                           {dewSelectedDateKey === todayKey ? 'Hôm nay chưa có lịch Meet' : 'Ngày này chưa có lịch Meet'}
                         </Text>
                         <Text style={styles.dewScheduleEmptySub}>
-                          Duy trì thói quen mỗi ngày để hoàn thành lộ trình DewSkill nhanh hơn!
+                          Duy trì thói quen mỗi ngày để hoàn thành lộ trình GiaSuTinHoc24h nhanh hơn!
                         </Text>
                         <DewButton
                           variant="primary"
@@ -5311,7 +5311,7 @@ export function ProfileScreen() {
   const configuredLinks = [
     {
       title: 'Trang yêu cầu xóa tài khoản (Web)',
-      url: process.env.EXPO_PUBLIC_DELETE_ACCOUNT_URL || 'https://dashboard.thangtinhoc.edu.vn/delete-account',
+      url: process.env.EXPO_PUBLIC_DELETE_ACCOUNT_URL || 'https://dashboard.giasutinhoc24h.com/delete-account',
     },
     {
       title: 'Liên hệ hỗ trợ',

@@ -864,7 +864,7 @@ export function HomeScreen() {
   const effectiveLastStudy = useMemo<LastStudySession | null>(() => {
     if (lastStudy) return lastStudy;
     if (!practiceLocked && (pathTopic || activePathUnit)) {
-      const topicName = pathTopic?.topic?.name || 'Lộ trình DewSkill';
+      const topicName = pathTopic?.topic?.name || 'Lộ trình GiaSuTinHoc24h';
       const lessonTitle = pathTopic?.next?.unitTitle || activePathUnit?.title || topicName;
       const stepLabel = pathTopic?.next?.stepLabel
         ? `${pathTopicNextLinePrefix(pathTopic)} · ${pathTopic.next.stepLabel}`
@@ -925,7 +925,7 @@ export function HomeScreen() {
   const resumeKindLabel = effectiveLastStudy?.kind === 'lesson_practice'
     ? 'Bài giảng thực hành'
     : effectiveLastStudy?.kind === 'daily_practice'
-      ? 'Lộ trình DewSkill'
+      ? 'Lộ trình GiaSuTinHoc24h'
       : 'Video khóa học';
   const scheduleAccent = isBrandStudent ? '#16A34A' : '#16A34A';
   const portalSub = subscription?.subscription;
@@ -1441,7 +1441,7 @@ export function HomeScreen() {
                                   ? (enrolledDewCourses.length === 1 || isWide
                                     ? `Hoàn thành ${doneUnits}/${totalUnits} chặng`
                                     : `${doneUnits}/${totalUnits} chặng · ${pct}%`)
-                                  : (course.shortDescription || 'Lộ trình DewSkill')}
+                                  : (course.shortDescription || 'Lộ trình GiaSuTinHoc24h')}
                               </Text>
                               <View style={styles.dewProgressTrack}>
                                 <View style={[styles.dewProgressFill, { width: `${pct}%` }]}>
@@ -1598,7 +1598,7 @@ export function HomeScreen() {
                           </View>
                           <Text style={styles.dewMeetEmptyTitle}>Đăng ký khóa học</Text>
                           <Text style={styles.dewMeetEmptySub}>
-                            Khám phá danh mục khóa học DewSkill để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.
+                            Khám phá danh mục khóa học GiaSuTinHoc24h để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.
                           </Text>
                           <DewButton
                             variant="primary"

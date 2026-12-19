@@ -1,19 +1,44 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+function matchesAndroidPackage(filePath, targetPackage) {
+  if (!filePath || !targetPackage) return false;
+  try {
+    const resolved = path.isAbsolute(filePath) ? filePath : path.resolve(__dirname, filePath);
+    if (!fs.existsSync(resolved)) return false;
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
+    return Array.isArray(parsed.client)
+      && parsed.client.some((c) => c?.client_info?.android_client_info?.package_name === targetPackage);
+  } catch {
+    return false;
+  }
+}
+
 module.exports = ({ config }) => {
   const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || config.extra?.eas?.projectId;
+  const androidPackage = config.android?.package || '';
+  const envGoogleServices = process.env.GOOGLE_SERVICES_JSON;
   const localGoogleServicesPath = path.join(__dirname, 'google-services.json');
-  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON
-    || (fs.existsSync(localGoogleServicesPath) ? './google-services.json' : undefined)
-    || config.android?.googleServicesFile;
+
+  let googleServicesFile;
+  if (envGoogleServices && matchesAndroidPackage(envGoogleServices, androidPackage)) {
+    googleServicesFile = envGoogleServices;
+  } else if (matchesAndroidPackage(localGoogleServicesPath, androidPackage)) {
+    googleServicesFile = './google-services.json';
+  } else if (matchesAndroidPackage(config.android?.googleServicesFile, androidPackage)) {
+    googleServicesFile = config.android?.googleServicesFile;
+  }
+
+  const nextAndroid = { ...config.android };
+  if (googleServicesFile) {
+    nextAndroid.googleServicesFile = googleServicesFile;
+  } else {
+    delete nextAndroid.googleServicesFile;
+  }
 
   return {
     ...config,
-    android: {
-      ...config.android,
-      ...(googleServicesFile ? { googleServicesFile } : {}),
-    },
+    android: nextAndroid,
     extra: {
       ...config.extra,
       ...(projectId

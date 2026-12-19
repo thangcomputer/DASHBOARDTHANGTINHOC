@@ -662,7 +662,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   >
                     Chính sách bảo mật
                   </Link>{' '}
-                  của Thắng Tin Học / DewSkill.
+                  của Thắng Tin Học / GiaSuTinHoc24h.
                 </p>
               </div>
             )}

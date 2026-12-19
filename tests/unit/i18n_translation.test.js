@@ -345,7 +345,7 @@ test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI pl
     ['Danh mục khóa học', 'Course Catalog'],
     ['Cửa hàng Đổi XP', 'XP Rewards Shop'],
     ['Luyện tập tự do', 'Free Practice'],
-    ['Học viên DewSkill', 'DewSkill Learner'],
+    ['Học viên GiaSuTinHoc24h', 'GiaSuTinHoc24h Learner'],
 
     // Settings & Audio / Voice / Haptics / Sounds
     ['Ngôn ngữ, thông báo thiết bị & hỗ trợ', 'Language, device notifications & support'],
@@ -373,8 +373,8 @@ test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI pl
     ['MASCOT ĐỒNG HÀNH', 'COMPANION MASCOT'],
     ['Mũ Tốt nghiệp', 'Graduation Cap'],
     ['Vương miện Cao thủ MOS', 'MOS Master Crown'],
-    ['Hiển thị đồng bộ toàn tài khoản DewSkill', 'Synced across your DewSkill account'],
-    ['Đồng bộ toàn tài khoản DewSkill', 'Synced across your DewSkill account'],
+    ['Hiển thị đồng bộ toàn tài khoản GiaSuTinHoc24h', 'Synced across your GiaSuTinHoc24h account'],
+    ['Đồng bộ toàn tài khoản GiaSuTinHoc24h', 'Synced across your GiaSuTinHoc24h account'],
     ['Đổi phụ kiện', 'Change Accessory'],
     ['Gói hỗ trợ AI', 'AI Support Plan'],
     ['Gói AI Miễn phí', 'Free AI Plan'],
@@ -409,7 +409,7 @@ test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI pl
     ['Cứu chuỗi vừa lỡ trong 24 giờ', 'Restore a streak missed within 24h'],
     ['Chuỗi học đang an toàn', 'Your streak is safe'],
     ['Chuỗi đang an toàn', 'Streak is safe'],
-    ['PHỤ KIỆN MASCOT DEWSKILL', 'DEWSKILL MASCOT ACCESSORIES'],
+    ['PHỤ KIỆN MASCOT GIASUTINHOC24H', 'GIASUTINHOC24H MASCOT ACCESSORIES'],
     ['4/6 mẫu', '4/6 items'],
     ['Phụ kiện Mascot', 'Mascot Accessory'],
     ['Trang bị', 'Equip'],
@@ -418,7 +418,7 @@ test('Full DewSkill & Mobile English audit: sidebar, profile, audio/voice, AI pl
 
     // Inbox, Daily Practice, Chest & Checkout
     ['Nhóm theo lớp:', 'Class groups:'],
-    ['Trợ lý AI DewSkill', 'DewSkill AI Assistant'],
+    ['Trợ lý AI GiaSuTinHoc24h', 'GiaSuTinHoc24h AI Assistant'],
     ['Trực tuyến 24/7', 'Online 24/7'],
     ['Chạm để mở rương!', 'Tap to open chest!'],
     ['Hoàn thành 10/10 · Rương thưởng', 'Completed 10/10 · Reward Chest'],
@@ -517,8 +517,8 @@ test('15-screenshot EN audit: leaderboard trailing sep, catalog, course modal, n
 
     // Image 3: CoursePreviewModal
     [
-      'Chương trình DewSkill · Trình bày tiểu luận, báo cáo thực tập, slide bảo vệ và xử lý bảng số liệu.',
-      'DewSkill Curriculum · Format essays, internship reports, thesis defense slides & data tables.',
+      'Chương trình GiaSuTinHoc24h · Trình bày tiểu luận, báo cáo thực tập, slide bảo vệ và xử lý bảng số liệu.',
+      'GiaSuTinHoc24h Curriculum · Format essays, internship reports, thesis defense slides & data tables.',
     ],
     ['Bạn đang học thử (1 chủ đề đầu miễn phí)', 'You are on a free trial (first 1 topic free)'],
     [

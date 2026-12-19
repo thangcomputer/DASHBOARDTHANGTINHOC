@@ -30,7 +30,7 @@ function RenewModal({ overview, onClose, onRenewed, isCourseStudent }) {
     </span>
   ) : !isCourseStudent ? (
     <span className="inline-flex items-center rounded-full bg-emerald-100/85 px-2 py-0.5 text-[10.5px] font-bold text-emerald-800">
-      DewSkill
+      GiaSuTinHoc24h
     </span>
   ) : null;
 
@@ -51,7 +51,7 @@ function RenewModal({ overview, onClose, onRenewed, isCourseStudent }) {
           title={isCourseStudent ? 'Gói Khóa học' : 'Gói hỗ trợ AI'}
           subtitle={isCourseStudent
             ? 'Gia hạn gói để tiếp tục học tập và sử dụng đầy đủ tính năng'
-            : 'Gia hạn gói hỗ trợ AI & mở khóa luyện tập DewSkill'}
+            : 'Gia hạn gói hỗ trợ AI & mở khóa luyện tập GiaSuTinHoc24h'}
           badge={headerBadge}
           isCourseStudent={isCourseStudent}
           onClose={onClose}

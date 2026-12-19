@@ -319,7 +319,7 @@ function buildAutomationsForStudents(students = [], atRiskItems = [], now = new 
         badge: `📩 Vắng ${r.daysInactive} ngày`,
         tone: 'bg-sky-50 text-sky-700 border-sky-200/70',
         studentName: r.name,
-        message: `Chào ${r.name}, đã ${r.daysInactive} ngày chưa thấy bạn vào luyện DewSkill! Hôm nay dành 10 phút hoàn thành mục tiêu nhé!`,
+        message: `Chào ${r.name}, đã ${r.daysInactive} ngày chưa thấy bạn vào luyện GiaSuTinHoc24h! Hôm nay dành 10 phút hoàn thành mục tiêu nhé!`,
       });
     }
   }

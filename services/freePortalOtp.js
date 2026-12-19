@@ -34,7 +34,7 @@ function buildRegisterOtpEmailPayload({ name, otp }) {
   return buildOtpEmailPayload({
     brand: 'dewskill',
     recipientName: name || 'bạn',
-    introHtml: `Mã OTP xác thực đăng ký tài khoản <strong style="color:${meta.brandHighlight};">DewSkill</strong> của bạn là:`,
+    introHtml: `Mã OTP xác thực đăng ký tài khoản <strong style="color:${meta.brandHighlight};">GiaSuTinHoc24h</strong> của bạn là:`,
     otp,
     expiryMinutes: 5,
     securityNotice: 'Vui lòng không chia sẻ mã OTP này với bất kỳ ai để đảm bảo an toàn tài khoản của bạn.',

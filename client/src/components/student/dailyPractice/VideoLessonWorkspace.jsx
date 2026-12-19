@@ -1471,7 +1471,7 @@ export default function VideoLessonWorkspace({
     } else {
       // Tạo nhanh file hướng dẫn thực hành .txt nếu chặng chưa đính kèm file mẫu
       const contentText = [
-        `DEWSKILL - BAI TAP THUC HANH CHANG ${unit?.index || 1}`,
+        `GIASUTINHOC24H - BAI TAP THUC HANH CHANG ${unit?.index || 1}`,
         `Chu de: ${topicName || 'Hoc may tinh co ban'}`,
         `Bai hoc: ${cfg.content?.title || node?.label || 'Bai 1'}`,
         '',
@@ -1482,7 +1482,7 @@ export default function VideoLessonWorkspace({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `DewSkill-Bai-tap-Chang-${unit?.index || 1}.txt`;
+      a.download = `GiaSuTinHoc24h-Bai-tap-Chang-${unit?.index || 1}.txt`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -1534,7 +1534,7 @@ export default function VideoLessonWorkspace({
       className="fixed inset-0 z-[9200] flex flex-col overflow-hidden !rounded-none lms-canvas dew-student-theme bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]"
       role="dialog"
       aria-modal="true"
-      aria-label="Không gian học bài DewSkill"
+      aria-label="Không gian học bài GiaSuTinHoc24h"
     >
       {/* Giọt nước trang trí nền */}
       <div className="pointer-events-none fixed inset-0 hidden overflow-hidden sm:block" aria-hidden="true">
@@ -2185,7 +2185,7 @@ export default function VideoLessonWorkspace({
               <div className="mt-4 flex items-center justify-center gap-2 border-t border-slate-100/90 pt-3">
                 <img
                   src={allQuestionsDone ? '/mascot/om-trai-tim-vui.gif' : '/mascot/nang-dong.gif'}
-                  alt="DewSkill Mascot"
+                  alt="GiaSuTinHoc24h Mascot"
                   className={`h-6 w-6 shrink-0 object-contain transition-transform ${mascotCelebrate ? 'dew-mascot-happy scale-110' : ''}`}
                 />
                 <p className="text-[11.5px] font-bold text-slate-600">
@@ -2309,7 +2309,7 @@ export default function VideoLessonWorkspace({
           {!hasRealMediaOrNoCustomOnly && allExercisesDone && exercisesList.length === 0 ? (
             <div className="dew-card dew-app-card flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-5 py-4 shadow-sm">
               <div className="flex items-center gap-2.5 text-sm font-bold text-emerald-900">
-                <img src="/mascot/om-trai-tim-vui.gif" alt="DewSkill Mascot" className="h-9 w-9 shrink-0 object-contain" />
+                <img src="/mascot/om-trai-tim-vui.gif" alt="GiaSuTinHoc24h Mascot" className="h-9 w-9 shrink-0 object-contain" />
                 <span>Tuyệt vời! Bạn đã hoàn thành toàn bộ bài tập trong hạt nước này.</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">

@@ -367,7 +367,7 @@ async function exchangeTicket(token, fingerprint, req = null) {
     if (email) {
       await assertUniqueContact({ email });
     }
-    const displayName = String(profile.name || '').trim() || 'Học viên DewSkill';
+    const displayName = String(profile.name || '').trim() || 'Học viên GiaSuTinHoc24h';
     student = await Student.create({
       name: displayName,
       email: email || undefined,

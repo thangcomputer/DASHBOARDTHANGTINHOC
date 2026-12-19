@@ -15,12 +15,12 @@ export const LOGO_UPLOAD_TARGETS = Object.freeze({
   dewskill_web: Object.freeze({
     field: 'dewskillLogoUrl',
     prefix: 'logo_dewskill_web',
-    label: 'Logo Web App (DewSkill)',
+    label: 'Logo Web App (GiaSuTinHoc24h)',
   }),
   dewskill_mobile: Object.freeze({
     field: 'dewskillMobileLogoUrl',
     prefix: 'logo_dewskill_mobile',
-    label: 'Logo Mobile App (DewSkill)',
+    label: 'Logo Mobile App (GiaSuTinHoc24h)',
   }),
 });
 
@@ -35,7 +35,7 @@ export const FAVICON_UPLOAD_KINDS = Object.freeze({
   }),
   dewskill: Object.freeze({
     field: 'dewskillFaviconUrl',
-    label: 'Favicon DewSkill',
+    label: 'Favicon GiaSuTinHoc24h',
   }),
 });
 

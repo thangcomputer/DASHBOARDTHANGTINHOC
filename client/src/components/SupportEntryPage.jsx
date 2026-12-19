@@ -346,8 +346,8 @@ export default function SupportEntryPage() {
           </div>
           <div className="min-w-0">
             <p className="text-xs font-bold text-slate-500">Email liên hệ</p>
-            <a href="mailto:support@thangtinhoc.edu.vn" className="text-sm font-extrabold text-slate-800 hover:text-emerald-600 transition truncate block">
-              support@thangtinhoc.edu.vn
+            <a href="mailto:support@giasutinhoc24h.com" className="text-sm font-extrabold text-slate-800 hover:text-emerald-600 transition truncate block">
+              support@giasutinhoc24h.com
             </a>
           </div>
         </div>
@@ -422,7 +422,7 @@ export default function SupportEntryPage() {
         <div className="space-y-1">
           <p className="text-sm font-extrabold text-slate-900">Điều khoản sử dụng &amp; Chính sách bảo mật</p>
           <p className="text-xs text-slate-500">
-            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản DewSkill / Thắng Tin Học.
+            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h / Thắng Tin Học.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">

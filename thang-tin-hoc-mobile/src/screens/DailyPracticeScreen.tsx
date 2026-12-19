@@ -1398,7 +1398,7 @@ function HomeView({
           studentCode={studentCode}
           studentId={studentId}
           courseId={activePathTopic?.topic?.id || topicId || 'dewskill'}
-          courseTitle={activePathTopic?.topic?.name || selected?.name || topics[0]?.name || 'Lộ trình Tin học DewSkill'}
+          courseTitle={activePathTopic?.topic?.name || selected?.name || topics[0]?.name || 'Lộ trình Tin học GiaSuTinHoc24h'}
           instructorName="Trung tâm Thắng Tin Học"
           completionRate={activePathTopic?.totalUnits
             ? Math.min(100, Math.round(((activePathTopic.completedUnits || 0) / activePathTopic.totalUnits) * 100))

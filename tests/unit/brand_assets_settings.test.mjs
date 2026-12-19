@@ -99,9 +99,9 @@ test('Backend model, settings routes, Admin UI, Web App, and Mobile App wire sep
     'Logo Mobile App (Trung tâm)',
     'Favicon Trung tâm (HV / GV / Công khai)',
     'Favicon Quản trị (Admin / Nhân viên)',
-    'Logo Web App (DewSkill)',
-    'Logo Mobile App (DewSkill)',
-    'Favicon DewSkill',
+    'Logo Web App (GiaSuTinHoc24h)',
+    'Logo Mobile App (GiaSuTinHoc24h)',
+    'Favicon GiaSuTinHoc24h',
   ]) {
     assert.ok(adminTab.includes(needle), `WebSettingsTab missing "${needle}"`);
   }

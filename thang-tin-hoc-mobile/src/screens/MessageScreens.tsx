@@ -590,14 +590,14 @@ export function MessagesScreen() {
       const support = await openAiSupportConversation();
       navigation.navigate('Conversation', {
         conversationId: support.conversationId,
-        conversationName: 'Trợ lý AI DewSkill',
+        conversationName: 'Trợ lý AI GiaSuTinHoc24h',
         participantId: 'ai_support',
         participantRole: 'system',
         participantOnline: true,
         supportStatus: support.status,
       });
     } catch (err) {
-      Alert.alert('Trợ lý AI DewSkill', err instanceof Error ? err.message : 'Không thể mở Trợ lý AI ngay lúc này.');
+      Alert.alert('Trợ lý AI GiaSuTinHoc24h', err instanceof Error ? err.message : 'Không thể mở Trợ lý AI ngay lúc này.');
     } finally {
       setOpeningAiChannel(false);
     }
@@ -718,8 +718,8 @@ export function MessagesScreen() {
         } else {
           byParticipantId.set(sid, {
             id: `dew_student_${sid}`,
-            name: st.name || 'Học viên DewSkill',
-            role: 'Học viên DewSkill',
+            name: st.name || 'Học viên GiaSuTinHoc24h',
+            role: 'Học viên GiaSuTinHoc24h',
             accountType: 'dewskill',
             dewClassIds: st.classIds || [],
             category: 'student',
@@ -978,7 +978,7 @@ export function MessagesScreen() {
           styles.dewPinnedAiRow,
         ]}
         accessibilityRole="button"
-        accessibilityLabel="Mở Trợ lý AI DewSkill Trực tuyến 24/7"
+        accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h Trực tuyến 24/7"
       >
         <View style={styles.contactRowMain}>
           <View style={styles.avatarContainer}>
@@ -997,7 +997,7 @@ export function MessagesScreen() {
             <View style={styles.contactHeaderRow}>
               <View style={styles.contactNameStatusRow}>
                 <Text numberOfLines={1} style={styles.contactNameText}>
-                  Trợ lý AI DewSkill
+                  Trợ lý AI GiaSuTinHoc24h
                 </Text>
                 <View style={styles.dewPinnedAiOnlinePill}>
                   <View style={styles.dewSoftOnlineDot} />
@@ -1064,7 +1064,7 @@ export function MessagesScreen() {
         <EmptyState
           title={isDewStudent && category === 'group' ? 'Chưa có nhóm theo lớp' : 'Chưa có liên hệ'}
           message={isDewStudent && category === 'group'
-            ? 'Admin hoặc Giảng viên sẽ tạo và thêm tài khoản DewSkill của bạn vào nhóm lớp.'
+            ? 'Admin hoặc Giảng viên sẽ tạo và thêm tài khoản GiaSuTinHoc24h của bạn vào nhóm lớp.'
             : 'Danh bạ được tải trực tiếp từ tài khoản trên máy chủ.'}
         />
       ) : null}
@@ -1165,7 +1165,7 @@ export function MessagesScreen() {
           <View style={styles.groupModal}>
             <View style={styles.rowBetween}>
               <Text style={styles.title}>
-                {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp DewSkill' : 'Tạo nhóm chat mới'}
+                {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp GiaSuTinHoc24h' : 'Tạo nhóm chat mới'}
               </Text>
               <Pressable onPress={() => setShowCreateGroup(false)} style={styles.closeButton} accessibilityRole="button" accessibilityLabel="Đóng tạo nhóm"><Text style={styles.createGroupText}>Đóng</Text></Pressable>
             </View>
@@ -1188,13 +1188,13 @@ export function MessagesScreen() {
                 accessibilityRole="button"
               >
                 <Text style={[styles.dewGroupModeText, createGroupType === 'dewskill_class' && styles.dewGroupModeTextActiveWhite]}>
-                  Nhóm theo lớp DewSkill
+                  Nhóm theo lớp GiaSuTinHoc24h
                 </Text>
               </Pressable>
             </View>
             {createGroupType === 'dewskill_class' && dewGroupOptions.classes.length > 0 ? (
               <View style={{ gap: 6 }}>
-                <Text style={styles.role}>Chọn lớp DewSkill</Text>
+                <Text style={styles.role}>Chọn lớp GiaSuTinHoc24h</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                   {dewGroupOptions.classes.map((cls) => {
                     const active = selectedDewClassId === cls.id;
@@ -1242,7 +1242,7 @@ export function MessagesScreen() {
               style={styles.messageInput}
             />
             <Text style={styles.role}>Chọn thành viên ({selectedMembers.length})</Text>
-            <SearchField value={memberSearch} onChangeText={setMemberSearch} placeholder="Tìm họ, tên, SĐT (gồm tài khoản DewSkill)..." />
+            <SearchField value={memberSearch} onChangeText={setMemberSearch} placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..." />
             <ScrollView style={styles.memberList}>
               {groupCandidates.map((member) => {
                 const selected = selectedMembers.includes(member.id);
@@ -1255,7 +1255,7 @@ export function MessagesScreen() {
                         <Text style={styles.title}>{member.name}</Text>
                         {member.accountType === 'dewskill' ? (
                           <View style={styles.dewClassGroupTag}>
-                            <Text style={styles.dewClassGroupTagText}>DewSkill</Text>
+                            <Text style={styles.dewClassGroupTagText}>GiaSuTinHoc24h</Text>
                           </View>
                         ) : null}
                         {inClass ? (
@@ -1784,8 +1784,8 @@ export function ConversationScreen() {
           if (!merged.has(sid)) {
             merged.set(sid, {
               id: `dew_student_${sid}`,
-              name: st.name || 'Học viên DewSkill',
-              role: 'Học viên DewSkill',
+              name: st.name || 'Học viên GiaSuTinHoc24h',
+              role: 'Học viên GiaSuTinHoc24h',
               accountType: 'dewskill',
               dewClassIds: st.classIds || [],
               category: 'student',
@@ -2285,7 +2285,7 @@ export function ConversationScreen() {
       return { text: `AI đang chờ · AI sẽ trả lời sau ${mm}:${ss}`, tone: 'emerald' as const };
     }
     if (st === 'processing') {
-      return { text: 'DewSkill AI đang soạn phản hồi...', tone: 'emerald' as const };
+      return { text: 'GiaSuTinHoc24h AI đang soạn phản hồi...', tone: 'emerald' as const };
     }
     if (st === 'cancelled_human') {
       return { text: aiAutoReplyState.statusLabel || 'Đã hủy vì giảng viên trả lời', tone: 'slate' as const };
@@ -4047,7 +4047,7 @@ export function ConversationScreen() {
                     ) : null}
                     {isAiAutoReplyMsg ? (
                       <View style={styles.aiAutoReplyIdentityRow}>
-                        <Text style={styles.aiAutoReplySenderName}>DewSkill AI</Text>
+                        <Text style={styles.aiAutoReplySenderName}>GiaSuTinHoc24h AI</Text>
                         <View style={styles.aiAutoReplyBadgePill}>
                           <Text style={styles.aiAutoReplyBadgeText}>Trợ lý AI</Text>
                         </View>
@@ -4749,7 +4749,7 @@ export function ConversationScreen() {
                   </View>
                   <View style={styles.aiAutoReplyTitleMeta}>
                     <Text style={styles.aiAutoReplySheetTitle} numberOfLines={1}>AI tự động trả lời</Text>
-                    <Text style={styles.aiAutoReplySheetSub} numberOfLines={1}>Trợ lý DewSkill AI</Text>
+                    <Text style={styles.aiAutoReplySheetSub} numberOfLines={1}>Trợ lý GiaSuTinHoc24h AI</Text>
                   </View>
                 </View>
                 <View style={[styles.aiAutoReplyStateChip, aiAutoReplyState?.enabled && styles.aiAutoReplyStateChipOn]}>
@@ -4766,7 +4766,7 @@ export function ConversationScreen() {
               <View style={[styles.aiAutoReplySwitchRow, aiAutoReplyState?.enabled && styles.aiAutoReplySwitchRowOn]}>
                 <View style={styles.aiAutoReplySwitchCopy}>
                   <Text style={styles.aiAutoReplySwitchLabel}>Tự động trả lời khi chưa có phản hồi</Text>
-                  <Text style={styles.aiAutoReplySwitchSub}>DewSkill AI hỗ trợ học viên khi bạn chưa kịp trả lời</Text>
+                  <Text style={styles.aiAutoReplySwitchSub}>GiaSuTinHoc24h AI hỗ trợ học viên khi bạn chưa kịp trả lời</Text>
                 </View>
                 <Switch
                   value={Boolean(aiAutoReplyState?.enabled)}
@@ -4814,7 +4814,7 @@ export function ConversationScreen() {
 
               <View style={styles.aiAutoReplyDescCard}>
                 <Text style={styles.aiAutoReplyDesc}>
-                  Nếu giảng viên hoặc Admin chưa phản hồi trong {aiAutoReplyState?.delayMinutes || 5} phút, DewSkill AI sẽ tự động trả lời học viên.
+                  Nếu giảng viên hoặc Admin chưa phản hồi trong {aiAutoReplyState?.delayMinutes || 5} phút, GiaSuTinHoc24h AI sẽ tự động trả lời học viên.
                 </Text>
               </View>
 

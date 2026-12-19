@@ -271,7 +271,7 @@ export const TIER_STYLES_MOBILE: Record<
     shortLabel: 'Người đi làm',
     cardTag: 'Người đi làm',
     tagline: 'Excel Kế toán – Nhân sự, XLOOKUP, SUMIFS, PivotTable và văn bản hành chính áp dụng ngay vào công việc.',
-    curriculum: 'Thực chiến công sở DewSkill',
+    curriculum: 'Thực chiến công sở GiaSuTinHoc24h',
     gradient: ['#4ADE80', '#22C55E', '#15803D'],
     thumbBg: ['#F0FDF4', '#DCFCE7'],
     accent: '#16A34A',
@@ -342,7 +342,7 @@ export const HERO_MINI_BANNERS_FALLBACK: DewSkillMiniBanner[] = [
 ];
 
 export const FEATURED_BANNER_FALLBACK: DewSkillFeaturedBanner = {
-  titleLine1: 'DEWSKILL',
+  titleLine1: 'GIASUTINHOC24H',
   titleLine2: 'CHỌN LỌC',
   subtitle: 'Lộ trình học thực hành bài bản cho mọi đối tượng',
   ctaLabel: 'Nhận tư vấn lộ trình',
@@ -446,7 +446,7 @@ export function filterCatalogCourses(
 }
 
 export function cleanCourseShortTitle(name?: string | null): string {
-  return String(name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || String(name || 'Khóa học DewSkill');
+  return String(name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || String(name || 'Khóa học GiaSuTinHoc24h');
 }
 
 export function formatPriceVnd(value?: number | null): string {
@@ -528,7 +528,7 @@ export function getCourseTimeRemaining(expiresAt?: string | null, now = new Date
 
 export async function copyTextWithFeedback(
   text: string,
-  shareTitle = 'Thông tin DewSkill',
+  shareTitle = 'Thông tin GiaSuTinHoc24h',
 ): Promise<'copied' | 'shared' | 'failed'> {
   const clean = String(text || '').trim();
   if (!clean) return 'failed';

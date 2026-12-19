@@ -84,7 +84,7 @@ const PAGE_TITLES = {
   training: 'Đào tạo GV',
   'student-training': 'Đào tạo HV',
   'lesson-practice': 'Luyện tập tự do',
-  'dewskill-students': 'Học viên DewSkill',
+  'dewskill-students': 'Học viên GiaSuTinHoc24h',
   'dewskill-classes': 'Quản lý lớp học',
   'daily-practice': 'Luyện tập hằng ngày',
   'lms-xp-settings': 'Điểm XP học bài',
@@ -2121,14 +2121,14 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 type="button"
                 className="cms-topbar__brand"
                 onClick={() => navigate(role === 'teacher' ? '/teacher' : role === 'student' ? '/student' : role === 'staff' ? '/staff' : '/admin')}
-                aria-label={isFreePortalStudent ? "Về trang chủ DewSkill" : "Về trang tổng quan"}
-                title={isFreePortalStudent ? "Về trang chủ DewSkill" : "Về trang tổng quan"}
+                aria-label={isFreePortalStudent ? "Về trang chủ GiaSuTinHoc24h" : "Về trang tổng quan"}
+                title={isFreePortalStudent ? "Về trang chủ GiaSuTinHoc24h" : "Về trang tổng quan"}
               >
                 <img
                   src={isFreePortalStudent
                     ? (dewskillBrandLogo || '/brand/logo.webp')
                     : (brandLogo || '/logo-thang-tin-hoc.svg')}
-                  alt={isFreePortalStudent ? "DewSkill" : "Logo Thắng Tin Học"}
+                  alt={isFreePortalStudent ? "GiaSuTinHoc24h" : "Logo Thắng Tin Học"}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = isFreePortalStudent ? '/brand/logo.png' : '/logo-thang-tin-hoc.png';

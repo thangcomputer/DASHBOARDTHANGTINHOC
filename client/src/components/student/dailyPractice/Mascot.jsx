@@ -51,20 +51,20 @@ const MOOD_SRC = {
 };
 
 const MOOD_LABEL = {
-  idle: 'Linh vật DewSkill đứng chờ vui vẻ',
-  correct: 'Linh vật DewSkill giơ ngón cái mỉm cười',
-  incorrect: 'Linh vật DewSkill suy nghĩ động viên',
-  learning: 'Linh vật DewSkill đang đọc sách học bài',
-  loading: 'Linh vật DewSkill tập trung làm việc',
-  completed: 'Linh vật DewSkill nhảy vui ăn mừng',
-  unlocked: 'Linh vật DewSkill vui mừng mở khóa chặng mới',
-  streak: 'Linh vật DewSkill quyết tâm giữ chuỗi ngày',
-  error: 'Linh vật DewSkill hơi buồn khi gặp lỗi',
+  idle: 'Linh vật GiaSuTinHoc24h đứng chờ vui vẻ',
+  correct: 'Linh vật GiaSuTinHoc24h giơ ngón cái mỉm cười',
+  incorrect: 'Linh vật GiaSuTinHoc24h suy nghĩ động viên',
+  learning: 'Linh vật GiaSuTinHoc24h đang đọc sách học bài',
+  loading: 'Linh vật GiaSuTinHoc24h tập trung làm việc',
+  completed: 'Linh vật GiaSuTinHoc24h nhảy vui ăn mừng',
+  unlocked: 'Linh vật GiaSuTinHoc24h vui mừng mở khóa chặng mới',
+  streak: 'Linh vật GiaSuTinHoc24h quyết tâm giữ chuỗi ngày',
+  error: 'Linh vật GiaSuTinHoc24h hơi buồn khi gặp lỗi',
 
   studying: 'Linh vật đang học',
-  reading: 'Linh vật DewSkill đang đọc đề bài',
+  reading: 'Linh vật GiaSuTinHoc24h đang đọc đề bài',
   happy: 'Linh vật vui mừng',
-  cheering: 'Linh vật DewSkill đang cổ vũ ăn mừng',
+  cheering: 'Linh vật GiaSuTinHoc24h đang cổ vũ ăn mừng',
   celebrate: 'Linh vật ăn mừng',
   graduate: 'Linh vật tốt nghiệp',
   done: 'Linh vật hoàn thành',
@@ -74,7 +74,7 @@ const MOOD_LABEL = {
   thinking: 'Linh vật đang suy nghĩ',
   idea: 'Linh vật có ý tưởng',
   determined: 'Linh vật quyết tâm',
-  focused: 'Linh vật DewSkill đang tập trung làm câu khó',
+  focused: 'Linh vật GiaSuTinHoc24h đang tập trung làm câu khó',
   determinedSoft: 'Linh vật quyết tâm',
   energy: 'Linh vật năng động',
   sleepy: 'Linh vật buồn ngủ',
@@ -231,7 +231,7 @@ export default function Mascot({
     >
       <img
         src={src}
-        alt={MOOD_LABEL[key] || 'Linh vật DewSkill'}
+        alt={MOOD_LABEL[key] || 'Linh vật GiaSuTinHoc24h'}
         width={size}
         height={size}
         className={`h-full w-full object-contain select-none ${motion}`}

@@ -100,7 +100,7 @@ test('getSeasonalBannerTheme detects all lunar and solar holidays across 2026-20
   assert.equal(sep2.holidayPillText, 'Mừng Quốc Khánh 2/9');
 
   const normalDew = getSeasonalBannerTheme(vnNoon('2026-12-05'), { isDewSkill: true });
-  assert.equal(normalDew.badgeText, 'DewSkill');
+  assert.equal(normalDew.badgeText, 'GiaSuTinHoc24h');
   assert.equal(normalDew.mascotImage, '/assets/mascots/seasonal/mascot-normal.png');
 });
 

@@ -71,10 +71,10 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
     }
     try {
       await Share.share({
-        title: 'Mã giới thiệu DewSkill',
+        title: 'Mã giới thiệu GiaSuTinHoc24h',
         message: discountVnd > 0
-          ? `Nhập mã giới thiệu ${referral.code} trên DewSkill để được giảm ${discountVnd.toLocaleString('vi-VN')}đ khi đăng ký khóa học!`
-          : `Nhập mã giới thiệu ${referral.code} trên DewSkill để cùng học nhé!`,
+          ? `Nhập mã giới thiệu ${referral.code} trên GiaSuTinHoc24h để được giảm ${discountVnd.toLocaleString('vi-VN')}đ khi đăng ký khóa học!`
+          : `Nhập mã giới thiệu ${referral.code} trên GiaSuTinHoc24h để cùng học nhé!`,
       });
       markCopied();
     } catch {
@@ -130,7 +130,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
                   : ''}.
               </>
             ) : (
-              'Chia sẻ mã để giới thiệu bạn bè cùng học tại DewSkill.'
+              'Chia sẻ mã để giới thiệu bạn bè cùng học tại GiaSuTinHoc24h.'
             )}
           </Text>
         </View>

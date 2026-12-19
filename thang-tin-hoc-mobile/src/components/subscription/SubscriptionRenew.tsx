@@ -79,8 +79,8 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
         </View>
         <Text style={styles.muted}>
           {isNativeStoreApp
-            ? 'Mỗi khóa học DewSkill đã bao gồm video bài giảng, bài tập thực hành và quyền học trực tuyến cùng giảng viên. Bạn có thể xem danh sách khóa học hoặc đồng bộ lại quyền đã sở hữu.'
-            : 'Mỗi khóa học DewSkill đã bao gồm video bài giảng, bài tập thực hành và quyền học qua Google Meet cùng giảng viên. Hãy chọn khóa học phù hợp hoặc nhập mã kích hoạt từ trung tâm.'}
+            ? 'Mỗi khóa học GiaSuTinHoc24h đã bao gồm video bài giảng, bài tập thực hành và quyền học trực tuyến cùng giảng viên. Bạn có thể xem danh sách khóa học hoặc đồng bộ lại quyền đã sở hữu.'
+            : 'Mỗi khóa học GiaSuTinHoc24h đã bao gồm video bài giảng, bài tập thực hành và quyền học qua Google Meet cùng giảng viên. Hãy chọn khóa học phù hợp hoặc nhập mã kích hoạt từ trung tâm.'}
         </Text>
         <DuoButton
           variant="primary"

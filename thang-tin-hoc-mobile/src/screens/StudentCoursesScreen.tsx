@@ -777,7 +777,7 @@ export function StudentCoursesScreen() {
             />
             <View style={{ flex: 1, gap: 4 }}>
               <Text style={styles.featuredTitle}>
-                {`${featuredBanner.titleLine1 || 'DEWSKILL'} ${featuredBanner.titleLine2 || 'CHỌN LỌC'}`}
+                {`${featuredBanner.titleLine1 || 'GIASUTINHOC24H'} ${featuredBanner.titleLine2 || 'CHỌN LỌC'}`}
               </Text>
               <Text style={styles.featuredSub}>{featuredBanner.subtitle}</Text>
               <View style={{ alignSelf: 'flex-start', marginTop: 4 }}>

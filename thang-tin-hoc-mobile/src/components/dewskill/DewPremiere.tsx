@@ -29,7 +29,7 @@ const SUBJECT_CHIPS = [
 const BEATS = [
   {
     key: 'brand',
-    kicker: 'DEWSKILL · TIN HỌC THỰC CHIẾN',
+    kicker: 'GIASUTINHOC24H · TIN HỌC THỰC CHIẾN',
     title: 'Học 5 phút mỗi ngày',
     detail: 'Luyện tin học văn phòng qua bài tập tương tác, giữ chuỗi đều đặn và nhận chứng nhận chuẩn.',
   },
@@ -249,7 +249,7 @@ export function DewPremiere({
           opacity: overlayOpacity,
         },
       ]}
-      accessibilityLabel="Cảnh mở đầu DewSkill"
+      accessibilityLabel="Cảnh mở đầu GiaSuTinHoc24h"
     >
       <DewScreenBackdrop />
 
@@ -303,7 +303,7 @@ export function DewPremiere({
                 style={styles.logoImage}
                 resizeMode="contain"
                 onError={() => setLogoFailed(true)}
-                accessibilityLabel="Logo DewSkill"
+                accessibilityLabel="Logo GiaSuTinHoc24h"
               />
             </View>
             <Pressable
@@ -519,7 +519,7 @@ export function DewPremiere({
                       Hoàn thành chuỗi học 7 ngày
                     </Text>
                     <Text style={[styles.certSub, { color: bodyColor }]}>
-                      Chứng nhận điện tử DewSkill · Sẵn sàng chia sẻ
+                      Chứng nhận điện tử GiaSuTinHoc24h · Sẵn sàng chia sẻ
                     </Text>
                   </View>
                   <View style={styles.certVerifiedBadge}>

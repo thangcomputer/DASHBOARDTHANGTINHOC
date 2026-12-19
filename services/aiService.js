@@ -21,7 +21,7 @@ function localDraftFromPrompt(prompt) {
       '✅ Cam ket dau chung chi MOS',
       '',
       '📞 Hotline: 097xxxxxxx',
-      '🌐 Website: thangtinhoc.vn',
+      '🌐 Website: giasutinhoc24h.com',
       '',
       '#ThangTinHoc #TinHocVanPhong #MOS #Word #Excel #PowerPoint',
     ].join('\n');

@@ -33,7 +33,7 @@ const ACTION_TIER_OPTIONS = [
 const GRADIENT_PRESETS = [
   {
     id: 'dew-emerald',
-    label: 'Xanh Ngọc DewSkill',
+    label: 'Xanh Ngọc GiaSuTinHoc24h',
     value: 'linear-gradient(120deg, #16C172 0%, #0EA885 52%, #08949E 100%)',
   },
   {
@@ -147,7 +147,7 @@ const DEFAULT_CATALOG_UI = {
     },
   ],
   featuredBanner: {
-    titleLine1: 'DEWSKILL',
+    titleLine1: 'GIASUTINHOC24H',
     titleLine2: 'CHỌN LỌC',
     subtitle: 'Lộ trình học thực hành bài bản cho mọi đối tượng',
     ctaLabel: 'Nhận tư vấn lộ trình',

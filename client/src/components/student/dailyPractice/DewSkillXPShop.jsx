@@ -402,7 +402,7 @@ export default function DewSkillXPShop() {
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-                  PHỤ KIỆN MASCOT DEWSKILL
+                  PHỤ KIỆN MASCOT GIASUTINHOC24H
                 </h2>
                 <span className="text-xs font-semibold text-slate-500 tabular-nums">
                   Đã sở hữu {ownedMascotIds.length}/{DEWSKILL_MASCOTS.length} mẫu

@@ -268,27 +268,27 @@ test('Google Play Verifier: exchanges RS256 OAuth2 token, verifies in-app & subs
 
 test('MobileBillingService: preserves 6-item catalog, resolves active SKUs, and ignores retired Meet/XP SKUs', () => {
   assert.equal(billingService.PRODUCT_CLASSIFICATION_CATALOG.length, 6);
-  assert.equal(billingService.STORE_SKU_CATALOG.prefix, 'vn.edu.thangtinhoc.dewskill');
+  assert.equal(billingService.STORE_SKU_CATALOG.prefix, 'com.giasutinhoc24h.app');
 
-  const ai3m = billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.ai.3m');
+  const ai3m = billingService.resolveStoreSku('com.giasutinhoc24h.app.ai.3m');
   assert.equal(ai3m.productCategory, 'digital_ai_package');
   assert.equal(ai3m.targetEntityId, '3m');
   assert.equal(ai3m.storeType, 'subs');
 
-  const ai1d = billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.ai.1d');
+  const ai1d = billingService.resolveStoreSku('com.giasutinhoc24h.app.ai.1d');
   assert.equal(ai1d.productCategory, 'digital_ai_package');
   assert.equal(ai1d.targetEntityId, '1d');
   assert.equal(ai1d.isConsumable, true);
 
-  const course = billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.course.excel-co-ban');
+  const course = billingService.resolveStoreSku('com.giasutinhoc24h.app.course.excel-co-ban');
   assert.equal(course.productCategory, 'digital_dewskill_class');
   assert.equal(course.targetEntityId, 'excel-co-ban');
   assert.equal(course.storeType, 'in-app');
 
-  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.sub.3m'), null);
-  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.sub.lifetime'), null);
-  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.xp.100'), null);
-  assert.equal(billingService.resolveStoreSku('vn.edu.thangtinhoc.dewskill.xp.300'), null);
+  assert.equal(billingService.resolveStoreSku('com.giasutinhoc24h.app.sub.3m'), null);
+  assert.equal(billingService.resolveStoreSku('com.giasutinhoc24h.app.sub.lifetime'), null);
+  assert.equal(billingService.resolveStoreSku('com.giasutinhoc24h.app.xp.100'), null);
+  assert.equal(billingService.resolveStoreSku('com.giasutinhoc24h.app.xp.300'), null);
 });
 
 test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures, zero native steering, and canonical legal URLs', () => {
@@ -308,14 +308,14 @@ test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures
   assert.match(formModal, /googleProductId:\s*form\.googleProductId\.trim\(\)/);
 
   const enrollModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewCourseEnrollmentModal.tsx');
-  assert.match(enrollModal, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/terms-of-service/);
-  assert.match(enrollModal, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/privacy-policy/);
+  assert.match(enrollModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);
+  assert.match(enrollModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/privacy-policy/);
   assert.match(enrollModal, /tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ/);
   assert.match(enrollModal, /\{!isNativeStoreApp \? \([\s\S]*?Tư vấn Zalo/);
 
   const aiModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx');
-  assert.match(aiModal, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/terms-of-service/);
-  assert.match(aiModal, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/privacy-policy/);
+  assert.match(aiModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);
+  assert.match(aiModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/privacy-policy/);
   assert.match(aiModal, /tự động gia hạn qua tài khoản Apple ID/);
   assert.match(aiModal, /tự động gia hạn qua Google Play/);
 
@@ -332,8 +332,8 @@ test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures
   assert.ok(audioPlugin && audioPlugin[1]?.enableBackgroundPlayback === false && audioPlugin[1]?.microphonePermission);
 
   const legalScreen = read('thang-tin-hoc-mobile/src/screens/LegalDocumentScreen.tsx');
-  assert.match(legalScreen, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/privacy-policy/);
-  assert.match(legalScreen, /https:\/\/dashboard\.thangtinhoc\.edu\.vn\/terms-of-service/);
+  assert.match(legalScreen, /https:\/\/dashboard\.giasutinhoc24h\.com\/privacy-policy/);
+  assert.match(legalScreen, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);
 
   const policyRoutes = read('routes/publicPolicyRoutes.js');
   assert.match(policyRoutes, /router\.get\('\/bao-mat'.*\/privacy-policy/);

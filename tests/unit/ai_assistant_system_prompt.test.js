@@ -31,7 +31,7 @@ test('assistantSystemPrompt: tích hợp đủ 5 nhóm CNTT, ưu tiên [DỮ LI�
   assert.ok(ASSISTANT_CORE_PROMPT_VI.includes('Freeze Panes'));
   assert.ok(ASSISTANT_CORE_PROMPT_VI.includes('DDoS'));
 
-  assert.match(OUT_OF_SCOPE_REPLY_VI, /DewSkill AI/);
+  assert.match(OUT_OF_SCOPE_REPLY_VI, /GiaSuTinHoc24h AI/);
   assert.match(OUT_OF_SCOPE_REPLY_VI, /nằm ngoài phạm vi/i);
   assert.match(IMAGE_GEN_REFUSE_VI, /PowerPoint|Draw\.io/);
 

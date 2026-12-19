@@ -267,7 +267,7 @@ export function SupportEntryScreen() {
 
   const welcomeChips = AI_SUPPORT_WELCOME_CHIPS[isTeacher ? 'teacher' : 'student'];
   const faqs = isTeacher ? TEACHER_FAQS : STUDENT_FAQS;
-  const aiTitle = isDewStudent ? 'Trợ lý AI DewSkill' : 'Trợ lý AI Thắng Tin Học';
+  const aiTitle = isDewStudent ? 'Trợ lý AI GiaSuTinHoc24h' : 'Trợ lý AI Thắng Tin Học';
   const showCustomAvatar = Boolean(
     designatedAgent
     && hasCustomAvatarUri(designatedAgent.avatarUri)
@@ -590,10 +590,10 @@ export function SupportEntryScreen() {
           contentStyle={styles.contactCardContent}
         >
           <Pressable
-            onPress={() => { void Linking.openURL('mailto:support@thangtinhoc.edu.vn'); }}
+            onPress={() => { void Linking.openURL('mailto:support@giasutinhoc24h.com'); }}
             style={styles.contactMainPress}
             accessibilityRole="button"
-            accessibilityLabel="Gửi email tới support@thangtinhoc.edu.vn"
+            accessibilityLabel="Gửi email tới support@giasutinhoc24h.com"
           >
             <View style={[styles.contactIconBox, isDark && styles.contactIconBoxDark]}>
               <Mail size={18} color={isDark ? '#CBD5E1' : '#334155'} />
@@ -603,7 +603,7 @@ export function SupportEntryScreen() {
                 Email liên hệ
               </Text>
               <Text style={[styles.contactValue, isDark && styles.textDarkPrimary]} numberOfLines={1}>
-                support@thangtinhoc.edu.vn
+                support@giasutinhoc24h.com
               </Text>
             </View>
           </Pressable>
@@ -688,7 +688,7 @@ export function SupportEntryScreen() {
             Điều khoản sử dụng &amp; Chính sách bảo mật
           </Text>
           <Text style={[styles.legalSubtitle, isDark && styles.textDarkMuted]}>
-            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản DewSkill / Thắng Tin Học.
+            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h / Thắng Tin Học.
           </Text>
         </View>
         <View style={styles.legalActionsRow}>

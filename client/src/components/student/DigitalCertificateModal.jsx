@@ -183,7 +183,7 @@ export default function DigitalCertificateModal({
   }, [issuedDate]);
 
   const verifyUrl = useMemo(() => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://thangtinhoc.edu.vn';
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://dashboard.giasutinhoc24h.com';
     return `${origin}/verify-certificate/${encodeURIComponent(certCode)}`;
   }, [certCode]);
 
@@ -277,7 +277,7 @@ export default function DigitalCertificateModal({
               </div>
               <div className="min-w-0">
                 <p className="truncate text-[10.5px] font-black tracking-[0.14em] text-emerald-700 uppercase">
-                  DEWSKILL ACADEMY
+                  GIASUTINHOC24H ACADEMY
                 </p>
                 <p className="truncate text-[10px] font-semibold text-slate-500">
                   Đào tạo &amp; Xác thực Kỹ năng số

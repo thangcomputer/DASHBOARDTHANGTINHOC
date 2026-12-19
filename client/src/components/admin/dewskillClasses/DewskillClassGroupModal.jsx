@@ -19,7 +19,7 @@ function roleLabel(role) {
   if (r === 'teacher') return 'Giảng viên';
   if (r === 'admin') return 'Admin';
   if (r === 'staff') return 'Nhân viên';
-  return 'Học viên DewSkill';
+  return 'Học viên GiaSuTinHoc24h';
 }
 
 export default function DewskillClassGroupModal({
@@ -262,7 +262,7 @@ export default function DewskillClassGroupModal({
           <div className="flex items-center gap-2.5 min-w-0">
             <Users size={19} className="shrink-0 text-emerald-100" />
             <div className="min-w-0">
-              <h3 className="font-extrabold text-base truncate">Nhóm theo lớp DewSkill</h3>
+              <h3 className="font-extrabold text-base truncate">Nhóm theo lớp GiaSuTinHoc24h</h3>
               <p className="text-xs text-emerald-100 truncate">{className}</p>
             </div>
           </div>
@@ -326,7 +326,7 @@ export default function DewskillClassGroupModal({
           {loading ? (
             <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
               <Loader2 size={16} className="animate-spin text-emerald-600" />
-              <span>Đang tải dữ liệu lớp và tài khoản DewSkill...</span>
+              <span>Đang tải dữ liệu lớp và tài khoản GiaSuTinHoc24h...</span>
             </div>
           ) : (
             <>
@@ -392,7 +392,7 @@ export default function DewskillClassGroupModal({
               <div className="space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-bold text-slate-700">
-                    {creatingNew ? 'Chọn Giảng viên & tài khoản DewSkill' : 'Thêm Giảng viên / tài khoản DewSkill vào nhóm'} ({selectedMembers.length})
+                    {creatingNew ? 'Chọn Giảng viên & tài khoản GiaSuTinHoc24h' : 'Thêm Giảng viên / tài khoản GiaSuTinHoc24h vào nhóm'} ({selectedMembers.length})
                   </label>
                   {addableClassStudents.length > 0 && (
                     <button
@@ -412,7 +412,7 @@ export default function DewskillClassGroupModal({
                     type="text"
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
-                    placeholder="Tìm giảng viên hoặc tài khoản DewSkill theo tên, SĐT..."
+                    placeholder="Tìm giảng viên hoặc tài khoản GiaSuTinHoc24h theo tên, SĐT..."
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white"
                   />
                 </div>
@@ -445,7 +445,7 @@ export default function DewskillClassGroupModal({
                                 ? 'bg-amber-100 text-amber-800'
                                 : 'bg-emerald-100 text-emerald-700'
                             }`}>
-                              {u.role === 'teacher' ? 'Giảng viên' : 'DewSkill'}
+                              {u.role === 'teacher' ? 'Giảng viên' : 'GiaSuTinHoc24h'}
                             </span>
                             {inThisClass && (
                               <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">
@@ -471,7 +471,7 @@ export default function DewskillClassGroupModal({
                   })}
                   {candidatePool.length === 0 && (
                     <p className="py-6 text-center text-xs text-slate-400">
-                      Không tìm thấy giảng viên hoặc tài khoản DewSkill phù hợp.
+                      Không tìm thấy giảng viên hoặc tài khoản GiaSuTinHoc24h phù hợp.
                     </p>
                   )}
                 </div>

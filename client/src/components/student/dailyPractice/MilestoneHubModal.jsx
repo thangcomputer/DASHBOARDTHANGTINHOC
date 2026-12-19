@@ -329,7 +329,7 @@ export default function MilestoneHubModal({
       unitId: String(unit.id),
       unitTitle: unit.title || '',
       lessonId: String(node.key),
-      lessonTitle: node.label || unit.title || 'Bài học DewSkill',
+      lessonTitle: node.label || unit.title || 'Bài học GiaSuTinHoc24h',
       sectionId: `${activeDiff}:${activeSection || 'hub'}`,
       sectionLabel: `Chặng ${unit.index || 1} · ${currentTabMeta.label}`,
       progressPct,

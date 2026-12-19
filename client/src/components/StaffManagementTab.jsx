@@ -31,7 +31,7 @@ const PERMISSION_GROUPS = [
   { id: 'schedule', title: 'Lịch dạy', icon: '📅', keys: ['manage_schedule'] },
   { id: 'finance', title: 'Tài chính', icon: '💰', keys: ['manage_finance', 'view_branch_revenue'] },
   { id: 'training', title: 'Đào tạo', icon: '🎓', keys: ['manage_training', 'manage_student_training', 'manage_cert_prep'] },
-  { id: 'dewskill', title: 'Hệ sinh thái DewSkill', icon: '💧', keys: [...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS] },
+  { id: 'dewskill', title: 'Hệ sinh thái GiaSuTinHoc24h', icon: '💧', keys: [...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS] },
   { id: 'hr', title: 'Nhân sự', icon: '👤', keys: ['manage_hr', 'manage_staff'] },
   { id: 'system', title: 'Hệ thống', icon: '⚙️', keys: ['system_settings', 'view_logs', 'view_evaluations'] },
 ];
@@ -77,7 +77,7 @@ function RoleBadge({ adminRole, permissions = [], branchName = '' }) {
   if (isDewskillOnly) {
     return (
       <span className="cms-rbac-badge bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <Shield size={10} aria-hidden="true" />  Quản trị DewSkill
+        <Shield size={10} aria-hidden="true" />  Quản trị GiaSuTinHoc24h
       </span>
     );
   }
@@ -561,7 +561,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          💧 Quản trị DewSkill
+                          💧 Quản trị GiaSuTinHoc24h
                         </button>
                         <button
                           type="button"

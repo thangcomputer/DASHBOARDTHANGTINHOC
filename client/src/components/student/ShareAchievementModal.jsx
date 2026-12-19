@@ -368,7 +368,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
           <div className="relative z-10 flex items-center justify-between gap-2">
             <img
               src="/brand/logo-horizontal.png"
-              alt="DewSkill"
+              alt="GiaSuTinHoc24h"
               className="h-8 max-w-[140px] object-contain object-left drop-shadow-[0_2px_4px_rgba(255,255,255,0.75)]"
             />
             <span

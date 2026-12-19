@@ -461,7 +461,7 @@ export default function MonitoringPage({ session }) {
                 <div>
                   <h2 className="text-sm font-black text-gray-900 flex items-center gap-2">
                     <Sparkles className="text-emerald-600" size={18} />
-                    Giám sát Pilot AI DewSkill (RAG Canary &amp; Phản hồi 7–14 ngày)
+                    Giám sát Pilot AI GiaSuTinHoc24h (RAG Canary &amp; Phản hồi 7–14 ngày)
                   </h2>
                   <p className="text-[11px] text-gray-500 mt-0.5">
                     Kho tri thức v{ragMetrics.ragConfig?.knowledgeVersion || 'n/a'} · Canary {ragMetrics.ragConfig?.canaryUserIdsCount ?? 0} User ID ·

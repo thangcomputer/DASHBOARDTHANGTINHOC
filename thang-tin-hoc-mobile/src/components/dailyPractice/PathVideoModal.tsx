@@ -374,7 +374,7 @@ export function PathVideoModal({
         unitId: String(unit.id),
         unitTitle: unit.title || '',
         lessonId: String(current.id),
-        lessonTitle: current.title || unit.title || 'Video chặng DewSkill',
+        lessonTitle: current.title || unit.title || 'Video chặng GiaSuTinHoc24h',
         sectionId: 'video',
         sectionLabel: `Chặng ${unit.index || 1} · Video bài học`,
         atSec: Math.floor(getVideoCurrentTime()),

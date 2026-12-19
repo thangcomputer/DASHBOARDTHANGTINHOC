@@ -1027,10 +1027,10 @@ async function startSession(studentId, { topicId, difficulty, mode, unitId, step
   if (!student) throw httpError(404, 'Không tìm thấy tài khoản học viên');
   const isDewskill = student.accountType === 'dewskill' || student.freePortal === true;
   if (mode === 'path' && !isDewskill) {
-    throw httpError(403, 'Chế độ luyện tập theo lộ trình chỉ dành cho tài khoản DewSkill.');
+    throw httpError(403, 'Chế độ luyện tập theo lộ trình chỉ dành cho tài khoản GiaSuTinHoc24h.');
   }
   if (mode !== 'path' && isDewskill) {
-    throw httpError(403, 'Tài khoản DewSkill chỉ hỗ trợ luyện tập theo lộ trình.');
+    throw httpError(403, 'Tài khoản GiaSuTinHoc24h chỉ hỗ trợ luyện tập theo lộ trình.');
   }
   if (mode === 'path') return startPathSession(sid, { unitId, step, nodeKey, testOut: Boolean(testOut) });
   const tid = requireId(topicId, 'Chủ đề');

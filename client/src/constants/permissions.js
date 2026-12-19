@@ -78,11 +78,11 @@ export const ALL_PERMISSIONS = [
   { key: PERMISSIONS.VIEW_LOGS, label: 'Nhật ký hệ thống', desc: 'Xem log hoạt động hệ thống' },
   { key: PERMISSIONS.VIEW_EVALUATIONS, label: 'Đánh giá nội bộ', desc: 'Xem đánh giá và kiểm tra nội bộ' },
   { key: PERMISSIONS.MANAGE_STAFF, label: 'Quản lý Nhân viên', desc: 'Mở menu Phân quyền NV - nên cấp thận trọng (HIGH/Super)' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_STUDENTS, label: '💧 Học viên DewSkill', desc: 'Quản lý tài khoản học viên DewSkill (tạo, khóa, mở gói, cấp lớp)' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_CLASSES, label: '💧 Lớp học DewSkill', desc: 'Quản lý danh mục lớp học và phân quyền hiển thị lớp DewSkill' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, label: '💧 Luyện tập & Tài nguyên DewSkill', desc: 'Quản lý bài luyện tập hằng ngày và tài nguyên học viên DewSkill' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_XP, label: '💧 Điểm XP học bài DewSkill', desc: 'Cấu hình và theo dõi điểm XP học tập của học viên DewSkill' },
-  { key: PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, label: '💧 Mã kích hoạt & Gói DewSkill', desc: 'Tạo và quản lý mã kích hoạt gói học viên DewSkill' },
+  { key: PERMISSIONS.MANAGE_DEWSKILL_STUDENTS, label: '💧 Học viên GiaSuTinHoc24h', desc: 'Quản lý tài khoản học viên GiaSuTinHoc24h (tạo, khóa, mở gói, cấp lớp)' },
+  { key: PERMISSIONS.MANAGE_DEWSKILL_CLASSES, label: '💧 Lớp học GiaSuTinHoc24h', desc: 'Quản lý danh mục lớp học và phân quyền hiển thị lớp GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, label: '💧 Luyện tập & Tài nguyên GiaSuTinHoc24h', desc: 'Quản lý bài luyện tập hằng ngày và tài nguyên học viên GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_DEWSKILL_XP, label: '💧 Điểm XP học bài GiaSuTinHoc24h', desc: 'Cấu hình và theo dõi điểm XP học tập của học viên GiaSuTinHoc24h' },
+  { key: PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, label: '💧 Mã kích hoạt & Gói GiaSuTinHoc24h', desc: 'Tạo và quản lý mã kích hoạt gói học viên GiaSuTinHoc24h' },
 ];
 
 /** Kiểm tra quyền: Super Admin có tất cả quyền */

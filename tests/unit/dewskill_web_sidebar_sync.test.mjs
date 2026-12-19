@@ -25,7 +25,7 @@ test('Web DewSkill sidebar mirrors Mobile App colors, layout, profile card, and 
   assert.match(css, /background:\s*rgba\(255,\s*255,\s*255,\s*0\.24\)\s*!important/);
 
   // 2. Profile card badge, circular mint icon pills, Radio feed icon, LanguageSwitcher in footer
-  assert.ok(sidebar.includes("'HỌC VIÊN DEWSKILL'"), 'DewSkill role pill should display HỌC VIÊN DEWSKILL');
+  assert.ok(sidebar.includes("'HỌC VIÊN GIASUTINHOC24H'"), 'DewSkill role pill should display HỌC VIÊN GIASUTINHOC24H');
   assert.ok(sidebar.includes('bg-[#F0FDF4]/9'), 'DewSkill profile card should use mint surface');
   assert.ok(sidebar.includes('bg-[#DCFCE7] text-[#15803D]') || sidebar.includes('bg-[#D1FAE5] text-[#15803D]'), 'DewSkill inactive nav icons should sit inside circular mint pills');
   assert.ok(sidebar.includes("key: 'feed', icon: Radio"), 'DewSkill Bảng tin should use Radio icon matching Mobile');
@@ -69,7 +69,7 @@ test('Web DewSkill sidebar APIs are wired: Exam Room unlocked for DewSkill & Mee
   assert.match(diaryLog, /item\.isMeetClass/);
 
   // 3. Sidebar Pin/Unpin & role labels translate cleanly to English
-  assert.equal(translateText('HỌC VIÊN DEWSKILL', 'en'), 'DEWSKILL LEARNER');
+  assert.equal(translateText('HỌC VIÊN GIASUTINHOC24H', 'en'), 'GIASUTINHOC24H LEARNER');
   assert.equal(translateText('Ghim menu', 'en'), 'Pin Menu');
   assert.equal(translateText('Bỏ ghim menu', 'en'), 'Unpin Menu');
   assert.equal(translateText('Danh mục khóa học', 'en'), 'Course Catalog');

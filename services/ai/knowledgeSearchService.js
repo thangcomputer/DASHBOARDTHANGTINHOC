@@ -457,7 +457,7 @@ function extractRareQueryIdentifiers(rawText) {
     'ULTRAVIEWER', 'ANYDESK', 'TEAMVIEWER', 'WINRAR', 'KIOTVIET',
     'TELEX', 'VNI', 'UNIKEY', 'EVKEY', 'UNICODE', 'TCVN3',
     'MO-100', 'MO-200', 'MO-300', 'MO-400', 'MO-500', 'MO-110', 'MO-210', 'MO-310',
-    'MOS', 'IC3', 'ICDL', 'GS6', 'GMETRIX', 'CERTIPORT', 'JASPERACTIVE', 'LMS', 'DEWSKILL',
+    'MOS', 'IC3', 'ICDL', 'GS6', 'GMETRIX', 'CERTIPORT', 'JASPERACTIVE', 'LMS', 'GIASUTINHOC24H',
     'PDF', 'CSV', 'DOCX', 'XLSX', 'PPTX', 'CTRL', 'SHIFT', 'ALT', 'CMD',
     'TOC', 'URL', 'RAM', 'ROM', 'CPU', 'GPU', 'SSD', 'HDD', 'NVME', 'BIOS', 'UEFI',
     'USB', 'HDMI', 'WIFI', 'LAN', 'DNS', 'DHCP', 'VPN', 'HTTP', 'HTTPS',

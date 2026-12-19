@@ -47,7 +47,7 @@ export default function DewSkillMascotAvatar({
     >
       <img
         src={imgSrc}
-        alt={alt || `Mascot DewSkill · ${resolved.name}`}
+        alt={alt || `Mascot GiaSuTinHoc24h · ${resolved.name}`}
         draggable={false}
         onError={() => {
           if (!fallbackUsed) setFallbackUsed(true);

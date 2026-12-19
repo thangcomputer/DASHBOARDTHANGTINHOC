@@ -3,9 +3,9 @@
 const BRAND_CONFIG = Object.freeze({
   dewskill: {
     brand: 'dewskill',
-    name: 'DewSkill',
-    fromName: 'DewSkill',
-    subjectPrefix: '[DewSkill]',
+    name: 'GiaSuTinHoc24h',
+    fromName: 'GiaSuTinHoc24h',
+    subjectPrefix: '[GiaSuTinHoc24h]',
     heroImage: 'dewskill-otp-hero.png',
     waveImage: 'dewskill-otp-wave.png',
     copyIcon: 'icon-copy-dew.png',
@@ -19,7 +19,7 @@ const BRAND_CONFIG = Object.freeze({
     copyChipBg: '#FFFFFF',
     copyChipBorder: '#93C5FD',
     copyChipText: '#1D5ED6',
-    signatureTeam: 'Đội ngũ DewSkill',
+    signatureTeam: 'Đội ngũ GiaSuTinHoc24h',
   },
   center: {
     brand: 'center',
@@ -63,7 +63,7 @@ function resolveEmailPublicOrigin() {
     const trimmed = String(raw || '').trim().replace(/\/+$/, '');
     if (/^https?:\/\//i.test(trimmed)) return trimmed;
   }
-  return 'https://dashboard.thangtinhoc.edu.vn';
+  return 'https://dashboard.giasutinhoc24h.com';
 }
 
 function buildEmailAssetUrl(filename) {

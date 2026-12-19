@@ -103,7 +103,7 @@ export default function ExitPracticeWarningModal({
               ) : (
                 <img
                   src="/mascot/Buon_Wifi.gif"
-                  alt="Linh vật DewSkill đang mếu ôm máy tính"
+                  alt="Linh vật GiaSuTinHoc24h đang mếu ôm máy tính"
                   className="h-20 w-20 object-contain"
                 />
               )}

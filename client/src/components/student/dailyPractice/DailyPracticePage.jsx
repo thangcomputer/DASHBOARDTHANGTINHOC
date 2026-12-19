@@ -944,8 +944,8 @@ function HomeScreen({
           studentId={certStudent.studentId}
           courseId={mode === 'path' ? (pathTopic?.topic?.id || topicId || 'dewskill') : (topicId || pathTopic?.topic?.id || 'dewskill')}
           courseTitle={mode === 'path'
-            ? (pathTopic?.topic?.name || selected?.name || topics[0]?.name || 'Lộ trình Tin học DewSkill')
-            : (selected?.name || pathTopic?.topic?.name || 'Luyện tập Tin học DewSkill')}
+            ? (pathTopic?.topic?.name || selected?.name || topics[0]?.name || 'Lộ trình Tin học GiaSuTinHoc24h')
+            : (selected?.name || pathTopic?.topic?.name || 'Luyện tập Tin học GiaSuTinHoc24h')}
           instructorName="Trung tâm Thắng Tin Học"
           certificateScope="subject"
           completionRate={pathTopic?.totalUnits

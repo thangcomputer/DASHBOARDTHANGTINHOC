@@ -130,7 +130,7 @@ test('P6-03: Pilot vs Benchmark traffic separation, rollback authority, Admin Da
   // Structural verification of Phase 6 deliverables
   assert.doesNotMatch(read('thang-tin-hoc-mobile/src/components/ui.tsx'), /appSub\.remove\(\)/);
   assert.match(read('thang-tin-hoc-mobile/src/components/QuickAiPopupModal.tsx'), /behavior=\{Platform\.OS === 'ios' \? 'padding' : 'height'\}/);
-  assert.match(read('client/src/components/MonitoringPage.jsx'), /Giám sát Pilot AI DewSkill/);
+  assert.match(read('client/src/components/MonitoringPage.jsx'), /Giám sát Pilot AI GiaSuTinHoc24h/);
   assert.match(read('client/src/components/MonitoringPage.jsx'), /reviewRagFeedback/);
   assert.match(read('routes/aiSupportRoutes.js'), /router\.patch\('\/admin\/rag-feedback\/:id'/);
   assert.ok(fs.existsSync(path.join(ROOT, 'docker-compose.staging.yml')));

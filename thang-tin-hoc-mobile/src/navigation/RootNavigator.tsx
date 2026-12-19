@@ -1834,7 +1834,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
                   <Text numberOfLines={1} style={[styles.drawerName, dewdropStyle && styles.drawerNameDew]}>{user?.name || 'Tài khoản'}</Text>
                   <View style={[styles.drawerRoleBadge, isTeacher && styles.drawerRoleBadgeTeacher, dewdropStyle && styles.drawerRoleBadgeDew]}>
                     <Text style={[styles.drawerRole, isTeacher && styles.drawerRoleTeacher, dewdropStyle && styles.drawerRoleDew]}>
-                      {isTeacher ? 'GIẢNG VIÊN' : (freeMenu ? 'HỌC VIÊN DEWSKILL' : 'THANGTINHOC')}
+                      {isTeacher ? 'GIẢNG VIÊN' : (freeMenu ? 'HỌC VIÊN GIASUTINHOC24H' : 'THANGTINHOC')}
                     </Text>
                   </View>
                 </View>

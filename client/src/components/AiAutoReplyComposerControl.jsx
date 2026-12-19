@@ -35,7 +35,7 @@ export function AiAutoReplyMessageHeader({ isMine = false }) {
         <span className="inline-flex h-4 w-4 items-center justify-center rounded-md bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
           <Sparkles size={9.5} aria-hidden="true" />
         </span>
-        DewSkill AI
+        GiaSuTinHoc24h AI
       </span>
       <span className="inline-flex items-center rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-700">
         Trợ lý AI
@@ -85,12 +85,12 @@ export function AiAutoReplyStatusBanner({ state, visible = false, compact = fals
     toneClass = 'border-emerald-200/90 bg-gradient-to-r from-emerald-50 to-teal-50/60 text-emerald-900';
     IconComp = Clock;
     label = countdown === '00:00'
-      ? 'DewSkill AI chuẩn bị phản hồi...'
-      : 'DewSkill AI đang chờ phản hồi thay giảng viên';
+      ? 'GiaSuTinHoc24h AI chuẩn bị phản hồi...'
+      : 'GiaSuTinHoc24h AI đang chờ phản hồi thay giảng viên';
   } else if (status === 'processing') {
     toneClass = 'border-emerald-200/90 bg-gradient-to-r from-emerald-50 to-teal-50/60 text-emerald-900';
     IconComp = Loader2;
-    label = 'DewSkill AI đang soạn phản hồi...';
+    label = 'GiaSuTinHoc24h AI đang soạn phản hồi...';
   } else if (status === 'cancelled_human') {
     toneClass = 'border-slate-200/90 bg-slate-50 text-slate-600';
     IconComp = XCircle;
@@ -194,12 +194,12 @@ export default function AiAutoReplyComposerControl({
   const delayMinutes = Number(state?.delayMinutes) || 5;
   const canToggle = eligible && (state ? state.canToggle !== false : true);
   const globalEnabled = state ? state.globalEnabled !== false : true;
-  const defaultIneligibleMsg = 'DewSkill AI tự động trả lời chỉ áp dụng cho hộp thư trực tiếp với học viên.';
+  const defaultIneligibleMsg = 'GiaSuTinHoc24h AI tự động trả lời chỉ áp dụng cho hộp thư trực tiếp với học viên.';
   const buttonTitle = !eligible
     ? (ineligibleReason || defaultIneligibleMsg)
     : isEnabled
-      ? `DewSkill AI tự động trả lời đang bật (chờ ${delayMinutes} phút) - Nhấn để cài đặt`
-      : 'DewSkill AI tự động trả lời đang tắt - Nhấn để cài đặt';
+      ? `GiaSuTinHoc24h AI tự động trả lời đang bật (chờ ${delayMinutes} phút) - Nhấn để cài đặt`
+      : 'GiaSuTinHoc24h AI tự động trả lời đang tắt - Nhấn để cài đặt';
 
   const applyUpdate = async (patch) => {
     if (!eligible || saving || !canToggle) return;
@@ -213,7 +213,7 @@ export default function AiAutoReplyComposerControl({
         onStateChange?.(res.data);
       }
       if (typeof patch.enabled === 'boolean') {
-        toast?.success(patch.enabled ? 'Đã bật DewSkill AI tự động trả lời' : 'Đã tắt DewSkill AI tự động trả lời');
+        toast?.success(patch.enabled ? 'Đã bật GiaSuTinHoc24h AI tự động trả lời' : 'Đã tắt GiaSuTinHoc24h AI tự động trả lời');
       }
     } catch (err) {
       toast?.error(err?.message || 'Không lưu được cài đặt AI');
@@ -278,7 +278,7 @@ export default function AiAutoReplyComposerControl({
                   AI tự động trả lời
                 </h4>
                 <p className="mt-0.5 truncate text-[11px] font-medium leading-tight text-slate-500">
-                  Trợ lý DewSkill AI
+                  Trợ lý GiaSuTinHoc24h AI
                 </p>
               </div>
             </div>
@@ -340,7 +340,7 @@ export default function AiAutoReplyComposerControl({
                     Tự động trả lời khi chưa có phản hồi
                   </p>
                   <p className="mt-0.5 text-[11px] font-normal leading-snug text-slate-500">
-                    DewSkill AI hỗ trợ học viên khi bạn chưa kịp trả lời
+                    GiaSuTinHoc24h AI hỗ trợ học viên khi bạn chưa kịp trả lời
                   </p>
                 </div>
                 <button
@@ -398,7 +398,7 @@ export default function AiAutoReplyComposerControl({
               {/* Footer Description */}
               <div className="rounded-xl border border-slate-100 bg-slate-50/85 px-3 py-2.5 text-[11px] font-normal leading-relaxed text-slate-500">
                 Nếu giảng viên hoặc Admin chưa phản hồi trong{' '}
-                <span className="font-semibold text-slate-700">{delayMinutes} phút</span>, DewSkill AI sẽ tự động trả lời học viên.
+                <span className="font-semibold text-slate-700">{delayMinutes} phút</span>, GiaSuTinHoc24h AI sẽ tự động trả lời học viên.
               </div>
 
               {!canToggle || !globalEnabled ? (

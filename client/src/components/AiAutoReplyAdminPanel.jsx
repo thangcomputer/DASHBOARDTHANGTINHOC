@@ -163,7 +163,7 @@ export default function AiAutoReplyAdminPanel() {
             </div>
             <div className="min-w-0">
               <h3 className="text-[14px] font-bold tracking-[-0.01em] text-slate-900">
-                DewSkill AI Auto-Reply toàn hệ thống
+                GiaSuTinHoc24h AI Auto-Reply toàn hệ thống
               </h3>
               <p className="text-[11.5px] font-normal text-slate-500">
                 Admin kiểm soát tắt/mở khẩn cấp, thời gian chờ mặc định, giới hạn chống spam và lịch sử AI phản hồi.

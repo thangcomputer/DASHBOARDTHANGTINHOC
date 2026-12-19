@@ -43,7 +43,7 @@ function renderPolicyPage({ title, updatedAt = '19/11/2026', bodyHtml, scriptHtm
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${escapeHtml(title)} - Thắng Tin Học</title>
+  <title>${escapeHtml(title)} - GiaSuTinHoc24h</title>
   <style nonce="${nonce}">
     * { box-sizing: border-box; }
     body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #F8FAFC; color: #0F172A; line-height: 1.65; }
@@ -68,7 +68,7 @@ function renderPolicyPage({ title, updatedAt = '19/11/2026', bodyHtml, scriptHtm
 <body>
   <main class="wrap">
     <article class="card">
-      <div class="brand">Thắng Tin Học LMS</div>
+      <div class="brand">GiaSuTinHoc24h LMS</div>
       <h1>${escapeHtml(title)}</h1>
       <div class="meta">Cập nhật lần cuối: ${escapeHtml(updatedAt)}</div>
       ${bodyHtml}
@@ -89,7 +89,7 @@ router.get('/privacy-policy', (req, res) => {
   const { nonce, html } = renderPolicyPage({
     title: 'Chính sách quyền riêng tư',
     bodyHtml: `
-      <p>Ứng dụng <strong>Thắng Tin Học</strong> thu thập và xử lý dữ liệu cần thiết để cung cấp dịch vụ đào tạo trực tuyến và quản lý học tập.</p>
+      <p>Ứng dụng <strong>GiaSuTinHoc24h</strong> (vận hành bởi Hệ thống giáo dục Thắng Tin Học) thu thập và xử lý dữ liệu cần thiết để cung cấp dịch vụ đào tạo trực tuyến và quản lý học tập.</p>
       <h2>1. Dữ liệu chúng tôi thu thập</h2>
       <ul>
         <li><strong>Thông tin tài khoản:</strong> họ tên, số điện thoại, email (nếu có), ảnh đại diện, vai trò (Học viên hoặc Giảng viên).</li>
@@ -107,7 +107,7 @@ router.get('/privacy-policy', (req, res) => {
       <h2>3. Lưu giữ và xóa dữ liệu</h2>
       <p>Bạn có thể xóa tài khoản ngay trong ứng dụng tại mục <strong>Hồ sơ → Xóa tài khoản vĩnh viễn</strong> hoặc gửi yêu cầu tại <a href="/delete-account">/delete-account</a>. Khi tài khoản bị xóa, hồ sơ cá nhân, tin nhắn trực tiếp, lịch học liên kết và token thiết bị sẽ bị xóa/vô hiệu hóa; chứng từ hóa đơn tài chính hợp pháp được lưu giữ tách biệt theo quy định kế toán hiện hành.</p>
       <h2>4. Liên hệ hỗ trợ bảo mật</h2>
-      <p>Mọi thắc mắc về quyền riêng tư vui lòng liên hệ quản trị viên trung tâm Thắng Tin Học.</p>
+      <p>Mọi thắc mắc về quyền riêng tư vui lòng liên hệ quản trị viên GiaSuTinHoc24h (Hệ thống Thắng Tin Học) qua email <a href="mailto:support@giasutinhoc24h.com">support@giasutinhoc24h.com</a>.</p>
     `,
   });
   setHtmlCsp(res, nonce);
@@ -118,7 +118,7 @@ router.get('/terms-of-service', (req, res) => {
   const { nonce, html } = renderPolicyPage({
     title: 'Điều khoản sử dụng',
     bodyHtml: `
-      <p>Khi sử dụng ứng dụng web và di động <strong>Thắng Tin Học</strong>, bạn đồng ý tuân thủ các quy định sau:</p>
+      <p>Khi sử dụng ứng dụng web và di động <strong>GiaSuTinHoc24h</strong>, bạn đồng ý tuân thủ các quy định sau:</p>
       <h2>1. Tài khoản và bảo mật</h2>
       <ul>
         <li>Người dùng chịu trách nhiệm bảo mật mật khẩu và mã PIN cá nhân.</li>
@@ -140,11 +140,11 @@ router.get('/terms-of-service', (req, res) => {
 router.get('/delete-account', (req, res) => {
   const csrfToken = issueCsrfToken(res, req.cookies?.[COOKIE_NAME]);
   const { nonce, html } = renderPolicyPage({
-    title: 'Xóa tài khoản Thắng Tin Học',
+    title: 'Xóa tài khoản GiaSuTinHoc24h',
     bodyHtml: `
       <p>Bạn có hai cách để xóa tài khoản vĩnh viễn:</p>
       <ul>
-        <li><strong>Cách 1 (Xóa tức thì trong ứng dụng):</strong> Mở ứng dụng Thắng Tin Học → đăng nhập → vào tab <strong>Hồ sơ</strong> → chọn <strong>Xóa tài khoản vĩnh viễn</strong> → nhập mật khẩu xác nhận.</li>
+        <li><strong>Cách 1 (Xóa tức thì trong ứng dụng):</strong> Mở ứng dụng GiaSuTinHoc24h → đăng nhập → vào tab <strong>Hồ sơ</strong> → chọn <strong>Xóa tài khoản vĩnh viễn</strong> → nhập mật khẩu xác nhận.</li>
         <li><strong>Cách 2 (Gửi yêu cầu trên web khi đã gỡ ứng dụng):</strong> Điền biểu mẫu bên dưới để bộ phận hỗ trợ xác minh và hoàn tất xóa tài khoản trong vòng 7 ngày làm việc.</li>
       </ul>
       <div class="warn">

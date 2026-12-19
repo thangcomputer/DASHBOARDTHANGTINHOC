@@ -272,7 +272,7 @@ export function DewSkillXPShopModal({
 
               {/* Nhóm 2: PHỤ KIỆN MASCOT DEWSKILL */}
               <View style={[styles.sectionHeaderRow, { marginTop: 6 }]}>
-                <Text style={styles.sectionHeading}>PHỤ KIỆN MASCOT DEWSKILL</Text>
+                <Text style={styles.sectionHeading}>PHỤ KIỆN MASCOT GIASUTINHOC24H</Text>
                 <Text style={styles.ownedCountText}>
                   {`${ownedMascotIds.length}/${DEWSKILL_MASCOTS.length} mẫu`}
                 </Text>

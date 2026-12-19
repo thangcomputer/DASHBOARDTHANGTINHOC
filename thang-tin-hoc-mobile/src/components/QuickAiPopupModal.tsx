@@ -767,8 +767,8 @@ export function QuickAiPopupModal({
     return h > 0 && m > 0 ? `${h}h ${m}p` : (h > 0 ? `${h}h` : `${m}p`);
   }, [aiDailyQuota?.questionQuota?.resetInMs, aiDailyQuota?.questionQuota?.resetsAt, isEn]);
   const freeStudentImageBlockMsg = isEn
-    ? 'Free accounts do not support sending images to DewSkill AI. Ask by text or upgrade your plan.'
-    : 'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho DewSkill AI. Bạn có thể hỏi bằng chữ hoặc nâng cấp gói.';
+    ? 'Free accounts do not support sending images to GiaSuTinHoc24h AI. Ask by text or upgrade your plan.'
+    : 'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho GiaSuTinHoc24h AI. Bạn có thể hỏi bằng chữ hoặc nâng cấp gói.';
   const isWideWeb = Platform.OS === 'web' && windowWidth >= 640;
   const sheetMaxHeight = Math.round(windowHeight * (isWideWeb ? 0.86 : 0.92));
 
@@ -1304,11 +1304,11 @@ export function QuickAiPopupModal({
         role: 'assistant',
         text: failedErrorType === 'timeout'
           ? (language === 'en'
-            ? 'Request to DewSkill AI timed out. Please try again.'
-            : 'Yêu cầu tới DewSkill AI quá thời gian chờ. Bạn bấm thử lại nhé.')
+            ? 'Request to GiaSuTinHoc24h AI timed out. Please try again.'
+            : 'Yêu cầu tới GiaSuTinHoc24h AI quá thời gian chờ. Bạn bấm thử lại nhé.')
           : (language === 'en'
-            ? 'Unable to connect to DewSkill AI right now. Please check your connection and try again.'
-            : 'Chưa kết nối được DewSkill AI lúc này. Bạn kiểm tra mạng rồi thử lại nhé.'),
+            ? 'Unable to connect to GiaSuTinHoc24h AI right now. Please check your connection and try again.'
+            : 'Chưa kết nối được GiaSuTinHoc24h AI lúc này. Bạn kiểm tra mạng rồi thử lại nhé.'),
         question,
         source: 'fallback',
         retryQuestion: question,
@@ -1578,7 +1578,7 @@ export function QuickAiPopupModal({
             style={styles.composerInput}
             returnKeyType="send"
             onSubmitEditing={handleSubmit}
-            accessibilityLabel={isEn ? 'Ask DewSkill AI about Office or LMS' : 'Hỏi DewSkill AI về Office hoặc LMS'}
+            accessibilityLabel={isEn ? 'Ask GiaSuTinHoc24h AI about Office or LMS' : 'Hỏi GiaSuTinHoc24h AI về Office hoặc LMS'}
           />
         </View>
 
@@ -1642,7 +1642,7 @@ export function QuickAiPopupModal({
                 <View style={styles.chatHeaderBrand}>
                   <DewSkillAiOrb size={28} />
                   <View style={styles.headerCenter}>
-                    <Text style={styles.headerTitle}>DewSkill AI</Text>
+                    <Text style={styles.headerTitle}>GiaSuTinHoc24h AI</Text>
                     <View style={styles.verifiedBadge}>
                       <Check size={10} color="#FFFFFF" strokeWidth={3} />
                     </View>
@@ -1719,7 +1719,7 @@ export function QuickAiPopupModal({
                             <Sparkles size={10} color="#0369A1" />
                           )}
                           <Text style={[styles.sourceChipText, msg.source === 'memory' ? styles.sourceChipMemoryText : styles.sourceChipAiText]}>
-                            {msg.source === 'memory' ? 'Bộ nhớ nhanh' : 'DewSkill AI'}
+                            {msg.source === 'memory' ? 'Bộ nhớ nhanh' : 'GiaSuTinHoc24h AI'}
                           </Text>
                         </View>
                         <AiMarkdownBlock text={msg.text} />
@@ -1770,7 +1770,7 @@ export function QuickAiPopupModal({
                   <View style={styles.aiBubbleWrap}>
                     <View style={styles.thinkingPill}>
                       <ActivityIndicator size="small" color="#16A34A" />
-                      <Text style={styles.thinkingText}>DewSkill AI đang suy nghĩ…</Text>
+                      <Text style={styles.thinkingText}>GiaSuTinHoc24h AI đang suy nghĩ…</Text>
                     </View>
                   </View>
                 ) : null}
@@ -1792,7 +1792,7 @@ export function QuickAiPopupModal({
                 <View style={styles.exploreBrandRow}>
                   <DewSkillAiOrb size={38} />
                   <View style={styles.exploreBrandCopy}>
-                    <Text style={styles.exploreBrandTitle}>DewSkill AI</Text>
+                    <Text style={styles.exploreBrandTitle}>GiaSuTinHoc24h AI</Text>
                     <Text style={styles.exploreBrandSub} numberOfLines={1}>
                       {isEn ? 'Personal assistant · 30-day history' : 'Trợ lý cá nhân · lịch sử lưu 30 ngày'}
                     </Text>
@@ -1822,8 +1822,8 @@ export function QuickAiPopupModal({
                   <View style={styles.rowTextWrap}>
                     <Text style={styles.askDirectTitle} numberOfLines={2}>
                       {trimmedQuery
-                        ? `Hỏi DewSkill AI: “${trimmedQuery}”`
-                        : 'Phân tích ảnh/tệp đính kèm với DewSkill AI'}
+                        ? `Hỏi GiaSuTinHoc24h AI: “${trimmedQuery}”`
+                        : 'Phân tích ảnh/tệp đính kèm với GiaSuTinHoc24h AI'}
                     </Text>
                     <Text style={styles.askDirectSub} numberOfLines={1}>
                       {attachment

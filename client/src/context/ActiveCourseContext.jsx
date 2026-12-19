@@ -255,7 +255,7 @@ export function ActiveCourseProvider({ session, children }) {
         const { progress, currentStage, topicIds, topicNames } = computeCourseProgress(cls, pathTopics);
         return {
           id,
-          title: cls.name || 'Khóa học DewSkill',
+          title: cls.name || 'Khóa học GiaSuTinHoc24h',
           shortTitle: cleanShortTitle(cls.name),
           code: cls.code || '',
           tier: cls.tier || '',

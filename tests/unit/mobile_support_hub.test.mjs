@@ -16,7 +16,7 @@ test('mobile SupportEntryScreen renders full support hub matching Image 4 withou
     'Hỏi Trợ lý AI ngay',
     'Chuyên viên Hỗ trợ Trực tiếp',
     'Câu hỏi thường gặp (FAQ)',
-    'support@thangtinhoc.edu.vn',
+    'support@giasutinhoc24h.com',
     '08:00 – 21:30 hàng ngày',
     'AI_SUPPORT_WELCOME_CHIPS',
     'isFreePortalLocked',

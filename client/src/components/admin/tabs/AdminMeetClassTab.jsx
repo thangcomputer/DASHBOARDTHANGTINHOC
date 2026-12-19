@@ -295,7 +295,7 @@ export default function AdminMeetClassTab() {
           ) : filteredMeetStudents.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm font-semibold text-slate-400">
               {meetStudents.length === 0
-                ? 'Chưa có học viên Dewskill nào đăng ký gói Meet.'
+                ? 'Chưa có học viên GiaSuTinHoc24h nào đăng ký gói Meet.'
                 : 'Không tìm thấy học viên phù hợp với bộ lọc.'}
             </div>
           ) : (
@@ -387,7 +387,7 @@ export default function AdminMeetClassTab() {
         <h2 className="mb-1 flex items-center gap-2 text-base font-black text-slate-900">
           <Video size={18} className="text-emerald-600" /> Xếp lịch Meet
         </h2>
-        <p className="mb-4 text-sm font-semibold text-slate-500">Dán link Google Meet. Chỉ học viên Dewskill đã mua gói Meet - không gồm học viên THANGTINHOC.</p>
+        <p className="mb-4 text-sm font-semibold text-slate-500">Dán link Google Meet. Chỉ học viên GiaSuTinHoc24h đã mua gói Meet - không gồm học viên THANGTINHOC.</p>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-xs font-bold text-slate-600">
             Ngày

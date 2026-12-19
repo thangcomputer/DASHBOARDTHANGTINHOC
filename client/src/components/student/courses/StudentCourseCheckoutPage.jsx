@@ -189,7 +189,7 @@ export default function StudentCourseCheckoutPage() {
               {session.unlockedByAdmin ? 'Admin đã mở khóa lớp học cho bạn!' : 'Lớp học đã được mở khóa!'}
             </h1>
             <p className="text-sm text-slate-600">
-              Khóa học <strong>{session.courseName || 'DewSkill'}</strong> đã chuyển sang quyền truy cập toàn bộ.
+              Khóa học <strong>{session.courseName || 'GiaSuTinHoc24h'}</strong> đã chuyển sang quyền truy cập toàn bộ.
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -237,9 +237,9 @@ export default function StudentCourseCheckoutPage() {
               <CreditCard size={20} />
             </span>
             <div>
-              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Đăng ký lớp học DewSkill</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Đăng ký lớp học GiaSuTinHoc24h</p>
               <h1 className="mt-0.5 text-xl font-extrabold text-slate-900">
-                {session.courseName || 'Khóa học DewSkill'}
+                {session.courseName || 'Khóa học GiaSuTinHoc24h'}
               </h1>
             </div>
           </div>

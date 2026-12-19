@@ -112,5 +112,5 @@ export const CURRICULUM_LABELS = {
   KNTT_GDPT2018: 'SGK Kết nối tri thức (GDPT 2018)',
   CERTIPORT: 'Chuẩn Quốc tế Certiport (MOS / IC3)',
   TT03_IC3: 'Chuẩn Thông tư 03 / Đầu ra CNTT',
-  DEWSKILL: 'Giáo trình thực chiến DewSkill',
+  DEWSKILL: 'Giáo trình thực chiến GiaSuTinHoc24h',
 };

@@ -69,7 +69,7 @@ function CourseHeaderBadge({ cls, tierInfo }) {
       <span className="absolute -bottom-0.5 -right-0.5 flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white bg-gradient-to-b from-[#F0FDF4] to-[#BBF7D0] shadow-[0_6px_14px_rgba(22,163,74,0.32)]">
         <img
           src="/mascot/cam-xuc-vui.gif"
-          alt="Mascot DewSkill"
+          alt="Mascot GiaSuTinHoc24h"
           onError={(e) => {
             e.currentTarget.src = '/mascot/tot-nghiep-vui-ve.gif';
           }}

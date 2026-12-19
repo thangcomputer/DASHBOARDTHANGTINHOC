@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-export const STORE_SKU_PREFIX = 'vn.edu.thangtinhoc.dewskill';
+export const STORE_SKU_PREFIX = 'com.giasutinhoc24h.app';
 
 export type StoreProductKind = 'in-app' | 'subs';
 

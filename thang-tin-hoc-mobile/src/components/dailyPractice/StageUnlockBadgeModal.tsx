@@ -86,7 +86,7 @@ function GoldenShieldTrophySvg() {
 export function StageUnlockBadgeModal({
   currentStageTitle = 'Chặng 1',
   nextStageTitle = 'Chặng 2',
-  badgeTitle = 'Chiến binh DewSkill',
+  badgeTitle = 'Chiến binh GiaSuTinHoc24h',
   xpReward = 0,
   topicCompleted = false,
   showInlineStreak = false,

@@ -355,7 +355,7 @@ export function DewMobileSplashLoader({
   return (
     <Animated.View
       pointerEvents="auto"
-      accessibilityLabel="Đang mở ứng dụng DewSkill"
+      accessibilityLabel="Đang mở ứng dụng GiaSuTinHoc24h"
       style={{
         position: 'absolute',
         top: 0,
@@ -452,7 +452,7 @@ export function DewMobileSplashLoader({
           source={logoSource}
           style={{ width: 152, height: 42 }}
           resizeMode="contain"
-          accessibilityLabel="Logo DewSkill"
+          accessibilityLabel="Logo GiaSuTinHoc24h"
           onError={() => setLogoFailed(true)}
         />
         <Text style={{ marginTop: 4, fontSize: 12, fontWeight: '500', color: '#64748B' }}>

@@ -45,7 +45,7 @@ export default function SubscriptionRenewPanel({ overview, onRenewed }) {
     xpSummary.rangeText
       ? `${xpSummary.rangeText} ${xpSummary.cycleText} khi gói còn hạn`
       : 'Tăng hạn mức XP luyện tập mỗi kỳ',
-    `Hết hạn tài khoản Dewskill về ${xpSummary.freeXp} XP ${xpSummary.cycleText}`,
+    `Hết hạn tài khoản GiaSuTinHoc24h về ${xpSummary.freeXp} XP ${xpSummary.cycleText}`,
     'Xem video và dùng tính năng tự học trong hạn gói',
   ];
 

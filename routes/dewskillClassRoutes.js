@@ -369,7 +369,7 @@ router.get('/', ...requireClassOrStudentAdmin, async (req, res) => {
 router.post('/', ...requireAdmin, async (req, res) => {
   try {
     const data = await service.createClass(req.body, req.user);
-    return res.status(201).json({ success: true, message: 'Đã tạo lớp học DewSkill', data });
+    return res.status(201).json({ success: true, message: 'Đã tạo lớp học GiaSuTinHoc24h', data });
   } catch (err) {
     return sendError(res, err);
   }
@@ -378,7 +378,7 @@ router.post('/', ...requireAdmin, async (req, res) => {
 router.put('/:id', ...requireAdmin, async (req, res) => {
   try {
     const data = await service.updateClass(req.params.id, req.body, req.user);
-    return res.json({ success: true, message: 'Đã cập nhật lớp học DewSkill', data });
+    return res.json({ success: true, message: 'Đã cập nhật lớp học GiaSuTinHoc24h', data });
   } catch (err) {
     return sendError(res, err);
   }
@@ -396,7 +396,7 @@ router.patch('/:id/visibility', ...requireAdmin, async (req, res) => {
 router.delete('/:id', ...requireAdmin, async (req, res) => {
   try {
     const data = await service.deleteClass(req.params.id);
-    return res.json({ success: true, message: 'Đã xóa lớp học DewSkill', data });
+    return res.json({ success: true, message: 'Đã xóa lớp học GiaSuTinHoc24h', data });
   } catch (err) {
     return sendError(res, err);
   }

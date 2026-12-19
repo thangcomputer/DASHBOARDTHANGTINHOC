@@ -126,12 +126,12 @@ const MENU_CONFIG = {
       { key: 'student-training', section: 'HỌC VIÊN TT', icon: Trophy, label: 'Phòng thi', path: '/admin', hash: 'student-training', permission: PERMISSIONS.MANAGE_STUDENT_TRAINING },
       { key: 'cert-prep', section: 'HỌC VIÊN TT', icon: Trophy, label: 'Ôn thi MOS/IC3', path: '/admin', hash: 'cert-prep', permission: PERMISSIONS.MANAGE_CERT_PREP },
 
-      { key: 'dewskill-students', section: 'DEWSKILL', icon: Users, label: 'Học viên DewSkill', path: '/admin', hash: 'dewskill-students', permission: PERMISSIONS.MANAGE_DEWSKILL_STUDENTS },
-      { key: 'dewskill-classes', section: 'DEWSKILL', icon: Layers, label: 'Quản lý lớp học', path: '/admin', hash: 'dewskill-classes', permission: PERMISSIONS.MANAGE_DEWSKILL_CLASSES },
-      { key: 'daily-practice', section: 'DEWSKILL', icon: Gamepad2, label: 'Luyện tập & Tài nguyên', path: '/admin', hash: 'daily-practice', permission: [PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
-      { key: 'lms-xp-settings', section: 'DEWSKILL', icon: Award, label: 'Điểm XP học bài', path: '/admin', hash: 'lms-xp-settings', permission: [PERMISSIONS.MANAGE_DEWSKILL_XP, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
-      { key: 'subscription-codes', section: 'DEWSKILL', icon: Ticket, label: 'Mã kích hoạt & Gói', path: '/admin', hash: 'subscription-codes', permission: [PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS] },
-      { key: 'meet-classes', section: 'DEWSKILL', icon: Video, label: 'Lịch Meet', path: '/admin', hash: 'meet-classes', permission: [PERMISSIONS.MANAGE_DEWSKILL_STUDENTS, PERMISSIONS.MANAGE_STUDENTS] },
+      { key: 'dewskill-students', section: 'GIASUTINHOC24H', icon: Users, label: 'Học viên GiaSuTinHoc24h', path: '/admin', hash: 'dewskill-students', permission: PERMISSIONS.MANAGE_DEWSKILL_STUDENTS },
+      { key: 'dewskill-classes', section: 'GIASUTINHOC24H', icon: Layers, label: 'Quản lý lớp học', path: '/admin', hash: 'dewskill-classes', permission: PERMISSIONS.MANAGE_DEWSKILL_CLASSES },
+      { key: 'daily-practice', section: 'GIASUTINHOC24H', icon: Gamepad2, label: 'Luyện tập & Tài nguyên', path: '/admin', hash: 'daily-practice', permission: [PERMISSIONS.MANAGE_DEWSKILL_PRACTICE, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
+      { key: 'lms-xp-settings', section: 'GIASUTINHOC24H', icon: Award, label: 'Điểm XP học bài', path: '/admin', hash: 'lms-xp-settings', permission: [PERMISSIONS.MANAGE_DEWSKILL_XP, PERMISSIONS.MANAGE_STUDENT_TRAINING] },
+      { key: 'subscription-codes', section: 'GIASUTINHOC24H', icon: Ticket, label: 'Mã kích hoạt & Gói', path: '/admin', hash: 'subscription-codes', permission: [PERMISSIONS.MANAGE_DEWSKILL_SUBSCRIPTIONS, PERMISSIONS.MANAGE_STUDENTS] },
+      { key: 'meet-classes', section: 'GIASUTINHOC24H', icon: Video, label: 'Lịch Meet', path: '/admin', hash: 'meet-classes', permission: [PERMISSIONS.MANAGE_DEWSKILL_STUDENTS, PERMISSIONS.MANAGE_STUDENTS] },
 
       { key: 'teachers', section: 'GIẢNG VIÊN', icon: GraduationCap, label: 'Giảng viên', path: '/admin', hash: 'teachers', permission: PERMISSIONS.VIEW_TEACHERS },
       { key: 'training-videos', section: 'GIẢNG VIÊN', icon: Video, label: 'Video đào tạo', path: '/admin', hash: 'training-videos', permission: PERMISSIONS.MANAGE_TRAINING },
@@ -840,7 +840,7 @@ const AppSidebar = ({
             <p className="mt-1 inline-flex rounded-full bg-[#DCFCE7] px-2 py-[2px] text-[#15803D] text-[10px] font-extrabold tracking-[0.4px] leading-tight dark:bg-emerald-500/20 dark:text-emerald-200">
               {(() => {
                 if (role === 'teacher') return 'GIẢNG VIÊN';
-                if (role === 'student') return (session?.freePortal === true || isFreeStudent) ? 'HỌC VIÊN DEWSKILL' : 'THANGTINHOC';
+                if (role === 'student') return (session?.freePortal === true || isFreeStudent) ? 'HỌC VIÊN GIASUTINHOC24H' : 'THANGTINHOC';
                 if (session?.id === 'admin' || session?.adminRole === 'SUPER_ADMIN') return 'QUẢN TRỊ';
                 if (session?.adminRole === 'HIGH_ADMIN') return 'ADMIN CẤP CAO';
                 if (session?.adminRole === 'SUPPORT') return 'CHUYÊN VIÊN HỖ TRỢ';
@@ -1159,7 +1159,7 @@ const AppSidebar = ({
         role === 'student' && !isTabletOrLarger ? (
           <nav
             ref={mobileDockRef}
-            aria-label={isFreeStudent ? 'Điều hướng chính DewSkill' : 'Điều hướng chính'}
+            aria-label={isFreeStudent ? 'Điều hướng chính GiaSuTinHoc24h' : 'Điều hướng chính'}
             inert={!footerShown}
             {...(isFreeStudent ? { 'data-free-portal-student': true } : {})}
             className={`md:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] inset-x-3 mx-auto max-w-[440px] z-40 h-[66px] px-2 py-1 rounded-full dew-bottom-dock transition-all duration-300 ease-out ${footerShown ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-[150%] opacity-0 pointer-events-none'

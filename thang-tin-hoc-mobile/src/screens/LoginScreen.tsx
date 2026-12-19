@@ -600,7 +600,7 @@ export function LoginScreen() {
                       source={remoteLogo && !loginLogoFailed ? { uri: remoteLogo } : fallbackLogo}
                       style={isCenterRole ? styles.topBarLogoCenter : styles.topBarLogo}
                       resizeMode="contain"
-                      accessibilityLabel={isCenterRole ? 'Logo Thắng Tin Học' : 'Logo DewSkill'}
+                      accessibilityLabel={isCenterRole ? 'Logo Thắng Tin Học' : 'Logo GiaSuTinHoc24h'}
                       onError={() => setLoginLogoFailed(true)}
                     />
                     {!isCenterRole ? <Text style={styles.topBarSub}>Thắng Tin Học</Text> : null}
@@ -1060,10 +1060,10 @@ export function LoginScreen() {
                     if (isNativeApp) {
                       Alert.alert(
                         'Cấp tài khoản Giảng viên',
-                        'Tài khoản giảng viên được quản trị viên trung tâm cấp trực tiếp. Vui lòng liên hệ support@thangtinhoc.edu.vn để được hỗ trợ.',
+                        'Tài khoản giảng viên được quản trị viên trung tâm cấp trực tiếp. Vui lòng liên hệ support@giasutinhoc24h.com để được hỗ trợ.',
                         [
                           { text: 'Đóng', style: 'cancel' },
-                          { text: 'Gửi Email', onPress: () => { void Linking.openURL('mailto:support@thangtinhoc.edu.vn').catch(() => {}); } },
+                          { text: 'Gửi Email', onPress: () => { void Linking.openURL('mailto:support@giasutinhoc24h.com').catch(() => {}); } },
                         ],
                       );
                       return;
@@ -1095,19 +1095,19 @@ export function LoginScreen() {
               <Pressable
                 onPress={() => {
                   if (isNativeApp) {
-                    void Linking.openURL('mailto:support@thangtinhoc.edu.vn').catch(() => {});
+                    void Linking.openURL('mailto:support@giasutinhoc24h.com').catch(() => {});
                     return;
                   }
                   openAdminZalo();
                 }}
                 style={({ pressed }) => [styles.supportPill, pressed && styles.supportPillPressed]}
                 accessibilityRole="link"
-                accessibilityLabel={isNativeApp ? 'Gửi email hỗ trợ support@thangtinhoc.edu.vn' : `Chat Zalo Admin ${SUPPORT_HOTLINE_LABEL}`}
+                accessibilityLabel={isNativeApp ? 'Gửi email hỗ trợ support@giasutinhoc24h.com' : `Chat Zalo Admin ${SUPPORT_HOTLINE_LABEL}`}
               >
                 <MessageCircle size={14} color="#64748B" />
                 <Text style={styles.footerText}>
                   Cần hỗ trợ?{' '}
-                  <Text style={styles.footerLink}>{isNativeApp ? 'support@thangtinhoc.edu.vn' : 'Chat Zalo'}</Text>
+                  <Text style={styles.footerLink}>{isNativeApp ? 'support@giasutinhoc24h.com' : 'Chat Zalo'}</Text>
                 </Text>
               </Pressable>
 

@@ -430,7 +430,7 @@ test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
     const aiMsgs = store.messageDocs.filter((m) => m.senderType === 'ai');
     assert.equal(aiMsgs.length, 1);
     assert.equal(aiMsgs[0].senderId, 'ai_support');
-    assert.equal(aiMsgs[0].senderName, 'DewSkill AI');
+    assert.equal(aiMsgs[0].senderName, 'GiaSuTinHoc24h AI');
     assert.equal(aiMsgs[0].aiMetadata.source, 'ai_auto_reply');
     assert.equal(aiMsgs[0].aiMetadata.trigger, 'timeout');
     assert.equal(aiMsgs[0].aiMetadata.triggeringMessageId, String(stuMsg._id));
@@ -839,7 +839,7 @@ test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
         studentName: studentUser.name,
       });
       assert.equal(res.needsHuman, true, `Expected needsHuman=true for: ${q}`);
-      assert.match(res.content, /DewSkill AI đã ghi nhận/);
+      assert.match(res.content, /GiaSuTinHoc24h AI đã ghi nhận/);
     }
     // Software how-to mentioning Excel + điểm is NOT falsely blocked
     assert.equal(
@@ -862,7 +862,7 @@ test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
         studentName: studentUser.name,
       });
       assert.equal(res.needsHuman, true);
-      assert.match(res.content, /DewSkill AI đã ghi nhận/);
+      assert.match(res.content, /GiaSuTinHoc24h AI đã ghi nhận/);
       assert.match(res.errorMessage, /timeout/i);
     } finally {
       modelRouter.chatWithProfile = origChat;
@@ -896,7 +896,7 @@ test('DewSkill AI Auto-Reply — full 15 mandatory scenarios', async (t) => {
     assert.ok(mobMsgSrc.includes("user.role !== 'student'"));
     assert.ok(mobMsgSrc.includes('Keyboard.dismiss()'));
     assert.ok(mobMsgSrc.includes('windowWidth < 360'));
-    assert.ok(mobMsgSrc.includes('DewSkill AI'));
+    assert.ok(mobMsgSrc.includes('GiaSuTinHoc24h AI'));
     assert.ok(mobMsgSrc.includes('Trợ lý AI'));
   });
 });

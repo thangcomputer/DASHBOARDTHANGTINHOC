@@ -99,7 +99,7 @@ test('shareAchievement helpers format Duolingo-style 4-stat payloads for all com
     text: practice.shareText,
     url: 'http://localhost:5173/student/daily-practice',
   });
-  assert.equal(resolvePublicShareUrl('http://localhost:8081/test'), 'https://thangtinhoc.edu.vn');
+  assert.equal(resolvePublicShareUrl('http://localhost:8081/test'), 'https://giasutinhoc24h.com');
   assert.match(urls.facebook, /^https:\/\/www\.facebook\.com\/sharer\/sharer\.php/);
   assert.match(urls.telegram, /^https:\/\/t\.me\/share\/url/);
 });

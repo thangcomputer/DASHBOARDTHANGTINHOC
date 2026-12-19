@@ -5,6 +5,9 @@ import { navigationRef } from './navigationRef';
 
 const APP_PREFIXES = [
   'thangtinhoc://',
+  'https://dashboard.giasutinhoc24h.com',
+  'https://giasutinhoc24h.com',
+  'https://www.giasutinhoc24h.com',
   'https://dashboard.thangtinhoc.edu.vn',
   'https://thangtinhoc.edu.vn',
   'https://www.thangtinhoc.edu.vn',
@@ -14,7 +17,7 @@ const APP_PREFIXES = [
  * Chuẩn hóa các dạng link từ Zalo / Web về đường dẫn mà React Navigation map trực tiếp.
  * Ví dụ:
  * - thangtinhoc://lesson/course1/unit2/lesson3
- * - https://dashboard.thangtinhoc.edu.vn/student/courses?courseId=course1&unitId=unit2
+ * - https://dashboard.giasutinhoc24h.com/student/courses?courseId=course1&unitId=unit2
  * - thangtinhoc://open?screen=DailyPractice&topicId=excel
  */
 function normalizeIncomingUrl(rawUrl: string): string {

@@ -87,7 +87,7 @@ export const TIER_STYLES = {
     shortLabel: 'Người đi làm',
     cardTag: 'Người đi làm',
     tagline: 'Excel Kế toán – Nhân sự, XLOOKUP, SUMIFS, PivotTable và văn bản hành chính áp dụng ngay vào công việc.',
-    curriculum: 'Thực chiến công sở DewSkill',
+    curriculum: 'Thực chiến công sở GiaSuTinHoc24h',
     Icon: Briefcase,
     gradient: 'linear-gradient(145deg, #4ADE80 0%, #22C55E 58%, #15803D 100%)',
     thumbBg: 'linear-gradient(145deg, #16A34A 0%, #22C55E 100%)',
@@ -122,7 +122,7 @@ export const CURRICULUM_LABELS = {
   KNTT_GDPT2018: 'SGK Kết nối tri thức (GDPT 2018)',
   CERTIPORT: 'Chuẩn Quốc tế Certiport',
   TT03_IC3: 'Thông tư 03 / IC3',
-  DEWSKILL: 'Giáo trình DewSkill',
+  DEWSKILL: 'Giáo trình GiaSuTinHoc24h',
 };
 
 export const HERO_SLIDES = [
@@ -270,7 +270,7 @@ export const PROMO_BANNERS = [
 ];
 
 export const FEATURED_MALL_BANNER = {
-  titleLine1: 'DEWSKILL',
+  titleLine1: 'GIASUTINHOC24H',
   titleLine2: 'CHỌN LỌC',
   subtitle: 'Lộ trình học thực hành bài bản cho mọi đối tượng',
   ctaLabel: 'Nhận tư vấn lộ trình',

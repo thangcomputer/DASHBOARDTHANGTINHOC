@@ -26,7 +26,7 @@ const INPUT_CLASS =
 const LABEL_CLASS = 'mb-1 block text-xs font-bold text-slate-600';
 
 const FALLBACK_GRADIENTS = [
-  { id: 'dew-emerald', label: 'Xanh Ngọc DewSkill', value: 'linear-gradient(120deg, #16C172 0%, #0EA885 52%, #08949E 100%)' },
+  { id: 'dew-emerald', label: 'Xanh Ngọc GiaSuTinHoc24h', value: 'linear-gradient(120deg, #16C172 0%, #0EA885 52%, #08949E 100%)' },
   { id: 'dew-mos-blue', label: 'Xanh Dương MOS', value: 'linear-gradient(120deg, #2563EB 0%, #0EA5E9 56%, #0D9488 100%)' },
   { id: 'dew-school-green', label: 'Xanh Lá Học Đường', value: 'linear-gradient(120deg, #10B981 0%, #059669 52%, #0284C7 100%)' },
   { id: 'dew-orange-excel', label: 'Cam Thực Chiến Excel', value: 'linear-gradient(135deg, #F59E0B 0%, #EA580C 58%, #FBBF24 100%)' },
@@ -336,7 +336,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
 
   const handleReset = async () => {
     const ok = await cmsConfirmAction(
-      'Khôi phục toàn bộ Banner, Mini Banner, Thẻ dọc DewSkill Chọn lọc và tiêu đề về cấu hình mặc định ban đầu?',
+      'Khôi phục toàn bộ Banner, Mini Banner, Thẻ dọc GiaSuTinHoc24h Chọn lọc và tiêu đề về cấu hình mặc định ban đầu?',
       {
         title: 'Khôi phục giao diện mặc định',
         type: 'warning',
@@ -431,7 +431,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
     return (
       <div className="cms-card flex min-h-[240px] items-center justify-center gap-2 text-sm font-semibold text-slate-500">
         <Loader2 size={20} className="animate-spin text-emerald-600" />
-        <span>Đang tải cấu hình giao diện Danh mục DewSkill...</span>
+        <span>Đang tải cấu hình giao diện Danh mục GiaSuTinHoc24h...</span>
       </div>
     );
   }
@@ -450,11 +450,11 @@ export default function DewskillCatalogUiEditor({ toast }) {
           <div className="flex items-center gap-2">
             <Palette size={17} className="text-emerald-600" />
             <h3 className="text-base font-extrabold text-slate-900">
-              Trình chỉnh sửa Giao diện Danh mục khóa học DewSkill
+              Trình chỉnh sửa Giao diện Danh mục khóa học GiaSuTinHoc24h
             </h3>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Tuỳ biến Banner Carousel, 2 Mini Banner, thẻ dọc DewSkill Chọn lọc, bật/tắt khu vực và tải ảnh riêng.
+            Tuỳ biến Banner Carousel, 2 Mini Banner, thẻ dọc GiaSuTinHoc24h Chọn lọc, bật/tắt khu vực và tải ảnh riêng.
             {config.updatedAt ? (
               <span className="ml-2 font-semibold text-emerald-700">
                 · Cập nhật lúc {new Date(config.updatedAt).toLocaleString('vi-VN')}
@@ -556,7 +556,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
                 onChange={(e) => setConfig((p) => ({ ...p, showFeaturedBanner: e.target.checked }))}
                 className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
-              Hiện thẻ dọc DEWSKILL CHỌN LỌC ở lưới mặc định
+              Hiện thẻ dọc GIASUTINHOC24H CHỌN LỌC ở lưới mặc định
             </label>
           </div>
         </div>
@@ -909,7 +909,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
         <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
           <Sparkles size={16} className="text-emerald-600" />
           <h4 className="text-sm font-extrabold text-slate-900">
-            4. Thẻ dọc nổi bật trong lưới khóa học ({featured.titleLine1 || 'DEWSKILL'} {featured.titleLine2 || 'CHỌN LỌC'})
+            4. Thẻ dọc nổi bật trong lưới khóa học ({featured.titleLine1 || 'GIASUTINHOC24H'} {featured.titleLine2 || 'CHỌN LỌC'})
           </h4>
         </div>
 

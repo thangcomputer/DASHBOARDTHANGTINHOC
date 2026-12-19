@@ -227,7 +227,7 @@ async function enrichMessageIdentities(messages = []) {
         role: 'system',
         displayRole: 'AI_ASSISTANT',
         adminRole: null,
-        displayName: String(name || '').trim() || 'DewSkill AI',
+        displayName: String(name || '').trim() || 'GiaSuTinHoc24h AI',
         avatar: '',
       };
     }

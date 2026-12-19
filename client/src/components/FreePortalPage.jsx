@@ -220,7 +220,7 @@ export default function FreePortalPage({ onLogin }) {
   }, []);
 
   useEffect(() => {
-    document.title = 'Vào luyện tập | DewSkill';
+    document.title = 'Vào luyện tập | GiaSuTinHoc24h';
   }, []);
 
   useEffect(() => {
@@ -702,7 +702,7 @@ export default function FreePortalPage({ onLogin }) {
             <div className="relative z-10 my-auto max-w-lg py-4 free-portal-autoscale-left">
               <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-300">
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                DewSkill • Học thử miễn phí
+                GiaSuTinHoc24h • Học thử miễn phí
               </div>
 
               <h1 className="mb-4 text-[34px] xl:text-[40px] font-black leading-[1.24] tracking-tight text-white">
@@ -749,7 +749,7 @@ export default function FreePortalPage({ onLogin }) {
 
             {/* 3. Footer inside Left Panel */}
             <div className="relative z-10 pt-2 text-[11px] text-slate-400/80">
-              © 2026 DewSkill • Phát triển bởi Thắng Tin Học
+              © 2026 GiaSuTinHoc24h • Phát triển bởi Thắng Tin Học
             </div>
           </div>
 
@@ -765,11 +765,11 @@ export default function FreePortalPage({ onLogin }) {
               <a
                 href={landingUrl}
                 className="inline-flex items-center rounded-2xl bg-white px-5 py-2 shadow-lg shadow-black/30 transition hover:scale-[1.02]"
-                title="Về trang chủ DewSkill"
+                title="Về trang chủ GiaSuTinHoc24h"
               >
                 <img
                   src={dewskillLogoUrl || '/brand/logo.webp'}
-                  alt="DewSkill"
+                  alt="GiaSuTinHoc24h"
                   className="h-8 sm:h-9 w-auto object-contain"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
@@ -1234,7 +1234,7 @@ export default function FreePortalPage({ onLogin }) {
               </a>
             </div>
             <div className="relative z-10 mt-1 text-center text-[11px] text-slate-400/80 lg:hidden">
-              © 2026 DewSkill • Phát triển bởi Thắng Tin Học
+              © 2026 GiaSuTinHoc24h • Phát triển bởi Thắng Tin Học
             </div>
           </div>
         </div>

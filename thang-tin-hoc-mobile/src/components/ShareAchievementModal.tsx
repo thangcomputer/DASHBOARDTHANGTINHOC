@@ -242,7 +242,7 @@ export function ShareAchievementModal({
                 <View style={styles.brandDot}>
                   <Sparkles size={13} color="#FFFFFF" strokeWidth={2.5} />
                 </View>
-                <Text style={styles.brandText}>DewSkill</Text>
+                <Text style={styles.brandText}>GiaSuTinHoc24h</Text>
               </View>
               <Text style={styles.eyebrowText}>{data.eyebrow}</Text>
             </View>

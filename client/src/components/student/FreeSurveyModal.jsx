@@ -319,7 +319,7 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
           {step === 0 && (
             <>
               <h3 className="text-[15px] font-bold text-slate-900 mb-3 leading-snug">
-                Cơ duyên nào đưa bạn đến với DewSkill?
+                Cơ duyên nào đưa bạn đến với GiaSuTinHoc24h?
               </h3>
               <div className="space-y-2.5">
                 {SOURCES.map((item) => (

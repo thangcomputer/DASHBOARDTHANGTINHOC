@@ -178,8 +178,8 @@ router.get('/', ...requireDewskillStudentAdmin, async (req, res) => {
       },
     });
   } catch (err) {
-    logger.error('[DEWSKILL STUDENTS GET] %s', err.message);
-    return res.status(err.status || 500).json({ message: err.message || 'Lỗi tải danh sách học viên DewSkill' });
+    logger.error('[GIASUTINHOC24H STUDENTS GET] %s', err.message);
+    return res.status(err.status || 500).json({ message: err.message || 'Lỗi tải danh sách học viên GiaSuTinHoc24h' });
   }
 });
 
@@ -196,7 +196,7 @@ router.post('/', ...requireDewskillStudentAdmin, async (req, res) => {
     const rawPassword = String(body.password || '').trim();
 
     if (!name) {
-      return res.status(400).json({ message: 'Vui lòng nhập họ tên học viên DewSkill.' });
+      return res.status(400).json({ message: 'Vui lòng nhập họ tên học viên GiaSuTinHoc24h.' });
     }
     if (!rawZalo && !email) {
       return res.status(400).json({ message: 'Vui lòng nhập số điện thoại (Zalo) hoặc email đăng nhập.' });
@@ -247,7 +247,7 @@ router.post('/', ...requireDewskillStudentAdmin, async (req, res) => {
       freePortal: true,
       freeUnlocked,
       accountLocked,
-      accountLockReason: accountLocked ? String(body.accountLockReason || 'Tài khoản bị khóa bởi quản trị DewSkill').trim() : '',
+      accountLockReason: accountLocked ? String(body.accountLockReason || 'Tài khoản bị khóa bởi quản trị GiaSuTinHoc24h').trim() : '',
       course: FREE_COURSE_NAME,
       price: 0,
       paid: true,
@@ -283,12 +283,12 @@ router.post('/', ...requireDewskillStudentAdmin, async (req, res) => {
     const created = await Student.create(payload);
     return res.status(201).json({
       success: true,
-      message: 'Đã tạo tài khoản học viên DewSkill.',
+      message: 'Đã tạo tài khoản học viên GiaSuTinHoc24h.',
       student: sanitizeStudent(created, []),
     });
   } catch (err) {
-    logger.error('[DEWSKILL STUDENTS CREATE] %s', err.message);
-    return res.status(err.status || 500).json({ message: err.message || 'Lỗi tạo tài khoản học viên DewSkill' });
+    logger.error('[GIASUTINHOC24H STUDENTS CREATE] %s', err.message);
+    return res.status(err.status || 500).json({ message: err.message || 'Lỗi tạo tài khoản học viên GiaSuTinHoc24h' });
   }
 });
 
@@ -300,7 +300,7 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
   try {
     const student = await Student.findOne({ _id: req.params.id, ...DEWSKILL_STUDENT_FILTER });
     if (!student) {
-      return res.status(404).json({ message: 'Không tìm thấy học viên DewSkill.' });
+      return res.status(404).json({ message: 'Không tìm thấy học viên GiaSuTinHoc24h.' });
     }
 
     const body = req.body || {};
@@ -347,7 +347,7 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
     if (body.accountLocked !== undefined) {
       student.accountLocked = Boolean(body.accountLocked);
       student.accountLockReason = student.accountLocked
-        ? String(body.accountLockReason || student.accountLockReason || 'Tài khoản bị khóa bởi quản trị DewSkill').trim()
+        ? String(body.accountLockReason || student.accountLockReason || 'Tài khoản bị khóa bởi quản trị GiaSuTinHoc24h').trim()
         : '';
       if (student.accountLocked) {
         student.tokenVersion = (Number(student.tokenVersion) || 0) + 1;
@@ -424,12 +424,12 @@ router.patch('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
 
     return res.json({
       success: true,
-      message: 'Đã cập nhật học viên DewSkill.',
+      message: 'Đã cập nhật học viên GiaSuTinHoc24h.',
       student: sanitizeStudent(student, classes),
     });
   } catch (err) {
-    logger.error('[DEWSKILL STUDENTS PATCH] %s', err.message);
-    return res.status(err.status || 500).json({ message: err.message || 'Lỗi cập nhật học viên DewSkill' });
+    logger.error('[GIASUTINHOC24H STUDENTS PATCH] %s', err.message);
+    return res.status(err.status || 500).json({ message: err.message || 'Lỗi cập nhật học viên GiaSuTinHoc24h' });
   }
 });
 
@@ -455,7 +455,7 @@ router.post('/:id/reset-devices', ...requireDewskillStudentAdmin, async (req, re
       { returnDocument: 'after' }
     );
     if (!student) {
-      return res.status(404).json({ success: false, message: 'Không tìm thấy học viên DewSkill.' });
+      return res.status(404).json({ success: false, message: 'Không tìm thấy học viên GiaSuTinHoc24h.' });
     }
 
     const io = req.app.get('io');
@@ -473,7 +473,7 @@ router.post('/:id/reset-devices', ...requireDewskillStudentAdmin, async (req, re
         });
         return [regResult, sessResult];
       } catch (resetError) {
-        logger.error('[DEWSKILL STUDENTS] Devices reset session/registry cleanup failed:', resetError);
+        logger.error('[GIASUTINHOC24H STUDENTS] Devices reset session/registry cleanup failed:', resetError);
         const err = new Error('Đã xóa danh sách thiết bị nhưng chưa thể thu hồi toàn bộ phiên đăng nhập cũ.');
         err.statusCode = 503;
         err.code = 'MOBILE_SESSION_REVOCATION_FAILED';
@@ -510,7 +510,7 @@ router.post('/:id/reset-devices', ...requireDewskillStudentAdmin, async (req, re
         message: err.message,
       });
     }
-    logger.error('[DEWSKILL STUDENTS RESET DEVICES] %s', err.message);
+    logger.error('[GIASUTINHOC24H STUDENTS RESET DEVICES] %s', err.message);
     return res.status(err.status || 500).json({ success: false, message: err.message || 'Không reset được thiết bị' });
   }
 });
@@ -526,7 +526,7 @@ router.delete('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
       return res.status(404).json({ message: 'Không tìm thấy học viên.' });
     }
     if (!isDewskillAccount(student)) {
-      return res.status(403).json({ message: 'Chỉ được phép xóa tài khoản học viên thuộc hệ sinh thái DewSkill.' });
+      return res.status(403).json({ message: 'Chỉ được phép xóa tài khoản học viên thuộc hệ sinh thái GiaSuTinHoc24h.' });
     }
 
     await StudentDewskillClassAccess.deleteMany({ studentId: student._id });
@@ -534,11 +534,11 @@ router.delete('/:id', ...requireDewskillStudentAdmin, async (req, res) => {
 
     return res.json({
       success: true,
-      message: `Đã xóa học viên DewSkill ${student.name || student.studentCode || ''}.`.trim(),
+      message: `Đã xóa học viên GiaSuTinHoc24h ${student.name || student.studentCode || ''}.`.trim(),
     });
   } catch (err) {
-    logger.error('[DEWSKILL STUDENTS DELETE] %s', err.message);
-    return res.status(err.status || 500).json({ message: err.message || 'Lỗi xóa học viên DewSkill' });
+    logger.error('[GIASUTINHOC24H STUDENTS DELETE] %s', err.message);
+    return res.status(err.status || 500).json({ message: err.message || 'Lỗi xóa học viên GiaSuTinHoc24h' });
   }
 });
 

@@ -3,7 +3,7 @@
  * Hiển thị thẻ kiểu Duolingo: huy hiệu · mascot · thông điệp · lưới 4 chỉ số · nút SHARE.
  */
 
-export const DEFAULT_SHARE_URL = 'https://thangtinhoc.edu.vn';
+export const DEFAULT_SHARE_URL = 'https://giasutinhoc24h.com';
 
 const TONE_MAP = {
   award: { color: '#9333EA', bg: '#F3E8FF' },
@@ -75,11 +75,11 @@ function finalizePayload({
   topPrompt = 'Chia sẻ thành tích để lan tỏa cảm hứng học tập!',
   eyebrow = 'THÀNH TÍCH HỌC TẬP',
   heroLabel = 'HOÀN THÀNH',
-  headline = 'Tôi vừa hoàn thành mục tiêu tại DewSkill!',
+  headline = 'Tôi vừa hoàn thành mục tiêu tại GiaSuTinHoc24h!',
   mood = 'graduate',
   stats = [],
   shareUrl = '',
-  shareHeading = 'Thành tích tại DewSkill · Thắng Tin Học',
+  shareHeading = 'Thành tích tại GiaSuTinHoc24h · Thắng Tin Học',
   dateLabel = '',
 }) {
   const cleanUrl = resolvePublicShareUrl(shareUrl);
@@ -88,7 +88,7 @@ function finalizePayload({
     .slice(0, 4)
     .map((s) => `• ${s.value} ${s.label}`.trim())
     .join('\n');
-  const shareText = `${headline}\n${statLine ? `\n${statLine}\n` : '\n'}Cùng học Tin học văn phòng & MOS tại DewSkill · Thắng Tin Học!\n${cleanUrl}\n#DewSkill #ThangTinHoc #TinHocVanPhong`;
+  const shareText = `${headline}\n${statLine ? `\n${statLine}\n` : '\n'}Cùng học Tin học văn phòng & MOS tại GiaSuTinHoc24h · Thắng Tin Học!\n${cleanUrl}\n#GiaSuTinHoc24h #ThangTinHoc #TinHocVanPhong`;
 
   return {
     topPrompt,
@@ -97,7 +97,7 @@ function finalizePayload({
     headline,
     mood,
     stats: stats.slice(0, 4),
-    footerNote: `Thống kê DewSkill · Thắng Tin Học · ${dateLabel || formatShareDateVi()}`,
+    footerNote: `Thống kê GiaSuTinHoc24h · Thắng Tin Học · ${dateLabel || formatShareDateVi()}`,
     shareTitle: shareHeading,
     shareText,
     shareUrl: cleanUrl,
@@ -121,27 +121,27 @@ export function buildPracticeShareData(summary = {}, extra = {}) {
   const maxCombo = Number(summary?.maxCombo || 0);
   const stars = Math.max(1, Math.min(3, Number(summary?.stars) || (accuracy >= 90 ? 3 : accuracy >= 60 ? 2 : 1)));
 
-  let eyebrow = 'LUYỆN TẬP DEWSKILL';
+  let eyebrow = 'LUYỆN TẬP GIASUTINHOC24H';
   let heroLabel = `${accuracy}%`;
   let headline = isPerfect
-    ? 'Đạt 100% hoàn hảo tại DewSkill!'
+    ? 'Đạt 100% hoàn hảo tại GiaSuTinHoc24h!'
     : `Hoàn thành lượt luyện tập đạt ${accuracy}%!`;
   let mood = 'celebrate';
 
   if (isFullCourse) {
     eyebrow = 'CÚP VÀNG KHÓA HỌC';
     heroLabel = 'CÚP VÀNG';
-    headline = `Chinh phục trọn vẹn lộ trình ${extra.topicName || path?.unitTitle || 'DewSkill'}!`;
+    headline = `Chinh phục trọn vẹn lộ trình ${extra.topicName || path?.unitTitle || 'GiaSuTinHoc24h'}!`;
     mood = 'graduate';
   } else if (isUnitTrophy) {
     eyebrow = 'CHINH PHỤC CHẶNG';
     heroLabel = `${accuracy}% ★`;
-    headline = `Vượt qua xuất sắc ${path?.unitTitle || 'chặng học DewSkill'}!`;
+    headline = `Vượt qua xuất sắc ${path?.unitTitle || 'chặng học GiaSuTinHoc24h'}!`;
     mood = 'graduate';
   } else if (path?.stepLabel) {
     eyebrow = `MỨC ${String(path.stepLabel).toUpperCase()}`;
     heroLabel = `${stars}★ · ${accuracy}%`;
-    headline = `Hoàn thành bước ${path.stepLabel} tại DewSkill!`;
+    headline = `Hoàn thành bước ${path.stepLabel} tại GiaSuTinHoc24h!`;
   }
 
   return finalizePayload({
@@ -171,7 +171,7 @@ export function buildPracticeShareData(summary = {}, extra = {}) {
 
 export function buildChestShareData({ unitTitle = '', rewardXp = 50, shareUrl = '' } = {}) {
   const safeXp = Math.max(0, Number(rewardXp) || 50);
-  const label = unitTitle ? `chặng "${unitTitle}"` : 'chặng học DewSkill';
+  const label = unitTitle ? `chặng "${unitTitle}"` : 'chặng học GiaSuTinHoc24h';
   return finalizePayload({
     eyebrow: 'RƯƠNG THƯỞNG CHẶNG',
     heroLabel: `+${safeXp} XP`,
@@ -181,7 +181,7 @@ export function buildChestShareData({ unitTitle = '', rewardXp = 50, shareUrl = 
       makeStat('progress', 'check', '100%', 'hoàn thành chặng'),
       makeStat('xp', 'zap', `+${safeXp} XP`, 'thưởng mở rương'),
       makeStat('badge', 'trophy', 'Xuất sắc', 'danh hiệu đạt được'),
-      makeStat('rank', 'star', 'Chặng xong', 'lộ trình DewSkill'),
+      makeStat('rank', 'star', 'Chặng xong', 'lộ trình GiaSuTinHoc24h'),
     ],
     shareUrl,
   });
@@ -195,7 +195,7 @@ export function buildMilestoneShareData({
   allThreeDone = false,
   shareUrl = '',
 } = {}) {
-  const cleanTitle = nodeTitle || 'bài học DewSkill';
+  const cleanTitle = nodeTitle || 'bài học GiaSuTinHoc24h';
   return finalizePayload({
     eyebrow: allThreeDone ? 'HOÀN THÀNH BÀI HỌC' : `XONG MỨC ${String(difficultyLabel || 'DỄ').toUpperCase()}`,
     heroLabel: allThreeDone ? '3/3 CẤP' : 'HOÀN TẤT',
@@ -207,7 +207,7 @@ export function buildMilestoneShareData({
       makeStat('level', 'award', allThreeDone ? '3/3 mức' : difficultyLabel, 'cấp độ đạt được'),
       makeStat('sec', 'check', sectionsTotal > 0 ? `${sectionsDone}/${sectionsTotal}` : '100%', 'phần hoàn thành'),
       makeStat('status', 'star', '100%', 'tiến độ bài học'),
-      makeStat('track', 'trophy', 'DewSkill', 'lộ trình thực hành'),
+      makeStat('track', 'trophy', 'GiaSuTinHoc24h', 'lộ trình thực hành'),
     ],
     shareUrl,
   });
@@ -252,7 +252,7 @@ export function buildLessonPracticeShareData({ result = {}, unitTitle = '', cour
       makeStat('correct', 'check', `${correct}/${total}`, 'số câu đúng'),
       makeStat('pct', 'award', `${pct}%`, 'độ chính xác'),
       makeStat('streak', 'flame', `${bestStreak} câu`, 'chuỗi đúng dài nhất'),
-      makeStat('course', 'star', courseTitle || 'DewSkill', 'chủ đề học tập'),
+      makeStat('course', 'star', courseTitle || 'GiaSuTinHoc24h', 'chủ đề học tập'),
     ],
     shareUrl,
   });
@@ -346,7 +346,7 @@ export function buildCourseOrCertShareData({
     stats: [
       makeStat('done', 'check', `${pct}%`, `tiến độ ${noun}`),
       makeStat('grade', 'trophy', gradeLabel, 'kết quả đánh giá'),
-      makeStat('cert', 'award', certCode || 'DewSkill', certCode ? 'mã xác thực' : 'hệ thống học'),
+      makeStat('cert', 'award', certCode || 'GiaSuTinHoc24h', certCode ? 'mã xác thực' : 'hệ thống học'),
       makeStat('academy', 'star', 'Thắng Tin Học', 'chứng nhận số'),
     ],
     shareUrl: verifyUrl || DEFAULT_SHARE_URL,
@@ -358,7 +358,7 @@ export function buildPlatformShareUrls({ title = '', text = '', url = '' } = {})
   const cleanText = String(text || title || '').trim();
   const encUrl = encodeURIComponent(cleanUrl);
   const encText = encodeURIComponent(cleanText);
-  const encSubject = encodeURIComponent(String(title || 'Thành tích học tập DewSkill'));
+  const encSubject = encodeURIComponent(String(title || 'Thành tích học tập GiaSuTinHoc24h'));
   return {
     facebook: `https://www.facebook.com/sharer/sharer.php?u=${encUrl}&quote=${encText}`,
     telegram: `https://t.me/share/url?url=${encUrl}&text=${encText}`,

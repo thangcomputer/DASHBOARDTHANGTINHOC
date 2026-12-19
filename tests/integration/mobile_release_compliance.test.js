@@ -37,13 +37,13 @@ test('Giai doan 1: self-service account deletion and public legal URLs are prope
   assert.ok(mobileService.includes("mobileApiRequest<{ success?: boolean; message?: string }>('/auth/delete-account'"));
   assert.ok(
     featureScreens.includes("navigation.navigate('LegalDocument', { tab: 'privacy' })")
-      || featureScreens.includes('https://dashboard.thangtinhoc.edu.vn/privacy-policy'),
+      || featureScreens.includes('https://dashboard.giasutinhoc24h.com/privacy-policy'),
   );
   assert.ok(
     featureScreens.includes("navigation.navigate('LegalDocument', { tab: 'terms' })")
-      || featureScreens.includes('https://dashboard.thangtinhoc.edu.vn/terms-of-service'),
+      || featureScreens.includes('https://dashboard.giasutinhoc24h.com/terms-of-service'),
   );
-  assert.ok(featureScreens.includes('https://dashboard.thangtinhoc.edu.vn/delete-account'));
+  assert.ok(featureScreens.includes('https://dashboard.giasutinhoc24h.com/delete-account'));
   assert.ok(featureScreens.includes('Xóa tài khoản vĩnh viễn'));
   assert.ok(featureScreens.includes('DeleteAccountModal'));
 

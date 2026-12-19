@@ -1049,7 +1049,7 @@ router.post('/', [authMiddleware, branchFilter, ...schedulesGuard('create')], as
     if (isFreeDewSkillStudent(student)) {
       return res.status(403).json({
         success: false,
-        message: 'Học viên tài khoản DewSkill miễn phí không được xếp lịch học 1-kèm-1',
+        message: 'Học viên tài khoản GiaSuTinHoc24h miễn phí không được xếp lịch học 1-kèm-1',
       });
     }
 

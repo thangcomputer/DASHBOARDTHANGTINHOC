@@ -489,7 +489,7 @@ router.post('/sepay', verifySepaySignature, policyShadowWebhook('sepay'), async 
             matched = true;
             matchedRef = claimed.ref;
             logger.info(
-              `[SEPAY] DewSkill class session ${claimed.sessionId} - student ${purchase.studentId} class ${purchase.classId} - ${amount}đ`,
+              `[SEPAY] GiaSuTinHoc24h class session ${claimed.sessionId} - student ${purchase.studentId} class ${purchase.classId} - ${amount}đ`,
             );
           } else if (String(claimed.kind || 'tuition') === 'subscription_renewal') {
             const { fulfillSubscriptionPayment } = require('../services/subscriptionService');

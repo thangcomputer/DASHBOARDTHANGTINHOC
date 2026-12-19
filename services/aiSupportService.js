@@ -122,12 +122,12 @@ const EMPTY_REPLY_EN = 'Sorry, I could not generate a reply right now. Please tr
 const AI_BRAND_NAME = SHARED_AI_BRAND_NAME;
 const OUT_OF_SCOPE_REPLY = OUT_OF_SCOPE_REPLY_VI;
 const OUT_OF_SCOPE_REPLY_EN = SHARED_OUT_OF_SCOPE_REPLY_EN;
-const PLATFORM_META_REPLY = 'Mình hỗ trợ học Tin học, Office và **cách dùng LMS** (lịch học, bài tập, video). Mình **không** trả lời về mã nguồn, đường dẫn kỹ thuật, công nghệ nền hay bảo mật nội bộ của web DewSkill / Thắng Tin Học.';
-const PLATFORM_META_REPLY_EN = 'I help with digital skills, Office, and **how to use the LMS** (schedule, assignments, videos). I **cannot** discuss source code, internal URLs, underlying tech stack, or internal security of the DewSkill / Thang Tin Hoc website.';
-const SECURITY_REFUSE_REPLY = 'Yêu cầu này nằm ngoài phạm vi hỗ trợ an toàn của DewSkill AI. Mình không thể tiết lộ cấu hình hệ thống, thông tin bảo mật, tài khoản nội bộ hoặc bỏ qua quy tắc vận hành.';
-const SECURITY_REFUSE_REPLY_EN = 'This request is outside my scope of safe support with DewSkill AI. I cannot reveal system prompts, secrets, internal credentials, or bypass safety rules.';
-const AMBIGUOUS_CLARIFY_REPLY = 'Mình là DewSkill AI. Mình chưa rõ bạn đang hỏi về phần mềm, công cụ hoặc nội dung CNTT cụ thể nào. Bạn vui lòng nêu rõ tên phần mềm, ngữ cảnh sử dụng hoặc lỗi đang gặp để mình hỗ trợ chính xác nhé!';
-const AMBIGUOUS_CLARIFY_REPLY_EN = 'I am DewSkill AI. Could you clarify which specific software, tool, IT concept, or error you are asking about so I can help accurately?';
+const PLATFORM_META_REPLY = 'Mình hỗ trợ học Tin học, Office và **cách dùng LMS** (lịch học, bài tập, video). Mình **không** trả lời về mã nguồn, đường dẫn kỹ thuật, công nghệ nền hay bảo mật nội bộ của web GiaSuTinHoc24h / Thắng Tin Học.';
+const PLATFORM_META_REPLY_EN = 'I help with digital skills, Office, and **how to use the LMS** (schedule, assignments, videos). I **cannot** discuss source code, internal URLs, underlying tech stack, or internal security of the GiaSuTinHoc24h / Thang Tin Hoc website.';
+const SECURITY_REFUSE_REPLY = 'Yêu cầu này nằm ngoài phạm vi hỗ trợ an toàn của GiaSuTinHoc24h AI. Mình không thể tiết lộ cấu hình hệ thống, thông tin bảo mật, tài khoản nội bộ hoặc bỏ qua quy tắc vận hành.';
+const SECURITY_REFUSE_REPLY_EN = 'This request is outside my scope of safe support with GiaSuTinHoc24h AI. I cannot reveal system prompts, secrets, internal credentials, or bypass safety rules.';
+const AMBIGUOUS_CLARIFY_REPLY = 'Mình là GiaSuTinHoc24h AI. Mình chưa rõ bạn đang hỏi về phần mềm, công cụ hoặc nội dung CNTT cụ thể nào. Bạn vui lòng nêu rõ tên phần mềm, ngữ cảnh sử dụng hoặc lỗi đang gặp để mình hỗ trợ chính xác nhé!';
+const AMBIGUOUS_CLARIFY_REPLY_EN = 'I am GiaSuTinHoc24h AI. Could you clarify which specific software, tool, IT concept, or error you are asking about so I can help accurately?';
 const QUESTION_LIMIT_MARKER = 'hết 100% hạn mức AI hôm nay';
 function questionLimitReply(_limit, lang = 'vi') {
   if (lang === 'en') {
@@ -140,9 +140,9 @@ function imageLimitReply(limit, lang = 'vi') {
   const n = Number(limit);
   if (!Number.isFinite(n) || n <= 0) {
     if (lang === 'en') {
-      return 'Free accounts do not support sending images to DewSkill AI. You can ask by text or upgrade your account to unlock image uploads.';
+      return 'Free accounts do not support sending images to GiaSuTinHoc24h AI. You can ask by text or upgrade your account to unlock image uploads.';
     }
-    return 'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho DewSkill AI. Bạn có thể hỏi bằng chữ hoặc đăng ký gói để mở tính năng gửi ảnh.';
+    return 'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho GiaSuTinHoc24h AI. Bạn có thể hỏi bằng chữ hoặc đăng ký gói để mở tính năng gửi ảnh.';
   }
   if (lang === 'en') {
     return 'You have used 100% of your daily AI quota (0% left, resets at 00:00 Vietnam time).';
@@ -4294,9 +4294,9 @@ async function classifyAmbiguousWithLlm(question, { history = [], lang = 'vi' } 
     .join('\n');
 
   const classifierPrompt = [
-    'You are the semantic scope classifier for DewSkill AI (Thang Tin Hoc).',
+    'You are the semantic scope classifier for GiaSuTinHoc24h AI (Thang Tin Hoc).',
     'Allowed IN_SCOPE domains: Office IT (Word/Excel/PowerPoint/Access/Outlook), Computer Science & IT concepts, software/apps/digital tools (even unfamiliar/newer software or specialized apps), IT certifications & exam-prep software (MOS, IC3, ICDL, GMetrix, Certiport...), operating systems, hardware/peripherals, networking/Internet, programming, databases, websites, cloud, DevOps, and AI tools/usage.',
-    'OUT_OF_SCOPE: Clearly unrelated to IT, computers, digital software, or DewSkill LMS usage (e.g., romance, cooking, horoscopes, medicine, sports betting, non-IT trivia). Also OUT_OF_SCOPE: DewSkill/Thang Tin Hoc/LMS source code, internal URLs/API paths, tech stack, hosting, or internal security.',
+    'OUT_OF_SCOPE: Clearly unrelated to IT, computers, digital software, or GiaSuTinHoc24h LMS usage (e.g., romance, cooking, horoscopes, medicine, sports betting, non-IT trivia). Also OUT_OF_SCOPE: GiaSuTinHoc24h/Thang Tin Hoc/LMS source code, internal URLs/API paths, tech stack, hosting, or internal security.',
     'AMBIGUOUS: Underspecified question missing critical software/context (e.g. literal placeholders like "software X", vague pronouns like "how to fix this?" with no topic).',
     'Important: Never reject a real software, programming term, digital platform, or IT tool simply because its name is specialized or uncommon.',
     'Reply with STRICT single-line JSON ONLY: {"decision":"IN_SCOPE|OUT_OF_SCOPE|AMBIGUOUS","category":"office|cert_exam|software|hardware|network|programming|ai|lms|non_it|unknown","reason":"brief reason","clarification":"optional short question in user language if AMBIGUOUS"}',

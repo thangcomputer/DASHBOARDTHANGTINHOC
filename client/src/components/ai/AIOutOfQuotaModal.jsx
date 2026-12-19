@@ -92,7 +92,7 @@ export default function AIOutOfQuotaModal({
                 </h3>
                 <p className="text-xs font-medium leading-relaxed text-slate-600">
                   Dung lượng miễn phí đã chạm <strong className="text-rose-600">0%</strong>. Nâng cấp gói để hỏi AI không giới hạn cho cả tài khoản{' '}
-                  <strong>DewSkill</strong> và <strong>Trung tâm</strong>.
+                  <strong>GiaSuTinHoc24h</strong> và <strong>Trung tâm</strong>.
                 </p>
               </div>
 
@@ -100,7 +100,7 @@ export default function AIOutOfQuotaModal({
                 <div className="relative flex h-[72px] w-[72px] sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl border border-rose-100 bg-gradient-to-b from-amber-50/90 to-emerald-50/70 p-1.5 shadow-inner">
                   <img
                     src="/mascot/nang-dong.gif"
-                    alt="Mascot DewSkill pin yếu"
+                    alt="Mascot GiaSuTinHoc24h pin yếu"
                     className="h-14 w-14 object-contain drop-shadow"
                   />
                   <span className="absolute -bottom-1.5 -left-1.5 flex h-7 w-7 items-center justify-center rounded-xl border-2 border-white bg-gradient-to-b from-[#FB7185] to-[#EF4444] text-white shadow-md">

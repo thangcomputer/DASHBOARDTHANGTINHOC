@@ -183,7 +183,7 @@ export default function DewskillClassFormModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-2.5 sm:p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
-      aria-label={initialData ? 'Cấu hình khóa học DewSkill' : 'Tạo khóa học DewSkill mới'}
+      aria-label={initialData ? 'Cấu hình khóa học GiaSuTinHoc24h' : 'Tạo khóa học GiaSuTinHoc24h mới'}
     >
       <div className="flex max-h-[88dvh] w-full max-w-[94vw] md:max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         {/* Header */}
@@ -194,7 +194,7 @@ export default function DewskillClassFormModal({
             </span>
             <div>
               <h3 className="text-base font-extrabold text-slate-900">
-                {initialData ? 'Cấu hình khóa học DewSkill' : 'Tạo khóa học DewSkill mới'}
+                {initialData ? 'Cấu hình khóa học GiaSuTinHoc24h' : 'Tạo khóa học GiaSuTinHoc24h mới'}
               </h3>
               <p className="text-xs text-slate-500">
                 Thiết lập các thông số khớp trực tiếp với bộ lọc của học viên.
@@ -694,7 +694,7 @@ export default function DewskillClassFormModal({
                     className={INPUT_CLASS}
                     value={form.appleProductId}
                     onChange={(e) => setForm((p) => ({ ...p, appleProductId: e.target.value }))}
-                    placeholder="VD: vn.edu.thangtinhoc.dewskill.course.tin-hoc-lop-6"
+                    placeholder="VD: com.giasutinhoc24h.app.course.tin-hoc-lop-6"
                   />
                 </div>
 
@@ -707,12 +707,12 @@ export default function DewskillClassFormModal({
                     className={INPUT_CLASS}
                     value={form.googleProductId}
                     onChange={(e) => setForm((p) => ({ ...p, googleProductId: e.target.value }))}
-                    placeholder="VD: vn.edu.thangtinhoc.dewskill.course.tin-hoc-lop-6"
+                    placeholder="VD: com.giasutinhoc24h.app.course.tin-hoc-lop-6"
                   />
                 </div>
 
                 <p className="sm:col-span-12 text-[11px] text-slate-500">
-                  Để trống hệ thống tự dùng SKU mặc định dạng <code className="font-mono">vn.edu.thangtinhoc.dewskill.course.&lt;slug&gt;</code>.
+                  Để trống hệ thống tự dùng SKU mặc định dạng <code className="font-mono">com.giasutinhoc24h.app.course.&lt;slug&gt;</code>.
                 </p>
 
                 <div className="sm:col-span-12">

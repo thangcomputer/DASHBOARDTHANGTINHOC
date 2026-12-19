@@ -239,7 +239,7 @@ test('Staging MongoDB E2E: AI Auto-Reply concurrency, human cancel, RBAC & resta
 
   const aiDbMsgs = await Message.find({ conversationId: convId, senderType: 'ai' }).lean();
   assert.equal(aiDbMsgs.length, 1);
-  assert.equal(aiDbMsgs[0].senderName, 'DewSkill AI');
+  assert.equal(aiDbMsgs[0].senderName, 'GiaSuTinHoc24h AI');
   assert.ok(teacherEvents.some((e) => e.ev === 'message:receive' && e.d.senderType === 'ai'));
   assert.ok(studentEvents.some((e) => e.ev === 'message:receive' && e.d.senderType === 'ai'));
   assert.equal(studentEvents.some((e) => e.ev === 'ai-auto-reply:status'), false);

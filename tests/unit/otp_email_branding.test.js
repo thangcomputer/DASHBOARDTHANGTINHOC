@@ -62,7 +62,7 @@ test('buildOtpEmailPayload uses HTTPS asset URLs with ZERO attachments, continuo
     subject: '[DewSkill] OTP: 482736',
     text: '482736',
   });
-  assert.equal(dew.fromName, 'DewSkill');
+  assert.equal(dew.fromName, 'GiaSuTinHoc24h');
   assert.deepEqual(dew.attachments, [], 'must NOT include downloadable file attachments');
   assert.equal(dew.html.includes('cid:'), false, 'must NOT use cid: inline images');
   assert.ok(dew.html.includes('/api/public/email-assets/dewskill-otp-hero.png'));
@@ -71,7 +71,7 @@ test('buildOtpEmailPayload uses HTTPS asset URLs with ZERO attachments, continuo
   assert.ok(dew.html.includes('Sao chép mã'));
   assert.ok(dew.html.includes('482736'), 'OTP must be continuous without spaces for clean selection');
   assert.equal(dew.html.includes('4 8 2 7 3 6'), false);
-  assert.ok(dew.html.includes('Đội ngũ DewSkill'));
+  assert.ok(dew.html.includes('Đội ngũ GiaSuTinHoc24h'));
   assert.ok(dew.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 
   const center = buildOtpEmailPayload({

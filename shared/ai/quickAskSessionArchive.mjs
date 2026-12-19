@@ -11,7 +11,7 @@ export function buildSessionPreview(messages) {
   if (text) return text.slice(0, 96);
   const att = (messages || []).find((m) => m?.role === 'user' && m?.attachment?.name);
   if (att?.attachment?.name) return `📎 ${String(att.attachment.name).slice(0, 80)}`;
-  return 'Phiên chat DewSkill AI';
+  return 'Phiên chat GiaSuTinHoc24h AI';
 }
 
 export function parseSessionArchive(raw) {

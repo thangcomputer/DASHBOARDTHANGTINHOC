@@ -2831,7 +2831,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
               )}
               aiAutoReplyIneligibleReason={openWindow?.user?.isGroup
                 ? 'AI tự động trả lời chỉ áp dụng cho hộp thư trực tiếp 1-1 với học viên, không áp dụng cho nhóm chat.'
-                : 'Hội thoại hiện tại không phải với học viên. DewSkill AI tự động trả lời chỉ kích hoạt trong hộp thư trực tiếp với học viên.'}
+                : 'Hội thoại hiện tại không phải với học viên. GiaSuTinHoc24h AI tự động trả lời chỉ kích hoạt trong hộp thư trực tiếp với học viên.'}
               isAdminViewer={Boolean(
                 meRole === 'admin'
                 || String(session?.adminRole || '').toUpperCase() === 'SUPER_ADMIN'

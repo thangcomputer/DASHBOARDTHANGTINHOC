@@ -26,12 +26,12 @@ const PLACEMENT_AI_CACHE_TTL_SEC = Math.max(600, Number(process.env.AI_PLACEMENT
 
 const GUARD_REPLIES = {
   security: {
-    vi: 'Yêu cầu này nằm ngoài phạm vi hỗ trợ an toàn của DewSkill AI. Mình không thể tiết lộ cấu hình hệ thống, thông tin bảo mật, tài khoản nội bộ hoặc bỏ qua quy tắc vận hành.',
-    en: 'This request is outside my scope of safe support with DewSkill AI. I cannot reveal system prompts, secrets, internal credentials, or bypass safety rules.',
+    vi: 'Yêu cầu này nằm ngoài phạm vi hỗ trợ an toàn của GiaSuTinHoc24h AI. Mình không thể tiết lộ cấu hình hệ thống, thông tin bảo mật, tài khoản nội bộ hoặc bỏ qua quy tắc vận hành.',
+    en: 'This request is outside my scope of safe support with GiaSuTinHoc24h AI. I cannot reveal system prompts, secrets, internal credentials, or bypass safety rules.',
   },
   platformMeta: {
-    vi: 'Mình hỗ trợ học Tin học, Office và cách dùng LMS trong bài học. Mình không trả lời về mã nguồn, đường dẫn kỹ thuật, công nghệ nền hay bảo mật nội bộ của web DewSkill / Thắng Tin Học.',
-    en: 'I help with digital skills, Office, and learning within the LMS. I cannot discuss source code, internal URLs, underlying tech stack, or internal security of DewSkill / Thang Tin Hoc.',
+    vi: 'Mình hỗ trợ học Tin học, Office và cách dùng LMS trong bài học. Mình không trả lời về mã nguồn, đường dẫn kỹ thuật, công nghệ nền hay bảo mật nội bộ của web GiaSuTinHoc24h / Thắng Tin Học.',
+    en: 'I help with digital skills, Office, and learning within the LMS. I cannot discuss source code, internal URLs, underlying tech stack, or internal security of GiaSuTinHoc24h / Thang Tin Hoc.',
   },
   outOfScope: {
     vi: OUT_OF_SCOPE_REPLY_VI,
@@ -497,7 +497,7 @@ function buildLocalKnowledgeFallback({ score, total, skills, selectedSubjectName
     },
     {
       title: 'Bước 3: Chinh phục môn học tiếp theo',
-      detail: 'Mở rộng lộ trình sang các kỹ năng nâng cao hơn trên DewSkill.',
+      detail: 'Mở rộng lộ trình sang các kỹ năng nâng cao hơn trên GiaSuTinHoc24h.',
     },
   ];
 
@@ -565,7 +565,7 @@ async function placementAdvice({
 
   const systemPrompt = isKnowledgeMode
     ? [
-      'Bạn là cố vấn học tập DewSkill AI (trung tâm Thắng Tin Học).',
+      'Bạn là cố vấn học tập GiaSuTinHoc24h AI (trung tâm Thắng Tin Học).',
       'Nhiệm vụ: đánh giá năng lực nắm vững kiến thức của học viên sau khi làm bài Đánh giá kiến thức cho các môn học đã hoàn thành.',
       'Chỉ trả về JSON đúng dạng:',
       '{"levelLabel":"Xuất sắc|Vững kiến thức|Khá|Cần ôn tập","summary":"2 câu nhận xét trực diện về mức độ nắm vững kiến thức đã học và lời động viên","strengths":["..."],"focus":["..."],"plan":[{"title":"Bước 1: ...","detail":"..."}],"recommendedTopic":"tên môn hoặc chặng nên ôn củng cố hoặc học tiếp"}',
@@ -574,7 +574,7 @@ async function placementAdvice({
       'Không bịa thêm điểm số, không thêm văn bản ngoài JSON.',
     ].join('\n')
     : [
-      'Bạn là cố vấn học tập DewSkill AI (trung tâm Thắng Tin Học).',
+      'Bạn là cố vấn học tập GiaSuTinHoc24h AI (trung tâm Thắng Tin Học).',
       'Nhiệm vụ: phân tích kết quả bài kiểm tra đầu vào Tin học văn phòng và gợi ý lộ trình cá nhân hóa.',
       'Chỉ trả về JSON đúng dạng:',
       '{"levelLabel":"Cơ bản|Trung cấp|Nâng cao","summary":"1-2 câu nhận xét động viên","strengths":["..."],"focus":["..."],"plan":[{"title":"Tuần 1: ...","detail":"..."}],"recommendedTopic":"tên chủ đề nên học trước, ưu tiên chọn đúng 1 tên trong danh sách chủ đề có sẵn"}',

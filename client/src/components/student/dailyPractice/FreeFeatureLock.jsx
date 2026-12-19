@@ -143,7 +143,7 @@ const LOCK_CONTEXTS = {
     ],
   },
   feed: {
-    badge: 'Bảng tin Cộng đồng DewSkill',
+    badge: 'Bảng tin Cộng đồng GiaSuTinHoc24h',
     defaultTitle: 'Bảng tin đang khóa',
     defaultDesc: 'Cập nhật mẹo tin học văn phòng mới mỗi tuần, thông báo lịch thi và thành tích của học viên.',
     benefits: [
@@ -163,7 +163,7 @@ const LOCK_CONTEXTS = {
     ],
   },
   default: {
-    badge: 'Tính năng DewSkill Pro',
+    badge: 'Tính năng GiaSuTinHoc24h Pro',
     defaultTitle: 'Mục này đang khóa',
     defaultDesc: 'Tính năng này chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.',
     benefits: [
@@ -289,7 +289,7 @@ function ContextualMockPreview({ contextKey }) {
             <Icon size={20} />
           </div>
           <div>
-            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Không gian DewSkill Pro</p>
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Không gian GiaSuTinHoc24h Pro</p>
             <p className="text-sm font-black text-slate-800">Tài liệu mẫu, bài tập chấm điểm & đồng hành cùng Giảng viên</p>
           </div>
         </div>

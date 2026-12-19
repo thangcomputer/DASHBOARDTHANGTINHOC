@@ -1,6 +1,6 @@
 # 04. APP STORE & GOOGLE PLAY RELEASE CHECKLIST
 
-Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** và **Google Play (Android)** đối với ứng dụng **Thắng Tin Học** (`vn.edu.thangtinhoc.dewskill`).
+Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** và **Google Play (Android)** đối với ứng dụng **GiaSuTinHoc24h** (`com.giasutinhoc24h.app`).
 
 ---
 
@@ -8,17 +8,17 @@ Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** v
 
 | Hạng mục | Apple App Store | Google Play | Trạng thái hiện tại | Hành động xác minh / Thao tác thủ công bắt buộc |
 |---|---|---|---|---|
-| **Bundle ID / Package Name** | `vn.edu.thangtinhoc.dewskill` | `vn.edu.thangtinhoc.dewskill` | **PASS** (Cấu hình đồng nhất trong `app.json`) | Không thay đổi identifier khi tạo app trên App Store Connect / Play Console. |
+| **Bundle ID / Package Name** | `com.giasutinhoc24h.app` | `com.giasutinhoc24h.app` | **PASS** (Cấu hình đồng nhất trong `app.json`) | Không thay đổi identifier khi tạo app trên App Store Connect / Play Console. |
 | **Versioning & Auto-increment** | `version: 1.0.0`, `eas.json` `autoIncrement: true` | `app-bundle` + `autoIncrement: true` | **PARTIAL** | Chạy `eas build --platform all --profile production` để xác minh `buildNumber` / `versionCode` được EAS gán đúng. |
 | **Target API & 16 KB Page Size (Android)** | N/A | Bắt buộc nhắm mục tiêu API 36 (Android 16) theo mốc 31/08/2026 & hỗ trợ page size 16 KB | **BLOCKED / NOT TESTED** | Xuất bản `.aab` từ Expo SDK 58 (`eas build -p android --profile production`) và kiểm tra `targetSdkVersion` + native `.so` alignment trên Play Console / APK Analyzer. |
 | **Privacy Manifest (`PrivacyInfo.xcprivacy`)** | Bắt buộc cho API nhạy cảm (`UserDefaults`/SecureStore/File timestamp) trên Xcode Archive | N/A | **NOT TESTED** | Sau `eas build -p ios`, kiểm tra log Archive của Xcode/EAS đảm bảo không có cảnh báo thiếu `PrivacyInfo.xcprivacy`. |
-| **Xóa tài khoản (In-app & Web URL)** | Bắt buộc **xóa ngay trong app** (Guideline 5.1.1(v)) | Bắt buộc xóa trong app **và URL xóa trên Web** (Data Safety) | **PARTIAL** (Code xong; URL Web `/delete-account` gắn vào app) | Deploy Backend bản mới lên HTTPS (`https://dashboard.thangtinhoc.edu.vn`), xác nhận `https://dashboard.thangtinhoc.edu.vn/delete-account` mở được công khai; dán URL này vào Play Console Data Safety. |
-| **Privacy Policy & Terms of Service** | Bắt buộc trong metadata & trong app | Bắt buộc trong Store Listing & trong app | **PARTIAL** (`routes/publicPolicyRoutes.js` + `ProfileScreen` đã sẵn sàng) | Xác nhận `https://dashboard.thangtinhoc.edu.vn/privacy-policy` và `https://dashboard.thangtinhoc.edu.vn/terms-of-service` phản hồi HTTP 200 qua HTTPS; khai báo lên App Store Connect & Play Console. |
+| **Xóa tài khoản (In-app & Web URL)** | Bắt buộc **xóa ngay trong app** (Guideline 5.1.1(v)) | Bắt buộc xóa trong app **và URL xóa trên Web** (Data Safety) | **PARTIAL** (Code xong; URL Web `/delete-account` gắn vào app) | Deploy Backend bản mới lên HTTPS (`https://dashboard.giasutinhoc24h.com`), xác nhận `https://dashboard.giasutinhoc24h.com/delete-account` mở được công khai; dán URL này vào Play Console Data Safety. |
+| **Privacy Policy & Terms of Service** | Bắt buộc trong metadata & trong app | Bắt buộc trong Store Listing & trong app | **PARTIAL** (`routes/publicPolicyRoutes.js` + `ProfileScreen` đã sẵn sàng) | Xác nhận `https://dashboard.giasutinhoc24h.com/privacy-policy` và `https://dashboard.giasutinhoc24h.com/terms-of-service` phản hồi HTTP 200 qua HTTPS; khai báo lên App Store Connect & Play Console. |
 | **UGC Chat Safety (Report & Block)** | Bắt buộc báo cáo nội dung + chặn người dùng + cơ chế duyệt (Guideline 1.2) | Bắt buộc kiểm duyệt & báo cáo nội dung UGC | **PASS (In-code)** | Kiểm tra admin nhận được thông báo khi user mobile bấm **Báo cáo vi phạm**; test **Chặn người dùng** trên server staging. |
 | **Thanh toán & Sản phẩm số** | Cấm link/QR thanh toán ngoài cho nội dung số (Guideline 3.1.1); cho phép **Reader/Companion** + **Restore Purchases** hoặc Apple IAP | Bắt buộc Play Billing cho nội dung số bán trong app | **PARTIAL / BLOCKED** | Hiện app bật an toàn chế độ **Companion + Restore Purchases** trên iOS/Android native (đã gỡ VietQR & câu hướng dẫn website ở `TuitionScreen`). Khi mở bán trực tiếp trong app cần nạp secrets bên dưới & gắn IAP SDK. |
 | **Đăng nhập Xét duyệt (App Review Account)** | Bắt buộc cung cấp tài khoản demo còn hạn cho **Học viên** & **Giảng viên** (hoặc nút demo không phá DB thật) | Bắt buộc cung cấp **App Access** credentials cho Play Reviewer | **BLOCKED (Thủ công)** | Tạo sẵn 1 tài khoản Học viên (có sẵn khóa video + lịch học + bài tập mẫu) và 1 tài khoản Giảng viên trên môi trường production/review; điền vào **App Review Information**. |
 | **Push Notifications (APNs & FCM)** | Cần APNs Auth Key (`.p8`) trên EAS | Cần Firebase Service Account / `google-services.json` trên EAS | **BLOCKED (Thủ công)** | Chạy `eas credentials`, upload APNs key + `google-services.json`, sau đó test thực tế 8 sự kiện trên 2 máy thật (Foreground, Background, Killed). |
-| **Deep Link Verification (Universal / App Links)** | Cần file `/.well-known/apple-app-site-association` trên domain | Cần file `/.well-known/assetlinks.json` trên domain | **BLOCKED (Domain)** | Cấu hình 2 tệp xác minh tên miền chứa App ID (TeamID.bundleId) & SHA-256 certificate fingerprint trên reverse proxy của `dashboard.thangtinhoc.edu.vn` và `thangtinhoc.edu.vn`. |
+| **Deep Link Verification (Universal / App Links)** | Cần file `/.well-known/apple-app-site-association` trên domain | Cần file `/.well-known/assetlinks.json` trên domain | **BLOCKED (Domain)** | Cấu hình 2 tệp xác minh tên miền chứa App ID (TeamID.bundleId) & SHA-256 certificate fingerprint trên reverse proxy của `dashboard.giasutinhoc24h.com` và `giasutinhoc24h.com`. |
 | **Expo Package Consistency** | `expo-doctor` | `expo-doctor` | **PARTIAL** | Chạy `npx expo install --check` trong `thang-tin-hoc-mobile` để khớp 13 gói patch/minor của SDK 58; kiểm tra `react-native-webrtc` trên New Architecture. |
 | **Store Assets & Screenshots** | Icon 1024×1024 (không alpha), Screenshots iPhone 6.9"/6.5" & iPad | Icon 512×512, Feature Graphic 1024×500, Screenshots Phone/Tablet | **BLOCKED (Thủ công)** | Kiểm tra `assets/icon.png` không có kênh trong suốt (Apple từ chối alpha channel trên App Icon); chụp màn hình thật từ Simulator/máy thật cho cả Học viên & Giảng viên. |
 
@@ -44,18 +44,18 @@ Tài liệu rà soát điều kiện phát hành cho **Apple App Store (iOS)** v
   - `APPLE_IAP_ISSUER_ID=...`
   - `APPLE_IAP_KEY_ID=...`
   - `APPLE_IAP_PRIVATE_KEY=...`
-  - `APPLE_BUNDLE_ID=vn.edu.thangtinhoc.dewskill`
+  - `APPLE_BUNDLE_ID=com.giasutinhoc24h.app`
   - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON=...`
-  - `GOOGLE_PLAY_PACKAGE_NAME=vn.edu.thangtinhoc.dewskill`
+  - `GOOGLE_PLAY_PACKAGE_NAME=com.giasutinhoc24h.app`
   - `MOBILE_BILLING_WEBHOOK_SECRET=...`
 
 ### 3.2. Biến môi trường Mobile (`eas.json` / `.env` Build Profile `production`)
 - `EXPO_PUBLIC_MOBILE_API_BASE_URL=https://<api-domain-chinh-thuc>`
 - `EXPO_PUBLIC_EAS_PROJECT_ID=63dc6f6a-3364-4638-b926-79d5484efdee`
-- `EXPO_PUBLIC_PRIVACY_POLICY_URL=https://dashboard.thangtinhoc.edu.vn/privacy-policy`
-- `EXPO_PUBLIC_TERMS_OF_SERVICE_URL=https://dashboard.thangtinhoc.edu.vn/terms-of-service`
-- `EXPO_PUBLIC_DELETE_ACCOUNT_URL=https://dashboard.thangtinhoc.edu.vn/delete-account`
-- `EXPO_PUBLIC_SUPPORT_URL=https://dashboard.thangtinhoc.edu.vn/...` (nếu có trang hỗ trợ riêng)
+- `EXPO_PUBLIC_PRIVACY_POLICY_URL=https://dashboard.giasutinhoc24h.com/privacy-policy`
+- `EXPO_PUBLIC_TERMS_OF_SERVICE_URL=https://dashboard.giasutinhoc24h.com/terms-of-service`
+- `EXPO_PUBLIC_DELETE_ACCOUNT_URL=https://dashboard.giasutinhoc24h.com/delete-account`
+- `EXPO_PUBLIC_SUPPORT_URL=https://dashboard.giasutinhoc24h.com/...` (nếu có trang hỗ trợ riêng)
 - `EXPO_PUBLIC_NATIVE_IAP_ENABLED=false` (giữ `false` nếu phát hành ở chế độ Companion; chỉ bật `true` sau khi gắn SDK IAP & secrets).
 
 ---

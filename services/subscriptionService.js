@@ -542,7 +542,7 @@ async function planCatalog() {
       benefits: [
         'Học qua Meet với giảng viên',
         `${xpRangeText} XP ${cycleText} khi gói còn hạn`,
-        `Hết hạn thì tài khoản Dewskill về ${freeXp} XP ${cycleText}`,
+        `Hết hạn thì tài khoản GiaSuTinHoc24h về ${freeXp} XP ${cycleText}`,
         'Xem video và dùng tính năng tự học trong hạn gói',
       ],
     };

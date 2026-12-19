@@ -939,7 +939,7 @@ export function VideoLessonWorkspace({
       triggerDownloadUrl(primaryFile);
     } else if (Platform.OS === 'web' && typeof document !== 'undefined' && typeof Blob !== 'undefined') {
       const contentText = [
-        `DEWSKILL - BAI TAP THUC HANH CHANG ${unit?.index || 1}`,
+        `GIASUTINHOC24H - BAI TAP THUC HANH CHANG ${unit?.index || 1}`,
         `Chu de: ${topicName || 'Hoc may tinh co ban'}`,
         `Bai hoc: ${cfg.content?.title || node?.label || 'Bai 1'}`,
         '',
@@ -950,7 +950,7 @@ export function VideoLessonWorkspace({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `DewSkill-Bai-tap-Chang-${unit?.index || 1}.txt`;
+      a.download = `GiaSuTinHoc24h-Bai-tap-Chang-${unit?.index || 1}.txt`;
       document.body.appendChild(a);
       a.click();
       a.remove();

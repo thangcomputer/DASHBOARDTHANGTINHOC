@@ -41,7 +41,7 @@ const BENEFITS = [
 ];
 
 function cleanCourseShortTitle(name) {
-  return String(name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || String(name || 'Khóa học DewSkill');
+  return String(name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || String(name || 'Khóa học GiaSuTinHoc24h');
 }
 
 function formatPriceVnd(value) {
@@ -475,7 +475,7 @@ export default function CourseEnrollmentModal({
     const phone = String(ADMIN_ZALO_PHONE || '0984623486').replace(/\D/g, '') || '0984623486';
     const msg = isAiPackageMode
       ? `Xin chào, mình cần hỗ trợ kích hoạt "${aiPackage?.name || 'Gói Hỏi AI Không Giới Hạn'}" (${aiPackage?.durationLabel || ''}).`
-      : `Xin chào DewSkill, mình cần tư vấn kích hoạt khóa học "${course?.name || ''}"${course?.code ? ` (${course.code})` : ''}.`;
+      : `Xin chào GiaSuTinHoc24h, mình cần tư vấn kích hoạt khóa học "${course?.name || ''}"${course?.code ? ` (${course.code})` : ''}.`;
     window.open(`https://zalo.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
@@ -610,7 +610,7 @@ export default function CourseEnrollmentModal({
                 <div className="relative flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center rounded-full border-2 border-white bg-gradient-to-b from-[#DCFCE7] to-[#BBF7D0] shadow-[0_18px_36px_-10px_rgba(22,163,74,0.38),inset_0_3px_6px_rgba(255,255,255,0.85)]">
                   <img
                     src="/mascot/thanh-toan-thanh-cong.gif"
-                    alt="Mascot DewSkill chúc mừng mở khóa thành công"
+                    alt="Mascot GiaSuTinHoc24h chúc mừng mở khóa thành công"
                     onError={(e) => {
                       e.currentTarget.src = '/mascot/tot-nghiep-vui-ve.gif';
                     }}
@@ -714,7 +714,7 @@ export default function CourseEnrollmentModal({
                       <div className="dew-mascot-orb flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden p-1.5">
                         <img
                           src="/mascot/nang-dong.gif"
-                          alt="Mascot DewSkill"
+                          alt="Mascot GiaSuTinHoc24h"
                           className="h-9 w-9 object-contain"
                         />
                       </div>
@@ -866,7 +866,7 @@ export default function CourseEnrollmentModal({
                           ) : qrUrl ? (
                             <img
                               src={qrUrl}
-                              alt="Mã VietQR thanh toán khóa học DewSkill"
+                              alt="Mã VietQR thanh toán khóa học GiaSuTinHoc24h"
                               className="h-full w-full rounded-xl object-contain"
                             />
                           ) : (

@@ -50,7 +50,7 @@ export default function MeetScheduleEmptyState({
         </div>
         <p className="mt-2.5 text-sm font-extrabold text-slate-900">Đăng ký khóa học</p>
         <p className="mt-1 max-w-sm text-xs font-medium text-slate-600">
-          Khám phá danh mục khóa học DewSkill để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.
+          Khám phá danh mục khóa học GiaSuTinHoc24h để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.
         </p>
         <DuoButton
           variant="primary"

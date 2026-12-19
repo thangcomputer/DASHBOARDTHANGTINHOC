@@ -1022,7 +1022,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
     && (imageUploadDisallowed || (aiDailyQuota?.imageQuota && !(imageQuotaLeft > 0))),
   );
   const freeStudentImageBlockMsg = t(
-    'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho DewSkill AI. Bạn có thể hỏi bằng chữ hoặc nâng cấp gói.',
+    'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho GiaSuTinHoc24h AI. Bạn có thể hỏi bằng chữ hoặc nâng cấp gói.',
   );
 
   const handlePickedQuickFile = useCallback(async (file) => {
@@ -1261,11 +1261,11 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
             role: 'assistant',
             text: failedErrorType === 'timeout'
               ? (language === 'en'
-                ? 'Request to DewSkill AI timed out. Please try again.'
-                : 'Yêu cầu tới DewSkill AI bị quá thời gian chờ. Bạn bấm thử lại nhé.')
+                ? 'Request to GiaSuTinHoc24h AI timed out. Please try again.'
+                : 'Yêu cầu tới GiaSuTinHoc24h AI bị quá thời gian chờ. Bạn bấm thử lại nhé.')
               : (language === 'en'
-                ? 'Unable to connect to DewSkill AI right now. Please try again shortly.'
-                : 'Chưa kết nối được DewSkill AI lúc này. Bạn vui lòng thử lại sau ít giây nhé.'),
+                ? 'Unable to connect to GiaSuTinHoc24h AI right now. Please try again shortly.'
+                : 'Chưa kết nối được GiaSuTinHoc24h AI lúc này. Bạn vui lòng thử lại sau ít giây nhé.'),
             question,
             source: 'fallback',
             retryQuestion: question,
@@ -1581,7 +1581,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="DewSkill AI, trợ lý cá nhân và tìm kiếm nhanh"
+        aria-label="GiaSuTinHoc24h AI, trợ lý cá nhân và tìm kiếm nhanh"
         onClick={(e) => e.stopPropagation()}
         onPaste={handlePaste}
         onDragOver={handleDragOver}
@@ -1598,7 +1598,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
               <div className="flex items-center gap-2.5">
                 <DewSkillAiOrb size={28} />
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[15px] font-extrabold text-slate-900 dark:text-white">DewSkill AI</span>
+                  <span className="text-[15px] font-extrabold text-slate-900 dark:text-white">GiaSuTinHoc24h AI</span>
                   <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
                     <Check size={10} strokeWidth={3} />
                   </span>
@@ -1666,7 +1666,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 dark:bg-sky-950/80 px-2 py-0.5 text-[10.5px] font-bold text-sky-700 dark:text-sky-300">
                             <Sparkles size={10} />
-                            <span>DewSkill AI</span>
+                            <span>GiaSuTinHoc24h AI</span>
                           </span>
                         )}
                       </div>
@@ -1718,8 +1718,8 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                     <Sparkles size={14} className="animate-pulse text-emerald-600" />
                     <span>
                       {messages[messages.length - 1]?.attachment
-                        ? 'DewSkill AI Pro đang đọc tệp & giải bài chính xác…'
-                        : 'DewSkill AI đang suy nghĩ…'}
+                        ? 'GiaSuTinHoc24h AI Pro đang đọc tệp & giải bài chính xác…'
+                        : 'GiaSuTinHoc24h AI đang suy nghĩ…'}
                     </span>
                   </div>
                 </div>
@@ -1746,7 +1746,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                 <DewSkillAiOrb size={40} />
                 <div className="min-w-0 text-left">
                   <h2 className="text-base font-extrabold text-slate-900 dark:text-white leading-tight">
-                    DewSkill AI
+                    GiaSuTinHoc24h AI
                   </h2>
                   <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                     {language === 'en'
@@ -1851,8 +1851,8 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-bold text-emerald-900 dark:text-emerald-100">
                           {trimmedQuery
-                            ? `Hỏi DewSkill AI: “${trimmedQuery}”`
-                            : t('Phân tích ảnh/tệp đính kèm với DewSkill AI')}
+                            ? `Hỏi GiaSuTinHoc24h AI: “${trimmedQuery}”`
+                            : t('Phân tích ảnh/tệp đính kèm với GiaSuTinHoc24h AI')}
                         </span>
                         <span className="block truncate text-xs text-emerald-700/80 dark:text-emerald-300/80">
                           {attachment

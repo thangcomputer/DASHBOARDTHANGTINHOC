@@ -179,7 +179,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
           </View>
           <View style={styles.cardHeadCopy}>
             <Text numberOfLines={1} style={styles.cardTitle}>
-              {plan.variant === 'subscribed' ? plan.planName : 'Trợ lý AI DewSkill'}
+              {plan.variant === 'subscribed' ? plan.planName : 'Trợ lý AI GiaSuTinHoc24h'}
             </Text>
             <Text
               numberOfLines={1}

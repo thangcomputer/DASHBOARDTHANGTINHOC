@@ -41,7 +41,7 @@ const DEFAULT_GLOBAL_SETTINGS = Object.freeze({
 });
 
 const AI_AUTO_REPLY_CAPTION = 'AI tự động phản hồi vì giảng viên chưa trả lời trong thời gian chờ.';
-const SAFE_HANDOFF_TEXT = 'DewSkill AI đã ghi nhận câu hỏi của bạn và chuyển tới giảng viên/Admin để kiểm tra và phản hồi chính xác nhất cho bạn sớm nhé.';
+const SAFE_HANDOFF_TEXT = 'GiaSuTinHoc24h AI đã ghi nhận câu hỏi của bạn và chuyển tới giảng viên/Admin để kiểm tra và phản hồi chính xác nhất cho bạn sớm nhé.';
 const NEEDS_HUMAN_MARKER = '[[NEEDS_HUMAN]]';
 
 const GLOBAL_CACHE_TTL_MS = 10_000;
@@ -1122,14 +1122,14 @@ async function generateAutoReplyContent({
     .map((m) => {
       const who = String(m.senderId) === String(studentId)
         ? `Học viên (${studentName || 'HV'})`
-        : (String(m.senderId) === 'ai_support' ? 'DewSkill AI' : 'Giảng viên/Admin');
+        : (String(m.senderId) === 'ai_support' ? 'GiaSuTinHoc24h AI' : 'Giảng viên/Admin');
       return `${who}: ${String(m.content || '').trim().slice(0, 400)}`;
     })
     .filter(Boolean)
     .join('\n');
 
   const systemPrompt = [
-    'Bạn là DewSkill AI – Trợ lý AI của trung tâm Thắng Tin Học.',
+    'Bạn là GiaSuTinHoc24h AI – Trợ lý AI của trung tâm Thắng Tin Học.',
     'Bối cảnh: Học viên vừa nhắn tin trong hộp thư cho Giảng viên/Admin nhưng chưa nhận được phản hồi trong thời gian chờ, nên bạn tạm thời hỗ trợ trả lời nhanh trước.',
     '',
     'NGUYÊN TẮC BẮT BUỘC:',
@@ -1402,7 +1402,7 @@ async function executeAutoReplyTask(taskId, { io = null, notifyUser = null } = {
       createdMessage = await Message.create({
         conversationId: claimed.conversationId,
         senderId: 'ai_support',
-        senderName: 'DewSkill AI',
+        senderName: 'GiaSuTinHoc24h AI',
         senderRole: 'system',
         senderType: 'ai',
         receiverId: claimed.studentId,

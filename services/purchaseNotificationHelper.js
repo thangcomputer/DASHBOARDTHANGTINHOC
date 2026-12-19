@@ -57,7 +57,7 @@ function buildPurchaseNotification({
   planId = '',
 } = {}) {
   const isAi = purchaseType === 'ai_package';
-  const cleanName = String(itemName || (isAi ? 'Gói hỗ trợ AI' : 'Khóa học DewSkill')).trim();
+  const cleanName = String(itemName || (isAi ? 'Gói hỗ trợ AI' : 'Khóa học GiaSuTinHoc24h')).trim();
   const numericAmount = Math.max(0, Math.round(Number(amount) || 0));
   const methodLabel = paymentMethodText(source);
   const amountText = numericAmount > 0

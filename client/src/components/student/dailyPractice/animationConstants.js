@@ -24,7 +24,7 @@ export const STREAK_MILESTONES = [
     days: 3,
     title: 'Mốc 3 ngày liên tiếp!',
     badge: 'Khởi đầu bứt phá',
-    message: 'Tuyệt vời! Bạn đã duy trì thói quen học tập 3 ngày liên tiếp cùng DewSkill.',
+    message: 'Tuyệt vời! Bạn đã duy trì thói quen học tập 3 ngày liên tiếp cùng GiaSuTinHoc24h.',
   },
   {
     days: 7,
@@ -35,8 +35,8 @@ export const STREAK_MILESTONES = [
   {
     days: 30,
     title: 'Kỷ lục 30 ngày kiên trì!',
-    badge: 'Huyền thoại DewSkill',
-    message: 'Đỉnh cao kỷ luật! 30 ngày liên tiếp chinh phục kỹ năng số cùng giọt nước DewSkill.',
+    badge: 'Huyền thoại GiaSuTinHoc24h',
+    message: 'Đỉnh cao kỷ luật! 30 ngày liên tiếp chinh phục kỹ năng số cùng giọt nước GiaSuTinHoc24h.',
   },
 ];
 

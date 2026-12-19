@@ -86,7 +86,7 @@ test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock 
   assert.match(rootNav, /surveyPending[\s\S]*?surveyDismissed/);
 
   const mobSurvey = read('thang-tin-hoc-mobile/src/components/FreePortalModals.tsx');
-  assert.match(mobSurvey, /Cơ duyên nào đưa bạn đến với DewSkill\?/);
+  assert.match(mobSurvey, /Cơ duyên nào đưa bạn đến với GiaSuTinHoc24h\?/);
   assert.match(mobSurvey, /Bỏ qua/);
 
   const mobPremiere = read('thang-tin-hoc-mobile/src/components/dewskill/DewPremiere.tsx');

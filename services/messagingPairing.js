@@ -246,7 +246,7 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct, options
   if (senderProduct === PRODUCT_ROLES.STAFF) {
     if (peerProduct === PRODUCT_ROLES.STUDENT || peerProduct === PRODUCT_ROLES.TEACHER) {
       if (peerProduct === PRODUCT_ROLES.STUDENT && isDewskillStudentDoc(peer)) {
-        return { ok: false, message: 'Hoc vien DewSkill khong thuoc giao vu chi nhanh' };
+        return { ok: false, message: 'Hoc vien GiaSuTinHoc24h khong thuoc giao vu chi nhanh' };
       }
       const me = (sender.id === 'admin' || preloadedActor)
         ? (sender.id === 'admin' ? null : sender)
@@ -312,7 +312,7 @@ async function assertPairScope(sender, senderProduct, peer, peerProduct, options
         ? sender
         : await Student.findById(sender.id).select('branchId branchCode accountType freePortal').lean();
       if (isDewskillStudentDoc(st)) {
-        return { ok: false, message: 'Tai khoan DewSkill khong co giao vu phu trach - vui long lien he Ho tro Tin hoc' };
+        return { ok: false, message: 'Tai khoan GiaSuTinHoc24h khong co giao vu phu trach - vui long lien he Ho tro Tin hoc' };
       }
       if (!branchKey(st) || !branchKey(peer) || sameBranch(st, peer)) return { ok: true };
       if (!branchKey(peer)) return { ok: true };

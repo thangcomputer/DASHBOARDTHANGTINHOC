@@ -36,7 +36,7 @@
     "accent": "emerald",
     "image": "/assets/mascots/mascot-graduation.png",
     "isDefault": true,
-    "description": "Trang phục giọt nước mặc định cho Mascot DewSkill",
+    "description": "Trang phục giọt nước mặc định cho Mascot GiaSuTinHoc24h",
     "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
   },
   {
@@ -48,7 +48,7 @@
     "accent": "ice",
     "image": "/assets/mascots/mascot-coder.png",
     "isDefault": false,
-    "description": "Phụ kiện kính tri thức cho Mascot DewSkill",
+    "description": "Phụ kiện kính tri thức cho Mascot GiaSuTinHoc24h",
     "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
   },
   {
@@ -72,7 +72,7 @@
     "accent": "emerald",
     "image": "/assets/mascots/mascot-gaming.png",
     "isDefault": false,
-    "description": "Tai nghe xanh năng động cho Mascot DewSkill",
+    "description": "Tai nghe xanh năng động cho Mascot GiaSuTinHoc24h",
     "effectLabel": "Trang bị cho Mascot trên toàn ứng dụng"
   },
   {

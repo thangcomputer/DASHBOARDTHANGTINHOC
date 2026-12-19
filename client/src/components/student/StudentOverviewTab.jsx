@@ -745,7 +745,7 @@ export default function StudentOverviewTab({
   const effectiveLastStudy = useMemo(() => {
     if (lastStudy) return lastStudy;
     if (!practiceLocked && (pathTopic || activePathUnit)) {
-      const topicName = pathTopic?.topic?.name || 'Lộ trình DewSkill';
+      const topicName = pathTopic?.topic?.name || 'Lộ trình GiaSuTinHoc24h';
       const lessonTitle = pathTopic?.next?.unitTitle || activePathUnit?.title || topicName;
       const stepLabel = pathTopic?.next?.stepLabel
         ? `${pathTopicNextLinePrefix(pathTopic)} · ${pathTopic.next.stepLabel}`
@@ -773,7 +773,7 @@ export default function StudentOverviewTab({
   const resumeKindLabel = effectiveLastStudy?.kind === 'lesson_practice'
     ? 'Bài giảng thực hành'
     : effectiveLastStudy?.kind === 'daily_practice'
-      ? (freePortalUi ? 'Lộ trình DewSkill' : 'Tự luyện thêm')
+      ? (freePortalUi ? 'Lộ trình GiaSuTinHoc24h' : 'Tự luyện thêm')
       : 'Video khóa học';
 
   const liveMeet = meetCardsPre.find((item) => item.live);
@@ -1252,7 +1252,7 @@ export default function StudentOverviewTab({
                   : ''}.
               </>
             ) : (
-              'Chia sẻ mã để giới thiệu bạn bè cùng học tại DewSkill.'
+              'Chia sẻ mã để giới thiệu bạn bè cùng học tại GiaSuTinHoc24h.'
             )}
           </p>
         </div>
@@ -1632,7 +1632,7 @@ export default function StudentOverviewTab({
                   <div className="flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-gradient-to-r from-[#F7FEE7]/90 to-[#F0FDF4]/90 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                       <p className="text-sm font-extrabold text-slate-900">
-                        Chào mừng bạn đến với DewSkill!
+                        Chào mừng bạn đến với GiaSuTinHoc24h!
                       </p>
                       <p className="text-xs font-medium text-slate-600">
                         Chọn lớp học phù hợp để mở lộ trình từng chặng hoặc học thử Chặng 1 miễn phí ngay.
@@ -1704,7 +1704,7 @@ export default function StudentOverviewTab({
           studentCode={studentData?.studentCode || viewStudent?.studentCode || ''}
           studentId={overviewStudentId}
           courseId={pathTopic?.topic?.id || currentCourseName || 'dewskill'}
-          courseTitle={effectiveLastStudy?.courseTitle || currentCourseName || pathTopic?.topic?.name || 'Lộ trình Tin học DewSkill'}
+          courseTitle={effectiveLastStudy?.courseTitle || currentCourseName || pathTopic?.topic?.name || 'Lộ trình Tin học GiaSuTinHoc24h'}
           instructorName="Trung tâm Thắng Tin Học"
           certificateScope={freePortalUi ? 'subject' : 'course'}
           completionRate={activeResumeCertReady ? 100 : (effectiveLastStudy?.progressPct ?? (Number.isFinite(Number(progressPct)) ? Number(progressPct) : heroProgress))}
@@ -1714,7 +1714,7 @@ export default function StudentOverviewTab({
         open={shareResumeOpen}
         onClose={() => setShareResumeOpen(false)}
         data={buildCourseOrCertShareData({
-          title: effectiveLastStudy?.courseTitle || currentCourseName || pathTopic?.topic?.name || 'Lộ trình Tin học DewSkill',
+          title: effectiveLastStudy?.courseTitle || currentCourseName || pathTopic?.topic?.name || 'Lộ trình Tin học GiaSuTinHoc24h',
           scope: freePortalUi ? 'subject' : 'course',
           studentName: studentData?.name || viewStudent?.name || '',
           completionRate: 100,

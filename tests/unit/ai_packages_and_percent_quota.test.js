@@ -150,7 +150,7 @@ test('Frontend & Backend: cấu hình aiPackagesData, theme isolation DewSkill/T
     assert.equal(code.includes('data-theme="dewskill"') && !code.includes('[data-theme="dewskill"]'), false);
   }
 
-  assert.ok(packagesViewCode.includes('Áp dụng cho Học viên DewSkill &amp; Học viên Trung tâm'));
+  assert.ok(packagesViewCode.includes('Áp dụng cho Học viên GiaSuTinHoc24h &amp; Học viên Trung tâm'));
   assert.ok(packagesViewCode.includes('Nâng cấp gói'));
   assert.ok(packagesViewCode.includes('Đang sử dụng'));
   assert.ok(packagesViewCode.includes('disabled={isDisabled}'));

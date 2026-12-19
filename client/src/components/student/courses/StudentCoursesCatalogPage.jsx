@@ -824,7 +824,7 @@ export default function StudentCoursesCatalogPage() {
             </div>
           ) : items.length === 0 ? (
             <div className="dew-card flex min-h-[240px] flex-col items-center justify-center px-6 py-10 text-center">
-              <img src={EMPTY_MASCOT_URL} alt="DewSkill" className="h-24 w-24 object-contain" />
+              <img src={EMPTY_MASCOT_URL} alt="GiaSuTinHoc24h" className="h-24 w-24 object-contain" />
               <h3 className="mt-2 text-base font-extrabold text-slate-900">
                 Chưa có lớp học nào được mở cho tài khoản của bạn
               </h3>
@@ -866,7 +866,7 @@ export default function StudentCoursesCatalogPage() {
                     <div className="relative mt-1 flex h-28 w-28 items-center justify-center">
                       <img
                         src={resolveCatalogImage(featuredBanner.mascotUrl, FEATURED_MALL_BANNER.mascotUrl)}
-                        alt={`${featuredBanner.titleLine1 || 'DewSkill'} ${featuredBanner.titleLine2 || 'Chọn lọc'}`}
+                        alt={`${featuredBanner.titleLine1 || 'GiaSuTinHoc24h'} ${featuredBanner.titleLine2 || 'Chọn lọc'}`}
                         className="h-full w-full object-contain drop-shadow-sm"
                       />
                     </div>

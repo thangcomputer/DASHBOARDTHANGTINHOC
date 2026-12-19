@@ -209,7 +209,7 @@ export function DewFinishMascotSvg({ passed = true, size = 116, style }: DewFini
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel="Hạt Nước DewSkill buồn rớt nước mắt khi chưa đạt yêu cầu"
+        accessibilityLabel="Hạt Nước GiaSuTinHoc24h buồn rớt nước mắt khi chưa đạt yêu cầu"
         style={[styles.wrap, { width: size, height }, style]}
       >
         {/* Bóng mềm dưới chân */}
@@ -379,7 +379,7 @@ export function DewFinishMascotSvg({ passed = true, size = 116, style }: DewFini
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Hạt Nước DewSkill tươi cười nháy mắt ăn mừng khi vượt qua"
+      accessibilityLabel="Hạt Nước GiaSuTinHoc24h tươi cười nháy mắt ăn mừng khi vượt qua"
       style={[styles.wrap, { width: size, height }, style]}
     >
       {/* Bóng mềm + hoa giấy lấp lánh */}

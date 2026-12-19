@@ -169,10 +169,10 @@ export default function AdminDewskillClassesTab() {
     try {
       if (editingClass?._id) {
         await dewskillClassApi.update(editingClass._id, payload);
-        toast.success('Đã cập nhật khóa học DewSkill');
+        toast.success('Đã cập nhật khóa học GiaSuTinHoc24h');
       } else {
         await dewskillClassApi.create(payload);
-        toast.success('Đã tạo khóa học DewSkill mới');
+        toast.success('Đã tạo khóa học GiaSuTinHoc24h mới');
       }
       setModalOpen(false);
       setEditingClass(null);
@@ -230,7 +230,7 @@ export default function AdminDewskillClassesTab() {
     const ok = await cmsConfirmAction(
       `Xóa khóa học "${cls.name}"? Các phân quyền hiển thị gắn với khóa này cũng sẽ bị gỡ bỏ.`,
       {
-        title: 'Xóa khóa học DewSkill',
+        title: 'Xóa khóa học GiaSuTinHoc24h',
         type: 'danger',
         confirmText: 'Xóa khóa học',
       }
@@ -239,7 +239,7 @@ export default function AdminDewskillClassesTab() {
 
     try {
       await dewskillClassApi.remove(cls._id);
-      toast.success('Đã xóa khóa học DewSkill');
+      toast.success('Đã xóa khóa học GiaSuTinHoc24h');
       await loadClasses();
     } catch (err) {
       toast.error(dewskillClassErrorMessage(err));
@@ -263,14 +263,14 @@ export default function AdminDewskillClassesTab() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-700">
                 <Layers size={12} />
-                DewSkill · Quản lý khóa học
+                GiaSuTinHoc24h · Quản lý khóa học
               </span>
               <span className="text-[11px] font-semibold text-slate-400">
                 Đồng bộ 1-1 với bộ lọc Đối tượng &amp; Trình độ bên học viên
               </span>
             </div>
             <h2 className="mt-1.5 text-xl font-extrabold text-slate-900">
-              Quản lý khóa học DewSkill
+              Quản lý khóa học GiaSuTinHoc24h
             </h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Cấu hình nhanh Đối tượng, Trình độ (Cơ bản / Trung cấp / Nâng cao) và Quyền hiển thị ngay trên từng dòng.
@@ -536,7 +536,7 @@ export default function AdminDewskillClassesTab() {
               <p className="text-sm font-bold text-slate-700">
                 {hasActiveFilter
                   ? 'Không tìm thấy khóa học khớp bộ lọc hiện tại.'
-                  : 'Chưa có khóa học nào trong danh mục DewSkill.'}
+                  : 'Chưa có khóa học nào trong danh mục GiaSuTinHoc24h.'}
               </p>
               <p className="text-xs text-slate-500">
                 {hasActiveFilter
@@ -708,7 +708,7 @@ export default function AdminDewskillClassesTab() {
                       <button
                         type="button"
                         onClick={() => setGroupModalClass(cls)}
-                        title="Tạo & quản lý nhóm chat theo lớp cho tài khoản DewSkill"
+                        title="Tạo & quản lý nhóm chat theo lớp cho tài khoản GiaSuTinHoc24h"
                         className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/90 px-2.5 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 cursor-pointer"
                       >
                         <MessageSquareText size={13} />

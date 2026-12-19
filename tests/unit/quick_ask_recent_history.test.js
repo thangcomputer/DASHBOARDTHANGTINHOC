@@ -148,7 +148,7 @@ test('Web CommandPalette and Mobile QuickAiPopupModal wire 3-item preview, 30-da
   assert.match(webSrc, /SESSION_LIST_PREVIEW/);
   assert.match(webSrc, /Xem thêm \(\$\{sessionList\.hiddenCount\} lịch sử trong 30 ngày\)/);
   assert.match(webSrc, /primaryNavItems/);
-  assert.match(webSrc, /DewSkill AI, trợ lý cá nhân/);
+  assert.match(webSrc, /GiaSuTinHoc24h AI, trợ lý cá nhân/);
 
   // Mobile invariants
   assert.match(mobileSrc, /const isEn = language === 'en';/);

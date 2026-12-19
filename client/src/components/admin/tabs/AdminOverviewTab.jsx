@@ -310,8 +310,8 @@ export default function AdminOverviewTab({ session }) {
                     <p className="text-sm sm:text-[15px] font-bold text-slate-900 truncate leading-snug">{s.name}</p>
                     <p className="text-xs sm:text-[13px] text-slate-500 font-medium truncate mt-0.5">
                       {String(s.course || '').trim().toLowerCase() === 'tài khoản miễn phí'
-                        ? 'Dewskill'
-                        : (s.course || (s.freePortal ? 'Dewskill' : 'Chưa chọn khóa'))}
+                        ? 'GiaSuTinHoc24h'
+                        : (s.course || (s.freePortal ? 'GiaSuTinHoc24h' : 'Chưa chọn khóa'))}
                     </p>
                   </div>
                   <span className={`cms-dash-badge flex-shrink-0 ${badgeClass}`}>

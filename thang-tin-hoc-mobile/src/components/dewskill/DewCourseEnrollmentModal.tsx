@@ -74,9 +74,9 @@ const BENEFITS = [
 ];
 
 const STORE_TERMS_URL =
-  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://dashboard.thangtinhoc.edu.vn/terms-of-service';
+  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://dashboard.giasutinhoc24h.com/terms-of-service';
 const STORE_PRIVACY_URL =
-  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://dashboard.thangtinhoc.edu.vn/privacy-policy';
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://dashboard.giasutinhoc24h.com/privacy-policy';
 
 const HOTLINE_PHONE = '0984623486';
 
@@ -475,7 +475,7 @@ export function DewCourseEnrollmentModal({
 
   const handleCopy = async (key: string, text?: string) => {
     if (!text) return;
-    const status = await copyTextWithFeedback(text, 'Thông tin chuyển khoản DewSkill');
+    const status = await copyTextWithFeedback(text, 'Thông tin chuyển khoản GiaSuTinHoc24h');
     if (status === 'failed') {
       Alert.alert('Sao chép thủ công', text);
       return;
@@ -491,7 +491,7 @@ export function DewCourseEnrollmentModal({
   const handleOpenZalo = () => {
     const msg = isAiPackageMode
       ? `Xin chào, mình cần hỗ trợ kích hoạt "${aiPackage?.name || 'Gói Hỏi AI Không Giới Hạn'}" (${aiPackage?.durationLabel || ''}).`
-      : `Xin chào DewSkill, mình cần tư vấn kích hoạt khóa học "${course?.name || ''}"${course?.code ? ` (${course.code})` : ''}.`;
+      : `Xin chào GiaSuTinHoc24h, mình cần tư vấn kích hoạt khóa học "${course?.name || ''}"${course?.code ? ` (${course.code})` : ''}.`;
     const url = `https://zalo.me/${HOTLINE_PHONE}?text=${encodeURIComponent(msg)}`;
     void Linking.openURL(url).catch(() => {
       Alert.alert('Liên hệ Zalo', `Nhắn Zalo hoặc gọi hotline ${HOTLINE_PHONE}`);
@@ -969,7 +969,7 @@ export function DewCourseEnrollmentModal({
                                 source={{ uri: qrUrl }}
                                 style={styles.qrImage}
                                 resizeMode="contain"
-                                accessibilityLabel="Mã VietQR thanh toán DewSkill"
+                                accessibilityLabel="Mã VietQR thanh toán GiaSuTinHoc24h"
                               />
                             ) : (
                               <Text style={styles.qrMissingText}>
@@ -1003,7 +1003,7 @@ export function DewCourseEnrollmentModal({
                             <Pressable
                               onPress={() => {
                                 void Share.share({
-                                  message: `Mã QR thanh toán DewSkill (${transferRef}): ${qrUrl}`,
+                                  message: `Mã QR thanh toán GiaSuTinHoc24h (${transferRef}): ${qrUrl}`,
                                   url: qrUrl,
                                 }).catch(() => {});
                               }}

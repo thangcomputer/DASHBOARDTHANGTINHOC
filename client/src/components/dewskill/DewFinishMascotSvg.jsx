@@ -34,7 +34,7 @@ export default function DewFinishMascotSvg({ passed = true, size = 124, classNam
         viewBox="0 0 160 156"
         fill="none"
         role="img"
-        aria-label="Hạt Nước DewSkill buồn rớt nước mắt khi chưa đạt yêu cầu"
+        aria-label="Hạt Nước GiaSuTinHoc24h buồn rớt nước mắt khi chưa đạt yêu cầu"
         className={`select-none overflow-visible ${className}`.trim()}
       >
         <defs>
@@ -181,7 +181,7 @@ export default function DewFinishMascotSvg({ passed = true, size = 124, classNam
       viewBox="0 0 160 156"
       fill="none"
       role="img"
-      aria-label="Hạt Nước DewSkill tươi cười nháy mắt ăn mừng khi vượt qua"
+      aria-label="Hạt Nước GiaSuTinHoc24h tươi cười nháy mắt ăn mừng khi vượt qua"
       className={`select-none overflow-visible ${className}`.trim()}
     >
       <defs>

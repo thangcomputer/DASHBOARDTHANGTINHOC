@@ -46,7 +46,7 @@ import { useSeasonalBannerTheme } from '../../utils/seasonalBannerTheme';
 const STREAK_MILESTONES = [
   { days: 3, title: 'Mốc 3 ngày liên tiếp!', badge: 'Khởi đầu bứt phá' },
   { days: 7, title: 'Chuỗi 7 ngày rực lửa!', badge: 'Chiến binh tuần lễ' },
-  { days: 30, title: 'Kỷ lục 30 ngày kiên trì!', badge: 'Huyền thoại DewSkill' },
+  { days: 30, title: 'Kỷ lục 30 ngày kiên trì!', badge: 'Huyền thoại GiaSuTinHoc24h' },
 ];
 
 function getStreakMilestone(streakDays: number) {

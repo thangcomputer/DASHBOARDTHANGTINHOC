@@ -45,6 +45,8 @@ const allowedOrigins = [
   'https://www.giasutinhoc.com',
   'https://giasutinhoc24h.com',
   'https://www.giasutinhoc24h.com',
+  'https://dashboard.giasutinhoc24h.com',
+  'https://dashboard.thangtinhoc.edu.vn',
   ...extraAllowedOrigins,
   ...(!isProd ? [...viteLocalOrigins, 'http://localhost:3000', 'http://127.0.0.1:3000'] : []),
 ].filter(Boolean);

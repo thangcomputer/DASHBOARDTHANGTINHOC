@@ -82,7 +82,7 @@ test('services/aiSupportService quickAskAssistant hits memory for FAQs & simple 
     preferredLang: 'en',
   });
   assert.equal(greetingRes.source, 'memory');
-  assert.match(greetingRes.answer, /DewSkill AI/);
+  assert.match(greetingRes.answer, /GiaSuTinHoc24h AI/);
 });
 
 test('Web and Mobile headers merge AI + Search into a single AI button wired to unified popups', () => {
@@ -109,7 +109,7 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
 
   const mobileButton = read('thang-tin-hoc-mobile/src/components/ai/AiSearchHeaderButton.tsx');
   const mobileHeader = read('thang-tin-hoc-mobile/src/components/ui.tsx');
-  assert.match(mobileButton, /accessibilityLabel="Mở Trợ lý AI DewSkill"/);
+  assert.match(mobileButton, /accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h"/);
   assert.match(mobileButton, /accessibilityLabel="Tìm kiếm"/);
   assert.match(mobileButton, /<Search\b/);
   assert.match(mobileButton, />AI</);
@@ -123,13 +123,13 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   assert.match(webPopup, /aiSupportAPI\.quickAsk/);
   assert.match(webPopup, /matchLocalOfficeMemory/);
   assert.match(webPopup, /dewskill-ai-icon\.webp/);
-  assert.match(webPopup, /DewSkill AI, trợ lý cá nhân/);
+  assert.match(webPopup, /GiaSuTinHoc24h AI, trợ lý cá nhân/);
 
   const mobilePopup = read('thang-tin-hoc-mobile/src/components/QuickAiPopupModal.tsx');
   assert.match(mobilePopup, /quickAskAi/);
   assert.match(mobilePopup, /matchLocalOfficeMemory/);
   assert.match(mobilePopup, /dewskill-ai-icon\.webp/);
-  assert.match(mobilePopup, /DewSkill AI/);
+  assert.match(mobilePopup, /GiaSuTinHoc24h AI/);
 
   const rootNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
   assert.match(rootNav, /<QuickAiPopupModal\b/);

@@ -40,9 +40,9 @@ interface DewAiPackagesModalProps {
 }
 
 const STORE_TERMS_URL =
-  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://dashboard.thangtinhoc.edu.vn/terms-of-service';
+  process.env.EXPO_PUBLIC_TERMS_OF_SERVICE_URL || 'https://dashboard.giasutinhoc24h.com/terms-of-service';
 const STORE_PRIVACY_URL =
-  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://dashboard.thangtinhoc.edu.vn/privacy-policy';
+  process.env.EXPO_PUBLIC_PRIVACY_POLICY_URL || 'https://dashboard.giasutinhoc24h.com/privacy-policy';
 
 const ACCENT_META = {
   blue: {
@@ -180,7 +180,7 @@ export function DewAiPackagesModal({
               <View style={styles.header}>
                 <View style={styles.audiencePill}>
                   <Sparkles size={12} color="#16A34A" />
-                  <Text style={styles.audienceText}>Áp dụng cho Học viên DewSkill & Học viên Trung tâm</Text>
+                  <Text style={styles.audienceText}>Áp dụng cho Học viên GiaSuTinHoc24h & Học viên Trung tâm</Text>
                 </View>
 
                 <Text style={styles.title}>

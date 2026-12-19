@@ -1041,7 +1041,7 @@ export default function AdminStudentsTab() {
                     <p className={`text-sm font-semibold leading-snug break-words ${locked ? 'text-slate-500 line-through' : 'text-sky-700'}`}>
                       {(() => {
                         const rawCourse = primaryEnr?.courseName || primaryEnr?.name || s.course;
-                        return isFreePortalCourseName(rawCourse) ? 'Dewskill' : rawCourse;
+                        return isFreePortalCourseName(rawCourse) ? 'GiaSuTinHoc24h' : rawCourse;
                       })()}
                     </p>
                     {enrollments.length > 1 && (
@@ -1234,7 +1234,7 @@ export default function AdminStudentsTab() {
                     <span className={`text-sm font-medium leading-tight block truncate max-w-[180px] ${locked ? 'text-slate-500 line-through' : 'text-slate-700'}`}>
                       {(() => {
                         const rawCourse = primaryEnr?.courseName || primaryEnr?.name || s.course;
-                        return isFreePortalCourseName(rawCourse) ? 'Dewskill' : rawCourse;
+                        return isFreePortalCourseName(rawCourse) ? 'GiaSuTinHoc24h' : rawCourse;
                       })()}
                     </span>
                     {enrollments.length > 1 && (

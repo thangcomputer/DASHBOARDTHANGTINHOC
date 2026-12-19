@@ -54,7 +54,7 @@ export function DewSkillMascotAvatar({
         onError={() => {
           if (!fallbackUsed) setFallbackUsed(true);
         }}
-        accessibilityLabel={`Mascot DewSkill ${resolved.name}`}
+        accessibilityLabel={`Mascot GiaSuTinHoc24h ${resolved.name}`}
       />
     </View>
   );

@@ -1743,7 +1743,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     }
     if (String(msg.senderId || '') === AI_SUPPORT_PEER.id) {
       return {
-        displayName: isDewInbox ? 'Trợ lý AI DewSkill' : 'Trợ lý AI',
+        displayName: isDewInbox ? 'Trợ lý AI GiaSuTinHoc24h' : 'Trợ lý AI',
         displayRole: DISPLAY_ROLE.UNKNOWN,
         avatar: '',
         role: 'system',
@@ -1963,7 +1963,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     try {
       const res = await aiSupportAPI.open();
       if (!res?.success || !res?.data?.conversationId) {
-        throw new Error(res?.message || 'Không thể mở Trợ lý AI DewSkill lúc này.');
+        throw new Error(res?.message || 'Không thể mở Trợ lý AI GiaSuTinHoc24h lúc này.');
       }
       const convId = String(res.data.conversationId);
       const nextStatus = res.data?.session?.status
@@ -1975,14 +1975,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         isAiSupport: true,
         user: {
           id: AI_SUPPORT_PEER.id,
-          name: 'Trợ lý AI DewSkill',
+          name: 'Trợ lý AI GiaSuTinHoc24h',
           role: 'system',
           online: true,
         },
       });
       await syncMessages?.(currentUserId);
     } catch (err) {
-      toast.error(err?.message || 'Trợ lý AI DewSkill chưa sẵn sàng');
+      toast.error(err?.message || 'Trợ lý AI GiaSuTinHoc24h chưa sẵn sàng');
     } finally {
       setOpeningDewAi(false);
     }
@@ -1996,7 +1996,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       if (!res?.success) throw new Error(res?.message || 'Không thể bắt đầu phiên mới');
       setAiSupportStatus(AI_SUPPORT_STATUS.AI_ACTIVE);
       await syncMessages?.(currentUserId);
-      toast.success('Trợ lý AI DewSkill đã sẵn sàng — bạn có thể hỏi tiếp!');
+      toast.success('Trợ lý AI GiaSuTinHoc24h đã sẵn sàng — bạn có thể hỏi tiếp!');
     } catch (err) {
       toast.error(err?.message || 'Không bật lại được Trợ lý AI');
     } finally {
@@ -2281,7 +2281,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     ? 'AI tự động trả lời chỉ áp dụng cho hộp thư trực tiếp 1-1 với học viên, không áp dụng cho nhóm chat.'
     : activeConv?.isAiHandoff
       ? 'Đây là phiên Hỗ trợ AI chuyển tiếp (Handoff). AI tự động trả lời áp dụng cho hộp thư trực tiếp giữa giảng viên/nhân sự hỗ trợ và học viên.'
-      : 'Hội thoại hiện tại không phải với học viên. DewSkill AI tự động trả lời chỉ kích hoạt trong hộp thư trực tiếp với học viên.';
+      : 'Hội thoại hiện tại không phải với học viên. GiaSuTinHoc24h AI tự động trả lời chỉ kích hoạt trong hộp thư trực tiếp với học viên.';
 
   useEffect(() => {
     setAiAutoReplyState(null);
@@ -3352,7 +3352,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           void handleOpenPinnedDewAi();
                         }
                       }}
-                      aria-label="Mở Trợ lý AI DewSkill Trực tuyến 24/7"
+                      aria-label="Mở Trợ lý AI GiaSuTinHoc24h Trực tuyến 24/7"
                       className={`flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${
                         activeConv?.isAiSupport
                           ? 'bg-[#DCFCE7]/90'
@@ -3377,7 +3377,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       <div className="flex-1 min-w-0 text-left">
                         <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
                           <h4 className="font-bold text-[#1E293B] text-[15px] leading-snug truncate">
-                            Trợ lý AI DewSkill
+                            Trợ lý AI GiaSuTinHoc24h
                           </h4>
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
@@ -3648,8 +3648,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       </p>
                       <p className="mt-1 text-xs font-medium text-slate-500">
                         {contactTab === 'group'
-                          ? 'Admin hoặc Giảng viên sẽ tạo và thêm tài khoản DewSkill của bạn vào nhóm lớp.'
-                          : 'Thử từ khóa khác hoặc chọn mục Tất cả để trò chuyện cùng Trợ lý AI DewSkill.'}
+                          ? 'Admin hoặc Giảng viên sẽ tạo và thêm tài khoản GiaSuTinHoc24h của bạn vào nhóm lớp.'
+                          : 'Thử từ khóa khác hoặc chọn mục Tất cả để trò chuyện cùng Trợ lý AI GiaSuTinHoc24h.'}
                       </p>
                     </div>
                   );
@@ -4761,7 +4761,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       <Bot size={13} />
                     </span>
                     <p className="text-[12px] text-emerald-700 font-semibold animate-pulse">
-                      Trợ lý AI DewSkill đang trả lời •••
+                      Trợ lý AI GiaSuTinHoc24h đang trả lời •••
                     </p>
                   </div>
                 ) : null}
@@ -4998,7 +4998,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
               <div className="flex items-center gap-2.5 min-w-0">
                 <Users size={18} className="text-emerald-200 shrink-0" />
                 <h3 className="font-semibold text-base tracking-tight truncate">
-                  {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp DewSkill' : 'Tạo nhóm chat mới'}
+                  {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp GiaSuTinHoc24h' : 'Tạo nhóm chat mới'}
                 </h3>
               </div>
               <button type="button" onClick={() => setShowCreateGroup(false)} className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-xl transition-colors" aria-label="Đóng"><X size={18} /></button>
@@ -5028,15 +5028,15 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       : 'text-slate-600 hover:text-emerald-700'
                   }`}
                 >
-                  Nhóm theo lớp DewSkill
+                  Nhóm theo lớp GiaSuTinHoc24h
                 </button>
               </div>
 
               {createGroupType === 'dewskill_class' && (
                 <div>
-                  <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Chọn lớp DewSkill</label>
+                  <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Chọn lớp GiaSuTinHoc24h</label>
                   <CmsSelect
-                    headerLabel="Lớp DewSkill"
+                    headerLabel="Lớp GiaSuTinHoc24h"
                     value={selectedDewClassId}
                     onChange={(e) => {
                       const nextId = e.target.value;
@@ -5048,7 +5048,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     }}
                     className="w-full px-3.5 py-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl text-sm font-semibold text-slate-800"
                   >
-                    <option value="">— Chọn lớp DewSkill (hoặc nhập tên nhóm tự do) —</option>
+                    <option value="">— Chọn lớp GiaSuTinHoc24h (hoặc nhập tên nhóm tự do) —</option>
                     {(dewGroupOptions.classes || []).map((cls) => (
                       <option key={cls.id} value={cls.id}>
                         {cls.name}{cls.studentCount ? ` (${cls.studentCount} HV)` : ''}
@@ -5058,7 +5058,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   {selectedDewClass && classStudentIdSet.size > 0 && (
                     <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2">
                       <span className="text-xs font-medium text-emerald-800">
-                        Có <strong>{classStudentIdSet.size}</strong> tài khoản DewSkill trong lớp này
+                        Có <strong>{classStudentIdSet.size}</strong> tài khoản GiaSuTinHoc24h trong lớp này
                       </span>
                       <button
                         type="button"
@@ -5089,7 +5089,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     Chọn thành viên ({selectedParticipants.length})
                   </label>
                   {dewGroupOptionsLoading && (
-                    <span className="text-[11px] font-medium text-emerald-600">Đang tải tài khoản DewSkill…</span>
+                    <span className="text-[11px] font-medium text-emerald-600">Đang tải tài khoản GiaSuTinHoc24h…</span>
                   )}
                 </div>
                 <div className="relative mb-3">
@@ -5098,7 +5098,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     type="text"
                     value={memberSearch}
                     onChange={e => setMemberSearch(e.target.value)}
-                    placeholder="Tìm họ, tên, SĐT (gồm tài khoản DewSkill)..."
+                    placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..."
                     className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-300 focus:bg-white transition-all font-medium text-slate-700"
                   />
                 </div>
@@ -5132,7 +5132,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           <div className="flex items-center gap-1.5">
                             <p className="font-semibold text-slate-800 text-sm leading-tight truncate">{formatDisplayName(u.name)}</p>
                             {u.accountType === 'dewskill' && (
-                              <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">DewSkill</span>
+                              <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">GiaSuTinHoc24h</span>
                             )}
                             {isInSelectedClass && (
                               <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">Lớp này</span>
@@ -5176,7 +5176,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         setSelectedDewClassId('');
                         setSelectedParticipants([]);
                         setMemberSearch('');
-                        toast?.success(createGroupType === 'dewskill_class' ? 'Đã tạo nhóm theo lớp DewSkill!' : 'Tạo nhóm thành công!');
+                        toast?.success(createGroupType === 'dewskill_class' ? 'Đã tạo nhóm theo lớp GiaSuTinHoc24h!' : 'Tạo nhóm thành công!');
                       } else {
                         toast?.error(newGroup?.message || 'Không thể tạo nhóm. Vui lòng thử lại.');
                       }
@@ -5437,7 +5437,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     type="text"
                     value={memberSearch}
                     onChange={e => setMemberSearch(e.target.value)}
-                    placeholder="Tìm họ, tên, SĐT (gồm tài khoản DewSkill)..."
+                    placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..."
                     className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-300 focus:bg-white transition-all font-medium text-slate-700"
                   />
                 </div>
@@ -5449,7 +5449,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     const roleLabel = u.role === 'admin' ? (u.adminRole === 'SUPER_ADMIN' ? 'Super Admin' : u.adminRole === 'HIGH_ADMIN' ? 'Admin cấp cao' : 'Quản trị viên')
                       : u.role === 'staff' ? (u.adminRole === 'SUPPORT' ? 'Support viên' : 'Admin Chi nhánh')
                         : u.role === 'teacher' ? 'Giảng viên'
-                          : (u.accountType === 'dewskill' ? 'Học viên DewSkill' : 'Học viên');
+                          : (u.accountType === 'dewskill' ? 'Học viên GiaSuTinHoc24h' : 'Học viên');
                     const roleColor = u.role === 'admin' ? 'bg-emerald-500 text-white' : u.role === 'staff' ? 'bg-amber-600 text-white' : u.role === 'teacher' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white';
                     const isSelected = selectedParticipants.some(p => String(p.userId) === String(u.id));
 

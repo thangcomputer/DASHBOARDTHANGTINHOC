@@ -23,7 +23,7 @@ test('Onboarding coordinator: prevents overlapping startup modals, adds skip & D
 
   assert.match(freeSurvey, /handleSkip/);
   assert.match(freeSurvey, />\s*Bỏ qua\s*</);
-  assert.match(freeSurvey, /Cơ duyên nào đưa bạn đến với DewSkill\?/);
+  assert.match(freeSurvey, /Cơ duyên nào đưa bạn đến với GiaSuTinHoc24h\?/);
 
   assert.match(onboardingModal, /const active = tier\.key === displayTier/);
   assert.match(onboardingModal, /overflow-x-hidden overflow-y-auto/);

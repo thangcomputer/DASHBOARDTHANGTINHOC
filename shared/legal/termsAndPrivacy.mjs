@@ -4,12 +4,12 @@
  */
 
 export const LEGAL_META = {
-  brandName: 'DewSkill',
+  brandName: 'GiaSuTinHoc24h',
   operatorName: 'Hệ thống giáo dục Thắng Tin Học',
-  appName: 'Thắng Tin Học / DewSkill',
-  bundleId: 'vn.edu.thangtinhoc.dewskill',
-  websiteUrl: 'https://dewskill.com',
-  lmsPortalUrl: 'https://thangtinhoc.vn',
+  appName: 'GiaSuTinHoc24h',
+  bundleId: 'com.giasutinhoc24h.app',
+  websiteUrl: 'https://giasutinhoc24h.com',
+  lmsPortalUrl: 'https://dashboard.giasutinhoc24h.com',
   supportHotline: '093 5758 462',
   consultHotline: '0984 623 486',
   zaloPhone: '0935758462',
@@ -23,10 +23,10 @@ export const LEGAL_DOCUMENTS = {
     slug: 'dieu-khoan',
     title: 'Điều khoản sử dụng',
     shortTitle: 'Điều khoản',
-    subtitle: 'Quy định sử dụng nền tảng học & luyện thi Tin học trên Web App LMS và Mobile App DewSkill / Thắng Tin Học.',
+    subtitle: 'Quy định sử dụng nền tảng học & luyện thi Tin học trên Web App LMS và Mobile App GiaSuTinHoc24h / Thắng Tin Học.',
     updatedAt: LEGAL_META.effectiveDate,
     summaryBullets: [
-      'Áp dụng cho Web App LMS, Website DewSkill và Ứng dụng di động Thắng Tin Học (iOS & Android).',
+      'Áp dụng cho Web App LMS, Website GiaSuTinHoc24h và Ứng dụng di động Thắng Tin Học (iOS & Android).',
       'Quy định rõ về tài khoản dùng thử miễn phí, tài khoản khóa học, giới hạn thiết bị tin cậy và bảo vệ bản quyền bài giảng.',
       'Minh bạch về thanh toán học phí (VietQR / App Store / Google Play), chính sách hỗ trợ và quyền chấm dứt/xóa tài khoản.',
     ],
@@ -35,8 +35,8 @@ export const LEGAL_DOCUMENTS = {
         id: 'terms-scope',
         title: '1. Giới thiệu & Chấp nhận điều khoản',
         paragraphs: [
-          'Chào mừng bạn đến với nền tảng học và luyện thi Tin học DewSkill do Hệ thống giáo dục Thắng Tin Học vận hành trên cả trình duyệt web (Website giới thiệu, Web App LMS) và ứng dụng di động (iOS & Android).',
-          'Khi bạn tạo tài khoản dùng thử, đăng nhập vào hệ thống học tập, đăng ký khóa học hoặc sử dụng bất kỳ tính năng nào trên DewSkill / Thắng Tin Học, bạn xác nhận đã đọc, hiểu rõ và đồng ý tuân thủ các Điều khoản sử dụng này cùng Chính sách bảo mật đi kèm.',
+          'Chào mừng bạn đến với nền tảng học và luyện thi Tin học GiaSuTinHoc24h do Hệ thống giáo dục Thắng Tin Học vận hành trên cả trình duyệt web (Website giới thiệu, Web App LMS) và ứng dụng di động (iOS & Android).',
+          'Khi bạn tạo tài khoản dùng thử, đăng nhập vào hệ thống học tập, đăng ký khóa học hoặc sử dụng bất kỳ tính năng nào trên GiaSuTinHoc24h / Thắng Tin Học, bạn xác nhận đã đọc, hiểu rõ và đồng ý tuân thủ các Điều khoản sử dụng này cùng Chính sách bảo mật đi kèm.',
           'Nếu bạn là học sinh dưới 16 tuổi (chẳng hạn theo học Tin học Lớp 1–12 chuẩn SGK Kết nối tri thức), vui lòng sử dụng nền tảng dưới sự hướng dẫn và đồng ý của Phụ huynh hoặc Người giám hộ hợp pháp trước khi đăng ký khóa học có thu phí hoặc cung cấp thông tin liên hệ.',
         ],
       },
@@ -56,11 +56,11 @@ export const LEGAL_DOCUMENTS = {
         id: 'terms-ip',
         title: '3. Quyền sở hữu trí tuệ & Bản quyền học liệu',
         paragraphs: [
-          'Toàn bộ nội dung trên Web App và Mobile App thuộc quyền sở hữu hợp pháp của Thắng Tin Học / DewSkill hoặc đối tác cấp phép, bao gồm nhưng không giới hạn ở: video bài giảng, giáo trình Tin học Lớp 1–12, ngân hàng đề thi mô phỏng MOS / IC3 / CNTT Thông tư 03, bài thực hành tương tác, giao diện, mã nguồn, tài liệu PDF và bộ nhận diện linh vật DewSkill.',
+          'Toàn bộ nội dung trên Web App và Mobile App thuộc quyền sở hữu hợp pháp của Thắng Tin Học / GiaSuTinHoc24h hoặc đối tác cấp phép, bao gồm nhưng không giới hạn ở: video bài giảng, giáo trình Tin học Lớp 1–12, ngân hàng đề thi mô phỏng MOS / IC3 / CNTT Thông tư 03, bài thực hành tương tác, giao diện, mã nguồn, tài liệu PDF và bộ nhận diện linh vật GiaSuTinHoc24h.',
         ],
         bullets: [
           'Bạn được cấp quyền sử dụng phi thương mại, chỉ phục vụ mục đích tự học hoặc giảng dạy theo phạm vi tài khoản đã kích hoạt.',
-          'Nghiêm cấm hành vi quay phim/chụp màn hình phát tán công khai, giải mã hoặc trích xuất video bài giảng đã tải offline trên Mobile App, sao chép bộ đề, bán lại tài liệu hoặc nhúng nội dung của DewSkill sang nền tảng khác khi chưa có văn bản chấp thuận.',
+          'Nghiêm cấm hành vi quay phim/chụp màn hình phát tán công khai, giải mã hoặc trích xuất video bài giảng đã tải offline trên Mobile App, sao chép bộ đề, bán lại tài liệu hoặc nhúng nội dung của GiaSuTinHoc24h sang nền tảng khác khi chưa có văn bản chấp thuận.',
         ],
       },
       {
@@ -79,7 +79,7 @@ export const LEGAL_DOCUMENTS = {
         id: 'terms-payment',
         title: '5. Học thử miễn phí, Học phí & Chính sách hoàn/bảo lưu',
         paragraphs: [
-          'DewSkill minh bạch toàn bộ quyền lợi miễn phí và có phí trước khi học viên xác nhận thanh toán:',
+          'GiaSuTinHoc24h minh bạch toàn bộ quyền lợi miễn phí và có phí trước khi học viên xác nhận thanh toán:',
         ],
         bullets: [
           'Chế độ Dùng thử miễn phí (Free Portal): Cho phép trải nghiệm các bài luyện tập và học thử được mở khóa sẵn mà không yêu cầu khai báo thẻ ngân hàng. Một số chuyên mục nâng cao (lớp Meet trực tuyến, giáo trình theo khóa chuyên sâu) sẽ hiển thị trạng thái khóa cho đến khi bạn nâng cấp.',
@@ -112,7 +112,7 @@ export const LEGAL_DOCUMENTS = {
         bullets: [
           'Hỗ trợ kỹ thuật LMS & Tài khoản: Hotline / Zalo 093 5758 462',
           'Tư vấn lộ trình & Khóa học: Hotline / Zalo 0984 623 486',
-          'Website & Cổng học tập: https://dewskill.com - https://thangtinhoc.vn',
+          'Website & Cổng học tập: https://giasutinhoc24h.com - https://dashboard.giasutinhoc24h.com',
         ],
       },
     ],
@@ -123,7 +123,7 @@ export const LEGAL_DOCUMENTS = {
     slug: 'bao-mat',
     title: 'Chính sách bảo mật',
     shortTitle: 'Bảo mật',
-    subtitle: 'Cam kết minh bạch cách DewSkill / Thắng Tin Học thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu trên Web & Mobile.',
+    subtitle: 'Cam kết minh bạch cách GiaSuTinHoc24h / Thắng Tin Học thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu trên Web & Mobile.',
     updatedAt: LEGAL_META.effectiveDate,
     summaryBullets: [
       'Chỉ thu thập dữ liệu cần thiết để tạo tài khoản, đồng bộ tiến độ học Web – Mobile và hỗ trợ học viên.',
@@ -135,7 +135,7 @@ export const LEGAL_DOCUMENTS = {
         id: 'privacy-overview',
         title: '1. Phạm vi áp dụng & Nguyên tắc chung',
         paragraphs: [
-          'Chính sách bảo mật này giải thích cách Hệ thống giáo dục Thắng Tin Học / Nền tảng DewSkill thu thập, sử dụng, bảo vệ và cho phép bạn kiểm soát thông tin cá nhân khi sử dụng Website, Web App LMS và Ứng dụng di động Thắng Tin Học (iOS & Android).',
+          'Chính sách bảo mật này giải thích cách Hệ thống giáo dục Thắng Tin Học / Nền tảng GiaSuTinHoc24h thu thập, sử dụng, bảo vệ và cho phép bạn kiểm soát thông tin cá nhân khi sử dụng Website, Web App LMS và Ứng dụng di động Thắng Tin Học (iOS & Android).',
           'Chúng tôi cam kết tôn trọng quyền riêng tư của học viên, phụ huynh và giảng viên; tuyệt đối không bán, cho thuê hay trao đổi dữ liệu cá nhân của bạn cho các đơn vị quảng cáo bên thứ ba.',
         ],
       },
@@ -149,14 +149,14 @@ export const LEGAL_DOCUMENTS = {
           'Thông tin tài khoản & Liên hệ: Họ và tên, số điện thoại / Zalo, địa chỉ email, độ tuổi (để gợi ý lộ trình Lớp 1–12 / Sinh viên / Người đi làm), giới tính (tùy chọn đặt ảnh đại diện mặc định), chi nhánh đăng ký và ảnh đại diện bạn tải lên.',
           'Dữ liệu học tập & Tương tác: Tiến độ bài học, thời lượng xem video, kết quả bài tập/bài thi MOS–IC3–Tin học, điểm XP, chuỗi ngày học (Streak), chứng chỉ số, tin nhắn trao đổi với Giảng viên/Hỗ trợ và nội dung bạn gửi tới Trợ lý AI.',
           'Dữ liệu thiết bị & Bảo mật phiên: Mã định danh thiết bị (dùng cho tính năng Thiết bị tin cậy), loại thiết bị, phiên bản hệ điều hành, phiên bản ứng dụng và địa chỉ IP để phòng chống đăng nhập trái phép và bảo vệ video học offline.',
-          'Thông tin giao dịch học phí: Mã đơn thanh toán VietQR, số tiền, tên khóa học, thời điểm xác nhận hoặc mã biên nhận từ App Store / Google Play. DewSkill không thu thập hoặc lưu trữ số thẻ tín dụng, mã PIN hay mật khẩu ngân hàng của bạn.',
+          'Thông tin giao dịch học phí: Mã đơn thanh toán VietQR, số tiền, tên khóa học, thời điểm xác nhận hoặc mã biên nhận từ App Store / Google Play. GiaSuTinHoc24h không thu thập hoặc lưu trữ số thẻ tín dụng, mã PIN hay mật khẩu ngân hàng của bạn.',
         ],
       },
       {
         id: 'privacy-mobile-permissions',
         title: '3. Quyền truy cập trên Ứng dụng di động (iOS & Android)',
         paragraphs: [
-          'Ứng dụng Thắng Tin Học / DewSkill chỉ yêu cầu quyền thiết bị khi bạn chủ động sử dụng tính năng tương ứng và bạn có thể thu hồi bất kỳ lúc nào trong phần Cài đặt của điện thoại:',
+          'Ứng dụng Thắng Tin Học / GiaSuTinHoc24h chỉ yêu cầu quyền thiết bị khi bạn chủ động sử dụng tính năng tương ứng và bạn có thể thu hồi bất kỳ lúc nào trong phần Cài đặt của điện thoại:',
         ],
         bullets: [
           'Micro (Microphone / RECORD_AUDIO): Chỉ dùng khi bạn thực hiện cuộc gọi thoại/video với Giảng viên hoặc gửi ghi âm trao đổi bài học; không tự động ghi âm nền.',
@@ -190,7 +190,7 @@ export const LEGAL_DOCUMENTS = {
         id: 'privacy-rights',
         title: '6. Quyền của người dùng & Yêu cầu Xóa tài khoản',
         paragraphs: [
-          'Bạn luôn nắm quyền kiểm soát dữ liệu cá nhân của mình trên DewSkill:',
+          'Bạn luôn nắm quyền kiểm soát dữ liệu cá nhân của mình trên GiaSuTinHoc24h:',
         ],
         bullets: [
           'Xem & Chỉnh sửa: Cập nhật họ tên, thông tin liên hệ, ảnh đại diện, mục tiêu học tập và tùy chọn thông báo trực tiếp trong mục Hồ sơ.',
@@ -210,12 +210,12 @@ export const LEGAL_DOCUMENTS = {
         id: 'privacy-contact',
         title: '8. Thông tin liên hệ về Quyền riêng tư',
         paragraphs: [
-          'Nếu bạn có bất kỳ thắc mắc hoặc yêu cầu nào liên quan đến Chính sách bảo mật và bảo vệ dữ liệu cá nhân, vui lòng liên hệ đội ngũ vận hành DewSkill / Thắng Tin Học:',
+          'Nếu bạn có bất kỳ thắc mắc hoặc yêu cầu nào liên quan đến Chính sách bảo mật và bảo vệ dữ liệu cá nhân, vui lòng liên hệ đội ngũ vận hành GiaSuTinHoc24h / Thắng Tin Học:',
         ],
         bullets: [
           'Hotline / Zalo Hỗ trợ kỹ thuật & Dữ liệu: 093 5758 462',
           'Hotline Tư vấn phụ huynh & Học viên: 0984 623 486',
-          'Trang thông tin chính thức: https://dewskill.com và https://thangtinhoc.vn',
+          'Trang thông tin chính thức: https://giasutinhoc24h.com và https://dashboard.giasutinhoc24h.com',
         ],
       },
     ],

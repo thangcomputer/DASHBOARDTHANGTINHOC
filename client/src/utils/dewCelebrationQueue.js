@@ -120,7 +120,7 @@ export function resolveStageBadgeTitle({
   if (cleanTopic) return `Chiến binh ${cleanTopic}`;
   const cleanStage = String(currentStageTitle || '').trim();
   if (cleanStage) return `Chinh phục ${cleanStage}`;
-  return 'Chiến binh DewSkill';
+  return 'Chiến binh GiaSuTinHoc24h';
 }
 
 function getMondayBasedWeekdayIndex(todayKey) {

@@ -912,7 +912,7 @@ export function getSeasonalBannerTheme(date = new Date(), options = {}) {
   if (!base.isHoliday && safeOpts.isDewSkill) {
     return {
       ...base,
-      badgeText: 'DewSkill',
+      badgeText: 'GiaSuTinHoc24h',
       customImageUrl: '',
       syncedFrameId: null,
     };

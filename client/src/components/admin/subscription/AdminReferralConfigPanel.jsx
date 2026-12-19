@@ -276,7 +276,7 @@ export default function AdminReferralConfigPanel() {
                   }
                   className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                 />
-                <span>Áp dụng khi mua Khóa học DewSkill</span>
+                <span>Áp dụng khi mua Khóa học GiaSuTinHoc24h</span>
               </label>
 
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">

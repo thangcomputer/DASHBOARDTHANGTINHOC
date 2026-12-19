@@ -169,7 +169,7 @@ export default function AIPackagesView({
       <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-2' : 'space-y-3.5'}`}>
         <div className={`inline-flex items-center gap-1.5 rounded-full border border-white bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'}`}>
           <Sparkles size={inModal ? 12 : 13} className="text-emerald-600" />
-          <span>Áp dụng cho Học viên DewSkill &amp; Học viên Trung tâm</span>
+          <span>Áp dụng cho Học viên GiaSuTinHoc24h &amp; Học viên Trung tâm</span>
         </div>
 
         <h1 className={`font-black tracking-tight text-slate-900 ${inModal ? 'text-xl sm:text-2xl lg:text-[26px]' : 'text-2xl sm:text-4xl'}`}>

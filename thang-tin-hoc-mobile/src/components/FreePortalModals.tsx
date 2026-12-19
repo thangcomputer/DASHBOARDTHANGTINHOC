@@ -415,7 +415,7 @@ export function FreeSurveyModal({
 
             {surveyStep === 0 ? (
               <View style={styles.surveySection}>
-                <Text style={styles.surveyQuestion}>Cơ duyên nào đưa bạn đến với DewSkill?</Text>
+                <Text style={styles.surveyQuestion}>Cơ duyên nào đưa bạn đến với GiaSuTinHoc24h?</Text>
                 <View style={styles.surveyOptionsList}>
                   {SURVEY_SOURCES.map((item) => {
                     const active = source === item.id;

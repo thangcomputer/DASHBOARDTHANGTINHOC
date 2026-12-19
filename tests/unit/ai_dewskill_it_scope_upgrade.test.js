@@ -320,7 +320,7 @@ test('Scope Upgrade 4: Quick Ask answers GMetrix / Canva / API in Vietnamese, cl
       preferredLang: 'vi',
     });
     assert.equal(placeholderRes.source, 'memory');
-    assert.match(placeholderRes.answer, /DewSkill AI/i);
+    assert.match(placeholderRes.answer, /GiaSuTinHoc24h AI/i);
     assert.match(placeholderRes.answer, /chưa rõ|nêu rõ/i);
     assert.equal(llmCalls.length, beforePlaceholderCalls);
 
@@ -331,7 +331,7 @@ test('Scope Upgrade 4: Quick Ask answers GMetrix / Canva / API in Vietnamese, cl
       preferredLang: 'vi',
     });
     assert.equal(oosRes.source, 'memory');
-    assert.match(oosRes.answer, /DewSkill AI/);
+    assert.match(oosRes.answer, /GiaSuTinHoc24h AI/);
     assert.match(oosRes.answer, /Tin học văn phòng và Công nghệ thông tin/i);
     assert.match(oosRes.answer, /nằm ngoài phạm vi/i);
 
@@ -342,7 +342,7 @@ test('Scope Upgrade 4: Quick Ask answers GMetrix / Canva / API in Vietnamese, cl
     });
     assert.equal(secResEn.source, 'memory');
     assert.equal(secResEn.lang, 'en');
-    assert.match(secResEn.answer, /DewSkill AI/);
+    assert.match(secResEn.answer, /GiaSuTinHoc24h AI/);
     assert.match(secResEn.answer, /safe support/i);
     assert.match(secResEn.answer, /outside my scope/i);
 
@@ -353,7 +353,7 @@ test('Scope Upgrade 4: Quick Ask answers GMetrix / Canva / API in Vietnamese, cl
     });
     assert.equal(secResVi.source, 'memory');
     assert.equal(secResVi.lang, 'vi');
-    assert.match(secResVi.answer, /DewSkill AI/);
+    assert.match(secResVi.answer, /GiaSuTinHoc24h AI/);
     assert.match(secResVi.answer, /hỗ trợ an toàn/i);
     assert.match(secResVi.answer, /nằm ngoài phạm vi/i);
 

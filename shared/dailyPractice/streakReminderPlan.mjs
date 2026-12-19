@@ -34,8 +34,8 @@ export function computeSmartStreakReminders({
       hour: 20,
       minute: 0,
       title: safeStreak > 0
-        ? `Giữ chuỗi ${safeStreak} ngày cùng DewSkill!`
-        : '5 phút luyện tập buổi tối cùng DewSkill',
+        ? `Giữ chuỗi ${safeStreak} ngày cùng GiaSuTinHoc24h!`
+        : '5 phút luyện tập buổi tối cùng GiaSuTinHoc24h',
       body: safeStreak > 0
         ? 'Chỉ cần làm 1 bài ngắn 3–5 phút hôm nay để không đứt chuỗi học của bạn.'
         : 'Hoàn thành 1 bài luyện tập nhỏ để mở khóa chuỗi Streak ngày đầu tiên ngay tối nay!',

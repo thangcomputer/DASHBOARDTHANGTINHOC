@@ -37,7 +37,7 @@ const EMPTY_FORM = {
   email: '',
   password: '',
   freeUnlocked: false,
-  planLabel: 'Gói DewSkill',
+  planLabel: 'Gói GiaSuTinHoc24h',
   planDays: 365,
   accountLocked: false,
   accountLockReason: '',
@@ -287,7 +287,7 @@ export default function AdminDewskillStudentsTab() {
       setStats(res.stats || { all: 0, free: 0, unlocked: 0, locked: 0 });
       setPagination(res.pagination || { page: 1, limit: 25, total: 0, totalPages: 1 });
     } catch (err) {
-      toast.error(err?.message || 'Không tải được danh sách học viên DewSkill');
+      toast.error(err?.message || 'Không tải được danh sách học viên GiaSuTinHoc24h');
     } finally {
       setLoading(false);
     }
@@ -314,7 +314,7 @@ export default function AdminDewskillStudentsTab() {
       email: student.email || '',
       password: '',
       freeUnlocked: Boolean(student.freeUnlocked),
-      planLabel: student.subscription?.planLabel || 'Gói DewSkill',
+      planLabel: student.subscription?.planLabel || 'Gói GiaSuTinHoc24h',
       planDays: 365,
       accountLocked: Boolean(student.accountLocked),
       accountLockReason: student.accountLockReason || '',
@@ -342,7 +342,7 @@ export default function AdminDewskillStudentsTab() {
         zalo: form.zalo.trim(),
         email: form.email.trim(),
         freeUnlocked: Boolean(form.freeUnlocked),
-        planLabel: form.planLabel.trim() || 'Gói DewSkill',
+        planLabel: form.planLabel.trim() || 'Gói GiaSuTinHoc24h',
         planDays: Number(form.planDays) || 0,
         accountLocked: Boolean(form.accountLocked),
         accountLockReason: form.accountLockReason.trim(),
@@ -357,10 +357,10 @@ export default function AdminDewskillStudentsTab() {
 
       if (editingStudent?._id) {
         await dewskillStudentApi.update(editingStudent._id, payload);
-        toast.success('Đã cập nhật tài khoản học viên DewSkill.');
+        toast.success('Đã cập nhật tài khoản học viên GiaSuTinHoc24h.');
       } else {
         await dewskillStudentApi.create(payload);
-        toast.success('Đã tạo tài khoản học viên DewSkill.');
+        toast.success('Đã tạo tài khoản học viên GiaSuTinHoc24h.');
       }
       setFormOpen(false);
       await loadStudents();
@@ -375,7 +375,7 @@ export default function AdminDewskillStudentsTab() {
     const nextLocked = !student.accountLocked;
     if (nextLocked) {
       const ok = await cmsConfirmAction(
-        `Khóa tài khoản DewSkill của "${student.name}" (${student.zalo || student.email || student.studentCode})?`,
+        `Khóa tài khoản GiaSuTinHoc24h của "${student.name}" (${student.zalo || student.email || student.studentCode})?`,
         { confirmText: 'Khóa tài khoản', danger: true }
       );
       if (!ok) return;
@@ -384,7 +384,7 @@ export default function AdminDewskillStudentsTab() {
     try {
       await dewskillStudentApi.update(student._id, {
         accountLocked: nextLocked,
-        accountLockReason: nextLocked ? 'Bị khóa bởi quản trị DewSkill' : '',
+        accountLockReason: nextLocked ? 'Bị khóa bởi quản trị GiaSuTinHoc24h' : '',
       });
       toast.success(nextLocked ? 'Đã khóa tài khoản học viên' : 'Đã mở khóa tài khoản học viên');
       await loadStudents();
@@ -401,9 +401,9 @@ export default function AdminDewskillStudentsTab() {
     try {
       await dewskillStudentApi.update(student._id, {
         freeUnlocked: nextUnlocked,
-        ...(nextUnlocked ? { planLabel: 'Gói DewSkill', planDays: 365 } : {}),
+        ...(nextUnlocked ? { planLabel: 'Gói GiaSuTinHoc24h', planDays: 365 } : {}),
       });
-      toast.success(nextUnlocked ? 'Đã kích hoạt gói học DewSkill' : 'Đã chuyển về tài khoản miễn phí');
+      toast.success(nextUnlocked ? 'Đã kích hoạt gói học GiaSuTinHoc24h' : 'Đã chuyển về tài khoản miễn phí');
       await loadStudents();
     } catch (err) {
       toast.error(err?.message || 'Không cập nhật được gói học');
@@ -433,7 +433,7 @@ export default function AdminDewskillStudentsTab() {
 
   const handleDeleteStudent = async (student) => {
     const ok = await cmsConfirmAction(
-      `Xóa vĩnh viễn tài khoản DewSkill "${student.name}" (${student.studentCode || student.zalo || ''})? Thao tác này không thể hoàn tác.`,
+      `Xóa vĩnh viễn tài khoản GiaSuTinHoc24h "${student.name}" (${student.studentCode || student.zalo || ''})? Thao tác này không thể hoàn tác.`,
       { confirmText: 'Xóa tài khoản', danger: true }
     );
     if (!ok) return;
@@ -461,7 +461,7 @@ export default function AdminDewskillStudentsTab() {
       const rows = res?.data?.items || res?.data?.classes || [];
       setAvailableClasses(Array.isArray(rows) ? rows : []);
     } catch (err) {
-      toast.error(dewskillClassErrorMessage(err, 'Không tải được danh sách lớp học DewSkill'));
+      toast.error(dewskillClassErrorMessage(err, 'Không tải được danh sách lớp học GiaSuTinHoc24h'));
       setAvailableClasses([]);
     } finally {
       setLoadingClasses(false);
@@ -484,7 +484,7 @@ export default function AdminDewskillStudentsTab() {
         accessLevel,
         autoEnableSelected: true,
       });
-      toast.success(`Đã cấp ${selectedClassIds.length} lớp DewSkill cho ${assignStudent.name}`);
+      toast.success(`Đã cấp ${selectedClassIds.length} lớp GiaSuTinHoc24h cho ${assignStudent.name}`);
       setAssignStudent(null);
       await loadStudents();
     } catch (err) {
@@ -529,13 +529,13 @@ export default function AdminDewskillStudentsTab() {
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-              <Sparkles size={13} /> Khu quản trị DewSkill
+              <Sparkles size={13} /> Khu quản trị GiaSuTinHoc24h
             </div>
             <h2 className="mt-2 text-xl font-extrabold text-slate-900">
-              Quản lý Học viên DewSkill
+              Quản lý Học viên GiaSuTinHoc24h
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Danh sách học viên thuộc hệ sinh thái DewSkill - tách biệt hoàn toàn khỏi danh sách học viên tại Trung tâm.
+              Danh sách học viên thuộc hệ sinh thái GiaSuTinHoc24h - tách biệt hoàn toàn khỏi danh sách học viên tại Trung tâm.
             </p>
           </div>
           <button
@@ -543,14 +543,14 @@ export default function AdminDewskillStudentsTab() {
             onClick={openCreateModal}
             className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
           >
-            <Plus size={16} /> Tạo học viên DewSkill
+            <Plus size={16} /> Tạo học viên GiaSuTinHoc24h
           </button>
         </div>
 
         {/* Stat cards */}
         <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
-            <div className="text-xs font-semibold text-slate-500">Tổng học viên DewSkill</div>
+            <div className="text-xs font-semibold text-slate-500">Tổng học viên GiaSuTinHoc24h</div>
             <div className="mt-1 text-2xl font-extrabold text-slate-900">{stats.all}</div>
           </div>
           <div className="rounded-xl border border-sky-200/80 bg-white p-3.5">
@@ -558,7 +558,7 @@ export default function AdminDewskillStudentsTab() {
             <div className="mt-1 text-2xl font-extrabold text-sky-700">{stats.free}</div>
           </div>
           <div className="rounded-xl border border-emerald-200/80 bg-white p-3.5">
-            <div className="text-xs font-semibold text-emerald-600">Đã mở gói DewSkill</div>
+            <div className="text-xs font-semibold text-emerald-600">Đã mở gói GiaSuTinHoc24h</div>
             <div className="mt-1 text-2xl font-extrabold text-emerald-700">{stats.unlocked}</div>
           </div>
           <div className="rounded-xl border border-rose-200/80 bg-white p-3.5">
@@ -612,14 +612,14 @@ export default function AdminDewskillStudentsTab() {
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-sm font-medium text-slate-500">
-            <Loader2 size={18} className="animate-spin text-emerald-600" /> Đang tải danh sách học viên DewSkill...
+            <Loader2 size={18} className="animate-spin text-emerald-600" /> Đang tải danh sách học viên GiaSuTinHoc24h...
           </div>
         ) : students.length === 0 ? (
           <div className="py-16 text-center">
             <Users size={32} className="mx-auto text-slate-300" />
-            <p className="mt-2 text-sm font-semibold text-slate-600">Chưa có học viên DewSkill phù hợp</p>
+            <p className="mt-2 text-sm font-semibold text-slate-600">Chưa có học viên GiaSuTinHoc24h phù hợp</p>
             <p className="mt-1 text-xs text-slate-400">
-              Nhấn &ldquo;Tạo học viên DewSkill&rdquo; hoặc thay đổi bộ lọc tìm kiếm.
+              Nhấn &ldquo;Tạo học viên GiaSuTinHoc24h&rdquo; hoặc thay đổi bộ lọc tìm kiếm.
             </p>
           </div>
         ) : (
@@ -629,7 +629,7 @@ export default function AdminDewskillStudentsTab() {
                 <tr>
                   <th className="px-4 py-3">Học viên</th>
                   <th className="px-4 py-3">Liên hệ</th>
-                  <th className="px-4 py-3">Lớp DewSkill đã cấp</th>
+                  <th className="px-4 py-3">Lớp GiaSuTinHoc24h đã cấp</th>
                   <th className="px-4 py-3">Trạng thái</th>
                   <th className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
@@ -656,7 +656,7 @@ export default function AdminDewskillStudentsTab() {
                             {st.studentCode || 'Chưa có mã'}
                           </span>
                           <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700">
-                            DewSkill
+                            GiaSuTinHoc24h
                           </span>
                           {st.freeSurvey?.gradeGroup && (
                             <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-700">
@@ -745,7 +745,7 @@ export default function AdminDewskillStudentsTab() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => handleTogglePackage(st)}
-                            title={st.freeUnlocked ? 'Chuyển về Miễn phí' : 'Mở gói DewSkill'}
+                            title={st.freeUnlocked ? 'Chuyển về Miễn phí' : 'Mở gói GiaSuTinHoc24h'}
                             className={`whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                               st.freeUnlocked
                                 ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
@@ -810,7 +810,7 @@ export default function AdminDewskillStudentsTab() {
           <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
               <h3 className="text-base font-extrabold text-slate-900">
-                {editingStudent ? 'Cập nhật học viên DewSkill' : 'Tạo tài khoản học viên DewSkill'}
+                {editingStudent ? 'Cập nhật học viên GiaSuTinHoc24h' : 'Tạo tài khoản học viên GiaSuTinHoc24h'}
               </h3>
               <button
                 type="button"
@@ -851,7 +851,7 @@ export default function AdminDewskillStudentsTab() {
                     type="email"
                     value={form.email}
                     onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                    placeholder="hocvien@dewskill.vn"
+                    placeholder="hocvien@giasutinhoc24h.com"
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
                   />
                 </div>
@@ -902,7 +902,7 @@ export default function AdminDewskillStudentsTab() {
                     onChange={(e) => setForm((f) => ({ ...f, freeUnlocked: e.target.checked }))}
                     className="h-4 w-4 accent-emerald-600"
                   />
-                  Kích hoạt gói DewSkill (Mở toàn bộ bài tập & phòng thi)
+                  Kích hoạt gói GiaSuTinHoc24h (Mở toàn bộ bài tập & phòng thi)
                 </label>
 
                 {form.freeUnlocked && (
@@ -978,7 +978,7 @@ export default function AdminDewskillStudentsTab() {
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
-                  Cấp lớp học DewSkill cho {assignStudent.name}
+                  Cấp lớp học GiaSuTinHoc24h cho {assignStudent.name}
                 </h3>
                 <p className="text-xs text-slate-500">
                   Chọn các lớp học được hiển thị trên Web & App của học viên này.
@@ -1022,7 +1022,7 @@ export default function AdminDewskillStudentsTab() {
                 </div>
               ) : groupedClasses.length === 0 ? (
                 <div className="py-10 text-center text-sm text-slate-500">
-                  Chưa có lớp DewSkill nào. Vui lòng tạo lớp trong mục &ldquo;Quản lý lớp học&rdquo;.
+                  Chưa có lớp GiaSuTinHoc24h nào. Vui lòng tạo lớp trong mục &ldquo;Quản lý lớp học&rdquo;.
                 </div>
               ) : (
                 groupedClasses.map(([tier, rows]) => (
@@ -1051,7 +1051,7 @@ export default function AdminDewskillStudentsTab() {
                             <div className="min-w-0">
                               <div className="truncate text-sm font-bold text-slate-900">{cls.name}</div>
                               <div className="text-[11px] text-slate-500">
-                                {cls.code || 'Lớp DewSkill'} • {cls.visibilityMode}
+                                {cls.code || 'Lớp GiaSuTinHoc24h'} • {cls.visibilityMode}
                               </div>
                             </div>
                           </label>

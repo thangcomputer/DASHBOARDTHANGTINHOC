@@ -31,7 +31,7 @@ async function requireDewskillStudent(req, res, next) {
     if (!student || (student.accountType !== 'dewskill' && student.freePortal !== true)) {
       return res.status(403).json({
         success: false,
-        message: 'Chế độ luyện tập theo lộ trình chỉ dành cho tài khoản DewSkill.',
+        message: 'Chế độ luyện tập theo lộ trình chỉ dành cho tài khoản GiaSuTinHoc24h.',
       });
     }
     return next();

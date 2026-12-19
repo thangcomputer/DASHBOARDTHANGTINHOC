@@ -92,7 +92,7 @@ export function summarizeTryDemoSession(results = []) {
 
   const encouragement = correctCount === total
     ? 'Bạn có năng khiếu tin học văn phòng rất tốt! Tạo tài khoản để lưu ngay XP đầu tiên.'
-    : 'Tuyệt vời! Chỉ 5–10 phút mỗi ngày với DewSkill, bạn sẽ nắm chắc toàn bộ mẹo văn phòng.';
+    : 'Tuyệt vời! Chỉ 5–10 phút mỗi ngày với GiaSuTinHoc24h, bạn sẽ nắm chắc toàn bộ mẹo văn phòng.';
 
   return {
     total,

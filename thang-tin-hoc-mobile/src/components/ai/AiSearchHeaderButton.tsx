@@ -47,7 +47,7 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
         onPress={handleAI}
         hitSlop={{ top: 4, bottom: 4, left: 2, right: 4 }}
         accessibilityRole="button"
-        accessibilityLabel="Mở Trợ lý AI DewSkill"
+        accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h"
         style={({ pressed }) => [
           styles.aiBtn,
           webNoOutline,

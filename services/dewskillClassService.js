@@ -59,7 +59,7 @@ const CURRICULUM_SOURCES = [
   { id: 'KNTT_GDPT2018', label: 'SGK Kết nối tri thức (GDPT 2018)' },
   { id: 'CERTIPORT', label: 'Chuẩn Quốc tế Certiport (MOS / IC3)' },
   { id: 'TT03_IC3', label: 'Chuẩn Thông tư 03 / Đầu ra CNTT' },
-  { id: 'DEWSKILL', label: 'Giáo trình thực chiến DewSkill' },
+  { id: 'DEWSKILL', label: 'Giáo trình thực chiến GiaSuTinHoc24h' },
 ];
 
 const TRACK_OPTIONS = [
@@ -89,7 +89,7 @@ const DEFAULT_CLASS_TEMPLATES = [
     tier: 'cap-1',
     grade: 1,
     track: 'general',
-    curriculumSource: 'DEWSKILL',
+    curriculumSource: 'GIASUTINHOC24H',
     badge: 'Khởi động',
     shortDescription: 'Làm quen máy tính, chuột, bàn phím an toàn và tư duy khối Scratch Jr.',
     accentColor: 'sky',
@@ -314,7 +314,7 @@ const DEFAULT_CLASS_TEMPLATES = [
     tier: 'hs-sv',
     grade: null,
     track: 'general',
-    curriculumSource: 'DEWSKILL',
+    curriculumSource: 'GIASUTINHOC24H',
     badge: 'HS – SV',
     shortDescription: 'Trình bày tiểu luận, báo cáo thực tập, slide bảo vệ và xử lý bảng số liệu.',
     accentColor: 'sky',
@@ -341,7 +341,7 @@ const DEFAULT_CLASS_TEMPLATES = [
     tier: 'nguoi-di-lam',
     grade: null,
     track: 'excel',
-    curriculumSource: 'DEWSKILL',
+    curriculumSource: 'GIASUTINHOC24H',
     badge: 'Người đi làm',
     shortDescription: 'XLOOKUP, SUMIFS, PivotTable lập báo cáo tổng hợp và xử lý dữ liệu nhanh.',
     accentColor: 'emerald',
@@ -354,7 +354,7 @@ const DEFAULT_CLASS_TEMPLATES = [
     tier: 'nguoi-di-lam',
     grade: null,
     track: 'general',
-    curriculumSource: 'DEWSKILL',
+    curriculumSource: 'GIASUTINHOC24H',
     badge: 'Công sở',
     shortDescription: 'Soạn thảo hợp đồng, công văn chuẩn Nghị định 30 và thuyết trình báo cáo.',
     accentColor: 'amber',
@@ -1080,7 +1080,7 @@ async function enforceExpiredCourseAccessAndReset({ studentId = null, now = new 
     affectedStudents.push({
       studentId: String(row.studentId),
       classId: String(row.classId),
-      courseName: expiredCls?.name || 'Khóa học DewSkill',
+      courseName: expiredCls?.name || 'Khóa học GiaSuTinHoc24h',
     });
 
     if (io) {
@@ -1328,7 +1328,7 @@ async function checkoutClass({ user, classId }) {
   }
   if (!student) throw makeErr(404, 'Không tìm thấy tài khoản học viên.');
   if (student.accountType !== 'dewskill' && student.freePortal !== true) {
-    throw makeErr(403, 'Danh mục khóa học DewSkill chỉ áp dụng cho tài khoản học viên DewSkill.');
+    throw makeErr(403, 'Danh mục khóa học GiaSuTinHoc24h chỉ áp dụng cho tài khoản học viên GiaSuTinHoc24h.');
   }
 
   const alreadyFull = await hasFullClassAccess(sid, cid);
@@ -1523,7 +1523,7 @@ async function fulfillClassPurchase({ session, amount, grantedBy = 'sepay', io =
       sourceRef: session.sessionId,
       idempotencyKey: `payment:sepay:dewskill-class:${session.sessionId}`,
       actor: { id: grantedBy, role: 'system' },
-      note: 'Thanh toán mở lớp DewSkill qua chuyển khoản',
+      note: 'Thanh toán mở lớp GiaSuTinHoc24h qua chuyển khoản',
       metadata: {
         sessionId: session.sessionId,
         ref: session.ref,
@@ -1707,7 +1707,7 @@ async function redeemClassActivationCode({ user, classId, code, io = null }) {
   if (!cls) throw makeErr(404, 'Lớp học không tồn tại hoặc đã tạm ngưng.');
   if (!student) throw makeErr(404, 'Không tìm thấy tài khoản học viên.');
   if (student.accountType !== 'dewskill' && student.freePortal !== true) {
-    throw makeErr(403, 'Danh mục khóa học DewSkill chỉ áp dụng cho tài khoản học viên DewSkill.');
+    throw makeErr(403, 'Danh mục khóa học GiaSuTinHoc24h chỉ áp dụng cho tài khoản học viên GiaSuTinHoc24h.');
   }
 
   if (await hasFullClassAccess(sid, cid)) {
@@ -1906,7 +1906,7 @@ async function listMyPurchaseHistory(studentId) {
       purchaseType: isAi ? 'ai_package' : 'course',
       classId: row.classId ? String(row.classId) : '',
       planId: row.planId || '',
-      courseName: row.courseName || (isAi ? 'Gói hỗ trợ AI' : 'Khóa học DewSkill'),
+      courseName: row.courseName || (isAi ? 'Gói hỗ trợ AI' : 'Khóa học GiaSuTinHoc24h'),
       courseCode: row.courseCode || '',
       source: row.source || 'payment',
       amount: Number(row.amount || 0),
@@ -1934,7 +1934,7 @@ async function listMyPurchaseHistory(studentId) {
       purchaseType: 'course',
       classId: cid,
       planId: '',
-      courseName: cls?.name || 'Khóa học DewSkill',
+      courseName: cls?.name || 'Khóa học GiaSuTinHoc24h',
       courseCode: cls?.code || '',
       source: acc.grantedBy === 'activation_code' ? 'code' : (acc.grantedBy === 'admin' ? 'admin' : 'payment'),
       amount: Number(cls?.price || 0),

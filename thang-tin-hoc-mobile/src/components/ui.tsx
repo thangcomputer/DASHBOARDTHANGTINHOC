@@ -420,7 +420,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
                 source={{ uri: logoUrl }}
                 style={styles.brandingLogo}
                 resizeMode="contain"
-                accessibilityLabel="Logo DewSkill"
+                accessibilityLabel="Logo GiaSuTinHoc24h"
                 onError={() => setLogoLoadFailed(true)}
               />
             ) : (
@@ -428,7 +428,7 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
                 source={require('../../assets/logo.webp')}
                 style={styles.brandingLogo}
                 resizeMode="contain"
-                accessibilityLabel="Logo DewSkill"
+                accessibilityLabel="Logo GiaSuTinHoc24h"
               />
             )
           ) : (logoUrl && !logoLoadFailed ? (

@@ -398,7 +398,7 @@ export default function PathVideoModal({
         unitId: String(unit.id),
         unitTitle: unit.title || '',
         lessonId: String(current.id),
-        lessonTitle: current.title || unit.title || 'Video chặng DewSkill',
+        lessonTitle: current.title || unit.title || 'Video chặng GiaSuTinHoc24h',
         sectionLabel: `Chặng ${unit.index || 1} · Video bài học`,
         atSec: Math.floor(getVideoCurrentTime()),
         href: '/student/daily-practice?watch=stage',
@@ -1077,7 +1077,7 @@ export default function PathVideoModal({
                   storageKey={lmsStoreKey('notes', resolveCurrentStudentId(), `dp_${unit.id}`)}
                   lessonId={current.id}
                   lessonTitle={current.title || unit.title}
-                  courseTitle={unit.title || 'Luyện tập DewSkill'}
+                  courseTitle={unit.title || 'Luyện tập GiaSuTinHoc24h'}
                   getCurrentTime={getVideoCurrentTime}
                   onSeekTo={seekVideoTo}
                 />
