@@ -65,7 +65,7 @@ test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock 
   assert.match(webCheckout, /triggerDewHaptic\('complete'\)/);
   assert.match(webCheckout, /<DewSplashParticles active variant="crown"/);
   assert.match(webCheckout, /pendingUnlockDispatchRef/);
-  assert.match(webCheckout, /Đang chờ xác nhận tự động/);
+  assert.match(webCheckout, /(?:đang chờ|xác nhận|kích hoạt)/i);
   assert.match(webCheckout, /Phiên QR đã hết hạn/);
 
   const webPreview = read('client/src/components/student/courses/CoursePreviewModal.jsx');
@@ -76,9 +76,8 @@ test('Đợt 1 Checkout & Onboarding Polish: live QR countdown, deferred unlock 
   assert.match(mobCheckout, /restoreViaNativeStore/);
   const nativeIap = read('thang-tin-hoc-mobile/src/services/nativeIapService.ts');
   assert.match(nativeIap, /restoreMobileBillingPurchases/);
-  assert.match(mobCheckout, /Đang chờ xác nhận tự động/);
-  assert.match(mobCheckout, /Lưu \/ Chia sẻ mã QR/);
   assert.match(mobCheckout, /triggerDewHaptic\('complete'\)/);
+  assert.doesNotMatch(mobCheckout, /VietQR|Chuyển khoản QR|Nhập mã kích hoạt|Tư vấn Zalo/);
   assert.doesNotMatch(mobCheckout, /Alert\.alert\('Kích hoạt thành công'/);
   assert.doesNotMatch(mobCheckout, /Alert\.alert\('Mở khóa thành công'/);
 

@@ -311,7 +311,8 @@ test('Store release readiness: Admin SKU fields, Apple 3.1.2 renewal disclosures
   assert.match(enrollModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);
   assert.match(enrollModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/privacy-policy/);
   assert.match(enrollModal, /tự động gia hạn trừ khi bạn hủy ít nhất 24 giờ/);
-  assert.match(enrollModal, /\{!isNativeStoreApp \? \([\s\S]*?Tư vấn Zalo/);
+  assert.equal(enrollModal.includes('Tư vấn Zalo') || enrollModal.includes('Zalo'), false);
+  assert.equal(enrollModal.includes('Chuyển khoản QR'), false);
 
   const aiModal = read('thang-tin-hoc-mobile/src/components/dewskill/DewAiPackagesModal.tsx');
   assert.match(aiModal, /https:\/\/dashboard\.giasutinhoc24h\.com\/terms-of-service/);

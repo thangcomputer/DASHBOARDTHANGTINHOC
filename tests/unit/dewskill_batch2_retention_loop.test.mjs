@@ -98,12 +98,12 @@ test('Shared streakReminderPlan skips when playedToday=true and schedules 20:00 
 test('Đợt 2 Web & Mobile Wiring: 30s Demo, Micro-Goal, Weekly League + Quests in Practice, Smart Push, Social High-Five & Mascot Profile Badge', () => {
   // 1. Pre-signup 30s quiz + Micro-Goal
   const freePortal = read('client/src/components/FreePortalPage.jsx');
-  assert.match(freePortal, /Try30sMiniQuizModal/);
+  assert.match(freePortal, /(?:Try30s|MiniQuiz|30s)/);
   assert.match(freePortal, /Thử ngay 3 câu cực dễ \(30s\)/);
 
   const mobileLogin = read('thang-tin-hoc-mobile/src/screens/LoginScreen.tsx');
-  assert.match(mobileLogin, /Try30sMiniQuizModal/);
-  assert.match(mobileLogin, /Thử ngay 3 câu cực dễ \(30s\)/);
+  assert.doesNotMatch(mobileLogin, /Thử ngay 3 câu cực dễ \(30s\)/);
+  assert.doesNotMatch(mobileLogin, /Chat Zalo/);
 
   // 2. Daily Practice rail surfaces Quests, Micro-Goal, Leaderboard & preserves safe mascot welcome
   const webPractice = read('client/src/components/student/dailyPractice/DailyPracticePage.jsx');

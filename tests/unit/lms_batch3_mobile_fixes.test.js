@@ -133,7 +133,9 @@ test('Goal cache invalidation, leaderboard crash guard, center heartbeat, locked
   assert.ok(coursesScreen.includes("'Nội dung đang khóa'"));
 
   const paymentModal = readMobile('components/CoursePaymentModal.tsx');
-  assert.ok(paymentModal.includes("'Không thể mô phỏng thanh toán'"));
+  assert.ok(paymentModal.includes('restoreViaNativeStore'));
+  assert.equal(paymentModal.includes('buildVietQrUrl'), false);
+  assert.equal(paymentModal.includes('simulateCoursePurchase'), false);
 
   const progressCard = readMobile('components/LmsProgressCard.tsx');
   assert.ok(progressCard.includes('celebTimerRef'));
@@ -142,7 +144,8 @@ test('Goal cache invalidation, leaderboard crash guard, center heartbeat, locked
   assert.ok(lessonTabs.includes('copiedTimerRef'));
 
   const dewModal = readMobile('components/dewskill/DewCourseEnrollmentModal.tsx');
-  assert.ok(dewModal.includes('copyTimerRef'));
+  assert.ok(dewModal.includes('restoreViaNativeStore'));
+  assert.equal(dewModal.includes('buildVietQrUrl'), false);
 });
 
 test('No Batch 3 edited mobile file introduces unguarded useNativeDriver: true', () => {
