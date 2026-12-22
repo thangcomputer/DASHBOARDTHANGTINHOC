@@ -7,9 +7,15 @@ dotenv.config({ path: path.join(__dirname, '../../.env') });
 
 async function run() {
   let session = null;
+  const uri = String(process.env.TEST_DATABASE_URI || process.env.MONGODB_URI || '').trim();
+  if (!uri) {
+    console.error('[Test] FAILED: TEST_DATABASE_URI or MONGODB_URI is required.');
+    process.exitCode = 1;
+    return;
+  }
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('[Test] Connected to MongoDB at', process.env.MONGODB_URI);
+    await mongoose.connect(uri);
+    console.log('[Test] Connected to MongoDB at', uri);
 
     session = await mongoose.startSession();
     console.log('[Test] Session started successfully');
@@ -26,6 +32,7 @@ async function run() {
   } catch (err) {
     console.error('[Test] FAILED: MongoDB transaction capability test failed.');
     console.error(err);
+    process.exitCode = 1;
   } finally {
     if (session) session.endSession();
     await mongoose.disconnect();

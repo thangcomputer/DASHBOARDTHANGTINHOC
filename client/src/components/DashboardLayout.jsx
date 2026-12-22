@@ -17,7 +17,7 @@ import { FloatingMessengerProvider } from '../context/FloatingMessengerContext';
 import { useData } from '../context/DataContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../utils/useToast';
-import api, { clearWebSettingsCache, setTokens, csrfFetch, resolveMediaUrl, tryRefreshAccessToken } from '../services/api';
+import api, { clearWebSettingsCache, resolveMediaUrl, tryRefreshAccessToken } from '../services/api';
 import { applyWebSettingsPayload } from '../utils/seasonalSettingsStore';
 import {
   Bell, MessageCircle, CheckCircle2, Clock, X, Lock, Eye, EyeOff, ShieldCheck, LogOut,

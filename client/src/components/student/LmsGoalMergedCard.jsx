@@ -8,7 +8,6 @@ import {
 import { apiFetch, resolveMediaUrl } from '../../services/api';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import { useStudentSubscription } from './subscription/subscriptionContext';
-import { isDewSkillAccount } from '../../utils/dewskillTheme';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
   STUDY_MINUTE_EVENT,
