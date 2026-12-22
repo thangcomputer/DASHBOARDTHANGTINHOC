@@ -430,7 +430,7 @@ export function DewMascotCoachBubble({
           {isTyping ? (
             <span
               aria-hidden="true"
-              className="dew-coach-cursor ml-0.5 inline-block h-[11px] w-[2px] align-middle bg-[#16A34A]"
+              className="dew-coach-cursor ml-0.5 inline-block h-[11px] w-[2px] align-middle bg-[#DC2626]"
             />
           ) : null}
         </p>
@@ -457,15 +457,15 @@ export function DewMascotCoachBubble({
 
   const surfaceClass = isBanner
     ? 'bg-white/22 backdrop-blur-md border border-white/40 text-white shadow-[0_6px_16px_-6px_rgba(15,23,42,0.18)]'
-    : 'bg-white/90 backdrop-blur-md border border-[#BBF7D0] text-slate-800 shadow-[0_6px_18px_-6px_rgba(22,163,74,0.22)]';
+    : 'bg-white/90 backdrop-blur-md border border-[#FECACA] text-slate-800 shadow-[0_6px_18px_-6px_rgba(185,28,28,0.16)]';
 
   const tailSurfaceClass = isBanner
     ? 'bg-white/30 border-white/40'
-    : 'bg-white/95 border-[#BBF7D0]';
+    : 'bg-white/95 border-[#FECACA]';
 
   const speakerBtnClass = isBanner
     ? `bg-white/25 text-white border border-white/40 hover:bg-white/35 ${isSpeaking ? 'ring-2 ring-white/70' : ''}`
-    : `bg-[#F0FDF4] text-[#16A34A] border border-[#BBF7D0] hover:bg-[#DCFCE7] ${isSpeaking ? 'ring-2 ring-[#4ADE80]' : ''}`;
+    : `bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] hover:bg-[#FEE2E2] ${isSpeaking ? 'ring-2 ring-[#F87171]' : ''}`;
 
   return (
     <div
@@ -502,7 +502,7 @@ export function DewMascotCoachBubble({
           <span
             aria-hidden="true"
             className={`dew-coach-cursor ml-0.5 inline-block h-[11px] w-[2px] align-middle ${
-              isBanner ? 'bg-white' : 'bg-[#16A34A]'
+              isBanner ? 'bg-white' : 'bg-[#DC2626]'
             }`}
           />
         ) : null}

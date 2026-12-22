@@ -44,7 +44,7 @@ function BigPlayOverlay({ onPlay }) {
         onClick={onPlay}
         aria-label="Phát video"
         className="flex h-20 w-20 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95 sm:h-28 sm:w-28 !shadow-none"
-        style={{ background: '#10B981', boxShadow: '0 0 32px rgba(16,185,129,0.45), 0 8px 24px rgba(0,0,0,0.35)' }}
+        style={{ background: '#DC2626', boxShadow: '0 0 32px rgba(220,38,38,0.42), 0 8px 24px rgba(0,0,0,0.35)' }}
       >
         <Play size={40} className="ml-1.5 text-white" fill="white" />
       </button>
@@ -774,7 +774,7 @@ export default function PathVideoModal({
                           onClick={() => setPicked(index)}
                           className={`flex w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-bold transition !shadow-none ${
                             active
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                              ? 'border-slate-900 bg-slate-100 text-slate-900'
                               : 'border-slate-200 bg-slate-50/60 text-slate-800 hover:border-slate-300 hover:bg-slate-100/70'
                           }`}
                         >
@@ -845,7 +845,7 @@ export default function PathVideoModal({
                       type="button"
                       disabled={checkBusy || (gate.kind === 'choice' ? picked == null : !answerText.trim())}
                       onClick={() => submitCheck('')}
-                      className="inline-flex flex-1 min-w-[140px] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 !shadow-none"
+                      className="inline-flex flex-1 min-w-[140px] items-center justify-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 !shadow-none"
                     >
                       {checkBusy ? <Loader2 size={15} className="animate-spin" /> : <Send size={14} aria-hidden="true" />}
                       <span>{checkBusy ? 'Đang chấm…' : 'Trả lời'}</span>

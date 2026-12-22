@@ -145,10 +145,8 @@ export function useDataSync({
             applyStudentExamConfigFromServer(examCfg.data);
           }
         }
-      } catch (e) {
-        if (e.status === 401 && onLogout) {
-          onLogout();
-        }
+      } catch {
+        // Lỗi mạng/401 tạm thời không tự gọi logout(); apiFetch tự làm mới token hoặc điều hướng khi phiên bị thay thế.
       } finally {
         setTimeout(() => setIsRefetching(false), 500);
         inFlightSyncRef.current = null;

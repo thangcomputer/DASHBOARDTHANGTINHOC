@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef } from 'react';
 import { Platform, Vibration } from 'react-native';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { getMobileSoundEnabled, subscribeToMobileSoundPreference } from '../../services/soundPreferences';
-import { triggerDewHaptic, type DewHapticType } from '../../utils/dewHaptics';
+import { isHapticsEnabled, triggerDewHaptic, type DewHapticType } from '../../utils/dewHaptics';
 
-export type GameSound = 'tap' | 'pick' | 'drop' | 'correct' | 'wrong' | 'hint' | 'win' | 'sad' | 'lightning' | 'mascotVictory' | 'streak';
+export type GameSound = 'tap' | 'pick' | 'drop' | 'correct' | 'wrong' | 'hint' | 'win' | 'sad' | 'lightning' | 'mascotVictory' | 'streak' | 'chest';
 export type HapticKind = 'light' | 'medium' | 'success' | 'error' | 'celebration';
 
 let mobileSoundEnabledCache = true;
@@ -19,9 +19,9 @@ const HAPTIC_KIND_MAP: Record<HapticKind, DewHapticType> = {
   celebration: 'celebration',
 };
 
-/** Phản hồi rung đa cấp độ theo thao tác; ưu tiên Taptic/Haptics gốc trên iOS/Android, tôn trọng cài đặt âm thanh/rung. */
+/** Phản hồi rung đa cấp độ theo thao tác; ưu tiên Taptic/Haptics gốc trên iOS/Android, tôn trọng cài đặt rung độc lập với âm thanh. */
 export function triggerMobileHaptic(kind: HapticKind = 'light') {
-  if (!mobileSoundEnabledCache) return;
+  if (!isHapticsEnabled()) return;
   try {
     if (Platform.OS === 'web') {
       if (typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -91,6 +91,18 @@ const WEB_NOTES: Record<GameSound, [Note[], OscillatorType, number]> = {
     0.24,
   ],
   streak: [[{ freq: 587.33, dur: 0.08 }, { freq: 783.99, at: 0.06, dur: 0.09 }, { freq: 1174.66, at: 0.12, dur: 0.18 }], 'triangle', 0.14],
+  chest: [
+    [
+      { freq: 180, dur: 0.18, slideTo: 120 },
+      { freq: 392, at: 0.2, dur: 0.12 },
+      { freq: 523, at: 0.3, dur: 0.12 },
+      { freq: 659, at: 0.4, dur: 0.14 },
+      { freq: 784, at: 0.5, dur: 0.16 },
+      { freq: 1046, at: 0.62, dur: 0.5 },
+    ],
+    'triangle',
+    0.18,
+  ],
 };
 
 let webCtx: AudioContext | null = null;
@@ -132,6 +144,10 @@ const NATIVE_GAME_SOURCES = {
   hint: require('../../assets/audio/game-hint.wav'),
   win: require('../../assets/audio/game-win.wav'),
   sad: require('../../assets/audio/game-sad.wav'),
+  streak: require('../../assets/audio/game-streak.wav'),
+  lightning: require('../../assets/audio/game-lightning.wav'),
+  mascotVictory: require('../../assets/audio/game-mascot-victory.wav'),
+  chest: require('../../assets/audio/game-chest.wav'),
 } as const;
 
 type GamePlayerKey = keyof typeof NATIVE_GAME_SOURCES;
@@ -171,15 +187,13 @@ export function useGameSounds() {
     else if (name === 'pick' || name === 'drop') triggerMobileHaptic('medium');
     else if (name === 'correct') triggerMobileHaptic('success');
     else if (name === 'wrong' || name === 'sad') triggerMobileHaptic('error');
-    else if (name === 'win' || name === 'lightning' || name === 'mascotVictory' || name === 'streak') triggerMobileHaptic('celebration');
+    else if (name === 'win' || name === 'lightning' || name === 'mascotVictory' || name === 'streak' || name === 'chest') triggerMobileHaptic('celebration');
 
     if (Platform.OS === 'web') {
       playWeb(name);
       return;
     }
-    const key: GamePlayerKey = (name in NATIVE_GAME_SOURCES)
-      ? (name as GamePlayerKey)
-      : (name === 'streak' ? 'correct' : 'win');
+    const key: GamePlayerKey = name in NATIVE_GAME_SOURCES ? (name as GamePlayerKey) : 'win';
     const player = getOrCreateGamePlayer(key);
     if (!player) return;
     void player.seekTo(0).then(() => player.play()).catch(() => { });

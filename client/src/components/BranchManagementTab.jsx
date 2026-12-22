@@ -179,7 +179,7 @@ export default function BranchManagementTab() {
           }).then(r => r.json());
           if (res.success) {
             setBranches(prev => prev.map(x => x._id === b._id ? { ...x, isActive: false } : x));
-            toast.success(`🗑️ Đã vô hiệu hóa "${b.name}"`);
+            toast.success(`Đã vô hiệu hóa "${b.name}"`);
           } else toast.error(res.message);
         } catch { toast.error('Lỗi kết nối'); }
         finally { setDeleting(null); }

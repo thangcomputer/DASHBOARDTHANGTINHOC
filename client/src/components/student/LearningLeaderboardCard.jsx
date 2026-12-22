@@ -188,11 +188,11 @@ function LeagueTierTrack({ myLeague, myTierIdx, progressLabel, progressPct, mobi
         </span>
         <div className="flex-1 h-1.5 rounded-full bg-slate-200/75 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-emerald-500 transition-all duration-300"
+            className="h-full rounded-full bg-slate-900 transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <span className="text-[11px] font-extrabold text-emerald-700 tabular-nums whitespace-nowrap">
+        <span className="text-[11px] font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
           {progressPct}%
         </span>
       </div>
@@ -272,7 +272,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
     <ol className="mt-3 space-y-1.5">
       {visibleTop.map((row, index) => {
         const rowTone = row.isMe
-          ? 'bg-[#F0FDF4]/90 border-[#86EFAC]'
+          ? 'bg-slate-50 border-slate-300'
           : row.rank === 1
             ? 'bg-gradient-to-r from-amber-50/65 via-white to-white border-amber-200/75'
             : 'bg-white border-slate-100 hover:bg-slate-50/80';
@@ -293,7 +293,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-[13px] font-bold leading-snug text-slate-900">{row.name}</span>
                     {row.isMe ? (
-                      <span className="shrink-0 bg-[#16A34A] text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                      <span className="shrink-0 bg-slate-900 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
                         Bạn
                       </span>
                     ) : null}
@@ -304,15 +304,15 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
                 </div>
               </div>
               <div className="text-right tabular-nums whitespace-nowrap shrink-0 leading-tight">
-                <p className="text-[12.5px] font-extrabold text-[#15803D]">{formatStudyMinutes(row.minutes)}</p>
+                <p className="text-[12.5px] font-extrabold text-slate-900">{formatStudyMinutes(row.minutes)}</p>
                 <p className="text-[10.5px] font-semibold text-slate-500">{row.goalDays}/{data?.daysSoFar || 7} ngày</p>
               </div>
             </li>
             {zoneDividers.promoteAfterIndex === index ? (
-              <li className="flex items-center gap-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-600" aria-hidden="true">
-                <span className="h-px flex-1 bg-emerald-200" />
+              <li className="flex items-center gap-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-slate-500" aria-hidden="true">
+                <span className="h-px flex-1 bg-slate-200" />
                 <span>{`▲ Vùng thăng hạng (Top ${zoneDividers.promoteCount})`}</span>
-                <span className="h-px flex-1 bg-emerald-200" />
+                <span className="h-px flex-1 bg-slate-200" />
               </li>
             ) : null}
           </React.Fragment>
@@ -366,7 +366,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
         ) : null}
 
         {data && !top.length ? (
-          <div className="mt-3 rounded-xl bg-[#F0FDF4]/85 border border-[#BBF7D0] px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-[200px] flex-1">
               <PodiumOneIcon size={30} className="shrink-0" />
               <div className="min-w-0 flex-1">
@@ -431,7 +431,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
         ) : null}
 
         {data && !top.length ? (
-          <div className="mt-3 rounded-xl bg-[#F0FDF4]/85 border border-[#BBF7D0] px-3.5 py-3.5 text-center">
+          <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3.5 text-center">
             <div className="flex justify-center">
               <PodiumOneIcon size={30} />
             </div>

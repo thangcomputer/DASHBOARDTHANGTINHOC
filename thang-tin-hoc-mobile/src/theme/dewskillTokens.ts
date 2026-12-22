@@ -1,54 +1,29 @@
 import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
-/** Cùng thang chữ web và app trung tâm. */
+/** Type scale giasutinhoc24h - 12 / 14 / 16 / 20 / 24 / 32 */
 export const dewType = {
   micro: 12,
-  caption: 13,
-  body: 15,
-  title: 17,
-  display: 20,
-  hero: 24,
+  caption: 14,
+  body: 16,
+  title: 20,
+  display: 24,
+  hero: 32,
 } as const;
 
-export const META_FACEBOOK_WEB_FONT =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-
-/**
- * Hệ font chuẩn Meta Facebook theo từng nền tảng:
- * - iOS: San Francisco (native System font)
- * - Android: Roboto (sans-serif / sans-serif-medium)
- * - Web: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif
- */
 export const dewFontFamily = {
-  regular: Platform.select<string | undefined>({
-    ios: undefined,
-    android: 'sans-serif',
-    default: META_FACEBOOK_WEB_FONT,
-  }),
-  medium: Platform.select<string | undefined>({
-    ios: undefined,
-    android: 'sans-serif-medium',
-    default: META_FACEBOOK_WEB_FONT,
-  }),
-  semibold: Platform.select<string | undefined>({
-    ios: undefined,
-    android: 'sans-serif-medium',
-    default: META_FACEBOOK_WEB_FONT,
-  }),
-  bold: Platform.select<string | undefined>({
-    ios: undefined,
-    android: 'sans-serif',
-    default: META_FACEBOOK_WEB_FONT,
-  }),
-  web: META_FACEBOOK_WEB_FONT,
+  regular: 'BeVietnamPro_400Regular',
+  medium: 'BeVietnamPro_500Medium',
+  semibold: 'BeVietnamPro_600SemiBold',
+  bold: 'BeVietnamPro_700Bold',
+  web: '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
 } as const;
 
 export const dewTextBase: TextStyle = {
-  ...(dewFontFamily.regular ? { fontFamily: dewFontFamily.regular } : {}),
+  fontFamily: Platform.OS === 'web' ? dewFontFamily.web : dewFontFamily.regular,
   fontSize: dewType.body,
 };
 
-/** Bo góc đồng tâm (Concentric Radii) DewSkill - đồng bộ với dewskill-tokens.css */
+/** Bo góc đồng tâm (Concentric Radii) giasutinhoc24h - đồng bộ với giasutinhoc24h-tokens.css */
 export const dewRadius = {
   card: 16,
   inner: 12,
@@ -57,7 +32,7 @@ export const dewRadius = {
   modal: 20,
 } as const;
 
-/** Nhịp khoảng cách 8px DewSkill - 4 / 8 / 12 / 16 / 20 / 24 / 32 */
+/** Nhịp khoảng cách 8px giasutinhoc24h - 4 / 8 / 12 / 16 / 20 / 24 / 32 */
 export const dewSpacing = {
   xs: 4,
   sm: 8,
@@ -69,38 +44,38 @@ export const dewSpacing = {
 } as const;
 
 /**
- * Hệ thống token Giọt Nước 3D (Dewdrop Glossy) cho nền tảng DewSkill trên Mobile.
- * Single Source of Truth đồng bộ 100% với client/src/styles/dewskill-tokens.css.
- * CHỈ áp dụng khi isDewSkillAccount(user) === true.
+ * Hệ thống token Giọt Nước 3D (Dewdrop Glossy) cho nền tảng giasutinhoc24h trên Mobile.
+ * Single Source of Truth đồng bộ 100% với client/src/styles/giasutinhoc24h-tokens.css.
+ * CHỈ áp dụng khi isgiasutinhoc24hAccount(user) === true.
  */
 export const dewColors = {
-  /* 1. Nền & Bề mặt (Xanh lá non dịu - Trắng sạch, bỏ tông xanh biển lạnh) */
-  canvasTop: '#F7FEE7',
-  canvasMid: '#F0FDF4',
-  canvasBottom: '#F8FFFA',
-  canvasBg: '#F0FDF4',
+  /* 1. Nền & Bề mặt (Trắng sạch & xám slate trung tính) */
+  canvasTop: '#F8FAFC',
+  canvasMid: '#F8FAFC',
+  canvasBottom: '#FFFFFF',
+  canvasBg: '#F8FAFC',
   surfaceCard: 'rgba(255, 255, 255, 0.94)',
   surfaceSolid: '#FFFFFF',
-  surfaceSoft: '#F0FDF4',
+  surfaceSoft: '#F8FAFC',
   surfaceSky: '#F0F9FF',
   cardBg: 'rgba(255, 255, 255, 0.94)',
-  cardBorder: 'rgba(34, 197, 94, 0.18)',
+  cardBorder: '#E2E8F0',
   modalBg: 'rgba(255, 255, 255, 0.97)',
 
-  /* 2. Xanh Linh Vật chủ đạo (Vibrant Leaf-Green & Lime — đồng bộ Mascot) */
+  /* 2. Đỏ thương hiệu (tiết chế cho CTA chính & active nav) + Xanh lá ngữ nghĩa */
   lime400: '#65E01B',
   lime500: '#58CC02',
-  primary400: '#4ADE80',
-  primary500: '#22C55E',
-  primary600: '#16A34A',
-  primary700: '#15803D',
-  primarySoft: '#ECFCCB',
-  primaryTint: '#F0FDF4',
+  primary400: '#F87171',
+  primary500: '#EF4444',
+  primary600: '#DC2626',
+  primary700: '#B91C1C',
+  primarySoft: '#FEE2E2',
+  primaryTint: '#FEF2F2',
   emerald: '#22C55E',
   emeraldLight: '#4ADE80',
   emeraldDark: '#16A34A',
   emeraldDeep: '#15803D',
-  emeraldSoft: '#ECFCCB',
+  emeraldSoft: '#ECFDF5',
   emeraldTint: '#DCFCE7',
   emeraldBorder: '#BBF7D0',
 
@@ -142,16 +117,16 @@ export const dewColors = {
   ink: '#0F172A',
   muted: '#475569',
   subtle: '#64748B',
-  border: 'rgba(34, 197, 94, 0.18)',
-  borderStrong: 'rgba(22, 163, 74, 0.34)',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
   lineSoft: '#E2E8F0',
 };
 
 export const dewBadges = {
   emerald: {
-    bg: dewColors.primarySoft,
-    text: dewColors.primary700,
-    border: 'rgba(34, 197, 94, 0.30)',
+    bg: '#ECFDF5',
+    text: '#15803D',
+    border: 'rgba(22, 163, 74, 0.24)',
   },
   blue: {
     bg: dewColors.blueSoft,
@@ -171,8 +146,8 @@ export const dewBadges = {
 } as const;
 
 export const dewGradients = {
-  primary: ['#4ADE80', '#22C55E', '#16A34A'] as const,
-  banner: ['#22C55E', '#16A34A', '#15803D'] as const,
+  primary: ['#DC2626', '#B91C1C', '#991B1B'] as const,
+  banner: ['#0F172A', '#1E293B', '#334155'] as const,
   white: ['#FFFFFF', '#F8FAFC', '#F1F5F9'] as const,
   blue: ['#38BDF8', '#0EA5E9', '#0284C7'] as const,
   amber: ['#FACC15', '#F59E0B', '#D97706'] as const,
@@ -185,10 +160,10 @@ export const dewGradients = {
   accentAmber: ['#F59E0B', '#F59E0B'] as const,
   accentDanger: ['#EF4444', '#EF4444'] as const,
   accentRose: ['#EF4444', '#EF4444'] as const,
-  heroMintSky: ['#F7FEE7', '#F0FDF4', '#F8FFFA'] as const,
-  canvasSpace: ['#F7FEE7', '#F0FDF4', '#F8FFFA'] as const,
-  sidebarActive: ['#4ADE80', '#22C55E', '#16A34A'] as const,
-  aiCardHigh: ['#4ADE80', '#22C55E', '#16A34A'] as const,
+  heroMintSky: ['#FFFFFF', '#F8FAFC', '#F8FAFC'] as const,
+  canvasSpace: ['#F8FAFC', '#F8FAFC', '#FFFFFF'] as const,
+  sidebarActive: ['#DC2626', '#B91C1C', '#991B1B'] as const,
+  aiCardHigh: ['#22C55E', '#16A34A', '#15803D'] as const,
   aiCardLow: ['#FACC15', '#F59E0B', '#D97706'] as const,
   aiCardEmpty: ['#F87171', '#EF4444', '#DC2626'] as const,
   aiCardGold: ['#FEF9C3', '#FACC15', '#F59E0B'] as const,
@@ -199,15 +174,15 @@ export const dewShadows: Record<
   ViewStyle
 > = {
   card: {
-    shadowColor: '#15803D',
-    shadowOpacity: 0.07,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
     ...(Platform.OS === 'web'
       ? {
-          boxShadow: '0 10px 26px rgba(21, 128, 61, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.96)',
-        }
+        boxShadow: '0 10px 26px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.96)',
+      }
       : {}),
   } as ViewStyle,
   modal: {
@@ -218,20 +193,20 @@ export const dewShadows: Record<
     elevation: 8,
     ...(Platform.OS === 'web'
       ? {
-          boxShadow: '0 16px 36px -12px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.05)',
-        }
+        boxShadow: '0 16px 36px -12px rgba(15, 23, 42, 0.14), 0 4px 12px rgba(15, 23, 42, 0.05)',
+      }
       : {}),
   } as ViewStyle,
   btnPrimary: {
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.28,
+    shadowColor: '#991B1B',
+    shadowOpacity: 0.20,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
     ...(Platform.OS === 'web'
       ? {
-          boxShadow: '0 5px 14px rgba(22, 163, 74, 0.30), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)',
-        }
+        boxShadow: '0 4px 12px rgba(153, 27, 27, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.32)',
+      }
       : {}),
   } as ViewStyle,
   btnWhite: {

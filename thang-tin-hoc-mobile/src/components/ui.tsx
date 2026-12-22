@@ -540,12 +540,12 @@ export const AppHeader = React.memo(function AppHeader({
         containerStyle,
       ]}
     >
-      {Icon ? <View style={[styles.headerIcon, isBrandStudent && !isDark && { backgroundColor: '#F0FDF4' }]}><Icon size={19} color={isDark ? '#4ADE80' : (isBrandStudent ? '#16A34A' : theme.brand)} /></View> : null}
+      {Icon ? <View style={[styles.headerIcon, isBrandStudent && !isDark && { backgroundColor: '#F1F5F9' }]}><Icon size={19} color={isDark ? '#F87171' : '#334155'} /></View> : null}
       {handleBack && (onBack || canGoBack) ? (
         <Pressable
           onPress={handleBack}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#16A34A' }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
+          style={[styles.headerAction, compact ? styles.headerActionCompact : null, compact && isBrandStudent && { backgroundColor: '#DC2626' }, Platform.OS === 'web' && ({ cursor: 'pointer' } as never)]}
           accessibilityRole="button"
           accessibilityLabel="Quay lại"
         >
@@ -587,7 +587,7 @@ export function SectionHeading({
       <Text style={styles.sectionTitle}>{title}</Text>
       {action ? (
         <Pressable onPress={onPress} accessibilityRole="button">
-          <Text style={[styles.sectionAction, isBrandStudent && { color: '#16A34A' }]}>{action}</Text>
+          <Text style={[styles.sectionAction, isBrandStudent && { color: '#DC2626' }]}>{action}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -625,7 +625,7 @@ const badgePalette: Record<string, { backgroundColor: string; color: string }> =
 export function StatusBadge({ label, compact = false }: { label: string; compact?: boolean }) {
   const isBrandStudent = useIsBrandStudent();
   const basePalette = badgePalette[label] || { backgroundColor: colors.canvas, color: colors.muted };
-  const palette = isBrandStudent && label === 'upcoming' ? { backgroundColor: '#F0FDF4', color: '#15803D' } : basePalette;
+  const palette = isBrandStudent && label === 'upcoming' ? { backgroundColor: '#FEF2F2', color: '#B91C1C' } : basePalette;
   const displayLabel = ({
     upcoming: 'Sắp tới',
     completed: 'Hoàn thành',
@@ -712,7 +712,7 @@ export function PrimaryButton({
         pressed && !disabled && styles.pressed,
       ]}
     >
-      {loading ? <ActivityIndicator color={secondary || quiet ? '#16A34A' : theme.brand} /> : (
+      {loading ? <ActivityIndicator color={theme.brand} /> : (
         <Text style={[styles.buttonText, (secondary || quiet) && styles.buttonTextSecondary]}>{title}</Text>
       )}
     </Pressable>
@@ -731,7 +731,7 @@ export function SearchField({
   const { isDark } = useAppTheme();
   return (
     <View style={[styles.searchWrap, isDark ? styles.searchWrapDark : styles.searchWrapDew]}>
-      <Search size={18} color={isDark ? '#4ADE80' : '#16A34A'} />
+      <Search size={18} color={isDark ? '#94A3B8' : '#64748B'} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -899,17 +899,17 @@ export const uiStyles = StyleSheet.create({
 
 const styles = createThemedStyles((colors) => StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.canvas },
-  safeAreaDew: { backgroundColor: '#F0FDF4' },
+  safeAreaDew: { backgroundColor: '#F8FAFC' },
   safeAreaDark: { backgroundColor: darkColors.canvas },
   brandingTopBarContainer: { overflow: 'visible', paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, zIndex: 20 },
   brandingTopBarContainerFloating: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30 },
   screenBodyWrap: { flex: 1, position: 'relative' },
   floatingHeaderSpacer: { height: 44 },
-  brandingTopBar: { position: 'relative', zIndex: 20, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: 14, paddingVertical: 8, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(255, 255, 255, 0.92)', backgroundColor: 'rgba(255, 255, 255, 0.16)', shadowColor: '#15803D', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8, overflow: 'visible' },
+  brandingTopBar: { position: 'relative', zIndex: 20, minHeight: 58, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: 14, paddingVertical: 8, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, borderWidth: 0, borderBottomWidth: 1, borderBottomColor: 'rgba(255, 255, 255, 0.92)', backgroundColor: 'rgba(255, 255, 255, 0.16)', shadowColor: '#0F172A', shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8, overflow: 'visible' },
   brandingTopBarAndroid: { backgroundColor: 'rgba(255, 255, 255, 0.32)' },
   brandingTopBarCompact: { paddingHorizontal: 10, gap: 4 },
   brandingTopBarStudent: { paddingHorizontal: 12, gap: 6 },
-  brandingTopBarDew: { backgroundColor: 'rgba(255, 255, 255, 0.16)', borderBottomColor: 'rgba(255, 255, 255, 0.92)', shadowColor: '#15803D', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
+  brandingTopBarDew: { backgroundColor: 'rgba(255, 255, 255, 0.16)', borderBottomColor: 'rgba(255, 255, 255, 0.92)', shadowColor: '#0F172A', shadowOpacity: 0.08, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
   brandingTopBarDark: { backgroundColor: 'rgba(15, 23, 42, 0.24)', borderBottomColor: 'rgba(255, 255, 255, 0.18)', shadowColor: '#000000', shadowOpacity: 0.45, shadowRadius: 24, shadowOffset: { width: 0, height: 10 } },
   capsuleGlassLayer: { ...StyleSheet.absoluteFill, borderTopLeftRadius: 0, borderTopRightRadius: 0, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, overflow: 'hidden' },
   capsuleGlassSpecular: { position: 'absolute', top: 2, left: 20, right: 20, height: 1.5, borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.92)' },
@@ -921,8 +921,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   brandingHomeDarkPill: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 10, paddingHorizontal: 6, paddingVertical: 2 },
   brandingLogo: { width: '100%', height: '100%' },
   brandingFallback: { color: colors.brandDark, fontSize: typography.small, fontWeight: '800' },
-  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 40, minWidth: 40, height: 40, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.90)', borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', boxShadow: '0 4px 12px -4px rgba(21, 128, 61, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)' },
-  topBarActionDew: { borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', borderColor: 'rgba(255, 255, 255, 0.90)', boxShadow: '0 4px 12px -4px rgba(21, 128, 61, 0.12), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)' },
+  topBarMenu: { zIndex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: 40, minWidth: 40, height: 40, paddingHorizontal: 0, borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.90)', borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.10), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)' },
+  topBarActionDew: { borderRadius: 9999, backgroundColor: 'rgba(255, 255, 255, 0.62)', borderColor: 'rgba(255, 255, 255, 0.90)', boxShadow: '0 4px 12px -4px rgba(15, 23, 42, 0.10), inset 0 1.5px 1px rgba(255, 255, 255, 0.96)' },
   topBarActionDark: { backgroundColor: '#1E293B', borderColor: 'rgba(148, 163, 184, 0.28)', boxShadow: '0px 4px 12px rgba(0, 0, 0, 0.35)' },
   topBarMenuCompact: { width: 40, height: 40, minWidth: 40, paddingHorizontal: 0 },
   topBarMenuLabel: { color: '#475569', fontSize: 12, fontWeight: '700', lineHeight: 14 },
@@ -933,11 +933,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   topBarNeoPressed: { boxShadow: droplet.buttonPressed },
   notificationBell: { position: 'relative' },
   notificationUnreadBadge: { position: 'absolute', top: -7, right: -9, minWidth: 17, height: 17, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderWidth: 1.5, borderColor: colors.surface, borderRadius: 9, backgroundColor: colors.brand },
-  notificationUnreadBadgeBrand: { backgroundColor: '#16A34A' },
+  notificationUnreadBadgeBrand: { backgroundColor: '#DC2626' },
   notificationUnreadBadgeText: { color: '#FFFFFF', fontSize: 8, lineHeight: 11, fontWeight: '800' },
   fill: { flex: 1 },
   screenContent: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.md, gap: spacing.lg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: 'rgba(34, 197, 94, 0.18)', borderRadius: 18, shadowColor: '#15803D', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.xs, paddingVertical: spacing.sm, backgroundColor: 'rgba(255,255,255,0.92)', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 18, shadowColor: '#0F172A', shadowOpacity: 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 3, overflow: 'hidden' },
   headerAndroid: { backgroundColor: 'rgba(255,255,255,0.92)' },
   headerDark: { backgroundColor: 'rgba(17, 24, 39, 0.92)', borderColor: 'rgba(148, 163, 184, 0.2)', shadowColor: '#000000', shadowOpacity: 0.35 },
   headerCentered: { justifyContent: 'center' },
@@ -993,13 +993,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   badgeTextCompact: { fontSize: 9, lineHeight: 12, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.brandDark, fontWeight: '800' },
-  button: { minHeight: 50, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)' },
-  buttonBrand: { backgroundColor: '#16A34A', borderColor: 'rgba(255, 255, 255, 0.34)' },
-  buttonSecondary: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(22, 163, 74, 0.34)' },
+  button: { minHeight: 50, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)' },
+  buttonBrand: { backgroundColor: '#DC2626', borderColor: 'rgba(255, 255, 255, 0.34)' },
+  buttonSecondary: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1' },
   buttonQuiet: { backgroundColor: 'transparent', borderWidth: 0 },
   buttonDisabled: { opacity: 0.55 },
   buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: typography.body, letterSpacing: 0.2 },
-  buttonTextSecondary: { color: '#15803D', fontWeight: '700' },
+  buttonTextSecondary: { color: '#334155', fontWeight: '700' },
   pressed: { transform: [{ translateY: 1 }] },
   searchWrap: {
     flexDirection: 'row',
@@ -1015,7 +1015,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   searchWrapDew: {
     borderRadius: 9999,
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
   },
   searchWrapDark: {
     borderRadius: 9999,

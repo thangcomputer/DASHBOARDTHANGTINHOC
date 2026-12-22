@@ -284,7 +284,7 @@ export function LearningLeaderboardCard({
             <View
               style={[
                 styles.progressFill,
-                { backgroundColor: '#22C55E', width: `${progressPct}%` },
+                { backgroundColor: '#0F172A', width: `${progressPct}%` },
               ]}
             />
           </View>
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#0F172A',
   },
   error: {
     marginTop: 10,
@@ -567,7 +567,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: 'rgba(240, 253, 244, 0.85)',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 16,
     paddingVertical: 16,
     alignItems: 'center',
@@ -594,7 +594,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 9999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#0F172A',
   },
   emptyCtaText: {
     color: '#FFFFFF',
@@ -673,7 +673,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   meBadge: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#0F172A',
     borderRadius: 999,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -718,7 +718,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   countdownPillUrgent: {
-    backgroundColor: '#FFF1F2',
+    backgroundColor: '#F8FAFC',
   },
   countdownText: {
     color: '#475569',
@@ -739,13 +739,13 @@ const styles = StyleSheet.create({
     height: 1,
   },
   zoneDividerLinePromote: {
-    backgroundColor: '#BBF7D0',
+    backgroundColor: '#F1F5F9',
   },
   zoneDividerLineDanger: {
     backgroundColor: '#FECDD3',
   },
   zoneDividerTextPromote: {
-    color: '#15803D',
+    color: '#0F172A',
     fontSize: 10,
     fontWeight: '800',
     textTransform: 'uppercase',

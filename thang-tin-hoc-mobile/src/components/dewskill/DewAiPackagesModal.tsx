@@ -55,10 +55,10 @@ const ACCENT_META = {
     cardBorder: '#BAE6FD',
   },
   emerald: {
-    badgeColors: ['#22C55E', '#16A34A'] as const,
+    badgeColors: ['#0F172A', '#1E293B'] as const,
     checkBg: '#DCFCE7',
     checkColor: '#15803D',
-    pillColors: ['#22C55E', '#16A34A'] as const,
+    pillColors: ['#DC2626', '#B91C1C'] as const,
     ctaVariant: 'primary' as const,
     cardBg: '#F3FDF8',
     cardBorder: '#86EFAC',
@@ -124,7 +124,7 @@ export function DewAiPackagesModal({
           setLivePolicyByPlan(data.planModelPolicy);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -162,7 +162,7 @@ export function DewAiPackagesModal({
         <View style={styles.backdrop}>
           <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Đóng gói AI" />
           <View style={[styles.panel, dewShadows.modal]}>
-            <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#F8FFFA']} direction="diagonal" borderRadius={28} />
+            <DewGradientFill colors={['#FFFFFF', '#F8FAFC', '#FFFFFF']} direction="diagonal" borderRadius={28} />
             <DewWaterOrb size={44} opacity={0.55} style={styles.orbTopLeft} />
             <DewWaterOrb size={50} opacity={0.5} style={styles.orbTopRight} />
 
@@ -179,8 +179,8 @@ export function DewAiPackagesModal({
               {/* Header */}
               <View style={styles.header}>
                 <View style={styles.audiencePill}>
-                  <Sparkles size={12} color="#16A34A" />
-                  <Text style={styles.audienceText}>Áp dụng cho Học viên GiaSuTinHoc24h & Học viên Trung tâm</Text>
+                  <Sparkles size={12} color="#334155" />
+                  <Text style={styles.audienceText}>Áp dụng cho tất cả tài khoản GiaSuTinHoc24h</Text>
                 </View>
 
                 <Text style={styles.title}>
@@ -196,7 +196,7 @@ export function DewAiPackagesModal({
                     <>
                       <Text style={styles.statusLabel}>Trạng thái Hỏi AI:</Text>
                       <View style={styles.unlimitedBadge}>
-                        <DewGradientFill colors={['#22C55E', '#16A34A']} direction="horizontal" borderRadius={999} />
+                        <DewGradientFill colors={['#0F172A', '#1E293B']} direction="horizontal" borderRadius={999} />
                         <InfinityIcon size={13} color="#FFFFFF" />
                         <Text style={styles.unlimitedText}>
                           {`Không giới hạn${expiryText ? ` · Hạn đến ${expiryText}` : ''}`}
@@ -257,183 +257,175 @@ export function DewAiPackagesModal({
                 </View>
               ) : (
                 <View style={isThreeCol ? styles.cardsGridRow : styles.cardsGridCol}>
-                {AI_PACKAGE_CARDS.map((card) => {
-                  const meta = ACCENT_META[card.accent];
-                  const activePlan = getActivePlanForCard(card.key);
-                  const hasToggle = card.options.length > 1;
-                  const hasDiscount = Number(activePlan.originalPrice) > Number(activePlan.price);
-                  const isHighlighted = initialGroup === card.key;
-                  const isCurrentPlan = Boolean(isPaidUnlimited && (activePlan.id === currentPlanId || !currentPlanId));
-                  const isLowerThanCurrent = Boolean(
-                    isPaidUnlimited
-                    && !isCurrentPlan
-                    && currentPlanRank > 0
-                    && (AI_PLAN_RANK[activePlan.id] || 0) < currentPlanRank,
-                  );
-                  const isDisabled = isCurrentPlan || isLowerThanCurrent;
+                  {AI_PACKAGE_CARDS.map((card) => {
+                    const meta = ACCENT_META[card.accent];
+                    const activePlan = getActivePlanForCard(card.key);
+                    const hasToggle = card.options.length > 1;
+                    const hasDiscount = Number(activePlan.originalPrice) > Number(activePlan.price);
+                    const isHighlighted = initialGroup === card.key;
+                    const isCurrentPlan = Boolean(isPaidUnlimited && (activePlan.id === currentPlanId || !currentPlanId));
+                    const isLowerThanCurrent = Boolean(
+                      isPaidUnlimited
+                      && !isCurrentPlan
+                      && currentPlanRank > 0
+                      && (AI_PLAN_RANK[activePlan.id] || 0) < currentPlanRank,
+                    );
+                    const isDisabled = isCurrentPlan || isLowerThanCurrent;
 
-                  const tierCfg = livePolicyByPlan?.[activePlan.id];
-                  const benefits = tierCfg
-                    ? [
+                    const tierCfg = livePolicyByPlan?.[activePlan.id];
+                    const benefits = tierCfg
+                      ? [
                         activePlan.id === '1d'
-                          ? 'Hỏi văn bản không giới hạn 24h (Model Nhanh)'
-                          : `Hỏi văn bản không giới hạn mỗi ngày (${tierCfg.allow38Fallback ? 'có fallback nâng cao' : 'Model Nhanh'})`,
-                        `${tierCfg.standardDailyLimit ?? 15} lượt câu khó & đọc ảnh/ngày (tối đa ${tierCfg.imageDailyLimit ?? 5} ảnh) · Gemini Flash`,
+                          ? 'Hỏi đáp văn bản không giới hạn 24 giờ'
+                          : tierCfg.allow38Fallback
+                            ? 'Hỏi đáp văn bản không giới hạn · Ưu tiên phản hồi nhanh'
+                            : 'Hỏi đáp văn bản không giới hạn mỗi ngày',
+                        `${tierCfg.standardDailyLimit ?? 15} lượt giải bài nâng cao & đọc ảnh/ngày (tối đa ${tierCfg.imageDailyLimit ?? 5} ảnh)`,
                         Number(tierCfg.fileProDailyLimit) > 0
-                          ? `${tierCfg.fileProDailyLimit} lượt giải file chuyên sâu Gemini Pro + ${tierCfg.fileFlashDailyLimit ?? 5} lượt file Flash/ngày`
-                          : `${tierCfg.fileFlashDailyLimit ?? 3} lượt giải file bài tập/ngày · Tự hạ model nhanh khi hết lượt`,
+                          ? `${tierCfg.fileProDailyLimit} lượt phân tích file chuyên sâu + ${tierCfg.fileFlashDailyLimit ?? 5} lượt giải file nhanh/ngày`
+                          : `${tierCfg.fileFlashDailyLimit ?? 3} lượt giải file bài tập/ngày (Word, Excel, PDF)`,
                       ]
-                    : (activePlan.benefits || card.benefits);
+                      : (activePlan.benefits || card.benefits);
 
-                  return (
-                    <DewCard
-                      key={card.key}
-                      accent={card.accent}
-                      style={[
-                        isThreeCol && styles.cardFlex,
-                        { backgroundColor: meta.cardBg, borderColor: isHighlighted ? '#22C55E' : meta.cardBorder },
-                      ]}
-                      contentStyle={styles.cardInner}
-                    >
-                      <View style={styles.cardTop}>
-                        <View style={styles.cardBadge}>
-                          <DewGradientFill colors={meta.badgeColors} direction="horizontal" borderRadius={999} />
-                          <Text style={styles.cardBadgeText}>{card.badge}</Text>
-                        </View>
-
-                        <Text style={styles.cardTitle}>{card.title}</Text>
-
-                        {hasToggle ? (
-                          <View style={styles.toggleRow}>
-                            {card.options.map((optId) => {
-                              const opt = AI_PACKAGES[optId];
-                              const active = activePlan.id === optId;
-                              return (
-                                <Pressable
-                                  key={optId}
-                                  onPress={() => {
-                                    triggerDewHaptic('selection');
-                                    if (card.key === 'standard') setSelectedStandardPlan(optId);
-                                    if (card.key === 'longterm') setSelectedLongTermPlan(optId);
-                                  }}
-                                  style={styles.togglePill}
-                                >
-                                  {active ? (
-                                    <DewGradientFill colors={meta.pillColors} direction="horizontal" borderRadius={999} />
-                                  ) : null}
-                                  {isPaidUnlimited && optId === currentPlanId ? (
-                                    <Check size={11} color={active ? '#FFFFFF' : '#16A34A'} strokeWidth={3} />
-                                  ) : null}
-                                  <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
-                                    {opt.shortLabel}
-                                  </Text>
-                                </Pressable>
-                              );
-                            })}
+                    return (
+                      <DewCard
+                        key={card.key}
+                        accent={card.accent}
+                        style={[
+                          isThreeCol && styles.cardFlex,
+                          { backgroundColor: meta.cardBg, borderColor: isHighlighted ? '#0F172A' : meta.cardBorder },
+                        ]}
+                        contentStyle={styles.cardInner}
+                      >
+                        <View style={styles.cardTop}>
+                          <View style={styles.cardBadge}>
+                            <DewGradientFill colors={meta.badgeColors} direction="horizontal" borderRadius={999} />
+                            <Text style={styles.cardBadgeText}>{card.badge}</Text>
                           </View>
-                        ) : null}
 
-                        <View style={styles.priceBlock}>
-                          <View style={styles.priceLine}>
-                            <Text style={styles.priceText}>{formatAiPackagePrice(activePlan.price)}</Text>
-                            <Text style={styles.priceDuration}>{`/ ${activePlan.durationLabel}`}</Text>
-                          </View>
-                          <View style={styles.savingsLine}>
-                            {hasDiscount ? (
-                              <Text style={styles.originalPrice}>{formatAiPackagePrice(activePlan.originalPrice)}</Text>
-                            ) : null}
-                            {activePlan.savingsLabel ? (
-                              <View style={styles.savingsPill}>
-                                <Text style={styles.savingsText}>{activePlan.savingsLabel}</Text>
-                              </View>
-                            ) : null}
-                          </View>
-                        </View>
+                          <Text style={styles.cardTitle}>{card.title}</Text>
 
-                        <Text style={styles.cardSub}>{activePlan.subtitle || card.subtitle}</Text>
-
-                        <View style={styles.benefitsBox}>
-                          {benefits.map((b) => (
-                            <View key={b} style={styles.benefitItem}>
-                              <View style={[styles.benefitIcon, { backgroundColor: meta.checkBg }]}>
-                                <Check size={10} color={meta.checkColor} strokeWidth={3} />
-                              </View>
-                              <Text style={styles.benefitItemText}>{b}</Text>
+                          {hasToggle ? (
+                            <View style={styles.toggleRow}>
+                              {card.options.map((optId) => {
+                                const opt = AI_PACKAGES[optId];
+                                const active = activePlan.id === optId;
+                                return (
+                                  <Pressable
+                                    key={optId}
+                                    onPress={() => {
+                                      triggerDewHaptic('selection');
+                                      if (card.key === 'standard') setSelectedStandardPlan(optId);
+                                      if (card.key === 'longterm') setSelectedLongTermPlan(optId);
+                                    }}
+                                    style={styles.togglePill}
+                                  >
+                                    {active ? (
+                                      <DewGradientFill colors={meta.pillColors} direction="horizontal" borderRadius={999} />
+                                    ) : null}
+                                    {isPaidUnlimited && optId === currentPlanId ? (
+                                      <Check size={11} color={active ? '#FFFFFF' : '#16A34A'} strokeWidth={3} />
+                                    ) : null}
+                                    <Text style={[styles.toggleText, active && styles.toggleTextActive]}>
+                                      {opt.shortLabel}
+                                    </Text>
+                                  </Pressable>
+                                );
+                              })}
                             </View>
-                          ))}
-                        </View>
-                      </View>
+                          ) : null}
 
-                      {isCurrentPlan ? (
-                        <View style={styles.currentPlanBtn}>
-                          <Check size={14} color="#15803D" strokeWidth={3} />
-                          <Text style={styles.currentPlanBtnText}>Đang sử dụng</Text>
+                          <View style={styles.priceBlock}>
+                            <View style={styles.priceLine}>
+                              <Text style={styles.priceText}>{formatAiPackagePrice(activePlan.price)}</Text>
+                              <Text style={styles.priceDuration}>{`/ ${activePlan.durationLabel}`}</Text>
+                            </View>
+                            <View style={styles.savingsLine}>
+                              {hasDiscount ? (
+                                <Text style={styles.originalPrice}>{formatAiPackagePrice(activePlan.originalPrice)}</Text>
+                              ) : null}
+                              {activePlan.savingsLabel ? (
+                                <View style={styles.savingsPill}>
+                                  <Text style={styles.savingsText}>{activePlan.savingsLabel}</Text>
+                                </View>
+                              ) : null}
+                            </View>
+                          </View>
+
+                          <Text style={styles.cardSub}>{activePlan.subtitle || card.subtitle}</Text>
+
+                          <View style={styles.benefitsBox}>
+                            {benefits.map((b) => (
+                              <View key={b} style={styles.benefitItem}>
+                                <View style={[styles.benefitIcon, { backgroundColor: meta.checkBg }]}>
+                                  <Check size={10} color={meta.checkColor} strokeWidth={3} />
+                                </View>
+                                <Text style={styles.benefitItemText}>{b}</Text>
+                              </View>
+                            ))}
+                          </View>
                         </View>
-                      ) : isLowerThanCurrent ? (
-                        <View style={styles.lowerPlanBtn}>
-                          <Text style={styles.lowerPlanBtnText}>Đã gồm trong gói hiện tại</Text>
-                        </View>
-                      ) : (
-                        <DewButton
-                          variant={meta.ctaVariant}
-                          size="sm"
-                          fullWidth
-                          disabled={isDisabled}
-                          label={
-                            isPaidUnlimited
-                              ? `Nâng cấp gói ${activePlan.shortLabel}`
-                              : activePlan.ctaLabel.replace(/\s*→$/, '')
-                          }
-                          rightIcon={<CtaArrowBadge size="sm" tone={meta.ctaVariant === 'white' ? 'slate' : 'solid'} />}
-                          onPress={() => {
-                            triggerDewHaptic('tap');
-                            setCheckoutPackage(activePlan);
-                          }}
-                        />
-                      )}
-                    </DewCard>
-                  );
-                })}
+
+                        {isCurrentPlan ? (
+                          <View style={styles.currentPlanBtn}>
+                            <Check size={14} color="#15803D" strokeWidth={3} />
+                            <Text style={styles.currentPlanBtnText}>Đang sử dụng</Text>
+                          </View>
+                        ) : isLowerThanCurrent ? (
+                          <View style={styles.lowerPlanBtn}>
+                            <Text style={styles.lowerPlanBtnText}>Đã gồm trong gói hiện tại</Text>
+                          </View>
+                        ) : (
+                          <DewButton
+                            variant={meta.ctaVariant}
+                            size="sm"
+                            fullWidth
+                            disabled={isDisabled}
+                            label={
+                              isPaidUnlimited
+                                ? `Nâng cấp gói ${activePlan.shortLabel}`
+                                : activePlan.ctaLabel.replace(/\s*→$/, '')
+                            }
+                            rightIcon={<CtaArrowBadge size="sm" tone={meta.ctaVariant === 'white' ? 'slate' : 'solid'} />}
+                            onPress={() => {
+                              triggerDewHaptic('tap');
+                              setCheckoutPackage(activePlan);
+                            }}
+                          />
+                        )}
+                      </DewCard>
+                    );
+                  })}
                 </View>
               )}
 
               {/* Footer */}
               <View style={styles.footer}>
                 <Text style={styles.footerNote}>
-                  Chính sách Fair-Use: Khi hết lượt Model Mạnh ưu tiên trong ngày, hệ thống tự hạ sang Model Nhanh để bạn tiếp tục hỏi không gián đoạn (reset 00:00 mỗi ngày).
+                  Lưu ý sử dụng: Khi dùng hết lượt giải chuyên sâu trong ngày, Trợ lý AI vẫn tiếp tục hỗ trợ hỏi đáp văn bản không gián đoạn và làm mới hạn mức vào 00:00 mỗi ngày.
                 </Text>
-                {(Platform.OS === 'ios' || Platform.OS === 'android') ? (
-                  <>
-                    {!nativeCompanion ? (
-                      <Text style={styles.footerNote}>
-                        {Platform.OS === 'ios'
-                          ? 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua tài khoản Apple ID và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'
-                          : 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua Google Play và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'}
-                      </Text>
-                    ) : null}
-                    <View style={styles.footerLinksRow}>
-                      <Pressable
-                        onPress={() => { void Linking.openURL(STORE_TERMS_URL).catch(() => {}); }}
-                        accessibilityRole="link"
-                      >
-                        <Text style={styles.footerLink}>Điều khoản sử dụng</Text>
-                      </Pressable>
-                      <Text style={styles.footerLinkSep}>·</Text>
-                      <Pressable
-                        onPress={() => { void Linking.openURL(STORE_PRIVACY_URL).catch(() => {}); }}
-                        accessibilityRole="link"
-                      >
-                        <Text style={styles.footerLink}>Chính sách bảo mật</Text>
-                      </Pressable>
-                    </View>
-                  </>
-                ) : (
-                  <Pressable onPress={() => { void Linking.openURL('tel:0984623486').catch(() => {}); }}>
-                    <Text style={styles.footerHotline}>
-                      Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web &amp; Mobile · Hỗ trợ: <Text style={styles.footerHotlineStrong}>0984 623 486</Text>
-                    </Text>
+                {!nativeCompanion ? (
+                  <Text style={styles.footerNote}>
+                    {Platform.OS === 'ios'
+                      ? 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua tài khoản Apple ID và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'
+                      : 'Gói Hỏi AI 1/3/6/12 tháng tự động gia hạn qua Google Play và có thể hủy bất cứ lúc nào trước kỳ gia hạn 24 giờ trong Cài đặt tài khoản. Gói 1 ngày là mua một lần.'}
+                  </Text>
+                ) : null}
+                <View style={styles.footerLinksRow}>
+                  <Pressable
+                    onPress={() => { void Linking.openURL(STORE_TERMS_URL).catch(() => {}); }}
+                    accessibilityRole="link"
+                  >
+                    <Text style={styles.footerLink}>Điều khoản sử dụng</Text>
                   </Pressable>
-                )}
+                  <Text style={styles.footerLinkSep}>·</Text>
+                  <Pressable
+                    onPress={() => { void Linking.openURL(STORE_PRIVACY_URL).catch(() => {}); }}
+                    accessibilityRole="link"
+                  >
+                    <Text style={styles.footerLink}>Chính sách bảo mật</Text>
+                  </Pressable>
+                </View>
               </View>
             </ScrollView>
           </View>
@@ -534,7 +526,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   titleHighlight: {
-    color: '#15803D',
+    color: '#0F172A',
   },
   statusPillWrap: {
     flexDirection: 'row',
@@ -738,14 +730,14 @@ const styles = StyleSheet.create({
     gap: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     paddingVertical: 10,
   },
   currentPlanBtnText: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
   },
   lowerPlanBtn: {
     alignItems: 'center',
@@ -781,7 +773,7 @@ const styles = StyleSheet.create({
   },
   footerHotlineStrong: {
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
   },
   footerLinksRow: {
     flexDirection: 'row',
@@ -794,7 +786,7 @@ const styles = StyleSheet.create({
   footerLink: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#15803D',
+    color: '#0F172A',
     textDecorationLine: 'underline',
   },
   footerLinkSep: {

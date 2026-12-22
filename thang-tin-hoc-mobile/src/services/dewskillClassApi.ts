@@ -446,7 +446,11 @@ export function filterCatalogCourses(
 }
 
 export function cleanCourseShortTitle(name?: string | null): string {
-  return String(name || '').replace(/\s*\([^)]*\)\s*/g, '').trim() || String(name || 'Khóa học GiaSuTinHoc24h');
+  const cleaned = String(name || '')
+    .replace(/^(?:DEWSKILL|COURSE|CLASS|TTH)[_-]?\d*\s*[:–—-]\s*/i, '')
+    .replace(/\s*\([^)]*\)\s*/g, '')
+    .trim();
+  return cleaned || String(name || 'Khóa học GiaSuTinHoc24h');
 }
 
 export function formatPriceVnd(value?: number | null): string {

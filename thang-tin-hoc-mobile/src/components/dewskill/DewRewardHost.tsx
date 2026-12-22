@@ -78,7 +78,7 @@ export function DewRewardHost({ enabled }: { enabled: boolean }) {
       ? `Chuỗi ${reward.streak} ngày`
       : 'Buổi học hoàn thành';
   const detail = reward.kind === 'xp'
-    ? 'Điểm vừa vào ví XP'
+    ? 'Điểm XP vừa được cộng'
     : reward.kind === 'streak'
       ? 'Giữ nhịp này để có thành tích đáng khoe'
       : `${reward.correct}/${reward.total} câu đúng`;

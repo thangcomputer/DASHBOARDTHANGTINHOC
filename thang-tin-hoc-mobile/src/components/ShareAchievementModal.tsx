@@ -67,7 +67,7 @@ function renderStatIcon(icon: string, color: string) {
  */
 export function ShareTriggerButton({
   onPress,
-  label = 'SHARE',
+  label = 'Chia sẻ',
   size = 'md',
   variant = 'sky',
   style,
@@ -281,10 +281,10 @@ export function ShareAchievementModal({
             onPress={() => { void handlePrimaryShare(); }}
             style={({ pressed }) => [styles.shareBtn, pressed && styles.shareBtnPressed]}
             accessibilityRole="button"
-            accessibilityLabel="SHARE thành tích"
+            accessibilityLabel="Chia sẻ thành tích"
           >
             <Share size={18} color="#0EA5E9" strokeWidth={2.6} />
-            <Text style={styles.shareBtnText}>SHARE</Text>
+            <Text style={styles.shareBtnText}>Chia sẻ</Text>
           </Pressable>
 
           <View style={styles.platformRow}>

@@ -65,10 +65,10 @@ const ClassReminder = ({ nextClassTime, linkHoc, studentName, courseName }) => {
             <div className="min-w-0">
               <p className="font-black text-sm sm:text-base  tracking-tight truncate">
                 {isLive
-                  ? '🔴 Vào lớp ngay!'
+                  ? 'Vào lớp ngay!'
                   : isUrgent
-                    ? `⚡ CÒN ${minutesLeft} PHÚT - Vào lớp ngay!`
-                    : `📚 Sắp đến giờ vào lớp! (Còn ${minutesLeft} phút)`
+                    ? `CÒN ${minutesLeft} PHÚT - Vào lớp ngay!`
+                    : `Sắp đến giờ vào lớp! (Còn ${minutesLeft} phút)`
                 }
               </p>
               <p className="text-[11px] opacity-80 font-medium truncate">

@@ -277,7 +277,7 @@ const AdminLoginPage = ({ onLogin }) => {
   };
 
   return (
-    <div className="cms-login-bg relative min-h-[100dvh] flex items-center justify-center p-0 font-sans overflow-x-clip overflow-y-auto selection:bg-emerald-500/30">
+    <div className="cms-login-bg relative min-h-[100dvh] flex items-center justify-center p-0 font-sans overflow-x-clip overflow-y-auto selection:bg-red-500/30">
       <div className="cms-login-aura cms-login-aura--red" aria-hidden="true" />
       <div className="cms-login-aura cms-login-aura--blue" aria-hidden="true" />
       <div className="pointer-events-none absolute inset-0 overflow-hidden text-white/[0.05]" aria-hidden="true">
@@ -303,7 +303,7 @@ const AdminLoginPage = ({ onLogin }) => {
             <div className="space-y-4">
               <h1 className="text-5xl lg:text-7xl xl:text-8xl font-black text-white leading-none tracking-tighter break-anywhere">
                 LMS <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500">Central</span>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-rose-300 to-red-500">Central</span>
               </h1>
               <p className="text-slate-400 text-lg lg:text-xl font-medium max-w-xl leading-relaxed">
                 Trung tâm điều hành nền tảng Đào tạo Tin học văn phòng.
@@ -412,7 +412,7 @@ const AdminLoginPage = ({ onLogin }) => {
                           type="button"
                           onClick={handleResendOtp}
                           disabled={loading || otpResendWait > 0}
-                          className="text-xs font-bold text-emerald-400 hover:text-emerald-300 disabled:text-slate-500"
+                          className="text-xs font-bold text-red-400 hover:text-red-300 disabled:text-slate-500"
                         >
                           {otpResendWait > 0 ? `Gửi lại OTP (${otpResendWait}s)` : 'Gửi lại OTP'}
                         </button>
@@ -424,7 +424,7 @@ const AdminLoginPage = ({ onLogin }) => {
                     <div className="space-y-1.5">
                       <label htmlFor="admin-phone" className="text-xs font-bold text-slate-400 block ml-1">Số điện thoại</label>
                       <div className="cms-login-field group">
-                        <User size={18} className="shrink-0 text-slate-400 group-focus-within:text-emerald-500 transition-colors" aria-hidden="true" />
+                        <User size={18} className="shrink-0 text-slate-400 group-focus-within:text-red-500 transition-colors" aria-hidden="true" />
                         <input
                           id="admin-phone"
                           type="tel"
@@ -443,7 +443,7 @@ const AdminLoginPage = ({ onLogin }) => {
                     <div className="space-y-1.5">
                       <label htmlFor="admin-password" className="text-xs font-bold text-slate-400 block ml-1">Mật khẩu quản trị</label>
                       <div className="cms-login-field group">
-                        <Lock size={18} className="shrink-0 text-slate-400 group-focus-within:text-emerald-500 transition-colors" aria-hidden="true" />
+                        <Lock size={18} className="shrink-0 text-slate-400 group-focus-within:text-red-500 transition-colors" aria-hidden="true" />
                         <input
                           id="admin-password"
                           type={showPassword ? 'text' : 'password'}

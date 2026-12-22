@@ -202,7 +202,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
       {/* Level up banner */}
       {celebLevel && lms && (
         <View style={s.celebBanner}>
-          <Text style={s.celebText}>{isDewStudent ? `Chúc mừng! Bạn lên Cấp ${celebLevel}: ${lms.title}` : `🎉 Chúc mừng! Bạn lên Cấp ${celebLevel}: ${lms.title}`}</Text>
+          <Text style={s.celebText}>{`Chúc mừng! Bạn lên Cấp ${celebLevel}: ${lms.title}`}</Text>
         </View>
       )}
 

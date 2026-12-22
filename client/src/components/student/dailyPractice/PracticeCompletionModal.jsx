@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Award, Eye, Play, RotateCcw, Share2, Timer, X, Zap } from 'lucide-react';
+import { Award, CheckCircle2, Eye, Play, RotateCcw, Share2, Sparkles, Target, Timer, Trophy, X, Zap } from 'lucide-react';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import { resolvePracticeFinishState } from '../../../../../shared/dailyPractice/finishResultState.mjs';
 import { buildPracticeShareData } from '../../../../../shared/dailyPractice/shareAchievement.mjs';
@@ -99,11 +99,15 @@ export default function PracticeCompletionModal({
   const minCorrectNeeded = Math.max(1, Math.min(totalCount, Math.ceil((totalCount * passThreshold) / 100)));
 
   const isNoXpReview = isReview && !(xpDisplay.amount > 0);
+  const hasXpPenalty = xpDisplay.amount < 0;
+  const isTrulyNoXp = isNoXpReview && !hasXpPenalty;
+  const accuracyPct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
+  const missingCorrectCount = Math.max(0, minCorrectNeeded - correctCount);
   const statusCaption = !passed
-    ? (isNoXpReview
+    ? (isTrulyNoXp
       ? `Cần tối thiểu ${minCorrectNeeded}/${totalCount} câu · Không tính XP`
-      : `Cần tối thiểu ${minCorrectNeeded}/${totalCount} câu`)
-    : (isNoXpReview
+      : `Cần tối thiểu ${minCorrectNeeded}/${totalCount} câu để vượt qua`)
+    : (isTrulyNoXp
       ? 'Đạt yêu cầu · Không tính XP'
       : (xpDisplay.amount > 0 ? `+${xpDisplay.amount} XP` : (xpDisplay.caption || 'Đạt yêu cầu')));
 
@@ -124,12 +128,26 @@ export default function PracticeCompletionModal({
       : isPerfect
         ? 'Xuất sắc tuyệt đối!'
         : 'Xuất sắc! Vượt qua rồi!';
+    const eyebrowLabel = isPerfect
+      ? 'HOÀN HẢO 100%!'
+      : passed
+        ? 'HOÀN THÀNH BÀI LUYỆN'
+        : 'THỬ LẠI SẼ ĐẠT!';
+    const statusPillLabel = !passed
+      ? statusCaption
+      : isTrulyNoXp
+        ? 'Đạt yêu cầu · Không tính XP'
+        : `Chính xác ${accuracyPct}% · Đạt yêu cầu`;
+    const thresholdTickPct = Math.min(96, Math.max(10, passThreshold));
+    const isXpZero = xpDisplay.amount === 0;
 
     return (
       <div data-theme="dewskill" className="dew-modal-in relative mx-auto w-full max-w-[390px]">
         <div
           data-achievement-popup="true"
-          className="dew-modal dew-student-theme relative w-full overflow-hidden rounded-[28px] border border-white/95 bg-white/96 text-center shadow-2xl backdrop-blur-2xl"
+          className={`dew-modal dew-student-theme relative w-full overflow-hidden rounded-[28px] border bg-white text-center shadow-[0_24px_60px_-12px_rgba(15,23,42,0.28)] ${
+            'border-slate-200/90'
+          }`}
         >
           {closeHandler ? (
             <button
@@ -139,28 +157,61 @@ export default function PracticeCompletionModal({
                 closeHandler();
               }}
               aria-label="Đóng"
-              className="absolute right-3.5 top-3.5 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-white/90 bg-white/90 text-slate-500 shadow-xs transition hover:bg-white hover:text-slate-800 cursor-pointer"
+              className="outline-none focus:outline-none absolute right-3.5 top-3.5 z-20 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/85 text-slate-500 transition hover:bg-white hover:text-slate-800"
             >
-              <X size={15} />
+              <X size={16} aria-hidden="true" />
             </button>
           ) : null}
 
-          {/* Vòm gradient (xanh da trời dịu khi chưa vượt qua, xanh mint tươi khi vượt qua) + 3 sao + Mascot SVG 60fps */}
+          {/* Hero Stage phủ tràn mép + Eyebrow Pill + 3 sao + Mascot SVG 60fps */}
           <div
-            className={`relative overflow-hidden bg-gradient-to-b px-6 pb-2 pt-6 ${
+            className={`relative overflow-hidden bg-gradient-to-b px-6 pt-6 pb-3 ${
               passed
-                ? 'from-[#DCFCE7]/90 via-[#ECFCCB]/75 to-white'
-                : 'from-[#DBEAFE]/85 via-[#EFF6FF]/85 to-white'
+                ? 'from-slate-50 via-white to-white'
+                : 'from-[#EFF6FF] via-[#F8FAFC] to-white'
             }`}
           >
-            <div
-              className="pointer-events-none absolute -bottom-10 left-1/2 h-24 w-[135%] -translate-x-1/2 rounded-[100%] bg-white"
+            {passed ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-4 left-1/2 h-28 w-44 -translate-x-1/2 rounded-full bg-amber-300/20 blur-2xl"
+              />
+            ) : null}
+            <span
               aria-hidden="true"
+              className={`pointer-events-none absolute -top-9 -left-8 h-28 w-28 rounded-full blur-2xl ${
+                passed ? 'bg-slate-200/35' : 'bg-sky-400/15'
+              }`}
+            />
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute -right-7 bottom-2 h-24 w-24 rounded-full blur-2xl ${
+                passed ? 'bg-amber-400/15' : 'bg-indigo-300/15'
+              }`}
             />
 
-            <DewSplashParticles active={passed && !reducedMotion} variant="crown" className="left-1/2 top-10" />
+            <DewSplashParticles active={passed && !reducedMotion} variant="crown" className="left-1/2 top-12" />
 
-            <div className="relative z-[1] flex items-end justify-center gap-2">
+            <div
+              className={`relative z-[1] mb-3 inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider shadow-xs ${
+                isPerfect
+                  ? 'border-amber-200 text-amber-700'
+                  : passed
+                    ? 'border-slate-200 text-slate-800'
+                    : 'border-sky-200 text-sky-700'
+              }`}
+            >
+              {isPerfect ? (
+                <Trophy size={12} aria-hidden="true" />
+              ) : passed ? (
+                <Sparkles size={12} aria-hidden="true" />
+              ) : (
+                <RotateCcw size={12} aria-hidden="true" />
+              )}
+              <span>{eyebrowLabel}</span>
+            </div>
+
+            <div className="relative z-[1] flex items-end justify-center gap-2.5">
               <div className="translate-y-1.5 -rotate-12">
                 <CrystalStar3D filled={stars >= 1} delay={reducedMotion ? '0ms' : '100ms'} extraDelayClass="delay-100" />
               </div>
@@ -173,7 +224,13 @@ export default function PracticeCompletionModal({
             </div>
 
             <div className="relative z-[1] -mt-1 flex justify-center">
-              <DewFinishMascotSvg passed={passed} size={124} className="mx-auto" />
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-1/2 h-[98px] w-[98px] -translate-y-1/2 rounded-full border-[1.5px] border-dashed bg-white/80 ${
+                  passed ? 'border-green-200/80' : 'border-sky-200/80'
+                }`}
+              />
+              <DewFinishMascotSvg passed={passed} size={116} className="relative z-[1] mx-auto" />
             </div>
           </div>
 
@@ -184,61 +241,144 @@ export default function PracticeCompletionModal({
             </h2>
             <div className="mt-2 flex justify-center">
               <span
-                className={`inline-flex items-center rounded-full border px-3.5 py-1 text-xs font-extrabold ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-extrabold ${
                   passed
-                    ? 'border-green-200/90 bg-green-100/85 text-green-700'
-                    : 'border-rose-200/90 bg-rose-100/80 text-rose-700'
+                    ? 'border-green-200/90 bg-green-50 text-green-700'
+                    : 'border-rose-200/90 bg-rose-50 text-rose-700'
                 }`}
               >
-                {statusCaption}
+                {passed ? (
+                  <CheckCircle2 size={13} className="shrink-0 text-green-600" aria-hidden="true" />
+                ) : (
+                  <Target size={13} className="shrink-0 text-rose-600" aria-hidden="true" />
+                )}
+                <span>{statusPillLabel}</span>
               </span>
             </div>
           </div>
 
-          {/* 3 thẻ thông số */}
-          <div className="mt-4 grid grid-cols-3 gap-2.5 px-6">
-            <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs">
-              <div className="flex items-center justify-center gap-1 bg-gradient-to-r from-[#22C55E] to-[#16A34A] py-1.5 text-[11px] font-bold text-white">
-                <Timer size={12} strokeWidth={2.4} aria-hidden="true" />
-                <span>Thời gian</span>
+          {/* Thanh mục tiêu khích lệ khi chưa đạt */}
+          {!passed && totalCount > 0 ? (
+            <div className="mt-4 px-6">
+              <div className="mb-1.5 flex items-center justify-between text-xs">
+                <span className="font-semibold tabular-nums text-slate-500">
+                  Đạt {correctCount}/{totalCount} câu ({accuracyPct}%)
+                </span>
+                <span className="font-extrabold text-amber-700">
+                  {missingCorrectCount === 1
+                    ? 'Chỉ thiếu 1 câu nữa!'
+                    : `Cần thêm ${missingCorrectCount} câu`}
+                </span>
               </div>
-              <p className="py-2.5 text-base font-black tabular-nums text-slate-900">
+              <div className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#FBBF24] to-[#F59E0B] transition-all duration-500"
+                  style={{ width: `${Math.max(accuracyPct > 0 ? 6 : 0, accuracyPct)}%` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-slate-400/70"
+                  style={{ left: `${thresholdTickPct}%` }}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {/* 3 thẻ Bento thông số hài hòa, đúng ngữ nghĩa Đạt / Chưa đạt */}
+          <div className="mt-4 grid grid-cols-3 gap-2.5 px-6">
+            <div className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-slate-50/85 px-2 py-3">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-200/75 text-slate-600">
+                <Timer size={14} strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <p className="mt-1.5 text-[16px] font-black leading-tight tabular-nums text-slate-900">
                 {durationFormatted}
               </p>
-            </div>
-
-            <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs">
-              <div className="flex items-center justify-center gap-1 bg-gradient-to-r from-[#38BDF8] to-[#2563EB] py-1.5 text-[11px] font-bold text-white">
-                <Award size={12} strokeWidth={2.4} aria-hidden="true" />
-                <span>Số câu đúng</span>
-              </div>
-              <p className="py-2.5 text-sm font-black tabular-nums text-blue-700 sm:text-[15px]">
-                {correctCount} / {totalCount} câu
+              <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
+                Thời gian
               </p>
             </div>
 
-            <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-xs">
-              <div
-                className={`flex items-center justify-center gap-1 py-1.5 text-[11px] font-bold text-white ${
-                  passed && xpDisplay.amount > 0
-                    ? 'bg-gradient-to-r from-[#22C55E] to-[#16A34A]'
-                    : 'bg-gradient-to-r from-[#F59E0B] to-[#D97706]'
+            <div
+              className={`flex flex-col items-center rounded-2xl border px-2 py-3 ${
+                passed
+                  ? 'border-green-200/85 bg-green-50/80'
+                  : 'border-amber-200/85 bg-amber-50/80'
+              }`}
+            >
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                  passed ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
                 }`}
               >
-                <Zap size={12} strokeWidth={2.4} aria-hidden="true" />
-                <span>Nhận về</span>
-              </div>
+                <Award size={14} strokeWidth={2.4} aria-hidden="true" />
+              </span>
               <p
-                className={`py-2.5 text-base font-black tabular-nums ${
-                  passed && xpDisplay.amount > 0 ? 'text-green-700' : 'text-amber-600'
+                className={`mt-1.5 text-[16px] font-black leading-tight tabular-nums ${
+                  passed ? 'text-green-700' : 'text-amber-700'
+                }`}
+              >
+                {correctCount}/{totalCount}
+              </p>
+              <p
+                className={`mt-0.5 text-[11px] font-semibold ${
+                  passed ? 'text-green-700/80' : 'text-amber-700/80'
+                }`}
+              >
+                Câu đúng
+              </p>
+            </div>
+
+            <div
+              className={`flex flex-col items-center rounded-2xl border px-2 py-3 ${
+                hasXpPenalty
+                  ? 'border-rose-200/85 bg-rose-50/85'
+                  : isXpZero
+                    ? 'border-slate-200/80 bg-slate-50/85'
+                    : 'border-amber-200/85 bg-amber-50/85'
+              }`}
+            >
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                  hasXpPenalty
+                    ? 'bg-rose-100 text-rose-600'
+                    : isXpZero
+                      ? 'bg-slate-200/75 text-slate-600'
+                      : 'bg-amber-100 text-amber-600'
+                }`}
+              >
+                <Zap
+                  size={14}
+                  strokeWidth={2.4}
+                  className={!hasXpPenalty && !isXpZero ? 'fill-amber-300' : ''}
+                  aria-hidden="true"
+                />
+              </span>
+              <p
+                className={`mt-1.5 text-[16px] font-black leading-tight tabular-nums ${
+                  hasXpPenalty
+                    ? 'text-rose-600'
+                    : isXpZero
+                      ? 'text-slate-700'
+                      : 'text-amber-700'
                 }`}
               >
                 {earnedXpText} XP
               </p>
+              <p
+                className={`mt-0.5 text-[11px] font-semibold ${
+                  hasXpPenalty
+                    ? 'text-rose-600/85'
+                    : isXpZero
+                      ? 'text-slate-500'
+                      : 'text-amber-700/80'
+                }`}
+              >
+                {hasXpPenalty ? 'Trừ XP' : isXpZero ? 'Không đổi XP' : 'Thưởng XP'}
+              </p>
             </div>
           </div>
 
-          {/* Nút hành động đúng thứ tự ưu tiên theo trạng thái Đạt / Chưa đạt */}
+          {/* Nút hành động chính + 2 nút phụ dạng pill cân đối */}
           <div className="mt-5 px-6 pb-6">
             {!passed && onReplay ? (
               <button
@@ -247,7 +387,7 @@ export default function PracticeCompletionModal({
                   GameSoundManager.click();
                   onReplay();
                 }}
-                className="dew-btn-droplet-primary inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold text-white transition active:scale-[0.99]"
+                className="dew-btn-droplet-primary before:!opacity-20 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border-b-4 border-[#991B1B] text-[15px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(153,27,27,0.32)] transition hover:brightness-[1.03] active:translate-y-[2px] active:border-b-2"
               >
                 <span>Làm lại ngay</span>
                 <CtaArrowBadge size="md" />
@@ -259,14 +399,14 @@ export default function PracticeCompletionModal({
                   GameSoundManager.click();
                   onContinue?.();
                 }}
-                className="dew-btn-droplet-primary inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold text-white transition active:scale-[0.99]"
+                className="dew-btn-droplet-primary before:!opacity-20 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border-b-4 border-[#991B1B] text-[15px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(153,27,27,0.32)] transition hover:brightness-[1.03] active:translate-y-[2px] active:border-b-2"
               >
                 <span>Tiếp tục học</span>
                 <CtaArrowBadge size="md" />
               </button>
             )}
 
-            <div className="mt-3.5 flex items-center justify-center gap-8 text-sm font-semibold text-slate-500">
+            <div className="mt-3 flex items-center gap-2.5">
               {onReviewResults ? (
                 <button
                   type="button"
@@ -274,9 +414,10 @@ export default function PracticeCompletionModal({
                     GameSoundManager.click();
                     onReviewResults();
                   }}
-                  className="cursor-pointer transition hover:text-slate-800"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap"
                 >
-                  Xem lại kết quả
+                  <Eye size={14} aria-hidden="true" />
+                  <span>Xem lại kết quả</span>
                 </button>
               ) : null}
 
@@ -287,9 +428,9 @@ export default function PracticeCompletionModal({
                     GameSoundManager.click();
                     (closeHandler || onContinue)?.();
                   }}
-                  className="cursor-pointer transition hover:text-slate-800"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap"
                 >
-                  Để sau
+                  <span>Để sau</span>
                 </button>
               ) : (
                 <button
@@ -298,9 +439,10 @@ export default function PracticeCompletionModal({
                     GameSoundManager.click();
                     setShareOpen(true);
                   }}
-                  className="cursor-pointer transition hover:text-slate-800"
+                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50 px-3 py-2.5 text-[13px] font-bold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 whitespace-nowrap"
                 >
-                  Chia sẻ
+                  <Share2 size={14} aria-hidden="true" />
+                  <span>Chia sẻ</span>
                 </button>
               )}
             </div>

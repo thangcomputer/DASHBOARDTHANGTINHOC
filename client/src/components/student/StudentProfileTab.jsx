@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   User, Settings,
   ChevronRight, ChevronDown,
   KeyRound, Target, Camera, Bell, LogOut,
   Crown, History, Sparkles, Shield,
   Laptop, Smartphone, Users,
+  Trash2, Scale, ShieldCheck, X,
 } from 'lucide-react';
+import api from '../../services/api';
 import EditableAvatar from '../EditableAvatar';
 import { openPinLockSettings } from '../../utils/pinLock';
 import { openLearningGoal } from '../../utils/learningGoal';
@@ -61,6 +63,11 @@ export default function StudentProfileTab({
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [coursePurchases, setCoursePurchases] = useState([]);
   const [showAllCoursePurchases, setShowAllCoursePurchases] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const studentId = String(
     studentData?.id || studentData?._id || (() => {
       try { return JSON.parse(localStorage.getItem('student_user') || '{}').id; } catch { return ''; }
@@ -130,6 +137,30 @@ export default function StudentProfileTab({
     }
   };
 
+  const handleConfirmDeleteAccount = async (e) => {
+    e.preventDefault();
+    if (deletingAccount) return;
+    if (!deletePassword.trim() && deleteConfirmText.trim().toUpperCase() !== 'XOA TAI KHOAN') {
+      toast.error('Vui lòng nhập mật khẩu hiện tại hoặc nhập chính xác cụm XOA TAI KHOAN.');
+      return;
+    }
+    setDeletingAccount(true);
+    try {
+      await api.post('/auth/delete-account', {
+        password: deletePassword,
+        confirmText: deleteConfirmText,
+        reason: deleteReason,
+      });
+      toast.success('Đã xóa tài khoản vĩnh viễn.');
+      setDeleteOpen(false);
+      handleLogout();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Không thể xóa tài khoản. Vui lòng kiểm tra lại mật khẩu.');
+    } finally {
+      setDeletingAccount(false);
+    }
+  };
+
   const aiPlanCard = deriveSidebarAiPlan({
     aiQuotaPercent: aiQuota.aiQuotaPercent,
     aiPlan: aiQuota.aiPlan,
@@ -155,8 +186,8 @@ export default function StudentProfileTab({
           text: 'text-[#EA580C]',
         }
         : {
-          iconBg: 'bg-gradient-to-br from-[#10B981] to-[#059669]',
-          text: 'text-[#059669]',
+          iconBg: 'bg-slate-900',
+          text: 'text-slate-900',
         };
 
   return (
@@ -164,7 +195,7 @@ export default function StudentProfileTab({
       {/* ── 1. Thẻ Hero hồ sơ cá nhân (Đồng bộ 100% Mobile App + Responsive Desktop) ── */}
       <div
         data-dewskill-profile-mascot="true"
-        className="rounded-[22px] sm:rounded-[24px] border-[1.5px] p-4 sm:p-5 lg:px-7 lg:py-6 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-5 shadow-[0_2px_8px_rgba(15,23,42,0.06)] border-[#CCFBF1] bg-[#F0FDFA] dark:border-emerald-800/60 dark:bg-emerald-950/35"
+        className="rounded-[22px] sm:rounded-[24px] border-[1.5px] p-4 sm:p-5 lg:px-7 lg:py-6 flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-5 shadow-[0_2px_8px_rgba(15,23,42,0.06)] border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex items-center gap-3.5 sm:gap-4 min-w-0 flex-1">
           <div className="relative shrink-0">
@@ -174,14 +205,14 @@ export default function StudentProfileTab({
               role="student"
               gender={profileGender}
               blankPlaceholder
-              className="w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] lg:w-[84px] lg:h-[84px] rounded-full border-2 border-white dark:border-emerald-700 shadow-sm cursor-pointer bg-[#E2E8F0] dark:bg-slate-800"
+              className="w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] lg:w-[84px] lg:h-[84px] rounded-full border-2 border-white dark:border-slate-700 shadow-sm cursor-pointer bg-[#E2E8F0] dark:bg-slate-800"
             />
-            <div className="absolute right-0 bottom-0 z-20 w-[25px] h-[25px] lg:w-[28px] lg:h-[28px] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-sm pointer-events-none bg-[#0FAF9F]">
+            <div className="absolute right-0 bottom-0 z-20 w-[25px] h-[25px] lg:w-[28px] lg:h-[28px] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-sm pointer-events-none bg-slate-900">
               <Camera size={14} className="text-white" />
             </div>
           </div>
           <div className="flex-1 min-w-0 space-y-0.5 sm:space-y-1">
-            <p className="text-[11px] font-black tracking-[0.8px] uppercase text-[#0F766E] dark:text-teal-300">
+            <p className="text-[11px] font-black tracking-[0.8px] uppercase text-slate-500 dark:text-slate-400">
               Hồ sơ cá nhân
             </p>
             <h2 className="text-[18px] sm:text-[22px] lg:text-[24px] font-black text-[#0F172A] dark:text-slate-50 truncate leading-tight">
@@ -192,16 +223,16 @@ export default function StudentProfileTab({
             </p>
           </div>
         </div>
-        <div className="flex w-full flex-wrap items-center justify-between gap-2.5 border-t border-emerald-200/60 pt-3 dark:border-emerald-800/50 lg:w-auto lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-800 lg:w-auto lg:shrink-0 lg:justify-end lg:border-t-0 lg:pt-0">
           <button
             type="button"
             data-dewskill-profile-companion="true"
             onClick={() => navigate('/student/xp-shop')}
-            className="inline-flex min-w-0 items-center gap-2 rounded-2xl border border-emerald-200/90 bg-white/90 px-3 py-1.5 text-left shadow-sm transition hover:border-emerald-300 hover:bg-white cursor-pointer"
+            className="inline-flex min-w-0 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-left shadow-2xs transition hover:border-slate-300 hover:bg-white cursor-pointer"
           >
             <DewSkillMascotAvatar size={40} framed />
             <div className="min-w-0">
-              <p className="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 whitespace-nowrap">Bạn đồng hành</p>
+              <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-600 whitespace-nowrap">Bạn đồng hành</p>
               <p className="max-w-[140px] truncate text-xs font-black text-slate-900">{equippedMascot.name}</p>
             </div>
           </button>
@@ -293,7 +324,7 @@ export default function StudentProfileTab({
                   <button
                     type="button"
                     onClick={() => setShowAllHistory((prev) => !prev)}
-                    className="mt-2 w-full py-1.5 rounded-[10px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[12px] font-bold flex items-center justify-center gap-1 transition cursor-pointer !shadow-none text-[#059669]"
+                    className="mt-2 w-full py-1.5 rounded-[10px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[12px] font-bold flex items-center justify-center gap-1 transition cursor-pointer !shadow-none text-slate-900"
                   >
                     <span>{showAllHistory ? 'Thu gọn' : `Xem thêm (${history.length - 1})`}</span>
                     <ChevronDown size={14} className={`transition-transform duration-200 ${showAllHistory ? 'rotate-180' : ''}`} />
@@ -307,10 +338,10 @@ export default function StudentProfileTab({
           <div className="rounded-[20px] bg-white border-[1.5px] border-[#E2E8F0] shadow-[0_2px_8px_rgba(15,23,42,0.06)] p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F1F5F9]">
               <div className="flex items-center gap-2">
-                <History size={17} className="text-[#059669]" />
+                <History size={17} className="text-slate-700" />
                 <h3 className="text-[14px] font-extrabold text-[#0F172A]">Lịch sử thanh toán</h3>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[11px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 text-[11px] font-extrabold">
                 {coursePurchases.length} giao dịch
               </span>
             </div>
@@ -373,7 +404,7 @@ export default function StudentProfileTab({
                         <div className="text-right shrink-0 text-[11px] font-semibold text-[#64748B]">
                           <div>Mua: {formatCourseExpiryDate(item.startsAt || item.createdAt) || '-'}</div>
                           {item.expiresAt ? (
-                            <div className={isExpired ? 'text-rose-600' : 'text-emerald-700'}>
+                            <div className={isExpired ? 'text-rose-600' : 'text-slate-900'}>
                               Hạn: {formatCourseExpiryDate(item.expiresAt)}
                             </div>
                           ) : null}
@@ -386,7 +417,7 @@ export default function StudentProfileTab({
                   <button
                     type="button"
                     onClick={() => setShowAllCoursePurchases((prev) => !prev)}
-                    className="mt-2 w-full py-1.5 rounded-[10px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[12px] font-bold flex items-center justify-center gap-1 transition cursor-pointer !shadow-none text-[#059669]"
+                    className="mt-2 w-full py-1.5 rounded-[10px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[12px] font-bold flex items-center justify-center gap-1 transition cursor-pointer !shadow-none text-slate-900"
                   >
                     <span>{showAllCoursePurchases ? 'Thu gọn' : `Xem thêm (${coursePurchases.length - 1})`}</span>
                     <ChevronDown size={14} className={`transition-transform duration-200 ${showAllCoursePurchases ? 'rotate-180' : ''}`} />
@@ -405,7 +436,7 @@ export default function StudentProfileTab({
               onClick={() => setShowUpdateProfileModal(true)}
               className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
             >
-              <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                 <User size={18} />
               </span>
               <div className="flex-1 min-w-0">
@@ -420,7 +451,7 @@ export default function StudentProfileTab({
               onClick={openChangePassword}
               className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
             >
-              <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                 <Settings size={18} />
               </span>
               <div className="flex-1 min-w-0">
@@ -435,7 +466,7 @@ export default function StudentProfileTab({
               onClick={openPinLockSettings}
               className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
             >
-              <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                 <KeyRound size={18} />
               </span>
               <div className="flex-1 min-w-0">
@@ -450,7 +481,7 @@ export default function StudentProfileTab({
               onClick={openLearningGoal}
               className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
             >
-              <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                 <Target size={18} />
               </span>
               <div className="flex-1 min-w-0">
@@ -465,7 +496,7 @@ export default function StudentProfileTab({
               onClick={() => navigate('/student/center-info')}
               className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
             >
-              <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+              <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                 <Users size={18} />
               </span>
               <div className="flex-1 min-w-0">
@@ -509,7 +540,7 @@ export default function StudentProfileTab({
                     onClick={() => toggleSection('devices')}
                     className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
                   >
-                    <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+                    <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                       <Shield size={18} />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -529,7 +560,7 @@ export default function StudentProfileTab({
                     <div className="pb-3.5 pt-1 pl-[52px] pr-1 space-y-2.5">
                       <div className="p-3 rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-start justify-between gap-2.5">
                         <div className="flex items-start gap-2.5 min-w-0">
-                          <div className="w-8 h-8 rounded-[10px] bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-8 h-8 rounded-[10px] bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 mt-0.5">
                             <DeviceIcon size={16} />
                           </div>
                           <div className="min-w-0">
@@ -554,7 +585,7 @@ export default function StudentProfileTab({
                         </p>
                       ) : null}
 
-                      <div className="p-2.5 rounded-[10px] bg-emerald-50/70 border border-emerald-200/70 text-[11px] text-emerald-800 leading-relaxed">
+                      <div className="p-2.5 rounded-[10px] bg-slate-50 border border-slate-200 text-[11px] text-slate-700 leading-relaxed">
                         Hệ thống tự động ghi nhớ tối đa <strong>3 thiết bị</strong> quen thuộc ({deviceCount}/3 đang dùng) để bảo vệ tiến độ học tập và ngăn đăng nhập trái phép.
                       </div>
                     </div>
@@ -570,7 +601,7 @@ export default function StudentProfileTab({
                 aria-expanded={openSections.support}
                 className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-slate-50/70 transition-colors cursor-pointer !shadow-none"
               >
-                <span className="w-[38px] h-[38px] rounded-[12px] bg-[#F8FAFC] flex items-center justify-center shrink-0 text-[#10B981]">
+                <span className="w-[38px] h-[38px] rounded-[12px] bg-slate-100 flex items-center justify-center shrink-0 text-slate-700">
                   <Settings size={18} />
                 </span>
                 <div className="flex-1 min-w-0">
@@ -599,7 +630,7 @@ export default function StudentProfileTab({
                     onClick={handleEnableNotification}
                     className="w-full min-h-[56px] flex items-center gap-3 text-left rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100/70 px-3 py-2 transition-colors cursor-pointer !shadow-none"
                   >
-                    <span className="w-[34px] h-[34px] rounded-[10px] bg-white text-[#10B981] flex items-center justify-center shrink-0">
+                    <span className="w-[34px] h-[34px] rounded-[10px] bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                       <Bell size={16} />
                     </span>
                     <div className="flex-1 min-w-0">
@@ -608,11 +639,42 @@ export default function StudentProfileTab({
                     </div>
                     <ChevronRight size={16} className="text-[#64748B] shrink-0" />
                   </button>
-                  <p className="text-[11.5px] text-[#64748B] italic">
-                    Liên kết quyền riêng tư, điều khoản và hỗ trợ đang chờ Trung tâm cấu hình.
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Link
+                      to="/dieu-khoan"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                    >
+                      <Scale size={14} />
+                      <span>Điều khoản sử dụng</span>
+                    </Link>
+                    <Link
+                      to="/bao-mat"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-semibold text-slate-800 hover:bg-slate-100 transition-colors"
+                    >
+                      <ShieldCheck size={14} />
+                      <span>Chính sách bảo mật</span>
+                    </Link>
+                  </div>
                 </div>
               )}
+            </div>
+
+            {/* Xóa tài khoản vĩnh viễn */}
+            <div className="border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className="w-full min-h-[60px] flex items-center gap-3.5 py-2.5 text-left hover:bg-rose-50/60 transition-colors cursor-pointer !shadow-none"
+              >
+                <span className="w-[38px] h-[38px] rounded-[12px] bg-rose-50 flex items-center justify-center shrink-0 text-rose-600">
+                  <Trash2 size={18} />
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[14px] font-semibold text-rose-600">Xóa tài khoản vĩnh viễn</p>
+                  <p className="text-[12px] text-[#64748B] mt-0.5">Xóa hồ sơ cá nhân, tiến độ và lịch học khỏi hệ thống</p>
+                </div>
+                <ChevronRight size={18} className="text-rose-400 shrink-0" />
+              </button>
             </div>
           </div>
 
@@ -630,6 +692,85 @@ export default function StudentProfileTab({
         </div>
       </div>
 
+      {deleteOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xóa tài khoản vĩnh viễn"
+          className="fixed inset-0 z-[260] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => { if (!deletingAccount) setDeleteOpen(false); }}
+        >
+          <form
+            onSubmit={handleConfirmDeleteAccount}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-black text-rose-600">Xóa tài khoản vĩnh viễn</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Hành động không thể hoàn tác sau khi xác nhận</p>
+              </div>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteOpen(false)}
+                aria-label="Đóng hộp thoại xóa tài khoản"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-slate-600 rounded-xl border border-rose-100 bg-rose-50/70 p-3">
+              Hồ sơ, tiến độ học, tin nhắn và phiên đăng nhập trên tất cả thiết bị sẽ bị xóa vĩnh viễn ngay lập tức. Chứng từ giao dịch (nếu có) được lưu tách biệt và ẩn danh theo quy định pháp luật.
+            </p>
+
+            <div className="space-y-2.5">
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Nhập mật khẩu hiện tại"
+                autoComplete="current-password"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500"
+              />
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="Hoặc nhập XOA TAI KHOAN để xác nhận"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 uppercase"
+              />
+              <textarea
+                rows={2}
+                value={deleteReason}
+                onChange={(e) => setDeleteReason(e.target.value)}
+                placeholder="Lý do xóa tài khoản (tùy chọn)"
+                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-rose-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteOpen(false)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Quay lại
+              </button>
+              <button
+                type="submit"
+                disabled={deletingAccount}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+              >
+                <Trash2 size={15} />
+                <span>{deletingAccount ? 'Đang xóa…' : 'Xóa tài khoản'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

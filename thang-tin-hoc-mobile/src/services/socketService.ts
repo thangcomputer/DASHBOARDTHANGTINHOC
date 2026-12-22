@@ -220,6 +220,10 @@ function bindSocketEvents(instance: Socket, token: string) {
       emitDeviceEvent('mobile:session-replaced', { token });
       return;
     }
+    if (msg.includes('Token expired') || msg.includes('jwt expired')) {
+      emitDeviceEvent('mobile:token-refresh-needed', { token });
+      return;
+    }
     emitDeviceEvent(SOCKET_EVENTS.ERROR, { message: error.message });
   });
   instance.on('auth:session-replaced', () => {

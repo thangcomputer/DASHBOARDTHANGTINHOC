@@ -155,7 +155,7 @@ export function DewSkillXPShopModal({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <View style={styles.sheet}>
-          <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#F8FFFA']} direction="diagonal" borderRadius={28} />
+          <DewGradientFill colors={['#FFFFFF', '#F8FAFC', '#FFFFFF']} direction="diagonal" borderRadius={28} />
 
           <View style={styles.header}>
             <View style={styles.headerLeft}>
@@ -187,7 +187,7 @@ export function DewSkillXPShopModal({
 
           {loading && !shop ? (
             <View style={styles.loadingWrap}>
-              <ActivityIndicator size="large" color="#16A34A" />
+              <ActivityIndicator size="large" color="#0F172A" />
               <Text style={styles.loadingText}>Đang tải phụ kiện Mascot...</Text>
             </View>
           ) : (
@@ -219,7 +219,7 @@ export function DewSkillXPShopModal({
                 const accentColors = item.accent === 'amber'
                   ? { bg: '#FFFBEB', border: '#FDE68A', icon: '#D97706', variant: 'orange' as const }
                   : item.accent === 'emerald'
-                    ? { bg: '#F0FDF4', border: '#BBF7D0', icon: '#16A34A', variant: 'primary' as const }
+                    ? { bg: '#F8FAFC', border: '#E2E8F0', icon: '#334155', variant: 'primary' as const }
                     : { bg: '#F0F9FF', border: '#BAE6FD', icon: '#0284C7', variant: 'primary' as const };
                 const descText = item.id === 'streak_recovery' && canRecoverStreak
                   ? `Cứu ngay chuỗi ${recoverableStreakDays} ngày vừa đứt`
@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardEquipped: {
-    borderColor: '#4ADE80',
+    borderColor: '#0F172A',
   },
   avatarBox: {
     width: 78,
@@ -585,6 +585,6 @@ const styles = StyleSheet.create({
   confirmImg: { width: 88, height: 88 },
   confirmTitle: { fontSize: 17, fontWeight: '900', color: '#0F172A', marginTop: 4 },
   confirmDesc: { fontSize: 13, lineHeight: 19, color: '#475569', textAlign: 'center' },
-  confirmRemain: { fontSize: 12, fontWeight: '700', color: '#15803D' },
+  confirmRemain: { fontSize: 12, fontWeight: '700', color: '#0F172A' },
   confirmActions: { flexDirection: 'row', gap: 10, width: '100%', marginTop: 8 },
 });

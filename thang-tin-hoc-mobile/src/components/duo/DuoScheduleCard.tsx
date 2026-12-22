@@ -84,7 +84,7 @@ export function DuoScheduleCard({
   onPressAllSchedule,
   onOpenSchedule,
   sectionTitle = 'Lịch học hôm nay',
-  accentColor = '#16A34A',
+  accentColor = '#0F172A',
   scheduleCtaLabel = 'Xem lịch học',
   meetEmptyMode = 'default',
   onMeetPurchase,
@@ -266,14 +266,16 @@ export function DuoScheduleCard({
                     }}
                   />
                 </MeetJoinGlow>
-              ) : !item.joinable ? (
+              ) : item.meetLink ? (
                 <DuoButton
-                  variant="secondary"
+                  variant="primary"
                   size="sm"
-                  disabled
-                  icon={<Video size={14} color="#94A3B8" />}
+                  icon={<Video size={14} color="#FFFFFF" />}
                   text="Vào học"
-                  accessibilityLabel={item.waitLabel || 'Chưa đến giờ vào lớp'}
+                  accessibilityLabel={item.waitLabel ? `Vào học sớm (${item.waitLabel})` : 'Vào học sớm'}
+                  onPress={() => {
+                    if (item.meetLink) void Linking.openURL(item.meetLink);
+                  }}
                 />
               ) : (
                 <View style={styles.noLinkPill}>
@@ -296,7 +298,7 @@ function UpcomingLessons({ items }: { items: Array<{ name: string; meta: string 
       {items.map((item) => (
         <View key={`${item.name}-${item.meta}`} style={styles.nextLessonRow}>
           <View style={styles.nextLessonPlus}>
-            <Plus size={11} color="#16A34A" strokeWidth={3} />
+            <Plus size={11} color="#334155" strokeWidth={3} />
           </View>
           <Text style={styles.nextLessonLine}>
             <Text style={styles.nextLessonName}>{item.name}</Text>
@@ -368,18 +370,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#FEE2E2',
   },
   headerLiveDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   headerLiveText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#B91C1C',
   },
   emptyCardWrap: {
     gap: 12,
@@ -408,7 +410,7 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#16A34A',
+    color: '#0F172A',
   },
   schedulesList: {
     gap: 10,
@@ -465,7 +467,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
   },
   nextLessonLine: {
     flex: 1,
@@ -487,8 +489,8 @@ const styles = StyleSheet.create({
     overflow: 'visible',
   },
   itemCardLive: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E2E8F0',
   },
   itemInfoCol: {
     width: '100%',
@@ -505,7 +507,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   livePulseBadge: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -540,7 +542,7 @@ const styles = StyleSheet.create({
   },
   itemTeacherText: {
     fontSize: 12,
-    color: '#16A34A',
+    color: '#334155',
     fontWeight: '700',
   },
   noLinkPill: {
@@ -607,8 +609,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   emptyCardPurchase: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   emptyCardRenew: {
     borderColor: '#FDE68A',

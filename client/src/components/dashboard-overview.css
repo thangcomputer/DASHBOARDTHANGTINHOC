@@ -1,18 +1,16 @@
 .th-dashboard-overview {
   --overview-ink: #0f172a;
   --overview-muted: #475569;
-  --overview-line: rgba(34, 197, 94, 0.18);
-  --overview-brand: #16a34a;
+  --overview-line: #e2e8f0;
+  --overview-brand: #dc2626;
 }
 
 .th-dashboard-overview__header {
   padding: 1.15rem 1.25rem !important;
-  border: 1px solid rgba(34, 197, 94, 0.18);
+  border: 1px solid #e2e8f0;
   border-radius: 1.25rem;
-  background:
-    radial-gradient(ellipse at 92% 10%, rgba(134, 239, 172, 0.22), transparent 38%),
-    linear-gradient(115deg, #f7fee7, #f0fdf4 58%, #ffffff);
-  box-shadow: 0 10px 26px rgba(21, 128, 61, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+  background: linear-gradient(115deg, #ffffff 0%, #f8fafc 60%, #ffffff);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
 }
 
 .th-dashboard-overview__eyebrow {
@@ -33,9 +31,9 @@
 }
 
 .th-dashboard-overview__banner {
-  border-color: rgba(34, 197, 94, 0.22) !important;
+  border-color: #e2e8f0 !important;
   border-radius: 0.95rem !important;
-  box-shadow: 0 8px 18px rgba(21, 128, 61, 0.08) !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04) !important;
 }
 
 .th-dashboard-overview .cms-sd-card,
@@ -43,24 +41,24 @@
 .th-dashboard-overview__metric {
   border-color: var(--overview-line) !important;
   border-radius: 1.1rem !important;
-  box-shadow: 0 8px 20px rgba(21, 128, 61, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
 }
 
 .th-dashboard-overview .cms-sd-stat-grid > * {
   border-color: var(--overview-line) !important;
   border-radius: 1.1rem !important;
-  box-shadow: 0 8px 20px rgba(21, 128, 61, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04) !important;
 }
 
 .th-dashboard-overview__class-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 1.15rem;
   padding: 1.25rem;
   color: #fff;
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 58%, #15803d 100%);
-  box-shadow: 0 14px 28px rgba(21, 128, 61, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
 }
 
 .th-dashboard-overview__class-card--empty {
@@ -73,7 +71,7 @@
 }
 
 .th-dashboard-overview__class-card .text-red-100 {
-  color: #dcfce7 !important;
+  color: #cbd5e1 !important;
 }
 
 .th-dashboard-overview__class-card .text-yellow-200 {
@@ -81,13 +79,13 @@
 }
 
 .th-dashboard-overview__live-card {
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  background: linear-gradient(135deg, #22c55e 0%, #16a34a 58%, #15803d 100%);
-  box-shadow: 0 14px 28px rgba(21, 128, 61, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
 }
 
 .th-dashboard-overview__live-card .text-red-100 {
-  color: #dcfce7 !important;
+  color: #cbd5e1 !important;
 }
 
 .th-dashboard-overview__live-card .text-yellow-300 {

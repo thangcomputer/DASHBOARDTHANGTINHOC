@@ -185,7 +185,7 @@ export default function LmsGoalMergedCard({ hideMissions = false, compact = fals
           onClick={() => { gameSounds.tap(); localStorage.setItem(SEEN_KEY, String(lms.level)); setCelebrate(false); }}
           className="flex w-full items-center gap-2 border-b border-amber-100/80 bg-amber-50/90 px-3 py-2 text-left text-xs font-bold text-amber-900 hover:bg-amber-100 transition"
         >
-          {isDewSkillAccount() ? <Sparkles size={14} className="shrink-0 text-amber-600" aria-hidden="true" /> : <span aria-hidden="true">🎉</span>}
+          <Sparkles size={14} className="shrink-0 text-amber-600" aria-hidden="true" />
           <span className="min-w-0 flex-1 truncate">Lên cấp {lms.level}: {lms.title}</span>
           <span className="shrink-0 text-[10px] font-semibold text-amber-600">Đóng</span>
         </button>

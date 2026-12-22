@@ -264,7 +264,7 @@ export default function EditableAvatar({
                   step="0.01"
                   value={cropZoom}
                   onChange={(event) => setCropZoom(Number(event.target.value))}
-                  className="mt-2 w-full accent-emerald-600"
+                  className="mt-2 w-full accent-slate-900"
                   aria-label="Mức phóng ảnh"
                 />
               </div>
@@ -274,7 +274,7 @@ export default function EditableAvatar({
                 </button>
                 <div className="flex gap-2">
                   <button type="button" className="rounded-xl px-3 py-2 text-xs font-bold text-slate-500 hover:bg-slate-100" onClick={() => setCropSource(null)} disabled={loading}>Hủy</button>
-                  <button type="button" className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700 disabled:opacity-50" onClick={finishCrop} disabled={loading}>
+                  <button type="button" className="rounded-xl bg-red-600 px-4 py-2 text-xs font-black text-white hover:bg-red-700 disabled:opacity-50" onClick={finishCrop} disabled={loading}>
                     {loading ? <Loader2 size={14} className="animate-spin" /> : 'Lưu ảnh'}
                   </button>
                 </div>
@@ -286,7 +286,7 @@ export default function EditableAvatar({
       )}
       {mobileStyle ? (
         <>
-          <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${showMascotFallback ? 'border-emerald-200/90 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
+          <div className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 ${showMascotFallback ? 'border-slate-200 bg-white' : 'border-white/[0.22] bg-[#334155]'}`}>
             {hasCustomAvatar ? (
               <img
                 key={displayAvatar}
@@ -327,7 +327,7 @@ export default function EditableAvatar({
                 className={`w-full h-full object-cover transition-transform duration-300 ${editable ? 'group-hover:scale-105' : ''} ${imgClassName}`}
               />
             ) : showMascotFallback ? (
-              <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#ECFDF5] to-[#E0F2FE] p-1">
+              <div className="flex h-full w-full items-center justify-center bg-slate-100 p-1">
                 <DewSkillMascotAvatar size={68} blendOnLight className="h-full w-full" />
               </div>
             ) : blankPlaceholder ? (

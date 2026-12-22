@@ -9,7 +9,7 @@ const VARIANT_CLASSES = {
   subscribed:
     'bg-gradient-to-b from-[#FDE68A] via-[#F59E0B] to-[#B45309] shadow-[0_6px_14px_-6px_rgba(217,119,6,0.34),inset_0_2px_0_rgba(255,255,255,0.55)]',
   free_high:
-    'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#047857] shadow-[0_6px_14px_-6px_rgba(4,120,87,0.32),inset_0_2px_0_rgba(255,255,255,0.48)]',
+    'bg-white border border-slate-200/90 text-slate-900 shadow-xs',
   free_low:
     'bg-gradient-to-b from-[#FDBA74] via-[#F97316] to-[#C2410C] shadow-[0_6px_14px_-6px_rgba(194,65,12,0.34),inset_0_2px_0_rgba(255,255,255,0.5)]',
   free_empty:
@@ -57,7 +57,7 @@ export default function SidebarAIPlanCard({
   const cardVariantClass = isDewSkill && variant === 'subscribed'
     ? 'bg-gradient-to-b from-[#FACC15] via-[#F59E0B] to-[#D97706] shadow-[0_6px_16px_rgba(217,119,6,0.28),inset_0_1.5px_0_rgba(255,255,255,0.48)]'
     : isDewSkill && variant === 'free_high'
-      ? 'bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#16A34A] shadow-[0_6px_16px_rgba(22,163,74,0.28),inset_0_1.5px_0_rgba(255,255,255,0.45)]'
+      ? 'bg-white border border-slate-200/90 text-slate-900 shadow-xs'
       : VARIANT_CLASSES[variant];
 
   return (
@@ -95,7 +95,7 @@ export default function SidebarAIPlanCard({
               title="Không giới hạn"
               aria-label="Không giới hạn"
             >
-              Unlimited
+              Không giới hạn
             </span>
           </div>
 
@@ -120,27 +120,27 @@ export default function SidebarAIPlanCard({
         <div className="relative z-10 space-y-1.5">
           <div className="flex items-center justify-between gap-1.5">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-white/25 text-white shadow-2xs">
+              <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 border border-slate-200/80">
                 <Zap size={10} strokeWidth={2.4} aria-hidden="true" />
               </span>
               <span
-                className="truncate font-extrabold tracking-tight text-white drop-shadow-[0_1px_1px_rgba(20,83,45,0.45)]"
+                className="truncate font-extrabold tracking-tight text-slate-900"
                 style={{ fontSize: '12px', lineHeight: '1.25' }}
               >
                 Gói AI Miễn phí
               </span>
             </div>
             <span
-              className="shrink-0 whitespace-nowrap rounded-full bg-white px-2 py-0.5 font-extrabold tabular-nums text-emerald-800 shadow-xs"
+              className="shrink-0 whitespace-nowrap rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 font-extrabold tabular-nums text-slate-900"
               style={{ fontSize: '9.5px', lineHeight: '1.15' }}
             >
               {quotaPercent}%
             </span>
           </div>
 
-          <div className="h-[6px] w-full overflow-hidden rounded-full bg-black/20 shadow-[inset_0_1px_2px_rgba(20,83,45,0.3)]">
+          <div className="h-[6px] w-full overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#ECFCCB] via-[#BBF7D0] to-[#FFFFFF] shadow-[0_0_8px_rgba(236,252,203,0.85)] transition-[width] duration-300"
+              className="h-full rounded-full bg-[#0F172A] transition-[width] duration-300"
               style={{ width: `${quotaPercent}%` }}
             />
           </div>
@@ -149,8 +149,8 @@ export default function SidebarAIPlanCard({
             className="flex items-center justify-between gap-1.5 font-bold"
             style={{ fontSize: '10.5px', lineHeight: '1.25' }}
           >
-            <span className="truncate text-white drop-shadow-[0_1px_1px_rgba(20,83,45,0.4)]">Còn {quotaPercent}% hôm nay</span>
-            <span className="shrink-0 whitespace-nowrap font-extrabold text-white drop-shadow-[0_1px_1px_rgba(20,83,45,0.4)]">Nâng cấp ›</span>
+            <span className="truncate text-slate-500">Còn {quotaPercent}% hôm nay</span>
+            <span className="shrink-0 whitespace-nowrap font-extrabold text-slate-900">Nâng cấp ›</span>
           </div>
         </div>
       )}

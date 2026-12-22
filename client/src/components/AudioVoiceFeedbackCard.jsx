@@ -80,16 +80,16 @@ export default function AudioVoiceFeedbackCard({
 
   return (
     <div
-      className={`rounded-[16px] border border-[#A7F3D0] dark:border-emerald-800/70 bg-[#ECFDF5] dark:bg-emerald-950/35 p-3 space-y-2.5 ${className}`}
+      className={`rounded-[16px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5 ${className}`}
     >
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#065F46] dark:text-emerald-300">
+      <p className="text-[11px] font-extrabold uppercase tracking-[0.04em] text-slate-900 dark:text-slate-100">
         ÂM THANH, GIỌNG ĐỌC &amp; RUNG PHẢN HỒI
       </p>
 
       {showCallName ? (
         <div className="flex items-center justify-between gap-2.5 rounded-[12px] bg-white dark:bg-slate-900/95 px-3 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#ECFDF5] dark:bg-emerald-950/70 text-[#059669] dark:text-emerald-300">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
               <User size={16} />
             </span>
             <div className="min-w-0">
@@ -99,7 +99,7 @@ export default function AudioVoiceFeedbackCard({
                   data-no-translate={resolvedHasRealName ? 'true' : undefined}
                   className={
                     resolvedHasRealName
-                      ? 'font-extrabold text-[#047857] dark:text-emerald-300'
+                      ? 'font-extrabold text-slate-900 dark:text-white'
                       : 'font-extrabold text-[#D97706] dark:text-amber-300'
                   }
                 >
@@ -117,7 +117,7 @@ export default function AudioVoiceFeedbackCard({
             <button
               type="button"
               onClick={onEditName}
-              className="shrink-0 rounded-full border border-[#A7F3D0] dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/70 px-3 py-1.5 text-[11.5px] font-extrabold text-[#065F46] dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer !shadow-none"
+              className="shrink-0 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-[11.5px] font-extrabold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer !shadow-none"
             >
               {resolvedHasRealName ? 'Đổi tên' : 'Đặt tên'}
             </button>
@@ -128,7 +128,7 @@ export default function AudioVoiceFeedbackCard({
       <div className="flex flex-col gap-2.5 rounded-[12px] bg-white dark:bg-slate-900/95 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#ECFDF5] dark:bg-emerald-950/70 text-[#059669] dark:text-emerald-300">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
               <Volume2 size={16} />
             </span>
             <div className="min-w-0">
@@ -145,7 +145,7 @@ export default function AudioVoiceFeedbackCard({
             aria-label="Bật hoặc tắt giọng đọc Hạt Nước"
             onClick={() => setVoiceEnabled(toggleDewVoiceEnabled())}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer !shadow-none ${
-              voiceEnabled ? 'bg-[#10B981]' : 'bg-slate-300 dark:bg-slate-600'
+              voiceEnabled ? 'bg-slate-900' : 'bg-slate-300 dark:bg-slate-600'
             }`}
           >
             <span
@@ -157,7 +157,7 @@ export default function AudioVoiceFeedbackCard({
         </div>
 
         {voiceEnabled ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#ECFDF5] dark:border-slate-800 pt-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800 pt-2">
             <div className="inline-flex items-center gap-1.5" role="group" aria-label="Chọn vùng miền giọng đọc">
               {[
                 { id: 'nam', label: 'Miền Nam' },
@@ -172,8 +172,8 @@ export default function AudioVoiceFeedbackCard({
                     onClick={() => setVoiceRegionState(setDewVoiceRegion(opt.id))}
                     className={`rounded-full border px-2.5 py-1 text-[11.5px] font-extrabold transition cursor-pointer !shadow-none ${
                       active
-                        ? 'border-[#16A34A] bg-[#16A34A] text-white'
-                        : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                        : 'border-slate-200 bg-slate-100 text-slate-900 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {opt.label}
@@ -196,8 +196,8 @@ export default function AudioVoiceFeedbackCard({
                     onClick={() => setVoiceGender(setDewVoiceGender(opt.id))}
                     className={`rounded-full border px-2.5 py-1 text-[11.5px] font-extrabold transition cursor-pointer !shadow-none ${
                       active
-                        ? 'border-[#16A34A] bg-[#16A34A] text-white'
-                        : 'border-[#A7F3D0] bg-[#ECFDF5] text-[#065F46] hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                        : 'border-slate-200 bg-slate-100 text-slate-900 hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                     }`}
                   >
                     {opt.label}
@@ -211,7 +211,7 @@ export default function AudioVoiceFeedbackCard({
 
       <div className="flex items-center justify-between gap-2.5 rounded-[12px] bg-white dark:bg-slate-900/95 px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#ECFDF5] dark:bg-emerald-950/70 text-[#059669] dark:text-emerald-300">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
             <Vibrate size={16} />
           </span>
           <div className="min-w-0">
@@ -228,7 +228,7 @@ export default function AudioVoiceFeedbackCard({
           aria-label="Bật hoặc tắt rung phản hồi"
           onClick={() => setHapticsEnabled(toggleHapticsEnabled())}
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer !shadow-none ${
-            hapticsEnabled ? 'bg-[#10B981]' : 'bg-slate-300 dark:bg-slate-600'
+            hapticsEnabled ? 'bg-slate-900' : 'bg-slate-300 dark:bg-slate-600'
           }`}
         >
           <span
@@ -242,7 +242,7 @@ export default function AudioVoiceFeedbackCard({
       <div className="rounded-[12px] bg-white dark:bg-slate-900/95 px-3 py-2.5 space-y-2.5">
         <div className="flex items-center justify-between gap-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#F0FDF4] dark:bg-emerald-950/70 text-[#16A34A] dark:text-emerald-300">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
               <Bell size={16} />
             </span>
             <div className="min-w-0">
@@ -266,7 +266,7 @@ export default function AudioVoiceFeedbackCard({
               }
             }}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer !shadow-none ${
-              notifSoundEnabled ? 'bg-[#22C55E]' : 'bg-slate-300 dark:bg-slate-600'
+              notifSoundEnabled ? 'bg-slate-900' : 'bg-slate-300 dark:bg-slate-600'
             }`}
           >
             <span
@@ -301,15 +301,15 @@ export default function AudioVoiceFeedbackCard({
                 }}
                 className={`flex items-center justify-between gap-2.5 rounded-full border-[1.5px] px-3.5 py-2.5 text-left transition-all cursor-pointer select-none ${
                   selected
-                    ? 'border-[#22C55E] bg-[#F0FDF4] dark:border-emerald-500 dark:bg-emerald-950/55'
-                    : 'border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#BBF7D0] hover:bg-[#F0FDF4]/60 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-emerald-700'
+                    ? 'border-slate-900 bg-slate-900/5 dark:border-white dark:bg-slate-800'
+                    : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800/80'
                 }`}
               >
                 <div className="min-w-0 flex-1">
                   <p
                     className={`text-[12.5px] font-extrabold leading-tight truncate ${
                       selected
-                        ? 'text-[#15803D] dark:text-emerald-300'
+                        ? 'text-slate-900 dark:text-slate-100'
                         : 'text-[#0F172A] dark:text-slate-100'
                     }`}
                   >
@@ -329,8 +329,8 @@ export default function AudioVoiceFeedbackCard({
                   }}
                   className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer !shadow-none ${
                     selected
-                      ? 'bg-[#16A34A] text-white hover:bg-[#15803D]'
-                      : 'bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-[#16A34A] dark:text-emerald-400 hover:bg-[#DCFCE7] dark:hover:bg-emerald-950/60'
+                      ? 'bg-slate-900 text-white hover:bg-slate-800'
+                      : 'bg-white dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Volume2 size={14} />

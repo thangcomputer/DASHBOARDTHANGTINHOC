@@ -35,12 +35,12 @@ export default function AIQuotaMeter({
     return (
       <div
         data-theme={themeAttr}
-        className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'text-[11px]' : 'rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-4 py-3'} ${className}`}
+        className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'text-[11px]' : 'rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3'} ${className}`}
       >
         <span className={`font-bold ${dark ? 'text-slate-200' : 'text-slate-700'}`}>
           Dung lượng hỏi AI: 100%
         </span>
-        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
+        <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-xs">
           <Sparkles size={11} />
           Không giới hạn · Quản trị
         </span>
@@ -54,20 +54,20 @@ export default function AIQuotaMeter({
         data-theme={themeAttr}
         className={`flex flex-wrap items-center justify-between gap-2 ${
           compact
-            ? 'rounded-xl px-2.5 py-1.5 ' + (dark ? 'border border-emerald-400/25 bg-emerald-500/15' : 'border border-emerald-200/90 bg-gradient-to-r from-[#ECFDF5] to-[#D1FAE5]/85')
-            : 'dew-card rounded-2xl border border-emerald-200/90 bg-gradient-to-r from-[#ECFDF5] via-white to-[#D1FAE5]/70 px-4 py-3 shadow-sm'
+            ? 'rounded-xl px-2.5 py-1.5 ' + (dark ? 'border border-slate-700 bg-slate-800/80' : 'border border-slate-200 bg-slate-50')
+            : 'dew-card rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 shadow-sm'
         } ${className}`}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#34D399] to-[#059669] text-white shadow-xs">
+          <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white shadow-xs">
             <InfinityIcon size={13} strokeWidth={2.5} />
           </span>
           <div className="min-w-0">
-            <span className={`block truncate font-extrabold ${compact ? 'text-[11.5px]' : 'text-xs sm:text-sm'} ${dark ? 'text-emerald-200' : 'text-emerald-900'}`}>
+            <span className={`block truncate font-extrabold ${compact ? 'text-[11.5px]' : 'text-xs sm:text-sm'} ${dark ? 'text-slate-100' : 'text-slate-900'}`}>
               Không giới hạn{expiryText ? ` · Hạn đến ${expiryText}` : ''}
             </span>
             {!compact && planModelQuota ? (
-              <span className={`block truncate text-[11px] font-semibold ${dark ? 'text-emerald-300/80' : 'text-emerald-700/85'}`}>
+              <span className={`block truncate text-[11px] font-semibold ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
                 Ưu tiên hôm nay · Câu khó/Ảnh: {planModelQuota.standard?.remaining ?? 0}/{planModelQuota.standard?.limit ?? 0}
                 {Number(planModelQuota.filePro?.limit) > 0
                   ? ` · File Pro: ${planModelQuota.filePro?.remaining ?? 0}/${planModelQuota.filePro?.limit ?? 0}`
@@ -84,8 +84,8 @@ export default function AIQuotaMeter({
             onClick={() => onUpgrade()}
             className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold transition cursor-pointer ${
               dark
-                ? 'border border-emerald-400/35 bg-white/10 text-emerald-200 hover:bg-white/20'
-                : 'border border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50'
+                ? 'border border-slate-600 bg-white/10 text-slate-100 hover:bg-white/20'
+                : 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
             }`}
           >
             <span>Gia hạn</span>
@@ -109,7 +109,7 @@ export default function AIQuotaMeter({
 
   const fillClass = isLow
     ? 'bg-gradient-to-r from-[#EA580C] via-[#F59E0B] to-[#FBBF24] shadow-[0_2px_10px_rgba(245,158,11,0.4),inset_0_2px_3px_rgba(255,255,255,0.65)]'
-    : 'bg-gradient-to-r from-[#047857] via-[#10B981] to-[#34D399] shadow-[0_2px_10px_rgba(16,185,129,0.4),inset_0_2px_3px_rgba(255,255,255,0.65)]';
+    : 'bg-slate-900';
 
   const statusPill = isEmpty ? (
     <button
@@ -128,8 +128,9 @@ export default function AIQuotaMeter({
       <span>Sắp hết · Mua thêm</span>
     </button>
   ) : (
-    <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#059669] to-[#10B981] px-2.5 py-0.5 text-[10.5px] font-extrabold text-white shadow-[0_3px_10px_-2px_rgba(16,185,129,0.45),inset_0_1px_1px_rgba(255,255,255,0.45)]">
-      Sẵn sàng
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[10.5px] font-extrabold text-slate-800">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+      <span>Sẵn sàng</span>
     </span>
   );
 

@@ -199,7 +199,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'thanh-tich-dewskill.png';
+    a.download = 'thanh-tich-giasutinhoc24h.png';
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -212,7 +212,7 @@ export default function ShareAchievementModal({ open, onClose, data }) {
     setBusy(true);
     try {
       const blob = await captureCardBlob();
-      const file = blob ? new File([blob], 'thanh-tich-dewskill.png', { type: 'image/png' }) : null;
+      const file = blob ? new File([blob], 'thanh-tich-giasutinhoc24h.png', { type: 'image/png' }) : null;
 
       if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         if (file && navigator.canShare?.({ files: [file] })) {

@@ -15,7 +15,7 @@ const FIGURE_RIGHT = 8;
 const VARIANTS = {
   student: {
     image: require('../assets/student-hero.png'),
-    eyebrow: 'TRUNG TÂM THẮNG TIN HỌC',
+    eyebrow: 'GIASUTINHOC24H',
     eyebrowIcon: GraduationCap,
     fallbackName: 'Học viên',
     joinLabel: 'Vào học ngay',
@@ -102,7 +102,7 @@ export function WelcomeHero({
     role,
   });
   const eyebrowLabel = isStudent
-    ? (isBrand ? 'Trung tâm Thắng Tin Học' : variant.eyebrow)
+    ? 'GiaSuTinHoc24h'
     : variant.eyebrow;
   const heroQuote = seasonalTheme.isHoliday || isStudent
     ? seasonalTheme.greetingQuote
@@ -236,60 +236,60 @@ const styles = StyleSheet.create({
     minHeight: HERO_HEIGHT + JOIN_SPACE + 10,
     borderRadius: 26,
     borderWidth: 1,
-    borderColor: '#E2F1EB',
-    backgroundColor: '#F4FBF8',
-    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 55%, #F0FDF4 100%)',
-    boxShadow: '0px 10px 24px rgba(21, 128, 61, 0.08)',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 55%, #F1F5F9 100%)',
+    boxShadow: '0px 10px 24px rgba(15, 23, 42, 0.06)',
   } as never,
   cardNoJoin: {
     minHeight: HERO_HEIGHT + 16,
   },
   cardBrand: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F4FBF8',
-    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F0FDF4 55%, #DCFCE7 100%)',
-    boxShadow: '0px 10px 24px rgba(21, 128, 61, 0.08)',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    backgroundImage: 'linear-gradient(135deg, #FFFFFF 0%, #F8FAFC 55%, #F1F5F9 100%)',
+    boxShadow: '0px 10px 24px rgba(15, 23, 42, 0.06)',
   } as never,
   decor: { ...StyleSheet.absoluteFill, borderRadius: 26, overflow: 'hidden' },
   blob: {
-    position: 'absolute', right: -60, bottom: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(22, 163, 74, 0.12)',
-    backgroundImage: 'linear-gradient(135deg, rgba(22, 163, 74,0.18) 0%, rgba(34, 197, 94,0.14) 50%, rgba(245,158,11,0.18) 100%)',
+    position: 'absolute', right: -60, bottom: -80, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(15, 23, 42, 0.04)',
+    backgroundImage: 'linear-gradient(135deg, rgba(15, 23, 42, 0.05) 0%, rgba(100, 116, 139, 0.04) 55%, rgba(226, 232, 240, 0.14) 100%)',
   } as never,
   blobBrand: {
-    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-    backgroundImage: 'linear-gradient(135deg, rgba(34, 197, 94,0.18) 0%, rgba(22, 163, 74,0.14) 50%, rgba(245,158,11,0.18) 100%)',
+    backgroundColor: 'rgba(15, 23, 42, 0.04)',
+    backgroundImage: 'linear-gradient(135deg, rgba(15, 23, 42, 0.05) 0%, rgba(100, 116, 139, 0.04) 55%, rgba(226, 232, 240, 0.14) 100%)',
   } as never,
-  ring: { position: 'absolute', right: 18, bottom: -30, width: 140, height: 140, borderRadius: 70, borderWidth: 8, borderColor: 'rgba(255,255,255,0.7)' },
-  glow: { position: 'absolute', left: -40, top: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(187, 247, 208, 0.35)' },
+  ring: { position: 'absolute', right: 18, bottom: -30, width: 140, height: 140, borderRadius: 70, borderWidth: 8, borderColor: 'rgba(255,255,255,0.75)' },
+  glow: { position: 'absolute', left: -40, top: -50, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(226, 232, 240, 0.35)' },
   glowBrand: {
-    backgroundColor: 'rgba(187, 247, 208, 0.4)',
+    backgroundColor: 'rgba(226, 232, 240, 0.40)',
   },
   content: { paddingVertical: spacing.lg, paddingLeft: spacing.lg, paddingRight: FIGURE_RIGHT + (FIGURE_WIDTH + HERO_WIDTH) / 2 + 6, gap: 4 },
   eyebrow: {
     flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4,
-    borderRadius: 12, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0',
+    borderRadius: 12, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0',
   },
   eyebrowBrand: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
   },
-  eyebrowText: { color: '#15803D', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
-  eyebrowTextBrand: { color: '#16A34A' },
+  eyebrowText: { color: '#334155', fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
+  eyebrowTextBrand: { color: '#334155' },
   greeting: { marginTop: 6, color: colors.muted, fontSize: 13, fontWeight: '700' },
   name: { color: colors.brandDark, fontSize: 24, fontWeight: '900', lineHeight: 29 },
-  nameBrand: { color: '#16A34A' },
+  nameBrand: { color: '#0F172A' },
   quoteRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
   quote: { flex: 1, color: colors.muted, fontSize: 12, fontStyle: 'italic', lineHeight: 17 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%', paddingHorizontal: 10, paddingVertical: 5,
-    borderRadius: 9999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(22, 163, 74, 0.22)',
+    borderRadius: 9999, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0',
   },
   chipText: { color: '#334155', fontSize: 11, fontWeight: '800' },
   chipCourse: { flexShrink: 1 },
-  chipLive: { backgroundColor: '#F0FDF4', borderColor: '#4ADE80', borderBottomColor: '#16A34A' },
-  chipLiveBrand: { backgroundColor: '#F0FDF4', borderColor: '#4ADE80', borderBottomColor: '#15803D' },
-  chipLiveText: { color: '#166534' },
+  chipLive: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderBottomColor: '#DC2626' },
+  chipLiveBrand: { backgroundColor: '#FEF2F2', borderColor: '#FCA5A5', borderBottomColor: '#B91C1C' },
+  chipLiveText: { color: '#991B1B' },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#22C55E' },
   liveDotBrand: { backgroundColor: '#22C55E' },
   figure: { position: 'absolute', right: FIGURE_RIGHT, bottom: 0, width: FIGURE_WIDTH, alignItems: 'center' },
@@ -306,14 +306,14 @@ const styles = StyleSheet.create({
   holidayPillText: { fontSize: 10.5, fontWeight: '800' },
   joinActive: {
     flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 9999,
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#16A34A',
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', backgroundColor: '#DC2626',
   } as never,
   joinActiveBrand: {
-    backgroundColor: '#15803D',
+    backgroundColor: '#B91C1C',
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)',
   } as never,
-  joinPulse: { ...StyleSheet.absoluteFill, borderRadius: 14, backgroundColor: 'rgba(74, 222, 128, 0.4)' },
-  joinPulseBrand: { backgroundColor: 'rgba(74, 222, 128, 0.4)' },
+  joinPulse: { ...StyleSheet.absoluteFill, borderRadius: 14, backgroundColor: 'rgba(248, 113, 113, 0.35)' },
+  joinPulseBrand: { backgroundColor: 'rgba(248, 113, 113, 0.35)' },
   joinActiveText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   joinIdle: {
     flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: FIGURE_WIDTH, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12,

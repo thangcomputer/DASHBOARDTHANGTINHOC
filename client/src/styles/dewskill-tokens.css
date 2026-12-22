@@ -5,11 +5,11 @@
  * ============================================================================ */
 
 [data-theme="dewskill"] {
-  /* 1. Nền tổng thể (Xanh lá non dịu - Trắng sạch, bỏ tông xanh biển lạnh) */
-  --dew-bg-canvas: linear-gradient(180deg, #F7FEE7 0%, #F0FDF4 50%, #F8FFFA 100%);
+  /* 1. Nền tổng thể dịu, giữ độ tương phản cho màu thương hiệu đỏ */
+  --dew-bg-canvas: linear-gradient(180deg, #F8FAFC 0%, #F8FAFC 50%, #FFFFFF 100%);
   --dew-surface-card: rgba(255, 255, 255, 0.94);
   --dew-surface-solid: #FFFFFF;
-  --dew-surface-soft: #F0FDF4;
+  --dew-surface-soft: #F8FAFC;
   --dew-surface-sky: #F0F9FF;
   --dew-radius-card: 16px;
   --dew-radius-modal: 20px;
@@ -23,17 +23,17 @@
   --dew-space-8: 32px;
 
   /* Ghi đè biến --brand-* CHỈ trong [data-theme="dewskill"] (không chạm :root của Trung tâm) */
-  --brand-50: #F0FDF4;
-  --brand-100: #DCFCE7;
-  --brand-200: #BBF7D0;
-  --brand-300: #86EFAC;
-  --brand-400: #4ADE80;
-  --brand-500: #22C55E;
-  --brand-600: #16A34A;
-  --brand-700: #15803D;
-  --brand-800: #166534;
-  --brand-900: #14532D;
-  --surface-canvas: #F0FDF4;
+  --brand-50: #FEF2F2;
+  --brand-100: #FEE2E2;
+  --brand-200: #FECACA;
+  --brand-300: #FCA5A5;
+  --brand-400: #F87171;
+  --brand-500: #EF4444;
+  --brand-600: #DC2626;
+  --brand-700: #B91C1C;
+  --brand-800: #991B1B;
+  --brand-900: #7F1D1D;
+  --surface-canvas: #F8FAFC;
 
   --dew-fs-micro: 12px;
   --dew-fs-caption: 13px;
@@ -47,17 +47,17 @@
   --font-weight-black: 600;
   --font-family-sans: "Segoe UI", Helvetica, Arial, sans-serif;
 
-  /* 2. Xanh Linh Vật chủ đạo (Vibrant Leaf-Green & Lime — đồng bộ Mascot) */
+  /* 2. Màu thương hiệu chính */
   --dew-lime-400: #65E01B;
   --dew-lime-500: #58CC02;
-  --dew-primary-400: #4ADE80;
-  --dew-primary-500: #22C55E;
-  --dew-primary-600: #16A34A;
-  --dew-primary-700: #15803D;
-  --dew-primary-soft: #ECFCCB;
-  --dew-primary-tint: #F0FDF4;
-  --dew-primary-grad: linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%);
-  --dew-banner-grad: linear-gradient(135deg, #22C55E 0%, #16A34A 58%, #15803D 100%);
+  --dew-primary-400: #F87171;
+  --dew-primary-500: #EF4444;
+  --dew-primary-600: #DC2626;
+  --dew-primary-700: #B91C1C;
+  --dew-primary-soft: #FEE2E2;
+  --dew-primary-tint: #FEF2F2;
+  --dew-primary-grad: linear-gradient(180deg, #DC2626 0%, #B91C1C 48%, #991B1B 100%);
+  --dew-banner-grad: linear-gradient(135deg, #DC2626 0%, #B91C1C 58%, #7F1D1D 100%);
 
   /* 3. Xanh dương Laptop (cho Thẻ khóa học, Nút Bắt đầu, Đánh giá năng lực, Giọt 2) */
   --dew-blue-400: #38BDF8;
@@ -83,13 +83,16 @@
   --dew-text-1: #0F172A;
   --dew-text-2: #475569;
   --dew-text-3: #64748B;
-  --dew-border: rgba(34, 197, 94, 0.18);
-  --dew-border-strong: rgba(22, 163, 74, 0.34);
-  --dew-shadow-card: 0 10px 26px rgba(21, 128, 61, 0.07), inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
-  --dew-shadow-btn-primary: 0 5px 14px rgba(22, 163, 74, 0.30), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  --dew-success-500: #22C55E;
+  --dew-success-600: #16A34A;
+  --dew-success-soft: #ECFDF5;
+  --dew-border: #E2E8F0;
+  --dew-border-strong: #CBD5E1;
+  --dew-shadow-card: 0 10px 26px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.96);
+  --dew-shadow-btn-primary: 0 2px 6px rgba(127, 29, 29, 0.14);
   --dew-shadow-btn-blue: 0 5px 14px rgba(2, 132, 199, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
   --dew-shadow-btn-amber: 0 5px 14px rgba(217, 119, 6, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
-  --dew-shadow-btn-danger: 0 5px 14px rgba(220, 38, 38, 0.26), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  --dew-shadow-btn-danger: 0 2px 6px rgba(127, 29, 29, 0.14);
 }
 
 /* ── Class chuẩn dùng chung toàn bộ DewSkill Web ── */
@@ -142,7 +145,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card--
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-emerald::before,
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-app-card--emerald::before {
-  background: var(--dew-primary-500);
+  background: transparent;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accent-blue::before,
@@ -160,7 +163,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   background: var(--dew-danger-500);
 }
 
-/* Nút bấm Pill Giọt Nước 3D */
+/* Keep colored DewSkill actions consistent while reserving red for primary actions. */
 [data-theme="dewskill"] .dew-btn-primary,
 [data-theme="dewskill"] .dew-btn-blue,
 [data-theme="dewskill"] .dew-btn-amber,
@@ -178,13 +181,10 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   transition: background-color 160ms ease, box-shadow 160ms ease, transform 120ms ease, filter 160ms ease;
 }
 
-[data-theme="dewskill"] .dew-btn-primary::before,
 [data-theme="dewskill"] .dew-btn-blue::before,
 [data-theme="dewskill"] .dew-btn-amber::before,
 [data-theme="dewskill"] .dew-btn-orange::before,
-[data-theme="dewskill"] .dew-btn-gold::before,
-[data-theme="dewskill"] .dew-btn-danger::before,
-[data-theme="dewskill"] .dew-btn-red::before {
+[data-theme="dewskill"] .dew-btn-gold::before {
   content: '';
   position: absolute;
   top: 3px;
@@ -197,9 +197,10 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 }
 
 [data-theme="dewskill"] .dew-btn-primary {
-  background: var(--dew-primary-grad);
-  border-bottom-color: rgba(21, 128, 61, 0.45);
-  box-shadow: var(--dew-shadow-btn-primary);
+  background: var(--dew-primary-600);
+  border-color: var(--dew-primary-600);
+  border-bottom-color: var(--dew-primary-700);
+  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.16);
 }
 
 [data-theme="dewskill"] .dew-btn-blue {
@@ -218,9 +219,10 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 
 [data-theme="dewskill"] .dew-btn-danger,
 [data-theme="dewskill"] .dew-btn-red {
-  background: var(--dew-danger-grad);
-  border-bottom-color: rgba(185, 28, 28, 0.45);
-  box-shadow: var(--dew-shadow-btn-danger);
+  background: var(--dew-primary-600);
+  border-color: var(--dew-primary-600);
+  border-bottom-color: var(--dew-primary-700);
+  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.16);
 }
 
 [data-theme="dewskill"] .dew-btn-white {
@@ -229,7 +231,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   border-radius: 9999px;
   background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
   border: 1px solid var(--dew-border-strong);
-  color: var(--dew-primary-700);
+  color: #0F172A;
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 #FFFFFF;
@@ -237,18 +239,23 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 }
 
 [data-theme="dewskill"] .dew-btn-white:hover:not(:disabled) {
-  background: var(--dew-primary-soft);
-  color: var(--dew-primary-700);
+  background: #F1F5F9;
+  color: #0F172A;
 }
 
-[data-theme="dewskill"] .dew-btn-primary:hover:not(:disabled),
 [data-theme="dewskill"] .dew-btn-blue:hover:not(:disabled),
 [data-theme="dewskill"] .dew-btn-amber:hover:not(:disabled),
 [data-theme="dewskill"] .dew-btn-orange:hover:not(:disabled),
 [data-theme="dewskill"] .dew-btn-gold:hover:not(:disabled),
 [data-theme="dewskill"] .dew-btn-danger:hover:not(:disabled),
 [data-theme="dewskill"] .dew-btn-red:hover:not(:disabled) {
-  filter: brightness(1.04);
+  filter: brightness(1.03);
+}
+
+[data-theme="dewskill"] .dew-btn-primary:hover:not(:disabled),
+[data-theme="dewskill"] .dew-btn-danger:hover:not(:disabled),
+[data-theme="dewskill"] .dew-btn-red:hover:not(:disabled) {
+  background: var(--dew-primary-700);
 }
 
 [data-theme="dewskill"] .dew-btn-primary:active:not(:disabled),
@@ -272,7 +279,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 [data-theme="dewskill"] .dew-btn-red:focus-visible,
 [data-theme="dewskill"] .dew-input:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(22, 163, 74, 0.35);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(220, 38, 38, 0.28);
 }
 
 /* Badge đồng nhất theo nhóm màu */
@@ -291,9 +298,9 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 }
 
 [data-theme="dewskill"] .dew-badge-emerald {
-  background: var(--dew-primary-soft);
-  color: var(--dew-primary-700);
-  border-color: rgba(34, 197, 94, 0.30);
+  background: var(--dew-success-soft);
+  color: var(--dew-success-600);
+  border-color: rgba(22, 163, 74, 0.24);
 }
 
 [data-theme="dewskill"] .dew-badge-blue {
@@ -343,7 +350,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 [data-theme="dewskill"] .text-violet-600,
 [data-theme="dewskill"] .text-indigo-600,
 [data-theme="dewskill"] .text-fuchsia-600 {
-  color: var(--dew-primary-600);
+  color: #475569;
 }
 
 [data-theme="dewskill"] .bg-purple-50,
@@ -351,8 +358,8 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 [data-theme="dewskill"] .bg-indigo-50,
 [data-theme="dewskill"] .from-violet-50,
 [data-theme="dewskill"] .to-purple-100 {
-  background-color: var(--dew-primary-soft);
-  --tw-gradient-from: var(--dew-primary-soft);
+  background-color: #F1F5F9;
+  --tw-gradient-from: #F1F5F9;
   --tw-gradient-to: var(--dew-surface-sky);
   --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
 }
@@ -380,7 +387,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
 }
 
 [data-theme="dewskill"] .dp-dew-progress-fill {
-  background: var(--dew-primary-600);
+  background: #0F172A;
   box-shadow: none;
 }
 
@@ -406,15 +413,15 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-card-accen
   background: radial-gradient(circle at 30% 26%,
       rgba(255, 255, 255, 0.96) 0%,
       rgba(255, 255, 255, 0.44) 22%,
-      rgba(236, 252, 203, 0.28) 56%,
-      rgba(134, 239, 172, 0.36) 84%,
+      rgba(241, 245, 249, 0.28) 56%,
+      rgba(226, 232, 240, 0.36) 84%,
       rgba(255, 255, 255, 0.68) 100%);
   border: 1px solid rgba(255, 255, 255, 0.84);
   box-shadow:
-    0 10px 22px -6px rgba(21, 128, 61, 0.14),
-    0 4px 10px -2px rgba(34, 197, 94, 0.14),
+    0 10px 22px -6px rgba(15, 23, 42, 0.08),
+    0 4px 10px -2px rgba(15, 23, 42, 0.05),
     inset 0 2px 4px rgba(255, 255, 255, 0.95),
-    inset 0 -5px 9px rgba(74, 222, 128, 0.18);
+    inset 0 -5px 9px rgba(148, 163, 184, 0.14);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
 }
@@ -521,7 +528,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-input:focu
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-input:focus-visible {
   background: #ffffff;
   border-color: var(--dew-primary-600);
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(22, 163, 74, 0.28);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px rgba(220, 38, 38, 0.24);
   outline: none;
 }
 
@@ -538,7 +545,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-option-car
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dew-option-card[aria-pressed="true"] {
   border-color: var(--dew-primary-600);
   background: var(--dew-primary-soft);
-  box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.18);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-card,
@@ -599,20 +606,17 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
 
 [data-theme="dewskill"] .cms-btn-primary,
 [data-theme="dewskill"] .cms-btn-brand,
-[data-theme="dewskill"] .cms-btn-success,
 [data-theme="dewskill"] .duo-btn--primary,
 [data-theme="dewskill"] .duo-btn--emerald,
 [data-theme="dewskill"] .btn-primary,
 [data-theme="dewskill"] .cms-feed-post-btn--emerald,
 [data-theme="dewskill"] .meet-start-alert__join,
 [data-theme="dewskill"] .dp-quiz-btn-continue {
-  position: relative;
-  overflow: hidden;
-  background: var(--dew-primary-grad) !important;
+  background: var(--dew-primary-600) !important;
   color: #ffffff !important;
   white-space: nowrap;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  border-bottom-color: rgba(21, 128, 61, 0.45) !important;
+  border: 1px solid var(--dew-primary-600) !important;
+  border-bottom-color: var(--dew-primary-700) !important;
   box-shadow: var(--dew-shadow-btn-primary) !important;
 }
 
@@ -647,42 +651,12 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-course-car
 [data-theme="dewskill"] .duo-btn--danger,
 [data-theme="dewskill"] .duo-btn--meet-live,
 [data-theme="dewskill"] .cms-feed-post-btn--danger {
-  position: relative;
-  overflow: hidden;
-  background: var(--dew-danger-grad) !important;
+  background: var(--dew-danger-600) !important;
   color: #ffffff !important;
   white-space: nowrap;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  border-bottom-color: rgba(185, 28, 28, 0.45) !important;
+  border: 1px solid var(--dew-danger-600) !important;
+  border-bottom-color: var(--dew-primary-700) !important;
   box-shadow: var(--dew-shadow-btn-danger) !important;
-}
-
-[data-theme="dewskill"] :is(.cms-btn-primary,
-  .cms-btn-brand,
-  .cms-btn-success,
-  .cms-btn-blue,
-  .cms-btn-warning,
-  .duo-btn--primary,
-  .duo-btn--emerald,
-  .duo-btn--blue,
-  .duo-btn--purple,
-  .duo-btn--accent,
-  .duo-btn--gold,
-  .duo-btn--danger,
-  .duo-btn--meet-live,
-  .btn-primary,
-  .btn-primary-blue,
-  .meet-start-alert__join,
-  .dp-quiz-btn-continue)::before {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 10px;
-  right: 10px;
-  height: 44%;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-outline,
@@ -694,7 +668,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dp-3d-btn--lig
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
   border: 1px solid var(--dew-border-strong) !important;
   border-bottom-width: 1px !important;
-  color: var(--dew-primary-700) !important;
+  color: #0F172A !important;
   font-weight: 600;
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 #ffffff !important;
@@ -703,7 +677,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dp-3d-btn--lig
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-outline:hover:not(:disabled),
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-btn-secondary:hover:not(:disabled),
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .duo-btn--secondary:hover:not(:disabled) {
-  background: var(--dew-primary-soft) !important;
+  background: #F1F5F9 !important;
 }
 
 [data-theme="dewskill"] .duo-btn--dark {
@@ -776,7 +750,7 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
 }
 
 [data-theme="dewskill"] .dp-dew-chapter-card {
-  background: var(--dew-primary-600);
+  background: #1E293B;
   box-shadow: none;
 }
 
@@ -828,16 +802,16 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
 [data-theme="dewskill"] .dew-bottom-dock {
   background:
     radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 255, 251, 0.80) 52%, rgba(255, 255, 255, 0.86) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.86) 52%, rgba(255, 255, 255, 0.92) 100%);
   backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
   -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
   border: 1px solid rgba(255, 255, 255, 0.86);
   border-top-color: rgba(255, 255, 255, 0.98);
   box-shadow:
-    0 12px 32px rgba(21, 128, 61, 0.12),
+    0 12px 32px rgba(15, 23, 42, 0.08),
     0 3px 10px rgba(15, 23, 42, 0.05),
     inset 0 2px 2px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 6px rgba(167, 243, 208, 0.30),
+    inset 0 -2px 6px rgba(226, 232, 240, 0.45),
     inset 0 0 0 1px rgba(255, 255, 255, 0.42);
 }
 
@@ -845,13 +819,13 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   position: relative;
   background: radial-gradient(circle at 30% 24%,
       rgba(255, 255, 255, 0.98) 0%,
-      rgba(236, 252, 203, 0.88) 52%,
-      rgba(134, 239, 172, 0.54) 100%);
+      rgba(254, 242, 242, 0.90) 52%,
+      rgba(254, 226, 226, 0.68) 100%);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 6px 16px rgba(34, 197, 94, 0.24),
+    0 6px 16px rgba(15, 23, 42, 0.10),
     inset 0 2px 4px rgba(255, 255, 255, 0.98),
-    inset 0 -3px 6px rgba(22, 163, 74, 0.22);
+    inset 0 -3px 6px rgba(220, 38, 38, 0.12);
 }
 
 [data-theme="dewskill"] .dew-dock-droplet::before {
@@ -869,8 +843,8 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
 }
 
 [data-theme="dewskill"] .dew-dock-droplet-dot {
-  background: radial-gradient(circle at 32% 30%, #86EFAC 0%, #22C55E 55%, #15803D 100%);
-  box-shadow: 0 2px 5px rgba(22, 163, 74, 0.35);
+  background: radial-gradient(circle at 32% 30%, #DC2626 0%, #B91C1C 55%, #7F1D1D 100%);
+  box-shadow: 0 2px 5px rgba(220, 38, 38, 0.28);
 }
 
 /* ── Hệ class Giọt nước kính mờ 3D dùng chung (Login / Quên MK / OTP / Khảo sát DewSkill) ── */
@@ -879,13 +853,13 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   border-radius: 9999px;
   background: radial-gradient(circle at 32% 22%,
       rgba(255, 255, 255, 0.96) 0%,
-      rgba(240, 253, 244, 0.6) 55%,
-      rgba(187, 247, 208, 0.4) 100%);
+      rgba(248, 250, 252, 0.72) 55%,
+      rgba(226, 232, 240, 0.48) 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 14px 32px rgba(34, 197, 94, 0.18),
+    0 14px 32px rgba(15, 23, 42, 0.10),
     inset 0 4px 12px rgba(255, 255, 255, 0.95),
-    inset 0 -6px 14px rgba(22, 163, 74, 0.16);
+    inset 0 -6px 14px rgba(148, 163, 184, 0.16);
 }
 
 [data-theme="dewskill"] .dew-login-glass-card {
@@ -894,15 +868,15 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   border: 1.5px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 16px 40px rgba(21, 128, 61, 0.10),
+    0 16px 40px rgba(15, 23, 42, 0.08),
     inset 0 2px 0 rgba(255, 255, 255, 0.98);
 }
 
 [data-theme="dewskill"] .dew-tab-droplet-active {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(236, 252, 203, 0.82) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(241, 245, 249, 0.92) 100%);
   border: 1px solid rgba(255, 255, 255, 0.95);
   box-shadow:
-    0 4px 12px rgba(34, 197, 94, 0.18),
+    0 4px 12px rgba(15, 23, 42, 0.09),
     inset 0 1.5px 2px rgba(255, 255, 255, 1);
 }
 
@@ -911,9 +885,9 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   overflow: hidden;
   background: var(--dew-primary-grad);
   box-shadow:
-    0 8px 20px rgba(22, 163, 74, 0.34),
+    0 8px 20px rgba(220, 38, 38, 0.28),
     inset 0 2px 3px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 6px rgba(21, 128, 61, 0.38);
+    inset 0 -3px 6px rgba(153, 27, 27, 0.34);
 }
 
 [data-theme="dewskill"] .dew-btn-droplet-primary::before {
@@ -1008,286 +982,17 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   animation: dewCoachCursor 0.7s step-end infinite;
 }
 
-/* ── Chuyển toàn bộ tông emerald/teal lạnh sang Xanh Linh Vật (Leaf-Green & Lime) CHỈ trong DewSkill ── */
-[data-theme="dewskill"] .dew-banner-grad {
-  background: var(--dew-banner-grad);
+/* Keep status colors semantic; use red only for legacy primary actions. */
+[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-green-600, .bg-teal-600, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.dew-no-red):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):not(.dp-node):not(.dew-orb-node) {
+  background: var(--dew-primary-600) !important;
+  color: #fff !important;
+  border-color: var(--dew-primary-600) !important;
+  box-shadow: 0 2px 6px rgba(127, 29, 29, 0.14) !important;
 }
 
-[data-theme="dewskill"] .bg-emerald-50,
-[data-theme="dewskill"] .bg-teal-50 {
-  background-color: rgb(240 253 244 / var(--tw-bg-opacity, 1));
+[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-green-600, .bg-teal-600, .from-emerald-600, .from-green-600, .from-teal-600, .to-emerald-700, .to-green-700, .to-teal-700, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.dew-no-red):not(.is-correct):not(.is-success):not([data-state="success"]):not([role="switch"]):not(.dp-node):not(.dew-orb-node):hover:not(:disabled) {
+  background: var(--dew-primary-700) !important;
 }
-
-[data-theme="dewskill"] .bg-emerald-100,
-[data-theme="dewskill"] .bg-teal-100 {
-  background-color: rgb(220 252 231 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .bg-emerald-200,
-[data-theme="dewskill"] .bg-teal-200 {
-  background-color: rgb(187 247 208 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .bg-emerald-400,
-[data-theme="dewskill"] .bg-teal-400 {
-  background-color: rgb(74 222 128 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .bg-emerald-500,
-[data-theme="dewskill"] .bg-teal-500 {
-  background-color: rgb(34 197 94 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .bg-emerald-600,
-[data-theme="dewskill"] .bg-teal-600 {
-  background-color: rgb(22 163 74 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .bg-emerald-700,
-[data-theme="dewskill"] .bg-teal-700 {
-  background-color: rgb(21 128 61 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .bg-emerald-800,
-[data-theme="dewskill"] .bg-teal-800 {
-  background-color: rgb(22 101 52 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .hover\:bg-emerald-50:hover,
-[data-theme="dewskill"] .hover\:bg-teal-50:hover {
-  background-color: rgb(240 253 244 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .hover\:bg-emerald-100:hover,
-[data-theme="dewskill"] .hover\:bg-teal-100:hover {
-  background-color: rgb(220 252 231 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .hover\:bg-emerald-600:hover,
-[data-theme="dewskill"] .hover\:bg-teal-600:hover {
-  background-color: rgb(22 163 74 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .hover\:bg-emerald-700:hover,
-[data-theme="dewskill"] .hover\:bg-teal-700:hover {
-  background-color: rgb(21 128 61 / var(--tw-bg-opacity, 1));
-}
-
-[data-theme="dewskill"] .text-emerald-400,
-[data-theme="dewskill"] .text-teal-400 {
-  color: rgb(74 222 128 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .text-emerald-500,
-[data-theme="dewskill"] .text-teal-500 {
-  color: rgb(34 197 94 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .text-emerald-600,
-[data-theme="dewskill"] .text-teal-600 {
-  color: rgb(22 163 74 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .text-emerald-700,
-[data-theme="dewskill"] .text-teal-700 {
-  color: rgb(21 128 61 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .text-emerald-800,
-[data-theme="dewskill"] .text-teal-800 {
-  color: rgb(22 101 52 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .text-emerald-900,
-[data-theme="dewskill"] .text-teal-900 {
-  color: rgb(20 83 45 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .hover\:text-emerald-700:hover,
-[data-theme="dewskill"] .hover\:text-teal-700:hover {
-  color: rgb(21 128 61 / var(--tw-text-opacity, 1));
-}
-
-[data-theme="dewskill"] .border-emerald-100,
-[data-theme="dewskill"] .border-teal-100 {
-  border-color: rgb(220 252 231 / var(--tw-border-opacity, 1));
-}
-
-[data-theme="dewskill"] .border-emerald-200,
-[data-theme="dewskill"] .border-teal-200 {
-  border-color: rgb(187 247 208 / var(--tw-border-opacity, 1));
-}
-
-[data-theme="dewskill"] .border-emerald-300,
-[data-theme="dewskill"] .border-teal-300 {
-  border-color: rgb(134 239 172 / var(--tw-border-opacity, 1));
-}
-
-[data-theme="dewskill"] .border-emerald-400,
-[data-theme="dewskill"] .border-teal-400 {
-  border-color: rgb(74 222 128 / var(--tw-border-opacity, 1));
-}
-
-[data-theme="dewskill"] .border-emerald-500,
-[data-theme="dewskill"] .border-teal-500 {
-  border-color: rgb(34 197 94 / var(--tw-border-opacity, 1));
-}
-
-[data-theme="dewskill"] .border-emerald-600,
-[data-theme="dewskill"] .border-teal-600 {
-  border-color: rgb(22 163 74 / var(--tw-border-opacity, 1));
-}
-
-[data-theme="dewskill"] .ring-emerald-200,
-[data-theme="dewskill"] .ring-teal-200 {
-  --tw-ring-color: rgb(187 247 208 / var(--tw-ring-opacity, 1));
-}
-
-[data-theme="dewskill"] .ring-emerald-400,
-[data-theme="dewskill"] .ring-emerald-500,
-[data-theme="dewskill"] .ring-teal-500 {
-  --tw-ring-color: rgb(34 197 94 / var(--tw-ring-opacity, 1));
-}
-
-[data-theme="dewskill"] .from-emerald-50,
-[data-theme="dewskill"] .from-teal-50 {
-  --tw-gradient-from: #F0FDF4 var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(240 253 244 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .from-emerald-400,
-[data-theme="dewskill"] .from-teal-400 {
-  --tw-gradient-from: #4ADE80 var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(74 222 128 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .from-emerald-500,
-[data-theme="dewskill"] .from-teal-500 {
-  --tw-gradient-from: #22C55E var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(34 197 94 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .from-emerald-600,
-[data-theme="dewskill"] .from-teal-600 {
-  --tw-gradient-from: #16A34A var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(22 163 74 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .via-emerald-500,
-[data-theme="dewskill"] .via-teal-500 {
-  --tw-gradient-to: rgb(34 197 94 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #22C55E var(--tw-gradient-via-position), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .via-emerald-600,
-[data-theme="dewskill"] .via-teal-600 {
-  --tw-gradient-to: rgb(22 163 74 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #16A34A var(--tw-gradient-via-position), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .to-emerald-50,
-[data-theme="dewskill"] .to-teal-50 {
-  --tw-gradient-to: #F0FDF4 var(--tw-gradient-to-position);
-}
-
-[data-theme="dewskill"] .to-emerald-500,
-[data-theme="dewskill"] .to-teal-500 {
-  --tw-gradient-to: #22C55E var(--tw-gradient-to-position);
-}
-
-[data-theme="dewskill"] .to-emerald-600,
-[data-theme="dewskill"] .to-teal-600 {
-  --tw-gradient-to: #16A34A var(--tw-gradient-to-position);
-}
-
-[data-theme="dewskill"] .to-emerald-700,
-[data-theme="dewskill"] .to-teal-700 {
-  --tw-gradient-to: #15803D var(--tw-gradient-to-position);
-}
-
-/* Ghi đè class arbitrary emerald/teal trong các component dùng chung CHỈ khi [data-theme="dewskill"] */
-[data-theme="dewskill"] .text-\[\#059669\],
-[data-theme="dewskill"] .text-\[\#10B981\] {
-  color: var(--dew-primary-600);
-}
-
-[data-theme="dewskill"] .text-\[\#047857\],
-[data-theme="dewskill"] .text-\[\#0F766E\],
-[data-theme="dewskill"] .text-\[\#065F46\] {
-  color: var(--dew-primary-700);
-}
-
-[data-theme="dewskill"] .bg-\[\#ECFDF5\] {
-  background-color: #F0FDF4;
-}
-
-[data-theme="dewskill"] .bg-\[\#D1FAE5\],
-[data-theme="dewskill"] .hover\:bg-\[\#D1FAE5\]:hover {
-  background-color: #DCFCE7;
-}
-
-[data-theme="dewskill"] .bg-\[\#10B981\] {
-  background-color: #22C55E;
-}
-
-[data-theme="dewskill"] .bg-\[\#059669\],
-[data-theme="dewskill"] .hover\:bg-\[\#059669\]:hover {
-  background-color: #16A34A;
-}
-
-[data-theme="dewskill"] .bg-\[\#047857\],
-[data-theme="dewskill"] .hover\:bg-\[\#047857\]:hover,
-[data-theme="dewskill"] .bg-\[\#065F46\] {
-  background-color: #15803D;
-}
-
-[data-theme="dewskill"] .border-\[\#34D399\] {
-  border-color: #4ADE80;
-}
-
-[data-theme="dewskill"] .border-b-\[\#059669\] {
-  border-bottom-color: #16A34A;
-}
-
-[data-theme="dewskill"] .border-b-\[\#047857\] {
-  border-bottom-color: #15803D;
-}
-
-[data-theme="dewskill"] .from-\[\#34D399\] {
-  --tw-gradient-from: #4ADE80 var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(74 222 128 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .from-\[\#10B981\] {
-  --tw-gradient-from: #22C55E var(--tw-gradient-from-position);
-  --tw-gradient-to: rgb(34 197 94 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .via-\[\#10B981\] {
-  --tw-gradient-to: rgb(34 197 94 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #22C55E var(--tw-gradient-via-position), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .via-\[\#059669\] {
-  --tw-gradient-to: rgb(22 163 74 / 0) var(--tw-gradient-to-position);
-  --tw-gradient-stops: var(--tw-gradient-from), #16A34A var(--tw-gradient-via-position), var(--tw-gradient-to);
-}
-
-[data-theme="dewskill"] .to-\[\#059669\] {
-  --tw-gradient-to: #16A34A var(--tw-gradient-to-position);
-}
-
-[data-theme="dewskill"] .to-\[\#047857\] {
-  --tw-gradient-to: #15803D var(--tw-gradient-to-position);
-}
-
-/* ── Chuyển động thuần SVG + CSS Keyframes (60fps, KHÔNG GIF) cho Hạt Nước Tổng kết DewSkill ── */
 
 /* 1. Rớt nước mắt như mưa khi chưa vượt qua (chạy lệch pha cho 6 giọt nước mắt) */
 @keyframes dewTearRain {
@@ -1391,38 +1096,4 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-chat-input
   [data-theme="dewskill"] .dew-wink-eye {
     animation: none !important;
   }
-}
-
-/* ── Tự động nâng cấp đồng bộ toàn bộ nút hành động xanh sang Giọt Nước 3D cho mọi tài khoản ── */
-[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node) {
-  position: relative;
-  overflow: hidden;
-  border-radius: 9999px;
-  background: var(--dew-primary-grad) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  border-bottom-color: rgba(21, 128, 61, 0.45) !important;
-  box-shadow: var(--dew-shadow-btn-primary) !important;
-  transition: transform 120ms ease, filter 160ms ease, box-shadow 160ms ease;
-}
-
-[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node)::before {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 10px;
-  right: 10px;
-  height: 44%;
-  border-radius: 9999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%);
-  pointer-events: none;
-}
-
-[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node):hover {
-  filter: brightness(1.04);
-}
-
-[data-theme="dewskill"] :is(button, a):is(.bg-emerald-600, .bg-emerald-500, .bg-\[\#059669\], .bg-\[\#0FAF9F\]):not(.fixed):not(.absolute):not(:disabled):not([aria-disabled="true"]):not([role="switch"]):not(.dew-no-droplet):not(.cms-sidebar-glass__nav-item):not(.dp-node):not(.dew-orb-node):active {
-  transform: translateY(1px);
-  filter: brightness(0.98);
 }

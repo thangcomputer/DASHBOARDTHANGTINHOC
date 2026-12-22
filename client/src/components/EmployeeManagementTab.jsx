@@ -35,15 +35,15 @@ function getToken() {
 }
 
 const POSITIONS = [
-  { value: 'BAO_VE', label: 'Bảo vệ', emoji: '🛡️' },
-  { value: 'QUAN_LY', label: 'Quản lý', emoji: '👔' },
-  { value: 'GIANG_VIEN', label: 'Giảng viên', emoji: '👨‍🏫' },
-  { value: 'THU_VIEC', label: 'Thử việc', emoji: '🆕' },
-  { value: 'IT', label: 'IT', emoji: '💻' },
-  { value: 'KE_TOAN', label: 'Kế toán', emoji: '📊' },
-  { value: 'THU_NGAN', label: 'Thu ngân', emoji: '💵' },
-  { value: 'TRO_GIANG', label: 'Trợ giảng', emoji: '📚' },
-  { value: 'KHAC', label: 'Khác', emoji: '📋' },
+  { value: 'BAO_VE', label: 'Bảo vệ', emoji: '' },
+  { value: 'QUAN_LY', label: 'Quản lý', emoji: '' },
+  { value: 'GIANG_VIEN', label: 'Giảng viên', emoji: '' },
+  { value: 'THU_VIEC', label: 'Thử việc', emoji: '' },
+  { value: 'IT', label: 'IT', emoji: '' },
+  { value: 'KE_TOAN', label: 'Kế toán', emoji: '' },
+  { value: 'THU_NGAN', label: 'Thu ngân', emoji: '' },
+  { value: 'TRO_GIANG', label: 'Trợ giảng', emoji: '' },
+  { value: 'KHAC', label: 'Khác', emoji: '' },
 ];
 
 // ── Danh sách Ngân hàng Việt Nam (VietQR bin code) ──────────────────────────
@@ -417,7 +417,7 @@ export default function EmployeeManagementTab() {
             >
               <option value="all">Tất cả chức vụ</option>
               {POSITIONS.map((p) => (
-                <option key={p.value} value={p.value}>{p.emoji} {p.label}</option>
+                <option key={p.value} value={p.value}>{p.label}</option>
               ))}
             </CmsSelect>
             <button type="button" onClick={openAdd} className="cms-hr-btn cms-hr-btn-primary w-full md:w-auto md:ml-auto">
@@ -456,7 +456,7 @@ export default function EmployeeManagementTab() {
                       <div className="grid grid-cols-1 gap-1.5 text-[14px]">
                         <p className="text-slate-600">
                           <span className="text-slate-400 text-[12px] font-semibold  tracking-wide mr-1">Chức vụ</span>
-                          {POSITION_MAP[emp.position]?.emoji || '📋'} {POSITION_MAP[emp.position]?.label || emp.position}
+                          {POSITION_MAP[emp.position]?.label || emp.position}
                         </p>
                         {(canAccessAllBranches || emp.branchCode) && (
                           <p className="text-slate-600">
@@ -526,13 +526,13 @@ export default function EmployeeManagementTab() {
                     </td>
                     <td className="px-4 py-4">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                        {POSITION_MAP[emp.position]?.emoji || '📋'} {POSITION_MAP[emp.position]?.label || emp.position}
+                        {POSITION_MAP[emp.position]?.label || emp.position}
                       </span>
                     </td>
                     {canAccessAllBranches && (
                       <td className="px-4 py-4">
                         <span className="text-xs text-teal-700 bg-teal-50 px-2 py-0.5 rounded-full font-semibold border border-teal-200">
-                          🏢 {emp.branchCode || '-'}
+                          {emp.branchCode || '-'}
                         </span>
                       </td>
                     )}
@@ -540,7 +540,7 @@ export default function EmployeeManagementTab() {
                     <td className="px-4 py-4 text-center">
                       {emp.bankAccount?.bankCode ? (
                         <span className="text-[10px] bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full font-bold border border-blue-100">
-                          🏦 {BANK_MAP[emp.bankAccount.bankCode]?.shortName || emp.bankAccount.bankCode}
+                          {BANK_MAP[emp.bankAccount.bankCode]?.shortName || emp.bankAccount.bankCode}
                         </span>
                       ) : (
                         <span className="text-[10px] text-gray-300">Chưa có</span>
@@ -568,7 +568,7 @@ export default function EmployeeManagementTab() {
               <div className="flex flex-wrap gap-2">
                 {stats.byPosition.map((bp) => (
                   <span key={bp._id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-gray-200 text-gray-600">
-                    {POSITION_MAP[bp._id]?.emoji || '📋'} {POSITION_MAP[bp._id]?.label || bp._id}: {bp.count} ({fmtSalary(bp.salary)})
+                    {POSITION_MAP[bp._id]?.label || bp._id}: {bp.count} ({fmtSalary(bp.salary)})
                   </span>
                 ))}
               </div>
@@ -593,7 +593,7 @@ export default function EmployeeManagementTab() {
                 <div key={emp._id} className="px-4 sm:px-6 py-3.5 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between hover:bg-gray-50 transition">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-11 h-11 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black flex-shrink-0">
-                      {POSITION_MAP[emp.position]?.emoji || '📋'}
+                      <Briefcase size={18} />
                     </div>
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900 text-[15px] truncate">{emp.name}</p>
@@ -601,7 +601,7 @@ export default function EmployeeManagementTab() {
                         {POSITION_MAP[emp.position]?.label || emp.position}
                         {emp.branchCode && ` · ${emp.branchCode}`}
                         {emp.baseSalary > 0 && ` · Lương: ${fmtSalary(emp.baseSalary)}`}
-                        {emp.bankAccount?.bankCode && ` · 🏦 ${BANK_MAP[emp.bankAccount.bankCode]?.shortName || ''}`}
+                        {emp.bankAccount?.bankCode && ` · ${BANK_MAP[emp.bankAccount.bankCode]?.shortName || ''}`}
                       </p>
                     </div>
                   </div>
@@ -635,11 +635,11 @@ export default function EmployeeManagementTab() {
                     <p className="text-[15px] font-bold text-emerald-700 whitespace-nowrap">{fmtSalary(log.amount)}</p>
                   </div>
                   <p className="text-[13px] text-slate-500">
-                    {POSITION_MAP[log.position]?.emoji || ''} {POSITION_MAP[log.position]?.label || log.position}
+                    {POSITION_MAP[log.position]?.label || log.position}
                   </p>
                   <div className="flex flex-wrap gap-2 items-center">
                     <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${log.salaryType === 'LUONG_CUNG' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>
-                      {log.salaryType === 'LUONG_CUNG' ? '💼 Lương cứng' : '🏫 Ca dạy'}
+                      {log.salaryType === 'LUONG_CUNG' ? 'Lương cứng' : 'Ca dạy'}
                     </span>
                     <span className="text-[12px] text-slate-500">{fmtDate(log.payDate)}</span>
                   </div>
@@ -671,13 +671,13 @@ export default function EmployeeManagementTab() {
                       <td className="px-6 py-3 font-medium text-gray-800">{log.employeeName}</td>
                       <td className="px-4 py-3">
                         <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold">
-                          {POSITION_MAP[log.position]?.emoji || ''} {POSITION_MAP[log.position]?.label || log.position}
+                          {POSITION_MAP[log.position]?.label || log.position}
                         </span>
                       </td>
                       <td className="px-4 py-4 text-right font-black text-emerald-700">{fmtSalary(log.amount)}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${log.salaryType === 'LUONG_CUNG' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>
-                          {log.salaryType === 'LUONG_CUNG' ? '💼 Lương cứng' : '🏫 Ca dạy'}
+                          {log.salaryType === 'LUONG_CUNG' ? 'Lương cứng' : 'Ca dạy'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center text-xs text-gray-500">{fmtDate(log.payDate)}</td>
@@ -732,7 +732,7 @@ export default function EmployeeManagementTab() {
                     <label className="cms-hr-label">Chức vụ</label>
                     <CmsSelect value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
                       className="cms-hr-input w-full">
-                      {POSITIONS.map((p) => <option key={p.value} value={p.value}>{p.emoji} {p.label}</option>)}
+                      {POSITIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
                     </CmsSelect>
                   </div>
                   <div>
@@ -754,7 +754,7 @@ export default function EmployeeManagementTab() {
                       }}
                         className="cms-hr-input w-full">
                         <option value="">- Chọn chi nhánh -</option>
-                        {branches.map((b) => <option key={b._id} value={b._id}>🏢 {b.name} ({b.code})</option>)}
+                        {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.code})</option>)}
                       </CmsSelect>
                     </div>
                   )}
@@ -771,7 +771,7 @@ export default function EmployeeManagementTab() {
                     <CmsSelect value={form.bankCode} onChange={(e) => setForm((f) => ({ ...f, bankCode: e.target.value }))}
                       className="cms-hr-input w-full">
                       <option value="">- Chọn ngân hàng -</option>
-                      {VN_BANKS.map((b) => <option key={`${b.code}-${b.shortName}`} value={b.code}>🏦 {b.shortName} - {b.name}</option>)}
+                      {VN_BANKS.map((b) => <option key={`${b.code}-${b.shortName}`} value={b.code}>{b.shortName} - {b.name}</option>)}
                     </CmsSelect>
                   </div>
                   <div>
@@ -795,7 +795,7 @@ export default function EmployeeManagementTab() {
 
               {form.position === 'GIANG_VIEN' && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[13px] text-amber-700">
-                  💡 Chức vụ <strong>Giảng viên</strong>: Đây là lương cứng hàng tháng. Tiền ca dạy sẽ được tính riêng ở module Giảng viên.
+                  Chức vụ <strong>Giảng viên</strong>: Đây là lương cứng hàng tháng. Tiền ca dạy sẽ được tính riêng ở module Giảng viên.
                 </div>
               )}
             </div>

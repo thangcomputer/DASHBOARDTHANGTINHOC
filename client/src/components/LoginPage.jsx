@@ -185,11 +185,11 @@ const LoginPage = ({ onLogin }) => {
         <div
           className="absolute inset-0 opacity-[0.14]"
           style={{
-            backgroundImage: 'radial-gradient(rgba(52, 211, 153, 0.35) 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(rgba(148, 163, 184, 0.20) 1px, transparent 1px)',
             backgroundSize: '28px 28px',
           }}
         />
-        <div className="absolute inset-0 text-emerald-400/[0.06]">
+        <div className="absolute inset-0 text-white/[0.05]">
           <GraduationCap size={96} className="cms-login-float absolute left-[5%] top-[9%]" style={{ '--cms-rot': '-12deg', animationDelay: '0s' }} />
           <BookOpen size={76} className="cms-login-float absolute right-[6%] top-[28%]" style={{ '--cms-rot': '12deg', animationDelay: '-2s' }} />
           <Award size={68} className="cms-login-float absolute bottom-[18%] left-[4%]" style={{ '--cms-rot': '6deg', animationDelay: '-4s' }} />
@@ -204,15 +204,15 @@ const LoginPage = ({ onLogin }) => {
         {/* CỘT TRÁI */}
         <div className="hidden md:flex md:w-1/2 p-8 lg:p-12 xl:p-16 flex-col justify-center relative min-w-0">
           <div className="absolute top-6 left-8 lg:top-10 lg:left-12">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-300 backdrop-blur-md">
-              <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-red-400/25 bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-300 backdrop-blur-md">
+              <div className="w-2 h-2 rounded-full bg-red-400 animate-pulse" aria-hidden="true" />
               <span>Hệ thống đào tạo trực tuyến</span>
             </div>
           </div>
           <div className="relative z-10 space-y-6 lg:space-y-7 animate-in fade-in slide-in-from-left-10 duration-1000 cms-login-autoscale-left">
             <h1 className="text-3xl lg:text-4xl xl:text-5xl font-black text-white leading-[1.15] tracking-tight break-anywhere">
               Nền tảng{' '}
-              <span className="cms-login-text-shimmer bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent block md:inline">
+              <span className="cms-login-text-shimmer bg-gradient-to-r from-red-300 via-rose-200 to-red-400 bg-clip-text text-transparent block md:inline">
                 Học Tin Học
               </span>{' '}
               <br />Văn Phòng Chuyên Nghiệp
@@ -224,9 +224,9 @@ const LoginPage = ({ onLogin }) => {
               {LOGIN_HIGHLIGHTS.map((item) => (
                 <div
                   key={item.label}
-                  className="group min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/40 hover:bg-emerald-500/[0.08] hover:shadow-[0_12px_30px_rgba(16,185,129,0.16)]"
+                  className="group min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-red-400/40 hover:bg-red-500/[0.08] hover:shadow-[0_12px_30px_rgba(220,38,38,0.16)]"
                 >
-                  <span className="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-400/25 bg-emerald-500/15 text-emerald-300 transition-transform duration-300 group-hover:scale-110 group-hover:bg-emerald-500/25">
+                  <span className="mb-2.5 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-red-400/25 bg-red-500/15 text-red-300 transition-transform duration-300 group-hover:scale-110 group-hover:bg-red-500/25">
                     <item.icon size={17} aria-hidden="true" />
                   </span>
                   <div className="text-xs font-extrabold text-white">{item.label}</div>
@@ -241,7 +241,7 @@ const LoginPage = ({ onLogin }) => {
         <div className="w-full md:w-1/2 flex-1 flex flex-col px-4 py-5 sm:px-8 md:py-4 lg:px-12 xl:px-16 justify-center relative min-w-0">
           <div className="w-full max-w-md space-y-3 sm:space-y-3.5 z-10 my-auto mx-auto cms-login-autoscale-right">
             <div className="flex justify-center animate-in fade-in zoom-in duration-700">
-              <div className="inline-flex items-center justify-center rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-[0_10px_30px_rgba(16,185,129,0.22)] ring-1 ring-emerald-400/30 transition-transform duration-300 hover:-translate-y-0.5">
+              <div className="inline-flex items-center justify-center rounded-2xl bg-white/95 px-2.5 py-1.5 shadow-[0_10px_30px_rgba(220,38,38,0.18)] ring-1 ring-red-400/30 transition-transform duration-300 hover:-translate-y-0.5">
                 <img
                   src={dynamicLogo || "/logo-thang-tin-hoc.svg"}
                   alt="Thắng Tin Học"
@@ -254,8 +254,8 @@ const LoginPage = ({ onLogin }) => {
               </div>
             </div>
 
-            <div className="relative overflow-hidden rounded-3xl border border-white/15 border-t-emerald-400/40 bg-slate-900/75 px-5 py-5 sm:px-7 sm:py-6 space-y-4 shadow-[0_24px_60px_rgba(2,6,23,0.65),0_0_50px_rgba(16,185,129,0.10)] backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-10 duration-1000">
-              <div className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-emerald-400/80 to-transparent" aria-hidden="true" />
+            <div className="relative overflow-hidden rounded-3xl border border-white/15 border-t-red-400/40 bg-slate-900/75 px-5 py-5 sm:px-7 sm:py-6 space-y-4 shadow-[0_24px_60px_rgba(2,6,23,0.65),0_0_36px_rgba(220,38,38,0.06)] backdrop-blur-2xl animate-in fade-in slide-in-from-bottom-10 duration-1000">
+              <div className="pointer-events-none absolute inset-x-10 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-red-400/80 to-transparent" aria-hidden="true" />
               <div className="text-center space-y-1">
                 <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">Đăng nhập tài khoản</h2>
                 <p className="text-xs sm:text-sm text-slate-400 font-medium">Chào mừng trở lại! Vui lòng nhập thông tin của bạn.</p>
@@ -264,7 +264,7 @@ const LoginPage = ({ onLogin }) => {
               <div className="relative grid grid-cols-2 gap-1.5 rounded-2xl border border-white/10 bg-slate-950/60 p-1" role="tablist" aria-label="Chọn vai trò đăng nhập">
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-7px)] rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 shadow-[0_6px_20px_rgba(16,185,129,0.38)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                  className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-7px)] rounded-xl bg-gradient-to-r from-red-700 to-red-900 shadow-[0_4px_12px_rgba(127,29,29,0.24)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                     role === 'teacher' ? 'translate-x-[calc(100%+6px)]' : 'translate-x-0'
                   }`}
                 />
@@ -322,7 +322,7 @@ const LoginPage = ({ onLogin }) => {
                           const contactVal = String(phone || '').trim();
                           navigate(`/DANGNHAPMIENPHI?mode=register${contactVal ? `&contact=${encodeURIComponent(contactVal)}` : ''}`);
                         }}
-                        className="mt-1 w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-black tracking-wide hover:bg-emerald-500 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="mt-1 w-full py-2 rounded-xl bg-red-600 text-white text-xs font-black tracking-wide hover:bg-red-500 transition inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <UserPlus size={14} aria-hidden="true" />
                         Đăng ký tài khoản ngay
@@ -336,7 +336,7 @@ const LoginPage = ({ onLogin }) => {
                           if (phone) q.set('phone', normalizePhone(phone) || phone);
                           navigate(`/dangkykhoahoc?${q.toString()}`);
                         }}
-                        className="mt-1 w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-black tracking-wide hover:bg-emerald-500 transition inline-flex items-center justify-center gap-1"
+                        className="mt-1 w-full py-2 rounded-xl bg-red-600 text-white text-xs font-black tracking-wide hover:bg-red-500 transition inline-flex items-center justify-center gap-1"
                       >
                         Đăng ký / thanh toán khóa học
                         <NavArrow size={14} className="text-white" />
@@ -348,7 +348,7 @@ const LoginPage = ({ onLogin }) => {
                   <div className="space-y-1">
                     <label htmlFor="login-identifier" className="text-[11px] font-bold text-slate-400 block ml-1">Số điện thoại hoặc Gmail</label>
                     <div className="cms-login-field !min-h-[44px] sm:!min-h-[46px] !px-3.5 !rounded-xl group">
-                      <User size={16} className="shrink-0 text-slate-400 group-focus-within:text-emerald-400 transition-colors" aria-hidden="true" />
+                      <User size={16} className="shrink-0 text-slate-400 group-focus-within:text-red-400 transition-colors" aria-hidden="true" />
                       <input id="login-identifier" type="text" inputMode="email" required value={phone} onChange={(e) => { setPhone(e.target.value); setNotFoundError(false); resetLockHint(); }} autoComplete="username"
                         className="cms-login-input !py-2 text-sm"
                         placeholder="0912345678 hoặc ten@gmail.com" />
@@ -357,7 +357,7 @@ const LoginPage = ({ onLogin }) => {
                   <div className="space-y-1">
                     <label htmlFor="login-password" className="text-[11px] font-bold text-slate-400 block ml-1">Mật khẩu</label>
                     <div className="cms-login-field !min-h-[44px] sm:!min-h-[46px] !px-3.5 !rounded-xl group">
-                      <Lock size={16} className="shrink-0 text-slate-400 group-focus-within:text-emerald-400 transition-colors" aria-hidden="true" />
+                      <Lock size={16} className="shrink-0 text-slate-400 group-focus-within:text-red-400 transition-colors" aria-hidden="true" />
                       <input id="login-password" type={showPassword ? 'text' : 'password'} required value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password"
                         className="cms-login-input !py-2 text-sm"
                         placeholder="••••••••" />
@@ -369,7 +369,7 @@ const LoginPage = ({ onLogin }) => {
                 </div>
                 <div className="flex justify-end -mt-1">
                   <button type="button" onClick={() => { setShowForgot(true); setForgotRole(role); }}
-                    className="text-[11px] font-bold text-slate-400 hover:text-emerald-400 transition-colors flex items-center gap-1 cursor-pointer">
+                    className="text-[11px] font-bold text-slate-400 hover:text-red-400 transition-colors flex items-center gap-1 cursor-pointer">
                     <KeyRound size={12} aria-hidden="true" /> Quên mật khẩu?
                   </button>
                 </div>
@@ -390,7 +390,7 @@ const LoginPage = ({ onLogin }) => {
                   <span>Chưa có tài khoản? </span>
                   <Link
                     to="/DANGNHAPMIENPHI?mode=register"
-                    className="font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline transition-colors"
+                    className="font-extrabold text-red-400 hover:text-red-300 hover:underline transition-colors"
                   >
                     Đăng ký học thử miễn phí
                   </Link>
@@ -410,19 +410,19 @@ const LoginPage = ({ onLogin }) => {
             <div className="text-center animate-in fade-in duration-1000 delay-500 pt-0.5 space-y-1.5">
               <div className="flex items-center justify-center gap-2 text-slate-400 text-[11px]">
                 <span className="font-black text-slate-500 tracking-wider">Hỗ trợ kỹ thuật:</span>
-                <span className="font-bold">Hotline 093 5758 462</span>
+                <span className="font-bold">Hotline 0984 623 486</span>
               </div>
               <div className="flex items-center justify-center gap-2 text-[11px] text-slate-400">
                 <Link
                   to="/dieu-khoan"
-                  className="font-semibold text-slate-500 hover:text-emerald-600 hover:underline transition-colors"
+                  className="font-semibold text-slate-500 hover:text-red-400 hover:underline transition-colors"
                 >
                   Điều khoản sử dụng
                 </Link>
                 <span aria-hidden="true">·</span>
                 <Link
                   to="/bao-mat"
-                  className="font-semibold text-slate-500 hover:text-emerald-600 hover:underline transition-colors"
+                  className="font-semibold text-slate-500 hover:text-red-400 hover:underline transition-colors"
                 >
                   Chính sách bảo mật
                 </Link>

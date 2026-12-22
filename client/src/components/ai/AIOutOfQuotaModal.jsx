@@ -128,7 +128,7 @@ export default function AIOutOfQuotaModal({
                     onClick={() => setSelectedGroup(chip.group)}
                     className={`rounded-full px-3 py-2 text-xs font-extrabold transition cursor-pointer ${
                       active
-                        ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800 shadow-[0_4px_12px_-4px_rgba(16,185,129,0.45)]'
+                        ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-800 shadow-[0_4px_12px_-4px_rgba(185,28,28,0.3)]'
                         : 'border border-slate-200/90 bg-white text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/40 shadow-xs'
                     }`}
                   >
@@ -146,7 +146,7 @@ export default function AIOutOfQuotaModal({
                   onClose?.();
                   onViewPackages?.(selectedGroup);
                 }}
-                className={`${isDewSkill ? 'dew-btn-primary' : 'bg-gradient-to-r from-[#059669] to-[#10B981] text-white rounded-full shadow-md hover:brightness-105'} flex w-full items-center justify-center gap-2 py-2.5 sm:py-3 text-xs sm:text-sm font-extrabold transition cursor-pointer`}
+                className={`${isDewSkill ? 'dew-btn-primary' : 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white rounded-full shadow-md hover:brightness-105'} flex w-full items-center justify-center gap-2 py-2.5 sm:py-3 text-xs sm:text-sm font-extrabold transition cursor-pointer`}
               >
                 <span>Xem &amp; Mua gói không giới hạn</span>
                 <ArrowRight size={16} />

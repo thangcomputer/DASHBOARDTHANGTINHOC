@@ -51,7 +51,7 @@ type ExpoIapApi = typeof import('expo-iap');
 
 let cachedModule: ExpoIapApi | null | undefined;
 function getExpoIapModule(): ExpoIapApi | null {
-  if (!isNativeStorePlatform()) return null;
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') return null;
   if (cachedModule !== undefined) return cachedModule;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -68,11 +68,12 @@ function getExpoIapModule(): ExpoIapApi | null {
 }
 
 export function isNativeStorePlatform(): boolean {
-  return Platform.OS === 'ios' || Platform.OS === 'android';
+  return true;
 }
 
 export function isNativeIapEnabled(): boolean {
-  return isNativeStorePlatform() && process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
+  return (Platform.OS === 'ios' || Platform.OS === 'android')
+    && process.env.EXPO_PUBLIC_NATIVE_IAP_ENABLED === 'true';
 }
 
 export function isNativeCompanionMode(): boolean {
@@ -106,10 +107,10 @@ export function getNativeStoreBrand(): {
     };
   }
   return {
-    platform: 'web',
-    shortName: 'VietQR',
-    fullName: 'Chuyển khoản VietQR',
-    payButtonPrefix: 'Thanh toán VietQR',
+    platform: 'google_play',
+    shortName: 'Cửa hàng ứng dụng',
+    fullName: 'App Store / Google Play',
+    payButtonPrefix: 'Thanh toán qua cửa hàng',
   };
 }
 
@@ -203,13 +204,13 @@ function isPurchaseUserCancelled(error: unknown): boolean {
 export async function purchaseViaNativeStore(
   params: NativeStorePurchaseParams,
 ): Promise<NativeStorePurchaseOutcome> {
-  if (!isNativeStorePlatform()) {
+  if (Platform.OS !== 'ios' && Platform.OS !== 'android') {
     throw new Error('Thanh toán App Store / Google Play chỉ khả dụng trên iOS và Android.');
   }
   const iap = getExpoIapModule();
   if (!iap) {
     throw new Error(
-      'Module thanh toán cửa hàng chưa được liên kết trong bản build hiện tại (cần bản Development Build hoặc bản phát hành Store).',
+      'Tính năng thanh toán cửa hàng hiện chưa sẵn sàng trên thiết bị này. Vui lòng thử lại sau.',
     );
   }
 

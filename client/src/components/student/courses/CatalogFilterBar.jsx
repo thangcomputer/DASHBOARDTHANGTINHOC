@@ -20,15 +20,15 @@ import { CATALOG_CATEGORY_FILTERS, CATALOG_LEVEL_FILTERS } from '../../../utils/
 const CATEGORY_ICON_META = {
   all: {
     Icon: LayoutGrid,
-    idleClass: 'text-emerald-600 fill-emerald-500/20',
+    idleClass: 'text-slate-500',
   },
   'my-courses': {
     Icon: Bookmark,
-    idleClass: 'text-emerald-600 fill-emerald-500/85',
+    idleClass: 'text-slate-500',
   },
   'cap-1': {
     Icon: BookOpen,
-    idleClass: 'text-teal-600 fill-teal-500/25',
+    idleClass: 'text-slate-500',
   },
   'cap-2': {
     Icon: Laptop,
@@ -92,8 +92,8 @@ export default function CatalogFilterBar({
               onClick={() => onSelectCategory?.(cat.id)}
               className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold transition cursor-pointer ${
                 active
-                  ? 'dew-btn-primary bg-gradient-to-b from-[#4ADE80] via-[#22C55E] to-[#16A34A] text-white shadow-[0_5px_14px_rgba(22,163,74,0.30),inset_0_1.5px_0_rgba(255,255,255,0.45)]'
-                  : 'bg-white/95 border border-slate-100 text-slate-700 shadow-sm hover:border-emerald-200 hover:text-emerald-800'
+                  ? 'bg-slate-900 border border-slate-900 text-white shadow-xs'
+                  : 'bg-white/95 border border-slate-200 text-slate-700 shadow-2xs hover:border-slate-300 hover:text-slate-900'
               }`}
             >
               <IconComponent
@@ -131,13 +131,13 @@ export default function CatalogFilterBar({
                   onClick={() => onSelectLevel?.(lvl.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] transition cursor-pointer ${
                     active
-                      ? 'bg-white text-emerald-800 font-bold shadow-sm border border-emerald-200/80'
+                      ? 'bg-slate-900 text-white font-bold shadow-xs border border-slate-900'
                       : 'border border-transparent font-semibold text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <LevelIcon
                     aria-hidden="true"
-                    className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-emerald-600' : 'text-slate-400'}`}
+                    className={`w-3.5 h-3.5 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`}
                   />
                   <span>{lvl.label}</span>
                 </button>
@@ -146,7 +146,7 @@ export default function CatalogFilterBar({
           </div>
         </div>
 
-        <div className="rounded-full bg-slate-50/90 border border-slate-200/80 pl-4 pr-1.5 py-1.5 flex items-center gap-2 w-full sm:w-72 focus-within:bg-white focus-within:border-emerald-400 focus-within:ring-4 focus-within:ring-emerald-100 transition">
+        <div className="rounded-full bg-slate-50/90 border border-slate-200/80 pl-4 pr-1.5 py-1.5 flex items-center gap-2 w-full sm:w-72 focus-within:bg-white focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200 transition">
           <input
             ref={searchInputRef}
             type="text"
@@ -173,7 +173,7 @@ export default function CatalogFilterBar({
             type="button"
             aria-label="Tìm kiếm"
             onClick={() => searchInputRef.current?.focus()}
-            className="w-8 h-8 rounded-full bg-[#16A34A] text-white flex items-center justify-center shrink-0 hover:bg-[#15803D] transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center shrink-0 hover:bg-slate-800 transition cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>

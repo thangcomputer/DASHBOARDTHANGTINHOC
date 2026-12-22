@@ -38,7 +38,7 @@ export default function CertPrepResultSummary({ result }) {
       <div className="pt-2 flex justify-center">
         <ShareTriggerButton
           onClick={() => setShareOpen(true)}
-          label="SHARE KẾT QUẢ"
+          label="Chia sẻ kết quả"
         />
       </div>
       <ShareAchievementModal

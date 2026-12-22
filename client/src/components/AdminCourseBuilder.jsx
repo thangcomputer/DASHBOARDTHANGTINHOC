@@ -484,7 +484,7 @@ const AdminCourseBuilder = ({ course, onBack, onSave, onPatch }) => {
                                   value={tempUrl}
                                   onChange={(e) => setTempUrl(e.target.value)}
                                   className="w-full min-w-0 border border-slate-200 p-2.5 rounded-xl outline-none focus:border-violet-400 text-sm"
-                                  placeholder="VD: dQw4w9WgXcQ"
+                                  placeholder="VD: VIDEO_ID_YOUTUBE"
                                 />
                               </div>
                               <div>

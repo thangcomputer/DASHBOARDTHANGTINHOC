@@ -31,13 +31,13 @@ const ACCENT_STYLES = {
     ctaCenter: 'rounded-full border border-sky-200 bg-white text-sky-800 shadow-sm hover:bg-sky-50',
   },
   emerald: {
-    topBar: 'bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#059669]',
-    badge: 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white shadow-[0_6px_16px_-4px_rgba(16,185,129,0.55)]',
-    card: 'border-emerald-400/90 ring-2 ring-emerald-400/35 bg-gradient-to-b from-[#ECFDF5]/95 via-white to-[#D1FAE5]/70 shadow-[0_24px_54px_-14px_rgba(5,150,105,0.3),inset_0_2px_0_#fff]',
-    checkBg: 'bg-gradient-to-b from-[#34D399] to-[#059669] text-white shadow-xs',
-    pillActive: 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white shadow-sm',
+    topBar: 'bg-gradient-to-r from-[#F87171] via-[#DC2626] to-[#991B1B]',
+    badge: 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-[0_6px_16px_-4px_rgba(185,28,28,0.32)]',
+    card: 'border-slate-900 ring-2 ring-slate-900/10 bg-white shadow-lg',
+    checkBg: 'bg-gradient-to-b from-[#F87171] to-[#B91C1C] text-white shadow-xs',
+    pillActive: 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-sm',
     ctaDew: 'dew-btn-primary text-white',
-    ctaCenter: 'rounded-full bg-gradient-to-r from-[#10B981] to-[#059669] text-white shadow-md hover:brightness-105',
+    ctaCenter: 'rounded-full bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-md hover:brightness-105',
   },
   amber: {
     topBar: 'bg-gradient-to-r from-[#FBBF24] via-[#F59E0B] to-[#EA580C]',
@@ -119,7 +119,7 @@ export default function AIPackagesView({
     ? 'bg-gradient-to-r from-[#EF4444] to-[#F97316] text-white shadow-sm'
     : aiQuotaPercent <= 20
       ? 'bg-gradient-to-r from-[#F59E0B] to-[#EA580C] text-white shadow-sm'
-      : 'bg-gradient-to-r from-[#10B981] to-[#059669] text-white shadow-sm';
+      : 'bg-emerald-600 text-white shadow-sm';
 
   const getActivePlanForCard = (card) => {
     if (card.key === 'standard') return AI_PACKAGES[selectedStandardPlan] || AI_PACKAGES['3m'];
@@ -132,8 +132,8 @@ export default function AIPackagesView({
       data-theme={themeAttr}
       className={`relative ${
         inModal
-          ? 'max-h-[88dvh] overflow-x-hidden overflow-y-auto rounded-2xl sm:rounded-[24px] border border-white/90 bg-gradient-to-br from-[#ECFDF5] via-[#F8FAFC] to-[#E0F2FE] p-3.5 sm:p-5 md:p-6 shadow-2xl'
-          : 'overflow-hidden min-h-[calc(100dvh-5rem)] rounded-[28px] bg-gradient-to-br from-[#ECFDF5]/85 via-white to-[#E0F2FE]/80 px-4 py-8 sm:px-8 sm:py-10'
+          ? 'max-h-[88dvh] overflow-x-hidden overflow-y-auto rounded-2xl sm:rounded-[24px] border border-white/90 bg-[#F8FAFC] p-3.5 sm:p-5 md:p-6 shadow-2xl'
+          : 'overflow-hidden min-h-[calc(100dvh-5rem)] rounded-[28px] bg-[#F8FAFC] px-4 py-8 sm:px-8 sm:py-10'
       }`}
     >
       {/* Giọt nước 3D trang trí cho DewSkill */}
@@ -159,7 +159,7 @@ export default function AIPackagesView({
           type="button"
           onClick={onClose}
           aria-label="Đóng bảng gói Hỏi AI Không Giới Hạn"
-          className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-600 shadow-sm transition hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+          className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-600 shadow-sm transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
         >
           <X size={16} />
         </button>
@@ -168,13 +168,13 @@ export default function AIPackagesView({
       {/* Header */}
       <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-2' : 'space-y-3.5'}`}>
         <div className={`inline-flex items-center gap-1.5 rounded-full border border-white bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'}`}>
-          <Sparkles size={inModal ? 12 : 13} className="text-emerald-600" />
-          <span>Áp dụng cho Học viên GiaSuTinHoc24h &amp; Học viên Trung tâm</span>
+          <Sparkles size={inModal ? 12 : 13} className="text-slate-700" />
+          <span>Áp dụng cho tất cả tài khoản GiaSuTinHoc24h</span>
         </div>
 
         <h1 className={`font-black tracking-tight text-slate-900 ${inModal ? 'text-xl sm:text-2xl lg:text-[26px]' : 'text-2xl sm:text-4xl'}`}>
           Nâng cấp gói{' '}
-          <span className="relative inline-block text-emerald-700">
+          <span className="relative inline-block text-slate-900">
             Hỏi AI Không Giới Hạn
             <svg
               aria-hidden="true"
@@ -199,7 +199,7 @@ export default function AIPackagesView({
               <span className={`font-bold text-slate-700 ${inModal ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
                 Trạng thái Hỏi AI:
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#10B981] to-[#059669] px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
                 <InfinityIcon size={13} />
                 Không giới hạn{expiryText ? ` · Hạn đến ${expiryText}` : ''}
               </span>
@@ -251,7 +251,7 @@ export default function AIPackagesView({
               className={`dew-card relative flex flex-col justify-between overflow-hidden border backdrop-blur-xl transition-transform duration-200 ${
                 inModal ? 'rounded-[22px]' : 'rounded-[28px]'
               } ${style.card} ${
-                isHighlightedGroup ? 'ring-2 ring-emerald-500 -translate-y-0.5' : ''
+                isHighlightedGroup ? 'ring-2 ring-slate-900 -translate-y-0.5' : ''
               }`}
             >
               {/* Thanh accent trên cùng */}
@@ -334,12 +334,14 @@ export default function AIPackagesView({
                       const tierCfg = livePolicyByPlan?.[activePlan.id];
                       const dynamicBenefits = tierCfg ? [
                         activePlan.id === '1d'
-                          ? 'Hỏi văn bản không giới hạn 24h (Model Nhanh)'
-                          : `Hỏi văn bản không giới hạn mỗi ngày (${tierCfg.allow38Fallback ? 'có fallback nâng cao' : 'Model Nhanh'})`,
-                        `${tierCfg.standardDailyLimit} lượt câu khó & đọc ảnh/ngày (tối đa ${tierCfg.imageDailyLimit} ảnh) · Gemini Flash`,
+                          ? 'Hỏi đáp văn bản không giới hạn 24 giờ'
+                          : tierCfg.allow38Fallback
+                            ? 'Hỏi đáp văn bản không giới hạn · Ưu tiên phản hồi nhanh'
+                            : 'Hỏi đáp văn bản không giới hạn mỗi ngày',
+                        `${tierCfg.standardDailyLimit} lượt giải bài nâng cao & đọc ảnh/ngày (tối đa ${tierCfg.imageDailyLimit} ảnh)`,
                         Number(tierCfg.fileProDailyLimit) > 0
-                          ? `${tierCfg.fileProDailyLimit} lượt giải file chuyên sâu Gemini Pro + ${tierCfg.fileFlashDailyLimit} lượt file Flash/ngày`
-                          : `${tierCfg.fileFlashDailyLimit} lượt giải file bài tập/ngày · Tự hạ model nhanh khi hết lượt`,
+                          ? `${tierCfg.fileProDailyLimit} lượt phân tích file chuyên sâu + ${tierCfg.fileFlashDailyLimit} lượt giải file nhanh/ngày`
+                          : `${tierCfg.fileFlashDailyLimit} lượt giải file bài tập/ngày (Word, Excel, PDF)`,
                       ] : (activePlan.benefits || card.benefits);
                       return dynamicBenefits;
                     })().map((benefit) => (
@@ -395,11 +397,11 @@ export default function AIPackagesView({
       {/* Footer note */}
       <div className={`relative z-10 text-center ${inModal ? 'mt-4 space-y-1' : 'mt-6 space-y-1.5'}`}>
         <p className={`font-medium text-slate-500 ${inModal ? 'text-[10.5px] sm:text-[11px]' : 'text-[11.5px]'}`}>
-          Chính sách Fair-Use: Khi hết lượt Model Mạnh ưu tiên trong ngày, hệ thống tự hạ sang Model Nhanh để bạn tiếp tục hỏi không gián đoạn (reset 00:00 mỗi ngày).
+          Lưu ý sử dụng: Khi dùng hết lượt giải chuyên sâu trong ngày, Trợ lý AI vẫn tiếp tục hỗ trợ hỏi đáp văn bản không gián đoạn và làm mới hạn mức vào 00:00 mỗi ngày.
         </p>
         <p className={`font-semibold text-slate-500 ${inModal ? 'text-[11px] sm:text-xs' : 'text-xs'}`}>
           Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web &amp; Mobile · Hỗ trợ:{' '}
-          <a href="tel:0984623486" className="font-extrabold text-emerald-700 hover:underline">
+          <a href="tel:0984623486" className="font-extrabold text-slate-900 hover:underline">
             0984 623 486
           </a>
         </p>

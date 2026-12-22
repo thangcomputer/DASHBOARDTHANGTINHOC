@@ -27,7 +27,7 @@ export default function LegalDocumentPage({ initialTab = 'terms' }) {
   const doc = getLegalDocument(activeTab);
 
   useEffect(() => {
-    document.title = `${doc.title} | ${LEGAL_META.brandName} · Thắng Tin Học`;
+    document.title = `${doc.title} | ${LEGAL_META.brandName}`;
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [doc.title, activeTab]);
 

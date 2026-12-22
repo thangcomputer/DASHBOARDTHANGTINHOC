@@ -153,7 +153,7 @@ export function DewMicroGoalCard({
         ]}
         accessibilityRole="button"
       >
-        {reminderOn ? <Bell size={13} color="#15803D" /> : <BellOff size={13} color="#64748B" />}
+        {reminderOn ? <Bell size={13} color="#0F172A" /> : <BellOff size={13} color="#64748B" />}
         <Text numberOfLines={1} style={[styles.reminderText, !reminderOn && { color: '#475569' }]}>
           {reminderOn
             ? (playedToday ? 'Nhắc 20:00 đã bật · Hôm nay đã học' : 'Nhắc giữ chuỗi lúc 20:00 & 22:00 đang bật')
@@ -176,13 +176,13 @@ const styles = StyleSheet.create({
   xpBadge: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
   xpBadgeDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
-  xpBadgeText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
+  xpBadgeText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
   xpBadgeTextDone: { color: '#FFFFFF' },
   presetGrid: { flexDirection: 'row', gap: 6 },
   presetBtn: {
@@ -197,15 +197,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   presetBtnActive: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#0F172A',
+    backgroundColor: '#0F172A',
   },
   presetMinutes: { color: '#334155', fontSize: 12, fontWeight: '900' },
   presetLabel: { color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 2 },
-  presetTextActive: { color: '#15803D' },
+  presetTextActive: { color: '#FFFFFF' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   progressTrack: { flex: 1, height: 7, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#0F172A' },
   pctWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   pctText: { color: '#475569', fontSize: 11, fontWeight: '800' },
   reminderPill: {
@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  reminderPillOn: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  reminderPillOn: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   reminderPillOff: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
-  reminderText: { flex: 1, color: '#15803D', fontSize: 11.5, fontWeight: '700' },
+  reminderText: { flex: 1, color: '#334155', fontSize: 11.5, fontWeight: '700' },
   hintText: { color: '#64748B', fontSize: 11, fontWeight: '600', lineHeight: 15 },
 });

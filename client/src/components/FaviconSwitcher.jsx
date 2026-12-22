@@ -19,8 +19,8 @@ import {
 } from '../utils/tabAttention';
 
 const PUBLIC_THEME = '#0f172a';
-const ADMIN_THEME = '#10B981';
-const DEWSKILL_THEME = '#22C55E';
+const ADMIN_THEME = '#DC2626';
+const DEWSKILL_THEME = '#B91C1C';
 
 const DEWSKILL_PORTAL_HOSTS = new Set(
   String(import.meta.env.VITE_DEWSKILL_HOSTS || 'giasutinhoc.com,www.giasutinhoc.com,giasutinhoc24h.com,www.giasutinhoc24h.com')

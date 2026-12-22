@@ -173,7 +173,7 @@ export function DigitalCertificateModal({
   studentId = '',
   courseId = '',
   courseTitle = 'Khóa học Tin học ứng dụng',
-  instructorName = 'Trung tâm Thắng Tin Học',
+  instructorName = 'GiaSuTinHoc24h',
   completionRate = 100,
   avgGrade = null,
   issuedDate = '',
@@ -223,12 +223,12 @@ export function DigitalCertificateModal({
   const handleShareOrCopy = async () => {
     const safeName = studentName || 'Học viên';
     const message = translateText(
-      `Chứng chỉ Thắng Tin Học · Học viên: ${safeName} · Khóa: ${courseTitle} · Mã xác thực: ${certCode} · Link: ${verifyUrl}`,
+      `Chứng chỉ GiaSuTinHoc24h · Học viên: ${safeName} · Khóa: ${courseTitle} · Mã xác thực: ${certCode} · Link: ${verifyUrl}`,
       language,
     );
     if (Platform.OS !== 'web') {
       try {
-        await Share.share({ title: translateText('Chứng chỉ Thắng Tin Học', language), message });
+        await Share.share({ title: translateText('Chứng chỉ GiaSuTinHoc24h', language), message });
         return;
       } catch {
         // user dismissed share sheet or share failed silently
@@ -282,7 +282,7 @@ export function DigitalCertificateModal({
       <div class="inner">
         <div class="head">
           <div>
-            <div class="brand">${escapeHtml(tx('Thắng Tin Học Academy'))}</div>
+            <div class="brand">${escapeHtml(tx('GiaSuTinHoc24h Academy'))}</div>
             <div class="sub">${escapeHtml(tx('Hệ thống Đào tạo & Xác thực Kỹ năng số'))}</div>
           </div>
           <div class="badge">${escapeHtml(tx('Đã xác thực'))}</div>
@@ -291,7 +291,7 @@ export function DigitalCertificateModal({
           <div class="eyebrow">Certificate of Completion</div>
           <h1>${escapeHtml(tx('CHỨNG NHẬN HOÀN THÀNH KHÓA HỌC'))}</h1>
           <div style="font-size:13px;color:#64748B;">${escapeHtml(tx('Trân trọng trao tặng học viên'))}</div>
-          <div class="name">${escapeHtml(studentName || tx('HỌC VIÊN THẮNG TIN HỌC'))}</div>
+          <div class="name">${escapeHtml(studentName || tx('HỌC VIÊN GIASUTINHOC24H'))}</div>
           <div style="font-size:13px;color:#475569;">${escapeHtml(tx('Đã hoàn thành xuất sắc chương trình đào tạo & thực hành'))}</div>
           <div class="courseBox">
             <div class="courseTitle">${escapeHtml(tx(courseTitle))}</div>
@@ -305,7 +305,7 @@ export function DigitalCertificateModal({
         <div class="footer">
           <div>
             <div style="font-size:10px;font-weight:800;letter-spacing:1.2px;color:#94A3B8;text-transform:uppercase;">${escapeHtml(tx('Giảng viên / Đại diện đào tạo'))}</div>
-            <div style="font-size:14px;font-weight:800;color:#1E293B;margin-top:3px;">${escapeHtml(tx(instructorName || 'Trung tâm Thắng Tin Học'))}</div>
+            <div style="font-size:14px;font-weight:800;color:#1E293B;margin-top:3px;">${escapeHtml(tx(instructorName || 'GiaSuTinHoc24h'))}</div>
             <div style="font-size:11px;font-family:monospace;font-weight:700;color:#15803D;margin-top:4px;">${escapeHtml(tx('Mã CC:'))} ${escapeHtml(certCode)}</div>
           </div>
           <div class="qrBox">
@@ -346,7 +346,7 @@ export function DigitalCertificateModal({
                       <Award size={20} color="#FFFFFF" />
                     </View>
                     <View style={styles.flex}>
-                      <Text style={styles.brandEyebrow}>THẮNG TIN HỌC ACADEMY</Text>
+                      <Text style={styles.brandEyebrow}>GIASUTINHOC24H ACADEMY</Text>
                       <Text style={styles.brandSub}>Hệ thống Đào tạo &amp; Xác thực Kỹ năng số</Text>
                     </View>
                   </View>
@@ -365,7 +365,7 @@ export function DigitalCertificateModal({
                   <Text style={styles.certTitle}>CHỨNG NHẬN HOÀN THÀNH KHÓA HỌC</Text>
                   <Text style={styles.recipientLead}>Trân trọng trao tặng học viên</Text>
                   <Text style={styles.studentName}>
-                    {(studentName || 'HỌC VIÊN THẮNG TIN HỌC').toUpperCase()}
+                    {(studentName || 'HỌC VIÊN GIASUTINHOC24H').toUpperCase()}
                   </Text>
                   <Text style={styles.achievementCopy}>
                     Đã hoàn thành xuất sắc chương trình đào tạo &amp; thực hành
@@ -386,7 +386,7 @@ export function DigitalCertificateModal({
                   <View style={styles.instructorBlock}>
                     <Text style={styles.footerCaption}>GIẢNG VIÊN / ĐẠI DIỆN ĐÀO TẠO</Text>
                     <Text style={styles.instructorName}>
-                      {instructorName || 'Trung tâm Thắng Tin Học'}
+                      {instructorName || 'GiaSuTinHoc24h'}
                     </Text>
                     <Text style={styles.codeLabel}>Mã CC: {certCode}</Text>
                   </View>

@@ -89,7 +89,7 @@ function UnitList({ subject, units, loading, onOpen }) {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-4 py-3.5 sm:px-5">
         <h2 className="text-lg font-black text-slate-900 sm:text-xl">{subject.name}</h2>
         {units.length > 0 && (
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
+          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-800">
             {completed}/{units.length} bài hoàn thành
           </span>
         )}
@@ -114,10 +114,10 @@ function UnitList({ subject, units, loading, onOpen }) {
                   tabIndex={0}
                   onClick={() => onOpen(unit.id)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(unit.id); } }}
-                  className="group flex cursor-pointer flex-col gap-2 px-4 py-3.5 transition hover:bg-emerald-50/50 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  className="group flex cursor-pointer flex-col gap-2 px-4 py-3.5 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-black text-slate-900 group-hover:text-emerald-800 sm:text-base">
+                    <p className="truncate text-sm font-black text-slate-900 group-hover:text-slate-950 sm:text-base">
                       Bài {idx + 1}: {unit.title}
                     </p>
                     <span className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
@@ -130,7 +130,7 @@ function UnitList({ subject, units, loading, onOpen }) {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onOpen(unit.id); }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm hover:border-emerald-300 hover:text-emerald-700"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm hover:border-slate-300 hover:text-slate-900"
                       >
                         <RotateCcw size={13} /> Xem lại
                       </button>
@@ -138,7 +138,7 @@ function UnitList({ subject, units, loading, onOpen }) {
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onOpen(unit.id); }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-black text-white shadow-sm hover:bg-emerald-700"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-1.5 text-xs font-black text-white shadow-sm hover:bg-red-700"
                       >
                         <PlayCircle size={14} /> {inProgress ? 'Học tiếp' : 'Học ngay'}
                       </button>
@@ -310,7 +310,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
     };
   };
   const actionDisabledBase = busy || waiting || (retryMode && !dirtySinceWrong);
-  const submitBtnClass = `inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition ${actionDisabledBase ? 'cursor-not-allowed opacity-45' : 'hover:bg-emerald-700'}`;
+  const submitBtnClass = `inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition ${actionDisabledBase ? 'cursor-not-allowed opacity-45' : 'hover:bg-emerald-700'}`;
   const submitBtnLabel = busy
     ? 'Đang kiểm tra...'
     : retryMode
@@ -334,7 +334,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                   setChoiceIds((cur) => (cur.includes(opt.id) ? cur.filter((x) => x !== opt.id) : [...cur, opt.id]));
                 }}
                 className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${checked
-                  ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                  ? 'border-slate-900 bg-slate-100 text-slate-900'
                   : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-200'}`}
               >
                 <span className="shrink-0 font-black text-slate-600">{String.fromCharCode(65 + idx)}.</span>
@@ -425,7 +425,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                     ? 'border-emerald-400 bg-emerald-50/85 ring-2 ring-emerald-200 scale-[1.01]'
                     : 'border-slate-200 bg-slate-50 hover:border-emerald-300'}`}
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">{idx + 1}</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-white">{idx + 1}</span>
                 {!confirmed && (
                   <GripVertical size={16} className="shrink-0 text-emerald-600/65" aria-hidden="true" />
                 )}
@@ -482,7 +482,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                 pointerEvents: 'none',
               }}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-black text-white">{draggingItem.idx + 1}</span>
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-white">{draggingItem.idx + 1}</span>
               <GripVertical size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{draggingItem.text}</span>
             </div>,
@@ -1073,7 +1073,7 @@ function LessonView({
             if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
             onBack();
           }}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-emerald-700"
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-emerald-700"
         >
           <RotateCcw size={15} /> Ôn bài cũ
         </button>
@@ -1249,7 +1249,7 @@ function LessonView({
           type="button"
           onClick={onBack}
           aria-label="Quay lại danh sách bài"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:text-slate-900"
         >
           <ArrowLeft size={18} />
         </button>
@@ -1468,7 +1468,7 @@ function LessonView({
                                 submitAnswer(activeQuestion.id, { choiceId: opt.id }, opt.id);
                               }}
                               className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition !shadow-none ${isCorrectOption || isDraftPicked
-                                ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
+                                ? 'border-slate-900 bg-slate-100 text-slate-900'
                                 : isWrongClicked
                                   ? 'border-rose-400 bg-rose-50 text-rose-900'
                                   : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'}`}
@@ -1613,7 +1613,7 @@ function LessonView({
           type="button"
           disabled={!prevUnit}
           onClick={() => prevUnit && onOpenUnit(prevUnit.id)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
         >
           <ArrowLeft size={16} /> Bài trước
         </button>
@@ -1884,7 +1884,7 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
             <button
               type="button"
               onClick={() => setGuideOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
             >
               <CircleHelp size={14} /> {guideOpen ? 'Ẩn hướng dẫn' : 'Hướng dẫn học'}
             </button>

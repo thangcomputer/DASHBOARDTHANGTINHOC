@@ -21,9 +21,7 @@
       "bundleIdentifier": "com.giasutinhoc24h.app",
       "associatedDomains": [
         "applinks:dashboard.giasutinhoc24h.com",
-        "applinks:giasutinhoc24h.com",
-        "applinks:dashboard.thangtinhoc.edu.vn",
-        "applinks:thangtinhoc.edu.vn"
+        "applinks:giasutinhoc24h.com"
       ],
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -86,16 +84,6 @@
             {
               "scheme": "https",
               "host": "giasutinhoc24h.com",
-              "pathPrefix": "/"
-            },
-            {
-              "scheme": "https",
-              "host": "dashboard.thangtinhoc.edu.vn",
-              "pathPrefix": "/"
-            },
-            {
-              "scheme": "https",
-              "host": "thangtinhoc.edu.vn",
               "pathPrefix": "/"
             }
           ],

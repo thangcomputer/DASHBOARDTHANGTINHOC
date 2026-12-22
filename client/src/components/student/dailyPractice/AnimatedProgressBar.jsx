@@ -88,7 +88,7 @@ export function QuizProgressBar({
         aria-valuemax={100}
       >
         <div
-          className="relative h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.35)]"
+          className="relative h-full rounded-full bg-slate-900"
           style={{
             width: `${clamped}%`,
             transition: reducedMotion

@@ -121,7 +121,7 @@ export default function DigitalCertificateModal({
   studentId = '',
   courseId = '',
   courseTitle = '',
-  instructorName = 'Trung tâm Thắng Tin Học',
+  instructorName = 'GiaSuTinHoc24h',
   completionRate = 0,
   avgGrade = null,
   issuedDate = '',
@@ -141,7 +141,7 @@ export default function DigitalCertificateModal({
   const scopeNoun = isSubjectScope ? 'MÔN HỌC' : 'KHÓA HỌC';
   const rawInstructor = String(instructorName || '').trim();
   const displayInstructor = (!rawInstructor || /^chưa phân công$/i.test(rawInstructor))
-    ? 'Trung tâm Thắng Tin Học'
+    ? 'GiaSuTinHoc24h'
     : rawInstructor;
   const displayCourseTitle = /^tài khoản miễn phí$/i.test(String(courseTitle || '').trim())
     ? 'Xuất sắc'
@@ -188,7 +188,7 @@ export default function DigitalCertificateModal({
   }, [certCode]);
 
   const handleCopyVerify = async () => {
-    const text = `Chứng nhận Thắng Tin Học · Học viên: ${studentName} · Khóa: ${courseTitle} · Mã xác thực: ${certCode} · Link: ${verifyUrl}`;
+    const text = `Chứng nhận GiaSuTinHoc24h · Học viên: ${studentName} · Khóa: ${courseTitle} · Mã xác thực: ${certCode} · Link: ${verifyUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -308,7 +308,7 @@ export default function DigitalCertificateModal({
               Trân trọng trao tặng học viên
             </p>
             <p className="pt-0.5 text-xl sm:text-2xl font-black tracking-tight text-emerald-700 uppercase break-words">
-              {studentName || 'HỌC VIÊN THẮNG TIN HỌC'}
+              {studentName || 'HỌC VIÊN GIASUTINHOC24H'}
             </p>
             <p className="mx-auto max-w-[340px] text-[11px] font-medium leading-relaxed text-slate-600">
               {isCompleted

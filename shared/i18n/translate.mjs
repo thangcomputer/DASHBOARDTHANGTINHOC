@@ -700,6 +700,7 @@ const PATTERN_RULES = [
   [/^Cơ sở\s+(.+)$/i, 'Branch $1'],
   [/^Ví\s*:?\s*([\d.,]+)\s*XP$/i, 'Wallet: $1 XP'],
   [/^Cược\s+(\d+)\s*XP$/i, 'Stake $1 XP'],
+  [/^Thử thách\s+(\d+)\s*XP$/i, 'Challenge $1 XP'],
   [/^(\d+)\s*XP\/câu$/i, '$1 XP/q'],
   [/^\+(\d+)\s*XP\/câu\s*đúng$/i, '+$1 XP/correct'],
   [/^tối đa\s+(\d+)\s*XP$/i, 'max $1 XP'],
@@ -1438,8 +1439,11 @@ const PATTERN_RULES = [
   [/^Hạn:\s*(.+?)\s*·\s*còn\s*(\d+)\s*ngày$/i, 'Expires: $1 · $2 days left'],
   [/^Lời\s*\+(\d+)\s*XP(.*)$/i, 'Profit +$1 XP$2'],
   [/^Mất trắng\s*[−-](\d+)\s*XP$/i, 'Forfeited −$1 XP'],
+  [/^Chưa hoàn lại\s*[−-](\d+)\s*XP$/i, 'Not refunded −$1 XP'],
   [/^Hoàn\s*(\d+)\s*XP cược\s*·\s*ví giữ nguyên(.*)$/i, 'Refunded $1 XP stake · balance unchanged$2'],
+  [/^Hoàn lại\s*(\d+)\s*XP\s*·\s*ví giữ nguyên(.*)$/i, 'Refunded $1 XP · balance unchanged$2'],
   [/^Hoàn cược\s*·\s*ví giữ nguyên(.*)$/i, 'Stake refunded · balance unchanged$1'],
+  [/^Hoàn lại XP\s*·\s*ví giữ nguyên(.*)$/i, 'XP refunded · balance unchanged$1'],
   [/^Ròng\s*([−+-]?\d+)\s*XP\s*·\s*không đạt.*$/i, 'Net $1 XP · pass threshold not reached'],
 
   // ─ Nhãn "Key: Value" phổ biến trong Student, Teacher & Shared ─
@@ -1529,6 +1533,7 @@ const PATTERN_RULES = [
   [/^Gói:\s*\+(\d+)\s*XP\s*·\s*(.+?)đ$/i, 'Pack: +$1 XP · $2₫'],
   [/^Ngân hàng:\s*(.+?)\s*·\s*STK:\s*(.+)$/i, 'Bank: $1 · Account: $2'],
   [/^Phục hồi\s*·\s*không cược\s*·\s*nhận\s*\+(\d+)\s*XP$/i, 'Recovery · no stake · earn +$1 XP'],
+  [/^Phục hồi\s*·\s*miễn phí XP\s*·\s*nhận\s*\+(\d+)\s*XP$/i, 'Recovery · free XP · earn +$1 XP'],
   [/^Yes,\s*nhận định\s*(\d+)$/i, 'Yes - Statement $1'],
   [/^No\s*-\s*nhận định\s*(\d+)$/i, 'No - Statement $1'],
   [/^Thời điểm bắt đầu:\s*(.+)$/i, 'Start time: $1'],

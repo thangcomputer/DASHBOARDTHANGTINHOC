@@ -54,13 +54,9 @@ import { MobileApiError, mobileApiRequest } from '../services/apiClient';
 import { authService } from '../services/mockService';
 import { getBiometricAvailability, type BiometricAvailability } from '../services/biometricAuth';
 import { getBrandAssets, peekCachedBrandAssets, type MobileBrandAssets } from '../services/webSettingsApi';
-import { Try30sMiniQuizModal } from '../components/Try30sMiniQuizModal';
 import { triggerDewHaptic } from '../utils/dewHaptics';
 import { brandScale, ink, semantic, surface } from '../theme/tokens';
 import type { UserRole } from '../types';
-
-const ADMIN_ZALO_PHONE = String(process.env.EXPO_PUBLIC_SUPPORT_PHONE || '0935758462').replace(/\D/g, '');
-const SUPPORT_HOTLINE_LABEL = '093 5758 462';
 
 const DEWSKILL_LOGO = require('../../assets/logo.webp');
 const CENTER_LOGO = require('../../assets/logo-lms.png');
@@ -106,13 +102,6 @@ function normalizePhone(value: string) {
 
 function roleLabel(role: UserRole) {
   return role === 'teacher' ? 'Giảng viên' : 'Học viên';
-}
-
-const isNativeApp = Platform.OS === 'ios' || Platform.OS === 'android';
-
-function openAdminZalo(message = '') {
-  const base = `https://zalo.me/${ADMIN_ZALO_PHONE}`;
-  void Linking.openURL(message ? `${base}?text=${encodeURIComponent(message)}` : base);
 }
 
 function OtpSixBoxInput({
@@ -237,8 +226,6 @@ export function LoginScreen() {
 
   const [brandAssets, setBrandAssets] = useState<MobileBrandAssets | null>(() => peekCachedBrandAssets());
   const [loginLogoFailed, setLoginLogoFailed] = useState(false);
-  const [tryDemoOpen, setTryDemoOpen] = useState(false);
-  const [demoEarnedXp, setDemoEarnedXp] = useState(0);
   const errorShakeX = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -427,13 +414,8 @@ export function LoginScreen() {
 
     if (mode === 'register') {
       const trimmedName = fullName.trim();
-      const parsedAge = Number.parseInt(age.trim(), 10);
       if (trimmedName.length < 2) {
         setError('Hãy nhập họ và tên (ít nhất 2 ký tự)');
-        return;
-      }
-      if (!Number.isFinite(parsedAge) || parsedAge < 10 || parsedAge > 80) {
-        setError('Tuổi hợp lệ từ 10 đến 80');
         return;
       }
       if (!contact) {
@@ -458,7 +440,7 @@ export function LoginScreen() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               name: trimmedName,
-              age: parsedAge,
+              age: 18,
               identifier: contact.value,
               ...(contact.type === 'phone' ? { phone: contact.value } : { email: contact.value }),
               password,
@@ -600,10 +582,9 @@ export function LoginScreen() {
                       source={remoteLogo && !loginLogoFailed ? { uri: remoteLogo } : fallbackLogo}
                       style={isCenterRole ? styles.topBarLogoCenter : styles.topBarLogo}
                       resizeMode="contain"
-                      accessibilityLabel={isCenterRole ? 'Logo Thắng Tin Học' : 'Logo GiaSuTinHoc24h'}
+                      accessibilityLabel="Logo GiaSuTinHoc24h"
                       onError={() => setLoginLogoFailed(true)}
                     />
-                    {!isCenterRole ? <Text style={styles.topBarSub}>Thắng Tin Học</Text> : null}
                   </View>
                 );
               })()}
@@ -616,8 +597,8 @@ export function LoginScreen() {
                 style={[
                   styles.mascotOrb,
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
-                    boxShadow: '0 14px 32px rgba(34, 197, 94, 0.18), inset 0 4px 12px rgba(255, 255, 255, 0.95), inset 0 -6px 14px rgba(34, 197, 94, 0.16)',
+                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.65) 55%, rgba(226, 232, 240, 0.35) 100%)',
+                    boxShadow: '0 14px 32px rgba(15, 23, 42, 0.10), inset 0 4px 12px rgba(255, 255, 255, 0.95), inset 0 -6px 14px rgba(148, 163, 184, 0.12)',
                   } as never),
                 ]}
               >
@@ -638,43 +619,17 @@ export function LoginScreen() {
                   Platform.OS === 'web' && ({
                     backdropFilter: 'blur(22px) saturate(160%)',
                     WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-                    boxShadow: '0 16px 40px rgba(6, 95, 70, 0.10), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+                    boxShadow: '0 16px 40px rgba(15, 23, 42, 0.08), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
                   } as never),
                 ]}
               >
                 {mode === 'login' ? (
-                  <View
-                    style={styles.roleTrack}
-                    accessibilityRole="tablist"
-                    accessibilityLabel="Chọn vai trò đăng nhập"
-                  >
-                    {(['student', 'teacher'] as const).map((value) => {
-                      const active = role === value;
-                      const Icon = value === 'teacher' ? UserRound : GraduationCap;
-                      return (
-                        <Pressable
-                          key={value}
-                          onPress={() => chooseRole(value)}
-                          style={({ pressed }) => [
-                            styles.roleTab,
-                            active && styles.roleTabActive,
-                            active && Platform.OS === 'web' && ({
-                              backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(209, 250, 229, 0.78) 100%)',
-                              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.16), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
-                            } as never),
-                            pressed && !active && styles.roleTabPressed,
-                          ]}
-                          accessibilityRole="tab"
-                          accessibilityState={{ selected: active }}
-                        >
-                          <Icon size={16} color={active ? loginPalette.brand : loginPalette.muted} />
-                          <Text style={[styles.roleTabText, active && styles.roleTabTextActive]}>
-                            {roleLabel(value)}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
+                  role === 'teacher' ? (
+                    <View style={styles.registerPill}>
+                      <UserRound size={14} color={loginPalette.brandText} />
+                      <Text style={styles.registerPillText}>Đăng nhập dành cho Giảng viên</Text>
+                    </View>
+                  ) : null
                 ) : !registerOtpStep ? (
                   <View style={styles.registerPill}>
                     <Sparkles size={14} color={loginPalette.brandText} />
@@ -734,13 +689,13 @@ export function LoginScreen() {
                       style={[
                         styles.otpShieldOrb,
                         Platform.OS === 'web' && ({
-                          backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
-                          boxShadow: '0 10px 24px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(34, 197, 94, 0.16)',
+                          backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.65) 55%, rgba(226, 232, 240, 0.35) 100%)',
+                          boxShadow: '0 10px 24px rgba(15, 23, 42, 0.10), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(148, 163, 184, 0.12)',
                         } as never),
                       ]}
                     >
                       <View pointerEvents="none" style={styles.otpShieldGleam} />
-                      <ShieldCheck size={28} color="#16A34A" />
+                      <ShieldCheck size={28} color="#334155" />
                     </View>
 
                     <Text style={styles.otpHeading}>Nhập mã xác nhận</Text>
@@ -753,8 +708,8 @@ export function LoginScreen() {
                       </View>
                     ) : null}
 
-                    {/* Chỉ hiện Dev test OTP khi có dữ liệu giả lập ở môi trường Dev */}
-                    {registerDeliveryMeta?.devOtp ? (
+                    {/* Chỉ hiện Dev test OTP khi chạy môi trường Dev */}
+                    {__DEV__ && registerDeliveryMeta?.devOtp ? (
                       <Pressable
                         onPress={() => { setRegisterOtpCode(registerDeliveryMeta.devOtp || ''); setError(''); }}
                         style={styles.devOtpBanner}
@@ -781,8 +736,8 @@ export function LoginScreen() {
                         styles.submitBtn,
                         styles.otpPrimaryBtn,
                         !(busy || registerOtpCode.length !== 6) && Platform.OS === 'web' && ({
-                          backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
-                          boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
+                          backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
+                          boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
                         } as never),
                         (busy || registerOtpCode.length !== 6) && styles.modalPrimaryDisabled,
                         pressed && !(busy || registerOtpCode.length !== 6) && styles.submitBtnPressed,
@@ -791,7 +746,7 @@ export function LoginScreen() {
                       accessibilityLabel="Xác nhận và bắt đầu học"
                     >
                       {!(busy || registerOtpCode.length !== 6) && Platform.OS !== 'web' ? (
-                        <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={999} />
+                        <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
                       ) : null}
                       {!(busy || registerOtpCode.length !== 6) ? <View pointerEvents="none" style={styles.submitBtnGloss} /> : null}
                       {busy ? <ActivityIndicator color={loginPalette.white} /> : (
@@ -834,53 +789,28 @@ export function LoginScreen() {
                 ) : (
                   <>
                     {mode === 'register' ? (
-                      <View style={styles.rowFields}>
-                        <View style={[styles.fieldGroup, styles.nameCol]}>
-                          <Text style={styles.label}>Họ và tên</Text>
-                          <View
-                            style={[
-                              styles.inputWrap,
-                              focused === 'name' && styles.inputWrapFocused,
-                              focused === 'name' && webFocusRingStyle,
-                            ]}
-                          >
-                            <UserRound size={17} color={focused === 'name' ? loginPalette.brand : loginPalette.subtle} />
-                            <TextInput
-                              value={fullName}
-                              onChangeText={setFullName}
-                              placeholder="VD: Nguyễn Minh Anh"
-                              placeholderTextColor={loginPalette.subtle}
-                              autoComplete="name"
-                              textContentType="name"
-                              onFocus={() => setFocused('name')}
-                              onBlur={() => setFocused(null)}
-                              style={styles.input}
-                              accessibilityLabel="Họ và tên"
-                            />
-                          </View>
-                        </View>
-                        <View style={[styles.fieldGroup, styles.ageCol]}>
-                          <Text style={styles.label}>Tuổi</Text>
-                          <View
-                            style={[
-                              styles.inputWrap,
-                              focused === 'age' && styles.inputWrapFocused,
-                              focused === 'age' && webFocusRingStyle,
-                            ]}
-                          >
-                            <TextInput
-                              value={age}
-                              onChangeText={(value) => setAge(value.replace(/\D/g, '').slice(0, 2))}
-                              placeholder="20"
-                              placeholderTextColor={loginPalette.subtle}
-                              keyboardType="number-pad"
-                              maxLength={2}
-                              onFocus={() => setFocused('age')}
-                              onBlur={() => setFocused(null)}
-                              style={styles.input}
-                              accessibilityLabel="Tuổi"
-                            />
-                          </View>
+                      <View style={styles.fieldGroup}>
+                        <Text style={styles.label}>Họ và tên</Text>
+                        <View
+                          style={[
+                            styles.inputWrap,
+                            focused === 'name' && styles.inputWrapFocused,
+                            focused === 'name' && webFocusRingStyle,
+                          ]}
+                        >
+                          <UserRound size={17} color={focused === 'name' ? loginPalette.brand : loginPalette.subtle} />
+                          <TextInput
+                            value={fullName}
+                            onChangeText={setFullName}
+                            placeholder="VD: Nguyễn Minh Anh"
+                            placeholderTextColor={loginPalette.subtle}
+                            autoComplete="name"
+                            textContentType="name"
+                            onFocus={() => setFocused('name')}
+                            onBlur={() => setFocused(null)}
+                            style={styles.input}
+                            accessibilityLabel="Họ và tên"
+                          />
                         </View>
                       </View>
                     ) : null}
@@ -979,8 +909,8 @@ export function LoginScreen() {
                       style={({ pressed }) => [
                         styles.submitBtn,
                         Platform.OS === 'web' && ({
-                          backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
-                          boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
+                          backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
+                          boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
                         } as never),
                         (pressed || busy || (mode === 'login' && lockSecondsLeft > 0)) && styles.submitBtnPressed,
                       ]}
@@ -988,7 +918,7 @@ export function LoginScreen() {
                       accessibilityLabel={mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập'}
                     >
                       {Platform.OS !== 'web' ? (
-                        <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={999} />
+                        <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
                       ) : null}
                       <View pointerEvents="none" style={styles.submitBtnGloss} />
                       {busy ? <ActivityIndicator color={loginPalette.white} /> : mode === 'register' ? (
@@ -1022,28 +952,7 @@ export function LoginScreen() {
                 )}
               </View>
 
-              {/* ── 4. THANH HỌC THỬ GỌN 1 DÒNG + DEMO 3 CÂU 30S ── */}
-              {mode === 'register' && demoEarnedXp > 0 ? (
-                <View style={styles.demoRewardPill}>
-                  <Sparkles size={14} color="#15803D" />
-                  <Text style={styles.demoRewardText}>
-                    {`+${demoEarnedXp} XP khởi động đang chờ lưu vào tài khoản mới`}
-                  </Text>
-                </View>
-              ) : null}
-
-              {role !== 'teacher' && !registerOtpStep ? (
-                <Pressable
-                  onPress={() => setTryDemoOpen(true)}
-                  style={({ pressed }) => [styles.tryDemoStrip, pressed && styles.trialStripPressed]}
-                  accessibilityRole="button"
-                >
-                  <Sparkles size={14} color="#D97706" />
-                  <Text style={styles.tryDemoLabel}>Thử ngay 3 câu cực dễ (30s)</Text>
-                  <Text style={styles.tryDemoXpBadge}>+15 XP</Text>
-                </Pressable>
-              ) : null}
-
+              {/* ── 4. THANH HỌC THỬ GỌN 1 DÒNG ── */}
               {mode === 'register' ? (
                 <Pressable
                   onPress={() => switchMode('login')}
@@ -1052,30 +961,26 @@ export function LoginScreen() {
                 >
                   <Text style={styles.trialStripText}>Đã có tài khoản?</Text>
                   <Text style={styles.trialStripLink}>Đăng nhập ngay</Text>
-                  <ArrowRight size={14} color="#15803D" />
+                  <ArrowRight size={14} color="#0F172A" />
                 </Pressable>
               ) : role === 'teacher' ? (
                 <Pressable
                   onPress={() => {
-                    if (isNativeApp) {
-                      Alert.alert(
-                        'Cấp tài khoản Giảng viên',
-                        'Tài khoản giảng viên được quản trị viên trung tâm cấp trực tiếp. Vui lòng liên hệ support@giasutinhoc24h.com để được hỗ trợ.',
-                        [
-                          { text: 'Đóng', style: 'cancel' },
-                          { text: 'Gửi Email', onPress: () => { void Linking.openURL('mailto:support@giasutinhoc24h.com').catch(() => {}); } },
-                        ],
-                      );
-                      return;
-                    }
-                    openAdminZalo('[THẮNG TIN HỌC] Yêu cầu cấp tài khoản Giảng viên mới');
+                    Alert.alert(
+                      'Cấp tài khoản Giảng viên',
+                      'Tài khoản giảng viên được quản trị viên trung tâm cấp trực tiếp. Vui lòng liên hệ support@giasutinhoc24h.com để được hỗ trợ.',
+                      [
+                        { text: 'Đóng', style: 'cancel' },
+                        { text: 'Gửi Email', onPress: () => { void Linking.openURL('mailto:support@giasutinhoc24h.com').catch(() => {}); } },
+                      ],
+                    );
                   }}
                   style={({ pressed }) => [styles.trialStrip, pressed && styles.trialStripPressed]}
                   accessibilityRole="button"
                 >
                   <Text style={styles.trialStripText}>Giảng viên mới?</Text>
                   <Text style={styles.trialStripLink}>Liên hệ cấp tài khoản</Text>
-                  <ArrowRight size={14} color="#15803D" />
+                  <ArrowRight size={14} color="#0F172A" />
                 </Pressable>
               ) : (
                 <Pressable
@@ -1085,31 +990,30 @@ export function LoginScreen() {
                 >
                   <Text style={styles.trialStripText}>Chưa có tài khoản?</Text>
                   <Text style={styles.trialStripLink}>Học thử miễn phí</Text>
-                  <ArrowRight size={14} color="#15803D" />
+                  <ArrowRight size={14} color="#0F172A" />
                 </Pressable>
               )}
             </View>
 
             {/* ── CHÂN TRANG GỌN ── */}
             <View style={styles.footer}>
-              <Pressable
-                onPress={() => {
-                  if (isNativeApp) {
-                    void Linking.openURL('mailto:support@giasutinhoc24h.com').catch(() => {});
-                    return;
-                  }
-                  openAdminZalo();
-                }}
-                style={({ pressed }) => [styles.supportPill, pressed && styles.supportPillPressed]}
-                accessibilityRole="link"
-                accessibilityLabel={isNativeApp ? 'Gửi email hỗ trợ support@giasutinhoc24h.com' : `Chat Zalo Admin ${SUPPORT_HOTLINE_LABEL}`}
-              >
-                <MessageCircle size={14} color="#64748B" />
-                <Text style={styles.footerText}>
-                  Cần hỗ trợ?{' '}
-                  <Text style={styles.footerLink}>{isNativeApp ? 'support@giasutinhoc24h.com' : 'Chat Zalo'}</Text>
-                </Text>
-              </Pressable>
+              {mode === 'login' ? (
+                <Pressable
+                  onPress={() => chooseRole(role === 'student' ? 'teacher' : 'student')}
+                  style={({ pressed }) => [styles.supportPill, pressed && styles.supportPillPressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel={role === 'student' ? 'Đăng nhập dành cho Giảng viên' : 'Quay lại Đăng nhập Học viên'}
+                >
+                  {role === 'student'
+                    ? <UserRound size={14} color="#64748B" />
+                    : <GraduationCap size={14} color="#0F172A" />}
+                  <Text style={styles.footerText}>
+                    <Text style={styles.footerLink}>
+                      {role === 'student' ? 'Đăng nhập dành cho Giảng viên' : 'Quay lại Đăng nhập Học viên'}
+                    </Text>
+                  </Text>
+                </Pressable>
+              ) : null}
 
               <View style={styles.legalRow}>
                 <Pressable
@@ -1144,15 +1048,6 @@ export function LoginScreen() {
           setForgotOpen(false);
           switchMode('register');
           if (prefillContact) setPhone(prefillContact);
-        }}
-      />
-      <Try30sMiniQuizModal
-        visible={tryDemoOpen}
-        onClose={() => setTryDemoOpen(false)}
-        onCompleteToRegister={(summary) => {
-          setDemoEarnedXp(Number(summary?.earnedXp) || 15);
-          setTryDemoOpen(false);
-          switchMode('register');
         }}
       />
     </View>
@@ -1282,7 +1177,7 @@ function ForgotPasswordModal({
               Platform.OS === 'web' && ({
                 backdropFilter: 'blur(22px) saturate(160%)',
                 WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-                boxShadow: '0 16px 40px rgba(6, 95, 70, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+                boxShadow: '0 16px 40px rgba(15, 23, 42, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
               } as never),
             ]}
           >
@@ -1292,13 +1187,13 @@ function ForgotPasswordModal({
                 style={[
                   styles.modalHeaderIcon,
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(236, 253, 245, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
-                    boxShadow: '0 8px 20px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 8px rgba(34, 197, 94, 0.16)',
+                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.65) 55%, rgba(226, 232, 240, 0.35) 100%)',
+                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.10), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 8px rgba(148, 163, 184, 0.12)',
                   } as never),
                 ]}
               >
                 <View pointerEvents="none" style={styles.modalHeaderIconGleam} />
-                <KeyRound size={22} color="#16A34A" />
+                <KeyRound size={22} color="#334155" />
               </View>
               <View style={styles.flex}>
                 <Text style={styles.modalTitle}>Quên mật khẩu</Text>
@@ -1331,8 +1226,8 @@ function ForgotPasswordModal({
                             styles.modalRole,
                             active && styles.modalRoleActive,
                             active && Platform.OS === 'web' && ({
-                              backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(209, 250, 229, 0.78) 100%)',
-                              boxShadow: '0 4px 12px rgba(34, 197, 94, 0.16), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
+                              backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(241, 245, 249, 0.95) 100%)',
+                              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.10), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
                             } as never),
                           ]}
                           accessibilityRole="radio"
@@ -1346,7 +1241,7 @@ function ForgotPasswordModal({
                   <Text style={styles.modalLabel}>Số điện thoại hoặc Gmail đăng ký</Text>
                   <View style={styles.modalInputWrap}>
                     {contact?.type === 'email' ? (
-                      <Mail size={16} color="#16A34A" />
+                      <Mail size={16} color="#334155" />
                     ) : (
                       <Phone size={16} color="#64748B" />
                     )}
@@ -1402,8 +1297,8 @@ function ForgotPasswordModal({
                     style={({ pressed }) => [
                       styles.modalPrimary,
                       !(loading || !contact) && Platform.OS === 'web' && ({
-                        backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
-                        boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
+                        backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
+                        boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
                       } as never),
                       (loading || !contact) && styles.modalPrimaryDisabled,
                       pressed && !(loading || !contact) && { transform: [{ scale: 0.99 }] },
@@ -1411,7 +1306,7 @@ function ForgotPasswordModal({
                     accessibilityRole="button"
                   >
                     {!(loading || !contact) && Platform.OS !== 'web' ? (
-                      <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={999} />
+                      <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
                     ) : null}
                     {!(loading || !contact) ? <View pointerEvents="none" style={styles.submitBtnGloss} /> : null}
                     {loading ? <ActivityIndicator color={loginPalette.white} /> : (
@@ -1436,8 +1331,8 @@ function ForgotPasswordModal({
                             ? 'Mã xác nhận 6 số đã được gửi tới Gmail (kiểm tra Hộp thư đến hoặc Spam). Hiệu lực 5 phút.'
                             : 'Mã xác nhận 6 số đã được gửi về tin nhắn điện thoại của bạn. Hiệu lực 5 phút.'
                         : deliveryMeta?.channel === 'email'
-                          ? 'Máy chủ chưa cấu hình SMTP/Gmail để gửi email tự động. Khi chạy cục bộ có thể xem OTP ở log server hoặc nhắn Zalo Admin.'
-                          : 'Máy chủ chưa cấu hình cổng SMS gửi tin nhắn điện thoại. Hãy thử nhập Gmail đã đăng ký (nếu SMTP đã bật), xem log server dev hoặc nhắn Zalo Admin.'}
+                          ? 'Hệ thống tạm thời chưa gửi được email xác nhận tự động. Vui lòng thử lại sau hoặc liên hệ bộ phận hỗ trợ bên dưới.'
+                          : 'Hệ thống tạm thời chưa gửi được tin nhắn SMS tự động. Hãy thử nhập Gmail đã đăng ký hoặc liên hệ bộ phận hỗ trợ bên dưới.'}
                     </Text>
                   </View>
 
@@ -1517,13 +1412,16 @@ function ForgotPasswordModal({
               )}
 
               <Pressable
-                onPress={() => openAdminZalo('[THẮNG TIN HỌC] Hỗ trợ khôi phục mật khẩu')}
+                onPress={() => {
+                  void Linking.openURL('mailto:support@giasutinhoc24h.com').catch(() => {});
+                }}
                 style={({ pressed }) => [styles.modalSupportLink, pressed && { opacity: 0.75 }]}
                 accessibilityRole="link"
               >
                 <MessageCircle size={14} color="#64748B" />
                 <Text style={styles.modalSupportText}>
-                  Cần hỗ trợ? <Text style={styles.modalSupportStrong}>Chat Zalo Admin</Text>
+                  Hỗ trợ:{' '}
+                  <Text style={styles.modalSupportStrong}>support@giasutinhoc24h.com</Text>
                 </Text>
               </Pressable>
             </View>
@@ -2360,41 +2258,4 @@ const styles = StyleSheet.create({
   },
   modalSupportText: { color: '#475569', fontSize: 12, fontWeight: '500' },
   modalSupportStrong: { color: '#15803D', fontWeight: '600' },
-  demoRewardPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  demoRewardText: { flex: 1, color: '#15803D', fontSize: 12, fontWeight: '700' },
-  tryDemoStrip: {
-    marginTop: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  tryDemoLabel: { color: '#15803D', fontSize: 13, fontWeight: '800' },
-  tryDemoXpBadge: {
-    borderRadius: 999,
-    backgroundColor: '#FEF3C7',
-    color: '#B45309',
-    fontSize: 11,
-    fontWeight: '900',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    overflow: 'hidden',
-  },
 });

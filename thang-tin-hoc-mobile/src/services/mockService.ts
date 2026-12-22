@@ -652,7 +652,9 @@ type MobileAuthSessionPayload = {
     accessToken?: string;
     refreshToken?: string;
     sessionId?: string;
+    deviceSecret?: string;
   };
+  deviceSecret?: string;
 };
 
 async function finalizeMobileAuthSession(
@@ -739,7 +741,7 @@ export const authService = {
         ...deviceAuth,
       }),
     }, false);
-    await rememberMobileDeviceSecret(payload.deviceSecret, deviceScope);
+    await rememberMobileDeviceSecret(payload.data?.deviceSecret || payload.deviceSecret, deviceScope);
     return finalizeMobileAuthSession(role, phone, payload);
   },
   async requestForgotPasswordOtp(role: UserRole, identifier: string) {
@@ -776,6 +778,8 @@ export const authService = {
     }
     const platform = Platform.OS === 'web' ? 'web' : Platform.OS;
     if (!['android', 'ios', 'web'].includes(platform)) throw new Error('Nền tảng chưa được hỗ trợ.');
+    const deviceScope = { role, identifier: clean.toLowerCase() };
+    const deviceAuth = await getMobileDeviceAuthFields(deviceScope);
     const payload = await mobileApiRequest<MobileAuthSessionPayload>('/auth/forgot-password/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -786,8 +790,10 @@ export const authService = {
         clientType: 'mobile',
         platform,
         deviceLabel: platform === 'web' ? 'Expo Web trên máy tính' : `${platform} app`,
+        ...deviceAuth,
       }),
     }, false);
+    await rememberMobileDeviceSecret(payload.data?.deviceSecret || payload.deviceSecret, deviceScope);
     return finalizeMobileAuthSession(role, clean, payload);
   },
   async restore() {

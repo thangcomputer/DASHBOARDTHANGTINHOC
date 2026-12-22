@@ -346,34 +346,85 @@ async function getCsrfToken() {
   return csrfInflight;
 }
 
+const MOBILE_SESSION_REPLACED_CODES = new Set([
+  'SESSION_REVOKED',
+  'TOKEN_VERSION_MISMATCH',
+  'REFRESH_REPLAY',
+  'REFRESH_REUSE',
+  'TOKEN_REVOKED',
+]);
+
+const MOBILE_FATAL_AUTH_CODES = new Set([
+  ...MOBILE_SESSION_REPLACED_CODES,
+  'ACCOUNT_LOCKED',
+  'ACCOUNT_DISABLED',
+  'USER_NOT_FOUND',
+  'DEVICE_CONFLICT',
+  'DEVICE_NOT_REGISTERED_LIMIT_REACHED',
+  'DEVICE_REFRESH_UNREGISTERED',
+  'DEVICE_PROOF_INVALID',
+]);
+
+function getCachedDeviceScope() {
+  const rawUser = cachedSession?.user;
+  if (!rawUser || typeof rawUser !== 'object') return null;
+  const userObj = rawUser as { role?: unknown; phone?: unknown; email?: unknown };
+  const role = typeof userObj.role === 'string' ? userObj.role : '';
+  const identifier = typeof userObj.phone === 'string' && userObj.phone.trim()
+    ? userObj.phone.trim().toLowerCase()
+    : (typeof userObj.email === 'string' && userObj.email.trim() ? userObj.email.trim().toLowerCase() : '');
+  return role || identifier ? { role, identifier } : null;
+}
+
 async function rotateTokens() {
   if (!tokens?.refreshToken) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
   if (refreshPromise) return refreshPromise;
 
+  const sentRefreshToken = tokens.refreshToken;
+  const sentAccessToken = tokens.accessToken;
+  const sentSessionId = tokens.sessionId;
+
   refreshPromise = (async () => {
     try {
-      const csrf = await getCsrfToken();
-      const headers: Record<string, string> = {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-        'X-CSRF-Token': csrf,
-        'X-Client-Platform': 'mobile',
+      const device = await getMobileDeviceAuthFields(getCachedDeviceScope());
+      const sendRefresh = async (forceCsrf = false) => {
+        if (forceCsrf) csrfToken = null;
+        const csrf = await getCsrfToken();
+        const headers: Record<string, string> = {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrf,
+          'X-Client-Platform': 'mobile',
+        };
+        const cookie = cookieHeader(csrf);
+        if (cookie) headers.Cookie = cookie;
+        return fetchWithTimeout(apiUrl('/auth/refresh'), {
+          method: 'POST',
+          credentials: 'include',
+          headers,
+          body: JSON.stringify({
+            refreshToken: sentRefreshToken,
+            deviceKey: device.deviceKey,
+            deviceFingerprint: device.deviceFingerprint,
+            deviceSecret: device.deviceSecret,
+            platform: Platform.OS === 'web' ? 'web' : Platform.OS,
+          }),
+        });
       };
-      const cookie = cookieHeader(csrf);
-      if (cookie) headers.Cookie = cookie;
-      const device = await getMobileDeviceAuthFields();
-      const response = await fetchWithTimeout(apiUrl('/auth/refresh'), {
-        method: 'POST',
-        credentials: 'include',
-        headers,
-        body: JSON.stringify({
-          refreshToken: tokens?.refreshToken,
-          deviceKey: device.deviceKey,
-          deviceFingerprint: device.deviceFingerprint,
-          deviceSecret: device.deviceSecret,
-          platform: Platform.OS === 'web' ? 'web' : 'mobile',
-        }),
-      });
+
+      let response = await sendRefresh(false);
+      if (response.status === 403) {
+        let errPayload: Record<string, unknown> | null = null;
+        try {
+          errPayload = await response.clone().json() as Record<string, unknown>;
+        } catch {
+          errPayload = null;
+        }
+        if (errPayload?.code === 'CSRF_INVALID') {
+          response = await sendRefresh(true);
+        }
+      }
+
       const payload = await parseResponse(response);
       if (typeof payload.accessToken !== 'string' || typeof payload.refreshToken !== 'string') {
         throw new Error('Phản hồi làm mới phiên không hợp lệ.');
@@ -381,14 +432,34 @@ async function rotateTokens() {
       tokens = {
         accessToken: payload.accessToken,
         refreshToken: payload.refreshToken,
-        sessionId: typeof payload.sessionId === 'string' ? payload.sessionId : tokens.sessionId,
+        sessionId: typeof payload.sessionId === 'string' ? payload.sessionId : sentSessionId,
       };
       DeviceEventEmitter.emit('mobile:tokens-updated');
       await persistSessionTokens(tokens);
     } catch (error) {
-      if (error instanceof MobileApiError && [401, 403, 404].includes(error.status)) {
+      if (Platform.OS === 'web') {
+        try {
+          const latest = readWebSession<unknown>();
+          if (latest?.tokens?.refreshToken && latest.tokens.refreshToken !== sentRefreshToken) {
+            tokens = latest.tokens;
+            cachedSession = latest;
+            DeviceEventEmitter.emit('mobile:tokens-updated');
+            return;
+          }
+        } catch { /* ignore */ }
+      }
+      const isFatal = error instanceof MobileApiError && (
+        (Boolean(error.code) && MOBILE_FATAL_AUTH_CODES.has(error.code as string))
+        || (error.status === 401 && error.code !== 'CSRF_INVALID')
+      );
+      if (isFatal) {
+        const isReplaced = Boolean(error.code && MOBILE_SESSION_REPLACED_CODES.has(error.code));
         await clearMobileSession();
-        DeviceEventEmitter.emit('mobile:session-expired');
+        if (isReplaced) {
+          DeviceEventEmitter.emit('mobile:session-replaced', { token: sentAccessToken });
+        } else {
+          DeviceEventEmitter.emit('mobile:session-expired');
+        }
       }
       throw error;
     } finally {
@@ -396,6 +467,10 @@ async function rotateTokens() {
     }
   })();
   return refreshPromise;
+}
+
+export async function refreshMobileSessionTokens() {
+  return rotateTokens();
 }
 
 async function request(
@@ -439,9 +514,24 @@ async function request(
       return request(path, init, withAuth, canRefresh, true);
     }
   }
-  if (response.status === 401 && withAuth && canRefresh && tokens?.refreshToken) {
-    await rotateTokens();
-    return request(path, init, withAuth, false, csrfRetried);
+  if (response.status === 401 && withAuth) {
+    let errCode = '';
+    try {
+      const errPayload = await response.clone().json() as Record<string, unknown>;
+      if (typeof errPayload?.code === 'string') errCode = errPayload.code;
+    } catch {
+      errCode = '';
+    }
+    if (errCode && MOBILE_SESSION_REPLACED_CODES.has(errCode)) {
+      const failedAccess = tokens?.accessToken;
+      await clearMobileSession();
+      DeviceEventEmitter.emit('mobile:session-replaced', { token: failedAccess });
+      return parseResponse(response);
+    }
+    if (canRefresh && tokens?.refreshToken) {
+      await rotateTokens();
+      return request(path, init, withAuth, false, csrfRetried);
+    }
   }
   if (response.status === 403) {
     try {

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useMemo, useRef } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -20,7 +20,7 @@ import {
   getVnTodayKey,
   markStreakCelebrationShownToday,
 } from '../../utils/dewCelebrationQueue';
-import type { GameSound } from './useGameSounds';
+import { triggerMobileHaptic, type GameSound } from './useGameSounds';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
@@ -88,17 +88,64 @@ export function StreakCelebrationModal({
   );
 
   const pop = useRef(new Animated.Value(0)).current;
+  const flamePulse = useRef(new Animated.Value(0)).current;
+  const dayAnims = useRef(Array.from({ length: 7 }, () => new Animated.Value(0))).current;
+  const [displayStreak, setDisplayStreak] = useState(safeStreakDays > 1 ? safeStreakDays - 1 : 0);
 
   useEffect(() => {
     void markStreakCelebrationShownToday(resolvedToday);
-    play?.('win');
-    Animated.timing(pop, {
+    play?.('streak');
+    triggerMobileHaptic('celebration');
+
+    pop.setValue(0);
+    Animated.spring(pop, {
       toValue: 1,
-      duration: 320,
-      easing: Easing.out(Easing.cubic),
+      friction: 6.5,
+      tension: 120,
       useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
-  }, [play, pop, resolvedToday]);
+
+    const flameLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(flamePulse, {
+          toValue: 1,
+          duration: 720,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(flamePulse, {
+          toValue: 0,
+          duration: 720,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    );
+    flameLoop.start();
+
+    dayAnims.forEach((v) => v.setValue(0));
+    const staggerAnims = dayAnims.map((v, idx) => (
+      Animated.spring(v, {
+        toValue: 1,
+        friction: 5.5,
+        tension: 160,
+        delay: 120 + idx * 55,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      })
+    ));
+    Animated.parallel(staggerAnims).start();
+
+    const startVal = safeStreakDays > 1 ? safeStreakDays - 1 : 0;
+    const countTimer = setTimeout(() => {
+      setDisplayStreak(safeStreakDays);
+    }, 320);
+    setDisplayStreak(startVal);
+
+    return () => {
+      flameLoop.stop();
+      clearTimeout(countTimer);
+    };
+  }, [dayAnims, flamePulse, play, pop, resolvedToday, safeStreakDays]);
 
   return (
     <Animated.View
@@ -136,39 +183,61 @@ export function StreakCelebrationModal({
       <Text style={styles.heading}>Giữ vững chuỗi ngày!</Text>
 
       <View style={styles.heroRow}>
-        <View style={styles.flameWrap}>
+        <Animated.View
+          style={[
+            styles.flameWrap,
+            {
+              transform: [
+                { scale: flamePulse.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1.08] }) },
+                { translateY: flamePulse.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
+              ],
+            },
+          ]}
+        >
           <Flame3DSvg />
-        </View>
+        </Animated.View>
         <DewSkillMascotAvatar size={98} />
       </View>
 
-      <Text style={styles.streakCount}>{`${safeStreakDays} ngày liên tiếp!`}</Text>
+      <Text style={styles.streakCount}>{`${displayStreak} ngày liên tiếp!`}</Text>
       <Text style={styles.subtitle}>
         Tuyệt vời! Bạn đã giữ vững thói quen tự học hôm nay.
       </Text>
 
       {/* Dải 7 ngày T2 -> CN */}
       <View style={styles.weekRow}>
-        {weekDays.map((day) => (
-          <View key={day.key} style={styles.dayCol}>
-            {day.achieved ? (
-              <>
-                <View style={styles.dayCircleOn}>
-                  <DewGradientFill colors={['#FDBA74', '#F97316', '#EA580C']} direction="vertical" borderRadius={999} />
-                  <Check size={17} color="#FFFFFF" strokeWidth={3.2} style={{ zIndex: 1 }} />
-                </View>
-                <Text style={styles.dayLabelOn}>{day.label}</Text>
-              </>
-            ) : (
-              <>
-                <View style={styles.dayCircleOff}>
-                  <Text style={styles.dayTextOff}>{day.label}</Text>
-                </View>
-                <Text style={styles.dayLabelGhost}>{day.label}</Text>
-              </>
-            )}
-          </View>
-        ))}
+        {weekDays.map((day, idx) => {
+          const dotAnim = dayAnims[idx] || dayAnims[0];
+          return (
+            <Animated.View
+              key={day.key}
+              style={[
+                styles.dayCol,
+                {
+                  opacity: dotAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+                  transform: [{ scale: dotAnim.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }],
+                },
+              ]}
+            >
+              {day.achieved ? (
+                <>
+                  <View style={styles.dayCircleOn}>
+                    <DewGradientFill colors={['#FDBA74', '#F97316', '#EA580C']} direction="vertical" borderRadius={999} />
+                    <Check size={17} color="#FFFFFF" strokeWidth={3.2} style={{ zIndex: 1 }} />
+                  </View>
+                  <Text style={styles.dayLabelOn}>{day.label}</Text>
+                </>
+              ) : (
+                <>
+                  <View style={styles.dayCircleOff}>
+                    <Text style={styles.dayTextOff}>{day.label}</Text>
+                  </View>
+                  <Text style={styles.dayLabelGhost}>{day.label}</Text>
+                </>
+              )}
+            </Animated.View>
+          );
+        })}
       </View>
 
       <DewButton

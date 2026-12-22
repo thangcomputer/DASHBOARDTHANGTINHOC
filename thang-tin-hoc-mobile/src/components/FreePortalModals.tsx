@@ -296,11 +296,11 @@ export function FreeSurveyModal({
               Platform.OS === 'web' && ({
                 backdropFilter: 'blur(22px) saturate(160%)',
                 WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-                boxShadow: '0 20px 48px rgba(21, 128, 61, 0.18), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+                boxShadow: '0 20px 48px rgba(15, 23, 42, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
               } as never),
             ]}
           >
-            <DewGradientFill colors={['#F7FEE7', '#F0FDF4', '#FFFFFF']} direction="vertical" borderRadius={28} />
+            <DewGradientFill colors={['#F8FAFC', '#F8FAFC', '#FFFFFF']} direction="vertical" borderRadius={28} />
             <ScrollView contentContainerStyle={styles.celebContent} showsVerticalScrollIndicator={false}>
               <View style={styles.celebPodiumWrap}>
                 <Animated.View style={[styles.celebHaloOuter, { transform: [{ scale: celebHalo }] }]} />
@@ -314,11 +314,11 @@ export function FreeSurveyModal({
               </View>
 
               <View style={styles.celebTrackPill}>
-                <Sparkles size={12} color="#15803D" />
+                <Sparkles size={12} color="#334155" />
                 <Text style={styles.celebTrackPillText}>{trackMeta.badge}</Text>
               </View>
 
-              <Text style={styles.celebTitle}>{`Chào mừng ${firstName} đến với Thắng Tin Học!`}</Text>
+              <Text style={styles.celebTitle}>{`Chào mừng ${firstName} đến với GiaSuTinHoc24h!`}</Text>
               <Text style={styles.celebTrackName}>{trackMeta.title}</Text>
               <Text style={styles.celebDesc}>{trackMeta.subtitle}</Text>
 
@@ -372,7 +372,7 @@ export function FreeSurveyModal({
             Platform.OS === 'web' && ({
               backdropFilter: 'blur(22px) saturate(160%)',
               WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-              boxShadow: '0 16px 40px rgba(21, 128, 61, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+              boxShadow: '0 16px 40px rgba(15, 23, 42, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
             } as never),
           ]}
         >
@@ -388,7 +388,7 @@ export function FreeSurveyModal({
                   { transform: [{ scale: mascotScale }] },
                   Platform.OS === 'web' && ({
                     backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
-                    boxShadow: '0 8px 20px rgba(34, 197, 94, 0.18), inset 0 3px 8px rgba(255, 255, 255, 0.95)',
+                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.10), inset 0 3px 8px rgba(255, 255, 255, 0.95)',
                   } as never),
                 ]}
               >
@@ -535,7 +535,7 @@ export function FreeSurveyModal({
                 </View>
                 {fear && FEAR_NOTES[fear] ? (
                   <View style={styles.surveyFearNoteBox}>
-                    <ShieldCheck size={16} color="#16A34A" style={{ marginTop: 1 }} />
+                    <ShieldCheck size={16} color="#334155" style={{ marginTop: 1 }} />
                     <Text style={styles.surveyFearNoteText}>{FEAR_NOTES[fear]}</Text>
                   </View>
                 ) : null}
@@ -578,15 +578,15 @@ export function FreeSurveyModal({
               style={({ pressed }) => [
                 styles.surveyPrimaryBtn,
                 !(saving || !canAdvance) && Platform.OS === 'web' && ({
-                  backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 46%, #15803D 100%)',
-                  boxShadow: '0 8px 20px rgba(22, 163, 74, 0.34), inset 0 2px 3px rgba(255, 255, 255, 0.55), inset 0 -3px 6px rgba(21, 128, 61, 0.38)',
+                  backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
+                  boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
                 } as never),
                 (saving || !canAdvance) && styles.surveyPrimaryBtnDisabled,
                 pressed && !(saving || !canAdvance) && { transform: [{ scale: 0.99 }] },
               ]}
             >
               {!(saving || !canAdvance) && Platform.OS !== 'web' ? (
-                <DewGradientFill colors={['#4ADE80', '#22C55E', '#15803D']} direction="vertical" borderRadius={999} />
+                <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
               ) : null}
               {!(saving || !canAdvance) ? <View pointerEvents="none" style={styles.surveyBtnGloss} /> : null}
               {saving ? (
@@ -624,7 +624,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#166534',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.14,
     shadowRadius: 28,
     shadowOffset: { width: 0, height: 14 },
@@ -959,14 +959,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: '#16A34A',
+    shadowColor: '#991B1B',
     shadowOpacity: 0.3,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
     elevation: 4,
   },
   surveyPrimaryBtnDisabled: {
-    backgroundColor: 'rgba(22, 163, 74, 0.45)',
+    backgroundColor: 'rgba(148, 163, 184, 0.55)',
     shadowOpacity: 0,
     elevation: 0,
   },

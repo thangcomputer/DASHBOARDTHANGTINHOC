@@ -8,9 +8,6 @@ const APP_PREFIXES = [
   'https://dashboard.giasutinhoc24h.com',
   'https://giasutinhoc24h.com',
   'https://www.giasutinhoc24h.com',
-  'https://dashboard.thangtinhoc.edu.vn',
-  'https://thangtinhoc.edu.vn',
-  'https://www.thangtinhoc.edu.vn',
 ];
 
 /**

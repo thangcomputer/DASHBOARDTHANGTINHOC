@@ -384,13 +384,13 @@ function groupMemberRoleLabel(role: string, adminRole?: string | null) {
 function groupSenderRoleBadge(role?: string, adminRole?: string | null) {
   const ar = String(adminRole || '').toUpperCase();
   const r = String(role || '').toLowerCase();
-  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#16A34A' };
-  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#16A34A' };
+  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#0F172A' };
+  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#0F172A' };
   if (ar === 'SUPPORT' || r === 'support') return { label: 'Hỗ trợ', bg: '#2563EB' };
   if (ar === 'STAFF' || r === 'staff') return { label: 'Nhân viên', bg: '#D97706' };
-  if (r === 'admin') return { label: 'Admin', bg: '#16A34A' };
-  if (r === 'teacher') return { label: 'Giảng viên', bg: '#16A34A' };
-  return { label: 'Học viên', bg: '#16A34A' };
+  if (r === 'admin') return { label: 'Admin', bg: '#0F172A' };
+  if (r === 'teacher') return { label: 'Giảng viên', bg: '#334155' };
+  return { label: 'Học viên', bg: '#475569' };
 }
 
 type InboxConversationRowProps = {
@@ -890,7 +890,7 @@ export function MessagesScreen() {
     return (
       <AppScreen
         contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
+        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
       >
         <DewScreenBackdrop />
         <AppHeader title="Hộp thư" icon={MessageCircle} showBackButton={false} />
@@ -988,8 +988,8 @@ export function MessagesScreen() {
                 <Bot size={22} color="#FFFFFF" strokeWidth={2.3} />
               </View>
             </View>
-            <View style={[styles.roleBadgePill, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0', paddingHorizontal: 5 }]}>
-              <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#15803D' }]}>AI</Text>
+            <View style={[styles.roleBadgePill, { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0', paddingHorizontal: 5 }]}>
+              <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#0F172A' }]}>AI</Text>
             </View>
             <View style={styles.onlineDot} />
           </View>
@@ -1018,7 +1018,7 @@ export function MessagesScreen() {
     <AppScreen
       scroll={false}
       contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent', paddingBottom: 0 }}
-      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
+      safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
     >
       <DewScreenBackdrop />
       <AppHeader title="Hộp thư" icon={MessageCircle} />
@@ -1443,7 +1443,7 @@ const ConversationComposerBar = React.memo(function ConversationComposerBar({
           accessibilityLabel="Cài đặt AI tự động trả lời"
           accessibilityState={{ selected: aiAutoReplyEnabled }}
         >
-          <Sparkles size={14} color={aiAutoReplyEnabled ? '#15803D' : '#64748B'} />
+          <Sparkles size={14} color={aiAutoReplyEnabled ? '#0F172A' : '#64748B'} />
           {windowWidth >= 360 ? (
             <Text style={[styles.composerAiBtnText, aiAutoReplyEnabled && styles.composerAiBtnTextActive]}>
               AI
@@ -3564,7 +3564,7 @@ export function ConversationScreen() {
     return (
       <AppScreen
         contentStyle={{ ...styles.inboxScreen, backgroundColor: 'transparent' }}
-        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
+        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
       >
         <DewScreenBackdrop />
         <AppHeader title="Cuộc trò chuyện" icon={MessageCircle} />
@@ -3726,7 +3726,7 @@ export function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Xóa nhóm vĩnh viễn"
             >
-              <Trash2 size={19} color="#16A34A" />
+              <Trash2 size={19} color="#475569" />
             </Pressable>
           ) : isGroupConversation && groupDetails && !isGroupCreator ? (
             <Pressable
@@ -4617,7 +4617,7 @@ export function ConversationScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Bắt đầu phiên mới"
                       >
-                        <RotateCcw size={13} color="#15803D" />
+                        <RotateCcw size={13} color="#334155" />
                         <Text style={styles.aiRestartSessionBtnText}>Bắt đầu phiên mới</Text>
                       </Pressable>
                       <Pressable
@@ -4777,8 +4777,8 @@ export function ConversationScreen() {
                       delayMinutes: aiAutoReplyState?.delayMinutes || 5,
                     });
                   }}
-                  trackColor={{ false: '#CBD5E1', true: '#4ADE80' }}
-                  thumbColor={aiAutoReplyState?.enabled ? '#16A34A' : '#FFFFFF'}
+                  trackColor={{ false: '#CBD5E1', true: '#0F172A' }}
+                  thumbColor={aiAutoReplyState?.enabled ? '#FFFFFF' : '#FFFFFF'}
                 />
               </View>
 

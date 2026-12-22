@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, Crown, Loader2, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Crown, Loader2, Play, Sparkles, Trophy, X, Zap } from 'lucide-react';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import { gameSounds } from '../../../utils/sound';
 import { dewSound } from '../../../utils/dewSound';
@@ -167,6 +167,13 @@ export default function PracticeReadyModal({
       : testOut
         ? 'Vào kiểm tra ngay'
         : 'Vào học ngay';
+    const eyebrowLabel = isReviewMode
+      ? 'ÔN TẬP MIỄN PHÍ'
+      : testOut
+        ? 'THỬ THÁCH VƯỢT CHẶNG'
+        : isStart
+          ? 'LUYỆN TẬP HẰNG NGÀY'
+          : 'LÀM LẠI LƯỢT LUYỆN';
 
     return createPortal(
       <div
@@ -180,177 +187,254 @@ export default function PracticeReadyModal({
         }}
       >
         <div
-          className="dew-modal-in relative w-full max-w-[380px] rounded-[28px] border border-green-200/80 bg-white/95 p-6 text-center shadow-2xl backdrop-blur-xl"
+          className="dew-modal-in relative w-full max-w-[380px] overflow-hidden rounded-[28px] border border-slate-200 bg-white text-center shadow-[0_24px_60px_-12px_rgba(15,23,42,0.28)]"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby={titleId}
         >
-          {/* Cụm vòng tròn đếm ngược 3s quanh Mascot thân thiện */}
-          <div className="relative mx-auto mb-4 flex h-28 w-28 items-center justify-center">
-            <div
+          {/* Khu vực Hero phủ tràn mép trên nền gradient dịu */}
+          <div
+            className={`relative overflow-hidden px-6 pt-6 pb-4 ${
+              testOut
+                ? 'bg-gradient-to-b from-[#FFFBEB] via-[#FEFCE8] to-white'
+                : 'bg-gradient-to-b from-slate-50 via-white to-white'
+            }`}
+          >
+            <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-2 rounded-full bg-green-50/70 shadow-[0_0_24px_rgba(34,197,94,0.22)]"
+              className={`pointer-events-none absolute -top-9 -left-8 h-28 w-28 rounded-full ${
+                testOut ? 'bg-amber-400/10' : 'bg-slate-300/20'
+              }`}
             />
-            <svg
-              className="pointer-events-none absolute inset-0 h-28 w-28 -rotate-90"
-              viewBox="0 0 112 112"
+            <span
               aria-hidden="true"
+              className={`pointer-events-none absolute -right-7 -bottom-6 h-24 w-24 rounded-full ${
+                testOut ? 'bg-amber-400/10' : 'bg-slate-300/20'
+              }`}
+            />
+
+            <button
+              type="button"
+              onClick={handleCancel}
+              disabled={starting}
+              aria-label="Đóng"
+              className="outline-none focus:outline-none absolute top-3.5 right-3.5 z-[3] flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/85 text-slate-500 transition hover:bg-white hover:text-slate-800 disabled:opacity-50"
             >
-              <circle
-                cx="56"
-                cy="56"
-                r={ringRadius}
-                fill="none"
-                stroke="#DCFCE7"
-                strokeWidth="6"
+              <X size={16} aria-hidden="true" />
+            </button>
+
+            <div
+              className={`relative z-[1] mb-3.5 inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-wider shadow-xs ${
+                testOut
+                  ? 'border-amber-200 text-amber-700'
+                  : 'border-slate-200 text-slate-800'
+              }`}
+            >
+              {isReviewMode ? (
+                <BookOpen size={12} aria-hidden="true" />
+              ) : testOut ? (
+                <Crown size={12} aria-hidden="true" />
+              ) : (
+                <Sparkles size={12} aria-hidden="true" />
+              )}
+              <span>{eyebrowLabel}</span>
+            </div>
+
+            {/* Cụm vòng tròn đếm ngược 3s quanh Mascot thân thiện */}
+            <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2 rounded-full bg-white shadow-[0_8px_24px_rgba(15,23,42,0.08)]"
               />
-              <circle
-                cx="56"
-                cy="56"
-                r={ringRadius}
-                fill="none"
-                stroke="#22C55E"
-                strokeWidth="6"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={ringDashOffset}
-                style={{ transition: 'stroke-dashoffset 60ms linear' }}
+              <svg
+                className="pointer-events-none absolute inset-0 h-28 w-28 -rotate-90"
+                viewBox="0 0 112 112"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="56"
+                  cy="56"
+                  r="43"
+                  fill="none"
+                  stroke="#E2E8F0"
+                  strokeWidth="1.5"
+                  strokeDasharray="3 5"
+                />
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#E2E8F0"
+                  strokeWidth="7"
+                />
+                <circle
+                  cx="56"
+                  cy="56"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="#0F172A"
+                  strokeWidth="7"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={ringDashOffset}
+                  style={{ transition: 'stroke-dashoffset 60ms linear' }}
+                />
+              </svg>
+              <DewSkillMascotAvatar
+                size={82}
+                className="relative z-[1]"
+                imgClassName="mix-blend-multiply"
               />
-            </svg>
-            <DewSkillMascotAvatar
-              size={82}
-              className="relative z-[1]"
-              imgClassName="mix-blend-multiply"
-            />
-            {canAutoStart ? (
-              <span className="absolute -bottom-1.5 z-[2] rounded-full bg-green-600 px-2.5 py-0.5 text-xs font-bold tabular-nums text-white shadow-xs">
-                {remainingMs <= 0 ? '0s' : `${secondsLeft}s`}
-              </span>
-            ) : null}
+              {canAutoStart ? (
+                <span className="absolute -bottom-1.5 z-[2] rounded-full border-2 border-white bg-slate-900 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-white shadow-sm">
+                  {remainingMs <= 0 ? '0s' : `${secondsLeft}s`}
+                </span>
+              ) : null}
+            </div>
           </div>
 
-          <h3 id={titleId} className="text-xl font-extrabold tracking-tight text-slate-900">
-            {title}
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-[270px] text-sm leading-relaxed text-slate-600 [text-wrap:balance]">
-            {body}
-          </p>
+          <div className="px-6 pt-1 pb-6">
+            <h3 id={titleId} className="text-[21px] font-extrabold tracking-tight text-slate-900">
+              {title}
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-[270px] text-[13.5px] leading-relaxed text-slate-600 [text-wrap:balance]">
+              {body}
+            </p>
 
-          {/* 3 Ô thông số XP gọn cho bài học tính XP (ẩn khi ôn lại miễn phí) */}
-          {showStatGrid && (
-            <div className="mt-4 grid grid-cols-3 gap-2">
-              <div className="rounded-2xl border border-emerald-200/75 bg-emerald-50/85 px-2 py-2">
-                <p className="text-xs font-black text-emerald-700 tabular-nums">
-                  {testOut ? `${stakeXp} XP` : `+${questionStakeXp} XP`}
-                </p>
-                <p className="mt-0.5 text-[10.5px] font-semibold text-emerald-700/85">
-                  {testOut ? 'Phí vượt chặng' : 'XP/câu đúng'}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-amber-200/75 bg-amber-50/85 px-2 py-2">
-                <p className="text-xs font-black text-amber-800 tabular-nums">
-                  {testOut ? `+${stakeXp} XP` : `+${stakeXp} XP`}
-                </p>
-                <p className="mt-0.5 text-[10.5px] font-semibold text-amber-800/85">
-                  {testOut ? 'Hoàn khi đạt' : 'Tối đa thưởng'}
-                </p>
-              </div>
-              <div
-                title={aiPlanInfo.isSubscribed ? 'Không giới hạn' : 'Dung lượng Hỗ trợ AI hôm nay'}
-                className="rounded-2xl border border-sky-200/75 bg-sky-50/85 px-2 py-2"
-              >
-                <p className="text-xs font-black text-sky-700 tabular-nums">
-                  {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
-                </p>
-                <p className="mt-0.5 text-[10.5px] font-semibold text-sky-700/85">
-                  Hỗ trợ AI
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Thanh tiến độ mảnh đếm ngược tự động */}
-          {canAutoStart ? (
-            <div className="mt-4 rounded-2xl border border-green-100 bg-green-50/80 px-3.5 py-2.5">
-              <p className="mb-1.5 text-xs font-semibold tabular-nums text-green-800">
-                {starting || remainingMs <= 0
-                  ? 'Đang bắt đầu...'
-                  : `Tự động bắt đầu sau ${secondsLeft} giây...`}
-              </p>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-green-200/70">
+            {/* 3 Ô thông số XP dạng Bento gọn cho bài học tính XP (ẩn khi ôn lại miễn phí) */}
+            {showStatGrid && (
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <div className="flex flex-col items-center rounded-2xl border border-slate-200 bg-slate-50 px-2 py-2.5">
+                  <span className="mb-1.5 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-slate-200/75 text-slate-700">
+                    <Zap size={13} className="fill-slate-400" aria-hidden="true" />
+                  </span>
+                  <p className="text-[13.5px] font-black text-slate-900 tabular-nums">
+                    {testOut ? `${stakeXp} XP` : `+${questionStakeXp} XP`}
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] font-semibold text-slate-600">
+                    {testOut ? 'Vượt chặng' : 'Mỗi câu đúng'}
+                  </p>
+                </div>
+                <div className="flex flex-col items-center rounded-2xl border border-amber-200/75 bg-amber-50/85 px-2 py-2.5">
+                  <span className="mb-1.5 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                    <Trophy size={13} aria-hidden="true" />
+                  </span>
+                  <p className="text-[13.5px] font-black text-amber-800 tabular-nums">
+                    {`+${stakeXp} XP`}
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] font-semibold text-slate-600">
+                    {testOut ? 'Thưởng đạt' : 'Tối đa thưởng'}
+                  </p>
+                </div>
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#4ADE80] to-[#16A34A] transition-all duration-1000 ease-linear"
-                  style={{ width: `${barPct}%` }}
-                />
+                  title={aiPlanInfo.isSubscribed ? 'Không giới hạn' : 'Dung lượng Hỗ trợ AI hôm nay'}
+                  className="flex flex-col items-center rounded-2xl border border-sky-200/75 bg-sky-50/85 px-2 py-2.5"
+                >
+                  <span className="mb-1.5 flex h-[26px] w-[26px] items-center justify-center rounded-full bg-sky-100 text-sky-700">
+                    <Sparkles size={13} aria-hidden="true" />
+                  </span>
+                  <p className="text-[13.5px] font-black text-sky-700 tabular-nums">
+                    {aiPlanInfo.isSubscribed ? 'Không giới hạn' : `${aiPlanInfo.quotaPercent}%`}
+                  </p>
+                  <p className="mt-0.5 text-[10.5px] font-semibold text-slate-600">
+                    Hỗ trợ AI
+                  </p>
+                </div>
               </div>
-            </div>
-          ) : null}
+            )}
 
-          {/* Nút hành động đúng thứ tự ưu tiên */}
-          {canAutoStart ? (
-            <>
-              <button
-                type="button"
-                onClick={handleStartNow}
-                disabled={starting}
-                className="dew-btn-droplet-primary mt-4 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold text-white transition active:scale-[0.99] disabled:opacity-60"
-              >
-                {starting ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-                    <span>Đang vào bài...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>{primaryCtaLabel}</span>
-                    <CtaArrowBadge size="md" />
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={starting}
-                className="mt-2.5 inline-flex cursor-pointer items-center justify-center px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-slate-800 disabled:opacity-50"
-              >
-                Để sau
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  handleCancel();
-                  if (isBlockedFreeTestOut && typeof onOpenMeet === 'function') {
-                    onOpenMeet();
-                  } else {
-                    dispatchOpenAiPackagesModal();
-                  }
-                }}
-                className="dew-btn-droplet-primary mt-4 inline-flex h-12 w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-bold text-white transition active:scale-[0.99]"
-              >
-                {isBlockedFreeTestOut ? (
-                  <>
-                    <Crown size={16} className="text-amber-200" aria-hidden="true" />
-                    <span>Đăng ký khóa học</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles size={16} className="text-amber-200" aria-hidden="true" />
-                    <span>Nâng cấp gói AI</span>
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={handleCancel}
-                className="mt-2.5 inline-flex cursor-pointer items-center justify-center px-4 py-2 text-sm font-semibold text-slate-500 transition hover:text-slate-800"
-              >
-                Để sau
-              </button>
-            </>
-          )}
+            {/* Thanh tiến độ mảnh đếm ngược tự động */}
+            {canAutoStart ? (
+              <div className="mt-4 px-0.5">
+                <div className="mb-1.5 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-slate-600">
+                    <span className="h-[7px] w-[7px] rounded-full bg-slate-900 animate-pulse" aria-hidden="true" />
+                    <span>
+                      {starting || remainingMs <= 0
+                        ? 'Đang bắt đầu...'
+                        : `Tự động bắt đầu sau ${secondsLeft} giây...`}
+                    </span>
+                  </span>
+                  <span className="font-extrabold tabular-nums text-slate-900">
+                    {remainingMs <= 0 ? '0s' : `${secondsLeft}s`}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full bg-slate-900 transition-all duration-1000 ease-linear"
+                    style={{ width: `${barPct}%` }}
+                  />
+                </div>
+              </div>
+            ) : null}
+
+            {/* Nút hành động đúng thứ tự ưu tiên */}
+            {canAutoStart ? (
+              <>
+                <button
+                  type="button"
+                  onClick={handleStartNow}
+                  disabled={starting}
+                  className="dew-btn-droplet-primary before:!opacity-20 mt-4 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border-b-4 border-[#991B1B] text-[15px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(153,27,27,0.32)] transition hover:brightness-[1.03] active:translate-y-[2px] active:border-b-2 disabled:opacity-60"
+                >
+                  {starting ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      <span>Đang vào bài...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{primaryCtaLabel}</span>
+                      <CtaArrowBadge size="md" />
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  disabled={starting}
+                  className="mt-2 inline-flex w-full cursor-pointer items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  Để sau
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleCancel();
+                    if (isBlockedFreeTestOut && typeof onOpenMeet === 'function') {
+                      onOpenMeet();
+                    } else {
+                      dispatchOpenAiPackagesModal();
+                    }
+                  }}
+                  className="dew-btn-droplet-primary before:!opacity-20 mt-4 inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-b-4 border-[#991B1B] text-[15px] font-extrabold text-white shadow-[0_10px_24px_-6px_rgba(153,27,27,0.32)] transition hover:brightness-[1.03] active:translate-y-[2px] active:border-b-2"
+                >
+                  {isBlockedFreeTestOut ? (
+                    <>
+                      <Crown size={16} className="text-amber-200" aria-hidden="true" />
+                      <span>Đăng ký khóa học</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={16} className="text-amber-200" aria-hidden="true" />
+                      <span>Nâng cấp gói AI</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCancel}
+                  className="mt-2 inline-flex w-full cursor-pointer items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold text-slate-500 transition hover:text-slate-800 hover:bg-slate-100"
+                >
+                  Để sau
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>,
       document.body,
@@ -389,7 +473,7 @@ export default function PracticeReadyModal({
         />
 
         <div
-          className="dew-modal dew-modal-in cms-goal-in relative w-full max-w-md overflow-hidden rounded-[32px] border border-white bg-white/95 p-6 text-center shadow-[0_28px_70px_-12px_rgba(4,120,87,0.3),inset_0_2px_0_#fff] backdrop-blur-2xl md:p-7"
+          className="dew-modal dew-modal-in cms-goal-in relative w-full max-w-md overflow-hidden rounded-[32px] border border-white bg-white/95 p-6 text-center shadow-[0_28px_70px_-12px_rgba(15,23,42,0.18),inset_0_2px_0_#fff] backdrop-blur-2xl md:p-7"
           role="alertdialog"
           aria-modal="true"
           aria-labelledby={titleId}
@@ -397,11 +481,11 @@ export default function PracticeReadyModal({
           {/* Thanh nhấn 4px xanh ngọc → vàng cam trên cùng */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#F59E0B]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-slate-800 via-slate-600 to-slate-800"
           />
 
           {/* Vòng cầu kính tỏa sáng + Mascot đeo băng đô */}
-          <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border border-white bg-gradient-to-b from-[#ECFDF5] to-[#FEF3C7]/70 shadow-[0_12px_30px_rgba(16,185,129,0.22),inset_0_2px_4px_#fff]">
+          <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full border border-white bg-gradient-to-b from-slate-50 to-white shadow-[0_12px_30px_rgba(15,23,42,0.08),inset_0_2px_4px_#fff]">
             <Mascot
               mood={isBlockedFreeTestOut || notEnoughXp ? 'thinking' : 'determined'}
               size={98}
@@ -442,7 +526,7 @@ export default function PracticeReadyModal({
                 className="rounded-2xl border border-sky-200/80 bg-sky-50/90 px-2 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
               >
                 <p className="text-sm font-black text-sky-700 tabular-nums">
-                  {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+                  {aiPlanInfo.isSubscribed ? 'Không giới hạn' : `${aiPlanInfo.quotaPercent}%`}
                 </p>
                 <p className="mt-0.5 text-[11px] font-semibold text-sky-700/85">
                   Hỗ trợ AI

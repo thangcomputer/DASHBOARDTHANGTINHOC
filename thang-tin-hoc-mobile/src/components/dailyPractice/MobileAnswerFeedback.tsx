@@ -35,18 +35,22 @@ const DEW_GREEN = '#16A34A';
 const DEW_GREEN_DARK = '#15803D';
 
 const CONFETTI_SPECS = [
-  { dx: -74, dy: -56, rot: '-38deg', color: '#22C55E', w: 8, h: 5 },
-  { dx: -48, dy: -74, rot: '26deg', color: '#38BDF8', w: 7, h: 7 },
-  { dx: -20, dy: -82, rot: '-18deg', color: '#F59E0B', w: 9, h: 5 },
-  { dx: 16, dy: -86, rot: '34deg', color: '#FB7185', w: 7, h: 5 },
-  { dx: 46, dy: -72, rot: '-28deg', color: '#A855F7', w: 8, h: 6 },
-  { dx: 76, dy: -52, rot: '42deg', color: '#4ADE80', w: 7, h: 5 },
-  { dx: -62, dy: -26, rot: '50deg', color: '#FBBF24', w: 6, h: 6 },
-  { dx: -32, dy: -46, rot: '-46deg', color: '#F472B6', w: 8, h: 4 },
-  { dx: 30, dy: -48, rot: '22deg', color: '#60A5FA', w: 8, h: 5 },
-  { dx: 64, dy: -24, rot: '-35deg', color: '#F97316', w: 6, h: 6 },
-  { dx: -12, dy: -58, rot: '15deg', color: '#22C55E', w: 6, h: 6 },
-  { dx: 12, dy: -62, rot: '-22deg', color: '#FACC15', w: 7, h: 4 },
+  { dx: -82, dy: -62, rot: '220deg', color: '#22C55E', w: 8, h: 5 },
+  { dx: -56, dy: -82, rot: '-185deg', color: '#38BDF8', w: 7, h: 7 },
+  { dx: -26, dy: -92, rot: '165deg', color: '#F59E0B', w: 9, h: 5 },
+  { dx: 12, dy: -94, rot: '-210deg', color: '#FB7185', w: 7, h: 5 },
+  { dx: 42, dy: -80, rot: '240deg', color: '#A855F7', w: 8, h: 6 },
+  { dx: 78, dy: -56, rot: '-195deg', color: '#4ADE80', w: 7, h: 5 },
+  { dx: -68, dy: -28, rot: '190deg', color: '#FBBF24', w: 6, h: 6 },
+  { dx: -38, dy: -48, rot: '-240deg', color: '#F472B6', w: 8, h: 4 },
+  { dx: 34, dy: -52, rot: '175deg', color: '#60A5FA', w: 8, h: 5 },
+  { dx: 68, dy: -26, rot: '-205deg', color: '#F97316', w: 6, h: 6 },
+  { dx: -14, dy: -62, rot: '150deg', color: '#22C55E', w: 6, h: 6 },
+  { dx: 16, dy: -66, rot: '-160deg', color: '#FACC15', w: 7, h: 4 },
+  { dx: -92, dy: -36, rot: '260deg', color: '#34D399', w: 6, h: 6 },
+  { dx: 92, dy: -36, rot: '-250deg', color: '#FDE047', w: 7, h: 4 },
+  { dx: -4, dy: -102, rot: '200deg', color: '#60A5FA', w: 7, h: 5 },
+  { dx: 54, dy: -40, rot: '-170deg', color: '#FB7185', w: 6, h: 6 },
 ];
 
 function CorrectConfettiBurst({ xpAmount, burstKey }: { xpAmount: number; burstKey: string }) {
@@ -100,7 +104,18 @@ function CorrectConfettiBurst({ xpAmount, burstKey }: { xpAmount: number; burstK
                   outputRange: [0, piece.dy, piece.dy + 26],
                 }),
               },
-              { rotate: piece.rot },
+              {
+                rotate: progress.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', piece.rot],
+                }),
+              },
+              {
+                scale: progress.interpolate({
+                  inputRange: [0, 0.25, 1],
+                  outputRange: [0.5, 1.12, 0.78],
+                }),
+              },
             ],
           }}
         />
@@ -223,6 +238,7 @@ export function MobileAnswerFeedback({
   const slideAnim = useRef(new Animated.Value(0)).current;
   const checkPop = useRef(new Animated.Value(0.5)).current;
   const xpPop = useRef(new Animated.Value(0.65)).current;
+  const mascotBounce = useRef(new Animated.Value(0)).current;
 
   const feedbackType = !isCorrect ? 'wrong' : (combo >= 3 ? 'combo' : 'correct');
   const fallbackLine = useMemo(() => {
@@ -235,30 +251,52 @@ export function MobileAnswerFeedback({
   useEffect(() => {
     setExplainOpen(false);
     slideAnim.setValue(0);
-    checkPop.setValue(0.5);
-    xpPop.setValue(0.65);
+    checkPop.setValue(0.45);
+    xpPop.setValue(0.55);
+    mascotBounce.setValue(0);
 
     Animated.parallel([
-      Animated.timing(slideAnim, {
+      Animated.spring(slideAnim, {
         toValue: 1,
-        duration: 280,
-        easing: Easing.out(Easing.cubic),
+        friction: 7,
+        tension: 110,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.spring(checkPop, {
         toValue: 1,
         friction: 5,
-        tension: 160,
+        tension: 170,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.spring(xpPop, {
         toValue: 1,
-        friction: 6,
-        tension: 140,
+        friction: 5.5,
+        tension: 150,
         useNativeDriver: USE_NATIVE_DRIVER,
       }),
+      isCorrect
+        ? Animated.sequence([
+          Animated.spring(mascotBounce, {
+            toValue: 1,
+            friction: 4,
+            tension: 190,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.spring(mascotBounce, {
+            toValue: 0,
+            friction: 6,
+            tension: 120,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ])
+        : Animated.sequence([
+          Animated.timing(mascotBounce, { toValue: -1, duration: 60, useNativeDriver: USE_NATIVE_DRIVER }),
+          Animated.timing(mascotBounce, { toValue: 1, duration: 65, useNativeDriver: USE_NATIVE_DRIVER }),
+          Animated.timing(mascotBounce, { toValue: -0.6, duration: 60, useNativeDriver: USE_NATIVE_DRIVER }),
+          Animated.timing(mascotBounce, { toValue: 0, duration: 55, useNativeDriver: USE_NATIVE_DRIVER }),
+        ]),
     ]).start();
-  }, [result, slideAnim, checkPop, xpPop]);
+  }, [result, isCorrect, slideAnim, checkPop, xpPop, mascotBounce]);
 
   const practiceOnly = Boolean((result as { practiceOnly?: boolean }).practiceOnly);
   const bannerLabel = isCorrect ? 'Chính xác!' : 'Chưa chính xác';
@@ -322,36 +360,36 @@ export function MobileAnswerFeedback({
           <View style={styles.dewSheetHeaderRow}>
             {isComboState ? (
               <>
-                <View style={styles.dewComboBadge}>
+                <Animated.View style={[styles.dewComboBadge, { transform: [{ scale: checkPop }] }]}>
                   <Flame size={13} color="#FFFFFF" fill="#FDE68A" />
                   <Text style={styles.dewComboBadgeText}>{`COMBO x${combo}`}</Text>
-                </View>
+                </Animated.View>
                 {confirmedXp > 0 && !practiceOnly ? (
-                  <View style={styles.dewComboXpBadge}>
+                  <Animated.View style={[styles.dewComboXpBadge, { transform: [{ scale: xpPop }] }]}>
                     <Zap size={12} color="#451A03" fill="#451A03" />
                     <Text style={styles.dewComboXpText}>{`+${confirmedXp} XP`}</Text>
-                  </View>
+                  </Animated.View>
                 ) : null}
               </>
             ) : isCorrect ? (
               <>
                 <View style={styles.dewStatusLeft}>
-                  <View style={styles.dewCheckCircle}>
+                  <Animated.View style={[styles.dewCheckCircle, { transform: [{ scale: checkPop }] }]}>
                     <Check size={14} color="#FFFFFF" strokeWidth={3} />
-                  </View>
+                  </Animated.View>
                   <Text style={styles.dewStatusTitle}>{isEn ? 'Correct!' : 'Chính xác!'}</Text>
                 </View>
                 {confirmedXp > 0 && !practiceOnly ? (
-                  <View style={styles.dewOkXpBadge}>
+                  <Animated.View style={[styles.dewOkXpBadge, { transform: [{ scale: xpPop }] }]}>
                     <Text style={styles.dewOkXpText}>{`+${confirmedXp} XP`}</Text>
-                  </View>
+                  </Animated.View>
                 ) : null}
               </>
             ) : (
               <View style={styles.dewStatusLeft}>
-                <View style={styles.dewWrongCircle}>
+                <Animated.View style={[styles.dewWrongCircle, { transform: [{ scale: checkPop }] }]}>
                   <X size={14} color="#FFFFFF" strokeWidth={3} />
-                </View>
+                </Animated.View>
                 <View>
                   <Text style={styles.dewStatusTitle}>{isEn ? 'Not quite right' : 'Chưa chính xác'}</Text>
                   {correctKey ? (
@@ -366,7 +404,18 @@ export function MobileAnswerFeedback({
 
           {/* Hàng giữa: Hạt Nước + Bong bóng thoại kính mờ + nút loa nghe lại */}
           <View style={styles.dewBubbleRow}>
-            <DewSkillMascotAvatar size={56} userId={user?.id} />
+            <Animated.View
+              style={{
+                transform: isCorrect
+                  ? [
+                    { translateY: mascotBounce.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
+                    { scale: mascotBounce.interpolate({ inputRange: [0, 1], outputRange: [1, 1.09] }) },
+                  ]
+                  : [{ translateX: mascotBounce.interpolate({ inputRange: [-1, 1], outputRange: [-6, 6] }) }],
+              }}
+            >
+              <DewSkillMascotAvatar size={56} userId={user?.id} />
+            </Animated.View>
 
             <View style={styles.dewBubbleWrap}>
               <View pointerEvents="none" style={styles.dewBubblePointer} />

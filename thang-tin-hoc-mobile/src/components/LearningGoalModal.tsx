@@ -362,11 +362,11 @@ function LearningGoalModal({
                 />
               )) : null}
               <Animated.View style={[styles.successPill, { transform: [{ scale: pop }] }]}>
-                <Target size={16} color="#15803D" />
+                <Target size={16} color="#0F172A" />
                 <Text style={styles.successPillText}>{celebrate.label}</Text>
               </Animated.View>
               <View style={styles.inlineRow}>
-                <CalendarCheck size={15} color="#16A34A" />
+                <CalendarCheck size={15} color="#334155" />
                 <Text style={styles.successText}>
                   Hoàn thành dự kiến <Text style={styles.strong}>{celebrate.endDate}</Text>
                 </Text>
@@ -431,7 +431,7 @@ function LearningGoalModal({
                         {option.popular ? (
                           <View style={[styles.popular, isBrandStudent && styles.popularBrand]}><Text style={styles.popularText}>PHỔ BIẾN</Text></View>
                         ) : null}
-                        <Icon size={18} color={active ? (isBrandStudent ? '#16A34A' : colors.brand) : '#94A3B8'} />
+                        <Icon size={18} color={active ? '#0F172A' : '#94A3B8'} />
                         <Text style={[styles.optionTitle, active && (isBrandStudent ? styles.optionTitleActiveBrand : styles.optionTitleActive)]}>{option.label}</Text>
                         <Text style={styles.optionHint}>{`${option.days} ngày`}</Text>
                       </Pressable>
@@ -487,7 +487,7 @@ function LearningGoalModal({
                     <Text style={styles.strong}>{`${selected.days} ngày`}</Text>
                   </Text>
                   <View style={styles.inlineRow}>
-                    <CalendarCheck size={13} color={isBrandStudent ? '#16A34A' : '#15803D'} />
+                    <CalendarCheck size={13} color="#334155" />
                     <Text style={[styles.summaryDate, isBrandStudent && styles.summaryDateBrand]}>{`Hoàn thành dự kiến ${endDate} `}</Text>
                   </View>
                   <View style={styles.inlineRow}>
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
     paddingTop: 28,
     paddingBottom: spacing.lg,
     backgroundColor: '#F0FDF4',
-    backgroundImage: 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 50%, #FFFBEB 100%)',
+    backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 55%, #F8FAFC 100%)',
   } as never,
   droplet: {
     position: 'absolute',
@@ -594,11 +594,11 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   hourOption: { paddingTop: 10, paddingBottom: 8, gap: 0, borderRadius: 14 },
-  optionActive: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
-  optionActiveBrand: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
+  optionActive: { borderColor: '#0F172A', backgroundColor: '#F1F5F9' },
+  optionActiveBrand: { borderColor: '#0F172A', backgroundColor: '#F1F5F9' },
   optionTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  optionTitleActive: { color: '#15803D' },
-  optionTitleActiveBrand: { color: '#16A34A' },
+  optionTitleActive: { color: '#0F172A' },
+  optionTitleActiveBrand: { color: '#0F172A' },
   optionHint: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
   popular: {
     position: 'absolute', top: -10, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.brand,
@@ -657,8 +657,8 @@ const styles = StyleSheet.create({
   primary: {
     minHeight: 46, borderRadius: radius.md, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center',
     backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 55%, #15803D 100%)',
-    boxShadow: '0px 8px 18px rgba(21, 128, 61, 0.3), inset 0px 2px 3px rgba(255, 255, 255, 0.35), inset 0px -3px 6px rgba(21, 128, 61, 0.45)',
+    backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 55%, #991B1B 100%)',
+    boxShadow: '0px 8px 18px rgba(153, 27, 27, 0.26), inset 0px 2px 3px rgba(255, 255, 255, 0.3), inset 0px -3px 6px rgba(127, 29, 29, 0.4)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 });

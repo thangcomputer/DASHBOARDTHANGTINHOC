@@ -208,7 +208,7 @@ function renderCodeOrPlain(text, keyPrefix = '') {
         return (
           <code
             key={`${keyPrefix}-c-${i}`}
-            className="rounded-md bg-emerald-50 dark:bg-emerald-950/70 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70"
+            className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
           >
             {seg.slice(1, -1)}
           </code>
@@ -232,7 +232,7 @@ function renderInlineMarkdown(text) {
       return (
         <code
           key={idx}
-          className="rounded-md bg-emerald-50 dark:bg-emerald-950/70 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70"
+          className="rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 font-mono text-[12px] font-semibold text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700"
         >
           {part.slice(1, -1)}
         </code>
@@ -307,8 +307,8 @@ function AiMarkdownMessage({ text }) {
       {blocks.map((block, idx) => {
         if (block.type === 'code') {
           return (
-            <div key={`code-${idx}`} className="my-1.5 overflow-x-auto rounded-xl border border-emerald-200/80 dark:border-emerald-900/70 bg-slate-900 dark:bg-slate-950 px-3 py-2.5">
-              <pre className="font-mono text-[12px] leading-relaxed text-emerald-200 whitespace-pre">
+            <div key={`code-${idx}`} className="my-1.5 overflow-x-auto rounded-xl border border-slate-700 bg-slate-900 dark:bg-slate-950 px-3 py-2.5">
+              <pre className="font-mono text-[12px] leading-relaxed text-slate-100 whitespace-pre">
                 <code>{block.content}</code>
               </pre>
             </div>
@@ -319,9 +319,9 @@ function AiMarkdownMessage({ text }) {
             <div key={`tbl-${idx}`} className="my-2 overflow-x-auto rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900/80">
               <table className="min-w-full border-collapse text-left text-[12.5px]">
                 <thead>
-                  <tr className="bg-emerald-50/90 dark:bg-emerald-950/60 border-b border-slate-200 dark:border-slate-700">
+                  <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
                     {block.headers.map((h, hIdx) => (
-                      <th key={hIdx} className="px-2.5 py-1.5 font-bold text-emerald-900 dark:text-emerald-200 whitespace-nowrap">
+                      <th key={hIdx} className="px-2.5 py-1.5 font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap">
                         {renderInlineMarkdown(h)}
                       </th>
                     ))}
@@ -360,7 +360,7 @@ function AiMarkdownMessage({ text }) {
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />
               <div className="min-w-0 flex-1">{renderInlineMarkdown(bulletMatch[1])}</div>
             </div>
           );
@@ -369,7 +369,7 @@ function AiMarkdownMessage({ text }) {
         if (numberedMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-0.5">
-              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-800 dark:text-slate-200">
                 {numberedMatch[1]}
               </span>
               <div className="min-w-0 flex-1">{renderInlineMarkdown(numberedMatch[2])}</div>
@@ -447,7 +447,7 @@ function QuickAiFeedbackBar({ msg, language = 'vi' }) {
           aria-pressed={submittedRating === 'helpful'}
           className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition ${submittedRating === 'helpful'
             ? 'border-emerald-300 bg-emerald-100 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 cursor-default'
-            : 'border-slate-200/90 dark:border-slate-700 bg-white/90 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-emerald-300 hover:text-emerald-700 dark:hover:text-emerald-300 cursor-pointer'
+            : 'border-slate-200/90 dark:border-slate-700 bg-white/90 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer'
             } disabled:opacity-70`}
         >
           <ThumbsUp size={11} />
@@ -478,7 +478,7 @@ function QuickAiFeedbackBar({ msg, language = 'vi' }) {
         ) : null}
 
         {!submitting && statusText && !errorText ? (
-          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300" role="status">
+          <span className="text-[11px] font-semibold text-slate-700 dark:text-slate-300" role="status">
             {statusText}
           </span>
         ) : null}
@@ -1438,7 +1438,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
 
   const renderComposerPill = (placeholderText) => (
     <div>
-      <div className="rounded-[24px] border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 shadow-[0_8px_30px_rgba(15,23,42,0.08)] focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-100 dark:focus-within:ring-emerald-950/60 transition">
+      <div className="rounded-[24px] border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 shadow-[0_8px_30px_rgba(15,23,42,0.08)] focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200 dark:focus-within:ring-slate-700/60 transition">
         <input
           ref={fileInputRef}
           type="file"
@@ -1449,16 +1449,16 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
           className="hidden"
         />
         {attachment ? (
-          <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-emerald-200/80 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/40 px-2.5 py-1.5">
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-2.5 py-1.5">
             <div className="flex min-w-0 items-center gap-2.5">
               {attachment.isImage && attachment.previewUrl ? (
                 <img
                   src={attachment.previewUrl}
                   alt={attachment.name || 'Ảnh đính kèm'}
-                  className="h-11 w-11 shrink-0 rounded-xl border border-emerald-200/70 object-cover bg-white"
+                  className="h-11 w-11 shrink-0 rounded-xl border border-slate-200 object-cover bg-white"
                 />
               ) : (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-200/70 text-slate-800 dark:text-slate-200">
                   <FileText size={18} />
                 </span>
               )}
@@ -1466,7 +1466,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                 <div className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">
                   {attachment.name || t('Ảnh đính kèm')}
                 </div>
-                <div className="text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                <div className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
                   {[getQuickAttachmentBadge(attachment, t), formatQuickFileSize(attachment.size)]
                     .filter(Boolean)
                     .join(' · ')}
@@ -1493,7 +1493,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
               <button
                 type="button"
                 onClick={() => openAiPackagesModal()}
-                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#34D399] to-[#059669] px-3 py-1 text-[11px] font-extrabold text-white shadow-xs hover:brightness-105 cursor-pointer"
+                className="shrink-0 inline-flex items-center gap-1 rounded-full bg-red-600 hover:bg-red-700 px-3 py-1 text-[11px] font-extrabold text-white shadow-xs hover:brightness-105 cursor-pointer"
               >
                 <Zap size={11} className="fill-amber-200 text-amber-200" aria-hidden="true" />
                 Nâng cấp Không giới hạn
@@ -1502,7 +1502,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
           </div>
         ) : null}
         {attachment?.isImage && !attachError ? (
-          <p className="mb-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="mb-2 text-[11px] font-medium text-slate-700 dark:text-slate-300">
             {t('Mẹo: chụp rõ màn hình + một câu mô tả - mỗi lần gửi có ảnh tính 1 lượt AI và 1 lần gửi ảnh.')}
           </p>
         ) : null}
@@ -1525,7 +1525,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
               onClick={() => fileInputRef.current?.click()}
               title={t('Đính kèm ảnh hoặc tệp (hoặc dán Ctrl+V)')}
               aria-label={t('Đính kèm ảnh hoặc tệp')}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-100 hover:text-emerald-700 dark:hover:bg-slate-700 transition cursor-pointer"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 hover:text-slate-900 dark:hover:bg-slate-700 transition cursor-pointer"
             >
               <Plus size={15} />
             </button>
@@ -1545,8 +1545,8 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
               onClick={() => void askAiQuestion(trimmedQuery, attachment)}
               aria-label="Gửi câu hỏi cho AI"
               className={`flex h-8 w-8 items-center justify-center rounded-full transition ${canSend
-                ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm cursor-pointer'
-                : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-400 cursor-not-allowed'
+                ? 'bg-red-600 text-white hover:bg-red-700 shadow-sm cursor-pointer'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
                 }`}
             >
               <ArrowUp size={16} strokeWidth={2.5} />
@@ -1588,7 +1588,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={`relative flex w-full max-w-2xl flex-col overflow-hidden rounded-3xl border bg-[var(--cms-surface,#ffffff)] shadow-2xl max-h-[84vh] transition ${isDraggingOver
-          ? 'border-emerald-500 ring-4 ring-emerald-400/25'
+          ? 'border-slate-900 ring-4 ring-slate-900/15'
           : 'border-slate-200/90 dark:border-slate-800'
           }`}
       >
@@ -1599,7 +1599,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                 <DewSkillAiOrb size={28} />
                 <div className="flex items-center gap-1.5">
                   <span className="text-[15px] font-extrabold text-slate-900 dark:text-white">GiaSuTinHoc24h AI</span>
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-600 text-white" aria-hidden="true">
+                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 text-white" aria-hidden="true">
                     <Check size={10} strokeWidth={3} />
                   </span>
                 </div>
@@ -1616,7 +1616,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                 <button
                   type="button"
                   onClick={startNewChat}
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
                 >
                   <Plus size={12} />
                   <span>{language === 'en' ? 'New chat' : 'Chat mới'}</span>
@@ -1636,7 +1636,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
               {messages.map((msg) => (
                 msg.role === 'user' ? (
                   <div key={msg.id} className="flex justify-end">
-                    <div className="max-w-[82%] rounded-[20px] bg-emerald-600 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-xs">
+                    <div className="max-w-[82%] rounded-[20px] bg-slate-900 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-xs">
                       {msg.attachment ? (
                         msg.attachment.isImage && msg.attachment.previewUrl ? (
                           <img
@@ -1659,7 +1659,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                     <div className="min-w-0 max-w-[90%] rounded-[20px] bg-slate-100/90 dark:bg-slate-800/90 px-4 py-3.5">
                       <div className="mb-1.5 flex items-center gap-1.5">
                         {msg.source === 'memory' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
                             <Zap size={10} />
                             <span>Bộ nhớ nhanh</span>
                           </span>
@@ -1683,7 +1683,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                                   setOpen(false);
                                   if (actionPath) navigatePath(actionPath);
                                 }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition cursor-pointer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                               >
                                 <span>{act.label}</span>
                               </button>
@@ -1697,7 +1697,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                             type="button"
                             disabled={asking}
                             onClick={() => void askAiQuestion(msg.retryQuestion || '', msg.retryAttachment || null)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950 transition cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-60"
                           >
                             <RefreshCw size={12} />
                             <span>{language === 'en' ? 'Retry' : 'Thử lại'}</span>
@@ -1715,7 +1715,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
               {asking ? (
                 <div className="flex justify-start">
                   <div className="inline-flex items-center gap-2 rounded-[20px] bg-slate-100 dark:bg-slate-800 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <Sparkles size={14} className="animate-pulse text-emerald-600" />
+                    <Sparkles size={14} className="animate-pulse text-slate-700" />
                     <span>
                       {messages[messages.length - 1]?.attachment
                         ? 'GiaSuTinHoc24h AI Pro đang đọc tệp & giải bài chính xác…'
@@ -1778,7 +1778,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                         key={session.id}
                         type="button"
                         onClick={() => openSavedSession(session)}
-                        className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-left hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 transition cursor-pointer"
+                        className="flex w-full items-center justify-between gap-2.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-white/90 dark:bg-slate-900/60 px-3 py-2 text-left hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                       >
                         <span className="flex min-w-0 items-center gap-2.5">
                           <History size={14} className="shrink-0 text-slate-400" />
@@ -1827,7 +1827,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                         key={promptText}
                         type="button"
                         onClick={() => void askAiQuestion(promptText)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/40 px-3 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer"
                       >
                         <Sparkles size={12} className="shrink-0" />
                         <span>{promptText}</span>
@@ -1842,26 +1842,26 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                   <button
                     type="button"
                     onClick={() => void askAiQuestion(trimmedQuery, attachment)}
-                    className="mb-2 flex w-full items-center justify-between gap-3 rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/80 dark:bg-emerald-950/50 px-3.5 py-2.5 text-left transition hover:bg-emerald-100/80 dark:hover:bg-emerald-900/60 cursor-pointer"
+                    className="mb-2 flex w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-left transition hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-white">
                         <Sparkles size={15} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-emerald-900 dark:text-emerald-100">
+                        <span className="block truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                           {trimmedQuery
                             ? `Hỏi GiaSuTinHoc24h AI: “${trimmedQuery}”`
                             : t('Phân tích ảnh/tệp đính kèm với GiaSuTinHoc24h AI')}
                         </span>
-                        <span className="block truncate text-xs text-emerald-700/80 dark:text-emerald-300/80">
+                        <span className="block truncate text-xs text-slate-600 dark:text-slate-400">
                           {attachment
                             ? (attachment.name || t('Ảnh đính kèm'))
                             : (language === 'en' ? 'Quick memory, then AI' : 'Bộ nhớ nhanh, rồi AI')}
                         </span>
                       </span>
                     </span>
-                    <CornerDownLeft size={14} className="shrink-0 text-emerald-600" />
+                    <CornerDownLeft size={14} className="shrink-0 text-slate-700" />
                   </button>
                 ) : null}
 
@@ -1879,9 +1879,9 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                               key={item.id}
                               type="button"
                               onClick={() => executeItem(item)}
-                              className="flex items-center gap-2 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 px-2.5 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/60 dark:hover:bg-emerald-950/30 transition cursor-pointer"
+                              className="flex items-center gap-2 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/50 px-2.5 py-2 text-left text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
                             >
-                              <Icon size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                              <Icon size={14} className="shrink-0 text-slate-700 dark:text-emerald-400" aria-hidden="true" />
                               <span className="truncate">{item.label}</span>
                             </button>
                           );
@@ -1908,14 +1908,14 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                               onMouseEnter={() => setActiveIndex(idx)}
                               onClick={() => executeItem(item)}
                               className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left transition cursor-pointer ${active
-                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/50 text-slate-900 dark:text-slate-100'
                                 : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60'
                                 }`}
                             >
                               <span className="flex min-w-0 items-center gap-3">
                                 <span
                                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active
-                                    ? 'bg-emerald-600 text-white'
+                                    ? 'bg-slate-900 text-white'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-300'
                                     }`}
                                 >
@@ -1929,7 +1929,7 @@ export default function CommandPalette({ role = 'student', userId = '', isFreeTi
                                 </span>
                               </span>
                               {active ? (
-                                <CornerDownLeft size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
+                                <CornerDownLeft size={14} className="shrink-0 text-slate-700" aria-hidden="true" />
                               ) : null}
                             </button>
                           </li>

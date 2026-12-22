@@ -580,14 +580,14 @@ export default function CourseEnrollmentModal({
           </>
         ) : null}
 
-        <div className="dew-modal dew-modal-in w-full max-h-[88dvh] rounded-2xl sm:rounded-[24px] bg-white/95 backdrop-blur-2xl border border-white shadow-[0_28px_70px_-12px_rgba(4,120,87,0.28),inset_0_2px_0_#fff] overflow-hidden relative flex flex-col">
+        <div className="dew-modal dew-modal-in w-full max-h-[88dvh] rounded-2xl sm:rounded-[24px] bg-white/95 backdrop-blur-2xl border border-white shadow-[0_28px_70px_-12px_rgba(15,23,42,0.18),inset_0_2px_0_#fff] overflow-hidden relative flex flex-col">
           {/* Thanh nhấn xanh trên cùng */}
-          <div className={`h-1 w-full shrink-0 ${isDewSkill ? 'bg-gradient-to-r from-[#65E01B] via-[#22C55E] to-[#16A34A]' : 'bg-gradient-to-r from-[#34D399] via-[#10B981] to-[#059669]'}`} />
+          <div className={`h-1 w-full shrink-0 ${isDewSkill ? 'bg-gradient-to-r from-slate-900 via-slate-700 to-slate-900' : 'bg-gradient-to-r from-slate-900 via-slate-700 to-slate-900'}`} />
 
           {/* Header Modal */}
-          <div className="relative flex shrink-0 items-center justify-between border-b border-emerald-100/80 bg-white/90 px-4 py-2.5 sm:px-5 sm:py-3">
+          <div className="relative flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 sm:px-5 sm:py-3">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+              <span className="inline-flex h-2 w-2 rounded-full bg-slate-900" aria-hidden="true" />
               <h2 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-[15px]">
                 {isAiPackageMode ? 'Kích hoạt Gói Hỏi AI Không Giới Hạn' : 'Kích hoạt khóa học'}
               </h2>
@@ -596,7 +596,7 @@ export default function CourseEnrollmentModal({
               type="button"
               onClick={handleClose}
               aria-label="Đóng hộp thoại thanh toán"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-500 transition hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/80 bg-white/90 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -706,7 +706,7 @@ export default function CourseEnrollmentModal({
             /* 2. BỐ CỤC 2 CỘT GỌN GÀNG & ĐẦY ĐỦ */
             <div className="grid grid-cols-1 overflow-y-auto md:grid-cols-12">
               {/* CỘT TRÁI: THÔNG TIN KHÓA HỌC & GIÁ GỌN */}
-              <div className={`md:col-span-5 min-w-0 overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3.5 border-b md:border-b-0 md:border-r border-emerald-100/80 ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA]' : 'bg-gradient-to-b from-[#ECFDF5] via-[#F4FFF9] to-[#F0F9FF]'}`}>
+              <div className={`md:col-span-5 min-w-0 overflow-hidden p-4 sm:p-5 flex flex-col justify-between gap-3.5 border-b md:border-b-0 md:border-r border-slate-200 bg-slate-50`}>
                 <div className="space-y-3">
                   {/* Hàng tiêu đề gọn: Mascot orb + Badge + Tên khóa học */}
                   <div className="flex items-center gap-3">
@@ -730,7 +730,7 @@ export default function CourseEnrollmentModal({
                       <CourseBadge3D course={course} />
                     )}
                     <div className="min-w-0 flex-1">
-                      <span className="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      <span className="inline-flex items-center rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
                         {isAiPackageMode ? 'Không giới hạn AI' : 'Mở toàn bộ lộ trình'}
                       </span>
                       <h3 className="mt-1 text-[15px] font-black leading-snug text-slate-900">
@@ -740,10 +740,10 @@ export default function CourseEnrollmentModal({
                   </div>
 
                   {/* Thẻ giá gọn gàng */}
-                  <div className="rounded-2xl border border-emerald-100/90 bg-white/95 px-3.5 py-3 shadow-xs">
+                  <div className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-baseline gap-2">
-                        <span className="text-xl font-black text-emerald-700 tabular-nums">
+                        <span className="text-xl font-black text-slate-900 tabular-nums">
                           {priceText || 'Trọn gói trung tâm'}
                         </span>
                         {hasDiscount ? (
@@ -752,7 +752,7 @@ export default function CourseEnrollmentModal({
                           </span>
                         ) : null}
                       </div>
-                      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-100 bg-emerald-50/90 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
                         <Clock size={11} />
                         {isAiPackageMode
                           ? (aiPackage?.durationLabel || 'Không giới hạn')
@@ -787,11 +787,11 @@ export default function CourseEnrollmentModal({
                 </div>
 
                 {/* Hotline gọn ở chân cột trái trên desktop */}
-                <div className="hidden md:flex items-center justify-center gap-1.5 rounded-xl border border-emerald-100/80 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-600">
+                <div className="hidden md:flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600">
                   <span>Hotline hỗ trợ:</span>
                   <a
                     href="tel:0984623486"
-                    className="inline-flex items-center gap-1 font-extrabold text-emerald-700 hover:underline"
+                    className="inline-flex items-center gap-1 font-extrabold text-slate-900 hover:underline"
                   >
                     <Phone size={12} />
                     0984 623 486
@@ -815,8 +815,8 @@ export default function CourseEnrollmentModal({
                         onClick={() => setActiveTab('qr')}
                         className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                           activeTab === 'qr'
-                            ? 'bg-emerald-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-emerald-700'
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         Chuyển khoản QR
@@ -828,8 +828,8 @@ export default function CourseEnrollmentModal({
                         onClick={() => setActiveTab('code')}
                         className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                           activeTab === 'code'
-                            ? 'bg-emerald-600 text-white shadow-xs'
-                            : 'text-slate-600 hover:text-emerald-700'
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
                         Nhập mã kích hoạt
@@ -846,10 +846,10 @@ export default function CourseEnrollmentModal({
                   {activeTab === 'qr' ? (
                     <div className="space-y-2.5">
                       <div className="flex flex-col items-center gap-1.5">
-                        <div className="flex h-36 w-36 items-center justify-center rounded-2xl border-2 border-emerald-200 bg-white p-1.5 shadow-xs">
+                        <div className="flex h-36 w-36 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white p-1.5 shadow-xs">
                           {loadingSession ? (
                             <div className="flex flex-col items-center gap-1.5 text-slate-500">
-                              <Loader2 size={22} className="animate-spin text-emerald-600" />
+                              <Loader2 size={22} className="animate-spin text-slate-600" />
                               <span className="text-[11px] font-semibold">Đang tạo mã VietQR...</span>
                             </div>
                           ) : sessionError ? (
@@ -858,7 +858,7 @@ export default function CourseEnrollmentModal({
                               <button
                                 type="button"
                                 onClick={initCheckout}
-                                className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-200 cursor-pointer"
                               >
                                 <RefreshCw size={11} /> Tạo lại QR
                               </button>
@@ -877,7 +877,7 @@ export default function CourseEnrollmentModal({
                         </div>
                         {paymentSession?.sessionId && !previewAsAdmin ? (
                           qrRemainingSec > 0 ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-[11px] font-extrabold text-emerald-800 tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-[11px] font-extrabold text-slate-800 tabular-nums">
                               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" aria-hidden="true" />
                               <span>
                                 Đang chờ xác nhận tự động · Còn {Math.floor(qrRemainingSec / 60)}:{String(qrRemainingSec % 60).padStart(2, '0')}
@@ -891,7 +891,7 @@ export default function CourseEnrollmentModal({
                               <button
                                 type="button"
                                 onClick={initCheckout}
-                                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+                                className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-900 hover:bg-slate-100 cursor-pointer"
                               >
                                 <RefreshCw size={11} />
                                 <span>Tạo mã QR mới</span>
@@ -926,9 +926,9 @@ export default function CourseEnrollmentModal({
                                 type="button"
                                 onClick={() => handleCopy('acct', bank.accountNumber)}
                                 aria-label="Sao chép số tài khoản"
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
                               >
-                                {copiedKey === 'acct' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                                {copiedKey === 'acct' ? <Check size={11} className="text-slate-600" /> : <Copy size={11} />}
                               </button>
                             </div>
                           </div>
@@ -945,9 +945,9 @@ export default function CourseEnrollmentModal({
                                 type="button"
                                 onClick={() => handleCopy('amount', String(priceNumber))}
                                 aria-label="Sao chép số tiền"
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
                               >
-                                {copiedKey === 'amount' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                                {copiedKey === 'amount' ? <Check size={11} className="text-slate-600" /> : <Copy size={11} />}
                               </button>
                             </div>
                           </div>
@@ -956,16 +956,16 @@ export default function CourseEnrollmentModal({
                         <div className="flex items-center justify-between gap-2 px-3 py-1.5">
                           <span className="shrink-0 text-xs font-medium text-slate-500">Nội dung CK</span>
                           <div className="flex min-w-0 items-center justify-end gap-1.5">
-                            <span className="break-all rounded-lg border border-emerald-200 bg-emerald-50/90 px-2 py-0.5 font-mono text-[11px] font-black text-emerald-800">
+                            <span className="break-all rounded-lg border border-slate-300 bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-black text-slate-900">
                               {transferRef}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleCopy('ref', transferRef)}
                               aria-label="Sao chép nội dung chuyển khoản"
-                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
+                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
                             >
-                              {copiedKey === 'ref' ? <Check size={11} className="text-emerald-600" /> : <Copy size={11} />}
+                              {copiedKey === 'ref' ? <Check size={11} className="text-slate-600" /> : <Copy size={11} />}
                             </button>
                           </div>
                         </div>
@@ -980,7 +980,7 @@ export default function CourseEnrollmentModal({
                   ) : (
                     /* Tab 2: Nhập mã kích hoạt */
                     <form id="dewskill-redeem-code-form" onSubmit={handleRedeemCode} className="space-y-3 py-1">
-                      <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs font-medium leading-relaxed text-slate-600">
+                      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs font-medium leading-relaxed text-slate-600">
                         Dành cho học viên đã nhận thẻ / mã kích hoạt từ trung tâm hoặc giáo viên phụ trách. Mỗi mã áp dụng một lần để mở toàn bộ khóa học.
                       </div>
 
@@ -994,7 +994,7 @@ export default function CourseEnrollmentModal({
                         <div className="relative">
                           <KeyRound
                             size={15}
-                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-600"
+                            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-600"
                           />
                           <input
                             id="dewskill-activation-code-input"
@@ -1006,7 +1006,7 @@ export default function CourseEnrollmentModal({
                             }}
                             placeholder="Nhập mã kích hoạt (VD: DEW-XXXX-XXXX)"
                             autoComplete="off"
-                            className="dew-input w-full rounded-2xl border border-emerald-200/90 bg-white py-3 pr-4 pl-10 font-mono text-sm font-bold tracking-wider text-slate-900 placeholder:font-sans placeholder:font-medium placeholder:tracking-normal placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+                            className="dew-input w-full rounded-2xl border border-slate-300 bg-white py-3 pr-4 pl-10 font-mono text-sm font-bold tracking-wider text-slate-900 placeholder:font-sans placeholder:font-medium placeholder:tracking-normal placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-200"
                           />
                         </div>
                         {codeError ? (
@@ -1058,7 +1058,7 @@ export default function CourseEnrollmentModal({
                       href="tel:0984623486"
                       className="flex md:hidden w-full items-center justify-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-slate-800 transition hover:bg-slate-50"
                     >
-                      <Phone size={12} className="text-emerald-600" />
+                      <Phone size={12} className="text-slate-700" />
                       <span>0984 623 486</span>
                     </a>
                   </div>

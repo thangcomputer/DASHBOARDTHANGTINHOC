@@ -133,7 +133,7 @@ function BoostArtwork3D({ itemId }) {
 const ACCENT_TOP_BAR = {
   ice: 'from-[#38BDF8] to-[#0EA5E9]',
   amber: 'from-[#FBBF24] to-[#F59E0B]',
-  emerald: 'from-[#34D399] to-[#059669]',
+  emerald: 'from-[#1E293B] to-[#0F172A]',
 };
 
 const ACCENT_BTN = {
@@ -307,7 +307,7 @@ export default function DewSkillXPShop() {
 
         {loading && !shop ? (
           <div className="dew-card flex items-center justify-center gap-2.5 p-10 text-sm font-bold text-slate-600">
-            <Loader2 size={18} className="animate-spin text-emerald-600" />
+            <Loader2 size={18} className="animate-spin text-slate-600" />
             <span>Đang mở Cửa hàng Đổi XP...</span>
           </div>
         ) : (
@@ -370,7 +370,7 @@ export default function DewSkillXPShop() {
                           Đang bật · {formatCountdown(doubleXpSec)}
                         </span>
                       ) : item.id === 'streak_recovery' && !canRecoverStreak ? (
-                        <span className="mb-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                        <span className="mb-2 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-800">
                           <Flame size={11} strokeWidth={2} aria-hidden="true" /> Chuỗi đang an toàn
                         </span>
                       ) : <span className="mb-2 h-5" aria-hidden="true" />}
@@ -422,7 +422,7 @@ export default function DewSkillXPShop() {
                     <article
                       key={item.id}
                       data-mascot-card={item.id}
-                      className={`dew-card flex items-center gap-3.5 rounded-2xl p-4 ${equipped ? 'ring-2 ring-emerald-500/60' : ''
+                      className={`dew-card flex items-center gap-3.5 rounded-2xl p-4 ${equipped ? 'ring-2 ring-slate-900/80' : ''
                         }`}
                     >
                       <div className="flex h-20 w-20 shrink-0 items-center justify-center sm:h-24 sm:w-24">
@@ -541,7 +541,7 @@ export default function DewSkillXPShop() {
               Xác nhận đổi XP
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-slate-600 tabular-nums">
-              Dùng <strong className="text-emerald-700">{confirmMascot.xpCost} XP</strong> để mở khóa{' '}
+              Dùng <strong className="text-slate-900">{confirmMascot.xpCost} XP</strong> để mở khóa{' '}
               <strong className="text-slate-900">{confirmMascot.name}</strong> và trang bị ngay cho Mascot?
             </p>
             <p className="mt-2 text-xs font-semibold text-slate-500 tabular-nums">

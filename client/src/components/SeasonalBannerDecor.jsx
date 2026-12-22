@@ -17,8 +17,8 @@ const SNOWFLAKES = [
 export default function SeasonalBannerDecor({
   patternType = 'normal',
   compact = false,
-  ringColor = 'rgba(16, 185, 129, 0.14)',
-  ringFill = 'rgba(220, 252, 231, 0.42)',
+  ringColor = 'rgba(220, 38, 38, 0.14)',
+  ringFill = 'rgba(254, 226, 226, 0.42)',
 }) {
   return (
     <div
@@ -74,7 +74,7 @@ export default function SeasonalBannerDecor({
       {patternType === 'snow' ? (
         <>
           <svg viewBox="0 0 600 220" className="h-full w-full" preserveAspectRatio="xMaxYMid slice">
-            <path d="M0,196 Q160,162 320,188 T600,178 L600,220 L0,220 Z" fill="#10B981" fillOpacity="0.06" />
+            <path d="M0,196 Q160,162 320,188 T600,178 L600,220 L0,220 Z" fill="#DC2626" fillOpacity="0.06" />
             {[
               [420, 40, 12],
               [564, 48, 13],

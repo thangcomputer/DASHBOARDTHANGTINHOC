@@ -131,7 +131,7 @@ export default function StudentDiaryLog({
     <section className="bg-white rounded-[24px] border border-slate-200/80 shadow-sm overflow-hidden" aria-label="Nhật ký học tập">
       <div className="p-4 sm:p-5 space-y-3.5 border-b border-slate-100">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-[#F0FDF4] text-[#16A34A] border-[#BBF7D0]">
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border bg-slate-100 text-slate-700 border-slate-200">
             <BookText size={18} />
           </div>
           <h3 className="text-base font-black text-slate-900 tracking-tight">
@@ -149,8 +149,8 @@ export default function StudentDiaryLog({
                 onClick={() => setFilter(tab.value)}
                 className={`min-h-[38px] whitespace-nowrap px-4 text-xs font-extrabold cursor-pointer ${
                   active
-                    ? 'dew-btn-primary text-white'
-                    : 'dew-btn-white text-[#15803D]'
+                    ? 'rounded-full bg-slate-900 border border-slate-900 text-white shadow-xs'
+                    : 'rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >
                 {tab.label}
@@ -206,7 +206,7 @@ export default function StudentDiaryLog({
               return (
                 <div
                   key={item._id || item.id || `${item.date}-${item.startTime}`}
-                  className="rounded-[20px] border border-slate-100 bg-[#F8FAFC] p-3.5 sm:p-4 space-y-2 transition hover:border-emerald-200 hover:bg-white shadow-xs"
+                  className="rounded-[20px] border border-slate-100 bg-[#F8FAFC] p-3.5 sm:p-4 space-y-2 transition hover:border-slate-300 hover:bg-white shadow-xs"
                 >
                   <div>
                     <h4 className="text-sm font-black text-slate-900 leading-snug">

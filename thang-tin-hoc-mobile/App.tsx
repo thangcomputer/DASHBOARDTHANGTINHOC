@@ -22,9 +22,9 @@ import {
 import { SOCKET_EVENTS } from './src/services/socketService';
 
 const mobileSystemFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-const CENTER_THEME_COLOR = '#0f172a';
-const ADMIN_THEME_COLOR = '#10B981';
-const DEWSKILL_THEME_COLOR = '#22C55E';
+const CENTER_THEME_COLOR = '#DC2626';
+const ADMIN_THEME_COLOR = '#DC2626';
+const DEWSKILL_THEME_COLOR = '#DC2626';
 
 function detectFaviconType(href: string): string {
   const clean = String(href || '').split('?')[0].toLowerCase();
@@ -164,7 +164,7 @@ function AppNavigationShell() {
         ...DarkTheme,
         colors: {
           ...DarkTheme.colors,
-          primary: '#34D399',
+          primary: '#F87171',
           background: '#0B1018',
           card: '#111827',
           text: '#F8FAFC',
@@ -175,7 +175,7 @@ function AppNavigationShell() {
         ...DefaultTheme,
         colors: {
           ...DefaultTheme.colors,
-          background: '#EAF9F5',
+          background: '#FFF7F7',
         },
       }),
     [isDark],
@@ -204,7 +204,7 @@ export default function App() {
       styleEl.id = 'dew-mobile-web-focus-reset';
       styleEl.textContent = [
         'button:focus, [role="button"]:focus, [tabindex]:focus { outline: none !important; }',
-        'button:focus-visible, [role="button"]:focus-visible { outline: 2px solid rgba(16, 185, 129, 0.55) !important; outline-offset: 2px !important; }',
+        'button:focus-visible, [role="button"]:focus-visible { outline: 2px solid rgba(220, 38, 38, 0.55) !important; outline-offset: 2px !important; }',
       ].join('\n');
       document.head.appendChild(styleEl);
     }

@@ -38,6 +38,7 @@ import { DewGradientFill } from '../components/dewskill/DewGradientFill';
 import { DewScreenBackdrop } from '../components/dewskill/DewScreenBackdrop';
 import { useAuth } from '../app/AuthContext';
 import { isFreePortalLocked } from '../utils/freePortalHelper';
+import { isNativeCompanionMode, isNativeStorePlatform } from '../services/nativeIapService';
 import { useIsDewSkillAccount } from '../utils/dewskillTheme';
 import { useAppTheme } from '../theme/ThemeContext';
 import { dewGradients } from '../theme/dewskillTokens';
@@ -227,47 +228,13 @@ export function SupportEntryScreen() {
     }
   };
 
-  if (user?.role === 'student' && isFreePortalLocked(user)) {
-    return (
-      <AppScreen
-        safeAreaStyle={{ backgroundColor: isDark ? '#0B1220' : '#F0FDF4' }}
-        contentStyle={{ backgroundColor: 'transparent' }}
-      >
-        <DewScreenBackdrop />
-        <AppHeader title="Hỗ trợ" subtitle="Chọn kênh hỗ trợ nhanh 24/7" showBackButton={false} centered compact />
-        <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 24 }}>
-          <View
-            style={[
-              styles.lockedCard,
-              isDark && styles.lockedCardDark,
-            ]}
-          >
-            <View style={styles.lockedIconWrap}>
-              <Lock size={34} color="#D97706" strokeWidth={2.4} />
-            </View>
-            <Text style={[styles.lockedTitle, isDark && styles.textDarkPrimary]}>
-              Hỗ trợ đang khóa
-            </Text>
-            <Text style={[styles.lockedBody, isDark && styles.textDarkMuted]}>
-              Tính năng hỗ trợ trực tiếp cùng đội ngũ Giảng viên chỉ dành cho học viên chính thức hoặc đã đăng ký gói khóa học.
-            </Text>
-            <DewButton
-              variant="primary"
-              size="md"
-              fullWidth
-              icon={<Sparkles size={16} color="#FFFFFF" />}
-              label="Đăng ký gói khóa học để mở khóa"
-              onPress={() => navigation.navigate('StudentCourses')}
-            />
-          </View>
-        </View>
-      </AppScreen>
-    );
-  }
+  const isFreeLockedStaff = user?.role === 'student' && isFreePortalLocked(user);
+  const nativeStore = isNativeStorePlatform();
+  const nativeCompanion = isNativeCompanionMode();
 
   const welcomeChips = AI_SUPPORT_WELCOME_CHIPS[isTeacher ? 'teacher' : 'student'];
   const faqs = isTeacher ? TEACHER_FAQS : STUDENT_FAQS;
-  const aiTitle = isDewStudent ? 'Trợ lý AI GiaSuTinHoc24h' : 'Trợ lý AI Thắng Tin Học';
+  const aiTitle = 'Trợ lý AI GiaSuTinHoc24h';
   const showCustomAvatar = Boolean(
     designatedAgent
     && hasCustomAvatarUri(designatedAgent.avatarUri)
@@ -277,7 +244,7 @@ export function SupportEntryScreen() {
 
   return (
     <AppScreen
-      safeAreaStyle={{ backgroundColor: isDark ? '#0B1220' : '#F0FDF4' }}
+      safeAreaStyle={{ backgroundColor: isDark ? '#0B1220' : '#F8FAFC' }}
       contentStyle={{ backgroundColor: 'transparent', gap: 14, paddingBottom: 16 }}
     >
       <DewScreenBackdrop />
@@ -299,7 +266,7 @@ export function SupportEntryScreen() {
               </Text>
             </View>
             <Text style={[styles.heroTitle, isDark && styles.textDarkPrimary]}>
-              Trung tâm Hỗ trợ Thắng Tin Học
+              Trung tâm Hỗ trợ GiaSuTinHoc24h
             </Text>
             <Text style={[styles.heroSubtitle, isDark && styles.textDarkMuted]}>
               Bạn cần giúp đỡ về bài học, bài tập, lịch dạy hay gặp khó khăn kỹ thuật? Chúng tôi luôn sẵn sàng hỗ trợ bạn 24/7 qua trợ lý AI thông minh hoặc chuyên viên hỗ trợ trực tiếp.
@@ -318,7 +285,7 @@ export function SupportEntryScreen() {
       <DewCard accent="emerald" contentStyle={styles.channelCardContent}>
         <View style={styles.channelHeaderRow}>
           <View style={[styles.aiIconBox, isDark && styles.aiIconBoxDark]}>
-            <Bot size={24} color="#16A34A" strokeWidth={2.2} />
+            <Bot size={24} color="#0F172A" strokeWidth={2.2} />
           </View>
           <View style={styles.channelTitleCol}>
             <Text style={[styles.channelTitle, isDark && styles.textDarkPrimary]}>
@@ -491,17 +458,21 @@ export function SupportEntryScreen() {
         )}
 
         <Text style={[styles.channelDescription, isDark && styles.textDarkMuted]}>
-          Trò chuyện trực tiếp 1-1 với nhân viên trung tâm để xử lý các vấn đề tài khoản, học phí, lịch học, lỗi phòng học trực tuyến hoặc khiếu nại đào tạo.
+          {nativeStore
+            ? 'Trò chuyện trực tiếp 1-1 với đội ngũ hỗ trợ để xử lý các vấn đề tài khoản, lịch học, phòng học trực tuyến hoặc hỗ trợ kỹ thuật.'
+            : 'Trò chuyện trực tiếp 1-1 với nhân viên trung tâm để xử lý các vấn đề tài khoản, học phí, lịch học, lỗi phòng học trực tuyến hoặc khiếu nại đào tạo.'}
         </Text>
 
         <View style={styles.bulletsList}>
           {[
             'Hỗ trợ bảo lưu, chuyển lịch và mở khóa tài khoản',
-            'Giải đáp thắc mắc về học phí và hóa đơn thanh toán',
+            nativeStore
+              ? 'Giải đáp thắc mắc về tài khoản, bài học và kỹ thuật'
+              : 'Giải đáp thắc mắc về học phí và hóa đơn thanh toán',
             'Thời gian phản hồi thông thường: dưới 5 phút',
           ].map((item) => (
             <View key={item} style={styles.bulletRow}>
-              <ShieldCheck size={15} color="#22C55E" />
+              <ShieldCheck size={15} color="#475569" />
               <Text style={[styles.bulletText, isDark && styles.textDarkMuted]}>
                 {item}
               </Text>
@@ -509,41 +480,58 @@ export function SupportEntryScreen() {
           ))}
         </View>
 
-        <Pressable
-          onPress={() => {
-            if (designatedAgent) {
-              openStaffConversation(designatedAgent);
-            } else {
-              void loadSupportContacts();
-            }
-          }}
-          disabled={!user || Boolean(opening)}
-          accessibilityRole="button"
-          accessibilityLabel="Nhân viên hỗ trợ trực tiếp"
-          style={({ pressed }) => [
-            styles.staffCtaBtn,
-            isDark && styles.staffCtaBtnDark,
-            !designatedAgent && (isDark ? styles.staffCtaBtnEmptyDark : styles.staffCtaBtnEmpty),
-            pressed && styles.staffCtaBtnPressed,
-            Boolean(opening) && styles.disabledControl,
-          ]}
-        >
-          {opening === 'staff' ? (
-            <ActivityIndicator size="small" color="#15803D" />
-          ) : (
-            <MessageCircle size={17} color={designatedAgent ? '#15803D' : '#94A3B8'} strokeWidth={2.3} />
-          )}
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.staffCtaText,
-              isDark && designatedAgent && { color: '#4ADE80' },
-              !designatedAgent && { color: '#94A3B8' },
+        {isFreeLockedStaff ? (
+          <View style={[styles.agentEmptyBox, isDark && styles.agentEmptyBoxDark, { gap: 10 }]}>
+            <Text style={[styles.agentEmptyText, isDark && { color: '#FDE68A' }]}>
+              Hỗ trợ 1-1 cùng chuyên viên dành cho học viên các khóa đào tạo chính thức. Bạn có thể hỏi Trợ lý AI 24/7 hoặc gửi email hỗ trợ bên dưới.
+            </Text>
+            {!nativeCompanion ? (
+              <DewButton
+                variant="primary"
+                size="sm"
+                fullWidth
+                label="Xem lộ trình khóa học"
+                onPress={() => navigation.navigate('StudentCourses')}
+              />
+            ) : null}
+          </View>
+        ) : (
+          <Pressable
+            onPress={() => {
+              if (designatedAgent) {
+                openStaffConversation(designatedAgent);
+              } else {
+                void loadSupportContacts();
+              }
+            }}
+            disabled={!user || Boolean(opening)}
+            accessibilityRole="button"
+            accessibilityLabel="Nhân viên hỗ trợ trực tiếp"
+            style={({ pressed }) => [
+              styles.staffCtaBtn,
+              isDark && styles.staffCtaBtnDark,
+              !designatedAgent && (isDark ? styles.staffCtaBtnEmptyDark : styles.staffCtaBtnEmpty),
+              pressed && styles.staffCtaBtnPressed,
+              Boolean(opening) && styles.disabledControl,
             ]}
           >
-            {designatedAgent ? `Trò chuyện với ${designatedAgent.name}` : 'Chưa có chuyên viên phụ trách'}
-          </Text>
-        </Pressable>
+            {opening === 'staff' ? (
+              <ActivityIndicator size="small" color="#15803D" />
+            ) : (
+              <MessageCircle size={17} color={designatedAgent ? '#0F172A' : '#94A3B8'} strokeWidth={2.3} />
+            )}
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.staffCtaText,
+                isDark && designatedAgent && { color: '#FFFFFF' },
+                !designatedAgent && { color: '#94A3B8' },
+              ]}
+            >
+              {designatedAgent ? `Trò chuyện với ${designatedAgent.name}` : 'Chưa có chuyên viên phụ trách'}
+            </Text>
+          </Pressable>
+        )}
       </DewCard>
 
       {/* Quick Contact Cards */}
@@ -563,26 +551,28 @@ export function SupportEntryScreen() {
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={[styles.contactLabel, isDark && styles.textDarkMuted]}>
-                Hotline / Zalo hỗ trợ
+                {nativeStore ? 'Hotline hỗ trợ' : 'Hotline / Zalo hỗ trợ'}
               </Text>
               <Text style={[styles.contactValue, isDark && styles.textDarkPrimary]} numberOfLines={1}>
                 0984 623 486
               </Text>
             </View>
           </Pressable>
-          <Pressable
-            onPress={() => { void Linking.openURL('https://zalo.me/0984623486'); }}
-            style={({ pressed }) => [
-              styles.zaloBadgeBtn,
-              isDark && styles.zaloBadgeBtnDark,
-              pressed && { opacity: 0.8 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="Mở Zalo tư vấn"
-          >
-            <Text style={[styles.zaloBadgeText, isDark && { color: '#4ADE80' }]}>Zalo</Text>
-            <ExternalLink size={11} color={isDark ? '#4ADE80' : '#15803D'} />
-          </Pressable>
+          {!nativeStore ? (
+            <Pressable
+              onPress={() => { void Linking.openURL('https://zalo.me/0984623486'); }}
+              style={({ pressed }) => [
+                styles.zaloBadgeBtn,
+                isDark && styles.zaloBadgeBtnDark,
+                pressed && { opacity: 0.8 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Mở Zalo tư vấn"
+            >
+              <Text style={[styles.zaloBadgeText, isDark && { color: '#E2E8F0' }]}>Zalo</Text>
+              <ExternalLink size={11} color={isDark ? '#E2E8F0' : '#334155'} />
+            </Pressable>
+          ) : null}
         </DewCard>
 
         <DewCard
@@ -632,7 +622,7 @@ export function SupportEntryScreen() {
       {/* Frequently Asked Questions (FAQ) */}
       <DewCard contentStyle={styles.faqCardContent}>
         <View style={[styles.faqHeaderRow, isDark && styles.faqHeaderRowDark]}>
-          <HelpCircle size={20} color="#16A34A" />
+          <HelpCircle size={20} color="#334155" />
           <Text style={[styles.faqTitle, isDark && styles.textDarkPrimary]}>
             Câu hỏi thường gặp (FAQ)
           </Text>
@@ -665,7 +655,7 @@ export function SupportEntryScreen() {
                     </Text>
                   </View>
                   <View style={{ transform: [{ rotate: isOpen ? '180deg' : '0deg' }] }}>
-                    <ChevronDown size={18} color={isOpen ? '#16A34A' : '#94A3B8'} />
+                    <ChevronDown size={18} color={isOpen ? '#0F172A' : '#94A3B8'} />
                   </View>
                 </Pressable>
                 {isOpen ? (
@@ -688,7 +678,7 @@ export function SupportEntryScreen() {
             Điều khoản sử dụng &amp; Chính sách bảo mật
           </Text>
           <Text style={[styles.legalSubtitle, isDark && styles.textDarkMuted]}>
-            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h / Thắng Tin Học.
+            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h.
           </Text>
         </View>
         <View style={styles.legalActionsRow}>
@@ -715,8 +705,8 @@ export function SupportEntryScreen() {
             ]}
             accessibilityRole="button"
           >
-            <ShieldCheck size={14} color={isDark ? '#4ADE80' : '#166534'} />
-            <Text style={[styles.legalBtnPrimaryText, isDark && { color: '#4ADE80' }]}>
+            <ShieldCheck size={14} color={isDark ? '#E2E8F0' : '#334155'} />
+            <Text style={[styles.legalBtnPrimaryText, isDark && { color: '#E2E8F0' }]}>
               Chính sách bảo mật
             </Text>
           </Pressable>
@@ -806,7 +796,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     marginBottom: 8,
   },
   heroPillDark: {
@@ -905,9 +895,9 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 15,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#D1FAE5',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -1014,7 +1004,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.25)',
   },
   quickChipPressed: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F1F5F9',
     borderColor: '#86EFAC',
   },
   quickChipText: {
@@ -1082,8 +1072,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   agentStatusPillOnline: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
   },
   agentStatusPillOffline: {
     backgroundColor: '#FFFFFF',
@@ -1161,12 +1151,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.25)',
   },
   staffCtaBtnPressed: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
   },
   staffCtaText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
     flexShrink: 1,
   },
 
@@ -1224,9 +1214,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     flexShrink: 0,
   },
   zaloBadgeBtnDark: {
@@ -1236,7 +1226,7 @@ const styles = StyleSheet.create({
   zaloBadgeText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
   },
 
   faqCardContent: {
@@ -1377,9 +1367,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 11,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   legalBtnPrimaryDark: {
     backgroundColor: 'rgba(22, 163, 74, 0.18)',

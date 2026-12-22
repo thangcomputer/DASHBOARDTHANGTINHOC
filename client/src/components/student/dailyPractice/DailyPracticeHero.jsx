@@ -165,7 +165,7 @@ export default function DailyPracticeHero({
 
   const aiStatTone = aiPlanInfo.isSubscribed
     ? {
-      value: 'text-emerald-600',
+      value: 'text-slate-900',
       title: 'Không giới hạn · Bấm để xem hoặc gia hạn gói Hỗ trợ AI',
     }
     : aiPlanInfo.quotaPercent <= 0
@@ -179,7 +179,7 @@ export default function DailyPracticeHero({
           title: 'Dung lượng Hỗ trợ AI sắp hết - Bấm để nâng cấp gói Hỗ trợ AI',
         }
         : {
-          value: 'text-emerald-600',
+          value: 'text-slate-900',
           title: 'Dung lượng Hỗ trợ AI hôm nay - Bấm để nâng cấp gói Hỗ trợ AI',
         };
 
@@ -250,7 +250,7 @@ export default function DailyPracticeHero({
           type="button"
           onClick={handleOpenAiPackages}
           title={aiStatTone.title}
-          className={`${pillCls} dp-hero-v2__stat-btn cursor-pointer transition hover:-translate-y-0.5 hover:border-emerald-200`}
+          className={`${pillCls} dp-hero-v2__stat-btn cursor-pointer transition hover:-translate-y-0.5 hover:border-slate-300`}
         >
           {renderTileContent(
             <AiRobotStatSvg size={iconSize} />,
@@ -326,7 +326,7 @@ export default function DailyPracticeHero({
 
   const welcomeCard = (
     <div className="dp-welcome-shell h-full">
-      <div className="dp-welcome-card relative flex h-full flex-col justify-between gap-2.5 overflow-hidden rounded-[18px] border border-emerald-100/90 bg-gradient-to-br from-[#DDF8EE] via-[#EFFCF7] to-[#FFFFFF] p-3 sm:p-3.5">
+      <div className="dp-welcome-card relative flex h-full flex-col justify-between gap-2.5 overflow-hidden rounded-[18px] border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-white p-3 sm:p-3.5">
         <div className="flex items-center gap-3">
           <div className="dp-dew-welcome__mascot relative flex h-[74px] w-[80px] shrink-0 items-center justify-center sm:h-[84px] sm:w-[90px]">
             <svg
@@ -385,15 +385,15 @@ export default function DailyPracticeHero({
           </div>
         </div>
 
-        <div className="rounded-xl border border-emerald-100/90 bg-white/95 px-3 py-2.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.1)]">
+        <div className="rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2.5 shadow-[0_3px_10px_-6px_rgba(15,23,42,0.08)]">
           <div className="mb-1.5 flex items-center justify-between gap-2 text-[11.5px] font-bold text-slate-700">
             <span className="inline-flex items-center gap-1.5">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-700">
                 <CalendarCheck size={12} aria-hidden="true" />
               </span>
               Tiến độ khóa học
             </span>
-            <span className="font-black tabular-nums text-emerald-600">{coursePct}%</span>
+            <span className="font-black tabular-nums text-slate-900">{coursePct}%</span>
           </div>
           <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
             <div className="dp-dew-progress-fill h-full" style={{ width: `${courseBar}%` }} />
@@ -405,7 +405,7 @@ export default function DailyPracticeHero({
                   ? 'Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.'
                   : `Đang học: ${pathTopic.topic.name} · ${chapterCompleted}/${chapterTotal} chặng`}
               </p>
-              <p className="text-[10.5px] font-bold text-emerald-600">
+              <p className="text-[10.5px] font-bold text-slate-600">
                 (hoàn thành chặng để mở bài mới & nhận XP)
               </p>
             </div>
@@ -414,12 +414,12 @@ export default function DailyPracticeHero({
               <p className="text-[11px] font-semibold text-slate-700">
                 Đang học: {courseProgress.subjectName} · {courseCompleted}/{courseTotal} bài
               </p>
-              <p className="text-[10.5px] font-bold text-emerald-600">
+              <p className="text-[10.5px] font-bold text-slate-600">
                 (trả lời đúng +5 XP · sai −5 XP)
               </p>
             </div>
           ) : (
-            <p className="mt-1.5 text-[11px] font-semibold text-emerald-700">
+            <p className="mt-1.5 text-[11px] font-semibold text-red-700">
               {mode === 'free'
                 ? 'Chọn môn học bên dưới để xem video, làm trắc nghiệm theo mốc và nhận XP mỗi ngày.'
                 : 'Chọn chủ đề bên dưới để bắt đầu hành trình học theo lộ trình.'}
@@ -496,8 +496,8 @@ export default function DailyPracticeHero({
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-lg border border-emerald-100/90 bg-emerald-50/90 px-2.5 py-1 text-[10.5px] font-bold text-emerald-700">
-            <Gift size={13} className="shrink-0 text-emerald-600" aria-hidden="true" />
+          <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10.5px] font-bold text-slate-700">
+            <Gift size={13} className="shrink-0 text-red-600" aria-hidden="true" />
             <span className="leading-snug">Học liên tục 7 ngày để nhận thưởng đặc biệt!</span>
           </div>
         </div>
@@ -508,7 +508,7 @@ export default function DailyPracticeHero({
           type="button"
           disabled={primaryDisabled}
           onClick={onPrimaryAction}
-          className="inline-flex h-9 min-w-[136px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-4 text-[13px] font-black text-white shadow-[0_3px_0_#15803D,0_8px_16px_-10px_rgba(22,163,74,0.65)] transition hover:brightness-105 active:translate-y-[1.5px] active:shadow-[0_1.5px_0_#15803D] cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
+          className="inline-flex h-9 min-w-[136px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#F87171] via-[#DC2626] to-[#991B1B] px-4 text-[13px] font-black text-white shadow-[0_3px_0_#7F1D1D,0_8px_16px_-10px_rgba(185,28,28,0.48)] transition hover:brightness-105 active:translate-y-[1.5px] active:shadow-[0_1.5px_0_#7F1D1D] cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
         >
           {mode === 'free'
             ? <Rocket size={15} aria-hidden="true" />
@@ -516,13 +516,13 @@ export default function DailyPracticeHero({
           <span>{ctaLabel}</span>
         </button>
 
-        <SoundToggleButton className="h-9 !rounded-xl !border-slate-200/90 !bg-white !px-3 !text-xs !text-slate-700 hover:!border-emerald-300" />
+        <SoundToggleButton className="h-9 !rounded-xl !border-slate-200/90 !bg-white !px-3 !text-xs !text-slate-700 hover:!border-slate-300" />
 
         {typeof stats?.todayXp === 'number' ? (
           <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-200/80 bg-amber-50/90 px-3 text-[11.5px] font-bold tabular-nums text-slate-700 whitespace-nowrap">
             <Zap size={13} className="text-amber-500 fill-amber-400" aria-hidden="true" />
             <span>Học hôm nay:</span>
-            <span className="font-black text-emerald-600">+{todayStudyXp} XP</span>
+            <span className="font-black text-red-600">+{todayStudyXp} XP</span>
           </div>
         ) : null}
 
@@ -530,9 +530,9 @@ export default function DailyPracticeHero({
           <button
             type="button"
             onClick={onOpenCertificate}
-            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-emerald-200 bg-white px-2.5 text-[11.5px] font-extrabold text-emerald-700 transition hover:bg-emerald-50 cursor-pointer"
+            className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11.5px] font-extrabold text-slate-800 transition hover:bg-slate-50 cursor-pointer"
           >
-            <Award size={13} className="text-emerald-600" aria-hidden="true" />
+            <Award size={13} className="text-red-600" aria-hidden="true" />
             <span>Chứng nhận QR</span>
           </button>
         ) : null}

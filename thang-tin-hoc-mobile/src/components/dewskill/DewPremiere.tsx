@@ -37,7 +37,7 @@ const BEATS = [
     key: 'correct',
     kicker: 'ĐÚNG RỒI · PHẢN HỒI TỨC THÌ',
     title: 'Cộng +10 XP ngay tức thì',
-    detail: 'Một câu đúng, điểm bay thẳng vào ví XP, mở rương thưởng và leo hạng tuần.',
+    detail: 'Một câu đúng, điểm XP cộng ngay tức thì, mở rương thưởng và leo hạng tuần.',
   },
   {
     key: 'streak',
@@ -237,7 +237,7 @@ export function DewPremiere({
       borderColor: 'rgba(34, 197, 94, 0.22)',
     };
 
-  const titleColor = isDark ? '#F8FAFC' : '#14532D';
+  const titleColor = isDark ? '#F8FAFC' : '#0F172A';
   const bodyColor = isDark ? '#CBD5E1' : '#475569';
 
   return (
@@ -317,7 +317,7 @@ export function DewPremiere({
               accessibilityLabel="Bỏ qua cảnh mở đầu"
             >
               <Text style={[styles.skipText, isDark && styles.skipTextDark]}>Bỏ qua</Text>
-              <X size={15} color={isDark ? '#E2E8F0' : '#15803D'} strokeWidth={2.5} />
+              <X size={15} color={isDark ? '#E2E8F0' : '#334155'} strokeWidth={2.5} />
             </Pressable>
           </View>
         </View>
@@ -336,7 +336,7 @@ export function DewPremiere({
             <View style={styles.visualBlock}>
               {firstName ? (
                 <View style={styles.welcomeUserPill}>
-                  <Sparkles size={13} color="#15803D" />
+                  <Sparkles size={13} color="#334155" />
                   <Text style={styles.welcomeUserPillText}>{`Xin chào, ${firstName}!`}</Text>
                 </View>
               ) : null}
@@ -348,7 +348,7 @@ export function DewPremiere({
 
                 <View style={[styles.glassPodium, isDark ? styles.glassPodiumDark : styles.glassPodiumLight, dewShadows.modal]}>
                   <DewGradientFill
-                    colors={isDark ? ['#14281D', '#0F172A'] : ['#FFFFFF', '#ECFCCB', '#DCFCE7']}
+                    colors={isDark ? ['#1E293B', '#0F172A'] : ['#FFFFFF', '#F8FAFC', '#F1F5F9']}
                     direction="diagonal"
                     borderRadius={74}
                   />
@@ -447,7 +447,7 @@ export function DewPremiere({
 
                 <View style={styles.xpBarBlock}>
                   <View style={styles.xpBarHeader}>
-                    <Text style={[styles.xpBarLabel, { color: bodyColor }]}>Ví XP hôm nay</Text>
+                    <Text style={[styles.xpBarLabel, { color: bodyColor }]}>Điểm XP hôm nay</Text>
                     <Text style={styles.xpBarValue}>+10 XP</Text>
                   </View>
                   <View style={[styles.xpBarTrack, isDark && { backgroundColor: 'rgba(148, 163, 184, 0.18)' }]}>
@@ -523,7 +523,7 @@ export function DewPremiere({
                     </Text>
                   </View>
                   <View style={styles.certVerifiedBadge}>
-                    <ShieldCheck size={18} color="#16A34A" />
+                    <ShieldCheck size={18} color="#334155" />
                   </View>
                 </View>
               </View>

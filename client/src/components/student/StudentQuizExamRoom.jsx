@@ -405,7 +405,7 @@ export default function StudentQuizExamRoom({ quizId, onBack }) {
                 <div className="mt-6 flex justify-center">
                   <ShareTriggerButton
                     onClick={() => setShareOpen(true)}
-                    label="SHARE KẾT QUẢ"
+                    label="Chia sẻ kết quả"
                     variant="dark"
                   />
                 </div>

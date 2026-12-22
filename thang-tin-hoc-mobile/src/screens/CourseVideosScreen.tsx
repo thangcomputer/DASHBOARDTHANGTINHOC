@@ -203,7 +203,7 @@ const lessonHtmlTags: Record<string, MixedStyleDeclaration> = {
   h2: { marginTop: 8, marginBottom: 8, color: '#0F172A', fontSize: typography.subheading, fontWeight: '800' },
   h3: { marginTop: 8, marginBottom: 6, color: '#1E293B', fontSize: typography.heading, fontWeight: '800' },
   li: { marginBottom: 6 },
-  a: { color: '#16A34A', textDecorationLine: 'underline' },
+  a: { color: '#0F172A', textDecorationLine: 'underline' },
 };
 
 function previewCatalog(): Promise<{ subjects: LessonPracticeSubject[]; courses: LessonPracticeCourse[] }> {
@@ -550,7 +550,7 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                         });
                       }}
                     >
-                      <ChevronUp size={18} color={idx === 0 ? '#CBD5E1' : '#16A34A'} />
+                      <ChevronUp size={18} color={idx === 0 ? '#CBD5E1' : '#0F172A'} />
                     </Pressable>
                     <Pressable
                       disabled={idx === dragOrder.length - 1 || busy || isWaiting}
@@ -563,7 +563,7 @@ const InlineQuizQuestionBody = React.memo(function InlineQuizQuestionBody({
                         });
                       }}
                     >
-                      <ChevronDown size={18} color={idx === dragOrder.length - 1 ? '#CBD5E1' : '#16A34A'} />
+                      <ChevronDown size={18} color={idx === dragOrder.length - 1 ? '#CBD5E1' : '#0F172A'} />
                     </Pressable>
                   </View>
                 ) : null}
@@ -1590,7 +1590,7 @@ export function CenterFreePracticePanel({
         <View style={styles.fullscreenQuizModalCard}>
           <View style={styles.fullscreenQuizModalHeader}>
             <View style={styles.inline}>
-              <Gamepad2 size={17} color="#16A34A" />
+              <Gamepad2 size={17} color="#334155" />
               <Text style={styles.fullscreenQuizModalTitle}>
                 {`Câu ${Math.max(0, questionsWithCheckpoints.findIndex((q) => q.id === popupQuestion.id)) + 1}/${questionsWithCheckpoints.length} · Kiểm tra nhanh`}
               </Text>
@@ -1648,7 +1648,7 @@ export function CenterFreePracticePanel({
             <Card style={styles.offlineCatalogCard}>
               <View style={styles.offlineCatalogHead}>
                 <View style={styles.offlineCatalogTitleRow}>
-                  <ShieldCheck size={17} color="#16A34A" />
+                  <ShieldCheck size={17} color="#334155" />
                   <Text style={styles.cardTitle}>Kho video offline ({offlineVideos.length})</Text>
                 </View>
                 <View style={styles.offlineSandboxPill}>
@@ -1666,7 +1666,7 @@ export function CenterFreePracticePanel({
                     }}
                     style={styles.offlineRowBody}
                   >
-                    <Play size={14} color="#16A34A" />
+                    <Play size={14} color="#0F172A" />
                     <View style={styles.flex}>
                       <Text style={styles.offlineRowTitle} numberOfLines={1}>{rec.title}</Text>
                       <Text style={styles.offlineRowSub} numberOfLines={1}>{rec.courseTitle} • {formatOfflineBytes(rec.sizeBytes)}</Text>
@@ -1993,7 +1993,7 @@ export function CenterFreePracticePanel({
           <Card style={styles.quizCard}>
             <View style={styles.quizCardHeader}>
               <View style={styles.inline}>
-                <Gamepad2 size={18} color="#16A34A" />
+                <Gamepad2 size={18} color="#334155" />
                 <Text style={styles.quizCardTitle}>Câu hỏi kiểm tra nhanh</Text>
               </View>
             </View>
@@ -2106,7 +2106,7 @@ export function CenterFreePracticePanel({
                   accessibilityRole="button"
                   accessibilityState={{ expanded: contentExpanded }}
                 >
-                  <NotebookPen size={17} color="#16A34A" />
+                  <NotebookPen size={17} color="#334155" />
                   <Text style={styles.quizCardTitle}>
                     {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
                   </Text>
@@ -2119,9 +2119,9 @@ export function CenterFreePracticePanel({
                 >
                   <Text style={styles.noteToggleText}>{contentExpanded ? 'Thu gọn' : 'Xem nội dung'}</Text>
                   {contentExpanded ? (
-                    <ChevronUp size={14} color="#15803D" strokeWidth={2.2} />
+                    <ChevronUp size={14} color="#334155" strokeWidth={2.2} />
                   ) : (
-                    <ChevronDown size={14} color="#15803D" strokeWidth={2.2} />
+                    <ChevronDown size={14} color="#334155" strokeWidth={2.2} />
                   )}
                 </Pressable>
               </View>
@@ -2163,7 +2163,7 @@ export function CenterFreePracticePanel({
           {unitExercises.length > 0 ? (
             <Card style={styles.noteSectionCard}>
               <View style={styles.inline}>
-                <ClipboardList size={17} color="#16A34A" />
+                <ClipboardList size={17} color="#334155" />
                 <Text style={styles.quizCardTitle}>Bài tập thực hành ({unitExercises.length})</Text>
               </View>
               {unitExercises.map((exercise, exIdx) => (
@@ -2327,9 +2327,9 @@ const styles = createThemedStyles(() => StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   embeddedWrap: { gap: spacing.md },
   screenContent: { gap: spacing.md, backgroundColor: '#F8FAFC', paddingBottom: spacing.xl },
-  bannerCard: { gap: 4, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4', padding: spacing.md, borderRadius: 18 },
+  bannerCard: { gap: 4, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', padding: spacing.md, borderRadius: 18 },
   bannerTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
-  bannerSub: { color: '#166534', fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  bannerSub: { color: '#475569', fontSize: 12, fontWeight: '600', lineHeight: 17 },
 
   subjectStrip: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 2 },
   subjectChip: {
@@ -2363,8 +2363,8 @@ const styles = createThemedStyles(() => StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   unitListSubjectTitle: { color: '#0F172A', fontSize: 17, fontWeight: '900' },
-  unitCountBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#DCFCE7' },
-  unitCountBadgeText: { color: '#166534', fontSize: 11.5, fontWeight: '900' },
+  unitCountBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#F1F5F9' },
+  unitCountBadgeText: { color: '#334155', fontSize: 11.5, fontWeight: '900' },
   unitRowsWrap: { width: '100%' },
   unitRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: spacing.md, paddingVertical: 14 },
   unitRowBorder: { borderTopWidth: 1, borderTopColor: '#F1F5F9' },
@@ -2387,7 +2387,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   lessonHeaderCard: { gap: 10, padding: spacing.md, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   lessonHeaderTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   lessonBackBtn: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  lessonSubjectEyebrow: { color: '#15803D', fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
+  lessonSubjectEyebrow: { color: '#475569', fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   lessonUnitTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
   xpHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   xpDeltaPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
@@ -2395,7 +2395,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   xpDeltaNeg: { backgroundColor: '#FFE4E6' },
   xpDeltaText: { fontSize: 11.5, fontWeight: '900' },
   xpWalletPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-  xpWalletActive: { backgroundColor: '#16A34A' },
+  xpWalletActive: { backgroundColor: '#0F172A' },
   xpWalletReview: { backgroundColor: '#0284C7' },
   xpWalletEmpty: { backgroundColor: '#E11D48' },
   xpWalletText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
@@ -2406,7 +2406,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
 
   subPillRow: { flexDirection: 'row', gap: 8 },
   subPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  subPillActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  subPillActive: { borderColor: '#0F172A', backgroundColor: '#0F172A' },
   subPillText: { color: '#334155', fontSize: 12, fontWeight: '800' },
   subPillTextActive: { color: '#FFFFFF' },
   videoCountChip: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: '#F0FDF4' },
@@ -2422,7 +2422,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   checkpointBarTitle: { color: '#334155', fontSize: 12, fontWeight: '800' },
   checkpointPinRow: { flexDirection: 'row', gap: 8 },
   checkpointPin: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  checkpointPinActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  checkpointPinActive: { borderColor: '#0F172A', backgroundColor: '#0F172A' },
   checkpointPinDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   checkpointPinOpen: { borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   checkpointPinLocked: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
@@ -2445,7 +2445,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
     paddingBottom: 12,
   },
   questionPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 10, borderWidth: 1 },
-  questionPillActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  questionPillActive: { borderColor: '#0F172A', backgroundColor: '#0F172A' },
   questionPillDone: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
   questionPillOpen: { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   questionPillLocked: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
@@ -2469,12 +2469,12 @@ const styles = createThemedStyles(() => StyleSheet.create({
 
   optionList: { gap: 8 },
   optionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 13, paddingVertical: 11, borderRadius: 14, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  optionRowSelected: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
+  optionRowSelected: { borderColor: '#0F172A', backgroundColor: '#F1F5F9' },
   optionRowWrong: { borderColor: '#FB7185', backgroundColor: '#FFF1F2' },
   optionRowCorrect: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
   optionLetter: { color: '#334155', fontSize: 13.5, fontWeight: '900' },
   optionText: { flex: 1, color: '#1E293B', fontSize: 13.5, fontWeight: '700', lineHeight: 19 },
-  optionTextSelected: { color: '#166534' },
+  optionTextSelected: { color: '#0F172A' },
   optionTextCorrect: { color: '#166534' },
   optionCheckCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
 
@@ -2484,7 +2484,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   matchLeftLabel: { color: '#0F172A', fontSize: 13, fontWeight: '800' },
   matchArrowText: { color: '#15803D', fontSize: 13, fontWeight: '800' },
   dragRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
-  dragNumCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
+  dragNumCircle: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
   dragNumCircleText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '900' },
   dragText: { flex: 1, color: '#1E293B', fontSize: 13, fontWeight: '700' },
   dragControls: { flexDirection: 'row', gap: 8 },
@@ -2494,10 +2494,10 @@ const styles = createThemedStyles(() => StyleSheet.create({
   sortGroupTitle: { color: '#166534', fontSize: 13, fontWeight: '900' },
   sortChipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   sortGroupPill: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
-  sortGroupPillActive: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
+  sortGroupPillActive: { borderColor: '#0F172A', backgroundColor: '#0F172A' },
   sortGroupPillText: { color: '#334155', fontSize: 12, fontWeight: '700' },
   sortGroupPillTextActive: { color: '#FFFFFF' },
-  checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: '#16A34A' },
+  checkBtn: { alignItems: 'center', justifyContent: 'center', paddingVertical: 11, borderRadius: 12, backgroundColor: '#DC2626' },
   checkBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '900' },
 
   mascotFeedbackGood: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 11, borderRadius: 14, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
@@ -2514,7 +2514,7 @@ const styles = createThemedStyles(() => StyleSheet.create({
   noteHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' },
   noteHeaderTitleBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   noteToggleBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
-  noteToggleText: { color: '#15803D', fontSize: 12, fontWeight: '800' },
+  noteToggleText: { color: '#0F172A', fontSize: 12, fontWeight: '800' },
   noteCard: { gap: spacing.sm, padding: spacing.sm, borderRadius: 14, backgroundColor: '#FFFFFF' },
   noteTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900' },
 

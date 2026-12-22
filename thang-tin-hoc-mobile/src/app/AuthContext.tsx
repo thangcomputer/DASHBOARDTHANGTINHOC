@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, DeviceEventEmitter, Platform } from 'react-native';
 import { authService } from '../services/mockService';
-import { clearMobileSession, getMobileApiTokens, mobileApiRequest, saveMobileSession } from '../services/apiClient';
+import { clearMobileSession, getMobileApiTokens, mobileApiRequest, refreshMobileSessionTokens, saveMobileSession } from '../services/apiClient';
 import { connect as connectSocket, disconnect as disconnectSocket, SOCKET_EVENTS } from '../services/socketService';
 import { registerMobilePushNotifications, unregisterMobilePushNotifications } from '../services/mobilePushNotifications';
 import { subscribeToMobileSoundPreference } from '../services/soundPreferences';
@@ -347,7 +347,8 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     const replacedSubscription = DeviceEventEmitter.addListener(
       'mobile:session-replaced',
       async (event?: { token?: string }) => {
-        if (!event?.token || getMobileApiTokens()?.accessToken !== event.token) return;
+        const currentAccess = getMobileApiTokens()?.accessToken;
+        if (event?.token && currentAccess && currentAccess !== event.token) return;
         sessionReplaced = true;
         try {
           await clearMobileSession();
@@ -358,6 +359,16 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
         disconnectSocket();
         setUser(null);
         setAuthError('Tài khoản đã đăng nhập trên thiết bị khác. Vui lòng đăng nhập lại.');
+      },
+    );
+    let lastSocketRefreshAt = 0;
+    const refreshNeededSubscription = DeviceEventEmitter.addListener(
+      'mobile:token-refresh-needed',
+      () => {
+        const now = Date.now();
+        if (now - lastSocketRefreshAt < 5000) return;
+        lastSocketRefreshAt = now;
+        void refreshMobileSessionTokens().catch(() => { });
       },
     );
     authService.restore()
@@ -374,6 +385,7 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       active = false;
       subscription.remove();
       replacedSubscription.remove();
+      refreshNeededSubscription.remove();
     };
   }, []);
 

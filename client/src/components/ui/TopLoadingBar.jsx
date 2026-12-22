@@ -76,7 +76,7 @@ export default function TopLoadingBar() {
       }}
     >
       {/* Background track mờ nhẹ */}
-      <div className="absolute inset-0 bg-emerald-500/10" />
+      <div className="absolute inset-0 bg-red-500/10" />
 
       {/* Dải sáng gradient chính */}
       <div
@@ -86,8 +86,8 @@ export default function TopLoadingBar() {
           transition: progress === 100
             ? 'width 0.18s ease-out'
             : 'width 0.22s cubic-bezier(0.2, 0.8, 0.4, 1)',
-          background: 'linear-gradient(90deg, #10b981 0%, #059669 40%, #10b981 75%, #34d399 100%)',
-          boxShadow: '0 0 12px rgba(16, 185, 129, 0.75), 0 0 4px rgba(52, 211, 153, 0.9)',
+          background: 'linear-gradient(90deg, #DC2626 0%, #B91C1C 50%, #EF4444 100%)',
+          boxShadow: '0 0 10px rgba(220, 38, 38, 0.45)',
         }}
       />
 

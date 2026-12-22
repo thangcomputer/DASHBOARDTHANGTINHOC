@@ -29,7 +29,7 @@ export const SURVEY_LEVEL_LABELS = {
 };
 
 export const SURVEY_FEAR_LABELS = {
-  scam: 'Sợ bị lừa đảo',
+  scam: 'Lo ngại chất lượng không như kỳ vọng',
   no_guidance: 'Sợ đóng tiền rồi không được hướng dẫn',
   not_understand: 'Sợ học online mà không hiểu bài',
   no_support: 'Sợ bí thì không có ai kèm',
@@ -79,11 +79,10 @@ function LevelBarsIcon({ bars = 1, active = false }) {
       {[1, 2, 3].map((n) => (
         <span
           key={n}
-          className={`w-1.5 rounded-full transition-colors ${
-            n <= bars
-              ? active ? 'bg-emerald-600' : 'bg-emerald-500'
+          className={`w-1.5 rounded-full transition-colors ${n <= bars
+              ? active ? 'bg-red-600' : 'bg-red-500'
               : 'bg-slate-300'
-          }`}
+            }`}
           style={{ height: n === 1 ? 7 : n === 2 ? 11 : 16 }}
         />
       ))}
@@ -96,7 +95,7 @@ const SOURCES = [
   { id: 'tiktok', label: 'TikTok', hint: 'Qua video ngắn & chia sẻ mẹo hay', icon: <TikTokIcon /> },
   { id: 'facebook', label: 'Facebook', hint: 'Qua fanpage, bài viết hoặc nhóm', icon: <FacebookIcon /> },
   { id: 'referral', label: 'Bạn bè / Người thân', hint: 'Được người quen giới thiệu', icon: <Users size={18} className="text-amber-600" aria-hidden="true" /> },
-  { id: 'other', label: 'Nguồn khác', hint: 'YouTube, hội thảo, diễn đàn...', icon: <Sparkles size={18} className="text-emerald-600" aria-hidden="true" /> },
+  { id: 'other', label: 'Nguồn khác', hint: 'YouTube, hội thảo, diễn đàn...', icon: <Sparkles size={18} className="text-red-600" aria-hidden="true" /> },
 ];
 
 const LEVELS = [
@@ -124,7 +123,7 @@ const FEARS = [
   {
     id: 'scam',
     label: 'Lo ngại về độ uy tín & chất lượng khóa học',
-    icon: <ShieldCheck size={18} className="text-emerald-600" aria-hidden="true" />,
+    icon: <ShieldCheck size={18} className="text-red-600" aria-hidden="true" />,
   },
   {
     id: 'no_guidance',
@@ -144,7 +143,7 @@ const FEARS = [
   {
     id: 'none',
     label: 'Mình rất hào hứng, muốn học thử ngay!',
-    icon: <Smile size={18} className="text-emerald-600" aria-hidden="true" />,
+    icon: <Smile size={18} className="text-red-600" aria-hidden="true" />,
   },
 ];
 
@@ -153,20 +152,18 @@ function ChoiceCard({ selected, onClick, icon, label, hint, isLevel = false }) {
     <button
       type="button"
       onClick={onClick}
-      className={`group w-full text-left px-3.5 py-3 rounded-2xl border transition-all flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer ${
-        selected
-          ? 'bg-emerald-50/85 border-emerald-500 ring-2 ring-emerald-500/15 text-slate-900 shadow-xs'
-          : 'bg-white/80 border-slate-200/85 hover:bg-white hover:border-emerald-300 text-slate-800'
-      }`}
+      className={`group w-full text-left px-3.5 py-3 rounded-2xl border transition-all flex items-center justify-between gap-3 active:scale-[0.99] cursor-pointer ${selected
+          ? 'bg-red-50/85 border-red-500 ring-2 ring-red-500/15 text-slate-900 shadow-xs'
+          : 'bg-white/80 border-slate-200/85 hover:bg-white hover:border-red-300 text-slate-800'
+        }`}
     >
       <div className="flex min-w-0 items-center gap-3">
         {icon ? (
           <span
-            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
-              isLevel
-                ? selected ? 'bg-emerald-100/80 text-emerald-700' : 'bg-slate-100/90 text-slate-600'
-                : selected ? 'bg-white border border-emerald-200/80 shadow-xs' : 'bg-slate-100/80 group-hover:bg-white'
-            }`}
+            className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${isLevel
+                ? selected ? 'bg-red-100/80 text-red-700' : 'bg-slate-100/90 text-slate-600'
+                : selected ? 'bg-white border border-red-200/80 shadow-xs' : 'bg-slate-100/80 group-hover:bg-white'
+              }`}
           >
             {icon}
           </span>
@@ -181,11 +178,10 @@ function ChoiceCard({ selected, onClick, icon, label, hint, isLevel = false }) {
         </div>
       </div>
       <span
-        className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center transition-all ${
-          selected
-            ? 'bg-emerald-600 border-emerald-600 text-white'
-            : 'border-slate-300 bg-white group-hover:border-emerald-400'
-        }`}
+        className={`w-5 h-5 rounded-full border shrink-0 flex items-center justify-center transition-all ${selected
+            ? 'bg-red-600 border-red-600 text-white'
+            : 'border-slate-300 bg-white group-hover:border-red-400'
+          }`}
         aria-hidden="true"
       >
         {selected ? <Check size={12} strokeWidth={3} /> : null}
@@ -287,11 +283,10 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
             {[0, 1, 2].map((idx) => (
               <span
                 key={idx}
-                className={`h-1.5 rounded-full transition-all duration-300 ${
-                  idx <= step
-                    ? 'bg-gradient-to-r from-emerald-400 to-emerald-600'
+                className={`h-1.5 rounded-full transition-all duration-300 ${idx <= step
+                    ? 'bg-gradient-to-r from-red-400 to-red-600'
                     : 'bg-slate-200/80'
-                }`}
+                  }`}
               />
             ))}
           </div>
@@ -307,7 +302,7 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
             <button
               type="button"
               onClick={handleSkip}
-              className="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 transition cursor-pointer"
+              className="shrink-0 rounded-full px-3 py-1 text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-700 transition cursor-pointer"
             >
               Bỏ qua
             </button>
@@ -339,7 +334,7 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
                   maxLength={80}
                   onChange={(event) => { setSourceNote(event.target.value); if (error) setError(''); }}
                   placeholder="Ví dụ: YouTube, nhóm học tập, hội thảo..."
-                  className="mt-2.5 w-full rounded-2xl border border-emerald-200 bg-white/85 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/20 transition"
+                  className="mt-2.5 w-full rounded-2xl border border-red-200 bg-white/85 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/20 transition"
                 />
               )}
             </>
@@ -383,8 +378,8 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
                 ))}
               </div>
               {fear && (
-                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-emerald-200/80 bg-emerald-50/80 px-3.5 py-2.5 text-xs font-medium text-emerald-900">
-                  <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <div className="mt-3 flex items-start gap-2 rounded-2xl border border-red-200/80 bg-red-50/80 px-3.5 py-2.5 text-xs font-medium text-red-900">
+                  <ShieldCheck size={16} className="mt-0.5 shrink-0 text-red-600" aria-hidden="true" />
                   <p className="leading-relaxed">{FEAR_NOTES[fear]}</p>
                 </div>
               )}
@@ -416,11 +411,10 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
               type="button"
               onClick={goNext}
               disabled={!canAdvance}
-              className={`flex-1 h-11 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition ${
-                canAdvance
+              className={`flex-1 h-11 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition ${canAdvance
                   ? 'dew-btn-droplet-primary text-white active:scale-[0.99] cursor-pointer'
-                  : 'bg-emerald-600/45 text-white/90 cursor-not-allowed'
-              }`}
+                  : 'bg-red-600/45 text-white/90 cursor-not-allowed'
+                }`}
             >
               <span>Tiếp tục</span>
               <ArrowRight size={15} aria-hidden="true" />
@@ -430,11 +424,10 @@ export default function FreeSurveyModal({ open, studentId = '', onDone }) {
               type="button"
               onClick={submit}
               disabled={saving || !canAdvance}
-              className={`flex-1 h-11 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition ${
-                !saving && canAdvance
+              className={`flex-1 h-11 rounded-full text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition ${!saving && canAdvance
                   ? 'dew-btn-droplet-primary text-white active:scale-[0.99] cursor-pointer'
-                  : 'bg-emerald-600/45 text-white/90 cursor-not-allowed'
-              }`}
+                  : 'bg-red-600/45 text-white/90 cursor-not-allowed'
+                }`}
             >
               <span>{saving ? 'Đang thiết lập...' : 'Bắt đầu học ngay'}</span>
               {!saving && <ArrowRight size={15} aria-hidden="true" />}

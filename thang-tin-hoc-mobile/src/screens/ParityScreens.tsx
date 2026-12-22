@@ -28,7 +28,7 @@ import {
   Users, Video, Link2, Plus, Lock,
 } from 'lucide-react-native';
 import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
-import { restoreViaNativeStore } from '../services/nativeIapService';
+import { isNativeCompanionMode, restoreViaNativeStore } from '../services/nativeIapService';
 import { triggerDewHaptic } from '../utils/dewHaptics';
 import {
   AppHeader, AppScreen, Avatar, Card, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton,
@@ -1368,7 +1368,9 @@ export function FeedScreen() {
               <View style={styles.flex}>
                 <Text style={styles.feedLockTitle}>Chức năng đăng bài bị khóa</Text>
                 <Text style={styles.feedLockText}>
-                  Tài khoản chưa đăng ký gói hoặc đã hết hạn chỉ xem bảng tin. Mua gói để mở quyền đăng bài.
+                  {isNativeCompanionMode()
+                    ? 'Bạn đang ở chế độ xem bảng tin. Tài khoản học viên chính thức sẽ tự động có quyền đăng bài.'
+                    : 'Tài khoản chưa đăng ký gói hoặc đã hết hạn chỉ xem bảng tin. Mua gói để mở quyền đăng bài.'}
                 </Text>
               </View>
             </View>
@@ -1392,9 +1394,9 @@ export function FeedScreen() {
                   accessibilityLabel="Chọn quyền riêng tư bài đăng"
                   accessibilityState={{ expanded: showAudienceMenu }}
                 >
-                  <Globe size={13} color={isBrandStudent ? '#16A34A' : colors.green} />
-                  <Text numberOfLines={1} style={[styles.privacyText, isBrandStudent && { color: '#16A34A' }]}>{audience}</Text>
-                  <ChevronDown size={12} color={isBrandStudent ? '#16A34A' : colors.green} />
+                  <Globe size={13} color="#334155" />
+                  <Text numberOfLines={1} style={[styles.privacyText, { color: '#334155' }]}>{audience}</Text>
+                  <ChevronDown size={12} color="#334155" />
                 </Pressable>
                 {showAudienceMenu ? (
                   <View
@@ -1450,7 +1452,7 @@ export function FeedScreen() {
             ) : null}
             <View style={styles.feedComposerActions}>
               <Pressable onPress={() => { void selectFeedImages(); }} style={styles.feedImageAction} accessibilityRole="button" accessibilityLabel="Thêm ảnh">
-                <ImagePlus size={18} color="#16A34A" /><Text style={styles.feedImageActionText}>{`Thêm ảnh (${selectedImages.length}/6)`}</Text>
+                <ImagePlus size={18} color="#334155" /><Text style={styles.feedImageActionText}>{`Thêm ảnh (${selectedImages.length}/6)`}</Text>
               </Pressable>
               <DewButton
                 variant="primary"
@@ -1499,9 +1501,9 @@ export function FeedScreen() {
         )}
         <View style={styles.feedListHeading}>
           <Text style={styles.feedListTitle}>Bài viết mới nhất</Text>
-          <View style={[styles.feedListCount, isBrandStudent && { backgroundColor: '#F0FDF4' }]}>
+          <View style={[styles.feedListCount, { backgroundColor: '#F1F5F9' }]}>
             <Newspaper size={13} color={isBrandStudent ? '#16A34A' : theme.brand} />
-            <Text style={[styles.feedListCountText, isBrandStudent && { color: '#16A34A' }]}>{visibleItems.length} bài</Text>
+            <Text style={[styles.feedListCountText, { color: '#334155' }]}>{visibleItems.length} bài</Text>
           </View>
         </View>
         {resource.loading ? <LoadingSkeleton /> : null}
@@ -1958,7 +1960,7 @@ export function NewsScreen() {
                 {layout === 'list' && news.excerpt ? <Text style={styles.newsExcerpt} numberOfLines={3}>{news.excerpt}</Text> : null}
                 <Text style={styles.newsMeta} numberOfLines={1}>{news.topic || 'Tin tức'}</Text>
                 <View style={styles.newsBylineRow}>
-                  <Text style={styles.newsByline} numberOfLines={1}>{news.author || 'Trung tâm Thắng Tin Học'}</Text>
+                  <Text style={styles.newsByline} numberOfLines={1}>{news.author || 'GiaSuTinHoc24h'}</Text>
                   <Text style={styles.newsViews}>◉ {news.views}</Text>
                   <Text style={styles.newsByline}>{news.publishedAt}</Text>
                 </View>
@@ -2057,9 +2059,9 @@ export function CenterInfoScreen() {
               item.department && `Bộ phận: ${item.department}`,
               item.expertise && `Chuyên môn: ${item.expertise}`,
               item.experience && `Kinh nghiệm: ${item.experience}`,
-              item.address && `📍 ${item.address}${item.city ? `, ${item.city}` : ''}`,
-              item.phone && `☎ ${item.phone}`,
-              item.showEmail && item.email && `✉ ${item.email}`,
+              item.address && `Địa chỉ: ${item.address}${item.city ? `, ${item.city}` : ''}`,
+              item.phone && `Điện thoại: ${item.phone}`,
+              item.showEmail && item.email && `Email: ${item.email}`,
               item.managerName && `Phụ trách: ${item.managerName}`,
               item.hours && `Giờ: ${item.hours}`,
               item.duration && `Thời lượng: ${item.duration}`,
@@ -2165,9 +2167,9 @@ export function CenterInfoScreen() {
               {center.headquartersAddress || center.contactPhone || center.contactEmail || center.website ? (
                 <Card style={styles.centerContactCard}>
                   <Text style={styles.centerContactHeading}>Liên hệ</Text>
-                  {center.headquartersAddress ? <Text style={styles.centerContactText}>📍 {center.headquartersAddress}</Text> : null}
-                  {center.contactPhone ? <Pressable onPress={() => { void openExternalUrl(`tel:${center.contactPhone}`, 'Số điện thoại'); }} accessibilityRole="button"><Text style={styles.link}>☎ {center.contactPhone}</Text></Pressable> : null}
-                  {center.contactEmail ? <Pressable onPress={() => { void openExternalUrl(`mailto:${center.contactEmail}`, 'Email'); }} accessibilityRole="button"><Text style={styles.link}>✉ {center.contactEmail}</Text></Pressable> : null}
+                  {center.headquartersAddress ? <Text style={styles.centerContactText}>Địa chỉ: {center.headquartersAddress}</Text> : null}
+                  {center.contactPhone ? <Pressable onPress={() => { void openExternalUrl(`tel:${center.contactPhone}`, 'Số điện thoại'); }} accessibilityRole="button"><Text style={styles.link}>Điện thoại: {center.contactPhone}</Text></Pressable> : null}
+                  {center.contactEmail ? <Pressable onPress={() => { void openExternalUrl(`mailto:${center.contactEmail}`, 'Email'); }} accessibilityRole="button"><Text style={styles.link}>Email: {center.contactEmail}</Text></Pressable> : null}
                   {center.website ? <Pressable onPress={() => { void openExternalUrl(center.website, 'Website'); }} accessibilityRole="button"><Text style={styles.link}>↗ {center.website}</Text></Pressable> : null}
                 </Card>
               ) : null}
@@ -3414,7 +3416,7 @@ export function TuitionScreen() {
   return (
     <AppScreen>
       <AppHeader title="Học phí theo khóa" subtitle="Thông tin học phí trên hồ sơ học viên" showBackButton={false} centered />
-      {profileResource.data?.qaFixture ? <Text style={styles.note}>QA fixture - dữ liệu minh họa, không phải dữ liệu tài khoản thật.</Text> : null}
+      {__DEV__ && profileResource.data?.qaFixture ? <Text style={styles.note}>QA fixture - dữ liệu minh họa, không phải dữ liệu tài khoản thật.</Text> : null}
       {profileResource.loading ? <LoadingSkeleton /> : null}
       {profileResource.error ? <ErrorState onRetry={profileResource.reload} /> : null}
       {paymentResource.loading ? <LoadingSkeleton /> : null}
@@ -3515,9 +3517,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedListCount: { minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.pill, backgroundColor: '#EEF2FF' },
   feedListCountText: { color: colors.brand, fontSize: typography.caption, fontWeight: '800' },
   privacyMenuAnchor: { position: 'relative', zIndex: 30, alignItems: 'flex-end' },
-  privacyButton: { maxWidth: 190, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#86EFAC', borderRadius: radius.md, backgroundColor: '#F0FDF4' },
-  privacyButtonBrand: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
-  privacyText: { flexShrink: 1, color: '#15803D', fontSize: typography.micro, fontWeight: '700' },
+  privacyButton: { maxWidth: 190, minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#E2E8F0', borderRadius: radius.md, backgroundColor: '#F8FAFC' },
+  privacyButtonBrand: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  privacyText: { flexShrink: 1, color: '#334155', fontSize: typography.micro, fontWeight: '700' },
   privacyMenu: { position: 'absolute', top: 42, right: 0, zIndex: 40, width: 252, maxWidth: 286, gap: 3, padding: spacing.xs, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 5 }, shadowOpacity: 0.18, shadowRadius: 10, elevation: 8 },
   privacyMenuTitle: { color: colors.muted, fontSize: 9, fontWeight: '800', letterSpacing: 0.45, paddingHorizontal: spacing.xs, paddingVertical: 5 },
   privacyOption: { minHeight: 48, flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: 7, borderRadius: radius.sm },
@@ -3535,8 +3537,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedComposerActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E8EEF2' },
   feedImageAction: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F1F5F9' },
   feedImageActionText: { color: '#334155', fontSize: typography.caption, fontWeight: '700' },
-  feedSubmitButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#16A34A', shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
-  feedSubmitButtonBrand: { backgroundColor: '#15803D', borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#15803D' },
+  feedSubmitButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 18, paddingVertical: 8, borderRadius: 9999, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#B91C1C', shadowOpacity: 0.24, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  feedSubmitButtonBrand: { backgroundColor: '#DC2626', borderColor: 'rgba(255,255,255,0.34)', shadowColor: '#B91C1C' },
   feedSubmitButtonPressed: { transform: [{ translateY: 1 }], opacity: 0.92 },
   feedSubmitButtonDisabled: { opacity: 0.6 },
   feedSubmitButtonText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800', letterSpacing: 0.2 },
@@ -3896,12 +3898,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizDeleteText: { color: colors.red, fontSize: typography.caption, fontWeight: '700' },
   trainingTabs: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.xs, paddingBottom: spacing.md, marginBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   trainingTab: { flex: 1, minWidth: 0, minHeight: 63, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 2, paddingVertical: spacing.xs, borderWidth: 1, borderColor: colors.line, borderRadius: 13, backgroundColor: colors.surface },
-  trainingTabActive: { borderColor: '#22C55E', backgroundColor: '#F0FDF4', shadowColor: '#16A34A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 },
+  trainingTabActive: { borderColor: '#0F172A', backgroundColor: '#F8FAFC', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.12, shadowRadius: 4, elevation: 2 },
   trainingTabIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: 7 },
   trainingTabText: { maxWidth: '100%', color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   trainingTabTextActive: { color: colors.ink },
   trainingTabCount: { position: 'absolute', top: 3, right: 3, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderRadius: radius.pill, backgroundColor: '#EEF2F7' },
-  trainingTabCountActive: { backgroundColor: '#16A34A' },
+  trainingTabCountActive: { backgroundColor: '#0F172A' },
   trainingTabCountText: { color: '#64748B', fontSize: typography.micro, lineHeight: 16, fontWeight: '800' },
   trainingTabCountTextActive: { color: '#FFFFFF' },
   trainingCard: { overflow: 'hidden' },
@@ -3931,7 +3933,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   menuItemDescription: { color: colors.muted, fontSize: typography.micro, lineHeight: 15, fontWeight: '500' },
   menuArrow: { width: 22, height: 30, alignItems: 'center', justifyContent: 'center' },
   courseCard: { gap: spacing.sm },
-  availableCourse: { overflow: 'hidden', borderColor: '#BBF7D0' },
+  availableCourse: { overflow: 'hidden', borderColor: '#E2E8F0' },
   courseRibbon: { marginTop: -spacing.lg, marginHorizontal: -spacing.lg, marginBottom: spacing.sm, minHeight: 42, backgroundColor: colors.brand, justifyContent: 'center', paddingHorizontal: spacing.lg },
   courseRibbonText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800', letterSpacing: 0.6 },
   examEntryGrid: { gap: spacing.sm },
@@ -3996,6 +3998,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedLockedIconCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   feedLockedTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
   feedLockedDesc: { fontSize: 13, lineHeight: 20, color: '#64748B', textAlign: 'center', marginBottom: 20 },
-  feedLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  feedLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   feedLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
 }));

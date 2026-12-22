@@ -198,7 +198,7 @@ function CourseTrophyStage({
             if (onShare) onShare(data);
             else setLocalShareOpen(true);
           }}
-          label="SHARE"
+          label="Chia sẻ"
           variant="white"
           style={styles.trophyShareBtn}
         />

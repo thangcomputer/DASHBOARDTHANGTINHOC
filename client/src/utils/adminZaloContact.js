@@ -1,12 +1,13 @@
-/** Zalo Admin hỗ trợ cấp mật khẩu / tư vấn (hotline trung tâm). */
-export const ADMIN_ZALO_PHONE = import.meta.env.VITE_SUPPORT_PHONE || '';
+/** Zalo Admin hỗ trợ cấp mật khẩu / tư vấn (hotline chính thức GiaSuTinHoc24h). */
+export const ADMIN_ZALO_PHONE = String(import.meta.env.VITE_SUPPORT_PHONE || '0984623486').replace(/\D/g, '') || '0984623486';
+export const SUPPORT_HOTLINE_LABEL = '0984 623 486';
 
 export function buildForgotPasswordZaloMessage({ name, phone, role }) {
   const roleLabel = role === 'teacher' ? 'Giảng viên' : 'Học viên';
   const safeName = String(name || '').trim() || '(chưa rõ tên)';
   const safePhone = String(phone || '').trim();
   return (
-    `[THẮNG TIN HỌC] Yêu cầu cấp lại mật khẩu\n`
+    `[GiaSuTinHoc24h] Yêu cầu cấp lại mật khẩu\n`
     + `\n`
     + `Vai trò: ${roleLabel}\n`
     + `Họ tên: ${safeName}\n`

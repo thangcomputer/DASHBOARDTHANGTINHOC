@@ -1,15 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, DeviceEventEmitter, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { BookOpen, CalendarClock, CalendarX2, ChevronDown, Crown, History, KeyRound, LogOut, Ticket } from 'lucide-react-native';
+import { Alert, DeviceEventEmitter, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BookOpen, CalendarClock, CalendarX2, ChevronDown, Crown, History, LogOut } from 'lucide-react-native';
 import { CtaArrowBadge } from '../ui/CtaArrowBadge';
 import { useAuth } from '../../app/AuthContext';
 import { navigationRef } from '../../navigation/navigationRef';
-import { restoreViaNativeStore } from '../../services/nativeIapService';
+import { isNativeCompanionMode, isNativeStorePlatform, restoreViaNativeStore } from '../../services/nativeIapService';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
 import {
-  formatActivationCodeInput,
   formatExpiryDate,
-  subscriptionApi,
   type SubscriptionOverview,
 } from '../../services/subscriptionApi';
 import { DuoButton } from '../duo/DuoButton';
@@ -22,27 +20,9 @@ import { resolveTodayXpSidebar } from '../../../../shared/subscription/xpDailyLi
 const gradient = (from: string, to: string) => ({ backgroundColor: to, backgroundImage: `linear-gradient(135deg, ${from} 0%, ${to} 100%)` } as never);
 const formatVnd = (value: number) => `${Math.round(Number(value) || 0).toLocaleString('vi-VN')}đ`;
 
-/** Nhập mã kích hoạt / khôi phục giao dịch hoặc chuyển sang đăng ký khóa học (Meet tích hợp trong khóa học). */
+/** Khôi phục quyền truy cập hoặc chuyển sang danh sách khóa học chuẩn Store. */
 export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { overview: SubscriptionOverview; onRenewed: () => void }) {
-  const [code, setCode] = useState('');
-  const [redeeming, setRedeeming] = useState(false);
   const [restoring, setRestoring] = useState(false);
-  const isNativeStoreApp = Platform.OS === 'ios' || Platform.OS === 'android';
-
-  const redeem = async () => {
-    if (code.length < 13 || redeeming) return;
-    setRedeeming(true);
-    try {
-      const result = await subscriptionApi.redeem(code);
-      Alert.alert('Kích hoạt thành công', `Tài khoản đã được kích hoạt ${result.redeemedPlanLabel || result.planLabel}.`);
-      setCode('');
-      onRenewed();
-    } catch (error) {
-      Alert.alert('Không kích hoạt được', error instanceof Error ? error.message : 'Vui lòng thử lại.');
-    } finally {
-      setRedeeming(false);
-    }
-  };
 
   const handleRestore = async () => {
     if (restoring) return;
@@ -74,13 +54,11 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
     <View style={styles.gap}>
       <View style={styles.courseInfoBox}>
         <View style={styles.headRow}>
-          <BookOpen size={16} color="#16A34A" />
-          <Text style={styles.sectionTitle}>Học trực tiếp Google Meet đã gộp trong Khóa học</Text>
+          <BookOpen size={16} color="#334155" />
+          <Text style={styles.sectionTitle}>Học trực tuyến đã gộp trong Khóa học</Text>
         </View>
         <Text style={styles.muted}>
-          {isNativeStoreApp
-            ? 'Mỗi khóa học GiaSuTinHoc24h đã bao gồm video bài giảng, bài tập thực hành và quyền học trực tuyến cùng giảng viên. Bạn có thể xem danh sách khóa học hoặc đồng bộ lại quyền đã sở hữu.'
-            : 'Mỗi khóa học GiaSuTinHoc24h đã bao gồm video bài giảng, bài tập thực hành và quyền học qua Google Meet cùng giảng viên. Hãy chọn khóa học phù hợp hoặc nhập mã kích hoạt từ trung tâm.'}
+          Mỗi khóa học GiaSuTinHoc24h đã bao gồm video bài giảng, bài tập thực hành và quyền học trực tuyến cùng giảng viên. Bạn có thể xem danh sách khóa học hoặc đồng bộ lại quyền đã sở hữu.
         </Text>
         <DuoButton
           variant="primary"
@@ -91,53 +69,20 @@ export function SubscriptionRenewPanel({ overview: _overview, onRenewed }: { ove
           onPress={openCourses}
           accessibilityLabel="Xem danh sách khóa học"
         />
-        {isNativeStoreApp ? (
-          <DuoButton
-            variant="secondary"
-            size="sm"
-            fullWidth
-            loading={restoring}
-            text={restoring ? 'Đang khôi phục giao dịch…' : 'Khôi phục giao dịch mua'}
-            onPress={() => { void handleRestore(); }}
-          />
-        ) : null}
+        <DuoButton
+          variant="secondary"
+          size="sm"
+          fullWidth
+          loading={restoring}
+          text={restoring ? 'Đang khôi phục giao dịch…' : 'Khôi phục giao dịch mua'}
+          onPress={() => { void handleRestore(); }}
+        />
       </View>
-
-      {!isNativeStoreApp ? (
-        <View style={styles.codeBox}>
-          <View style={styles.headRow}><Ticket size={16} color={colors.brand} /><Text style={styles.sectionTitle}>Có mã kích hoạt?</Text></View>
-          <View style={styles.codeRow}>
-            <View style={styles.codeInputWrap}>
-              <KeyRound size={16} color="#94A3B8" />
-              <TextInput
-                value={code}
-                onChangeText={(value) => setCode(formatActivationCodeInput(value))}
-                placeholder="TTH-XXXX-XXXX"
-                placeholderTextColor="#94A3B8"
-                autoCapitalize="characters"
-                autoCorrect={false}
-                style={styles.codeInput}
-                accessibilityLabel="Mã kích hoạt"
-              />
-            </View>
-            <DuoButton
-              variant="primary"
-              size="md"
-              text="Kích hoạt"
-              loading={redeeming}
-              disabled={code.length < 13 || redeeming}
-              onPress={() => { void redeem(); }}
-              style={styles.codeButton}
-            />
-          </View>
-          <Text style={styles.muted}>Nhập mã do trung tâm cấp (TTH-XXXX-XXXX) để mở quyền truy cập khóa học.</Text>
-        </View>
-      ) : null}
     </View>
   );
 }
 
-/** Màn khóa khi hết hạn: nhập mã kích hoạt / chọn khóa học / đăng xuất. */
+/** Màn khóa khi hết hạn: xem danh sách khóa học / khôi phục quyền / đăng xuất. */
 export function SubscriptionExpiredScreen() {
   const { subscription, refreshSubscription, signOut, user } = useAuth();
   if (!subscription) return null;
@@ -217,6 +162,8 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
   const hasActivePaid = (sub.state === 'active' || sub.state === 'expiring') || isLifetime || isBrandStudent;
   const isFree = !isBrandStudent && (sub.freeTier === true || (!hasActivePaid && !isLifetime));
   const isDrawer = variant === 'drawer';
+  const nativeStore = isNativeStorePlatform();
+  const nativeCompanion = isNativeCompanionMode();
 
   const actionLabel = isFree ? 'Khóa học' : 'Kích hoạt';
   const rawPlanLabel = String(sub.planLabel || 'học').trim();
@@ -294,7 +241,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                   <View style={styles.drawerSubTag}>
                     <Text style={styles.drawerSubTagText}>VĨNH VIỄN</Text>
                   </View>
-                ) : isBrandStudent ? null : (
+                ) : isBrandStudent || nativeCompanion ? null : (
                   <Pressable
                     onPress={() => setOpen(true)}
                     accessibilityRole="button"
@@ -316,8 +263,8 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
           <StandardBottomSheet
             visible={open}
             onClose={() => setOpen(false)}
-            title="Khóa học & Kích hoạt"
-            subtitle="Chọn khóa học phù hợp hoặc nhập mã kích hoạt"
+            title={nativeStore ? 'Khóa học của bạn' : 'Khóa học của bạn'}
+            subtitle={nativeStore ? 'Thông tin gói học đã đồng bộ trên tài khoản' : 'Thông tin gói học đã đồng bộ trên tài khoản'}
             icon={<Crown size={18} color={colors.brand} />}
           >
             <SubscriptionRenewPanel
@@ -346,7 +293,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
             <Text numberOfLines={1} style={styles.statusTitle}>{planTitle}</Text>
             <Text numberOfLines={1} style={[styles.statusDaysGreen, isBrandStudent && { color: '#16A34A' }]}>{daysLine}</Text>
           </View>
-          {!isLifetime && !isBrandStudent ? (
+          {!isLifetime && !isBrandStudent && !nativeCompanion ? (
             <DuoButton variant="primary" size="sm" text={actionLabel} onPress={() => setOpen(true)} accessibilityLabel={actionLabel} />
           ) : null}
         </View>
@@ -367,7 +314,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
               <Text numberOfLines={1} style={styles.statusTitle}>{planTitle}</Text>
               <Text numberOfLines={1} style={[styles.statusDaysGreen, isBrandStudent && { color: '#16A34A' }]}>{daysLine}</Text>
             </View>
-            {(!isLifetime || isFree) && !isBrandStudent ? (
+            {(!isLifetime || isFree) && !isBrandStudent && !nativeCompanion ? (
               <DuoButton variant="primary" size="sm" text={actionLabel} onPress={() => setOpen(true)} accessibilityLabel={actionLabel} />
             ) : null}
           </View>
@@ -381,7 +328,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
               <View style={styles.historyList}>
                 {(showAllHistory ? history : history.slice(0, 3)).map((h, idx) => {
                   const sourceText = h.source === 'code'
-                    ? 'Mã kích hoạt'
+                    ? 'Đã kích hoạt'
                     : h.source === 'admin'
                       ? 'Trung tâm cập nhật'
                       : 'Thanh toán';
@@ -405,7 +352,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                     {showAllHistory ? 'Thu gọn' : `Xem thêm (${history.length - 3})`}
                   </Text>
                   <View style={showAllHistory ? styles.chevronRotated : undefined}>
-                    <ChevronDown size={14} color="#16A34A" />
+                    <ChevronDown size={14} color="#334155" />
                   </View>
                 </Pressable>
               ) : null}
@@ -417,8 +364,8 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
         <StandardBottomSheet
           visible={open}
           onClose={() => setOpen(false)}
-          title="Khóa học & Kích hoạt"
-          subtitle="Chọn khóa học phù hợp hoặc nhập mã kích hoạt"
+          title={nativeStore ? 'Khóa học của bạn' : 'Khóa học của bạn'}
+          subtitle={nativeStore ? 'Thông tin gói học đã đồng bộ trên tài khoản' : 'Thông tin gói học đã đồng bộ trên tài khoản'}
           icon={<Crown size={18} color={colors.brand} />}
         >
           <SubscriptionRenewPanel
@@ -440,13 +387,13 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
   muted: { color: colors.muted, fontSize: 11, lineHeight: 16 },
-  courseInfoBox: { gap: spacing.sm, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  courseInfoBox: { gap: spacing.sm, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   codeBox: { gap: spacing.sm, padding: spacing.md, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#CBD5E1', backgroundColor: '#F8FAFC' },
   codeRow: { flexDirection: 'row', gap: spacing.sm },
   codeInputWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm, borderRadius: 14, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   codeInput: { flex: 1, minHeight: 40, color: colors.ink, fontSize: 14, fontWeight: '700', letterSpacing: 1 },
   codeButton: { minWidth: 108 },
-  screen: { flex: 1, backgroundColor: '#F0FDF4' },
+  screen: { flex: 1, backgroundColor: '#F8FAFC' },
   screenContent: { padding: spacing.lg, paddingTop: spacing.xxl, gap: spacing.lg },
   hero: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#BBF7D0' },
   heroIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
@@ -557,7 +504,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '180deg' }],
   },
   statusTitle: { color: colors.ink, fontSize: 14, fontWeight: '800', ...tabularNums },
-  statusDaysGreen: { color: '#16A34A', fontSize: 12, fontWeight: '700', marginTop: 2, ...tabularNums },
+  statusDaysGreen: { color: '#334155', fontSize: 12, fontWeight: '700', marginTop: 2, ...tabularNums },
   drawerSubCard: {
     paddingHorizontal: 12,
     paddingVertical: 8,

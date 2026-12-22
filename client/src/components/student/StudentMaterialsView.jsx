@@ -27,11 +27,11 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
   };
 
   const tabs = [
-    { key: 'quizzes', label: 'Trắc nghiệm GV', icon: Trophy, color: 'text-emerald-600', bgActive: 'bg-emerald-100 text-emerald-700' },
+    { key: 'quizzes', label: 'Trắc nghiệm GV', icon: Trophy, color: 'text-slate-700', bgActive: 'bg-slate-900 text-white' },
     { key: 'videos', label: 'Video học', icon: Video, color: 'text-purple-600', bgActive: 'bg-purple-100 text-purple-700' },
     { key: 'files', label: 'Tài liệu', icon: FileText, color: 'text-blue-600', bgActive: 'bg-blue-100 text-blue-700' },
     { key: 'guides', label: 'Bài tập', icon: ClipboardList, color: 'text-orange-600', bgActive: 'bg-orange-100 text-orange-700' },
-    { key: 'questions', label: 'Ôn tập', icon: HelpCircle, color: 'text-green-600', bgActive: 'bg-green-100 text-green-700' },
+    { key: 'questions', label: 'Ôn tập', icon: HelpCircle, color: 'text-slate-700', bgActive: 'bg-slate-900 text-white' },
   ];
 
   const currentList = trainingData?.[activeTab] || [];
@@ -50,7 +50,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
       {/* Tiêu đề & Tổng số */}
       <div className="flex items-center justify-between px-2">
         <h2 className="text-xl font-bold text-slate-800 flex items-center gap-2">
-          <BookOpen className={isDewSkill ? 'text-emerald-600' : 'text-purple-600'} size={24} /> Tài liệu khóa học
+          <BookOpen className={'text-slate-700'} size={24} /> Tài liệu khóa học
         </h2>
         <span className="text-sm font-medium text-slate-400 tabular-nums">
           {filtered.length} tài liệu
@@ -65,11 +65,11 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               const activeCls = isDewSkill
-                ? 'border-emerald-600 bg-emerald-50 text-emerald-700 shadow-sm'
+                ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
                 : `border-black bg-purple-50 ${tab.color} shadow-sm`;
-              const iconCls = isActive ? (isDewSkill ? 'text-emerald-600' : tab.color) : 'text-slate-400';
+              const iconCls = isActive ? 'text-white' : 'text-slate-400';
               const badgeCls = isActive
-                ? (isDewSkill ? 'bg-white text-emerald-700' : 'bg-white ' + tab.color)
+                ? ('bg-white/20 text-white')
                 : 'bg-slate-100 text-slate-400';
               return (
                 <button key={tab.key} onClick={() => setActiveTab(tab.key)}
@@ -90,7 +90,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
 
         {/* Search */}
         <div className="md:w-72 w-full relative z-10">
-          <div className={`absolute left-4 top-1/2 -translate-y-1/2 ${isDewSkill ? 'text-emerald-600' : 'text-blue-500'}`}>
+          <div className={`absolute left-4 top-1/2 -translate-y-1/2 ${'text-slate-400'}`}>
             <Search size={18} />
           </div>
           <input
@@ -99,7 +99,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
             onChange={e => setSearchQuery(e.target.value)}
             placeholder={`Tìm ${tabs.find(t => t.key === activeTab)?.label.toLowerCase()}...`}
             className={isDewSkill
-              ? 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-200 rounded-2xl shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 font-medium text-[13px] transition-all'
+              ? 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-200 rounded-2xl shadow-sm focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 font-medium text-[13px] transition-all'
               : 'w-full h-full min-h-[60px] pl-12 pr-4 bg-white border border-slate-100 rounded-[20px] shadow-[0_2px_10px_-3px_rgba(6,81,237,0.1)] outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-100 font-medium text-[13px] transition-all'}
           />
         </div>
@@ -229,8 +229,8 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
                     <p className="truncate text-sm font-bold text-slate-800">{m.title}</p>
                     <p className="mt-1 text-[11px] font-medium text-slate-500">
                       {m.isDynamicAssignment && m.rawAssignment?.deadline
-                        ? `⏰ ${new Date(m.rawAssignment.deadline).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}`
-                        : `📅 ${formatVNDateTime(m.createdAt)}`}
+                        ? `${new Date(m.rawAssignment.deadline).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}`
+                        : `${formatVNDateTime(m.createdAt)}`}
                     </p>
                   </div>
                 </div>
@@ -260,7 +260,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                     <div className="flex min-w-0 flex-1 items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-100 text-2xl text-blue-600">
-                        {m.icon || '📝'}
+                        {m.icon || <FileText size={22} />}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -271,9 +271,9 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
                         </p>
 
                         <div className="mt-3 flex flex-wrap items-center gap-4">
-                          <span className="flex items-center gap-1 text-xs font-bold text-slate-400">📅 Ngày tạo: {formatVNDateTime(m.createdAt)}</span>
+                          <span className="flex items-center gap-1 text-xs font-bold text-slate-400"><Calendar size={12} /> Ngày tạo: {formatVNDateTime(m.createdAt)}</span>
                           {m.isDynamicAssignment && m.rawAssignment?.deadline && (
-                            <span className="flex items-center gap-1 text-xs font-bold text-orange-500">⏰ Hạn nộp: {new Date(m.rawAssignment.deadline).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+                            <span className="flex items-center gap-1 text-xs font-bold text-orange-500"><Clock size={12} /> Hạn nộp: {new Date(m.rawAssignment.deadline).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
                           )}
                         </div>
                       </div>
@@ -298,12 +298,12 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
       {activeTab === 'questions' && (
         <div className="space-y-4">
           {(studentQuestions || []).filter(q => !searchQuery || q.q.toLowerCase().includes(searchQuery.toLowerCase())).map((q, idx) => (
-            <div key={q.id || idx} className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 group hover:border-green-300 transition-all">
+            <div key={q.id || idx} className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 group hover:border-slate-300 transition-all">
               <div className="flex items-start gap-4">
-                <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center text-xs font-black text-green-600 flex-shrink-0">{idx + 1}</div>
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-xs font-black text-slate-800 flex-shrink-0">{idx + 1}</div>
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="text-xs cms-min-text-xs font-black px-2 py-0.5 rounded bg-green-100 text-green-700 ">{q.section || 'Tổng hợp'}</span>
+                    <span className="text-xs cms-min-text-xs font-black px-2 py-0.5 rounded bg-slate-100 text-slate-700 ">{q.section || 'Tổng hợp'}</span>
                     <span className="text-xs cms-min-text-xs font-black px-2 py-0.5 rounded bg-gray-100 text-gray-500 ">{q.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm'}</span>
                   </div>
                   <h4 className="font-bold text-sm text-slate-800 leading-relaxed mb-3">{q.q}</h4>
@@ -326,7 +326,7 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
                         </div>
                       )}
                       {q.attachedFile && (
-                        <button className="flex items-center gap-2 text-green-600 bg-green-50 px-4 py-2 rounded-xl text-xs font-bold hover:bg-green-100 transition">
+                        <button className="flex items-center gap-2 text-slate-800 bg-slate-100 px-4 py-2 rounded-xl text-xs font-bold hover:bg-slate-200 transition">
                           <Download size={14} /> Tải file đính kèm: {q.attachedFile}
                         </button>
                       )}

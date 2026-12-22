@@ -191,7 +191,7 @@ export function DailyPracticeHero({
       ? { grad: ['#FFF1F2', '#FFE4E6'] as const, iconColor: '#E11D48', labelColor: '#9F1239', valueColor: '#E11D48' }
       : aiPlanInfo.quotaPercent <= 20
         ? { grad: ['#FFF7ED', '#FFEDD5'] as const, iconColor: '#EA580C', labelColor: '#9A3412', valueColor: '#EA580C' }
-        : { grad: ['#F0FDF4', '#DCFCE7'] as const, iconColor: '#16A34A', labelColor: '#166534', valueColor: '#15803D' };
+        : { grad: ['#F8FAFC', '#F1F5F9'] as const, iconColor: '#334155', labelColor: '#475569', valueColor: '#0F172A' };
 
   const handleOpenAiPackages = () => {
     play?.('tap');
@@ -223,8 +223,8 @@ export function DailyPracticeHero({
           </View>
           <View style={styles.compactCopyCol}>
             {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
-              <View style={[styles.seasonalBadgePill, { backgroundColor: seasonalTheme.practiceBadgeBg || '#ECFDF5', borderColor: seasonalTheme.practiceBadgeBorder || '#A7F3D0' }]}>
-                <Text style={[styles.seasonalBadgeText, { color: seasonalTheme.practiceBadgeText || '#15803D' }]} numberOfLines={1}>
+              <View style={[styles.seasonalBadgePill, { backgroundColor: seasonalTheme.practiceBadgeBg || '#F1F5F9', borderColor: seasonalTheme.practiceBadgeBorder || '#E2E8F0' }]}>
+                <Text style={[styles.seasonalBadgeText, { color: seasonalTheme.practiceBadgeText || '#334155' }]} numberOfLines={1}>
                   {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
                   {seasonalTheme.holidayPillText}
                 </Text>
@@ -251,7 +251,7 @@ export function DailyPracticeHero({
                 accessibilityRole="button"
                 accessibilityLabel="Xem chứng nhận QR"
               >
-                <Award size={15} color="#16A34A" />
+                <Award size={15} color="#334155" />
               </Pressable>
             ) : null}
             <Pressable
@@ -260,7 +260,7 @@ export function DailyPracticeHero({
               accessibilityRole="button"
               accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
             >
-              {soundEnabled ? <Volume2 size={15} color="#15803D" /> : <VolumeX size={15} color="#64748B" />}
+              {soundEnabled ? <Volume2 size={15} color="#0F172A" /> : <VolumeX size={15} color="#64748B" />}
             </Pressable>
           </View>
         </View>
@@ -279,7 +279,7 @@ export function DailyPracticeHero({
               <Text style={[styles.compactStatLabel, { color: aiTone.labelColor }]} numberOfLines={1}>Hỗ trợ AI</Text>
             </View>
             <Text style={[styles.compactStatVal, { color: aiTone.valueColor }]} numberOfLines={1}>
-              {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+              {aiPlanInfo.isSubscribed ? 'Không giới hạn' : `${aiPlanInfo.quotaPercent}%`}
             </Text>
           </Pressable>
 
@@ -316,10 +316,10 @@ export function DailyPracticeHero({
           <View style={styles.compactStatPill}>
             <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={14} />
             <View style={styles.statLabelRow}>
-              <Layers size={10} color="#16A34A" />
+              <Layers size={10} color="#475569" />
               <Text style={styles.compactStatLabel} numberOfLines={1}>Chương</Text>
             </View>
-            <Text style={[styles.compactStatVal, { color: '#15803D' }]} numberOfLines={1}>
+            <Text style={[styles.compactStatVal, { color: '#0F172A' }]} numberOfLines={1}>
               {(pathMode || chapterTotal > 0) ? `${chapterCompleted}/${chapterTotal || '-'}` : '-'}
             </Text>
           </View>
@@ -336,7 +336,7 @@ export function DailyPracticeHero({
             </View>
             <View style={styles.compactProgressRail}>
               <View style={[styles.progressFill, { width: `${courseBar}%` }]}>
-                <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
+                <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
               </View>
             </View>
           </View>
@@ -382,8 +382,8 @@ export function DailyPracticeHero({
           </View>
           <View style={styles.greetingCopy}>
             {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
-              <View style={[styles.seasonalBadgePill, { backgroundColor: seasonalTheme.practiceBadgeBg || '#ECFDF5', borderColor: seasonalTheme.practiceBadgeBorder || '#A7F3D0' }]}>
-                <Text style={[styles.seasonalBadgeText, { color: seasonalTheme.practiceBadgeText || '#15803D' }]} numberOfLines={1}>
+              <View style={[styles.seasonalBadgePill, { backgroundColor: seasonalTheme.practiceBadgeBg || '#F1F5F9', borderColor: seasonalTheme.practiceBadgeBorder || '#E2E8F0' }]}>
+                <Text style={[styles.seasonalBadgeText, { color: seasonalTheme.practiceBadgeText || '#334155' }]} numberOfLines={1}>
                   {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
                   {seasonalTheme.holidayPillText}
                 </Text>
@@ -417,7 +417,7 @@ export function DailyPracticeHero({
                 <Text style={[styles.statLabel, { color: aiTone.labelColor }]}>Hỗ trợ AI</Text>
               </View>
               <Text style={[styles.statValue, { color: aiTone.valueColor }]} numberOfLines={1}>
-                {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+                {aiPlanInfo.isSubscribed ? 'Không giới hạn' : `${aiPlanInfo.quotaPercent}%`}
               </Text>
             </Pressable>
 
@@ -461,7 +461,7 @@ export function DailyPracticeHero({
             <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
               <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={16} />
               <View style={styles.statLabelRow}>
-                <Layers size={12} color="#16A34A" />
+                <Layers size={12} color="#475569" />
                 <Text style={styles.statLabel}>Chương</Text>
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
@@ -484,7 +484,7 @@ export function DailyPracticeHero({
                 <Text style={[styles.statLabel, { color: aiTone.labelColor }]}>Hỗ trợ AI</Text>
               </View>
               <Text style={[styles.statValue, { color: aiTone.valueColor }]} numberOfLines={1}>
-                {aiPlanInfo.isSubscribed ? 'Unlimited' : `${aiPlanInfo.quotaPercent}%`}
+                {aiPlanInfo.isSubscribed ? 'Không giới hạn' : `${aiPlanInfo.quotaPercent}%`}
               </Text>
             </Pressable>
 
@@ -528,7 +528,7 @@ export function DailyPracticeHero({
             <View style={[styles.dewStatCapsule, !isFourCol && styles.dewStatHalf]}>
               <DewGradientFill colors={['#FFFFFF', '#FFFFFF']} direction="vertical" borderRadius={16} />
               <View style={styles.statLabelRow}>
-                <Layers size={12} color="#16A34A" />
+                <Layers size={12} color="#475569" />
                 <Text style={styles.statLabel}>Chương</Text>
               </View>
               <Text style={styles.statValue} numberOfLines={1}>
@@ -544,7 +544,7 @@ export function DailyPracticeHero({
           <View style={styles.progressCol}>
             <View style={styles.progressHeaderRow}>
               <View style={styles.progressLabelRow}>
-                <CalendarCheck size={13} color="#166534" />
+                <CalendarCheck size={13} color="#334155" />
                 <Text style={styles.progressLabel}>Tiến độ khóa học</Text>
               </View>
               <Text style={styles.progressPct}>{`${coursePct}%`}</Text>
@@ -552,7 +552,7 @@ export function DailyPracticeHero({
             <View style={styles.progressRail}>
               <View style={[styles.progressFill, { width: `${courseBar}%` }]}>
                 {isPathMode ? (
-                  <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
+                  <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
                 ) : null}
               </View>
             </View>
@@ -607,7 +607,7 @@ export function DailyPracticeHero({
                   accessibilityRole="button"
                   accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
                 >
-                  {soundEnabled ? <Volume2 size={15} color="#15803D" /> : <VolumeX size={15} color="#64748B" />}
+                  {soundEnabled ? <Volume2 size={15} color="#0F172A" /> : <VolumeX size={15} color="#64748B" />}
                 </Pressable>
                 {onOpenCertificate ? (
                   <Pressable
@@ -615,7 +615,7 @@ export function DailyPracticeHero({
                     style={styles.certBtn}
                     accessibilityRole="button"
                   >
-                    <Award size={12} color="#16A34A" />
+                    <Award size={12} color="#334155" />
                     <Text style={styles.certBtnText}>Chứng nhận QR</Text>
                   </Pressable>
                 ) : null}
@@ -640,9 +640,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
-    backgroundColor: '#E8FBF1',
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
-    shadowColor: '#16A34A',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
@@ -826,11 +826,11 @@ const styles = StyleSheet.create({
   statUnit: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#16A34A',
+    color: '#475569',
   },
   bottomSection: {
     borderTopWidth: 1,
-    borderTopColor: 'rgba(187, 247, 208, 0.72)',
+    borderTopColor: '#E2E8F0',
     paddingHorizontal: 14,
     paddingTop: 12,
     paddingBottom: 14,
@@ -862,31 +862,31 @@ const styles = StyleSheet.create({
   progressLabel: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#166534',
+    color: '#334155',
   },
   progressPct: {
     fontSize: 12,
     fontWeight: '900',
-    color: '#14532D',
+    color: '#0F172A',
   },
   progressRail: {
     height: 9,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    backgroundColor: '#E2E8F0',
     overflow: 'hidden',
   },
   progressFill: {
     position: 'relative',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#0F172A',
     overflow: 'hidden',
   },
   progressSub: {
     marginTop: 6,
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#15803D',
+    color: '#475569',
     lineHeight: 16,
   },
   ctaCol: {
@@ -914,7 +914,7 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -927,13 +927,13 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: '#CBD5E1',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
   },
   certBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#166534',
+    color: '#0F172A',
   },
   todayXpRow: {
     flexDirection: 'row',
@@ -943,14 +943,14 @@ const styles = StyleSheet.create({
   todayXpText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#166534',
+    color: '#334155',
   },
   compactCard: {
     position: 'relative',
     borderRadius: 22,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#E8FBF1',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     padding: 12,
     gap: 10,
@@ -979,13 +979,13 @@ const styles = StyleSheet.create({
   compactTitle: {
     fontSize: 15.5,
     fontWeight: '900',
-    color: '#022C22',
+    color: '#0F172A',
     lineHeight: 20,
   },
   compactSub: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#15803D',
+    color: '#475569',
     lineHeight: 16,
   },
   compactMilestonePill: {
@@ -1017,7 +1017,7 @@ const styles = StyleSheet.create({
     height: 32,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
     alignItems: 'center',
     justifyContent: 'center',

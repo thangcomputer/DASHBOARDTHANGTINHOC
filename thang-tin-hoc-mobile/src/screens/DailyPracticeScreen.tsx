@@ -574,8 +574,8 @@ function DailyPracticeGoalPanel({
         })}
       </View>
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F0FDF4', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
-        <Gift size={14} color="#16A34A" />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F8FAFC', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
+        <Gift size={14} color="#475569" />
         <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#166534' }}>
           Học liên tục 7 ngày để nhận thưởng đặc biệt!
         </Text>
@@ -590,7 +590,7 @@ function DailyPracticeGoalPanel({
 
       {onViewProgress ? (
         <Pressable onPress={onViewProgress} accessibilityRole="button">
-          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#15803D' }}>Xem tiến độ học tập</Text>
+          <Text style={{ fontSize: 12.5, fontWeight: '800', color: '#0F172A' }}>Xem tiến độ học tập</Text>
         </Pressable>
       ) : null}
     </>
@@ -1081,7 +1081,7 @@ function HomeView({
                         <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isSelected && styles.dewMobilePickerOptionTextActive]}>
                           {cleanCourseShortTitle(c.name)}
                         </Text>
-                        {isSelected ? <Check size={15} color="#16A34A" strokeWidth={2.8} /> : null}
+                        {isSelected ? <Check size={15} color="#0F172A" strokeWidth={2.8} /> : null}
                       </Pressable>
                     );
                   }) : null}
@@ -1105,7 +1105,7 @@ function HomeView({
                             <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isTopicSelected && styles.dewMobilePickerOptionTextActive]}>
                               {item.topic.name}
                             </Text>
-                            {isTopicSelected ? <Check size={15} color="#16A34A" strokeWidth={2.8} /> : null}
+                            {isTopicSelected ? <Check size={15} color="#0F172A" strokeWidth={2.8} /> : null}
                           </Pressable>
                         );
                       })}
@@ -1122,7 +1122,7 @@ function HomeView({
                     accessibilityRole="button"
                     style={[styles.dewAddCourseBtn, { justifyContent: 'center', marginTop: 6 }]}
                   >
-                    <Plus size={14} color="#15803D" strokeWidth={2.5} />
+                    <Plus size={14} color="#0F172A" strokeWidth={2.5} />
                     <Text style={styles.dewAddCourseBtnText}>Đăng ký thêm khóa</Text>
                   </Pressable>
                 ) : null}
@@ -1158,7 +1158,7 @@ function HomeView({
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.dewAddCourseBtn, pressed && { opacity: 0.8 }]}
               >
-                <Plus size={13} color="#15803D" strokeWidth={2.5} />
+                <Plus size={13} color="#0F172A" strokeWidth={2.5} />
                 <Text style={styles.dewAddCourseBtnText}>Đăng ký thêm khóa</Text>
               </Pressable>
             ) : null}
@@ -1271,6 +1271,7 @@ function HomeView({
                   todayAnswers={Number(stats?.todayQuestions) || 0}
                   todayVideos={Number(stats?.todayVideos) || 0}
                   todayXp={Number(stats?.todayXp) || 0}
+                  claimedQuestIds={stats?.claimedDailyQuestIds}
                   onOpenPractice={onScrollToPath}
                   isBrandStudent
                   dewdropStyle
@@ -1366,6 +1367,7 @@ function HomeView({
                 todayAnswers={Number(stats?.todayQuestions) || 0}
                 todayVideos={Number(stats?.todayVideos) || 0}
                 todayXp={Number(stats?.todayXp) || 0}
+                claimedQuestIds={stats?.claimedDailyQuestIds}
                 onOpenPractice={onScrollToPath}
                 isBrandStudent
                 dewdropStyle
@@ -1394,12 +1396,12 @@ function HomeView({
         <DigitalCertificateModal
           visible={certOpen}
           onClose={() => setCertOpen(false)}
-          studentName={studentName === 'bạn' ? 'Học viên Thắng Tin Học' : studentName}
+          studentName={studentName === 'bạn' ? 'Học viên GiaSuTinHoc24h' : studentName}
           studentCode={studentCode}
           studentId={studentId}
           courseId={activePathTopic?.topic?.id || topicId || 'dewskill'}
           courseTitle={activePathTopic?.topic?.name || selected?.name || topics[0]?.name || 'Lộ trình Tin học GiaSuTinHoc24h'}
-          instructorName="Trung tâm Thắng Tin Học"
+          instructorName="GiaSuTinHoc24h"
           completionRate={activePathTopic?.totalUnits
             ? Math.min(100, Math.round(((activePathTopic.completedUnits || 0) / activePathTopic.totalUnits) * 100))
             : 0}
@@ -2024,7 +2026,7 @@ function StudyHubPopover({ node, color, onClose, onOpenLesson }: {
 
                 {Boolean(single.videos?.[0]?.url) && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 }}>
-                    <PlayCircle size={14} color="#BBF7D0" />
+                    <PlayCircle size={14} color="#E2E8F0" />
                     <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 12, fontWeight: '600' }}>
                       Video bài giảng {single.videos?.[0]?.checks?.length ? `(${single.videos[0].checks.length} câu hỏi)` : ''}
                     </Text>
@@ -3013,7 +3015,7 @@ function UnitStageRoadmapModal({
                       <Text style={styles.roadmapHint}>Hoàn thành mốc trước để mở khóa</Text>
                     ) : (
                       <View style={styles.roadmapGoRow}>
-                        <Play size={12} color="#15803D" fill="#15803D" />
+                        <Play size={12} color="#0F172A" fill="#0F172A" />
                         <Text style={styles.roadmapGoText}>Vào mốc này</Text>
                       </View>
                     )}
@@ -3225,7 +3227,7 @@ function UnitStageHeader({
             variant="white"
             size="xs"
             label={ctaLabel}
-            icon={<Play size={12} color="#15803D" fill="#15803D" />}
+            icon={<Play size={12} color="#0F172A" fill="#0F172A" />}
             onPress={onStageAction}
           />
         ) : null}
@@ -3280,7 +3282,7 @@ function UnitStageHeader({
             accessibilityRole="button"
             accessibilityLabel={ctaLabel}
           >
-            <Play size={14} color="#15803D" fill="#15803D" />
+            <Play size={14} color="#0F172A" fill="#0F172A" />
             <Text style={styles.unitHeaderCtaText}>{ctaLabel}</Text>
           </Pressable>
         ) : null}
@@ -3293,7 +3295,7 @@ function UnitStageHeader({
             accessibilityRole="button"
             accessibilityLabel="Lộ trình mốc trong chặng"
           >
-            <BookOpen size={20} color="#15803D" strokeWidth={2.4} />
+            <BookOpen size={20} color="#334155" strokeWidth={2.4} />
           </Pressable>
         ) : null}
       </View>
@@ -3359,21 +3361,33 @@ function StepPopover({ unit, step, testOut, canTestOut = true, color, starting, 
             <Text style={styles.popoverHint}>
               {testOut
                 ? (!canTestOut
-                  ? 'Đặc quyền chỉ dành cho học viên mua khóa / gói Google Meet (+300 XP/ngày). Học viên miễn phí không thể thi vượt chặng.'
-                  : `Đạt thì được ${TEST_OUT_XP} XP và vượt chặng. Không đạt hoặc thoát thì mất ${TEST_OUT_XP} XP.`)
+                  ? (isNativeCompanionMode()
+                    ? 'Hoàn thành các bài học trong chặng để mở khóa chặng tiếp theo.'
+                    : 'Đặc quyền chỉ dành cho học viên mua khóa / gói Google Meet (+300 XP/ngày). Học viên miễn phí không thể thi vượt chặng.')
+                  : `Đạt thì được ${TEST_OUT_XP} XP và vượt chặng. Không đạt hoặc thoát thì chưa hoàn lại ${TEST_OUT_XP} XP.`)
                 : step.state === 'completed'
                   ? 'Ôn lại miễn phí: làm sai không trừ XP, thoát giữa chừng không mất XP.'
                   : `${QUESTION_STAKE_XP} XP/câu · Đạt % yêu cầu nhận +${QUESTION_STAKE_XP} XP/câu đúng (ôn lại không mất XP).`}
             </Text>
             {testOut && !canTestOut ? (
-              <Pressable
-                onPress={onUpgrade}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.popoverButton, { backgroundColor: '#FBBF24', transform: [{ translateY: pressed ? 3 : 0 }] }]}
-              >
-                <Crown size={16} color="#451A03" />
-                <Text style={[styles.popoverButtonText, { color: '#451A03' }]}>Nâng cấp gói để vượt</Text>
-              </Pressable>
+              isNativeCompanionMode() ? (
+                <Pressable
+                  onPress={onClose}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.popoverButton, { transform: [{ translateY: pressed ? 3 : 0 }] }]}
+                >
+                  <Text style={[styles.popoverButtonText, { color: color.to }]}>Đã hiểu</Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={onUpgrade}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.popoverButton, { backgroundColor: '#FBBF24', transform: [{ translateY: pressed ? 3 : 0 }] }]}
+                >
+                  <Crown size={16} color="#451A03" />
+                  <Text style={[styles.popoverButtonText, { color: '#451A03' }]}>Nâng cấp gói để vượt</Text>
+                </Pressable>
+              )
             ) : (
               <Pressable
                 onPress={onStart}
@@ -4395,6 +4409,11 @@ function StakeSessionConfirm({
   onConfirmRef.current = onConfirm;
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const triggeredRef = useRef(false);
+  const cardAnim = useRef(new Animated.Value(0)).current;
+  const mascotFloat = useRef(new Animated.Value(0)).current;
+  const badgePulse = useRef(new Animated.Value(1)).current;
+  const lastPulseSecRef = useRef<number | null>(null);
+  const useNative = Platform.OS !== 'web';
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -4441,11 +4460,68 @@ function StakeSessionConfirm({
   const secLeft = remainingMs <= 0 ? 0 : Math.max(1, Math.ceil(remainingMs / 1000));
   const showXpPill = !isReviewMode;
 
+  useEffect(() => {
+    if (!isDewSkill) return undefined;
+    Animated.parallel([
+      Animated.spring(cardAnim, {
+        toValue: 1,
+        friction: 7,
+        tension: 120,
+        useNativeDriver: useNative,
+      }),
+      Animated.timing(cardAnim, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: useNative,
+      }),
+    ]).start();
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(mascotFloat, {
+          toValue: -3.5,
+          duration: 1600,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: useNative,
+        }),
+        Animated.timing(mascotFloat, {
+          toValue: 0,
+          duration: 1600,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: useNative,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+    };
+  }, [isDewSkill, cardAnim, mascotFloat, useNative]);
+
+  useEffect(() => {
+    if (!isDewSkill || !canAutoStart || busy || secLeft <= 0) return;
+    if (lastPulseSecRef.current === secLeft) return;
+    const isInitial = lastPulseSecRef.current === null;
+    lastPulseSecRef.current = secLeft;
+    if (isInitial) return;
+    badgePulse.setValue(1.16);
+    Animated.spring(badgePulse, {
+      toValue: 1,
+      friction: 5,
+      tension: 220,
+      useNativeDriver: useNative,
+    }).start();
+    triggerDewHaptic('tap');
+  }, [isDewSkill, canAutoStart, busy, secLeft, badgePulse, useNative]);
+
+  const nativeCompanion = isNativeCompanionMode();
   let title = 'Bắt đầu lượt luyện?';
   let body = '';
   if (isBlockedFreeTestOut) {
-    title = 'Đặc quyền học viên gói Meet';
-    body = 'Kiểm tra vượt chặng là tính năng chỉ dành riêng cho học viên đã mua khóa / gói Google Meet. Vui lòng nâng cấp gói để mở khóa đặc quyền này và nhận thêm XP theo gói!';
+    title = nativeCompanion ? 'Chưa mở khóa vượt chặng' : 'Đặc quyền học viên gói Meet';
+    body = nativeCompanion
+      ? 'Hoàn thành các bài học trước đó để mở chặng tiếp theo nhé.'
+      : 'Kiểm tra vượt chặng là tính năng chỉ dành riêng cho học viên đã mua khóa / gói Google Meet. Vui lòng nâng cấp gói để mở khóa đặc quyền này và nhận thêm XP theo gói!';
   } else if (isReviewMode) {
     title = 'Chuẩn bị ôn lại';
     body = isDewSkill
@@ -4453,15 +4529,17 @@ function StakeSessionConfirm({
       : 'Ôn lại bài đã qua hoàn toàn miễn phí, không trừ XP.';
   } else if (notEnough) {
     title = 'Không đủ XP để làm bài';
-    body = `Bài tập này yêu cầu ${stakeXp} XP (cần ≥ ${stakeXp} XP để bắt đầu). Hiện bạn chỉ có ${xpTotal} XP trong ví. Vui lòng nâng cấp gói Meet hoặc mua thêm XP để tiếp tục!`;
+    body = nativeCompanion
+      ? `Bài tập này cần ${stakeXp} XP (hiện có ${xpTotal} XP). Hãy ôn lại bài đã học hoặc hoàn thành nhiệm vụ hằng ngày để nhận thêm XP miễn phí nhé!`
+      : `Bài tập này yêu cầu ${stakeXp} XP (cần ≥ ${stakeXp} XP để bắt đầu). Hiện bạn chỉ có ${xpTotal} XP trong ví. Vui lòng nâng cấp gói Meet hoặc mua thêm XP để tiếp tục!`;
   } else if (isStart) {
-    title = testOut ? 'Cược để vượt chặng?' : 'Chuẩn bị vào luyện tập';
+    title = testOut ? 'Thử thách vượt chặng?' : 'Chuẩn bị vào luyện tập';
     body = testOut
-      ? `Đặt ${stakeXp} XP. Đạt đủ điểm thì vượt chặng và nhận lại XP. Không đạt hoặc thoát giữa chừng thì mất trắng.`
-      : `Mỗi câu ${QUESTION_STAKE_XP} XP: sai trừ ngay, đạt % yêu cầu sẽ nhận +${QUESTION_STAKE_XP} XP/câu đúng.`;
+      ? `Hoàn thành thử thách vượt chặng để mở khóa chặng tiếp theo và nhận thưởng +${stakeXp} XP Học tập.`
+      : `Hoàn thành đạt yêu cầu để nhận thưởng +${QUESTION_STAKE_XP} XP/câu đúng vào XP Học tập & Chuỗi học.`;
   } else {
     title = 'Làm lại lượt luyện tập?';
-    body = `Mỗi câu ${QUESTION_STAKE_XP} XP: sai trừ ngay, đạt % yêu cầu sẽ nhận +${QUESTION_STAKE_XP} XP/câu đúng.`;
+    body = `Hoàn thành đạt yêu cầu để nhận thưởng +${QUESTION_STAKE_XP} XP/câu đúng vào XP Học tập & Chuỗi học.`;
   }
 
   // ── Thiết kế riêng cho tài khoản DewSkill (KHÔNG ảnh hưởng Tài khoản Trung tâm) ──
@@ -4475,6 +4553,19 @@ function StakeSessionConfirm({
       : testOut
         ? 'Vào kiểm tra ngay'
         : 'Vào học ngay';
+    const eyebrowLabel = isReviewMode
+      ? 'ÔN TẬP MIỄN PHÍ'
+      : testOut
+        ? 'THỬ THÁCH VƯỢT CHẶNG'
+        : isStart
+          ? 'LUYỆN TẬP HẰNG NGÀY'
+          : 'LÀM LẠI LƯỢT LUYỆN';
+    const heroGradient: readonly [string, string, string] = testOut
+      ? ['#FFFBEB', '#FEFCE8', '#FFFFFF']
+      : ['#F8FAFC', '#F8FAFC', '#FFFFFF'];
+    const ambientRingColor = testOut ? 'rgba(245, 158, 11, 0.08)' : 'rgba(15, 23, 42, 0.05)';
+    const cardScale = cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.93, 1] });
+    const cardTranslateY = cardAnim.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
 
     return (
       <Modal visible transparent animationType="fade" onRequestClose={handleCancel}>
@@ -4485,219 +4576,451 @@ function StakeSessionConfirm({
           ]}
           onPress={handleCancel}
         >
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={[
-              {
-                width: '100%',
-                maxWidth: 380,
-                borderRadius: 28,
-                backgroundColor: 'rgba(255, 255, 255, 0.96)',
-                borderWidth: 1,
-                borderColor: 'rgba(187, 247, 208, 0.85)',
-                padding: 24,
-                alignItems: 'center',
-                shadowColor: '#0F172A',
-                shadowOffset: { width: 0, height: 18 },
-                shadowOpacity: 0.22,
-                shadowRadius: 32,
-                elevation: 16,
-              },
-              Platform.OS === 'web'
-                ? ({ backdropFilter: 'blur(20px)', boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.25)' } as Record<string, unknown>)
-                : null,
-            ]}
+          <Animated.View
+            style={{
+              width: '100%',
+              maxWidth: 380,
+              opacity: cardAnim,
+              transform: [{ translateY: cardTranslateY }, { scale: cardScale }],
+            }}
           >
-            {/* Cụm vòng tròn đếm ngược 3s quanh Mascot thân thiện */}
-            <View style={{ width: 112, height: 112, marginBottom: 16, alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
-              <View
-                pointerEvents="none"
-                style={{
-                  position: 'absolute',
-                  width: 96,
-                  height: 96,
-                  borderRadius: 48,
-                  backgroundColor: 'rgba(240, 253, 244, 0.85)',
-                  shadowColor: '#22C55E',
-                  shadowOffset: { width: 0, height: 0 },
-                  shadowOpacity: 0.25,
-                  shadowRadius: 16,
-                }}
-              />
-              <Svg width={112} height={112} viewBox="0 0 112 112" style={{ position: 'absolute' }}>
-                <SvgCircle
-                  cx={56}
-                  cy={56}
-                  r={ringRadius}
-                  fill="none"
-                  stroke="#DCFCE7"
-                  strokeWidth={6}
-                />
-                <SvgCircle
-                  cx={56}
-                  cy={56}
-                  r={ringRadius}
-                  fill="none"
-                  stroke="#22C55E"
-                  strokeWidth={6}
-                  strokeLinecap="round"
-                  strokeDasharray={ringCircumference}
-                  strokeDashoffset={ringDashOffset}
-                  origin="56, 56"
-                  rotation={-90}
-                />
-              </Svg>
-              <DewSkillMascotAvatar size={82} userId={user?.id} />
-              {canAutoStart ? (
-                <View
-                  style={{
-                    position: 'absolute',
-                    bottom: -6,
-                    paddingHorizontal: 10,
-                    paddingVertical: 2,
-                    borderRadius: 999,
-                    backgroundColor: '#16A34A',
-                    shadowColor: '#15803D',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.28,
-                    shadowRadius: 4,
-                    elevation: 3,
-                  }}
-                >
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>
-                    {remainingMs <= 0 ? '0s' : `${secLeft}s`}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
-
-            {/* Tiêu đề & mô tả cân đối */}
-            <Text style={{ fontSize: 20, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.2 }}>
-              {title}
-            </Text>
-            <Text
+            <Pressable
+              onPress={(e) => e.stopPropagation()}
               style={[
                 {
-                  marginTop: 6,
-                  maxWidth: 270,
-                  fontSize: 14,
-                  lineHeight: 21,
-                  color: '#475569',
-                  textAlign: 'center',
+                  width: '100%',
+                  borderRadius: 28,
+                  overflow: 'hidden',
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: testOut ? 'rgba(253, 230, 138, 0.9)' : 'rgba(187, 247, 208, 0.9)',
+                  alignItems: 'center',
+                  shadowColor: '#0F172A',
+                  shadowOffset: { width: 0, height: 18 },
+                  shadowOpacity: 0.24,
+                  shadowRadius: 32,
+                  elevation: 18,
                 },
-                Platform.OS === 'web' ? ({ textWrap: 'balance' } as Record<string, unknown>) : null,
+                Platform.OS === 'web'
+                  ? ({ boxShadow: '0 24px 60px -12px rgba(15, 23, 42, 0.26)' } as Record<string, unknown>)
+                  : null,
               ]}
             >
-              {body}
-            </Text>
-
-            {showXpPill ? (
-              <View style={[styles.quitProgress, { marginTop: 12 }]}>
-                <Zap size={13} color="#D97706" fill="#FCD34D" />
-                <Text style={styles.quitProgressText}>
-                  {testOut ? `Cược ${stakeXp} XP` : `${QUESTION_STAKE_XP} XP/câu · tối đa ${stakeXp} XP`}
-                  {typeof xpTotal === 'number' ? ` · đang có ${xpTotal}` : ''}
-                </Text>
-              </View>
-            ) : null}
-
-            {/* Thanh tiến độ mảnh đếm ngược tự động */}
-            {canAutoStart ? (
+              {/* Khu vực Hero phủ tràn mép trên nền gradient dịu */}
               <View
                 style={{
-                  marginTop: 16,
                   width: '100%',
-                  borderRadius: 16,
-                  backgroundColor: 'rgba(240, 253, 244, 0.88)',
-                  borderWidth: 1,
-                  borderColor: '#DCFCE7',
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
+                  paddingTop: 22,
+                  paddingBottom: 18,
+                  paddingHorizontal: 22,
+                  alignItems: 'center',
+                  position: 'relative',
+                  overflow: 'hidden',
                 }}
               >
-                <Text
+                <DewGradientFill colors={heroGradient} direction="vertical" borderRadius={0} />
+                <View
+                  pointerEvents="none"
                   style={{
-                    fontSize: 12,
-                    fontWeight: '600',
-                    color: '#166534',
-                    textAlign: 'center',
-                    marginBottom: 6,
-                    fontVariant: ['tabular-nums'],
+                    position: 'absolute',
+                    top: -36,
+                    left: -34,
+                    width: 112,
+                    height: 112,
+                    borderRadius: 56,
+                    backgroundColor: ambientRingColor,
+                  }}
+                />
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    bottom: -24,
+                    right: -28,
+                    width: 96,
+                    height: 96,
+                    borderRadius: 48,
+                    backgroundColor: ambientRingColor,
+                  }}
+                />
+
+                {/* Nút đóng X góc trên phải */}
+                <Pressable
+                  onPress={handleCancel}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng"
+                  hitSlop={8}
+                  style={({ pressed }) => ({
+                    position: 'absolute',
+                    top: 14,
+                    right: 14,
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    backgroundColor: pressed ? '#F1F5F9' : 'rgba(255, 255, 255, 0.85)',
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 4,
+                    opacity: busy ? 0.5 : 1,
+                  })}
+                >
+                  <X size={16} color="#64748B" strokeWidth={2.2} />
+                </Pressable>
+
+                {/* Nhãn chế độ nhỏ gọn phía trên vòng mascot */}
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
+                    paddingHorizontal: 11,
+                    paddingVertical: 4,
+                    borderRadius: 999,
+                    backgroundColor: '#FFFFFF',
+                    borderWidth: 1,
+                    borderColor: testOut ? '#FDE68A' : '#E2E8F0',
+                    marginBottom: 14,
+                    shadowColor: testOut ? '#B45309' : '#0F172A',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.06,
+                    shadowRadius: 4,
+                    elevation: 1,
                   }}
                 >
-                  {busy || remainingMs <= 0
-                    ? 'Đang bắt đầu...'
-                    : `Tự động bắt đầu sau ${secLeft} giây...`}
-                </Text>
-                <View style={{ height: 6, width: '100%', borderRadius: 999, backgroundColor: 'rgba(187, 247, 208, 0.75)', overflow: 'hidden' }}>
-                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, overflow: 'hidden' }}>
-                    <DewGradientFill colors={['#4ADE80', '#16A34A']} direction="horizontal" borderRadius={999} />
-                  </View>
+                  {isReviewMode ? (
+                    <BookOpen size={12} color="#334155" strokeWidth={2.4} />
+                  ) : testOut ? (
+                    <Crown size={12} color="#B45309" strokeWidth={2.4} />
+                  ) : (
+                    <Sparkles size={12} color="#334155" strokeWidth={2.4} />
+                  )}
+                  <Text
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: '800',
+                      letterSpacing: 0.6,
+                      color: testOut ? '#B45309' : '#0F172A',
+                    }}
+                  >
+                    {eyebrowLabel}
+                  </Text>
+                </View>
+
+                {/* Vòng tròn đếm ngược chính xác quanh Mascot */}
+                <View style={{ width: 112, height: 112, alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      width: 96,
+                      height: 96,
+                      borderRadius: 48,
+                      backgroundColor: '#FFFFFF',
+                      shadowColor: '#22C55E',
+                      shadowOffset: { width: 0, height: 6 },
+                      shadowOpacity: 0.18,
+                      shadowRadius: 16,
+                      elevation: 4,
+                    }}
+                  />
+                  <Svg width={112} height={112} viewBox="0 0 112 112" style={{ position: 'absolute' }}>
+                    <SvgCircle
+                      cx={56}
+                      cy={56}
+                      r={43}
+                      fill="none"
+                      stroke="#E2E8F0"
+                      strokeWidth={1.5}
+                      strokeDasharray="3 5"
+                    />
+                    <SvgCircle
+                      cx={56}
+                      cy={56}
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#E2E8F0"
+                      strokeWidth={7}
+                    />
+                    <SvgCircle
+                      cx={56}
+                      cy={56}
+                      r={ringRadius}
+                      fill="none"
+                      stroke="#0F172A"
+                      strokeWidth={7}
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      strokeDashoffset={ringDashOffset}
+                      origin="56, 56"
+                      rotation={-90}
+                    />
+                  </Svg>
+                  <Animated.View style={{ transform: [{ translateY: mascotFloat }] }}>
+                    <DewSkillMascotAvatar size={82} userId={user?.id} />
+                  </Animated.View>
+                  {canAutoStart ? (
+                    <Animated.View
+                      style={{
+                        position: 'absolute',
+                        bottom: -6,
+                        paddingHorizontal: 11,
+                        paddingVertical: 2.5,
+                        borderRadius: 999,
+                        backgroundColor: '#16A34A',
+                        borderWidth: 2.5,
+                        borderColor: '#FFFFFF',
+                        shadowColor: '#15803D',
+                        shadowOffset: { width: 0, height: 3 },
+                        shadowOpacity: 0.28,
+                        shadowRadius: 6,
+                        elevation: 4,
+                        transform: [{ scale: badgePulse }],
+                      }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#FFFFFF', fontVariant: ['tabular-nums'] }}>
+                        {remainingMs <= 0 ? '0s' : `${secLeft}s`}
+                      </Text>
+                    </Animated.View>
+                  ) : null}
                 </View>
               </View>
-            ) : null}
 
-            {/* Nút hành động đúng thứ tự ưu tiên */}
-            {canAutoStart ? (
-              <>
-                <DewButton
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  loading={busy}
-                  disabled={busy}
-                  label={primaryCtaLabel}
-                  rightIcon={<CtaArrowBadge size="md" />}
-                  onPress={handleStartNow}
-                  style={{ marginTop: 16, minHeight: 48 }}
-                  textStyle={{ fontSize: 15, fontWeight: '700' }}
-                />
-                <Pressable
-                  onPress={handleCancel}
-                  disabled={busy}
-                  accessibilityRole="button"
-                  style={({ pressed }) => ({
-                    marginTop: 10,
-                    paddingHorizontal: 16,
-                    paddingVertical: 8,
-                    opacity: busy ? 0.5 : pressed ? 0.65 : 1,
-                  })}
+              {/* Phần nội dung chính */}
+              <View style={{ width: '100%', paddingHorizontal: 22, paddingTop: 4, paddingBottom: 22, alignItems: 'center' }}>
+                <Text style={{ fontSize: 21, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.3 }}>
+                  {title}
+                </Text>
+                <Text
+                  style={[
+                    {
+                      marginTop: 6,
+                      maxWidth: 280,
+                      fontSize: 13.5,
+                      lineHeight: 20,
+                      color: '#475569',
+                      textAlign: 'center',
+                    },
+                    Platform.OS === 'web' ? ({ textWrap: 'balance' } as Record<string, unknown>) : null,
+                  ]}
                 >
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#64748B' }}>Để sau</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <DewButton
-                  variant="primary"
-                  size="lg"
-                  fullWidth
-                  label="Nâng cấp gói"
-                  icon={<Crown size={16} color="#FEF08A" />}
-                  onPress={() => {
-                    play('tap');
-                    handleCancel();
-                    onBuyXp();
-                  }}
-                  style={{ marginTop: 16, minHeight: 48 }}
-                  textStyle={{ fontSize: 15, fontWeight: '700' }}
-                />
-                <Pressable
-                  onPress={handleCancel}
-                  disabled={busy}
-                  accessibilityRole="button"
-                  style={({ pressed }) => ({
-                    marginTop: 10,
-                    paddingHorizontal: 16,
-                    paddingVertical: 8,
-                    opacity: busy ? 0.5 : pressed ? 0.65 : 1,
-                  })}
-                >
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: '#64748B' }}>Để sau</Text>
-                </Pressable>
-              </>
-            )}
-          </Pressable>
+                  {body}
+                </Text>
+
+                {/* Dải thẻ thông số XP dạng Bento gọn gàng */}
+                {showXpPill ? (
+                  <View style={{ marginTop: 16, width: '100%', flexDirection: 'row', gap: 8 }}>
+                    <View
+                      style={{
+                        flex: 1,
+                        borderRadius: 16,
+                        backgroundColor: '#F0FDF4',
+                        borderWidth: 1,
+                        borderColor: '#DCFCE7',
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 13,
+                          backgroundColor: '#DCFCE7',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          marginBottom: 5,
+                        }}
+                      >
+                        <Zap size={13} color="#15803D" fill="#86EFAC" />
+                      </View>
+                      <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                        {testOut ? `${stakeXp} XP` : `+${QUESTION_STAKE_XP} XP`}
+                      </Text>
+                      <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                        {testOut ? 'Vượt chặng' : 'Mỗi câu đúng'}
+                      </Text>
+                    </View>
+
+                    <View
+                      style={{
+                        flex: 1,
+                        borderRadius: 16,
+                        backgroundColor: '#FFFBEB',
+                        borderWidth: 1,
+                        borderColor: '#FEF3C7',
+                        paddingVertical: 10,
+                        paddingHorizontal: 6,
+                        alignItems: 'center',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 26,
+                          height: 26,
+                          borderRadius: 13,
+                          backgroundColor: '#FEF3C7',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          marginBottom: 5,
+                        }}
+                      >
+                        <Trophy size={13} color="#B45309" />
+                      </View>
+                      <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#B45309', fontVariant: ['tabular-nums'] }}>
+                        {`+${stakeXp} XP`}
+                      </Text>
+                      <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                        {testOut ? 'Thưởng đạt' : 'Tối đa thưởng'}
+                      </Text>
+                    </View>
+
+                    {typeof xpTotal === 'number' ? (
+                      <View
+                        style={{
+                          flex: 1,
+                          borderRadius: 16,
+                          backgroundColor: '#FFF7ED',
+                          borderWidth: 1,
+                          borderColor: '#FFEDD5',
+                          paddingVertical: 10,
+                          paddingHorizontal: 6,
+                          alignItems: 'center',
+                        }}
+                      >
+                        <View
+                          style={{
+                            width: 26,
+                            height: 26,
+                            borderRadius: 13,
+                            backgroundColor: '#FFEDD5',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            marginBottom: 5,
+                          }}
+                        >
+                          <Flame size={13} color="#EA580C" fill="#FDBA74" />
+                        </View>
+                        <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#C2410C', fontVariant: ['tabular-nums'] }}>
+                          {xpTotal}
+                        </Text>
+                        <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                          XP hiện có
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                {/* Thanh tiến độ mảnh đếm ngược tự động */}
+                {canAutoStart ? (
+                  <View style={{ marginTop: 16, width: '100%', paddingHorizontal: 2 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 7 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <View style={{ width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#22C55E' }} />
+                        <Text style={{ fontSize: 12, fontWeight: '600', color: '#475569', fontVariant: ['tabular-nums'] }}>
+                          {busy || remainingMs <= 0
+                            ? 'Đang bắt đầu...'
+                            : `Tự động bắt đầu sau ${secLeft} giây...`}
+                        </Text>
+                      </View>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                        {remainingMs <= 0 ? '0s' : `${secLeft}s`}
+                      </Text>
+                    </View>
+                    <View style={{ height: 6, width: '100%', borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
+                      <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, overflow: 'hidden' }}>
+                        <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
+                      </View>
+                    </View>
+                  </View>
+                ) : null}
+
+                {/* Nút hành động đúng thứ tự ưu tiên */}
+                {canAutoStart ? (
+                  <>
+                    <DewButton
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      glossyHighlight={false}
+                      loading={busy}
+                      disabled={busy}
+                      label={primaryCtaLabel}
+                      rightIcon={<CtaArrowBadge size="md" />}
+                      onPress={handleStartNow}
+                      style={{ marginTop: 16, minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                      textStyle={{ fontSize: 15.5, fontWeight: '800', letterSpacing: -0.1 }}
+                    />
+                    <Pressable
+                      onPress={handleCancel}
+                      disabled={busy}
+                      accessibilityRole="button"
+                      style={({ pressed }) => ({
+                        marginTop: 8,
+                        width: '100%',
+                        borderRadius: 999,
+                        paddingVertical: 10,
+                        alignItems: 'center',
+                        backgroundColor: pressed ? '#F1F5F9' : 'transparent',
+                        opacity: busy ? 0.5 : 1,
+                      })}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#64748B' }}>Để sau</Text>
+                    </Pressable>
+                  </>
+                ) : nativeCompanion ? (
+                  <DewButton
+                    variant="primary"
+                    size="lg"
+                    fullWidth
+                    glossyHighlight={false}
+                    label="Đã hiểu"
+                    onPress={handleCancel}
+                    style={{ marginTop: 16, minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                    textStyle={{ fontSize: 15.5, fontWeight: '800' }}
+                  />
+                ) : (
+                  <>
+                    <DewButton
+                      variant="primary"
+                      size="lg"
+                      fullWidth
+                      glossyHighlight={false}
+                      label="Nâng cấp gói"
+                      icon={<Crown size={16} color="#FEF08A" />}
+                      onPress={() => {
+                        play('tap');
+                        handleCancel();
+                        onBuyXp();
+                      }}
+                      style={{ marginTop: 16, minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                      textStyle={{ fontSize: 15.5, fontWeight: '800' }}
+                    />
+                    <Pressable
+                      onPress={handleCancel}
+                      disabled={busy}
+                      accessibilityRole="button"
+                      style={({ pressed }) => ({
+                        marginTop: 8,
+                        width: '100%',
+                        borderRadius: 999,
+                        paddingVertical: 10,
+                        alignItems: 'center',
+                        backgroundColor: pressed ? '#F1F5F9' : 'transparent',
+                        opacity: busy ? 0.5 : 1,
+                      })}
+                    >
+                      <Text style={{ fontSize: 14, fontWeight: '600', color: '#64748B' }}>Để sau</Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
+            </Pressable>
+          </Animated.View>
         </Pressable>
       </Modal>
     );
@@ -4715,7 +5038,7 @@ function StakeSessionConfirm({
               <View style={[styles.quitProgress, { marginTop: 10 }]}>
                 <Zap size={13} color="#D97706" fill="#FCD34D" />
                 <Text style={styles.quitProgressText}>
-                  {testOut ? `Cược ${stakeXp} XP` : `${QUESTION_STAKE_XP} XP/câu · tối đa ${stakeXp} XP`}
+                  {testOut ? `Thử thách ${stakeXp} XP` : `${QUESTION_STAKE_XP} XP/câu · tối đa ${stakeXp} XP`}
                   {typeof xpTotal === 'number' ? ` · đang có ${xpTotal}` : ''}
                 </Text>
               </View>
@@ -4723,22 +5046,35 @@ function StakeSessionConfirm({
           </View>
           {isBlockedFreeTestOut || notEnough ? (
             <View style={[styles.quitActions, { gap: 10 }]}>
-              <DuoButton
-                variant="gold"
-                size="lg"
-                fullWidth
-                text="Nâng cấp gói"
-                icon={<Crown size={16} color="#FFFFFF" />}
-                onPress={() => { play('tap'); onCancel(); onBuyXp(); }}
-              />
-              <DuoButton
-                variant="secondary"
-                size="md"
-                fullWidth
-                text="Để sau"
-                disabled={busy}
-                onPress={onCancel}
-              />
+              {nativeCompanion ? (
+                <DuoButton
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  text="Đã hiểu"
+                  disabled={busy}
+                  onPress={onCancel}
+                />
+              ) : (
+                <>
+                  <DuoButton
+                    variant="gold"
+                    size="lg"
+                    fullWidth
+                    text="Nâng cấp gói"
+                    icon={<Crown size={16} color="#FFFFFF" />}
+                    onPress={() => { play('tap'); onCancel(); onBuyXp(); }}
+                  />
+                  <DuoButton
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    text="Để sau"
+                    disabled={busy}
+                    onPress={onCancel}
+                  />
+                </>
+              )}
             </View>
           ) : (
             <View style={{ padding: spacing.lg, gap: 12 }}>
@@ -4821,107 +5157,461 @@ function QuitConfirm({
   onStay: () => void;
   onQuit: () => void;
 }) {
-  const left = Math.max(0, total - answered);
+  const safeTotal = Math.max(0, Number(total) || 0);
+  const safeAnswered = Math.min(safeTotal, Math.max(0, Number(answered) || 0));
+  const left = Math.max(0, safeTotal - safeAnswered);
+  const progressPct = safeTotal > 0 ? Math.min(100, Math.round((safeAnswered / safeTotal) * 100)) : 0;
   const lossOnQuit = Math.max(stakeXp, quitLossXp);
   const loseXp = lossOnQuit > 0;
   const isReload = mode === 'reload';
-  useEffect(() => { play('sad'); }, [play]);
+  const useNative = Platform.OS !== 'web';
+  const cardAnim = useRef(new Animated.Value(0)).current;
+  const mascotSway = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    play('sad');
+    Animated.parallel([
+      Animated.spring(cardAnim, {
+        toValue: 1,
+        friction: 7,
+        tension: 120,
+        useNativeDriver: useNative,
+      }),
+      Animated.timing(cardAnim, {
+        toValue: 1,
+        duration: 200,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: useNative,
+      }),
+    ]).start();
+    const sway = Animated.loop(
+      Animated.sequence([
+        Animated.timing(mascotSway, {
+          toValue: 1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: useNative,
+        }),
+        Animated.timing(mascotSway, {
+          toValue: -1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: useNative,
+        }),
+      ]),
+    );
+    sway.start();
+    return () => { sway.stop(); };
+  }, [play, cardAnim, mascotSway, useNative]);
+
+  const cardScale = cardAnim.interpolate({ inputRange: [0, 1], outputRange: [0.93, 1] });
+  const cardTranslateY = cardAnim.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
+  const mascotRotate = mascotSway.interpolate({ inputRange: [-1, 1], outputRange: ['-2.5deg', '2.5deg'] });
+  const eyebrowLabel = isReload
+    ? 'CẢNH BÁO TẢI LẠI'
+    : (loseXp ? 'ĐỪNG ĐỂ ĐỨT CHUỖI!' : 'SẮP HOÀN THÀNH RỒI!');
+  const heroGradient: readonly [string, string, string] = loseXp
+    ? ['#F8FAFC', '#FFFFFF', '#FFFFFF']
+    : ['#FFFBEB', '#FEFCE8', '#FFFFFF'];
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onStay}>
-      <View style={styles.quitBackdrop}>
-        <View style={[styles.quitCard, { padding: 0, overflow: 'visible', borderRadius: 28, position: 'relative' }]} accessibilityViewIsModal>
-          <DewWaterOrb size={32} opacity={0.85} style={{ position: 'absolute', top: 34, left: -14, zIndex: 20 }} />
-          <DewWaterOrb size={28} opacity={0.8} style={{ position: 'absolute', bottom: 48, right: -12, zIndex: 20 }} />
-
-          {/* Dải màu san hô -> cam trên đỉnh + nền pastel cam/hồng giống Web */}
-          <View style={{ borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: 'hidden', position: 'relative', alignItems: 'center', paddingTop: 22, paddingBottom: 14 }}>
-            <DewGradientFill colors={['#FFE4E6', '#FFF7ED', '#FFFFFF']} direction="vertical" />
-            <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, overflow: 'hidden' }}>
-              <DewGradientFill colors={['#FB7185', '#F59E0B']} direction="horizontal" />
-            </View>
+      <Pressable
+        style={[
+          styles.quitBackdrop,
+          Platform.OS === 'web' ? ({ backdropFilter: 'blur(12px)' } as Record<string, unknown>) : null,
+        ]}
+        onPress={busy ? undefined : onStay}
+      >
+        <Animated.View
+          style={{
+            width: '100%',
+            maxWidth: 380,
+            opacity: cardAnim,
+            transform: [{ translateY: cardTranslateY }, { scale: cardScale }],
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            accessibilityViewIsModal
+            style={[
+              {
+                width: '100%',
+                borderRadius: 28,
+                overflow: 'hidden',
+                backgroundColor: '#FFFFFF',
+                borderWidth: 1,
+                borderColor: loseXp ? '#FECDD3' : '#E2E8F0',
+                alignItems: 'center',
+                shadowColor: '#0F172A',
+                shadowOffset: { width: 0, height: 18 },
+                shadowOpacity: 0.24,
+                shadowRadius: 32,
+                elevation: 18,
+              },
+              Platform.OS === 'web'
+                ? ({ boxShadow: '0 24px 60px -12px rgba(15, 23, 42, 0.26)' } as Record<string, unknown>)
+                : null,
+            ]}
+          >
+            {/* Khu vực Hero phủ tràn mép trên nền gradient dịu */}
             <View
               style={{
-                width: 96,
-                height: 96,
-                borderRadius: 48,
-                backgroundColor: '#FFFFFF',
+                width: '100%',
+                paddingTop: 22,
+                paddingBottom: 16,
+                paddingHorizontal: 22,
                 alignItems: 'center',
-                justifyContent: 'center',
-                shadowColor: '#0F172A',
-                shadowOffset: { width: 0, height: 8 },
-                shadowOpacity: 0.1,
-                shadowRadius: 16,
-                elevation: 4,
+                position: 'relative',
+                overflow: 'hidden',
               }}
             >
-              <Mascot mood="quit" size={76} />
-            </View>
-          </View>
+              <DewGradientFill colors={heroGradient} direction="vertical" borderRadius={0} />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  top: -36,
+                  left: -32,
+                  width: 112,
+                  height: 112,
+                  borderRadius: 56,
+                  backgroundColor: 'rgba(244, 63, 94, 0.06)',
+                }}
+              />
+              <View
+                pointerEvents="none"
+                style={{
+                  position: 'absolute',
+                  bottom: -24,
+                  right: -28,
+                  width: 96,
+                  height: 96,
+                  borderRadius: 48,
+                  backgroundColor: 'rgba(245, 158, 11, 0.07)',
+                }}
+              />
 
-          <View style={[styles.quitHero, { paddingHorizontal: 22, paddingTop: 6, paddingBottom: 16 }]}>
-            <Text style={styles.quitTitle}>
-              {isReload
-                ? (loseXp ? 'Tải lại trang sẽ mất XP!' : 'Tải lại trang lúc này?')
-                : (loseXp ? 'Bạn sẽ mất chuỗi hôm nay!' : 'Thoát lượt này?')}
-            </Text>
-            <Text style={styles.quitText}>
-              {isReload
-                ? (loseXp
-                  ? (mandatory
-                    ? `Đây là lượt bắt buộc. Tải lại trang lúc này sẽ hủy lượt và mất tối đa −${lossOnQuit} XP.`
-                    : `Tải lại trang lúc này sẽ hủy lượt luyện tập và mất tối đa −${lossOnQuit} XP.`)
-                  : 'Tải lại trang lúc này sẽ hủy tiến độ lượt luyện tập hiện tại.')
-                : (loseXp
-                  ? (mandatory
-                    ? `Đây là lượt bắt buộc. Thoát bây giờ bạn mất thêm XP còn lại (tối đa −${lossOnQuit} XP cho các câu chưa làm).`
-                    : `Thoát bây giờ bạn mất thêm XP (tối đa −${lossOnQuit} XP).`)
-                  : 'Lượt phục hồi này không mất XP nếu thoát. Bạn vẫn nên hoàn thành để nhận XP.')}
-            </Text>
+              {/* Nút đóng X góc trên phải */}
+              <Pressable
+                onPress={onStay}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel="Đóng"
+                hitSlop={8}
+                style={({ pressed }) => ({
+                  position: 'absolute',
+                  top: 14,
+                  right: 14,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: pressed ? '#F1F5F9' : 'rgba(255, 255, 255, 0.85)',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 4,
+                  opacity: busy ? 0.5 : 1,
+                })}
+              >
+                <X size={16} color="#64748B" strokeWidth={2.2} />
+              </Pressable>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 4 }}>
-              {loseXp ? (
-                <View style={[styles.quitProgress, { backgroundColor: '#FFF1F2', borderColor: '#FECDD3', paddingHorizontal: 12, paddingVertical: 5 }]}>
-                  <Text style={[styles.quitProgressText, { color: '#BE123C', fontSize: 12 }]}>
-                    {isReload ? `Mất tối đa −${lossOnQuit} XP` : `Mất tối đa −${lossOnQuit} XP`}
-                  </Text>
+              {/* Eyebrow Pill */}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 5,
+                  paddingHorizontal: 11,
+                  paddingVertical: 4,
+                  borderRadius: 999,
+                  backgroundColor: '#FFFFFF',
+                  borderWidth: 1,
+                  borderColor: loseXp || isReload ? '#FECDD3' : '#FDE68A',
+                  marginBottom: 14,
+                }}
+              >
+                {loseXp || isReload ? (
+                  <Flame size={12} color="#E11D48" strokeWidth={2.4} />
+                ) : (
+                  <Sparkles size={12} color="#B45309" strokeWidth={2.4} />
+                )}
+                <Text
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: '800',
+                    letterSpacing: 0.6,
+                    color: loseXp || isReload ? '#E11D48' : '#B45309',
+                  }}
+                >
+                  {eyebrowLabel}
+                </Text>
+              </View>
+
+              {/* Khung Mascot kèm vòng nét đứt & huy hiệu trạng thái */}
+              <View style={{ width: 108, height: 108, alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    width: 108,
+                    height: 108,
+                    borderRadius: 54,
+                    borderWidth: 1.5,
+                    borderStyle: 'dashed',
+                    borderColor: loseXp ? '#FECDD3' : '#FDE68A',
+                  }}
+                />
+                <View
+                  style={{
+                    width: 94,
+                    height: 94,
+                    borderRadius: 47,
+                    backgroundColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    shadowColor: '#F43F5E',
+                    shadowOffset: { width: 0, height: 8 },
+                    shadowOpacity: 0.14,
+                    shadowRadius: 16,
+                    elevation: 4,
+                  }}
+                >
+                  <Animated.View style={{ transform: [{ rotate: mascotRotate }] }}>
+                    <Mascot mood="quit" size={76} />
+                  </Animated.View>
                 </View>
-              ) : null}
-              {left > 0 ? (
-                <View style={[styles.quitProgress, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', paddingHorizontal: 12, paddingVertical: 5 }]}>
-                  <Text style={[styles.quitProgressText, { color: '#92400E', fontSize: 12 }]}>
-                    {`Còn ${left} câu nữa thôi!`}
-                  </Text>
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    right: 2,
+                    bottom: 2,
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    backgroundColor: loseXp ? '#F43F5E' : '#F59E0B',
+                    borderWidth: 2.5,
+                    borderColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    shadowColor: '#0F172A',
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.18,
+                    shadowRadius: 4,
+                    elevation: 3,
+                  }}
+                >
+                  {loseXp ? (
+                    <Flame size={13} color="#FFFFFF" fill="#FDE68A" />
+                  ) : (
+                    <Sparkles size={13} color="#FFFFFF" />
+                  )}
                 </View>
-              ) : null}
+              </View>
             </View>
-          </View>
 
-          <View style={[styles.quitActions, { paddingHorizontal: 22, paddingBottom: 20, gap: 12 }]}>
-            <DewButton
-              variant="primary"
-              size="lg"
-              fullWidth
-              label="Ở lại luyện tiếp"
-              icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
-              disabled={busy}
-              onPress={onStay}
-            />
-            <Pressable
-              disabled={busy}
-              onPress={onQuit}
-              style={{ alignSelf: 'center', paddingVertical: 6, paddingHorizontal: 12, opacity: busy ? 0.5 : 1 }}
-              accessibilityRole="button"
-            >
-              <Text style={{ color: '#E11D48', fontSize: 13.5, fontWeight: '800', textAlign: 'center' }}>
+            {/* Nội dung chính */}
+            <View style={{ width: '100%', paddingHorizontal: 22, paddingTop: 4, paddingBottom: 22, alignItems: 'center' }}>
+              <Text style={{ fontSize: 21, fontWeight: '800', color: '#0F172A', textAlign: 'center', letterSpacing: -0.3 }}>
                 {isReload
-                  ? (loseXp ? `Tải lại và mất tối đa ${lossOnQuit} XP` : 'Vẫn tải lại trang')
-                  : (loseXp ? `Thoát và mất tối đa ${lossOnQuit} XP` : 'Vẫn thoát')}
+                  ? (loseXp ? 'Tải lại trang sẽ mất XP!' : 'Tải lại trang lúc này?')
+                  : (loseXp ? 'Bạn sẽ mất chuỗi hôm nay!' : 'Thoát lượt này?')}
               </Text>
-            </Pressable>
-          </View>
-        </View>
-      </View>
+              <Text
+                style={[
+                  {
+                    marginTop: 6,
+                    maxWidth: 285,
+                    fontSize: 13.5,
+                    lineHeight: 20,
+                    color: '#475569',
+                    textAlign: 'center',
+                  },
+                  Platform.OS === 'web' ? ({ textWrap: 'balance' } as Record<string, unknown>) : null,
+                ]}
+              >
+                {isReload
+                  ? (loseXp
+                    ? 'Tải lại trang lúc này sẽ hủy tiến độ bài đang làm và trừ XP của các câu chưa hoàn thành.'
+                    : 'Tải lại trang lúc này sẽ làm mất tiến độ câu vừa làm. Chỉ còn vài câu nữa là xong!')
+                  : (loseXp
+                    ? 'Cố thêm chút nữa để giữ vững chuỗi học và nhận trọn XP thưởng hôm nay nhé.'
+                    : 'Thoát bây giờ sẽ không trừ XP, nhưng tiến độ lượt này sẽ không được lưu.')}
+              </Text>
+
+              {/* Thanh tiến độ bài học đang làm */}
+              {safeTotal > 0 ? (
+                <View style={{ marginTop: 16, width: '100%', paddingHorizontal: 2 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B' }}>Tiến độ bài học</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                      {`${safeAnswered}/${safeTotal} câu`}
+                    </Text>
+                  </View>
+                  <View style={{ height: 7, width: '100%', borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
+                    <View
+                      style={{
+                        height: '100%',
+                        width: `${Math.max(safeAnswered > 0 ? 8 : 0, progressPct)}%`,
+                        borderRadius: 999,
+                        overflow: 'hidden',
+                      }}
+                    >
+                      <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
+                    </View>
+                  </View>
+                </View>
+              ) : null}
+
+              {/* 2 Thẻ Bento tóm tắt ngắn gọn */}
+              <View style={{ marginTop: 14, width: '100%', flexDirection: 'row', gap: 10 }}>
+                <View
+                  style={{
+                    flex: 1,
+                    borderRadius: 16,
+                    backgroundColor: '#FFFBEB',
+                    borderWidth: 1,
+                    borderColor: '#FEF3C7',
+                    paddingVertical: 10,
+                    paddingHorizontal: 8,
+                    alignItems: 'center',
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 26,
+                      height: 26,
+                      borderRadius: 13,
+                      backgroundColor: '#FEF3C7',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginBottom: 5,
+                    }}
+                  >
+                    <Target size={13} color="#B45309" />
+                  </View>
+                  <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#B45309', fontVariant: ['tabular-nums'] }}>
+                    {left > 0 ? `Còn ${left} câu` : 'Câu cuối cùng'}
+                  </Text>
+                  <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                    Sắp về đích rồi!
+                  </Text>
+                </View>
+
+                {loseXp ? (
+                  <View
+                    style={{
+                      flex: 1,
+                      borderRadius: 16,
+                      backgroundColor: '#F8FAFC',
+                      borderWidth: 1,
+                      borderColor: '#FFE4E6',
+                      paddingVertical: 10,
+                      paddingHorizontal: 8,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 13,
+                        backgroundColor: '#FFE4E6',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 5,
+                      }}
+                    >
+                      <Flame size={13} color="#E11D48" />
+                    </View>
+                    <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#BE123C', fontVariant: ['tabular-nums'] }}>
+                      {`-${lossOnQuit} XP`}
+                    </Text>
+                    <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                      Mất tối đa nếu thoát
+                    </Text>
+                  </View>
+                ) : (
+                  <View
+                    style={{
+                      flex: 1,
+                      borderRadius: 16,
+                      backgroundColor: '#F0FDF4',
+                      borderWidth: 1,
+                      borderColor: '#DCFCE7',
+                      paddingVertical: 10,
+                      paddingHorizontal: 8,
+                      alignItems: 'center',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 26,
+                        height: 26,
+                        borderRadius: 13,
+                        backgroundColor: '#DCFCE7',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        marginBottom: 5,
+                      }}
+                    >
+                      <ShieldCheck size={13} color="#15803D" />
+                    </View>
+                    <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                      0 XP
+                    </Text>
+                    <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
+                      An toàn, không trừ XP
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Cụm nút hành động */}
+              <View style={{ marginTop: 18, width: '100%', gap: 8 }}>
+                <DewButton
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  glossyHighlight={false}
+                  label="Ở lại luyện tiếp"
+                  icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
+                  disabled={busy}
+                  onPress={onStay}
+                  style={{ minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                  textStyle={{ fontSize: 15.5, fontWeight: '800' }}
+                />
+                <Pressable
+                  disabled={busy}
+                  onPress={onQuit}
+                  accessibilityRole="button"
+                  style={({ pressed }) => ({
+                    width: '100%',
+                    borderRadius: 999,
+                    paddingVertical: 11,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    backgroundColor: pressed ? '#FEE2E2' : 'transparent',
+                    opacity: busy ? 0.5 : 1,
+                  })}
+                >
+                  <LogOut size={14} color="#E11D48" />
+                  <Text style={{ color: '#E11D48', fontSize: 13.5, fontWeight: '700', textAlign: 'center' }}>
+                    {isReload
+                      ? (loseXp ? `Tải lại và mất tối đa ${lossOnQuit} XP` : 'Vẫn tải lại trang')
+                      : (loseXp ? `Thoát và mất tối đa ${lossOnQuit} XP` : 'Vẫn thoát')}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          </Pressable>
+        </Animated.View>
+      </Pressable>
     </Modal>
   );
 }
@@ -5077,6 +5767,32 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
       : (stakeXp > 0 && total > 0 ? Math.floor(stakeXp / (2 * total)) : 0));
   const shakeX = useShake(result && !result.correct ? `${index}-wrong` : null);
   const progress = useRef(new Animated.Value(0)).current;
+  const questionSlide = useRef(new Animated.Value(1)).current;
+  const progressPulse = useRef(new Animated.Value(1)).current;
+  const prevQuestionIdxRef = useRef(index);
+
+  useEffect(() => {
+    if (prevQuestionIdxRef.current !== index) {
+      prevQuestionIdxRef.current = index;
+      questionSlide.setValue(0);
+      Animated.spring(questionSlide, {
+        toValue: 1,
+        friction: 8,
+        tension: 110,
+        useNativeDriver: USE_NATIVE_DRIVER,
+      }).start();
+    }
+  }, [index, questionSlide]);
+
+  useEffect(() => {
+    if (result?.correct) {
+      progressPulse.setValue(1);
+      Animated.sequence([
+        Animated.spring(progressPulse, { toValue: 1.035, friction: 4, tension: 200, useNativeDriver: USE_NATIVE_DRIVER }),
+        Animated.spring(progressPulse, { toValue: 1, friction: 6, tension: 140, useNativeDriver: USE_NATIVE_DRIVER }),
+      ]).start();
+    }
+  }, [progressPulse, result?.correct]);
 
   useEffect(() => {
     if (typeof stats?.xpTotal === 'number') setProfileXp(stats.xpTotal);
@@ -5459,21 +6175,36 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
               <X size={16} color="#475569" strokeWidth={2.3} />
             </Pressable>
 
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <View style={{ flex: 1, height: 8, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
+            <Animated.View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0, transform: [{ scale: progressPulse }] }}>
+              <View style={{ flex: 1, height: 12, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(148, 163, 184, 0.22)' }}>
                 <Animated.View
                   style={{
                     height: '100%',
                     borderRadius: 999,
+                    overflow: 'hidden',
                     backgroundColor: '#22C55E',
-                    width: progress.interpolate({ inputRange: [0, 1], outputRange: ['6%', '100%'] }),
+                    width: progress.interpolate({ inputRange: [0, 1], outputRange: ['8%', '100%'] }),
                   }}
-                />
+                >
+                  <DewGradientFill colors={['#65E01B', '#22C55E', '#16A34A']} direction="horizontal" borderRadius={999} />
+                  <View
+                    pointerEvents="none"
+                    style={{
+                      position: 'absolute',
+                      top: 2,
+                      left: 6,
+                      right: 6,
+                      height: 3.5,
+                      borderRadius: 999,
+                      backgroundColor: 'rgba(255, 255, 255, 0.44)',
+                    }}
+                  />
+                </Animated.View>
               </View>
               <Text style={{ fontSize: 12, fontWeight: '800', color: '#1E293B' }}>
                 {`${index + 1}/${total}`}
               </Text>
-            </View>
+            </Animated.View>
 
             {combo >= 2 ? (
               <Animated.View
@@ -5548,7 +6279,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: isVoiceEnabled ? '#16A34A' : '#FFFFFF',
+                backgroundColor: isVoiceEnabled ? '#0F172A' : '#FFFFFF',
                 borderWidth: isVoiceEnabled ? 0 : 1,
                 borderColor: '#E2E8F0',
                 alignItems: 'center',
@@ -5681,7 +6412,23 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
 
         <ComboBadge correctCombo={combo} bonusXp={comboBonusXp} visible={isDewSkillPlay} />
 
-        <Animated.View style={[styles.playQuestionCard, { overflow: 'hidden', transform: [{ translateX: shakeX }] }]}>
+        <Animated.View
+          style={[
+            styles.playQuestionCard,
+            {
+              overflow: 'hidden',
+              opacity: questionSlide.interpolate({ inputRange: [0, 1], outputRange: [0.35, 1] }),
+              transform: [
+                {
+                  translateX: Animated.add(
+                    shakeX,
+                    questionSlide.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }),
+                  ),
+                },
+              ],
+            },
+          ]}
+        >
           <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 4, overflow: 'hidden' }}>
             <DewGradientFill colors={['#65E01B', '#22C55E', '#16A34A']} direction="horizontal" />
           </View>
@@ -6055,7 +6802,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
             <Text style={[styles.resultValue, { color: !finishXp.positive ? '#16A34A' : finishXp.amount > 0 ? '#D97706' : '#64748B' }]}>
               {`${finishXp.prefix}${finishXp.amount}`}
             </Text>
-            <Text style={styles.statLabel}>{summary.xpCapReached ? 'Hết XP free' : 'XP ròng lượt này'}</Text>
+            <Text style={styles.statLabel}>{summary.xpCapReached ? 'Đã hết XP hôm nay' : 'XP nhận được'}</Text>
           </View>
           <View style={styles.resultStat}>
             <View style={styles.inline}><Flame size={20} color="#EA580C" fill="#FDBA74" /><Text style={[styles.resultValue, { color: '#EA580C' }]}>{summary.stats.streak}</Text></View>
@@ -6072,14 +6819,22 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
             <Text style={styles.xpCapBannerTitle}>Đã dùng hết {DP_PLAN_XP_CAP.free} XP miễn phí hôm nay</Text>
           </View>
           <Text style={styles.xpCapBannerDesc}>
-            {'Streak & tiến độ bài cũ vẫn được ghi nhận. Nhưng để '}
-            <Text style={styles.xpCapBannerBold}>mở khóa bài tiếp theo</Text>
-            {' bạn cần nâng cấp gói (+300 XP/ngày).'}
+            {isNativeCompanionMode() ? (
+              'Bạn đã hoàn thành hạn mức XP miễn phí hôm nay (làm mới lúc 00:00). Bạn vẫn có thể ôn lại các bài đã học để giữ vững chuỗi Streak!'
+            ) : (
+              <>
+                {'Streak & tiến độ bài cũ vẫn được ghi nhận. Nhưng để '}
+                <Text style={styles.xpCapBannerBold}>mở khóa bài tiếp theo</Text>
+                {' bạn cần nâng cấp gói (+300 XP/ngày).'}
+              </>
+            )}
           </Text>
-          <Pressable onPress={onBuyXp} style={styles.xpCapBannerBtn} accessibilityRole="button">
-            <Crown size={15} color="#FFFFFF" />
-            <Text style={styles.xpCapBannerBtnText}>Nâng cấp gói Google Meet ngay</Text>
-          </Pressable>
+          {!isNativeCompanionMode() ? (
+            <Pressable onPress={onBuyXp} style={styles.xpCapBannerBtn} accessibilityRole="button">
+              <Crown size={15} color="#FFFFFF" />
+              <Text style={styles.xpCapBannerBtnText}>Nâng cấp gói Google Meet ngay</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
 
@@ -6140,7 +6895,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
           play('tap');
           setShareOpen(true);
         }}
-        label="SHARE THÀNH TÍCH"
+        label="Chia sẻ thành tích"
       />
 
       <View style={styles.row}>
@@ -6153,7 +6908,7 @@ function ResultView({ summary, play, starting, onReplay, onHome, onNextStep, onB
             {starting ? <ActivityIndicator color="#FFFFFF" /> : <Play size={17} color="#FFFFFF" />}
             <Text numberOfLines={1} style={styles.primaryText}>{`Tiếp: ${nextStep.stepLabel}`}</Text>
           </Pressable>
-        ) : capReached && nextStep ? (
+        ) : capReached && nextStep && !isNativeCompanionMode() ? (
           /* Có bài tiếp nhưng hết XP - hiện nút mua thay nút tiếp */
           <Pressable onPress={onBuyXp} style={[styles.primary, styles.flex, { backgroundColor: '#7C3AED' } as never]} accessibilityRole="button">
             <Crown size={17} color="#FFFFFF" />
@@ -6868,7 +7623,7 @@ export function DailyPracticeScreen() {
     });
   };
   const goToBuyXp = () => {
-    openAiPackagesModal(null);
+    if (!isNativeCompanionMode()) navigation.navigate('StudentCourses');
   };
 
   useFocusEffect(useCallback(() => {
@@ -7021,10 +7776,8 @@ export function DailyPracticeScreen() {
             void begin(nextPick);
           }}
           onBuyXp={() => {
-            const lockedTestOut = stakePrompt.testOut && !pathCanTestOut;
             setStakePrompt(null);
-            if (lockedTestOut) navigation.navigate('StudentCourses');
-            else openAiPackagesModal(null);
+            if (!isNativeCompanionMode()) navigation.navigate('StudentCourses');
           }}
         />
       ) : null}
@@ -7038,7 +7791,7 @@ export function DailyPracticeScreen() {
           onCancel={() => { if (!starting) setFinishRematchOpen(false); }}
           onBuyXp={() => {
             setFinishRematchOpen(false);
-            openAiPackagesModal(null);
+            if (!isNativeCompanionMode()) navigation.navigate('StudentCourses');
           }}
           onConfirm={() => {
             setFinishRematchOpen(false);
@@ -7092,7 +7845,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   muted: { color: colors.muted, fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  socialInline: { color: '#16A34A', fontWeight: '600' },
+  socialInline: { color: '#0F172A', fontWeight: '600' },
   error: { color: '#92400E', backgroundColor: '#FFFBEB', padding: 12, borderRadius: 12, fontSize: 13, fontWeight: '600' },
   errorInline: { color: '#DC2626', fontSize: 13, fontWeight: '600', marginTop: 8 },
   hero: {
@@ -7122,8 +7875,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   levelMeta: { color: '#64748B', fontSize: 12, fontWeight: '400' },
   primary: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 18, borderRadius: 14,
-    backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 55%, #15803D 100%)',
-    boxShadow: '0px 6px 14px rgba(21, 128, 61, 0.28)',
+    backgroundColor: colors.brand, backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 55%, #991B1B 100%)',
+    boxShadow: '0px 6px 14px rgba(153, 27, 27, 0.24)',
   } as never,
   primaryBig: { minHeight: 52 },
   primaryText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
@@ -7340,7 +8093,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 2,
   },
   modeTabText: { color: '#64748B', fontSize: 13, fontWeight: '700' },
-  modeTabTextActive: { color: '#15803D', fontWeight: '800' },
+  modeTabTextActive: { color: '#0F172A', fontWeight: '800' },
   practicePanel: {
     gap: 10,
     paddingHorizontal: 10,
@@ -8175,7 +8928,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     width: 34, height: 34, borderRadius: 12, borderWidth: 1.5, borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
   },
-  topBarUtilityBtnActive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  topBarUtilityBtnActive: { borderColor: '#CBD5E1', backgroundColor: '#F1F5F9' },
   shortcutLegend: { color: '#64748B', fontSize: 12, fontWeight: '500', textAlign: 'center', paddingTop: 2 },
   topBarMetaRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   topBarStepTitle: { flex: 1, color: '#64748B', fontSize: 12, fontWeight: '700', marginRight: 8 },
@@ -8478,7 +9231,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   goalTargetBtnActive: {
     backgroundColor: '#22C55E',
-    borderColor: '#22C55E',
+    borderColor: '#0F172A',
   },
   goalTargetBtnText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   goalFooterBox: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 4 },
@@ -8613,7 +9366,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   roadmapLevelLine: { fontSize: 11, fontWeight: '600', color: '#64748B', marginTop: 2 },
   roadmapHint: { fontSize: 11, fontWeight: '600', color: '#94A3B8', marginTop: 4 },
   roadmapGoRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6 },
-  roadmapGoText: { fontSize: 11, fontWeight: '800', color: '#15803D' },
+  roadmapGoText: { fontSize: 11, fontWeight: '800', color: '#0F172A' },
   roadmapVideoBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -8661,7 +9414,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#22C55E',
+    borderColor: '#0F172A',
   },
   missionRowTitle: {
     fontSize: 14,

@@ -146,7 +146,7 @@ export function CertPrepCatalogScreen() {
         />
         {isAccessExpired(selectedCourse.expiresAt) ? (
           <View style={styles.expiredBanner}>
-            <Text style={styles.expiredText}>⚠️ Quyền truy cập đã hết hạn.</Text>
+            <Text style={styles.expiredText}>Quyền truy cập đã hết hạn.</Text>
           </View>
         ) : null}
         <View style={styles.levelList}>
@@ -307,7 +307,7 @@ export function CertPrepLevelScreen() {
       />
       {isAccessExpired(expiresAt) ? (
         <View style={styles.expiredBanner}>
-          <Text style={styles.expiredText}>⚠️ Quyền truy cập đã hết hạn. Vui lòng liên hệ trung tâm.</Text>
+          <Text style={styles.expiredText}>Quyền truy cập đã hết hạn. Vui lòng liên hệ trung tâm.</Text>
         </View>
       ) : null}
       <Card style={styles.feedbackToggleCard}>
@@ -1134,7 +1134,7 @@ export function CertPrepResultScreen() {
         <View style={{ flexDirection: 'row', gap: 10, width: '100%' }}>
           <ShareTriggerButton
             onPress={() => setShareOpen(true)}
-            label="SHARE KẾT QUẢ"
+            label="Chia sẻ kết quả"
             style={{ borderRadius: 14, paddingHorizontal: 14 }}
           />
           <View style={{ flex: 1 }}>

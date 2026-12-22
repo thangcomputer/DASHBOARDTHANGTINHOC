@@ -53,13 +53,13 @@ export default function DewHeaderSearchAI({
   return (
     <div className={`inline-flex min-w-0 max-w-full items-center shrink ${className}`.trim()}>
       {/* ── MOBILE (< 1024px) - MẪU 2: VIÊN THUỐC GỌN 1 KHỐI ── */}
-      <div className="lg:hidden inline-flex items-center h-9 p-1 rounded-full bg-white dark:bg-slate-800/95 border border-emerald-200/80 dark:border-emerald-700/60 shadow-xs">
+      <div className="lg:hidden inline-flex items-center h-9 p-1 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs">
         <button
           type="button"
           onClick={handleOpenSearch}
           aria-label="Tìm kiếm"
           title={`Tìm kiếm (${shortcutLabel})`}
-          className="w-8 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
+          className="w-8 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
         >
           <Search size={17} strokeWidth={2.2} aria-hidden="true" />
         </button>
@@ -71,20 +71,20 @@ export default function DewHeaderSearchAI({
           onClick={handleOpenAI}
           aria-label="Mở Trợ lý AI GiaSuTinHoc24h"
           title="Mở Trợ lý AI"
-          className="h-7 px-3 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 cursor-pointer"
+          className="h-7 px-3 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
         >
           AI
         </button>
       </div>
 
       {/* ── DESKTOP (>= 1024px) - MẪU 3: THANH TÌM KIẾM AI ── */}
-      <div className={`hidden lg:flex items-center justify-between min-w-0 ${compact ? 'w-[min(220px,24vw)] xl:w-[min(270px,26vw)] 2xl:w-[min(340px,28vw)]' : 'w-[min(240px,26vw)] xl:w-[min(340px,30vw)] 2xl:w-[min(420px,32vw)]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-300 dark:hover:border-emerald-600 shadow-xs transition`}>
+      <div className={`hidden lg:flex items-center justify-between min-w-0 ${compact ? 'w-[min(220px,24vw)] xl:w-[min(270px,26vw)] 2xl:w-[min(340px,28vw)]' : 'w-[min(240px,26vw)] xl:w-[min(340px,30vw)] 2xl:w-[min(420px,32vw)]'} h-10 pl-3.5 pr-1.5 rounded-full bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 shadow-xs transition`}>
         <button
           type="button"
           onClick={handleOpenSearch}
           aria-label="Tìm bài học, khóa học hoặc hỏi AI"
           title={`Tìm bài học, khóa học hoặc hỏi AI (${shortcutLabel})`}
-          className="flex items-center gap-2.5 flex-1 min-w-0 h-full text-left cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+          className="flex items-center gap-2.5 flex-1 min-w-0 h-full text-left cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
         >
           <Search size={17} strokeWidth={2.2} className="text-slate-400 shrink-0" aria-hidden="true" />
           <span className="text-sm text-slate-400 dark:text-slate-400 truncate">
@@ -97,7 +97,7 @@ export default function DewHeaderSearchAI({
             type="button"
             onClick={handleOpenAI}
             aria-label="Hỏi AI"
-            className="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
+            className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-600 text-xs font-semibold whitespace-nowrap transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40"
           >
             Hỏi AI
           </button>

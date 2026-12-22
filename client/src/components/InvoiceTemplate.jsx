@@ -147,15 +147,15 @@ const InvoiceTemplate = ({ data = {} }) => {
               crossOrigin="anonymous"
             />
             <div className="text-[8.5pt] space-y-0.5 font-semibold text-gray-700">
-               <p>Hotline liên hệ: 0984.623.486 | 0349.045.079</p>
-               <p>Website: thangtinhoc.edu.vn</p>
+               <p>Hotline liên hệ: 0984 623 486</p>
+               <p>Website: giasutinhoc24h.com</p>
                <p>Địa chỉ : 13Q Phan Cát Tựu, P. An Lạc, TP.Hồ Chí Minh</p>
             </div>
           </div>
 
           <div className="w-[50%] text-center">
             <h1 className="font-bold leading-tight text-[#d32f2f]" style={{ fontSize: '18pt', marginTop: '2mm', letterSpacing: 'normal' }}>
-              Trung tâm đào tạo Thắng Tin Học
+              GiaSuTinHoc24h
             </h1>
           </div>
         </div>

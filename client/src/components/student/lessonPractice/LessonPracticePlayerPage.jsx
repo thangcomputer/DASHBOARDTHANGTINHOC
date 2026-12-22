@@ -373,7 +373,7 @@ function PracticeResult({
         </button>
         <ShareTriggerButton
           onClick={() => setShareOpen(true)}
-          label="SHARE KẾT QUẢ"
+          label="Chia sẻ kết quả"
           className="!rounded-xl !px-4 !py-2.5"
         />
         {canContinue && (
@@ -556,7 +556,7 @@ function QuestionCard({
     <article id={`lesson-q-${item.id}`} className="rounded-[28px] border border-slate-200/80 bg-white p-4 shadow-[0_20px_45px_rgba(15,23,42,0.06)] space-y-4 sm:p-5">
       {(index > 0 || item.prompt) && (
         <div className="space-y-2">
-          <p className="text-[11px] font-black  tracking-[0.22em] text-emerald-600">
+          <p className="text-[11px] font-black  tracking-[0.22em] text-slate-500">
             {index > 0 ? `Câu ${index}` : 'Câu'}
           </p>
           <h2 className="text-xl sm:text-2xl font-black leading-snug text-slate-900">
@@ -735,7 +735,7 @@ function QuestionCard({
               if (reviewMode) onReviewSubmit?.(answer);
               else onConfirm(answer);
             }}
-            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-2.5 text-sm font-black text-white shadow-[0_16px_24px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center gap-2 rounded-2xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-sm font-black text-white shadow-[0_16px_24px_rgba(16,185,129,0.25)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
           >
             {busy && <Loader2 size={14} className="animate-spin" />}
             {reviewMode ? 'Kiểm tra câu ôn tập' : 'Xác nhận'}
@@ -1200,7 +1200,7 @@ export default function LessonPracticePlayerPage({
         <button
           type="button"
           onClick={() => navigate(subjectId ? `/student/lesson-practice/subjects/${subjectId}` : '/student/lesson-practice')}
-          className="inline-flex items-center gap-1 text-sm font-bold text-emerald-600"
+          className="inline-flex items-center gap-1 text-sm font-bold text-slate-800 hover:text-slate-950"
         >
           <ArrowLeft size={16} /> Danh sách buổi
         </button>

@@ -277,7 +277,7 @@ export function StudentExamScreen() {
     Icon: typeof Trophy;
     colors: readonly string[];
   }> = [
-    { key: 'quiz', title: 'Trắc nghiệm buổi học', subtitle: 'Bài do giảng viên giao theo buổi học', Icon: Trophy, colors: ['#4ADE80', '#22C55E', '#16A34A'] },
+    { key: 'quiz', title: 'Trắc nghiệm buổi học', subtitle: 'Bài do giảng viên giao theo buổi học', Icon: Trophy, colors: ['#1E293B', '#0F172A'] },
     { key: 'cert', title: 'Thi chứng nhận môn học', subtitle: 'Thi có camera · theo tiến độ khóa học', Icon: Monitor, colors: ['#60A5FA', '#3B82F6', '#2563EB'] },
     { key: 'scores', title: 'Xem điểm của tôi', subtitle: 'Nhật ký điểm trắc nghiệm & chứng nhận', Icon: Award, colors: ['#FB923C', '#F97316', '#EA580C'] },
     { key: 'mos-ic3', title: 'MOS / IC3', subtitle: 'Ôn tập và luyện thi chứng nhận', Icon: GraduationCap, colors: ['#A78BFA', '#8B5CF6', '#7C3AED'] },
@@ -295,7 +295,7 @@ export function StudentExamScreen() {
         title: 'Bài kiểm tra chặng',
         subtitle: 'Ôn tập tổng hợp theo từng chặng',
         Icon: Trophy,
-        colors: ['#4ADE80', '#22C55E', '#16A34A'],
+        colors: ['#1E293B', '#0F172A'],
       },
       {
         key: 'mos-ic3',
@@ -363,7 +363,7 @@ export function StudentExamScreen() {
                 {!result.forfeit ? (
                   <ShareTriggerButton
                     onPress={() => setShareOpen(true)}
-                    label="SHARE KẾT QUẢ"
+                    label="Chia sẻ kết quả"
                     style={{ borderRadius: 12, minHeight: 40, paddingHorizontal: 14 }}
                   />
                 ) : null}
@@ -593,7 +593,7 @@ export function StudentExamScreen() {
     return (
       <AppScreen
         scrollViewRef={screenScrollRef}
-        safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
+        safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
         contentStyle={{ backgroundColor: 'transparent' }}
       >
         <DewScreenBackdrop />
@@ -626,7 +626,7 @@ export function StudentExamScreen() {
   return (
     <AppScreen
       scrollViewRef={screenScrollRef}
-      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
+      safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
       contentStyle={{ backgroundColor: 'transparent' }}
     >
       <DewScreenBackdrop />
@@ -873,7 +873,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  tabCardActive: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
+  tabCardActive: { borderColor: '#0F172A', backgroundColor: '#F8FAFC' },
   tabCardDisabled: { opacity: 0.68 },
   tabIcon: {
     width: 48,
@@ -913,7 +913,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizGrid: { gap: spacing.md },
   quizGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
   quizCard: { gap: spacing.sm },
-  notificationQuizCard: { borderColor: colors.brand, borderWidth: 2, backgroundColor: '#F0FDF4' },
+  notificationQuizCard: { borderColor: '#0F172A', borderWidth: 2, backgroundColor: '#F8FAFC' },
   notificationQuizLabel: { color: colors.brand, fontSize: typography.micro, fontWeight: '900' },
   quizCardWide: { width: '48%' },
   quizCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
@@ -1078,7 +1078,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   examLockedIconCircle: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
   examLockedTitle: { fontSize: 20, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
   examLockedDesc: { fontSize: 13, lineHeight: 20, color: '#64748B', textAlign: 'center', marginBottom: 20 },
-  examLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  examLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   examLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   dewExamListWrap: {
     gap: 12,

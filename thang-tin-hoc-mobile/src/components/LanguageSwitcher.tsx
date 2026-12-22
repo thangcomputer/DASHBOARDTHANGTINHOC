@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Globe } from 'lucide-react-native';
 import { RawText } from '../i18n/reactNativeTranslated';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAppTheme } from '../theme/ThemeContext';
@@ -20,16 +21,19 @@ export default function LanguageSwitcher({
 
   if (variant === 'card') {
     const options: Array<{ code: 'vi' | 'en'; flag: string; label: string; sub: string }> = [
-      { code: 'vi', flag: '🇻🇳', label: 'Tiếng Việt', sub: language === 'en' ? 'Default' : 'Mặc định' },
-      { code: 'en', flag: '🇺🇸', label: 'English', sub: 'International' },
+      { code: 'vi', flag: 'VI', label: 'Tiếng Việt', sub: language === 'en' ? 'Default' : 'Mặc định' },
+      { code: 'en', flag: 'EN', label: 'English', sub: 'International' },
     ];
 
     return (
       <View style={[styles.card, appIsDark && styles.cardDark]}>
         <View style={styles.cardHeader}>
-          <RawText style={[styles.cardTitle, appIsDark && styles.cardTitleDark]}>
-            {language === 'en' ? '🌐 LANGUAGE' : '🌐 NGÔN NGỮ'}
-          </RawText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Globe size={13} color={appIsDark ? '#94A3B8' : '#64748B'} />
+            <RawText style={[styles.cardTitle, appIsDark && styles.cardTitleDark]}>
+              {language === 'en' ? 'LANGUAGE' : 'NGÔN NGỮ'}
+            </RawText>
+          </View>
           <View style={[styles.cardBadge, appIsDark && styles.cardBadgeDark]}>
             <RawText style={[styles.cardBadgeText, appIsDark && styles.cardBadgeTextDark]}>
               {language === 'en' ? 'English' : 'Tiếng Việt'}
@@ -52,7 +56,9 @@ export default function LanguageSwitcher({
                   active && (appIsDark ? styles.cardOptionActiveDark : styles.cardOptionActive),
                 ]}
               >
-                <RawText style={styles.flag}>{opt.flag}</RawText>
+                <View style={[styles.flagPill, active && styles.flagPillActive]}>
+                  <RawText style={[styles.flag, active && styles.flagActive]}>{opt.flag}</RawText>
+                </View>
                 <View style={styles.optionTextWrap}>
                   <RawText
                     style={[
@@ -91,7 +97,6 @@ export default function LanguageSwitcher({
           >
             {active ? (
               <>
-                <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
                 <View pointerEvents="none" style={styles.pillGloss} />
               </>
             ) : null}
@@ -136,13 +141,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   pillBtnActive: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.28,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    borderColor: '#0F172A',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.14,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
   pillGloss: {
@@ -198,21 +203,21 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   cardBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
   cardBadgeDark: {
-    backgroundColor: 'rgba(34, 197, 94, 0.18)',
+    backgroundColor: 'rgba(148, 163, 184, 0.18)',
   },
   cardBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#15803D',
+    color: '#334155',
   },
   cardBadgeTextDark: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
   },
   cardRow: {
     flexDirection: 'row',
@@ -235,15 +240,32 @@ const styles = StyleSheet.create({
     backgroundColor: '#182234',
   },
   cardOptionActive: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#0F172A',
+    backgroundColor: '#F1F5F9',
   },
   cardOptionActiveDark: {
-    borderColor: '#4ADE80',
-    backgroundColor: 'rgba(34, 197, 94, 0.16)',
+    borderColor: '#E2E8F0',
+    backgroundColor: 'rgba(226, 232, 240, 0.12)',
+  },
+  flagPill: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flagPillActive: {
+    backgroundColor: '#0F172A',
   },
   flag: {
-    fontSize: 20,
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#475569',
+    letterSpacing: 0.4,
+  },
+  flagActive: {
+    color: '#FFFFFF',
   },
   optionTextWrap: {
     flex: 1,
@@ -258,10 +280,10 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
   },
   optionLabelActive: {
-    color: '#14532D',
+    color: '#0F172A',
   },
   optionLabelActiveDark: {
-    color: '#BBF7D0',
+    color: '#F8FAFC',
   },
   optionSub: {
     fontSize: 11,

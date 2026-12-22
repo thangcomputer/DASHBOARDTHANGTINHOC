@@ -21,7 +21,7 @@ export default function DeleteAccountPage() {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
-    document.title = `Xóa tài khoản | ${LEGAL_META.brandName} · Thắng Tin Học`;
+    document.title = `Xóa tài khoản | ${LEGAL_META.brandName}`;
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
@@ -111,7 +111,7 @@ export default function DeleteAccountPage() {
             </button>
 
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#15803D] text-white">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#991B1B] text-white">
                 <GraduationCap size={16} />
               </div>
               <div className="leading-tight">
@@ -124,13 +124,13 @@ export default function DeleteAccountPage() {
           <nav aria-label="Tài liệu pháp lý" className="flex items-center gap-2 text-xs font-semibold">
             <Link
               to="/privacy-policy"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#15803D]"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
             >
               Bảo mật
             </Link>
             <Link
               to="/terms-of-service"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#15803D]"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
             >
               Điều khoản
             </Link>
@@ -143,10 +143,10 @@ export default function DeleteAccountPage() {
           <div className="border-b border-slate-100 bg-gradient-to-br from-rose-50/70 via-white to-slate-50 px-6 py-7 sm:px-10">
             <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
               <Trash2 size={14} />
-              <span>Quyền kiểm soát dữ liệu · Thắng Tin Học LMS</span>
+              <span>Quyền kiểm soát dữ liệu · GiaSuTinHoc24h</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
-              Xóa tài khoản Thắng Tin Học
+              Xóa tài khoản GiaSuTinHoc24h
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">
               Người dùng có thể xóa tài khoản vĩnh viễn ngay trong ứng dụng di động hoặc gửi yêu cầu xóa dữ liệu qua biểu mẫu công khai dưới đây.
@@ -158,14 +158,14 @@ export default function DeleteAccountPage() {
               <h2 className="text-base font-bold text-[#0F172A]">Hai cách thực hiện</h2>
               <ul className="space-y-2.5 text-sm leading-relaxed text-slate-700">
                 <li className="flex items-start gap-2.5">
-                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#15803D]" />
+                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#991B1B]" />
                   <span>
-                    <strong>Cách 1 (Xóa tức thì trong ứng dụng):</strong> Mở ứng dụng Thắng Tin Học → đăng nhập → vào tab{' '}
+                    <strong>Cách 1 (Xóa tức thì trong ứng dụng):</strong> Mở ứng dụng GiaSuTinHoc24h → đăng nhập → vào tab{' '}
                     <strong>Hồ sơ</strong> → chọn <strong>Xóa tài khoản vĩnh viễn</strong> → nhập mật khẩu xác nhận.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#15803D]" />
+                  <ShieldCheck size={17} className="mt-0.5 shrink-0 text-[#991B1B]" />
                   <span>
                     <strong>Cách 2 (Gửi yêu cầu trên web khi đã gỡ ứng dụng):</strong> Điền biểu mẫu bên dưới để bộ phận hỗ trợ xác minh và hoàn tất xóa tài khoản trong vòng{' '}
                     <strong>7 ngày làm việc</strong>.
@@ -272,19 +272,19 @@ export default function DeleteAccountPage() {
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
                 <Link
                   to="/privacy-policy"
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#15803D]"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
                 >
                   Chính sách bảo mật
                 </Link>
                 <Link
                   to="/terms-of-service"
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#15803D]"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-slate-700 transition-colors hover:border-emerald-300 hover:text-[#991B1B]"
                 >
                   Điều khoản sử dụng
                 </Link>
                 <Link
                   to="/login"
-                  className="rounded-lg bg-[#15803D] px-3.5 py-1.5 text-white transition-colors hover:bg-[#166534]"
+                  className="rounded-lg bg-[#991B1B] px-3.5 py-1.5 text-white transition-colors hover:bg-[#7F1D1D]"
                 >
                   Đăng nhập học tập
                 </Link>

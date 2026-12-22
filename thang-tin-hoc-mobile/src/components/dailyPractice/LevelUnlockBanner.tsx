@@ -1,8 +1,10 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 import { LockOpen, Sparkles, Unlock } from 'lucide-react-native';
 import { Mascot } from './Mascot';
+import { triggerMobileHaptic } from './useGameSounds';
 
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 type Unit = { id?: string; index?: number; title?: string };
 
 export function LevelUnlockBanner({
@@ -10,12 +12,70 @@ export function LevelUnlockBanner({
 }: {
   unit: Unit | null;
 }) {
+  const enterAnim = useRef(new Animated.Value(0)).current;
+  const sparklePulse = useRef(new Animated.Value(0)).current;
+  const unitKey = `${unit?.id || ''}:${unit?.title || ''}`;
+
+  useEffect(() => {
+    if (!unit) return undefined;
+    enterAnim.setValue(0);
+    sparklePulse.setValue(0);
+    triggerMobileHaptic('celebration');
+
+    Animated.spring(enterAnim, {
+      toValue: 1,
+      friction: 6.5,
+      tension: 120,
+      useNativeDriver: USE_NATIVE_DRIVER,
+    }).start();
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(sparklePulse, {
+          toValue: 1,
+          duration: 650,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(sparklePulse, {
+          toValue: 0,
+          duration: 650,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [enterAnim, sparklePulse, unit, unitKey]);
+
   if (!unit) return null;
   return (
-    <View style={styles.banner}>
+    <Animated.View
+      style={[
+        styles.banner,
+        {
+          opacity: enterAnim,
+          transform: [
+            { translateY: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) },
+            { scale: enterAnim.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) },
+          ],
+        },
+      ]}
+    >
       <View style={styles.iconWrap}>
         <LockOpen size={22} color="#FFFFFF" strokeWidth={2} />
-        <Sparkles size={12} color="#FCD34D" style={styles.sparkle} />
+        <Animated.View
+          style={[
+            styles.sparkle,
+            {
+              opacity: sparklePulse.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1] }),
+              transform: [{ scale: sparklePulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.25] }) }],
+            },
+          ]}
+        >
+          <Sparkles size={12} color="#FCD34D" />
+        </Animated.View>
       </View>
       <View style={styles.body}>
         <View style={styles.badge}>
@@ -29,7 +89,7 @@ export function LevelUnlockBanner({
         <Text style={styles.sub}>Đường dẫn tới chặng mới đã bừng sáng - tiếp tục chinh phục nhé!</Text>
       </View>
       <Mascot mood="celebrate" size={52} />
-    </View>
+    </Animated.View>
   );
 }
 

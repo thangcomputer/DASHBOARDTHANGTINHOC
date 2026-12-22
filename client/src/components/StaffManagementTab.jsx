@@ -25,15 +25,15 @@ import { staffAPI, apiFetch } from '../services/api';
 
 /** Nhóm quyền để Accordion UI - không đổi key/API */
 const PERMISSION_GROUPS = [
-  { id: 'messages', title: 'Hộp thư & Support', icon: '💬', keys: ['manage_messages'] },
-  { id: 'students', title: 'Học viên', icon: '📚', keys: ['manage_students'] },
-  { id: 'teachers', title: 'Giảng viên', icon: '👨‍🏫', keys: ['view_teachers'] },
-  { id: 'schedule', title: 'Lịch dạy', icon: '📅', keys: ['manage_schedule'] },
-  { id: 'finance', title: 'Tài chính', icon: '💰', keys: ['manage_finance', 'view_branch_revenue'] },
-  { id: 'training', title: 'Đào tạo', icon: '🎓', keys: ['manage_training', 'manage_student_training', 'manage_cert_prep'] },
-  { id: 'dewskill', title: 'Hệ sinh thái GiaSuTinHoc24h', icon: '💧', keys: [...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS] },
-  { id: 'hr', title: 'Nhân sự', icon: '👤', keys: ['manage_hr', 'manage_staff'] },
-  { id: 'system', title: 'Hệ thống', icon: '⚙️', keys: ['system_settings', 'view_logs', 'view_evaluations'] },
+  { id: 'messages', title: 'Hộp thư & Support', icon: '', keys: ['manage_messages'] },
+  { id: 'students', title: 'Học viên', icon: '', keys: ['manage_students'] },
+  { id: 'teachers', title: 'Giảng viên', icon: '', keys: ['view_teachers'] },
+  { id: 'schedule', title: 'Lịch dạy', icon: '', keys: ['manage_schedule'] },
+  { id: 'finance', title: 'Tài chính', icon: '', keys: ['manage_finance', 'view_branch_revenue'] },
+  { id: 'training', title: 'Đào tạo', icon: '', keys: ['manage_training', 'manage_student_training', 'manage_cert_prep'] },
+  { id: 'dewskill', title: 'Hệ sinh thái GiaSuTinHoc24h', icon: '', keys: [...DEWSKILL_ADMIN_DEFAULT_PERMISSIONS] },
+  { id: 'hr', title: 'Nhân sự', icon: '', keys: ['manage_hr', 'manage_staff'] },
+  { id: 'system', title: 'Hệ thống', icon: '', keys: ['system_settings', 'view_logs', 'view_evaluations'] },
 ];
 
 const DEFAULT_STAFF_PERMISSIONS = [
@@ -90,12 +90,12 @@ function RoleBadge({ adminRole, permissions = [], branchName = '' }) {
 
 function StatusBadge({ status }) {
   if (status === 'active') {
-    return <span className="cms-rbac-badge cms-rbac-badge-success">🟢 Hoạt động</span>;
+    return <span className="cms-rbac-badge cms-rbac-badge-success">Hoạt động</span>;
   }
   if (status === 'pending') {
-    return <span className="cms-rbac-badge cms-rbac-badge-warning">🟠 Chờ</span>;
+    return <span className="cms-rbac-badge cms-rbac-badge-warning">Chờ</span>;
   }
-  return <span className="cms-rbac-badge cms-rbac-badge-danger">🔴 Khóa</span>;
+  return <span className="cms-rbac-badge cms-rbac-badge-danger">Khóa</span>;
 }
 
 // ── Modal Thêm/Sửa ────────────────────────────────────────────────────────────
@@ -192,7 +192,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
         : await staffAPI.create(payload);
 
       if (res.success) {
-        toast.success(isEdit ? '✅ Đã cập nhật phân quyền' : '✅ Đã tạo tài khoản mới');
+        toast.success(isEdit ? 'Đã cập nhật phân quyền' : 'Đã tạo tài khoản mới');
         onSaved(res.data);
         onClose();
       } else {
@@ -308,7 +308,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                 >
-                  <span>👨 Nam (Ảnh Cartoon Nam)</span>
+                  <span>Nam (Ảnh Cartoon Nam)</span>
                 </button>
                 <button
                   type="button"
@@ -318,7 +318,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                 >
-                  <span>👩 Nữ (Ảnh Cartoon Nữ)</span>
+                  <span>Nữ (Ảnh Cartoon Nữ)</span>
                 </button>
               </div>
             </div>
@@ -452,7 +452,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 flex items-center justify-between">
                 <span>Vai trò hiển thị tương ứng:</span>
                 <span className="font-bold text-slate-900">
-                  {isOnlyMessages ? '💬 HỖ TRỢ VIÊN (Chỉ tin nhắn)' : `🛡️ ADMIN-STAFF ${form.branchId ? '(Chi nhánh)' : ''}`}
+                  {isOnlyMessages ? 'HỖ TRỢ VIÊN (Chỉ tin nhắn)' : `ADMIN-STAFF ${form.branchId ? '(Chi nhánh)' : ''}`}
                 </span>
               </div>
             )}
@@ -551,7 +551,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          🛡️ Mặc định: Admin-Staff
+                          Mặc định: Admin-Staff
                         </button>
                         <button
                           type="button"
@@ -561,7 +561,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          💧 Quản trị GiaSuTinHoc24h
+                          Quản trị GiaSuTinHoc24h
                         </button>
                         <button
                           type="button"
@@ -571,7 +571,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          💬 Chỉ Hỗ trợ viên
+                          Chỉ Hỗ trợ viên
                         </button>
                       </>
                     )}
@@ -597,7 +597,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                     <details key={g.id} className="cms-rbac-accordion">
                       <summary className="cms-rbac-accordion-summary">
                         <span className="flex items-center gap-2 min-w-0">
-                          <span aria-hidden="true">{g.icon}</span>
+                          <Shield size={14} aria-hidden="true" />
                           <span className="font-semibold text-slate-800 truncate">{g.title}</span>
                           <span className="text-[11px] text-slate-400 font-medium">
                             {g.items.filter((p) => form.permissions.includes(p.key)).length}/{g.items.length}
@@ -682,7 +682,7 @@ function ResetPasswordModal({ staff, onClose, onSaved }) {
     try {
       const res = await staffAPI.update(staff._id, { password: newPassword });
       if (res.success) {
-        toast.success(`✅ Đã reset mật khẩu cho "${staff.name}"`);
+        toast.success(`Đã reset mật khẩu cho "${staff.name}"`);
         if (onSaved) onSaved(res.data);
         onClose();
       } else {
@@ -984,7 +984,7 @@ export default function StaffManagementTab() {
           const res = await staffAPI.remove(s._id);
           if (res.success) {
             setStaffList(prev => prev.filter(x => x._id !== s._id));
-            toast.success(`🗑️ Đã xóa "${s.name}"`);
+            toast.success(`Đã xóa "${s.name}"`);
           } else {
             toast.error(res.message);
           }

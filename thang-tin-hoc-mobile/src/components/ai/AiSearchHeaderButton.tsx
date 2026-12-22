@@ -55,7 +55,6 @@ export function AiSearchHeaderButton({ onPress, onOpenSearch, onOpenAI }: Props)
         ]}
       >
         <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={14} />
-        <View pointerEvents="none" style={styles.aiGloss} />
         <Text style={styles.aiBtnText}>AI</Text>
       </Pressable>
     </View>
@@ -123,20 +122,6 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(21, 128, 61, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.28,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  aiGloss: {
-    position: 'absolute',
-    top: 2,
-    left: 6,
-    right: 6,
-    height: '42%',
-    borderRadius: 9999,
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
   },
   aiBtnDewPressed: {
     transform: [{ scale: 0.96 }],
@@ -149,5 +134,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: -0.2,
+    textShadowColor: 'transparent',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 0,
   },
 });

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   ArrowLeft, Send, ChevronLeft, ChevronRight,
   Upload, CheckCircle, Download, Paperclip, Monitor, XCircle,
-  LayoutGrid, Shield, Clock,
+  LayoutGrid, Shield, Clock, Ban, Trophy, Frown,
 } from 'lucide-react';
 import ExamMonitor, { CameraHeaderPanel } from './ExamMonitor';
 import ExamClickOutsideGuard from './exam/ExamClickOutsideGuard';
@@ -1056,7 +1056,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
     <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
         <div className="bg-gradient-to-r from-emerald-700 to-emerald-600 px-8 py-6 text-center">
-          <div className="text-5xl mb-3">🚫</div>
+          <div className="mb-3 flex justify-center"><Ban size={48} className="text-white" /></div>
           <h2 className="text-white font-black text-xl">Tạm khóa quyền thi</h2>
           <p className="text-red-200 text-sm mt-1">Hệ thống phát hiện vi phạm</p>
         </div>
@@ -1090,7 +1090,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
       <div className="p-4 md:p-8 max-w-3xl mx-auto space-y-4">
         {/* Score */}
         <div className={`rounded-2xl p-6 text-center ${passed ? 'bg-green-50 border-2 border-green-200' : 'bg-red-50 border-2 border-red-200'}`}>
-          <div className="text-5xl mb-3">{passed ? '🏆' : '😔'}</div>
+          <div className="mb-3 flex justify-center">{passed ? <Trophy size={48} className="text-amber-500" /> : <Frown size={48} className="text-red-500" />}</div>
           <h2 className={`text-2xl font-black ${passed ? 'text-green-700' : 'text-red-700'}`}>{passed ? 'Đã đạt!' : 'Chưa đạt'}</h2>
           <p className="text-4xl font-black mt-1 text-gray-800">{pct}%</p>
           <p className="text-gray-500 text-sm mt-2">
@@ -1136,7 +1136,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
         {/* Nếu rớt: thông báo khóa 7 ngày */}
         {!passed && (
           <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-5 text-center">
-            <p className="text-red-700 font-bold text-sm">⏳ Bạn không đạt phần trắc nghiệm. Bài thi sẽ bị khóa trong 7 ngày trước khi có thể thi lại.</p>
+            <p className="text-red-700 font-bold text-sm">Bạn không đạt phần trắc nghiệm. Bài thi sẽ bị khóa trong 7 ngày trước khi có thể thi lại.</p>
           </div>
         )}
         <button onClick={() => onBack?.()} className="w-full py-3 bg-gray-800 hover:bg-black text-white font-bold rounded-xl inline-flex items-center justify-center gap-1">

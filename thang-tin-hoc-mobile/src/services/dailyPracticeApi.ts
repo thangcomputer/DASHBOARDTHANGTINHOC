@@ -61,6 +61,7 @@ export function emitDailyPracticeStats(payload: unknown) {
     'todayXpCap',
     'todayQuestions',
     'todayVideos',
+    'claimedDailyQuestIds',
     'streak',
     'bestStreak',
     'playedToday',
@@ -209,6 +210,7 @@ export type DpStats = {
   todayMinutes?: number;
   todayXp?: number;
   todayPlayers?: number;
+  claimedDailyQuestIds?: string[];
   streakState?: 'new' | 'active' | 'at_risk' | 'lost';
   lostStreak?: number;
   missedDays?: number;
@@ -705,6 +707,26 @@ export const dailyPracticeApi = {
     emitDailyPracticeStats(data);
     return data;
   }),
+  claimDailyQuest: (questId: string) => call<{
+    questId: string;
+    xp: number;
+    rewardXp: number;
+    already?: boolean;
+    claimedDailyQuestIds?: string[];
+    profileXp?: number;
+    studyXpTotal?: number;
+    todayXp?: number;
+    stats?: DpStats;
+  }>(
+    `/daily-quests/${encodeURIComponent(questId)}/claim`,
+    {},
+  ).then((data) => {
+    invalidateCache('daily-practice:');
+    emitDailyPracticeStats(data);
+    invalidateLearningGoalCache();
+    DeviceEventEmitter.emit(LEARNING_GOAL_CHANGED_EVENT);
+    return data;
+  }),
   unitVideos: (unitId: string) => call<DpUnitVideos>(`/path/units/${encodeURIComponent(unitId)}/videos`),
   videoWatched: (unitId: string, videoId: string) => call<{ watched: boolean }>('/path/videos/watched', { unitId, videoId }).then((data) => {
     invalidateCache('daily-practice:');
@@ -963,7 +985,7 @@ export function practiceFinishXpDisplay(summary: Partial<DpSummary> = {}) {
       positive: false,
       caption: gained < 0
         ? `Ròng ${gained} XP · không đạt nên không nhận XP câu đúng`
-        : (stake ? `Mất trắng −${stake} XP` : 'XP lượt này'),
+        : (stake ? `Chưa hoàn lại −${stake} XP` : 'XP lượt này'),
     };
   }
   if (gained > 0) {
@@ -972,7 +994,7 @@ export function practiceFinishXpDisplay(summary: Partial<DpSummary> = {}) {
       prefix: '+',
       positive: true,
       caption: summary.recovery
-        ? `Phục hồi · không cược · nhận +${gained} XP`
+        ? `Phục hồi · miễn phí XP · nhận +${gained} XP`
         : `Lời +${gained} XP${hintNote}`,
     };
   }
@@ -981,14 +1003,14 @@ export function practiceFinishXpDisplay(summary: Partial<DpSummary> = {}) {
       amount: reward,
       prefix: '+',
       positive: true,
-      caption: `Hoàn ${reward} XP cược · ví giữ nguyên${hintNote}`,
+      caption: `Hoàn lại ${reward} XP · ví giữ nguyên${hintNote}`,
     };
   }
   return {
     amount: 0,
     prefix: '',
     positive: true,
-    caption: `Hoàn cược · ví giữ nguyên${hintNote}`,
+    caption: `Hoàn lại XP · ví giữ nguyên${hintNote}`,
   };
 }
 

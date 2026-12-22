@@ -75,11 +75,11 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-300">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-emerald-50">
-          <h3 className="font-black flex items-center gap-2 text-emerald-800">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 bg-red-50">
+          <h3 className="font-black flex items-center gap-2 text-red-800">
             <User size={18} /> Cập nhật Hồ sơ Cá nhân
           </h3>
-          <button onClick={onClose} className="text-gray-400 hover:text-emerald-600 bg-white rounded-full p-1.5 shadow-sm transition">
+          <button onClick={onClose} className="text-gray-400 hover:text-red-600 bg-white rounded-full p-1.5 shadow-sm transition">
             <X size={16} />
           </button>
         </div>
@@ -93,11 +93,11 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
               value={formData.name}
               onChange={e => setFormData({ ...formData, name: e.target.value })}
               placeholder={isFreePortal ? 'VD: Nguyễn Văn Thắng' : ''}
-              className={`w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 ${isFreePortal ? 'bg-white' : 'bg-gray-50'}`}
+              className={`w-full border border-gray-200 rounded-xl px-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-red-500/20 focus:border-red-500 ${isFreePortal ? 'bg-white' : 'bg-gray-50'}`}
               readOnly={!isFreePortal}
             />
             {isFreePortal ? (
-              <p className="text-[10px] text-emerald-700 mt-1 pl-1">Hạt Nước sẽ gọi đúng tên thật này của bạn khi luyện tập.</p>
+              <p className="text-[10px] text-red-700 mt-1 pl-1">Hạt Nước sẽ gọi đúng tên thật này của bạn khi luyện tập.</p>
             ) : (
               <p className="text-[9px] text-amber-600 mt-1 pl-1 italic">* Tên không thể tự sửa. Vui lòng liên hệ Admin.</p>
             )}
@@ -110,21 +110,23 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
                 type="button"
                 onClick={() => setFormData({ ...formData, gender: 'male' })}
                 className={`select-none flex-1 py-2.5 px-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all ${formData.gender === 'male' || formData.gender === 'Nam'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 ring-2 ring-emerald-400/20 shadow-sm'
+                    ? 'bg-red-50 text-red-700 border-red-300 ring-2 ring-red-400/20 shadow-sm'
                     : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                   }`}
               >
-                <span>👨 Nam</span>
+                <User size={14} />
+                <span>Nam</span>
               </button>
               <button
                 type="button"
                 onClick={() => setFormData({ ...formData, gender: 'female' })}
                 className={`select-none flex-1 py-2.5 px-3 rounded-xl border flex items-center justify-center gap-2 text-xs font-bold transition-all ${formData.gender === 'female' || formData.gender === 'Nữ'
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300 ring-2 ring-emerald-400/20 shadow-sm'
+                    ? 'bg-red-50 text-red-700 border-red-300 ring-2 ring-red-400/20 shadow-sm'
                     : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                   }`}
               >
-                <span>👩 Nữ</span>
+                <User size={14} />
+                <span>Nữ</span>
               </button>
             </div>
           </div>
@@ -139,7 +141,7 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
                   value={formData.phone}
                   onChange={e => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="Chưa có"
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                  className="w-full bg-gray-50 border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                   readOnly
                 />
                 <Phone size={14} className="absolute left-3 top-3.5 text-gray-400" />
@@ -156,7 +158,7 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
                   value={formData.zalo}
                   onChange={e => setFormData({ ...formData, zalo: e.target.value })}
                   placeholder="Số điện thoại"
-                  className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                  className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                 />
                 <Phone size={14} className="absolute left-3 top-3.5 text-blue-400" />
               </div>
@@ -171,7 +173,7 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
                 autoComplete="off"
                 value={formData.email}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
-                className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                 placeholder="Ví dụ: nguyenvan@gmail.com"
               />
               <Mail size={14} className="absolute left-3 top-3.5 text-gray-400" />
@@ -185,7 +187,7 @@ const StudentProfileUpdateModal = ({ student, onClose }) => {
                 type="text"
                 value={formData.address}
                 onChange={e => setFormData({ ...formData, address: e.target.value })}
-                className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                className="w-full bg-white border border-gray-200 rounded-xl pl-9 pr-4 py-3 text-sm font-medium outline-none transition focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                 placeholder="Nhập địa chỉ của bạn"
               />
               <MapPin size={14} className="absolute left-3 top-3.5 text-gray-400" />

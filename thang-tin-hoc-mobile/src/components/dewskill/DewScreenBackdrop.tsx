@@ -16,7 +16,7 @@ export const DewScreenBackdrop = React.memo(function DewScreenBackdrop() {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
       <DewGradientFill
-        colors={isDark ? ['#0B1018', '#0F1A24', '#0B1319'] : ['#F7FEE7', '#F0FDF4', '#F8FFFA']}
+        colors={isDark ? ['#0B1018', '#0F1A24', '#0B1319'] : ['#F8FAFC', '#F8FAFC', '#FFFFFF']}
         direction="vertical"
       />
       <DewWaterOrb size={56} opacity={isDark ? 0.28 : 0.72} style={styles.orbTopRight} />

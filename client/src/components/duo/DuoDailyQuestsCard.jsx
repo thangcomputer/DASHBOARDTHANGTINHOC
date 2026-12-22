@@ -4,6 +4,7 @@ import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { dewSound } from '../../utils/dewSound';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { vnTodayKey } from '../../utils/dailyPractice';
+import dailyPracticeApi from '../../services/dailyPracticeApi';
 
 const QUEST_CHEST_PREFIX = 'dew_daily_quest_chests:';
 
@@ -37,6 +38,8 @@ export function DuoDailyQuestsCard({
   todayAnswers = 0,
   todayVideos = 0,
   todayXp = 0,
+  claimedQuestIds,
+  onQuestClaimed,
   onOpenPractice,
   dewdropStyle,
   compact = false,
@@ -75,12 +78,21 @@ export function DuoDailyQuestsCard({
   const completedCount = resolvedQuests.filter((q) => q.current >= q.target).length;
   const prevCompletedRef = useRef(null);
   const todayKey = vnTodayKey();
-  const [claimedIds, setClaimedIds] = useState(() => readClaimedQuestIds(todayKey));
+  const hasServerClaimed = Array.isArray(claimedQuestIds);
+  const [claimedIds, setClaimedIds] = useState(() => (hasServerClaimed ? claimedQuestIds.map(String) : readClaimedQuestIds(todayKey)));
+  const [claimingId, setClaimingId] = useState('');
+  const [claimError, setClaimError] = useState('');
   const [recentClaim, setRecentClaim] = useState(null);
 
   useEffect(() => {
-    setClaimedIds(readClaimedQuestIds(todayKey));
-  }, [todayKey]);
+    if (Array.isArray(claimedQuestIds)) {
+      const next = claimedQuestIds.map(String);
+      setClaimedIds(next);
+      writeClaimedQuestIds(todayKey, next);
+    } else {
+      setClaimedIds(readClaimedQuestIds(todayKey));
+    }
+  }, [claimedQuestIds, todayKey]);
 
   useEffect(() => {
     if (!recentClaim) return undefined;
@@ -88,14 +100,29 @@ export function DuoDailyQuestsCard({
     return () => window.clearTimeout(t);
   }, [recentClaim]);
 
-  const claimQuestChest = (quest) => {
-    if (!quest || claimedIds.includes(quest.id)) return;
-    const next = [...new Set([...claimedIds, quest.id])];
-    setClaimedIds(next);
-    writeClaimedQuestIds(todayKey, next);
-    setRecentClaim({ id: quest.id, xp: quest.rewardXp || 0 });
-    dewSound.victory();
-    triggerDewHaptic('complete');
+  const claimQuestChest = async (quest) => {
+    if (!quest || claimingId || claimedIds.includes(quest.id)) return;
+    setClaimError('');
+    setClaimingId(quest.id);
+    try {
+      const res = await dailyPracticeApi.student.claimDailyQuest(quest.id);
+      const next = Array.isArray(res?.claimedDailyQuestIds)
+        ? res.claimedDailyQuestIds.map(String)
+        : [...new Set([...claimedIds, quest.id])];
+      setClaimedIds(next);
+      writeClaimedQuestIds(todayKey, next);
+      const grantedXp = Number(res?.xp) || 0;
+      if (grantedXp > 0) {
+        setRecentClaim({ id: quest.id, xp: grantedXp });
+        dewSound.victory();
+        triggerDewHaptic('complete');
+      }
+      onQuestClaimed?.(res);
+    } catch (err) {
+      setClaimError(err?.message || 'Chưa thể mở rương lúc này. Vui lòng thử lại.');
+    } finally {
+      setClaimingId('');
+    }
   };
 
   const allQuestsClaimed = resolvedQuests.length > 0
@@ -127,7 +154,7 @@ export function DuoDailyQuestsCard({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-            <Target size={17} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <Target size={17} className="shrink-0 text-slate-700" aria-hidden="true" />
             <h3 className={isDewdrop ? 'text-[15px] font-extrabold leading-tight text-slate-900' : 'text-base font-black leading-tight text-slate-900'}>
               Nhiệm vụ hôm nay
             </h3>
@@ -169,7 +196,7 @@ export function DuoDailyQuestsCard({
                 : 'dew-btn-white inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold cursor-pointer')
               : (unclaimedQuests.length > 0
                 ? 'inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-1.5 text-xs font-extrabold text-amber-900 transition hover:bg-amber-100 cursor-pointer'
-                : 'inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer')}
+                : 'inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-extrabold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer')}
           >
             {unclaimedQuests.length > 0 ? (
               <>
@@ -193,7 +220,7 @@ export function DuoDailyQuestsCard({
       <section className="dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Target size={18} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <Target size={18} className="shrink-0 text-slate-700" aria-hidden="true" />
             <h3 className="text-[15px] font-extrabold text-slate-900">Nhiệm vụ hôm nay</h3>
           </div>
           <span className="rounded-full bg-slate-100/90 border border-white px-3 py-1 text-xs font-extrabold text-slate-700 shadow-2xs">
@@ -203,27 +230,34 @@ export function DuoDailyQuestsCard({
         {recentClaim ? (
           <div className="dp-pop flex items-center justify-center gap-1.5 rounded-2xl border border-amber-200 bg-gradient-to-r from-amber-50 via-[#FEF9C3] to-emerald-50 px-3 py-2 text-xs font-extrabold text-amber-900 shadow-xs">
             <Sparkles size={14} className="text-amber-500" aria-hidden="true" />
-            <span>Đã mở rương thưởng +{recentClaim.xp} XP!</span>
+            <span>Đã cộng +{recentClaim.xp} XP học tập!</span>
+          </div>
+        ) : null}
+        {claimError ? (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+            {claimError}
           </div>
         ) : null}
         <ul className="space-y-2.5">
           {resolvedQuests.map((quest) => {
             const isDone = quest.current >= quest.target;
             const isClaimed = isDone && claimedIds.includes(quest.id);
+            const isClaiming = claimingId === quest.id;
             const canClaim = isDone && !isClaimed;
             const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
             return (
               <li key={quest.id}>
                 <button
                   type="button"
+                  disabled={Boolean(claimingId)}
                   onClick={() => {
                     if (canClaim) {
-                      claimQuestChest(quest);
+                      void claimQuestChest(quest);
                     } else {
                       onOpenPractice?.();
                     }
                   }}
-                  className={`w-full rounded-2xl backdrop-blur-md border px-4 py-2.5 flex items-center justify-between gap-3 text-left shadow-[0_4px_12px_-6px_rgba(15,23,42,0.08),inset_0_1px_0_#fff] transition hover:border-emerald-200 cursor-pointer ${
+                  className={`w-full rounded-2xl backdrop-blur-md border px-4 py-2.5 flex items-center justify-between gap-3 text-left shadow-[0_4px_12px_-6px_rgba(15,23,42,0.08),inset_0_1px_0_#fff] transition hover:border-slate-300 cursor-pointer disabled:opacity-70 ${
                     canClaim
                       ? 'bg-gradient-to-r from-amber-50/90 to-emerald-50/85 border-amber-300/90 ring-1 ring-amber-200'
                       : isDone
@@ -267,11 +301,13 @@ export function DuoDailyQuestsCard({
                     >
                       <Gift size={12} aria-hidden="true" />
                       <span>
-                        {canClaim
-                          ? `Mở rương +${quest.rewardXp}`
-                          : isClaimed
-                            ? `Đã nhận +${quest.rewardXp}`
-                            : `+${quest.rewardXp}`}
+                        {isClaiming
+                          ? 'Đang nhận...'
+                          : canClaim
+                            ? `Mở rương +${quest.rewardXp}`
+                            : isClaimed
+                              ? `Đã nhận +${quest.rewardXp}`
+                              : `+${quest.rewardXp}`}
                       </span>
                     </span>
                   ) : null}
@@ -294,8 +330,8 @@ export function DuoDailyQuestsCard({
     <section className="duo-card flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-emerald-50">
-            <Target size={18} className="text-emerald-600" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-slate-100">
+            <Target size={18} className="text-slate-700" aria-hidden="true" />
           </span>
           <h3 className="text-base font-black text-slate-900">Nhiệm vụ hôm nay</h3>
         </div>
@@ -303,21 +339,34 @@ export function DuoDailyQuestsCard({
           {completedCount}/{resolvedQuests.length} xong
         </span>
       </div>
+      {recentClaim ? (
+        <div className="dp-pop flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-extrabold text-amber-900">
+          <Sparkles size={14} className="text-amber-500" aria-hidden="true" />
+          <span>Đã cộng +{recentClaim.xp} XP học tập!</span>
+        </div>
+      ) : null}
+      {claimError ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+          {claimError}
+        </div>
+      ) : null}
       <ul className="space-y-2.5">
         {resolvedQuests.map((quest) => {
           const isDone = quest.current >= quest.target;
           const isClaimed = isDone && claimedIds.includes(quest.id);
+          const isClaiming = claimingId === quest.id;
           const canClaim = isDone && !isClaimed;
           const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
           return (
             <li key={quest.id}>
               <button
                 type="button"
+                disabled={Boolean(claimingId)}
                 onClick={() => {
-                  if (canClaim) claimQuestChest(quest);
+                  if (canClaim) void claimQuestChest(quest);
                   else onOpenPractice?.();
                 }}
-                className={`duo-pressable flex w-full items-center gap-2.5 rounded-2xl p-2.5 text-left transition hover:brightness-[0.99] cursor-pointer ${
+                className={`duo-pressable flex w-full items-center gap-2.5 rounded-2xl p-2.5 text-left transition hover:brightness-[0.99] cursor-pointer disabled:opacity-70 ${
                   canClaim
                     ? 'border-amber-300 bg-amber-50'
                     : isDone
@@ -359,7 +408,7 @@ export function DuoDailyQuestsCard({
                     }`}
                   >
                     <Gift size={13} aria-hidden="true" />
-                    <span>{canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}</span>
+                    <span>{isClaiming ? 'Đang nhận...' : canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}</span>
                   </span>
                 ) : null}
               </button>

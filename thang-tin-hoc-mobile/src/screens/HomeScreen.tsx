@@ -290,7 +290,7 @@ export function HomeScreen() {
     if (isFreePortalMenu(user)) {
       dewskillClassApi.myVisible()
         .then((res) => setDewVisibleCourses(Array.isArray(res?.data) ? res.data : []))
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isTeacher, user]);
 
@@ -341,6 +341,7 @@ export function HomeScreen() {
           if (typeof detail.todayXp === 'number') patch.todayXp = detail.todayXp;
           if (typeof detail.streak === 'number') patch.streak = detail.streak;
           if (typeof detail.playedToday === 'boolean') patch.playedToday = detail.playedToday;
+          if (Array.isArray(detail.claimedDailyQuestIds)) patch.claimedDailyQuestIds = detail.claimedDailyQuestIds;
           if (Object.keys(patch).length === 0) return prev;
           return { ...prev, stats: { ...prev.stats, ...patch } };
         });
@@ -676,13 +677,18 @@ export function HomeScreen() {
   }, [studentSchedules, meetClasses, currentCourse, profile.data, user, nowTick]);
   const nextLesson = useMemo(() => {
     const { day: todayKey } = vnScheduleClock();
-    const rows: Array<{ sort: string; name: string; meta: string }> = [];
+    const rows: Array<{ sort: string; name: string; meta: string; meetLink?: string }> = [];
+    const normalizeLink = (raw?: string | null) => {
+      const trimmed = String(raw || '').trim();
+      return trimmed && !/^https?:\/\//i.test(trimmed) ? `https://${trimmed}` : trimmed;
+    };
     meetClasses.forEach((item) => {
       if (!item.day || item.day <= todayKey || item.status === 'cancelled') return;
       rows.push({
         sort: `${item.day} ${item.startTime || ''}`,
         name: meetLessonName(item),
         meta: `${item.startTime || ''}–${item.endTime || ''} (${upcomingDayLabel(item.day)})`,
+        meetLink: normalizeLink(item.linkHoc),
       });
     });
     studentSchedules.forEach((item) => {
@@ -691,6 +697,7 @@ export function HomeScreen() {
         sort: `${item.date} ${item.startTime || ''}`,
         name: item.title || item.subject || item.courseName || 'Buổi học',
         meta: `${item.time || `${item.startTime || ''}–${item.endTime || ''}`} (${upcomingDayLabel(item.date)})`,
+        meetLink: normalizeLink(item.meetingUrl || (item as { linkHoc?: string }).linkHoc),
       });
     });
     rows.sort((a, b) => a.sort.localeCompare(b.sort));
@@ -736,7 +743,7 @@ export function HomeScreen() {
     if (item.status === 'completed') return { label: 'Đã dạy', color: '#15803D', background: '#F0FDF4', live: false };
     if (item.attendanceConfirmPending) return { label: 'Chờ HV xác nhận', color: '#B45309', background: '#FFFBEB', live: false };
     if (scheduleIsLive(item)) return { label: 'Đang dạy', color: '#FFFFFF', background: 'rgba(255,255,255,0.22)', live: true };
-    if (Number.isFinite(sessionStartMs(item)) && sessionStartMs(item) <= nowMs) return { label: 'Chưa điểm danh', color: '#16A34A', background: '#F0FDF4', live: false };
+    if (Number.isFinite(sessionStartMs(item)) && sessionStartMs(item) <= nowMs) return { label: 'Chưa điểm danh', color: '#B91C1C', background: '#FEF2F2', live: false };
     return { label: 'Sắp tới', color: '#2563EB', background: '#EFF6FF', live: false };
   };
   const taughtThisMonth = useMemo(() => (
@@ -927,10 +934,11 @@ export function HomeScreen() {
     : effectiveLastStudy?.kind === 'daily_practice'
       ? 'Lộ trình GiaSuTinHoc24h'
       : 'Video khóa học';
-  const scheduleAccent = isBrandStudent ? '#16A34A' : '#16A34A';
+  const scheduleAccent = '#0F172A';
   const portalSub = subscription?.subscription;
   const meetAccess = hasMeetAccessClient(portalSub);
   const needsUnlockMeetCta = freeMenu && !meetAccess && user?.freeUnlocked !== true;
+  const nativeCompanion = isNativeCompanionMode();
   const meetEmptyMode: 'default' | 'purchase' | 'renew' = freeMenu
     ? (portalSub?.state === 'expired'
       ? 'renew'
@@ -1005,7 +1013,7 @@ export function HomeScreen() {
   );
   const todayQuestAnswers = Math.max(
     Number((practiceStats as { todayQuestions?: number } | null)?.todayQuestions) || 0,
-    practiceStats?.todaySessions ? practiceStats.todaySessions * 10 : (practiceStats?.playedToday ? 10 : 0),
+    (Number(practiceStats?.todaySessions) || 0) * 10,
   );
   const todayQuestVideos = Number((practiceStats as { todayVideos?: number } | null)?.todayVideos) || 0;
   const todayQuestXp = practiceStats?.todayXp ?? (user as typeof user & { lms?: { dailyXpToday?: number } })?.lms?.dailyXpToday ?? 0;
@@ -1014,7 +1022,7 @@ export function HomeScreen() {
   return (
     <AppScreen
       contentStyle={isTeacher ? styles.screen : styles.dewStudentScreen}
-      safeAreaStyle={{ backgroundColor: '#F0FDF4' }}
+      safeAreaStyle={{ backgroundColor: '#F8FAFC' }}
     >
       <DewScreenBackdrop />
       {isTeacher ? (
@@ -1215,7 +1223,7 @@ export function HomeScreen() {
 
                   {effectiveLastStudy.atSec > 0 ? (
                     <View style={styles.dewResumeTimeRow}>
-                      <Clock size={11} color="#F0FDF4" />
+                      <Clock size={11} color="#E2E8F0" />
                       <Text style={styles.dewResumeTimeText}>{`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}</Text>
                     </View>
                   ) : null}
@@ -1381,7 +1389,7 @@ export function HomeScreen() {
                 <DewCard accent="emerald">
                   <View style={styles.dewCourseHeaderRow}>
                     <View style={styles.dewCourseHeaderLeft}>
-                      <BookOpen size={18} color="#16A34A" />
+                      <BookOpen size={18} color="#334155" />
                       <Text numberOfLines={1} style={styles.dewSectionTitleUpper}>
                         {`Khóa học của tôi (${enrolledDewCourses.length})`}
                       </Text>
@@ -1492,7 +1500,7 @@ export function HomeScreen() {
                         </View>
                       </View>
                       <View style={styles.dewStarterRow}>
-                        <Play size={14} color="#16A34A" fill="#16A34A" />
+                        <Play size={14} color="#0F172A" fill="#0F172A" />
                         <View style={styles.flex}>
                           <Text style={styles.dewStarterTitle}>Bài đang mở · Chặng 1</Text>
                           <Text style={styles.dewStarterSub}>Bắt đầu miễn phí</Text>
@@ -1527,7 +1535,7 @@ export function HomeScreen() {
                 {/* 2. Lịch học hôm nay (luôn hiển thị giống web StudentOverviewTab) */}
                 <DewCard>
                   <View style={styles.ovHeadRow}>
-                    <Calendar size={18} color="#16A34A" />
+                    <Calendar size={18} color="#334155" />
                     <Text style={[styles.ovTitle, styles.flex]}>Lịch học hôm nay</Text>
                     {todayMobileClasses.some((c) => c.live) ? (
                       <View style={styles.dewMeetLivePill}>
@@ -1556,7 +1564,7 @@ export function HomeScreen() {
                                 {`${item.time} · ${item.dateLabel}`}
                               </Text>
                               {item.teacher ? (
-                                <Text numberOfLines={1} style={[styles.todayClassMetaText, { color: '#16A34A', fontWeight: '700' }]}>
+                                <Text numberOfLines={1} style={[styles.todayClassMetaText, { color: '#334155', fontWeight: '700' }]}>
                                   {`· GV: ${item.teacher}`}
                                 </Text>
                               ) : null}
@@ -1568,18 +1576,22 @@ export function HomeScreen() {
                             <DewButton
                               variant="red"
                               size="xs"
+                              glossyHighlight={false}
                               icon={<Video size={13} color="#FFFFFF" />}
                               rightIcon={<ExternalLink size={11} color="#FFFFFF" />}
                               label="Vào học"
                               onPress={() => { void openDashboardLink(item.meetLink); }}
                             />
-                          ) : !item.joinable ? (
+                          ) : item.meetLink ? (
                             <DewButton
-                              variant="white"
+                              variant="primary"
                               size="xs"
-                              disabled
+                              glossyHighlight={false}
+                              icon={<Video size={13} color="#FFFFFF" />}
+                              rightIcon={<ExternalLink size={11} color="#FFFFFF" />}
                               label="Vào học"
-                              accessibilityLabel={item.waitLabel || 'Chưa đến giờ vào lớp'}
+                              accessibilityLabel={item.waitLabel ? `Vào học sớm (${item.waitLabel})` : 'Vào học sớm'}
+                              onPress={() => { void openDashboardLink(item.meetLink); }}
                             />
                           ) : (
                             <View style={styles.dewNoLinkPill}>
@@ -1593,18 +1605,22 @@ export function HomeScreen() {
                     <View style={styles.dewMeetEmptyBox}>
                       {meetEmptyMode === 'purchase' ? (
                         <>
-                          <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#DCFCE7' }]}>
-                            <BookOpen size={21} color="#16A34A" />
+                          <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#F1F5F9' }]}>
+                            <BookOpen size={21} color="#334155" />
                           </View>
-                          <Text style={styles.dewMeetEmptyTitle}>Đăng ký khóa học</Text>
+                          <Text style={styles.dewMeetEmptyTitle}>
+                            {nativeCompanion ? 'Khám phá khóa học' : 'Đăng ký khóa học'}
+                          </Text>
                           <Text style={styles.dewMeetEmptySub}>
-                            Khám phá danh mục khóa học GiaSuTinHoc24h để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.
+                            {nativeCompanion
+                              ? 'Xem lộ trình học thử và các khóa học đã kích hoạt trên tài khoản GiaSuTinHoc24h của bạn.'
+                              : 'Khám phá danh mục khóa học GiaSuTinHoc24h để chọn lộ trình phù hợp, học thực hành và chấm điểm trực tiếp.'}
                           </Text>
                           <DewButton
                             variant="primary"
                             size="xs"
                             icon={<BookOpen size={14} color="#FFFFFF" />}
-                            label="Đăng ký khóa học"
+                            label={nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học'}
                             onPress={() => navigation?.navigate('StudentCourses')}
                           />
                         </>
@@ -1613,9 +1629,13 @@ export function HomeScreen() {
                           <View style={[styles.dewMeetEmptyIcon, { backgroundColor: '#FEF3C7' }]}>
                             <Calendar size={21} color="#B45309" />
                           </View>
-                          <Text style={styles.dewMeetEmptyTitle}>Gói Meet đã hết hạn</Text>
+                          <Text style={styles.dewMeetEmptyTitle}>
+                            {nativeCompanion ? 'Chưa có lịch Meet đang hoạt động' : 'Gói Meet đã hết hạn'}
+                          </Text>
                           <Text style={styles.dewMeetEmptySub}>
-                            Gia hạn để tiếp tục nhận lịch học Meet và vào lớp cùng giảng viên.
+                            {nativeCompanion
+                              ? 'Các khóa học đang hiệu lực trên tài khoản của bạn sẽ tự động đồng bộ lịch học tại đây.'
+                              : 'Gia hạn để tiếp tục nhận lịch học Meet và vào lớp cùng giảng viên.'}
                           </Text>
                           <DewButton
                             variant="primary"
@@ -1648,7 +1668,7 @@ export function HomeScreen() {
                         {nextLesson.map((item) => (
                           <View key={`${item.sort}-${item.name}`} style={styles.dewNextLessonRow}>
                             <View style={styles.dewNextLessonPlus}>
-                              <Plus size={10} color="#16A34A" strokeWidth={3} />
+                              <Plus size={10} color="#334155" strokeWidth={3} />
                             </View>
                             <Text style={styles.dewNextLessonText} numberOfLines={2}>
                               <Text style={styles.dewNextLessonName}>{item.name}</Text>
@@ -1666,7 +1686,7 @@ export function HomeScreen() {
                 <View style={isWide ? styles.duoColRight : styles.studentColStack}>
                   <LearningLeaderboardCard isBrandStudent={false} dewdropStyle />
 
-                  {(practice?.referral || practiceStats?.referral) ? (
+                  {!nativeCompanion && (practice?.referral || practiceStats?.referral) ? (
                     <ReferralRewardCard
                       referral={(practice?.referral || practiceStats?.referral)!}
                       dewdropStyle
@@ -1679,248 +1699,288 @@ export function HomeScreen() {
               ) : null}
             </View>
           ) : (
-          <View style={isWide ? styles.duoGridWide : styles.studentGridStack}>
-            <View style={isWide ? styles.duoColLeft : styles.studentColStack}>
-              {!isTeacher && effectiveLastStudy ? (
-                <View style={styles.resumeCard}>
-                  <View style={styles.resumeHeaderRow}>
-                    <View style={styles.resumeBadgeGroup}>
-                      <View style={styles.resumeBadge}>
-                        <Zap size={11} color="#FFFFFF" />
-                        <Text style={styles.resumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
-                      </View>
-                      <Text style={styles.resumeKindText}>{resumeKindLabel}</Text>
-                    </View>
-                    <Text style={styles.resumeAgoText}>
-                      {effectiveLastStudy.updatedAt > 0
-                        ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-                        : 'Lộ trình hiện tại'}
-                    </Text>
-                  </View>
-                  <Text style={styles.resumeTitle} numberOfLines={2}>
-                    {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
-                  </Text>
-                  <Text style={styles.resumeMeta} numberOfLines={1}>
-                    {[effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
-                      .filter(Boolean)
-                      .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
-                  </Text>
-                  {(effectiveLastStudy.atSec > 0 || effectiveLastStudy.progressPct != null) ? (
-                    <View style={styles.resumeTimeRow}>
-                      {effectiveLastStudy.atSec > 0 ? (
-                        <View style={styles.resumeTimePill}>
-                          <Clock size={11} color="#15803D" />
-                          <Text style={styles.resumeTimeText}>
-                            {`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}
-                          </Text>
+            <View style={isWide ? styles.duoGridWide : styles.studentGridStack}>
+              <View style={isWide ? styles.duoColLeft : styles.studentColStack}>
+                {!isTeacher && effectiveLastStudy ? (
+                  <View style={styles.resumeCard}>
+                    <View style={styles.resumeHeaderRow}>
+                      <View style={styles.resumeBadgeGroup}>
+                        <View style={styles.resumeBadge}>
+                          <Zap size={11} color="#FFFFFF" />
+                          <Text style={styles.resumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
                         </View>
-                      ) : null}
-                      {effectiveLastStudy.progressPct != null ? (
-                        <Text style={styles.resumePercentText}>
-                          {`${effectiveLastStudy.progressPct}% hoàn thành`}
-                        </Text>
-                      ) : null}
+                        <Text style={styles.resumeKindText}>{resumeKindLabel}</Text>
+                      </View>
+                      <Text style={styles.resumeAgoText}>
+                        {effectiveLastStudy.updatedAt > 0
+                          ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
+                          : 'Lộ trình hiện tại'}
+                      </Text>
                     </View>
-                  ) : null}
-                  <DuoButton
-                    variant="primary"
-                    size="md"
-                    fullWidth
-                    icon={<PlayCircle size={15} color="#FFFFFF" />}
-                    rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
-                    label="Học tiếp ngay"
-                    onPress={handleResumeLastStudy}
-                  />
-                </View>
-              ) : null}
-              <View style={styles.bSectionHeader}>
-                <Text style={styles.bSectionTitle}>Việc cần làm hôm nay</Text>
-                <View style={styles.bSectionPill}>
-                  <Text style={styles.bSectionPillText}>
-                    {priorityCount > 0 ? `${priorityCount} mục ưu tiên` : 'Đã sẵn sàng'}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.bTwoColRow}>
-                {/* Thẻ trái: Lịch học / Google Meet hôm nay */}
-                <View style={[styles.bMiniCard, primaryTodayClass?.live && styles.bMiniCardLive]}>
-                  <View style={[styles.bMiniTag, primaryTodayClass?.live ? styles.bMiniTagLive : styles.bMiniTagAmber]}>
-                    <Clock size={11} color={primaryTodayClass?.live ? '#15803D' : '#B45309'} />
-                    <Text style={[styles.bMiniTagText, primaryTodayClass?.live ? styles.bMiniTagLiveText : styles.bMiniTagAmberText]} numberOfLines={1}>
-                      {primaryTodayClass
-                        ? (primaryTodayClass.live ? 'Đang diễn ra' : `Hôm nay ${primaryTodayClass.time}`)
-                        : nextMeetForEmpty
-                          ? `Sắp tới ${formatMeetDayLabel(nextMeetForEmpty.day)}`
-                          : nextLesson[0]
-                            ? 'Lịch sắp tới'
-                            : 'Lịch học hôm nay'}
+                    <Text style={styles.resumeTitle} numberOfLines={2}>
+                      {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
+                    </Text>
+                    <Text style={styles.resumeMeta} numberOfLines={1}>
+                      {[effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
+                        .filter(Boolean)
+                        .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
+                    </Text>
+                    {(effectiveLastStudy.atSec > 0 || effectiveLastStudy.progressPct != null) ? (
+                      <View style={styles.resumeTimeRow}>
+                        {effectiveLastStudy.atSec > 0 ? (
+                          <View style={styles.resumeTimePill}>
+                            <Clock size={11} color="#475569" />
+                            <Text style={styles.resumeTimeText}>
+                              {`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}
+                            </Text>
+                          </View>
+                        ) : null}
+                        {effectiveLastStudy.progressPct != null ? (
+                          <Text style={styles.resumePercentText}>
+                            {`${effectiveLastStudy.progressPct}% hoàn thành`}
+                          </Text>
+                        ) : null}
+                      </View>
+                    ) : null}
+                    <DuoButton
+                      variant="primary"
+                      size="md"
+                      fullWidth
+                      icon={<PlayCircle size={15} color="#FFFFFF" />}
+                      rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
+                      label="Học tiếp ngay"
+                      onPress={handleResumeLastStudy}
+                    />
+                  </View>
+                ) : null}
+                <View style={styles.bSectionHeader}>
+                  <Text style={styles.bSectionTitle}>Việc cần làm hôm nay</Text>
+                  <View style={styles.bSectionPill}>
+                    <Text style={styles.bSectionPillText}>
+                      {priorityCount > 0 ? `${priorityCount} mục ưu tiên` : 'Đã sẵn sàng'}
                     </Text>
                   </View>
-                  <Text style={styles.bMiniTitle} numberOfLines={2}>
-                    {primaryTodayClass?.title
-                      || (nextMeetForEmpty ? meetLessonName(nextMeetForEmpty) : null)
-                      || nextLesson[0]?.name
-                      || 'Hôm nay chưa có lịch Meet'}
-                  </Text>
-                  <Text style={styles.bMiniMeta} numberOfLines={2}>
-                    {primaryTodayClass
-                      ? (primaryTodayClass.teacher ? `GV: ${primaryTodayClass.teacher}` : primaryTodayClass.waitLabel)
-                      : nextMeetForEmpty
-                        ? `${nextMeetForEmpty.startTime || ''}–${nextMeetForEmpty.endTime || ''}`
-                        : nextLesson[0]
-                          ? nextLesson[0].meta
-                          : meetAccess
-                            ? 'Chưa có lịch Meet hôm nay · Luyện tập & giữ chuỗi XP'
-                            : 'Luyện tập & giữ chuỗi XP'}
-                  </Text>
-                  <View style={styles.bMiniActionWrap}>
-                    {primaryTodayClass ? (
-                      primaryTodayClass.ended ? (
-                        <DuoButton
-                          variant="secondary"
-                          size="sm"
-                          fullWidth
-                          disabled
-                          label="Đã kết thúc"
-                        />
-                      ) : primaryTodayClass.meetLink && primaryTodayClass.joinable ? (
-                        <DuoButton
-                          variant="danger"
-                          size="sm"
-                          fullWidth
-                          label="Vào học"
-                          onPress={() => { void openDashboardLink(primaryTodayClass.meetLink); }}
-                        />
-                      ) : (
-                        <DuoButton
-                          variant="secondary"
-                          size="sm"
-                          fullWidth
-                          disabled
-                          label="Vào học"
-                          accessibilityLabel={primaryTodayClass.waitLabel || 'Chưa đến giờ vào lớp'}
-                        />
-                      )
-                    ) : meetEmptyMode === 'purchase' ? (
-                      <DuoButton
-                        variant="primary"
-                        size="sm"
-                        fullWidth
-                        label="Đăng ký khóa học"
-                        onPress={() => navigation?.navigate('StudentCourses')}
-                      />
-                    ) : meetEmptyMode === 'renew' ? (
-                      <DuoButton
-                        variant="primary"
-                        size="sm"
-                        fullWidth
-                        label="Xem khóa học"
-                        onPress={() => navigation?.navigate('StudentCourses')}
-                      />
-                    ) : (nextMeetForEmpty || nextLesson.length > 0) ? (
-                      <DuoButton
-                        variant="secondary"
-                        size="sm"
-                        fullWidth
-                        disabled
-                        label="Vào học"
-                        accessibilityLabel="Chưa đến giờ vào lớp"
-                      />
-                    ) : (
-                      <DuoButton
-                        variant="secondary"
-                        size="sm"
-                        fullWidth
-                        label={needsUnlockMeetCta ? 'Đăng ký khóa học' : 'Xem lịch học'}
-                        onPress={() => {
-                          if (needsUnlockMeetCta) navigation?.navigate('StudentCourses');
-                          else tabNavigation.navigate('Schedule');
-                        }}
-                      />
-                    )}
-                  </View>
                 </View>
 
-                {/* Thẻ phải: Việc ưu tiên / Ôn tập nhanh */}
-                <View style={[styles.bMiniCard, styles.bMiniCardAccent]}>
-                  {primaryTask ? (
-                    <>
-                      <View style={[styles.bMiniTag, styles.bMiniTagBlue]}>
-                        <Zap size={11} color="#1D4ED8" />
-                        <Text style={[styles.bMiniTagText, styles.bMiniTagBlueText]} numberOfLines={1}>Ưu tiên hôm nay</Text>
-                      </View>
-                      <Text style={styles.bMiniTitle} numberOfLines={2}>{primaryTask.title}</Text>
-                      <Text style={styles.bMiniMeta} numberOfLines={2}>{primaryTask.sub || 'Hoàn thành để ghi nhận tiến độ'}</Text>
-                      <View style={styles.bMiniActionWrap}>
+                <View style={styles.bTwoColRow}>
+                  {/* Thẻ trái: Lịch học / Google Meet hôm nay */}
+                  <View style={[styles.bMiniCard, primaryTodayClass?.live && styles.bMiniCardLive]}>
+                    <View style={[styles.bMiniTag, primaryTodayClass?.live ? styles.bMiniTagLive : styles.bMiniTagAmber]}>
+                      <Clock size={11} color={primaryTodayClass?.live ? '#15803D' : '#B45309'} />
+                      <Text style={[styles.bMiniTagText, primaryTodayClass?.live ? styles.bMiniTagLiveText : styles.bMiniTagAmberText]} numberOfLines={1}>
+                        {primaryTodayClass
+                          ? (primaryTodayClass.live ? 'Đang diễn ra' : `Hôm nay ${primaryTodayClass.time}`)
+                          : nextMeetForEmpty
+                            ? `Sắp tới ${formatMeetDayLabel(nextMeetForEmpty.day)}`
+                            : nextLesson[0]
+                              ? 'Lịch sắp tới'
+                              : 'Lịch học hôm nay'}
+                      </Text>
+                    </View>
+                    <Text style={styles.bMiniTitle} numberOfLines={2}>
+                      {primaryTodayClass?.title
+                        || (nextMeetForEmpty ? meetLessonName(nextMeetForEmpty) : null)
+                        || nextLesson[0]?.name
+                        || 'Hôm nay chưa có lịch Meet'}
+                    </Text>
+                    <Text style={styles.bMiniMeta} numberOfLines={2}>
+                      {primaryTodayClass
+                        ? (primaryTodayClass.teacher ? `GV: ${primaryTodayClass.teacher}` : primaryTodayClass.waitLabel)
+                        : nextMeetForEmpty
+                          ? `${nextMeetForEmpty.startTime || ''}–${nextMeetForEmpty.endTime || ''}`
+                          : nextLesson[0]
+                            ? nextLesson[0].meta
+                            : meetAccess
+                              ? 'Chưa có lịch Meet hôm nay · Luyện tập & giữ chuỗi XP'
+                              : 'Luyện tập & giữ chuỗi XP'}
+                    </Text>
+                    <View style={styles.bMiniActionWrap}>
+                      {primaryTodayClass ? (
+                        primaryTodayClass.ended ? (
+                          <DuoButton
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            disabled
+                            label="Đã kết thúc"
+                          />
+                        ) : primaryTodayClass.meetLink && primaryTodayClass.joinable ? (
+                          <DuoButton
+                            variant="danger"
+                            size="sm"
+                            fullWidth
+                            icon={<Video size={14} color="#FFFFFF" />}
+                            label="Vào học"
+                            onPress={() => { void openDashboardLink(primaryTodayClass.meetLink); }}
+                          />
+                        ) : primaryTodayClass.meetLink ? (
+                          <DuoButton
+                            variant="primary"
+                            size="sm"
+                            fullWidth
+                            icon={<Video size={14} color="#FFFFFF" />}
+                            label="Vào học"
+                            accessibilityLabel={primaryTodayClass.waitLabel ? `Vào học sớm (${primaryTodayClass.waitLabel})` : 'Vào học sớm'}
+                            onPress={() => { void openDashboardLink(primaryTodayClass.meetLink); }}
+                          />
+                        ) : (
+                          <DuoButton
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            disabled
+                            label="Chưa có link"
+                            accessibilityLabel="Giảng viên chưa cập nhật link lớp học"
+                          />
+                        )
+                      ) : meetEmptyMode === 'purchase' ? (
                         <DuoButton
                           variant="primary"
                           size="sm"
                           fullWidth
-                          label={primaryTask.cta}
-                          onPress={primaryTask.onPress}
+                          label={nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học'}
+                          onPress={() => navigation?.navigate('StudentCourses')}
                         />
-                      </View>
-                    </>
-                  ) : (
-                    <>
-                      <View style={[styles.bMiniTag, styles.bMiniTagGreen]}>
-                        <CheckCircle size={11} color="#15803D" />
-                        <Text style={[styles.bMiniTagText, styles.bMiniTagGreenText]} numberOfLines={1}>
-                          {practiceStats?.playedToday ? 'Đã giữ chuỗi' : 'Ôn tập XP'}
-                        </Text>
-                      </View>
-                      <Text style={styles.bMiniTitle} numberOfLines={2}>
-                        {practiceLocked ? 'Mở khóa Luyện tập XP' : 'Luyện tập & Tích XP'}
-                      </Text>
-                      <Text style={styles.bMiniMeta} numberOfLines={2}>
-                        {practiceStats?.playedToday
-                          ? `Hôm nay đã đạt ${practiceStats.todayXp ?? 0} XP`
-                          : 'Hoàn thành 1 lượt để giữ chuỗi ngày'}
-                      </Text>
-                      <View style={styles.bMiniActionWrap}>
+                      ) : meetEmptyMode === 'renew' ? (
+                        <DuoButton
+                          variant="primary"
+                          size="sm"
+                          fullWidth
+                          label="Xem khóa học"
+                          onPress={() => navigation?.navigate('StudentCourses')}
+                        />
+                      ) : (nextMeetForEmpty || nextLesson.length > 0) ? (() => {
+                        const rawUpcoming = String(nextMeetForEmpty?.linkHoc || nextLesson[0]?.meetLink || '').trim();
+                        const upcomingLink = rawUpcoming && !/^https?:\/\//i.test(rawUpcoming) ? `https://${rawUpcoming}` : rawUpcoming;
+                        return upcomingLink ? (
+                          <DuoButton
+                            variant="primary"
+                            size="sm"
+                            fullWidth
+                            icon={<Video size={14} color="#FFFFFF" />}
+                            label="Vào học"
+                            accessibilityLabel="Vào học sớm"
+                            onPress={() => { void openDashboardLink(upcomingLink); }}
+                          />
+                        ) : (
+                          <DuoButton
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            disabled
+                            label="Chưa có link"
+                            accessibilityLabel="Giảng viên chưa cập nhật link lớp học"
+                          />
+                        );
+                      })() : (
                         <DuoButton
                           variant="secondary"
                           size="sm"
                           fullWidth
-                          label={practiceStats?.playedToday ? 'Ôn thêm' : 'Luyện ngay'}
-                          onPress={() => tabNavigation.navigate('DailyPractice')}
-                        />
-                      </View>
-                    </>
-                  )}
-                </View>
-              </View>
-
-              {todayMobileClasses.length > 1 ? (
-                <View style={styles.bCardChunky}>
-                  <View style={styles.ovHeadRow}>
-                    <CalendarDays size={17} color="#16A34A" />
-                    <Text style={[styles.ovTitle, styles.flex]}>{`Thêm lịch hôm nay (${todayMobileClasses.length - 1})`}</Text>
-                  </View>
-                  {todayMobileClasses.slice(1).map((item) => (
-                    <View key={item.id} style={[styles.todayClassBox, item.live && styles.todayClassBoxLive]}>
-                      <View style={styles.flex}>
-                        <Text numberOfLines={1} style={styles.todayClassTitle}>{item.title}</Text>
-                        <Text numberOfLines={1} style={styles.todayClassMetaText}>{`${item.time}${item.teacher ? ` · ${item.teacher}` : ''}`}</Text>
-                      </View>
-                      {item.ended ? (
-                        <DuoButton variant="secondary" size="sm" disabled label="Đã kết thúc" />
-                      ) : item.meetLink && item.joinable ? (
-                        <DuoButton variant="danger" size="sm" label="Vào học" onPress={() => { void openDashboardLink(item.meetLink); }} />
-                      ) : (
-                        <DuoButton
-                          variant="secondary"
-                          size="sm"
-                          disabled
-                          label="Vào học"
-                          accessibilityLabel={item.waitLabel || 'Chưa đến giờ vào lớp'}
+                          label={needsUnlockMeetCta ? (nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học') : 'Xem lịch học'}
+                          onPress={() => {
+                            if (needsUnlockMeetCta) navigation?.navigate('StudentCourses');
+                            else tabNavigation.navigate('Schedule');
+                          }}
                         />
                       )}
                     </View>
-                  ))}
+                  </View>
+
+                  {/* Thẻ phải: Việc ưu tiên / Ôn tập nhanh */}
+                  <View style={[styles.bMiniCard, styles.bMiniCardAccent]}>
+                    {primaryTask ? (
+                      <>
+                        <View style={[styles.bMiniTag, styles.bMiniTagBlue]}>
+                          <Zap size={11} color="#1D4ED8" />
+                          <Text style={[styles.bMiniTagText, styles.bMiniTagBlueText]} numberOfLines={1}>Ưu tiên hôm nay</Text>
+                        </View>
+                        <Text style={styles.bMiniTitle} numberOfLines={2}>{primaryTask.title}</Text>
+                        <Text style={styles.bMiniMeta} numberOfLines={2}>{primaryTask.sub || 'Hoàn thành để ghi nhận tiến độ'}</Text>
+                        <View style={styles.bMiniActionWrap}>
+                          <DuoButton
+                            variant="primary"
+                            size="sm"
+                            fullWidth
+                            label={primaryTask.cta}
+                            onPress={primaryTask.onPress}
+                          />
+                        </View>
+                      </>
+                    ) : (
+                      <>
+                        <View style={[styles.bMiniTag, styles.bMiniTagGreen]}>
+                          <CheckCircle size={11} color="#15803D" />
+                          <Text style={[styles.bMiniTagText, styles.bMiniTagGreenText]} numberOfLines={1}>
+                            {practiceStats?.playedToday ? 'Đã giữ chuỗi' : 'Ôn tập XP'}
+                          </Text>
+                        </View>
+                        <Text style={styles.bMiniTitle} numberOfLines={2}>
+                          {practiceLocked ? 'Mở khóa Luyện tập XP' : 'Luyện tập & Tích XP'}
+                        </Text>
+                        <Text style={styles.bMiniMeta} numberOfLines={2}>
+                          {practiceStats?.playedToday
+                            ? `Hôm nay đã đạt ${practiceStats.todayXp ?? 0} XP`
+                            : 'Hoàn thành 1 lượt để giữ chuỗi ngày'}
+                        </Text>
+                        <View style={styles.bMiniActionWrap}>
+                          <DuoButton
+                            variant="secondary"
+                            size="sm"
+                            fullWidth
+                            label={practiceStats?.playedToday ? 'Ôn thêm' : 'Luyện ngay'}
+                            onPress={() => tabNavigation.navigate('DailyPractice')}
+                          />
+                        </View>
+                      </>
+                    )}
+                  </View>
                 </View>
-              ) : null}
+
+                {todayMobileClasses.length > 1 ? (
+                  <View style={styles.bCardChunky}>
+                    <View style={styles.ovHeadRow}>
+                      <CalendarDays size={17} color="#334155" />
+                      <Text style={[styles.ovTitle, styles.flex]}>{`Thêm lịch hôm nay (${todayMobileClasses.length - 1})`}</Text>
+                    </View>
+                    {todayMobileClasses.slice(1).map((item) => (
+                      <View key={item.id} style={[styles.todayClassBox, item.live && styles.todayClassBoxLive]}>
+                        <View style={styles.flex}>
+                          <Text numberOfLines={1} style={styles.todayClassTitle}>{item.title}</Text>
+                          <Text numberOfLines={1} style={styles.todayClassMetaText}>{`${item.time}${item.teacher ? ` · ${item.teacher}` : ''}`}</Text>
+                        </View>
+                        {item.ended ? (
+                          <DuoButton variant="secondary" size="sm" disabled label="Đã kết thúc" />
+                        ) : item.meetLink && item.joinable ? (
+                          <DuoButton
+                            variant="danger"
+                            size="sm"
+                            icon={<Video size={14} color="#FFFFFF" />}
+                            label="Vào học"
+                            onPress={() => { void openDashboardLink(item.meetLink); }}
+                          />
+                        ) : item.meetLink ? (
+                          <DuoButton
+                            variant="primary"
+                            size="sm"
+                            icon={<Video size={14} color="#FFFFFF" />}
+                            label="Vào học"
+                            accessibilityLabel={item.waitLabel ? `Vào học sớm (${item.waitLabel})` : 'Vào học sớm'}
+                            onPress={() => { void openDashboardLink(item.meetLink); }}
+                          />
+                        ) : (
+                          <DuoButton
+                            variant="secondary"
+                            size="sm"
+                            disabled
+                            label="Chưa có link"
+                            accessibilityLabel="Giảng viên chưa cập nhật link lớp học"
+                          />
+                        )}
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
 
               {remainingTasks.length > 0 ? (
                 <View style={styles.bCardChunky}>
@@ -1937,7 +1997,7 @@ export function HomeScreen() {
               {!freePortalCourse && Boolean(currentCourse) ? (
                 <View style={styles.bCardChunky}>
                   <View style={styles.ovHeadRow}>
-                    <BookOpen size={18} color="#16A34A" />
+                    <BookOpen size={18} color="#334155" />
                     <Text style={[styles.ovTitle, styles.flex]}>Khóa học của tôi</Text>
                     <Pressable onPress={() => tabNavigation.navigate('DailyPractice')} accessibilityRole="button">
                       <Text style={styles.ovLink}>Xem tất cả ›</Text>
@@ -1987,6 +2047,7 @@ export function HomeScreen() {
                     todayAnswers={todayQuestAnswers}
                     todayVideos={todayQuestVideos}
                     todayXp={todayQuestXp}
+                    claimedQuestIds={practiceStats?.claimedDailyQuestIds}
                     onOpenPractice={() => tabNavigation.navigate('DailyPractice')}
                     isBrandStudent={isBrandStudent}
                     dewdropStyle
@@ -2151,7 +2212,7 @@ function DewCoursesCarousel({ children }: { children: React.ReactNode }) {
                 pressed && canScrollLeft && styles.dewCarouselArrowBtnPressed,
               ]}
             >
-              <ChevronLeft size={18} color={canScrollLeft ? '#16A34A' : '#94A3B8'} strokeWidth={2.5} />
+              <ChevronLeft size={18} color={canScrollLeft ? '#0F172A' : '#94A3B8'} strokeWidth={2.5} />
             </Pressable>
           </Animated.View>
 
@@ -2174,7 +2235,7 @@ function DewCoursesCarousel({ children }: { children: React.ReactNode }) {
                 pressed && canScrollRight && styles.dewCarouselArrowBtnPressed,
               ]}
             >
-              <ChevronRight size={18} color={canScrollRight ? '#16A34A' : '#94A3B8'} strokeWidth={2.5} />
+              <ChevronRight size={18} color={canScrollRight ? '#0F172A' : '#94A3B8'} strokeWidth={2.5} />
             </Pressable>
           </Animated.View>
         </>
@@ -2231,10 +2292,10 @@ function getVnHeroClock() {
 }
 
 const styles = StyleSheet.create({
-  todayLiveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F0FDF4', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#BBF7D0' },
-  todayLiveBadgeText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
+  todayLiveBadge: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FEE2E2', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: '#FECACA' },
+  todayLiveBadgeText: { color: '#B91C1C', fontSize: 11, fontWeight: '800' },
   todayClassBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: '#F8FAFC' },
-  todayClassBoxLive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  todayClassBoxLive: { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   todayClassTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   todayClassMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
   todayClassMetaText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
@@ -2261,7 +2322,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: 10, borderRadius: 14,
     borderWidth: 1, borderColor: colors.line, backgroundColor: '#F8FAFC',
   },
-  meetCardLive: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
+  meetCardLive: { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   meetIconWrap: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center' },
   meetDayLabel: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   meetDayLabelLive: { color: colors.brand, fontWeight: '800' },
@@ -2302,7 +2363,7 @@ const styles = StyleSheet.create({
   ovCourseName: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   ovProgressBlock: { gap: 6 },
   ovProgressHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  ovCoursePct: { color: '#16A34A', fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  ovCoursePct: { color: '#0F172A', fontSize: 12, fontWeight: '900', fontVariant: ['tabular-nums'] },
   ovCourseMeta: { color: colors.muted, fontSize: 12, fontWeight: '700', lineHeight: 18 },
   ovButtonRow: { flexDirection: 'row', gap: spacing.sm },
   ovButtonRowEnd: { justifyContent: 'flex-end' },
@@ -2335,7 +2396,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   bHeroIdentityCol: { flex: 1, minWidth: 150, gap: 2 },
-  bHeroGreeting: { color: '#DCFCE7', fontSize: 12, fontWeight: '700' },
+  bHeroGreeting: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
   bHeroName: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
   bHeroChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bStreakBadge: {
@@ -2380,9 +2441,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 2,
-    borderBottomColor: '#DCFCE7',
+    borderBottomColor: '#E2E8F0',
   },
-  bGoalEditText: { color: '#15803D', fontSize: 11, fontWeight: '800' },
+  bGoalEditText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
   bGoalTrack: {
     height: 11,
     borderRadius: 999,
@@ -2393,7 +2454,7 @@ const styles = StyleSheet.create({
   },
   bGoalFill: { height: '100%', borderRadius: 999 },
   bGoalFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
-  bGoalFootText: { color: '#DCFCE7', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
+  bGoalFootText: { color: '#E2E8F0', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
   bNextSessionPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2409,8 +2470,8 @@ const styles = StyleSheet.create({
   bNextSessionText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', flexShrink: 1 },
   bSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 },
   bSectionTitle: { color: '#1E293B', fontSize: 15, fontWeight: '900' },
-  bSectionPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#BBF7D0' },
-  bSectionPillText: { color: '#166534', fontSize: 11, fontWeight: '800' },
+  bSectionPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
+  bSectionPillText: { color: '#334155', fontSize: 11, fontWeight: '800' },
   bTwoColRow: { flexDirection: 'row', alignItems: 'stretch', gap: 10 },
   bMiniCard: {
     flex: 1,
@@ -2418,16 +2479,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(34, 197, 94, 0.18)',
+    borderColor: '#E2E8F0',
     padding: 12,
     gap: 6,
-    shadowColor: '#16A34A',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 14,
     elevation: 2,
   },
-  bMiniCardLive: { borderColor: 'rgba(22, 163, 74, 0.34)', backgroundColor: '#F0FDF4' },
+  bMiniCardLive: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   bMiniCardAccent: { borderColor: '#FDE68A' },
   bMiniTag: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   bMiniTagAmber: { backgroundColor: '#FEF3C7' },
@@ -2436,8 +2497,8 @@ const styles = StyleSheet.create({
   bMiniTagBlueText: { color: '#0369A1' },
   bMiniTagGreen: { backgroundColor: '#DCFCE7' },
   bMiniTagGreenText: { color: '#15803D' },
-  bMiniTagLive: { backgroundColor: '#DCFCE7' },
-  bMiniTagLiveText: { color: '#15803D' },
+  bMiniTagLive: { backgroundColor: '#FEE2E2' },
+  bMiniTagLiveText: { color: '#B91C1C' },
   bMiniTagText: { fontSize: 11, fontWeight: '800' },
   bMiniTitle: { color: '#1E293B', fontSize: 13.5, fontWeight: '800', lineHeight: 18, marginTop: 2 },
   bMiniMeta: { color: '#64748B', fontSize: 11.5, fontWeight: '600', lineHeight: 16 },
@@ -2446,17 +2507,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.94)',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(34, 197, 94, 0.18)',
+    borderColor: '#E2E8F0',
     padding: 14,
     gap: 10,
-    shadowColor: '#16A34A',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.08,
     shadowRadius: 16,
     elevation: 3,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: '#DFEAF2', backgroundColor: '#F0F6FA' },
-  greetingIcon: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, borderWidth: 1, borderColor: '#BBF7D0', shadowColor: colors.brandDark, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  greetingIcon: { width: 52, height: 52, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   greeting: { flex: 1, gap: 4 },
   greetingMeta: { color: colors.brand, fontSize: typography.micro, fontWeight: '800', letterSpacing: 1.1 },
   greetingTitle: { color: '#17314C', fontSize: typography.title, fontWeight: '800', letterSpacing: -0.5 },
@@ -2466,7 +2527,7 @@ const styles = StyleSheet.create({
   heroCompact: { padding: spacing.lg },
   heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   courseTag: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  courseTagText: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '800', letterSpacing: 1 },
+  courseTagText: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '800', letterSpacing: 1 },
   heroTitle: { color: '#FFFFFF', fontSize: typography.heading, fontWeight: '800', lineHeight: 25, marginTop: spacing.xs },
   heroMeta: { color: '#C3DDDC', fontSize: typography.small },
   heroProgress: { gap: spacing.sm, marginTop: spacing.sm },
@@ -2479,11 +2540,11 @@ const styles = StyleSheet.create({
   teacherActionIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', borderWidth: 1, shadowColor: '#1E3A5F', shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   liveClassCard: { minHeight: 80, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.brandDark, flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderColor: colors.brand },
   liveClassIcon: { width: 42, height: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
-  liveClassEyebrow: { color: '#BBF7D0', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.7 },
+  liveClassEyebrow: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.7 },
   liveClassTitle: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
   liveClassTime: { color: '#FEF08A', fontSize: typography.caption, fontWeight: '800', marginTop: 2 },
   liveClassCopy: { color: '#DCFCE7' },
-  liveClassNoLink: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '700' },
+  liveClassNoLink: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '700' },
   teacherStatsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
   teacherStatCard: { width: '48%', minHeight: 116, padding: spacing.md, gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: colors.surface, shadowColor: '#1E3A5F', shadowOpacity: 0.045, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   teacherStatCardWide: { width: '100%', minHeight: 76, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -2582,10 +2643,10 @@ const styles = StyleSheet.create({
   taskCard: { gap: spacing.sm },
   taskTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   taskIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
-  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#14532D', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(187,247,208,0.28)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#15803D', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
+  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#0F172A', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(187,247,208,0.28)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#15803D', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
   helpRobotStage: { width: 60, height: 64, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
   helpRobotHalo: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(34,197,94,0.18)', borderWidth: 1, borderColor: 'rgba(187,247,208,0.24)' },
-  helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#15803D', borderWidth: 1, borderColor: 'rgba(220,252,231,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#4ADE80', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#1E293B', borderWidth: 1, borderColor: 'rgba(220,252,231,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#4ADE80', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   helpRobotSparkle: { position: 'absolute', top: 0, right: 0 },
   helpRobotStatus: { position: 'absolute', bottom: 0, right: -2, height: 20, minWidth: 30, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 2, borderColor: '#14532D', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   helpRobotStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#22C55E' },
@@ -2594,8 +2655,8 @@ const styles = StyleSheet.create({
   helpTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: typography.body },
   helpOnline: { borderRadius: radius.pill, backgroundColor: 'rgba(34, 197, 94,0.16)', paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 },
   helpOnlineDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#86EFAC' },
-  helpOnlineText: { color: '#BBF7D0', fontSize: 8, lineHeight: 10, fontWeight: '900', letterSpacing: 0.5 },
-  helpText: { color: '#DCFCE7', fontSize: typography.caption, lineHeight: 17, marginTop: 4 },
+  helpOnlineText: { color: '#E2E8F0', fontSize: 8, lineHeight: 10, fontWeight: '900', letterSpacing: 0.5 },
+  helpText: { color: '#E2E8F0', fontSize: typography.caption, lineHeight: 17, marginTop: 4 },
   helpArrow: { width: 32, height: 32, flexShrink: 0, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.12)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
   duoStudentContainer: {
@@ -2992,7 +3053,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   dewResumeAgoText: {
-    color: '#DCFCE7',
+    color: '#E2E8F0',
     fontSize: 11,
     fontWeight: '600',
   },

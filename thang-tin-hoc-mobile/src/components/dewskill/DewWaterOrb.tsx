@@ -25,13 +25,13 @@ export function DewWaterOrb({ size = 44, opacity = 0.85, style }: DewWaterOrbPro
           height: size,
           opacity,
           borderRadius: size / 2,
-          shadowColor: '#22C55E',
+          shadowColor: '#0F172A',
           shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: 0.16,
+          shadowOpacity: 0.08,
           shadowRadius: 12,
           ...(Platform.OS === 'web'
             ? ({
-              boxShadow: '0 10px 22px -6px rgba(21,128,61,0.14), 0 4px 10px -2px rgba(34,197,94,0.14)',
+              boxShadow: '0 10px 22px -6px rgba(15,23,42,0.08), 0 4px 10px -2px rgba(15,23,42,0.06)',
             } as unknown as ViewStyle)
             : {}),
         },
@@ -43,8 +43,8 @@ export function DewWaterOrb({ size = 44, opacity = 0.85, style }: DewWaterOrbPro
           <RadialGradient id={orbId} cx="30%" cy="26%" r="72%">
             <Stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.96" />
             <Stop offset="24%" stopColor="#FFFFFF" stopOpacity="0.46" />
-            <Stop offset="56%" stopColor="#ECFCCB" stopOpacity="0.28" />
-            <Stop offset="84%" stopColor="#86EFAC" stopOpacity="0.36" />
+            <Stop offset="56%" stopColor="#F1F5F9" stopOpacity="0.28" />
+            <Stop offset="84%" stopColor="#E2E8F0" stopOpacity="0.36" />
             <Stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.72" />
           </RadialGradient>
           <RadialGradient id={hiId} cx="50%" cy="45%" r="55%">

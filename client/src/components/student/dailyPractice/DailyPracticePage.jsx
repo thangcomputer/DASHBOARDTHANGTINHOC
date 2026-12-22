@@ -81,7 +81,7 @@ const MODES = [
   { id: 'path', label: 'Theo lộ trình', icon: Route },
   { id: 'free', label: 'Luyện tự do', icon: Shuffle },
 ];
-const CONFETTI_COLORS = ['#EF4444', '#F59E0B', '#10B981', '#0EA5E9', '#A855F7', '#F97316'];
+const CONFETTI_COLORS = ['#EF4444', '#F59E0B', '#DC2626', '#0EA5E9', '#A855F7', '#F97316'];
 
 function shuffleList(list) {
   if (!Array.isArray(list)) return [];
@@ -121,11 +121,11 @@ function readStudentCertificateMeta() {
     const u = JSON.parse(raw || '{}');
     return {
       studentId: String(u.id || u._id || '').trim(),
-      studentName: String(u.fullName || u.name || u.username || '').trim() || 'Học viên Thắng Tin Học',
+      studentName: String(u.fullName || u.name || u.username || '').trim() || 'Học viên GiaSuTinHoc24h',
       studentCode: String(u.studentCode || u.code || '').trim(),
     };
   } catch {
-    return { studentId: '', studentName: 'Học viên Thắng Tin Học', studentCode: '' };
+    return { studentId: '', studentName: 'Học viên GiaSuTinHoc24h', studentCode: '' };
   }
 }
 
@@ -438,7 +438,7 @@ function HomeScreen({
       {freePortal && (
         <div
           ref={mobileCourseMenuRef}
-          className="md:hidden relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-100/90 bg-white/90 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
+          className="md:hidden relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
         >
           <div className="relative min-w-0 max-w-[54%] sm:max-w-xs flex items-center gap-2">
             <button
@@ -474,8 +474,8 @@ function HomeScreen({
               <Flame size={12} className="text-[var(--dew-amber-500)] fill-[var(--dew-amber-500)]" aria-hidden="true" />
               <span>{stats?.streak || 0} ngày</span>
             </span>
-            <span className={`dew-badge-emerald px-2.5 py-1 text-[11px] sm:text-xs font-extrabold ${homeXpPop ? 'dew-animate-pop' : ''}`}>
-              <Star size={12} className="text-[var(--dew-primary-600)] fill-[var(--dew-primary-500)]" aria-hidden="true" />
+            <span className={`inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 text-slate-900 px-2.5 py-1 text-[11px] sm:text-xs font-extrabold ${homeXpPop ? 'dew-animate-pop' : ''}`}>
+              <Star size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
               <span>{studyXp.toLocaleString('vi-VN')} XP</span>
             </span>
             <button
@@ -492,14 +492,14 @@ function HomeScreen({
       )}
 
       {freePortal && !newLearnerBannerDismissed && !stats?.playedToday && (Number(stats?.streak) || 0) === 0 && studyXp <= 50 && (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-emerald-200/85 bg-gradient-to-r from-emerald-50 via-white to-sky-50 px-4 py-3 shadow-xs">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] border border-slate-200 bg-white px-4 py-3 shadow-xs">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <DewSkillMascotAvatar size={40} framed />
             <div className="min-w-0 flex-1">
               <p className="text-xs sm:text-sm font-black text-slate-900">
                 Chào bạn mới! Chọn nhịp học 5–10 phút bên cạnh và làm bài đầu tiên nhé
               </p>
-              <p className="mt-0.5 text-[11.5px] font-semibold text-emerald-700">
+              <p className="mt-0.5 text-[11.5px] font-semibold text-slate-600">
                 Hoàn thành bài đầu tiên để mở khóa chuỗi Streak & rương nhiệm vụ hôm nay!
               </p>
             </div>
@@ -513,7 +513,7 @@ function HomeScreen({
                   userGesture: true,
                 });
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-extrabold text-emerald-700 hover:bg-emerald-50 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 hover:bg-slate-50 cursor-pointer"
             >
               <Volume2 size={13} aria-hidden="true" />
               <span>Nghe Hạt Nước</span>
@@ -574,7 +574,7 @@ function HomeScreen({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                 <BookOpen size={14} aria-hidden="true" />
               </span>
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
@@ -605,7 +605,7 @@ function HomeScreen({
                   gameSounds.tap();
                   openAddCourse();
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-xs font-bold text-emerald-700 transition hover:border-emerald-300 hover:bg-emerald-100/70 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 cursor-pointer"
               >
                 <Plus size={13} aria-hidden="true" />
                 <span>Đăng ký thêm lớp</span>
@@ -629,8 +629,8 @@ function HomeScreen({
                     onClick={() => handleSelectCourse(course)}
                     className={`inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-bold transition cursor-pointer ${
                       isSelected
-                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50/60 hover:text-emerald-900'
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                        : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
                     {isSelected ? (
@@ -661,7 +661,7 @@ function HomeScreen({
                   gameSounds.tap();
                   openAddCourse();
                 }}
-                className="font-bold text-emerald-700 hover:underline cursor-pointer"
+                className="font-bold text-red-700 hover:underline cursor-pointer"
               >
                 Chọn lớp ngay
               </button>
@@ -756,6 +756,7 @@ function HomeScreen({
                 todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
                 todayVideos={Number(stats?.todayVideos) || 0}
                 todayXp={Number(stats?.todayXp) || 0}
+                claimedQuestIds={stats?.claimedDailyQuestIds}
                 onOpenPractice={heroAction}
                 dewdropStyle={false}
               />
@@ -772,6 +773,7 @@ function HomeScreen({
                 todayAnswers={Number(stats?.todayAnswers ?? stats?.todayQuestions) || 0}
                 todayVideos={Number(stats?.todayVideos) || 0}
                 todayXp={Number(stats?.todayXp) || 0}
+                claimedQuestIds={stats?.claimedDailyQuestIds}
                 onOpenPractice={heroAction}
                 dewdropStyle
               />
@@ -786,7 +788,7 @@ function HomeScreen({
               return (
                 <section className="dew-card flex items-center justify-between gap-2.5 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-[var(--dew-primary-600)]">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600">
                       <Brain size={16} aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
@@ -796,7 +798,7 @@ function HomeScreen({
                       </p>
                     </div>
                   </div>
-                  <span className="dew-badge-emerald shrink-0 px-2.5 py-0.5 text-[11px] font-black">
+                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 text-slate-800 shrink-0 px-2.5 py-0.5 text-[11px] font-black">
                     Sạch lỗi
                   </span>
                 </section>
@@ -804,13 +806,13 @@ function HomeScreen({
             }
             return (
               <section className={freePortal
-                ? 'dew-card dew-card-accent-emerald p-4 md:p-5'
-                : 'rounded-[24px] border border-emerald-200/80 bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/60 p-4 shadow-sm'}
+                ? 'dew-card p-4 md:p-5'
+                : 'rounded-[24px] border border-slate-200 bg-white p-4 shadow-sm'}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="flex items-center gap-1.5 text-sm font-black text-slate-900">
-                      <Brain size={15} className="shrink-0 text-[var(--dew-primary-600)]" aria-hidden="true" />
+                      <Brain size={15} className="shrink-0 text-slate-600" aria-hidden="true" />
                       <span>Ôn tập ngắt quãng</span>
                     </h3>
                     <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
@@ -819,7 +821,7 @@ function HomeScreen({
                   </div>
                   <span
                     className={`shrink-0 px-2.5 py-0.5 text-[11px] font-black ${dueCount > 0
-                      ? 'dew-badge-emerald !bg-[var(--dew-primary-600)] !text-white'
+                      ? 'inline-flex items-center rounded-full border border-slate-900 bg-slate-900 text-white px-2.5 py-0.5 text-[11px] font-black'
                       : totalQueued > 0
                         ? (freePortal ? 'dew-badge-amber' : 'rounded-full bg-amber-100 text-amber-800')
                         : freePortal
@@ -883,7 +885,7 @@ function HomeScreen({
                 {placementResult ? (
                   <span className="dew-badge-blue shrink-0 px-2.5 py-0.5 text-[10px] font-black">Đã đánh giá</span>
                 ) : (
-                  <span className="dew-badge-emerald shrink-0 px-2.5 py-0.5 text-[10px] font-black">
+                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 text-slate-800 shrink-0 px-2.5 py-0.5 text-[10px] font-black">
                     {completedSubjects.length} môn xong
                   </span>
                 )}
@@ -946,7 +948,7 @@ function HomeScreen({
           courseTitle={mode === 'path'
             ? (pathTopic?.topic?.name || selected?.name || topics[0]?.name || 'Lộ trình Tin học GiaSuTinHoc24h')
             : (selected?.name || pathTopic?.topic?.name || 'Luyện tập Tin học GiaSuTinHoc24h')}
-          instructorName="Trung tâm Thắng Tin Học"
+          instructorName="GiaSuTinHoc24h"
           certificateScope="subject"
           completionRate={pathTopic?.totalUnits
             ? Math.min(100, Math.round(((pathTopic.completedUnits || 0) / pathTopic.totalUnits) * 100))
@@ -1497,7 +1499,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
 
   return (
     <div
-      className={`dew-student-theme dew-quiz-canvas relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA]' : 'bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isDewSkill && result
+      className={`dew-student-theme dew-quiz-canvas relative flex min-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-[24px] lg:rounded-[32px] ${isDewSkill ? 'bg-[#F8FAFC]' : 'bg-[#F8FAFC]'} px-3 py-3 transition-shadow duration-300 sm:px-6 lg:py-8 ${isDewSkill && result
         ? (result.correct
           ? (correctCombo >= 3
             ? 'shadow-[inset_0_0_30px_rgba(245,158,11,0.42)] lg:shadow-[inset_0_0_28px_rgba(34,197,94,0.32)]'
@@ -1556,21 +1558,21 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
           className={dewClass(
             `dew-app-card relative z-10 w-full overflow-hidden rounded-3xl bg-white p-6 transition-shadow duration-300 md:p-8 ${result
               ? (result.correct
-                ? 'border border-emerald-200/80 border-t-4 border-t-emerald-500 shadow-[0_0_28px_rgba(16,185,129,0.22),inset_0_0_18px_rgba(16,185,129,0.08)]'
-                : 'border border-red-200/80 border-t-4 border-t-red-500 shadow-[0_0_28px_rgba(239,68,68,0.20),inset_0_0_18px_rgba(239,68,68,0.08)]')
+                ? 'border border-emerald-200 border-t-4 border-t-emerald-500 shadow-[0_0_24px_rgba(16,185,129,0.16),inset_0_0_16px_rgba(16,185,129,0.06)]'
+                : 'border border-red-200/80 border-t-4 border-t-red-500 shadow-[0_0_24px_rgba(239,68,68,0.18),inset_0_0_16px_rgba(239,68,68,0.06)]')
               : ''
             }`,
             'relative z-10 w-full overflow-hidden rounded-[28px] border border-slate-200 bg-white p-6 shadow-md md:p-8',
           )}
         >
           {!(isDewSkill && result) ? (
-            <div className={`pointer-events-none absolute inset-x-0 top-0 h-1.5 ${isDewSkill ? 'bg-gradient-to-r from-[#65E01B] via-[#22C55E] to-[#16A34A]' : 'bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#0EA5E9]'}`} />
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-1.5 bg-gradient-to-r from-[#F87171] via-[#DC2626] to-[#991B1B]" />
           ) : null}
           {result?.correct && <Confetti />}
 
           <div className="flex items-start justify-between gap-4 border-b border-slate-100/90 pb-5 sm:pb-6">
             <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
-              <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-white ${isDewSkill ? 'bg-gradient-to-b from-[#F7FEE7] to-[#DCFCE7]/85 shadow-[0_8px_20px_-6px_rgba(22,163,74,0.25),inset_0_2px_4px_#fff]' : 'bg-gradient-to-b from-[#ECFDF5] to-[#E0F2FE]/80 shadow-[0_8px_20px_-6px_rgba(16,185,129,0.25),inset_0_2px_4px_#fff]'} sm:h-16 sm:w-16`}>
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border-2 border-slate-200 bg-slate-50 shadow-[0_8px_20px_-6px_rgba(15,23,42,0.10),inset_0_2px_4px_#fff] sm:h-16 sm:w-16">
                 <Mascot
                   mood={resolvePracticeMascotMood({
                     isDewSkill,
@@ -1657,12 +1659,12 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
               </div>
               {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
               <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 sm:px-4 ${videoCompleted
-                ? 'border-emerald-200 bg-emerald-50/75'
+                ? 'border-red-200 bg-red-50/75'
                 : 'border-slate-200 bg-slate-50/80'
                 }`}>
                 <div className="min-w-0 flex-1">
                   {videoCompleted ? (
-                    <p className="dp-play-video-status-text font-semibold text-emerald-800">
+                    <p className="dp-play-video-status-text font-semibold text-red-800">
                       {question.watched
                         ? 'Video này bạn đã hoàn thành trước đó - đáp án đã được ghi nhớ ở trên, bạn có thể bấm tiếp tục ngay.'
                         : 'Đã xem video và trả lời đúng hết câu hỏi tương tác - bạn có thể chuyển sang câu tiếp theo.'}
@@ -1811,7 +1813,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
                       type="button"
                       onClick={() => submit(pending)}
                       disabled={!pending || busy}
-                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white px-7 py-3 text-sm font-extrabold shadow-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-red-600 hover:bg-red-700 text-white px-7 py-3 text-sm font-extrabold shadow-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {busy ? <Loader2 size={17} className="animate-spin" /> : <Check size={17} strokeWidth={2} aria-hidden="true" />}
                       <span>Kiểm tra</span>
@@ -1915,12 +1917,12 @@ function RelatedLessonCard({ lesson }) {
   const navigate = useNavigate();
   const _isFree = (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student')) || isFreePortalAccount();
   return (
-    <section className="dp-slide-up flex flex-col gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center bg-gradient-to-r from-emerald-50 to-teal-50 ring-1 ring-emerald-100">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm bg-emerald-600">
+    <section className="dp-slide-up flex flex-col gap-3 rounded-[24px] p-4 sm:flex-row sm:items-center bg-white border border-slate-200 shadow-xs">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-slate-700 bg-slate-100">
         <PlayCircle size={26} aria-hidden="true" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] font-bold text-emerald-700">
+        <p className="text-[11px] font-bold text-slate-500">
           {lesson.completed ? 'Ôn lại video liên quan' : 'Học tiếp video liên quan'} · {lesson.subjectName}
         </p>
         <p className="truncate text-sm font-black text-slate-900">{lesson.unitTitle}</p>
@@ -1929,7 +1931,7 @@ function RelatedLessonCard({ lesson }) {
       <button
         type="button"
         onClick={() => navigate(lessonResumeUrl(lesson))}
-        className="cms-btn !bg-emerald-600 hover:!bg-emerald-700 !border-b-[#059669] shrink-0 !py-2.5 text-white"
+        className="cms-btn !bg-red-600 hover:!bg-red-700 !border-b-[#B91C1C] shrink-0 !py-2.5 text-white"
       >
         <PlayCircle size={17} aria-hidden="true" /> Xem video liên quan
       </button>
@@ -1939,7 +1941,7 @@ function RelatedLessonCard({ lesson }) {
 
 function FireworkBurst() {
   const sparks = useMemo(() => {
-    const colors = ['#F97316', '#FBBF24', '#EF4444', '#10B981', '#38BDF8', '#F472B6'];
+    const colors = ['#F97316', '#FBBF24', '#EF4444', '#DC2626', '#38BDF8', '#F472B6'];
     const bursts = [
       { ox: '50%', oy: '34%' },
       { ox: '28%', oy: '42%' },
@@ -2085,7 +2087,7 @@ function ResultScreen({ summary, liveXpTotal, onReplay, onHome, onNextStep, onOp
         </button>
         <ShareTriggerButton
           onClick={() => setShareOpen(true)}
-          label="SHARE THÀNH TÍCH"
+          label="Chia sẻ thành tích"
           className="col-span-2 sm:col-span-1 !rounded-xl !px-4 !py-3 order-first sm:order-none"
         />
         {pathResult?.passed && pathResult.next ? (

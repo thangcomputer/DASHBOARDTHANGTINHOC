@@ -56,7 +56,7 @@ const REACTIONS = [
 ];
 
 const PRIVACY_OPTIONS = [
-  { value: 'public', label: 'Công khai', icon: Globe, desc: 'Tất cả mọi người đều xem được', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  { value: 'public', label: 'Công khai', icon: Globe, desc: 'Tất cả mọi người đều xem được', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' },
   { value: 'teachers', label: 'Chỉ Giảng viên & Admin', icon: GraduationCap, desc: 'Học viên không xem được', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200' },
   { value: 'students', label: 'Chỉ Học viên & Admin', icon: Users, desc: 'Giảng viên không xem được', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200' },
   { value: 'admin_only', label: 'Chỉ Ban Quản trị', icon: Lock, desc: 'Chỉ Super Admin, High Admin & Staff xem được', badgeClass: 'bg-purple-50 text-purple-700 border-purple-200' },
@@ -92,7 +92,7 @@ function renderFeedMarkdownBody(content) {
         if (bulletMatch) {
           return (
             <div key={idx} className="flex items-start gap-2 pl-1">
-              <span className="text-emerald-600 font-black">•</span>
+              <span className="text-slate-400 font-black">•</span>
               <span className="flex-1">{renderInlineFeedMarkdown(bulletMatch[1])}</span>
             </div>
           );
@@ -137,7 +137,7 @@ function FeedYouTubePreviews({ text, onOpen, compact = false }) {
             e.stopPropagation();
             onOpen?.({ id, url });
           }}
-          className={`group relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900 text-left shadow-sm hover:border-emerald-300 hover:shadow-md transition-all ${compact ? 'aspect-video max-h-36' : 'aspect-video max-h-64'
+          className={`group relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900 text-left shadow-sm hover:border-slate-300 hover:shadow-md transition-all ${compact ? 'aspect-video max-h-36' : 'aspect-video max-h-64'
             }`}
           title="Xem video YouTube"
         >
@@ -149,12 +149,12 @@ function FeedYouTubePreviews({ text, onOpen, compact = false }) {
           />
           <span className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
           <span className="absolute inset-0 flex items-center justify-center">
-            <span className="flex items-center justify-center w-12 h-12 rounded-full bg-emerald-600 text-white shadow-lg group-hover:scale-105 transition-transform">
+            <span className="flex items-center justify-center w-12 h-12 rounded-full bg-red-600 text-white shadow-lg group-hover:scale-105 transition-transform">
               <Play size={compact ? 18 : 22} className="ml-0.5 fill-white" aria-hidden="true" />
             </span>
           </span>
           <span className="absolute bottom-2 left-2 right-2 flex items-center gap-1.5 text-white text-[11px] font-bold drop-shadow">
-            <span className="px-1.5 py-0.5 rounded bg-emerald-600/90">YouTube</span>
+            <span className="px-1.5 py-0.5 rounded bg-red-600/90">YouTube</span>
             <span className="truncate opacity-90">Bấm để xem</span>
           </span>
         </button>
@@ -1034,7 +1034,7 @@ export default function FeedBoard({ session, role }) {
                     type="button"
                     disabled={resolvingReportId === report.id}
                     onClick={() => resolvePostReport(report, 'keep')}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-slate-100 px-3 text-xs font-bold text-slate-800 hover:bg-slate-200 disabled:opacity-50"
                   >
                     <Check size={14} />{resolvingReportId === report.id ? 'Đang xử lý…' : 'Giữ lại bài viết'}
                   </button>
@@ -1168,7 +1168,7 @@ export default function FeedBoard({ session, role }) {
                     disabled={pendingFiles.length >= 6}
                     className="dew-btn-white inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-1.5 text-slate-700 cursor-pointer disabled:opacity-50"
                   >
-                    <ImagePlus size={15} className="text-emerald-600" />
+                    <ImagePlus size={15} className="text-slate-700" />
                     Thêm ảnh ({pendingFiles.length}/6)
                   </button>
                 </div>
@@ -1189,7 +1189,7 @@ export default function FeedBoard({ session, role }) {
         {!loading && (
           <div className="cms-feed-list-heading flex items-center justify-between gap-2 px-1 pt-1">
             <h2 className="text-base font-extrabold text-slate-900">Bài viết mới nhất</h2>
-            <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <span className="inline-flex min-h-7 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold bg-slate-100 text-slate-800 border border-slate-200">
               <Newspaper size={14} />
               {visiblePosts.length} bài
             </span>
@@ -1202,7 +1202,7 @@ export default function FeedBoard({ session, role }) {
               type="button"
               onClick={() => setFeedCourseFilter('all')}
               className={`px-3 py-1 text-xs font-bold cursor-pointer ${
-                feedCourseFilter === 'all' ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-700'
+                feedCourseFilter === 'all' ? 'rounded-full bg-slate-900 border border-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-700'
               }`}
             >
               Tất cả khóa
@@ -1213,7 +1213,7 @@ export default function FeedBoard({ session, role }) {
                 type="button"
                 onClick={() => setFeedCourseFilter(course.id)}
                 className={`px-3 py-1 text-xs font-bold cursor-pointer ${
-                  feedCourseFilter === course.id ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-700'
+                  feedCourseFilter === course.id ? 'rounded-full bg-slate-900 border border-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-700'
                 }`}
               >
                 {course.shortTitle}
@@ -1712,7 +1712,7 @@ export default function FeedBoard({ session, role }) {
                               type="button"
                               onClick={() => handleComment(post.id)}
                               disabled={busyId === ('c-' + post.id)}
-                              className="text-emerald-600 hover:text-emerald-700 p-1 font-bold disabled:opacity-40"
+                              className="text-slate-900 hover:text-slate-700 p-1 font-bold disabled:opacity-40"
                               title="Gửi bình luận"
                             >
                               {busyId === ('c-' + post.id) ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
@@ -2020,7 +2020,7 @@ export default function FeedBoard({ session, role }) {
                 type="button"
                 disabled={!reportReason || reportBusy}
                 onClick={submitPostReport}
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-45"
+                className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-red-700 disabled:opacity-45"
               >
                 {reportBusy ? <Loader2 size={14} className="animate-spin" /> : <Flag size={14} />}
                 {reportBusy ? 'Đang gửi…' : 'Gửi báo cáo'}

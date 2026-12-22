@@ -35,11 +35,11 @@ function applyDomTheme(mode: ThemeMode) {
   root.classList.toggle('dark', mode === 'dark');
   root.style.colorScheme = mode;
   if (document.body) {
-    document.body.style.backgroundColor = mode === 'dark' ? '#0B1018' : '#F0FDF4';
+    document.body.style.backgroundColor = mode === 'dark' ? '#0B1018' : '#FFF7F7';
   }
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', mode === 'dark' ? '#0B1018' : '#22C55E');
+    meta.setAttribute('content', mode === 'dark' ? '#0B1018' : '#DC2626');
   }
   let styleEl = document.getElementById('mobile-web-dark-mode-base') as HTMLStyleElement | null;
   if (!styleEl) {

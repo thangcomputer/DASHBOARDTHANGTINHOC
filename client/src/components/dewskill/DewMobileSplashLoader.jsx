@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import { isDewSkillAccount } from '../../utils/dewskillTheme';
 import { getLearnerCallName } from '../../utils/dewMascotVoice';
 import { setLoginOverlay } from '../../utils/loginOverlayGate';
@@ -7,6 +8,13 @@ export const DEW_SPLASH_SEEN_KEY = 'dew_mobile_splash_seen';
 const HOLD_MS = 1200;
 const REDUCED_HOLD_MS = 400;
 const EXIT_MS = 300;
+
+const SPLASH_TIPS = [
+  'Mẹo nhanh: Nhấn Ctrl + S thường xuyên để lưu bài Word & Excel.',
+  'Mẹo nhanh: Luyện đều 5 phút mỗi ngày để giữ chuỗi và nhân thưởng XP.',
+  'Mẹo nhanh: Dùng Ctrl + Z để hoàn tác ngay thao tác vừa làm.',
+  'Mẹo nhanh: Chọn Ctrl + Shift + V để dán văn bản không dính định dạng cũ.',
+];
 
 function isMobileViewportNow() {
   if (typeof window === 'undefined') return false;
@@ -53,7 +61,7 @@ function DewMascotSplashSvg() {
   return (
     <svg
       viewBox="0 0 160 160"
-      className="dew-splash-bounce relative z-10 h-32 w-32 drop-shadow-[0_12px_22px_rgba(5,150,105,0.22)]"
+      className="dew-splash-bounce relative z-10 h-32 w-32 drop-shadow-[0_12px_22px_rgba(22,163,74,0.22)]"
       role="img"
       aria-label="Hạt Nước GiaSuTinHoc24h"
     >
@@ -62,29 +70,29 @@ function DewMascotSplashSvg() {
           <stop offset="0%" stopColor="#D9F99D" />
           <stop offset="30%" stopColor="#A3E635" />
           <stop offset="68%" stopColor="#22C55E" />
-          <stop offset="100%" stopColor="#059669" />
+          <stop offset="100%" stopColor="#16A34A" />
         </radialGradient>
         <linearGradient id="dewSplashGlossGrad" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.88" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.12" />
         </linearGradient>
         <linearGradient id="dewSplashCapTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#34D399" />
-          <stop offset="55%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#047857" />
+          <stop offset="0%" stopColor="#4ADE80" />
+          <stop offset="55%" stopColor="#22C55E" />
+          <stop offset="100%" stopColor="#15803D" />
         </linearGradient>
         <linearGradient id="dewSplashCapBaseGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#059669" />
-          <stop offset="45%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#047857" />
+          <stop offset="0%" stopColor="#16A34A" />
+          <stop offset="45%" stopColor="#22C55E" />
+          <stop offset="100%" stopColor="#15803D" />
         </linearGradient>
         <linearGradient id="dewSplashArmGrad" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#84CC16" />
-          <stop offset="100%" stopColor="#059669" />
+          <stop offset="100%" stopColor="#16A34A" />
         </linearGradient>
         <linearGradient id="dewSplashFootGrad" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#15803D" />
-          <stop offset="100%" stopColor="#065F46" />
+          <stop offset="100%" stopColor="#166534" />
         </linearGradient>
         <linearGradient id="dewSplashTasselGrad" x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor="#FDE047" />
@@ -93,7 +101,7 @@ function DewMascotSplashSvg() {
       </defs>
 
       {/* Bóng tiếp xúc nhẹ */}
-      <ellipse cx="80" cy="148" rx="34" ry="7" fill="#059669" opacity="0.16" />
+      <ellipse cx="80" cy="148" rx="34" ry="7" fill="#16A34A" opacity="0.16" />
 
       {/* Chân nhỏ */}
       <ellipse cx="66" cy="140" rx="10" ry="6" fill="url(#dewSplashFootGrad)" />
@@ -139,7 +147,7 @@ function DewMascotSplashSvg() {
       <polygon
         points="80,14 124,30 80,43 36,30"
         fill="url(#dewSplashCapTopGrad)"
-        stroke="#047857"
+        stroke="#15803D"
         strokeWidth="1.4"
         strokeLinejoin="round"
       />
@@ -203,6 +211,10 @@ export default function DewMobileSplashLoader({
   const [progressPct, setProgressPct] = useState(0);
   const finishCbRef = useRef(onFinish || onComplete);
   finishCbRef.current = onFinish || onComplete;
+  const tipText = useMemo(
+    () => SPLASH_TIPS[new Date().getMinutes() % SPLASH_TIPS.length],
+    [],
+  );
 
   useEffect(() => {
     if (!isDewSkill || !isMobileViewportNow() || hasSeenSplashThisSession(user)) {
@@ -250,7 +262,6 @@ export default function DewMobileSplashLoader({
   if (!isDewSkill || !visible) return null;
 
   const callName = getLearnerCallName(user, 'vi');
-  const greetingText = `Chào ${callName}, đang mở trang học...`;
 
   return (
     <div
@@ -258,49 +269,113 @@ export default function DewMobileSplashLoader({
       role="status"
       aria-live="polite"
       aria-label="Đang mở ứng dụng GiaSuTinHoc24h"
-      className={`fixed inset-0 z-[90] lg:hidden flex flex-col items-center justify-between py-12 px-6 bg-gradient-to-b from-[#F7FEE7] via-[#F0FDF4] to-[#F8FFFA] select-none transition-all duration-300 ease-out ${
+      className={`fixed inset-0 z-[90] lg:hidden flex flex-col items-center justify-between overflow-hidden pt-14 pb-10 px-6 bg-gradient-to-b from-[#F8FAFC] via-[#F8FAFC] to-white select-none transition-all duration-300 ease-out ${
         isExiting ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
-      {/* Phần trên cân đối */}
-      <div className="h-8" aria-hidden="true" />
+      {/* Các vầng sáng trang trí dịu nền */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-16 -left-16 h-60 w-60 rounded-full bg-slate-300/15 blur-2xl"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-24 -right-20 h-56 w-56 rounded-full bg-slate-200/20 blur-2xl"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/3 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-slate-200/25 blur-3xl"
+      />
 
-      {/* Phần giữa: Vòng sóng nước + SVG Hạt Nước nháy mắt thật + lời chào + thanh tiến độ mảnh */}
-      <div className="flex flex-col items-center">
-        <div className="relative flex h-40 w-40 items-center justify-center">
+      {/* Phần trên: Nhãn thương hiệu gọn gàng */}
+      <div className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 shadow-[0_3px_10px_rgba(15,23,42,0.06)]">
+        <span className="h-[7px] w-[7px] rounded-full bg-red-600 animate-pulse" aria-hidden="true" />
+        <span className="text-[10.5px] font-extrabold tracking-[0.14em] text-slate-900">
+          GIASUTINHOC24H
+        </span>
+      </div>
+
+      {/* Phần giữa: Huy hiệu Mascot 3D + sóng nước + lời chào + thanh tiến độ + mẹo học */}
+      <div className="relative z-10 flex w-full flex-col items-center">
+        <div className="relative flex h-[184px] w-[184px] items-center justify-center">
           <span
             aria-hidden="true"
-            className="dew-ripple-out pointer-events-none absolute h-36 w-36 rounded-full border-2 border-[#4ADE80]/45"
+            className="dew-ripple-out pointer-events-none absolute h-[152px] w-[152px] rounded-full border-2 border-slate-300/60"
           />
           <span
             aria-hidden="true"
             style={{ animationDelay: '0.65s' }}
-            className="dew-ripple-out pointer-events-none absolute h-36 w-36 rounded-full border-2 border-[#65E01B]/35"
+            className="dew-ripple-out pointer-events-none absolute h-[152px] w-[152px] rounded-full border-2 border-slate-300/45"
           />
-          <DewMascotSplashSvg />
+
+          <div className="relative flex h-[148px] w-[148px] items-center justify-center rounded-full border-2 border-slate-200 bg-white shadow-[0_14px_34px_-8px_rgba(15,23,42,0.10)]">
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-2 rounded-full border-[1.5px] border-dashed border-slate-200"
+            />
+            <DewMascotSplashSvg />
+          </div>
+
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute top-4 right-3 h-[18px] w-[18px] animate-pulse"
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z" fill="#FACC15" />
+          </svg>
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute top-7 left-2.5 h-[13px] w-[13px] animate-pulse"
+            style={{ animationDelay: '0.4s' }}
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z" fill="#4ADE80" />
+          </svg>
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-5 right-4 h-3 w-3 animate-pulse"
+            style={{ animationDelay: '0.7s' }}
+            viewBox="0 0 24 24"
+          >
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z" fill="#F59E0B" />
+          </svg>
         </div>
 
-        <p className="mt-5 text-center text-base font-bold text-slate-800">
-          {greetingText}
+        <p className="mt-5 text-center text-[23px] font-black tracking-tight text-slate-900">
+          {`Chào ${callName}!`}
+        </p>
+        <p className="mt-1 text-center text-[13.5px] font-semibold text-slate-500">
+          Đang mở không gian học tập của bạn...
         </p>
 
-        <div className="mt-3 h-1.5 w-40 overflow-hidden rounded-full bg-[#DCFCE7]">
+        <div className="mt-5 h-2 w-[220px] overflow-hidden rounded-full border border-slate-200 bg-slate-200">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#65E01B] via-[#22C55E] to-[#16A34A] transition-all duration-1000 ease-out"
+            className="h-full rounded-full bg-slate-900 transition-all duration-1000 ease-out"
             style={{ width: `${progressPct}%` }}
           />
         </div>
+
+        <div className="mt-5 flex max-w-[310px] items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-3.5 py-2.5 shadow-[0_4px_12px_rgba(15,23,42,0.05)]">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700">
+            <Sparkles size={13} strokeWidth={2.4} aria-hidden="true" />
+          </span>
+          <p className="text-left text-xs font-semibold leading-snug text-slate-600">
+            {tipText}
+          </p>
+        </div>
       </div>
 
-      {/* Phần đáy: Logo DewSkill + dòng Thắng Tin Học bên dưới */}
-      <div className="flex flex-col items-center text-center">
-        <img
-          src="/brand/logo.webp"
-          alt="GiaSuTinHoc24h"
-          className="h-10 w-auto max-w-[180px] object-contain"
-        />
-        <p className="mt-1 text-xs font-medium text-slate-500">
-          Thắng Tin Học
+      {/* Phần đáy: Capsule trắng liền mạch che hoàn toàn viền nền ảnh logo */}
+      <div className="relative z-10 flex flex-col items-center text-center">
+        <div className="rounded-full border border-slate-200/90 bg-white px-5 py-2 shadow-sm">
+          <img
+            src="/brand/logo.webp"
+            alt="GiaSuTinHoc24h"
+            className="h-[34px] w-auto max-w-[148px] object-contain"
+          />
+        </div>
+        <p className="mt-2 text-xs font-semibold tracking-wide text-slate-500">
+          Học Tin học thông minh mỗi ngày
         </p>
       </div>
     </div>

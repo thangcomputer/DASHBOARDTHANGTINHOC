@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useRef, useCallb
 import { io } from 'socket.io-client';
 import { playMessageSound, playNotifySound } from '../utils/sound';
 import { getMessagingRole, isMessageFromSelf } from '../lib/messagingRoles';
-import { API_BASE, SOCKET_BASE, apiFetch } from '../services/api';
+import { API_BASE, SOCKET_BASE, apiFetch, tryRefreshAccessToken } from '../services/api';
 import { appAlert } from '../utils/Modal';
 import { isRetractedStudentScheduleNote } from '../components/teacher/TeacherStudentNoteModal';
 
@@ -217,6 +217,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       }
     };
 
+    let refreshingSocketToken = false;
     const onConnectError = (err) => {
       setIsConnected(false);
       setOnlineUsers([]);
@@ -232,6 +233,15 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
         window.dispatchEvent(new CustomEvent('cms:session-replaced', {
           detail: { token, reason: 'session_replaced' },
         }));
+        return;
+      }
+      if (msg.includes('Token expired') || msg.includes('jwt expired')) {
+        if (!refreshingSocketToken) {
+          refreshingSocketToken = true;
+          void tryRefreshAccessToken(token).finally(() => {
+            refreshingSocketToken = false;
+          });
+        }
         return;
       }
       pauseReconnectIfOffline();

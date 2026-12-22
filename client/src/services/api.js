@@ -218,10 +218,10 @@ export const getRolePrefix = (overrideRole = null) => {
         : null;
 
   const hasToken = (r) => {
-    if (localStorage.getItem(`${r}_access_token`)) return true;
+    if (localStorage.getItem(`${r}_access_token`) || localStorage.getItem(`${r}_refresh_token`)) return true;
     try {
       const u = JSON.parse(localStorage.getItem(`${r}_user`) || 'null');
-      return !!(u?.token || u?.accessToken);
+      return !!(u?.token || u?.accessToken || u?.refreshToken);
     } catch {
       return false;
     }
@@ -549,16 +549,31 @@ const redirectToLogin = (prefix, code = '') => {
   }
 };
 
-const tryRefreshAccessToken = async () => {
+export const tryRefreshAccessToken = async (failedAccessToken = '') => {
   if (_refreshPromise) return _refreshPromise;
 
-  _refreshPromise = (async () => {
+  const runRefresh = async () => {
     const role = getRolePrefix();
+    const latestAccessBefore = getAccessToken(role);
+    if (failedAccessToken && latestAccessBefore && latestAccessBefore !== failedAccessToken) {
+      return { ok: true, accessToken: latestAccessBefore };
+    }
+
     const refresh = getRefreshToken(role);
     if (!refresh) return { ok: false, fatal: true };
 
+    let storedUser = null;
     try {
-      const csrf = await ensureCsrfToken();
+      storedUser = JSON.parse(localStorage.getItem(`${role}_user`) || 'null');
+    } catch {
+      storedUser = null;
+    }
+    const deviceScope = (role === 'student' || role === 'teacher')
+      ? { role, identifier: storedUser?.phone || storedUser?.email || '' }
+      : null;
+
+    const sendRefresh = async (forceCsrf = false) => {
+      const csrf = await ensureCsrfToken(forceCsrf);
       const res = await fetchWithNetworkRetry(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
@@ -568,16 +583,42 @@ const tryRefreshAccessToken = async () => {
         },
         body: JSON.stringify({
           refreshToken: refresh,
-          ...((role === 'student' || role === 'teacher') ? getDeviceAuthFields() : {}),
+          ...((role === 'student' || role === 'teacher') ? getDeviceAuthFields(deviceScope) : {}),
           platform: 'web',
         }),
       });
       const body = await res.json().catch(() => ({}));
+      return { res, body };
+    };
+
+    try {
+      let { res, body } = await sendRefresh(false);
+      if (res.status === 403 && body?.code === 'CSRF_INVALID') {
+        _csrfToken = null;
+        ({ res, body } = await sendRefresh(true));
+      }
+
       if (!res.ok || !body?.success || !body.accessToken) {
+        const latestRefresh = getRefreshToken(role);
+        const latestAccess = getAccessToken(role);
+        if (
+          (body?.code === 'REFRESH_REUSE' || body?.code === 'REFRESH_REPLAY' || res.status === 401)
+          && latestRefresh
+          && latestRefresh !== refresh
+          && latestAccess
+        ) {
+          return { ok: true, accessToken: latestAccess };
+        }
+        const isFatalCode = Boolean(body?.code && FATAL_AUTH_CODES.has(body.code));
+        const isFatalDeviceOrAccount = res.status === 403
+          && body?.code !== 'CSRF_INVALID'
+          && Boolean(body?.code && /^(DEVICE_|ACCOUNT_)/.test(body.code));
+        const fatal = isFatalCode || res.status === 401 || isFatalDeviceOrAccount;
         return {
           ok: false,
           code: body?.code || '',
-          fatal: !!(body?.code && FATAL_AUTH_CODES.has(body.code)) || res.status === 401 || res.status === 403,
+          fatal,
+          transient: !fatal,
         };
       }
 
@@ -596,6 +637,12 @@ const tryRefreshAccessToken = async () => {
         }
       } catch { /* noop */ }
 
+      try {
+        window.dispatchEvent(new CustomEvent('cms:tokens-updated', {
+          detail: { role, accessToken: body.accessToken, refreshToken: nextRefresh },
+        }));
+      } catch { /* ignore */ }
+
       return { ok: true, accessToken: body.accessToken };
     } catch (err) {
       if (isNetworkFetchError(err)) {
@@ -603,6 +650,14 @@ const tryRefreshAccessToken = async () => {
       }
       return { ok: false, fatal: false, network: true };
     }
+  };
+
+  _refreshPromise = (async () => {
+    const role = getRolePrefix();
+    if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+      return navigator.locks.request(`cms_auth_refresh_${role}`, runRefresh);
+    }
+    return runRefresh();
   })();
 
   try {
@@ -756,10 +811,15 @@ async function apiFetchCore(endpoint, options = {}) {
   }
 
   // TOKEN_EXPIRED hoặc 401 thường → thử refresh
-  const refreshed = await tryRefreshAccessToken();
+  const failedAccessToken = getAccessToken();
+  const refreshed = await tryRefreshAccessToken(failedAccessToken);
   if (refreshed?.network) {
     // Mất mạng khi refresh → giữ phiên, báo UI, không đá về login
     throw new NetworkOfflineError('Mất kết nối khi làm mới phiên đăng nhập');
+  }
+  if (refreshed?.transient || (!refreshed?.ok && !refreshed?.fatal)) {
+    // Lỗi tạm thời (429/5xx/CSRF) → giữ nguyên phiên, không tự động đăng xuất
+    return res;
   }
   if (!refreshed?.ok || !refreshed.accessToken) {
     const prefix = getRolePrefix();

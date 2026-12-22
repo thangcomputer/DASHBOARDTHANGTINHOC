@@ -170,11 +170,11 @@ export function UnitStageHeader({
     return (
       <div className="w-full">
         <div
-          className={`rounded-[24px] p-5 text-white shadow-[0_14px_30px_-10px_rgba(5,150,105,0.36)] relative overflow-visible ${!locked && !isColored ? 'cursor-pointer hover:brightness-[1.03] transition' : ''}`}
+          className={`rounded-[24px] p-5 text-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.28)] relative overflow-visible ${!locked && !isColored ? 'cursor-pointer hover:brightness-[1.03] transition' : ''}`}
           style={{
             background: locked
               ? 'linear-gradient(180deg, #94A3B8 0%, #64748B 100%)'
-              : 'var(--dew-primary-grad)',
+              : 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',
           }}
           onClick={!locked && !isColored && onStartUnit ? onStartUnit : undefined}
         >
@@ -203,7 +203,7 @@ export function UnitStageHeader({
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
                 <div className="h-full rounded-full bg-white transition-all duration-500" style={{ width: `${progressPct}%` }} />
               </div>
-              <span className="whitespace-nowrap text-[11px] font-bold tabular-nums text-emerald-50">
+              <span className="whitespace-nowrap text-[11px] font-bold tabular-nums text-slate-200">
                 {doneSteps}/{totalSteps} bài · {progressPct}%
               </span>
             </div>
@@ -215,7 +215,7 @@ export function UnitStageHeader({
                     event.stopPropagation();
                     onStageAction();
                   }}
-                  className="dew-btn-white inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                  className="dew-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
                 >
                   <Play size={12} fill="currentColor" aria-hidden="true" />
                   <span>{ctaLabel}</span>
@@ -257,7 +257,7 @@ export function UnitStageHeader({
   return (
     <div className="w-full">
       <div
-        className={`duo-stage-banner relative flex items-stretch overflow-hidden rounded-2xl text-white shadow-[0_6px_18px_rgba(21,128,61,0.16)] ${!locked && !isColored ? 'cursor-pointer hover:brightness-105 transition-all' : ''}`}
+        className={`duo-stage-banner relative flex items-stretch overflow-hidden rounded-2xl text-white shadow-[0_6px_18px_rgba(15,23,42,0.14)] ${!locked && !isColored ? 'cursor-pointer hover:brightness-105 transition-all' : ''}`}
         style={{ background: `linear-gradient(180deg, ${barBg} 0%, ${barDeep} 100%)` }}
         onClick={!locked && !isColored && onStartUnit ? onStartUnit : undefined}
       >
@@ -288,7 +288,7 @@ export function UnitStageHeader({
                 event.stopPropagation();
                 onStageAction();
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-black text-emerald-700 shadow-sm transition hover:bg-emerald-50"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-black text-slate-900 shadow-sm transition hover:bg-slate-50"
             >
               <Play size={14} fill="currentColor" aria-hidden="true" />
               {ctaLabel}
@@ -303,7 +303,7 @@ export function UnitStageHeader({
               }}
               title="Lộ trình mốc trong chặng"
               aria-label="Lộ trình mốc trong chặng - mốc đã mở và đang khóa"
-              className="duo-stage-roadmap-btn flex h-11 w-11 items-center justify-center self-center rounded-xl text-emerald-800"
+              className="duo-stage-roadmap-btn flex h-11 w-11 items-center justify-center self-center rounded-xl text-slate-900"
             >
               <BookOpen size={22} strokeWidth={2.4} aria-hidden="true" />
             </button>

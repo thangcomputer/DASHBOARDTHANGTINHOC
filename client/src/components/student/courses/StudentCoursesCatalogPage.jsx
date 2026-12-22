@@ -235,14 +235,14 @@ function MarketplaceCourseCard({
           </div>
         </div>
 
-        <h3 className="mt-3 line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900 group-hover:text-emerald-700">
+        <h3 className="mt-3 line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900 group-hover:text-slate-950">
           {cls.name}
         </h3>
 
         {!isFull && priceText ? (
           <div className="mt-1.5 space-y-0.5">
             <div className="flex items-baseline gap-2">
-              <span className="text-xs font-bold tabular-nums text-emerald-700">{priceText}</span>
+              <span className="text-xs font-bold tabular-nums text-slate-900">{priceText}</span>
               {originalPriceText ? (
                 <span className="text-[11px] font-semibold tabular-nums text-slate-400 line-through">
                   {originalPriceText}
@@ -273,7 +273,7 @@ function MarketplaceCourseCard({
             <div
               className={`space-y-0.5 rounded-xl border px-2.5 py-1.5 text-[10.5px] font-bold ${timeInfo.isExpiringSoon
                 ? 'border-amber-200 bg-amber-50 text-amber-800'
-                : 'border-emerald-200/80 bg-emerald-50/90 text-emerald-800'
+                : 'border-slate-200 bg-slate-50 text-slate-700'
                 }`}
             >
               <div className="flex items-center justify-between gap-2">
@@ -286,7 +286,7 @@ function MarketplaceCourseCard({
                   </span>
                 </span>
                 {includesMeet ? (
-                  <span className="inline-flex items-center gap-0.5 text-emerald-700 shrink-0">
+                  <span className="inline-flex items-center gap-0.5 text-slate-800 shrink-0">
                     <Video size={11} aria-hidden="true" />
                     Meet GV
                   </span>
@@ -445,7 +445,7 @@ export default function StudentCoursesCatalogPage() {
   const featuredBanner = useMemo(() => ({
     ...FEATURED_MALL_BANNER,
     ctaPath: '/student/support',
-    gradient: 'linear-gradient(135deg, #22C55E 0%, #16A34A 58%, #15803D 100%)',
+    gradient: 'linear-gradient(135deg, #0F172A 0%, #1E293B 58%, #334155 100%)',
     ...(catalogUi?.featuredBanner || {}),
   }), [catalogUi]);
 
@@ -672,7 +672,7 @@ export default function StudentCoursesCatalogPage() {
                   <h2 className="line-clamp-2 text-2xl font-black leading-tight tracking-tight text-white drop-shadow-xs sm:text-3xl lg:text-[32px]">
                     {activeSlide.title}
                   </h2>
-                  <p className="line-clamp-2 max-w-md text-xs font-medium leading-relaxed text-emerald-50/95 sm:text-sm">
+                  <p className="line-clamp-2 max-w-md text-xs font-medium leading-relaxed text-white/90 sm:text-sm">
                     {activeSlide.description}
                   </p>
                   <div className="pt-1">
@@ -752,14 +752,14 @@ export default function StudentCoursesCatalogPage() {
           {referralDiscount?.enabled !== false
             && referralDiscount?.applyToCourses !== false
             && Number(referralDiscount?.availableDiscountVnd) > 0 ? (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-200/90 bg-gradient-to-r from-amber-50/95 via-white to-emerald-50/90 px-4 py-2.5 shadow-xs">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-amber-200/90 bg-slate-50 px-4 py-2.5 shadow-xs">
               <div className="flex items-center gap-2.5 text-xs font-semibold text-slate-700">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
                   <Gift size={15} aria-hidden="true" />
                 </span>
                 <span>
                   Bạn đang có ưu đãi giới thiệu giảm{' '}
-                  <strong className="font-extrabold text-emerald-700">
+                  <strong className="font-extrabold text-slate-900">
                     {Number(referralDiscount.availableDiscountVnd).toLocaleString('vi-VN')}đ
                   </strong>
                   {' - tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học'}
@@ -770,7 +770,7 @@ export default function StudentCoursesCatalogPage() {
                 </span>
               </div>
               {referralDiscount.referredByCode ? (
-                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-emerald-800">
+                <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 font-mono text-[11px] font-extrabold text-amber-900">
                   Mã {referralDiscount.referredByCode}
                 </span>
               ) : null}
@@ -782,7 +782,7 @@ export default function StudentCoursesCatalogPage() {
                 {String(catalogUi?.sectionTitle || '').trim() || 'KHÓA HỌC PHÙ HỢP'}
               </h2>
               {hasActiveFilter ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-0.5 text-xs font-bold text-emerald-800">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-0.5 text-xs font-bold text-slate-800">
                   {[
                     activeCategoryMeta?.label,
                     selectedLevel !== 'all' ? activeLevelMeta?.label : '',
@@ -798,7 +798,7 @@ export default function StudentCoursesCatalogPage() {
                 <button
                   type="button"
                   onClick={resetAllFilters}
-                  className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer"
+                  className="text-xs font-bold text-slate-900 hover:underline cursor-pointer"
                 >
                   Xóa bộ lọc
                 </button>
@@ -808,7 +808,7 @@ export default function StudentCoursesCatalogPage() {
 
           {loading ? (
             <div className="dew-card flex min-h-[240px] flex-col items-center justify-center gap-2.5 p-8 text-sm font-semibold text-slate-600">
-              <Loader2 size={24} className="animate-spin text-emerald-600" />
+              <Loader2 size={24} className="animate-spin text-slate-600" />
               <span>Đang tải danh mục khóa học của bạn...</span>
             </div>
           ) : error ? (
@@ -829,7 +829,7 @@ export default function StudentCoursesCatalogPage() {
                 Chưa có lớp học nào được mở cho tài khoản của bạn
               </h3>
               <p className="mt-1 max-w-md text-xs font-medium leading-relaxed text-slate-500">
-                Admin sẽ cấp quyền hiển thị các lớp học phù hợp với trình độ của bạn. Trong lúc chờ, bạn vẫn có thể vào khu Luyện tập chung.
+                Lộ trình khóa học phù hợp với bạn đang được cập nhật. Trong lúc chờ, bạn vẫn có thể vào khu Luyện tập ngay nhé.
               </p>
               <button
                 type="button"
@@ -848,7 +848,7 @@ export default function StudentCoursesCatalogPage() {
               <button
                 type="button"
                 onClick={resetAllFilters}
-                className="dew-btn-white px-4 py-2 text-xs font-bold text-emerald-700 cursor-pointer"
+                className="dew-btn-white px-4 py-2 text-xs font-bold text-slate-900 cursor-pointer"
               >
                 Xem tất cả khóa học
               </button>
@@ -876,7 +876,7 @@ export default function StudentCoursesCatalogPage() {
                         <span className="block">{featuredBanner.titleLine1}</span>
                         <span className="block">{featuredBanner.titleLine2}</span>
                       </h3>
-                      <p className="mx-auto max-w-[200px] text-xs font-medium leading-relaxed text-emerald-50/95">
+                      <p className="mx-auto max-w-[200px] text-xs font-medium leading-relaxed text-white/90">
                         {featuredBanner.subtitle}
                       </p>
                     </div>

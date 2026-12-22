@@ -265,7 +265,7 @@ export default function StageNodePopover({
             type="button"
             disabled={starting}
             onClick={() => onStartMilestone?.(stage)}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#F59E0B] via-[#10B981] to-[#059669] px-5 py-3 text-xs font-extrabold text-white shadow-[0_12px_24px_-8px_rgba(245,158,11,0.48),inset_0_2px_2px_rgba(255,255,255,0.45)] transition hover:-translate-y-0.5 cursor-pointer disabled:opacity-60"
+            className="dew-btn-primary w-full inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-extrabold text-white transition hover:-translate-y-0.5 cursor-pointer disabled:opacity-60"
           >
             {stage.status === 'completed' || pct >= 100 ? (
               <>
@@ -471,7 +471,7 @@ export default function StageNodePopover({
               className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-extrabold tabular-nums whitespace-nowrap ${
                 completedTiersCount >= totalTiers
                   ? 'bg-[#ECFDF5] text-[#047857]'
-                  : 'bg-[#E0F2FE] text-[#0369A1]'
+                  : 'bg-slate-100 text-slate-800 border border-slate-200'
               }`}
             >
               {completedTiersCount}/{totalTiers} nấc ({tierPct}%)
@@ -550,7 +550,7 @@ export default function StageNodePopover({
               return (
                 <div
                   key={tier.key || tierNum}
-                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-[#38BDF8] bg-gradient-to-r from-[#F0FDFF] via-[#F2FBFF] to-[#EAFDF8] px-3.5 py-3 shadow-[0_0_0_3px_rgba(56,189,248,0.14),0_8px_20px_-10px_rgba(14,165,233,0.22)]"
+                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-slate-900 bg-slate-50/90 px-3.5 py-3 shadow-xs"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <FlameDropletIcon />
@@ -567,7 +567,7 @@ export default function StageNodePopover({
                     type="button"
                     disabled={starting}
                     onClick={() => handleLaunchTier(false)}
-                    className="relative inline-flex shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full border border-white/40 bg-gradient-to-r from-[#0EA5E9] via-[#06B6D4] to-[#10B981] px-4 py-2 text-xs font-extrabold text-white shadow-[0_8px_18px_-4px_rgba(6,182,212,0.48),inset_0_1.5px_0_rgba(255,255,255,0.48)] transition hover:brightness-105 active:translate-y-px cursor-pointer whitespace-nowrap disabled:opacity-60"
+                    className="dew-btn-primary relative inline-flex shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-[#DC2626] hover:bg-[#B91C1C] px-4 py-2 text-xs font-extrabold text-white shadow-[0_8px_18px_-4px_rgba(185,28,28,0.28)] transition active:translate-y-px cursor-pointer whitespace-nowrap disabled:opacity-60"
                   >
                     <span
                       aria-hidden="true"

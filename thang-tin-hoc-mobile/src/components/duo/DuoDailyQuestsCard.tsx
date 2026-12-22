@@ -12,6 +12,7 @@ import { Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide
 import { DewCard } from '../dewskill/DewCard';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
+import { dailyPracticeApi } from '../../services/dailyPracticeApi';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const QUEST_CHEST_PREFIX = 'dew_daily_quest_chests:';
@@ -35,6 +36,8 @@ interface DuoDailyQuestsCardProps {
   todayAnswers?: number;
   todayVideos?: number;
   todayXp?: number;
+  claimedQuestIds?: string[];
+  onQuestClaimed?: (res: unknown) => void;
   onOpenPractice?: () => void;
   isBrandStudent?: boolean;
   dewdropStyle?: boolean;
@@ -45,6 +48,8 @@ export function DuoDailyQuestsCard({
   todayAnswers = 0,
   todayVideos = 0,
   todayXp = 0,
+  claimedQuestIds,
+  onQuestClaimed,
   onOpenPractice,
   isBrandStudent = false,
   dewdropStyle = false,
@@ -82,11 +87,19 @@ export function DuoDailyQuestsCard({
   const completedCount = resolvedQuests.filter((q) => q.current >= q.target).length;
   const prevCompletedCountRef = useRef<number | null>(null);
   const todayKey = vnTodayDateKey();
-  const [claimedIds, setClaimedIds] = useState<string[]>([]);
+  const [claimedIds, setClaimedIds] = useState<string[]>(() => (Array.isArray(claimedQuestIds) ? claimedQuestIds.map(String) : []));
+  const [claimingId, setClaimingId] = useState<string>('');
+  const [claimError, setClaimError] = useState<string>('');
   const [recentClaim, setRecentClaim] = useState<{ id: string; xp: number } | null>(null);
   const burstScale = useRef(new Animated.Value(0.85)).current;
 
   useEffect(() => {
+    if (Array.isArray(claimedQuestIds)) {
+      const next = claimedQuestIds.map(String);
+      setClaimedIds(next);
+      void AsyncStorage.setItem(`${QUEST_CHEST_PREFIX}${todayKey}`, JSON.stringify(next)).catch(() => {});
+      return undefined;
+    }
     let alive = true;
     void AsyncStorage.getItem(`${QUEST_CHEST_PREFIX}${todayKey}`)
       .then((raw) => {
@@ -98,7 +111,7 @@ export function DuoDailyQuestsCard({
         if (alive) setClaimedIds([]);
       });
     return () => { alive = false; };
-  }, [todayKey]);
+  }, [claimedQuestIds, todayKey]);
 
   useEffect(() => {
     if (!recentClaim) return undefined;
@@ -113,14 +126,30 @@ export function DuoDailyQuestsCard({
     return () => clearTimeout(timer);
   }, [recentClaim, burstScale]);
 
-  const claimQuestChest = (quest: QuestItem) => {
-    if (claimedIds.includes(quest.id)) return;
-    const next = [...new Set([...claimedIds, quest.id])];
-    setClaimedIds(next);
-    setRecentClaim({ id: quest.id, xp: quest.rewardXp || 0 });
-    void AsyncStorage.setItem(`${QUEST_CHEST_PREFIX}${todayKey}`, JSON.stringify(next)).catch(() => {});
-    void playDewNotificationSound();
-    triggerDewHaptic('complete');
+  const claimQuestChest = async (quest: QuestItem) => {
+    if (claimingId || claimedIds.includes(quest.id)) return;
+    setClaimError('');
+    setClaimingId(quest.id);
+    try {
+      const res = await dailyPracticeApi.claimDailyQuest(quest.id);
+      const next = Array.isArray(res?.claimedDailyQuestIds)
+        ? res.claimedDailyQuestIds.map(String)
+        : [...new Set([...claimedIds, quest.id])];
+      setClaimedIds(next);
+      void AsyncStorage.setItem(`${QUEST_CHEST_PREFIX}${todayKey}`, JSON.stringify(next)).catch(() => {});
+      const grantedXp = Number(res?.xp) || 0;
+      if (grantedXp > 0) {
+        setRecentClaim({ id: quest.id, xp: grantedXp });
+        void playDewNotificationSound();
+        triggerDewHaptic('complete');
+      }
+      onQuestClaimed?.(res);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      setClaimError(msg || 'Chưa thể mở rương lúc này. Vui lòng thử lại.');
+    } finally {
+      setClaimingId('');
+    }
   };
 
   const allQuestsClaimed = resolvedQuests.length > 0
@@ -141,13 +170,13 @@ export function DuoDailyQuestsCard({
     <>
       <View style={styles.headerRow}>
         <View style={styles.headerLeft}>
-          <View style={[styles.targetIconBox, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-            <Target size={18} color={isBrandStudent ? '#16A34A' : '#16A34A'} />
+          <View style={[styles.targetIconBox, isBrandStudent && { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' }]}>
+            <Target size={18} color="#334155" />
           </View>
           <Text style={styles.cardTitle}>Nhiệm vụ hôm nay</Text>
         </View>
-        <View style={[styles.statusBadge, (isBrandStudent || dewdropStyle) && { backgroundColor: '#F0FDF4' }]}>
-          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#16A34A' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
+        <View style={[styles.statusBadge, (isBrandStudent || dewdropStyle) && { backgroundColor: '#F1F5F9' }]}>
+          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#334155' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
         </View>
       </View>
 
@@ -155,22 +184,29 @@ export function DuoDailyQuestsCard({
         {recentClaim ? (
           <Animated.View style={[styles.chestBurstBanner, { transform: [{ scale: burstScale }] }]}>
             <Sparkles size={14} color="#B45309" />
-            <Text style={styles.chestBurstText}>{`Đã mở rương thưởng +${recentClaim.xp} XP!`}</Text>
+            <Text style={styles.chestBurstText}>{`Đã cộng +${recentClaim.xp} XP học tập!`}</Text>
           </Animated.View>
+        ) : null}
+        {claimError ? (
+          <View style={styles.claimErrorBanner}>
+            <Text style={styles.claimErrorText}>{claimError}</Text>
+          </View>
         ) : null}
 
         {resolvedQuests.map((quest) => {
           const isDone = quest.current >= quest.target;
           const isClaimed = isDone && claimedIds.includes(quest.id);
+          const isClaiming = claimingId === quest.id;
           const canClaim = isDone && !isClaimed;
           const pct = Math.min(100, Math.round((quest.current / quest.target) * 100));
 
           return (
             <Pressable
               key={quest.id}
+              disabled={Boolean(claimingId)}
               onPress={() => {
                 if (canClaim) {
-                  claimQuestChest(quest);
+                  void claimQuestChest(quest);
                 } else {
                   onOpenPractice?.();
                 }
@@ -180,6 +216,7 @@ export function DuoDailyQuestsCard({
                 styles.dewQuestRow,
                 canClaim && styles.questRowClaimable,
                 isClaimed && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+                Boolean(claimingId) && { opacity: 0.7 },
               ]}
               accessibilityRole="button"
             >
@@ -205,7 +242,7 @@ export function DuoDailyQuestsCard({
 
                 {/* Progress bar */}
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: '#22C55E' }, { width: `${pct}%` }]} />
+                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: '#0F172A' }, { width: `${pct}%` }]} />
                 </View>
               </View>
 
@@ -214,7 +251,7 @@ export function DuoDailyQuestsCard({
                 <Gift size={13} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} />
                 {quest.rewardXp ? (
                   <Text style={[styles.rewardText, canClaim && styles.rewardTextClaimable, isClaimed && { color: '#16A34A' }]}>
-                    {canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}
+                    {isClaiming ? 'Đang nhận...' : canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}
                   </Text>
                 ) : null}
               </View>
@@ -409,6 +446,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     color: '#78350F',
+  },
+  claimErrorBanner: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+  },
+  claimErrorText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B91C1C',
   },
   allDoneBanner: {
     flexDirection: 'row',

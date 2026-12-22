@@ -178,7 +178,7 @@ export default function ForgotPasswordModal({
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-[#1e293b] rounded-3xl w-full max-w-md border border-white/10 shadow-2xl overflow-hidden">
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 flex items-center justify-between">
+        <div className="bg-slate-900 px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
               <KeyRound size={20} className="text-white" />
@@ -212,7 +212,7 @@ export default function ForgotPasswordModal({
                       onClick={() => { setRole('student'); setError(''); setNotFoundAccount(false); }}
                       className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition border-2 cursor-pointer ${
                         role === 'student'
-                          ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
+                          ? 'border-white bg-white text-slate-900'
                           : 'border-white/10 text-gray-400 hover:border-white/20'
                       }`}
                     >
@@ -223,7 +223,7 @@ export default function ForgotPasswordModal({
                       onClick={() => { setRole('teacher'); setError(''); setNotFoundAccount(false); }}
                       className={`flex-1 py-2.5 rounded-xl text-sm font-bold transition border-2 cursor-pointer ${
                         role === 'teacher'
-                          ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
+                          ? 'border-white bg-white text-slate-900'
                           : 'border-white/10 text-gray-400 hover:border-white/20'
                       }`}
                     >
@@ -239,7 +239,7 @@ export default function ForgotPasswordModal({
                 </label>
                 <div className="relative">
                   {parsedContact?.type === 'email' ? (
-                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-emerald-400" />
+                    <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
                   ) : (
                     <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" />
                   )}
@@ -251,16 +251,16 @@ export default function ForgotPasswordModal({
                     value={contactInput}
                     onChange={(e) => { setContactInput(e.target.value); setError(''); setNotFoundAccount(false); }}
                     onKeyDown={(e) => { if (e.key === 'Enter') void requestOtp(false); }}
-                    className="w-full bg-[#0f172a] border-2 border-white/10 rounded-xl pl-11 pr-4 py-3 text-white text-sm font-bold outline-none focus:border-emerald-500 transition placeholder:text-slate-400"
+                    className="w-full bg-[#0f172a] border-2 border-white/10 rounded-xl pl-11 pr-4 py-3 text-white text-sm font-bold outline-none focus:border-white/60 transition placeholder:text-slate-400"
                     placeholder="0912345678 hoặc ten@gmail.com"
                   />
                 </div>
               </div>
 
               {parsedContact ? (
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-3">
-                  <p className="text-[11px] font-bold text-emerald-400/90 mb-0.5">Kênh nhận mã xác nhận</p>
-                  <p className="text-sm font-bold text-emerald-200">
+                <div className="rounded-xl border border-slate-500/30 bg-slate-800/80 px-3.5 py-3">
+                  <p className="text-[11px] font-bold text-slate-300 mb-0.5">Kênh nhận mã xác nhận</p>
+                  <p className="text-sm font-bold text-white">
                     {`${roleName} · ${parsedContact.type === 'email' ? 'Gửi qua Gmail' : 'Gửi qua tin nhắn SĐT'}: ${parsedContact.value}`}
                   </p>
                 </div>
@@ -332,8 +332,8 @@ export default function ForgotPasswordModal({
                 ) : (
                   <p className="text-xs font-bold text-amber-300 leading-relaxed">
                     {deliveryMeta?.channel === 'email'
-                      ? 'Máy chủ chưa cấu hình SMTP/Gmail để gửi email tự động. Khi chạy cục bộ có thể xem mã OTP trên log server hoặc liên hệ Admin Zalo bên dưới.'
-                      : 'Máy chủ chưa cấu hình cổng SMS gửi tin nhắn điện thoại. Hãy thử nhập Gmail đã đăng ký (nếu đã bật SMTP), xem log server cục bộ hoặc liên hệ Admin Zalo bên dưới.'}
+                      ? 'Hệ thống tạm thời chưa gửi được email xác nhận tự động. Vui lòng thử lại sau hoặc liên hệ bộ phận hỗ trợ bên dưới.'
+                      : 'Hệ thống tạm thời chưa gửi được tin nhắn SMS tự động. Hãy thử nhập Gmail đã đăng ký hoặc liên hệ bộ phận hỗ trợ bên dưới.'}
                   </p>
                 )}
               </div>
@@ -405,7 +405,7 @@ export default function ForgotPasswordModal({
           <div className="pt-2 border-t border-white/10 text-center">
             <button
               type="button"
-              onClick={() => openAdminZalo('[THẮNG TIN HỌC] Hỗ trợ khôi phục mật khẩu')}
+              onClick={() => openAdminZalo('[GiaSuTinHoc24h] Hỗ trợ khôi phục mật khẩu')}
               className="text-xs font-bold text-slate-400 hover:text-emerald-400 transition inline-flex items-center gap-1.5 cursor-pointer"
             >
               <MessageCircle size={13} />

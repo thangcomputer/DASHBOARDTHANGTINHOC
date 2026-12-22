@@ -17,7 +17,7 @@ import { FloatingMessengerProvider } from '../context/FloatingMessengerContext';
 import { useData } from '../context/DataContext';
 import { useSocket } from '../context/SocketContext';
 import { useToast } from '../utils/useToast';
-import api, { clearWebSettingsCache, setTokens, csrfFetch, resolveMediaUrl } from '../services/api';
+import api, { clearWebSettingsCache, setTokens, csrfFetch, resolveMediaUrl, tryRefreshAccessToken } from '../services/api';
 import { applyWebSettingsPayload } from '../utils/seasonalSettingsStore';
 import {
   Bell, MessageCircle, CheckCircle2, Clock, X, Lock, Eye, EyeOff, ShieldCheck, LogOut,
@@ -254,7 +254,7 @@ function resolvePageTitle(role, pathname, hash) {
 const getNotifStyle = (type, role = '') => {
   switch (String(type || '').toUpperCase()) {
     case 'FINANCE':
-      return { icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', label: 'Tài chính' };
+      return { icon: DollarSign, color: 'text-slate-700', bg: 'bg-slate-100', border: 'border-slate-200', label: 'Tài chính' };
     case 'STUDENT':
     case 'COURSE':
       return { icon: UserPlus, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', label: 'Khóa học' };
@@ -266,11 +266,11 @@ const getNotifStyle = (type, role = '') => {
     case 'GRADE':
       return { icon: Star, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-100', label: 'Đánh giá' };
     case 'ADMIN':
-      return { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', label: 'Admin' };
+      return { icon: Zap, color: 'text-slate-700', bg: 'bg-slate-100', border: 'border-slate-200', label: 'Admin' };
     case 'SYSTEM':
-      return { icon: Zap, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', label: 'Hệ thống' };
+      return { icon: Zap, color: 'text-slate-700', bg: 'bg-slate-100', border: 'border-slate-200', label: 'Hệ thống' };
     case 'NEWS':
-      return { icon: Bell, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-100', label: 'Tin tức' };
+      return { icon: Bell, color: 'text-slate-700', bg: 'bg-slate-100', border: 'border-slate-200', label: 'Tin tức' };
     case 'TRAINING':
       return { icon: BookOpen, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-100', label: 'Đào tạo' };
     default:
@@ -488,17 +488,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
       const stored = JSON.parse(localStorage.getItem(key) || '{}');
       if (stored && !stored.token && session?.sbd) {
         if (stored.refreshToken) {
-          csrfFetch(`${API}/api/auth/refresh`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ refreshToken: stored.refreshToken }),
-          }).then(r => r.json()).then(res => {
-            if (res.success && res.accessToken) {
-              const nextRefresh = res.refreshToken || stored.refreshToken;
-              localStorage.setItem(key, JSON.stringify({ ...stored, token: res.accessToken, accessToken: res.accessToken, refreshToken: nextRefresh }));
-              setTokens(res.accessToken, nextRefresh, role);
-            }
-          }).catch((error) => {
+          void tryRefreshAccessToken().catch((error) => {
             console.warn('Unable to refresh the stored access token:', error);
           });
         }
@@ -2147,7 +2137,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                   <button
                     type="button"
                     onClick={() => setFocusMode(false)}
-                    className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition text-xs font-bold shrink-0"
+                    className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100 transition text-xs font-bold shrink-0"
                     title="Thoát Chế độ Tập trung"
                     aria-label="Thoát Chế độ Tập trung"
                   >
@@ -2409,7 +2399,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                   type="button"
                   onClick={() => setShowNotif(false)}
                   aria-label="Đóng thông báo"
-                  className="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors duration-200"
+                  className="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors duration-200"
                 >
                   <X size={16} aria-hidden="true" />
                 </button>
@@ -2787,12 +2777,12 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                             }
                             setShowNotif(false);
                           }}
-                          className={`px-4 py-3 hover:bg-slate-50 active:bg-slate-50 transition-colors duration-200 cursor-pointer flex gap-3 border-l-[3px] min-w-0 ${!n.read ? `bg-white ${style.border.replace('border-', 'border-l-')}` : 'bg-white border-l-transparent opacity-80'}`}
+                          className={`px-4 py-3 hover:bg-slate-50 active:bg-slate-50 transition-colors duration-200 cursor-pointer flex gap-3 border-l-[3px] min-w-0 ${!n.read ? 'bg-slate-50/90 border-l-slate-900' : 'bg-white border-l-transparent opacity-80'}`}
                         >
                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 relative ${style.bg} ${style.color}`}>
                             <Icon size={18} aria-hidden="true" />
                             {!n.read && (
-                              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white bg-emerald-500" aria-hidden="true" />
+                              <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white bg-red-600" aria-hidden="true" />
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
@@ -2818,7 +2808,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                                     e.stopPropagation();
                                     setExpandedNotifIds((prev) => ({ ...prev, [nid]: !prev[nid] }));
                                   }}
-                                  className="text-[11.5px] font-bold text-emerald-600 hover:text-emerald-700 hover:underline cursor-pointer"
+                                  className="text-[11.5px] font-bold text-slate-900 hover:text-slate-700 hover:underline cursor-pointer"
                                 >
                                   {isExpanded ? 'Thu gọn' : 'Xem thêm'}
                                 </button>
@@ -2831,7 +2821,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                                       setShowNotif(false);
                                       setNotifDetailModal(n);
                                     }}
-                                    className="text-[11.5px] font-bold text-sky-600 hover:text-sky-700 hover:underline cursor-pointer"
+                                    className="text-[11.5px] font-bold text-slate-900 hover:text-slate-700 hover:underline cursor-pointer"
                                   >
                                     Chi tiết giao dịch ›
                                   </button>
@@ -2846,7 +2836,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                 )}
               </div>
               <div className="px-4 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2 flex-shrink-0">
-                <button type="button" onClick={() => markNotificationRead()} className="text-[12px] font-semibold text-slate-500 hover:text-emerald-600 transition-colors duration-200">Đọc tất cả</button>
+                <button type="button" onClick={() => markNotificationRead()} className="text-[12px] font-semibold text-slate-500 hover:text-slate-900 transition-colors duration-200">Đọc tất cả</button>
                 <button
                   type="button"
                   onClick={() => {
@@ -2854,10 +2844,10 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                     const base = role === 'teacher' ? '/teacher' : role === 'student' ? '/student' : '/admin';
                     navigate(`${base}/notifications`);
                   }}
-                  className="text-[12px] font-semibold text-emerald-600 hover:underline inline-flex items-center gap-0.5"
+                  className="text-[12px] font-semibold text-slate-900 hover:underline inline-flex items-center gap-0.5"
                 >
                   Xem tất cả
-                  <NavArrow size={14} className="text-emerald-600" />
+                  <NavArrow size={14} className="text-slate-900" />
                 </button>
               </div>
             </div>
@@ -2879,7 +2869,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
             <div className="dew-modal w-full max-w-md rounded-3xl border border-slate-100 bg-white p-5 shadow-2xl space-y-4">
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+                  <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-600">
                     Chi tiết thông báo thanh toán
                   </p>
                   <h3 className="mt-0.5 text-base font-black text-slate-900 leading-snug">
@@ -3223,8 +3213,8 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
     >
       <div className={`bg-white rounded-2xl sm:rounded-3xl w-full max-w-[420px] max-h-[min(92dvh,900px)] overflow-y-auto overflow-x-hidden shadow-2xl${isDewPw ? ' dew-modal' : ''}`}>
         <div className={isDewPw
-          ? 'bg-gradient-to-r from-[#047857] via-[#0D9488] to-[#0284C7] px-6 py-5 flex items-center justify-between'
-          : 'bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-5 flex items-center justify-between'}
+          ? 'bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#EF4444] px-6 py-5 flex items-center justify-between'
+          : 'bg-slate-900 px-6 py-5 flex items-center justify-between'}
         >
           <h3 id="change-password-title" className="text-white font-black text-lg flex items-center gap-2">
             <Lock size={20} aria-hidden="true" />

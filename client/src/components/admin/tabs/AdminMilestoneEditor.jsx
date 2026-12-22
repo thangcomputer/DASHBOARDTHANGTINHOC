@@ -622,11 +622,11 @@ function StudentPreviewModal({ title, index, levelConfigs, questionCounts, exerc
 }
 
 const DROPLET_ROLES = [
-  { value: 'book', label: '📖 Học bài (Video / Nội dung / File)', defaultTitle: 'Học bài' },
-  { value: 'dumbbell', label: '🎮 Luyện tập (Trắc nghiệm 3 cấp)', defaultTitle: 'Luyện tập' },
-  { value: 'clipboard', label: '✍️ Bài tập tự nhập (Tự khớp / AI)', defaultTitle: 'Bài tập tự nhập' },
-  { value: 'flame', label: '🔥 Thử thách (Trắc nghiệm nâng cao)', defaultTitle: 'Thử thách' },
-  { value: 'crown', label: '🏆 Vượt chặng (Kiểm tra tổng hợp)', defaultTitle: 'Vượt chặng' },
+  { value: 'book', label: 'Học bài (Video / Nội dung / File)', defaultTitle: 'Học bài' },
+  { value: 'dumbbell', label: 'Luyện tập (Trắc nghiệm 3 cấp)', defaultTitle: 'Luyện tập' },
+  { value: 'clipboard', label: 'Bài tập tự nhập (Tự khớp / AI)', defaultTitle: 'Bài tập tự nhập' },
+  { value: 'flame', label: 'Thử thách (Trắc nghiệm nâng cao)', defaultTitle: 'Thử thách' },
+  { value: 'crown', label: 'Vượt chặng (Kiểm tra tổng hợp)', defaultTitle: 'Vượt chặng' },
 ];
 
 const DEFAULT_DROPLET_TITLE_SET = new Set([
@@ -1814,7 +1814,7 @@ export default function AdminMilestoneEditor({
           {/* 3. Cài đặt mở khóa, hiển thị & thứ tự nâng cao (thu gọn mặc định cho gọn) */}
           <details className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs shadow-2xs">
             <summary className="cursor-pointer font-black text-slate-700">
-              ⚙ Cài đặt mở khóa, hiển thị &amp; thứ tự nâng cao
+              Cài đặt mở khóa, hiển thị &amp; thứ tự nâng cao
             </summary>
             <div className="mt-3.5 space-y-4 border-t border-slate-100 pt-3.5">
               <div className="flex flex-wrap items-center gap-3">
@@ -1836,9 +1836,9 @@ export default function AdminMilestoneEditor({
                     aria-label="Chế độ mở khóa hạt nước"
                     className="rounded-xl border border-slate-200 bg-slate-50 px-3 !py-1.5 text-xs font-black text-slate-700"
                   >
-                    <option value="sequential">🔒 Xong hạt trước mới mở</option>
-                    <option value="unlocked">🔓 Mở khóa sẵn</option>
-                    <option value="locked">⛔ Đang khóa hạt này</option>
+                    <option value="sequential">Xong hạt trước mới mở</option>
+                    <option value="unlocked">Mở khóa sẵn</option>
+                    <option value="locked">Đang khóa hạt này</option>
                   </CmsSelect>
                 </label>
 
@@ -1904,9 +1904,9 @@ export default function AdminMilestoneEditor({
                         aria-label={`Trạng thái mở khóa ${meta.title}`}
                         className="rounded-lg border border-slate-200 bg-white !px-2 !py-1 text-[11px] font-bold text-slate-700"
                       >
-                        <option value="auto">🔒 Theo tuần tự</option>
-                        <option value="unlocked">🔓 Mở khóa</option>
-                        <option value="locked">⛔ Đang đóng</option>
+                        <option value="auto">Theo tuần tự</option>
+                        <option value="unlocked">Mở khóa</option>
+                        <option value="locked">Đang đóng</option>
                       </CmsSelect>
                       <button
                         type="button"

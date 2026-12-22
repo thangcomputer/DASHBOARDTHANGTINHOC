@@ -54,33 +54,6 @@ import { lmsBtn } from '../utils/lmsButtonClass';
 import { saveLastStudySession } from '../utils/resumeLearning';
 import DigitalCertificateModal from './student/DigitalCertificateModal';
 
-const MOCK_COURSES = [
-  {
-    _id: '1', title: 'Đào tạo Giảng viên Mới', progress: 0,
-    videos: [{ title: 'Giới thiệu về Thắng Tin Học', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 635 }, { title: 'Tổng quan công việc', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 920 }],
-    files: [{ title: 'Quy trình giảng dạy.PDF', type: 'PDF', size: '2 MB' }, { title: 'Sổ tay Giảng viên.DOCX', type: 'DOCX', size: '1 MB' }],
-    notices: ['Chào mừng các bạn đến với TT', 'Hãy xem hết các video trước khi nhận lớp']
-  },
-  {
-    _id: '2', title: 'Kỹ năng Đứng lớp Chuyên sâu', progress: 45,
-    videos: [{ title: 'Xử lý tình huống học viên yếu', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 2412 }],
-    files: [{ title: 'Quy trình xử lý.DOCX', type: 'DOCX', size: '500 KB' }],
-    notices: ['Nhớ nộp bài thu hoạch trước 15/4 ngay sau khi xem video']
-  },
-  {
-    _id: '3', title: 'Khóa học Excel Nâng cao', progress: 100,
-    videos: [{ title: 'Hàm logic phức tạp', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 2100 }],
-    files: [{ title: 'Bài tập thực hành.XLSX', type: 'EXCEL', size: '3.5 MB' }],
-    notices: []
-  },
-  {
-    _id: '4', title: 'Bảo mật và An toàn thông tin', progress: 80,
-    videos: [{ title: 'Bảo quản dữ liệu học viên', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 1210 }],
-    files: [],
-    notices: ['Bắt buộc hoàn thành trong tháng 4']
-  }
-];
-
 const CountdownTimer = ({ deadline }) => {
   const [timeLeft, setTimeLeft] = useState('');
   useEffect(() => {
@@ -111,9 +84,9 @@ const CircularProgress = ({ progress, size = 112 }) => {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
   let strokeColor = 'text-slate-100';
-  let pathColor = 'text-green-500';
+  let pathColor = 'text-emerald-500';
   if (progress === 0) pathColor = 'text-slate-200';
-  else if (progress === 100) pathColor = 'text-emerald-500';
+  else if (progress === 100) pathColor = 'text-emerald-600';
 
   const viewBoxSize = isSmall ? 64 : 112;
   const center = viewBoxSize / 2;
@@ -129,7 +102,7 @@ const CircularProgress = ({ progress, size = 112 }) => {
       </svg>
       <div className="absolute inset-0 flex items-center justify-center flex-col">
         {progress === 100 ? (
-          <CheckCircle2 size={isSmall ? 20 : 32} className="text-emerald-500" />
+          <CheckCircle2 size={isSmall ? 20 : 32} className="text-emerald-600" />
         ) : (
           <span className={`${isSmall ? 'text-xs pb-1 inline-block' : 'text-xl pb-1'} font-black text-slate-800 tracking-tighter`}>{progress}%</span>
         )}
@@ -186,14 +159,14 @@ const LessonItem = ({ lesson, index, isCurrent, onClick }) => {
       title={!lesson.isUnlocked ? 'Hoàn thành bài trước để mở bài này' : undefined}
       className={`flex items-start gap-3 px-5 py-4 border-b border-slate-100 transition-all relative
         ${!lesson.isUnlocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-        ${isCurrent ? 'bg-emerald-50 border-l-4 border-l-emerald-500' : fullyWatched ? 'bg-slate-50 border-l-4 border-l-transparent' : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'}
+        ${isCurrent ? 'bg-slate-100 border-l-4 border-l-red-600' : fullyWatched ? 'bg-slate-50 border-l-4 border-l-transparent' : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'}
       `}
     >
       {/* Status Icon - tick chỉ khi xem đủ 100% (không dùng cửa ≥67%) */}
       <div className="mt-0.5 flex-shrink-0">
         {isCurrent ? (
-          <div className="w-[18px] h-[18px] rounded-full border-2 border-emerald-600 flex items-center justify-center">
-            <div className="w-2 h-2 bg-emerald-600 rounded-full animate-ping" />
+          <div className="w-[18px] h-[18px] rounded-full border-2 border-red-600 flex items-center justify-center">
+            <div className="w-2 h-2 bg-red-600 rounded-full animate-ping" />
           </div>
         ) : fullyWatched ? (
           <CheckCircle size={18} className="text-emerald-600" />
@@ -205,7 +178,7 @@ const LessonItem = ({ lesson, index, isCurrent, onClick }) => {
       </div>
 
       <div className="flex-1 min-w-0">
-        <h4 className={`text-sm leading-snug line-clamp-2 ${isCurrent ? 'text-emerald-700 font-black' : fullyWatched ? 'text-slate-500 font-semibold' : 'text-slate-700 font-bold'}`}>
+        <h4 className={`text-sm leading-snug line-clamp-2 ${isCurrent ? 'text-slate-900 font-black' : fullyWatched ? 'text-slate-500 font-semibold' : 'text-slate-700 font-bold'}`}>
           {formatLessonDisplayTitle(lesson.title, index)}
         </h4>
         {lesson.duration ? (
@@ -244,7 +217,7 @@ const AdminProgressPanel = ({ courseId }) => {
 
   return (
     <div className="bg-white rounded-[32px] border border-gray-100 overflow-hidden">
-      <div className="px-8 py-6 bg-gradient-to-r from-green-900 to-slate-900 flex items-center justify-between">
+      <div className="px-8 py-6 bg-gradient-to-r from-slate-900 to-slate-800 flex items-center justify-between">
         <div className="flex items-center gap-3 text-white">
           <Users size={20} />
           <h3 className="font-black text-base  tracking-wide">Tiến độ Giảng viên</h3>
@@ -262,7 +235,7 @@ const AdminProgressPanel = ({ courseId }) => {
         <div className="divide-y divide-gray-50">
           {data.map(t => (
             <div key={t.teacherId} className="px-6 py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
-              <div className="w-10 h-10 bg-green-100 rounded-2xl flex items-center justify-center font-black text-green-700 text-sm flex-shrink-0">
+              <div className="w-10 h-10 bg-slate-100 rounded-2xl flex items-center justify-center font-black text-slate-700 text-sm flex-shrink-0">
                 {(t.teacherName || 'GV')[0]}
               </div>
               <div className="flex-1 min-w-0">
@@ -277,7 +250,7 @@ const AdminProgressPanel = ({ courseId }) => {
                   <div className="flex items-center gap-2 mt-1">
                     <div className="w-24 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${t.isCertified ? 'bg-emerald-500' : 'bg-green-500'}`}
+                        className={`h-full rounded-full transition-all ${t.isCertified ? 'bg-red-700' : 'bg-red-500'}`}
                         style={{ width: `${t.progressPct}%` }}
                       />
                     </div>
@@ -285,8 +258,8 @@ const AdminProgressPanel = ({ courseId }) => {
                   </div>
                 </div>
                 {t.isCertified ? (
-                  <div className="w-8 h-8 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <Award size={16} className="text-emerald-600" />
+                  <div className="w-8 h-8 bg-slate-100 rounded-xl flex items-center justify-center">
+                    <Award size={16} className="text-slate-700" />
                   </div>
                 ) : (
                   <div className="w-8 h-8 bg-gray-100 rounded-xl flex items-center justify-center">
@@ -1265,7 +1238,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
           setCatalogInfoTab('content');
         }}
         key={course.id || course._id}
-        className="bg-white rounded-2xl border border-slate-100/90 shadow-sm ring-1 ring-slate-900/5 transition-all duration-200 cursor-pointer group flex flex-col overflow-hidden hover:shadow-xl hover:ring-emerald-200 lg:hover:-translate-y-1"
+        className="bg-white rounded-2xl border border-slate-100/90 shadow-sm ring-1 ring-slate-900/5 transition-all duration-200 cursor-pointer group flex flex-col overflow-hidden hover:shadow-xl hover:ring-slate-300 lg:hover:-translate-y-1"
       >
         <div className={`relative aspect-video bg-gradient-to-r ${bgClass} overflow-hidden`}>
           {coverSrc ? (
@@ -1294,7 +1267,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             </div>
           ) : (
             <div className="absolute top-3 left-3 z-[1]" title="Khóa miễn phí">
-              <span className="inline-flex items-center justify-center w-9 h-9 aspect-square shrink-0 rounded-full shadow-md border border-emerald-200/80 bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-emerald-500/30">
+              <span className="inline-flex items-center justify-center w-9 h-9 aspect-square shrink-0 rounded-full shadow-md border border-emerald-200/80 bg-slate-900 text-white shadow-sm">
                 <Gift size={16} className="shrink-0" strokeWidth={2.25} aria-hidden="true" />
                 <span className="sr-only">Miễn phí</span>
               </span>
@@ -1318,7 +1291,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
         <div className="p-4 sm:p-5 flex-1 flex flex-col">
           <div className="flex items-start gap-3 mb-2">
             <div className="flex-1 min-w-0">
-              <h3 className={`font-bold text-slate-800 text-base sm:text-lg ${isFreeStudent ? 'group-hover:text-emerald-600' : 'group-hover:text-emerald-600'} transition-colors line-clamp-2 leading-snug`}>
+              <h3 className={`font-bold text-slate-800 text-base sm:text-lg ${isFreeStudent ? 'group-hover:text-slate-900' : 'group-hover:text-slate-900'} transition-colors line-clamp-2 leading-snug`}>
                 {course.title}
               </h3>
             </div>
@@ -1328,7 +1301,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
           </div>
           <div className="flex items-center gap-2 mb-3">
             <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200/80">
-              <div className={`h-full rounded-full ${isFreeStudent ? 'bg-emerald-600' : 'bg-emerald-600'} border border-white/60 transition-all`} style={{ width: `${progress}%` }} />
+              <div className={`h-full rounded-full bg-slate-900 border border-white/60 transition-all`} style={{ width: `${progress}%` }} />
             </div>
           </div>
           <p className="text-xs text-slate-500 font-medium line-clamp-2 mb-4 flex-1">
@@ -1405,7 +1378,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                 <button
                   type="button"
                   onClick={() => setShowAdminPanel(!showAdminPanel)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all ${showAdminPanel ? 'bg-green-600 text-white' : 'bg-green-50 text-green-700 hover:bg-green-100'}`}
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl font-bold text-xs sm:text-sm transition-all ${showAdminPanel ? 'bg-red-700 text-white' : 'bg-red-50 text-red-700 hover:bg-red-100'}`}
                 >
                   <BarChart2 size={16} /> <span className="hidden sm:inline">Xem tiến độ</span>
                 </button>
@@ -1436,7 +1409,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   title={t.label}
                   aria-label={t.label}
                   className={`relative flex w-full min-w-0 flex-col items-center justify-center gap-1 px-2 py-2 rounded-xl text-sm font-semibold transition-all ${mainTab === t.key
-                    ? (isFreeStudent ? 'bg-emerald-600 text-white shadow-sm' : 'bg-emerald-500 text-white shadow-sm')
+                    ? 'bg-slate-900 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                 >
@@ -1457,7 +1430,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             isFreePortalOnly ? (
               <div className="mb-5 lg:mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div
-                  className="inline-flex max-w-full flex-wrap gap-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-white p-1.5 shadow-[0_8px_24px_-10px_rgba(16,185,129,0.18)]"
+                  className="inline-flex max-w-full flex-wrap gap-1.5 rounded-full bg-white/85 backdrop-blur-xl border border-white p-1.5 shadow-[0_8px_24px_-10px_rgba(185,28,28,0.14)]"
                   role="tablist"
                 >
                   {[
@@ -1475,15 +1448,15 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                         onClick={() => setMainTab(t.key)}
                         className={`${t.key === 'software' ? 'hidden md:flex' : 'flex'} items-center gap-2 rounded-full px-4 py-2 text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                           active
-                            ? 'dew-btn-primary text-white shadow-sm'
-                            : 'text-slate-600 hover:bg-white/80 hover:text-emerald-700'
+                            ? 'bg-slate-900 text-white shadow-xs'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                         }`}
                       >
                         <t.icon size={15} /> {t.label}
                         {t.count > 0 && (
                           <span
                             className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
-                              active ? 'bg-white/25 text-white' : 'bg-emerald-50 text-emerald-700'
+                              active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-700'
                             }`}
                           >
                             {t.count}
@@ -1526,7 +1499,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                         }}
                         className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                           fpCourseFilter === 'all'
-                            ? 'dew-btn-primary text-white'
+                            ? 'rounded-full bg-slate-900 text-white shadow-xs'
                             : 'dew-btn-white text-slate-600'
                         }`}
                       >
@@ -1545,7 +1518,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                             }}
                             className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all cursor-pointer ${
                               active
-                                ? 'dew-btn-primary text-white'
+                                ? 'rounded-full bg-slate-900 text-white shadow-xs'
                                 : 'dew-btn-white text-slate-700'
                             }`}
                           >
@@ -1570,7 +1543,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                     role="tab"
                     aria-selected={mainTab === t.key}
                     onClick={() => setMainTab(t.key)}
-                    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-all ${mainTab === t.key ? (isFreeStudent ? 'bg-white text-emerald-600 shadow-sm' : 'bg-white text-emerald-600 shadow-sm') : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-all ${mainTab === t.key ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
                   >
                     <t.icon size={15} /> {t.label}
                     {t.count > 0 && <span className="rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-black text-slate-600">{t.count}</span>}
@@ -1659,9 +1632,9 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   {freeFilteredCourses.length > 0 && (
                     <section>
                       <div className="flex items-center gap-2 mb-3">
-                        <Gift size={16} className="text-emerald-600 shrink-0" aria-hidden="true" />
+                        <Gift size={16} className="text-slate-700 shrink-0" aria-hidden="true" />
                         <h2 className="text-sm font-black  tracking-wide text-slate-700">Khóa miễn phí</h2>
-                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full tabular-nums">{freeFilteredCourses.length}</span>
+                        <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full tabular-nums">{freeFilteredCourses.length}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                         {freeFilteredCourses.map((course, idx) => renderVideoCourseCard(course, idx))}
@@ -1673,7 +1646,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                       <div className="flex items-center gap-2 mb-3 pt-1 border-t border-slate-200/80">
                         <Crown size={16} className="text-amber-500 shrink-0" aria-hidden="true" />
                         <h2 className="text-sm font-black  tracking-wide text-slate-700">Khóa có phí</h2>
-                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-100 px-2 py-0.5 rounded-full tabular-nums">{paidFilteredCourses.length}</span>
+                        <span className="text-[11px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full tabular-nums">{paidFilteredCourses.length}</span>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
                         {paidFilteredCourses.map((course, idx) => renderVideoCourseCard(course, idx))}
@@ -1690,7 +1663,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             <div className={`${isFreePortalOnly ? 'dew-app-card p-5 sm:p-6' : 'bg-white rounded-[24px] p-6 shadow-sm border border-gray-100'} animate-in fade-in slide-in-from-bottom-4 duration-500`}>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-2.5">
-                  <Download className="text-emerald-600" />
+                  <Download className="text-slate-700" />
                   <span>
                     {isFreePortalOnly
                       ? `Tài liệu luyện tập${selectedFilterCourse ? ` - ${selectedFilterCourse.shortTitle || selectedFilterCourse.title}` : ''}`
@@ -1698,7 +1671,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   </span>
                 </h2>
                 {isFreePortalOnly && visibleFiles.length > 0 && (
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-extrabold text-emerald-700">
+                  <span className="rounded-full bg-slate-100 border border-slate-200 px-3 py-1 text-xs font-extrabold text-slate-800">
                     {visibleFiles.length} tài liệu
                   </span>
                 )}
@@ -1708,7 +1681,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   <button
                     type="button"
                     onClick={() => setFpTopicFilter('all')}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === 'all' ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-600'}`}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === 'all' ? 'rounded-full bg-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-600'}`}
                   >
                     Tất cả môn
                   </button>
@@ -1717,7 +1690,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                       key={tp.id}
                       type="button"
                       onClick={() => setFpTopicFilter(tp.id)}
-                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === tp.id ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-600'}`}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === tp.id ? 'rounded-full bg-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-600'}`}
                     >
                       {tp.name}
                     </button>
@@ -1772,7 +1745,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                       return (
                         <div
                           key={fKey}
-                          className="rounded-[24px] bg-white/90 backdrop-blur-xl border border-white p-5 shadow-[0_14px_30px_-14px_rgba(16,185,129,0.22),inset_0_2px_0_rgba(255,255,255,0.9)] flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all"
+                          className="rounded-[24px] bg-white/90 backdrop-blur-xl border border-white p-5 shadow-[0_14px_30px_-14px_rgba(185,28,28,0.16),inset_0_2px_0_rgba(255,255,255,0.9)] flex flex-col justify-between gap-4 hover:-translate-y-0.5 transition-all"
                         >
                           <div>
                             <div className="flex items-start justify-between gap-3">
@@ -1854,14 +1827,14 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                     const isLink = String(file.fileType || file.type || '').toUpperCase() === 'LINK'
                       || /^https?:\/\//i.test(String(rawUrl));
                     return (
-                      <div key={fKey} className="p-4 rounded-xl border border-slate-100 hover:bg-green-50/50 hover:border-green-200 transition-all flex flex-col md:flex-row justify-between md:items-start gap-4 group">
+                      <div key={fKey} className="p-4 rounded-xl border border-slate-100 hover:bg-red-50/50 hover:border-red-200 transition-all flex flex-col md:flex-row justify-between md:items-start gap-4 group">
                         <div className="flex items-start gap-4 min-w-0 flex-1">
-                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xs font-black text-white shrink-0 shadow-sm ${isLink ? 'bg-sky-500' : (file.fileType === 'PDF' ? (isFreeStudent ? 'bg-emerald-600' : 'bg-emerald-500') : (isFreeStudent ? 'bg-emerald-600' : 'bg-green-500'))
+                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xs font-black text-white shrink-0 shadow-sm ${isLink ? 'bg-sky-500' : (file.fileType === 'PDF' ? (isFreeStudent ? 'bg-red-700' : 'bg-red-600') : (isFreeStudent ? 'bg-red-700' : 'bg-red-600'))
                             }`}>
                             {isLink ? 'Link' : (file.fileType || 'FILE')}
                           </div>
                           <div className="min-w-0 flex-1">
-                            <h3 className="font-bold text-slate-800 text-base leading-tight group-hover:text-green-700 transition-colors flex flex-wrap items-center gap-2">
+                            <h3 className="font-bold text-slate-800 text-base leading-tight group-hover:text-red-700 transition-colors flex flex-wrap items-center gap-2">
                               <span>{file.title}</span>
                               {file.topicName && (
                                 <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
@@ -1873,7 +1846,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                               <p className="text-[12px] text-slate-500 mt-1 mb-1">{defaultNote}</p>
                             ) : expanded && hasHtml ? (
                               <div
-                                className="text-[12px] text-slate-600 mt-1 mb-1 max-h-[240px] overflow-y-auto leading-relaxed break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-semibold [&_strong]:font-semibold [&_a]:text-green-600 [&_a]:underline"
+                                className="text-[12px] text-slate-600 mt-1 mb-1 max-h-[240px] overflow-y-auto leading-relaxed break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-semibold [&_strong]:font-semibold [&_a]:text-red-600 [&_a]:underline"
                                 dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(descHtml) }}
                               />
                             ) : (
@@ -1885,7 +1858,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                               <button
                                 type="button"
                                 onClick={() => setExpandedFileDescKey(expanded ? null : fKey)}
-                                className="text-[11px] font-bold text-green-600 hover:text-green-800 mt-0.5"
+                                className="text-[11px] font-bold text-red-600 hover:text-red-800 mt-0.5"
                               >
                                 {expanded ? 'Thu gọn' : 'Xem thêm mô tả / lưu ý'}
                               </button>
@@ -1956,7 +1929,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             isFreePortalOnly ? (
               <div className="bg-white rounded-[24px] p-6 shadow-sm border border-gray-100 animate-in fade-in slide-in-from-bottom-4 duration-500">
                 <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-3">
-                  <LinkIcon className="text-emerald-600" /> Phần mềm hỗ trợ học tập
+                  <LinkIcon className="text-slate-700" /> Phần mềm hỗ trợ học tập
                 </h2>
                 {fpTopicOptions.length > 0 && (
                   <div className="mb-4 flex flex-wrap gap-1.5">
@@ -2069,7 +2042,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                       <button
                         type="button"
                         onClick={() => setFpTopicFilter('all')}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === 'all' ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-600'}`}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === 'all' ? 'rounded-full bg-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-600'}`}
                       >
                         Tất cả môn
                       </button>
@@ -2078,7 +2051,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                           key={tp.id}
                           type="button"
                           onClick={() => setFpTopicFilter(tp.id)}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === tp.id ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-600'}`}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${fpTopicFilter === tp.id ? 'rounded-full bg-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-600'}`}
                         >
                           {tp.name}
                         </button>
@@ -2096,7 +2069,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                         key={d.id}
                         type="button"
                         onClick={() => setFpDifficultyFilter(d.id)}
-                        className={`rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ${fpDifficultyFilter === d.id ? 'dew-btn-primary text-white' : 'dew-btn-white text-slate-600'}`}
+                        className={`rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ${fpDifficultyFilter === d.id ? 'rounded-full bg-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-600'}`}
                       >
                         {d.label}
                       </button>
@@ -2213,7 +2186,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                                 uploadingAssignId === assignKey
                                   ? 'bg-sky-400 cursor-not-allowed'
                                   : submission
-                                    ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_10px_20px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_rgba(255,255,255,0.65)]'
+                                    ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_10px_20px_-6px_rgba(185,28,28,0.28),inset_0_2px_0_rgba(255,255,255,0.65)]'
                                     : 'bg-gradient-to-b from-sky-400 via-sky-500 to-blue-600 shadow-[0_10px_20px_-6px_rgba(2,132,199,0.45),inset_0_2px_0_rgba(255,255,255,0.65)] hover:brightness-105'
                               }`}
                             >
@@ -2275,7 +2248,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                           : 'border-slate-100 bg-slate-50/40'
                           }`}
                       >
-                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-green-100 to-indigo-100 flex items-center justify-center text-green-600 shrink-0 border border-green-200 shadow-inner">
+                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-red-50 to-indigo-100 flex items-center justify-center text-red-600 shrink-0 border border-red-200 shadow-inner">
                           <FileUp size={20} />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -2323,7 +2296,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                             <p className="text-xs text-slate-600 mb-3 line-clamp-2">{aDefault}</p>
                           ) : aExpanded && aHasHtml ? (
                             <div
-                              className="text-xs text-slate-600 mb-3 max-h-[220px] overflow-y-auto leading-relaxed break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_b]:font-semibold [&_a]:text-green-600"
+                              className="text-xs text-slate-600 mb-3 max-h-[220px] overflow-y-auto leading-relaxed break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_b]:font-semibold [&_a]:text-red-600"
                               dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(aDesc) }}
                             />
                           ) : (
@@ -2335,7 +2308,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                             <button
                               type="button"
                               onClick={() => setExpandedAssignKey(aExpanded ? null : aKey)}
-                              className="text-[11px] font-bold text-green-600 hover:text-green-800 -mt-1 mb-3"
+                              className="text-[11px] font-bold text-red-600 hover:text-red-800 -mt-1 mb-3"
                             >
                               {aExpanded ? 'Thu gọn' : 'Xem thêm hướng dẫn'}
                             </button>
@@ -2425,13 +2398,13 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
             const renderEssayCell = (sub) => {
               if (sub.essayScore != null) {
                 return (
-                  <span className={`font-bold px-1.5 py-0.5 rounded-md text-[10px] sm:text-xs ${sub.essayScore >= 5 ? 'text-emerald-700 bg-emerald-50 border border-emerald-100' : 'text-red-700 bg-red-50 border border-red-100'}`}>
+                  <span className={`font-bold px-1.5 py-0.5 rounded-md text-[10px] sm:text-xs ${sub.essayScore >= 5 ? 'text-slate-700 bg-slate-100 border border-slate-200' : 'text-red-700 bg-red-50 border border-red-100'}`}>
                     {sub.essayScore}/10
                   </span>
                 );
               }
               if (sub.thucHanh === 'da_nop') {
-                return <span className="text-green-600 font-bold bg-green-50 px-1.5 py-0.5 rounded-md text-[10px] sm:text-xs">Chờ chấm</span>;
+                return <span className="text-amber-700 font-bold bg-amber-50 px-1.5 py-0.5 rounded-md text-[10px] sm:text-xs">Chờ chấm</span>;
               }
               if (sub.thucHanh === 'chua_nop' || !sub.thucHanh) {
                 return <span className="text-gray-400 font-medium text-[10px] sm:text-xs">Chưa làm</span>;
@@ -2453,7 +2426,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
               <div className="bg-white rounded-2xl p-3 sm:p-6 shadow-sm border border-gray-100 animate-in fade-in slide-in-from-bottom-4 duration-500 min-h-[280px]">
                 <div className="flex items-center justify-between mb-3 sm:mb-6">
                   <h2 className="text-sm sm:text-xl font-bold text-slate-800 flex items-center gap-2">
-                    <Award className="text-green-600 shrink-0" size={18} aria-hidden="true" />
+                    <Award className="text-red-600 shrink-0" size={18} aria-hidden="true" />
                     Bảng Điểm Tổng Hợp
                   </h2>
                 </div>
@@ -2837,7 +2810,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
               <button
                 type="button"
                 onClick={() => setCertificateModalOpen(true)}
-                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400/30 shadow-sm shadow-emerald-600/20 transition-all cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-red-700 hover:bg-red-600 text-white border border-red-400/30 shadow-sm shadow-red-600/20 transition-all cursor-pointer"
                 title="Xem chứng nhận số có mã QR"
               >
                 <Award size={12} />
@@ -3056,7 +3029,7 @@ const StudentTrainingLMS = ({ trainingDataProp, onBack, initialMainTab = null, h
                   <button
                     type="button"
                     onClick={() => setCertificateModalOpen(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-700 hover:bg-red-600 text-white text-xs font-extrabold transition-colors cursor-pointer"
                   >
                     <Award size={14} /> Xem Chứng nhận số
                   </button>

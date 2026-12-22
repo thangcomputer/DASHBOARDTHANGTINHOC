@@ -24,32 +24,30 @@ function levelSummary(node) {
   return `${done}/${levels.length} cấp (${names})`;
 }
 
-function RoadmapModalHeader({ unit, color, openCount, total, onClose }) {
-  const bar = color?.to || '#059669';
+function RoadmapModalHeader({ unit, color: _color, openCount, total, onClose }) {
   return (
     <div
-      className="shrink-0 px-4 pb-3 pt-4 text-white sm:px-5 sm:pt-5"
-      style={{ background: `linear-gradient(165deg, ${color?.from || bar} 0%, ${bar} 100%)` }}
+      className="shrink-0 border-b border-slate-200 bg-white px-4 pb-3 pt-4 text-slate-900 sm:px-5 sm:pt-5"
     >
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-800 border border-slate-200/80">
           <Route size={22} aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-white/85">
+          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-slate-500">
             {`Chặng ${unit.index} · Lộ trình trong chặng`}
           </p>
-          <h2 id="unit-roadmap-title" className="mt-0.5 text-lg font-black leading-tight sm:text-xl">
+          <h2 id="unit-roadmap-title" className="mt-0.5 text-lg font-black leading-tight text-slate-900 sm:text-xl">
             {unit.title}
           </h2>
-          <p className="mt-1 text-xs font-semibold text-white/85">
+          <p className="mt-1 text-xs font-semibold text-slate-500">
             {`${openCount}/${total} mốc đã mở · từ đầu đến cuối chặng`}
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/15 text-white transition hover:bg-black/25"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition hover:bg-slate-200 cursor-pointer"
           aria-label="Đóng"
         >
           <X size={20} aria-hidden="true" />
@@ -119,7 +117,7 @@ export default function PathUnitRoadmapModal({
                             ? 'border-emerald-400 bg-emerald-500 text-white'
                             : active
                               ? 'border-amber-300 bg-white text-amber-700 dp-roadmap-node-glow'
-                              : 'border-white bg-white text-emerald-700'
+                              : 'border-slate-200 bg-white text-slate-800'
                       }`}
                     >
                       {locked ? <Lock size={20} aria-hidden="true" /> : done ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <Icon size={20} aria-hidden="true" />}
@@ -141,7 +139,7 @@ export default function PathUnitRoadmapModal({
                     </div>
                     {summary ? <p className="mt-0.5 text-xs font-semibold text-slate-500">{summary}</p> : null}
                     {canPick ? (
-                      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-black text-emerald-700">
+                      <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-black text-slate-900">
                         <Play size={12} fill="currentColor" aria-hidden="true" />
                         Vào mốc này
                       </p>

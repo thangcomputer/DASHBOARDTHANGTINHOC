@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Platform,
   Pressable,
   StyleSheet,
@@ -88,11 +89,11 @@ const VARIANT_SPEC: Record<
   primary: {
     colors: dewGradients.primary,
     solidBg: dewColors.primary600,
-    webGradient: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)',
-    webBoxShadow: '0 5px 14px rgba(22, 163, 74, 0.30), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)',
+    webGradient: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 48%, #991B1B 100%)',
+    webBoxShadow: '0 4px 12px rgba(153, 27, 27, 0.24), inset 0 1.5px 0 rgba(255, 255, 255, 0.32)',
     textColor: '#FFFFFF',
     borderColor: 'rgba(255, 255, 255, 0.34)',
-    bottomRimColor: 'rgba(21, 128, 61, 0.42)',
+    bottomRimColor: 'rgba(127, 29, 29, 0.45)',
     shadowStyle: dewShadows.btnPrimary,
     hasGloss: true,
   },
@@ -101,9 +102,9 @@ const VARIANT_SPEC: Record<
     solidBg: dewColors.surfaceSolid,
     webGradient: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
     webBoxShadow: '0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 #FFFFFF',
-    textColor: dewColors.primary700,
-    borderColor: dewColors.borderStrong,
-    bottomRimColor: 'rgba(34, 197, 94, 0.16)',
+    textColor: '#0F172A',
+    borderColor: '#CBD5E1',
+    bottomRimColor: 'rgba(15, 23, 42, 0.08)',
     shadowStyle: dewShadows.btnWhite,
     hasGloss: false,
   },
@@ -168,12 +169,27 @@ export function DewButton({
   decorative = false,
 }: DewButtonProps) {
   const [pressed, setPressed] = useState(false);
+  const pressAnim = useRef(new Animated.Value(0)).current;
   const spec = VARIANT_SPEC[variant];
   const sizeSpec = SIZE_SPEC[size];
   const displayText = label || text;
   const isDisabled = disabled || loading;
   const isGhost = variant === 'ghost-danger';
   const uniformBorderWidth = 1;
+  const animatePress = (toValue: number) => {
+    Animated.spring(pressAnim, {
+      toValue,
+      friction: 6,
+      tension: 260,
+      useNativeDriver: Platform.OS !== 'web',
+    }).start();
+  };
+  const pressTransformStyle = {
+    transform: [
+      { translateY: pressAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 2.5] }) },
+      { scale: pressAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.985] }) },
+    ],
+  };
 
   const contentInner = (
     <View style={styles.contentRow}>
@@ -250,22 +266,30 @@ export function DewButton({
     }
 
     return (
-      <Pressable
-        onPress={isDisabled ? undefined : onPress}
-        onPressIn={() => {
-          setPressed(true);
-          if (!isDisabled) triggerMobileHaptic('light');
-        }}
-        onPressOut={() => setPressed(false)}
-        disabled={isDisabled}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel || displayText}
-        accessibilityState={{ disabled: isDisabled }}
-        style={webStyle}
-      >
-        {webGloss}
-        {contentInner}
-      </Pressable>
+      <Animated.View style={[fullWidth && styles.fullWidth, !isDisabled && pressTransformStyle]}>
+        <Pressable
+          onPress={isDisabled ? undefined : onPress}
+          onPressIn={() => {
+            setPressed(true);
+            if (!isDisabled) {
+              animatePress(1);
+              triggerMobileHaptic('light');
+            }
+          }}
+          onPressOut={() => {
+            setPressed(false);
+            animatePress(0);
+          }}
+          disabled={isDisabled}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel || displayText}
+          accessibilityState={{ disabled: isDisabled }}
+          style={webStyle}
+        >
+          {webGloss}
+          {contentInner}
+        </Pressable>
+      </Animated.View>
     );
   }
 
@@ -320,21 +344,29 @@ export function DewButton({
   }
 
   return (
-    <Pressable
-      onPress={isDisabled ? undefined : onPress}
-      onPressIn={() => {
-        setPressed(true);
-        if (!isDisabled) triggerMobileHaptic('light');
-      }}
-      onPressOut={() => setPressed(false)}
-      disabled={isDisabled}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel || displayText}
-      accessibilityState={{ disabled: isDisabled }}
-      style={nativeOuterStyle}
-    >
-      {nativeInnerContent}
-    </Pressable>
+    <Animated.View style={[fullWidth && styles.fullWidth, !isDisabled && pressTransformStyle]}>
+      <Pressable
+        onPress={isDisabled ? undefined : onPress}
+        onPressIn={() => {
+          setPressed(true);
+          if (!isDisabled) {
+            animatePress(1);
+            triggerMobileHaptic('light');
+          }
+        }}
+        onPressOut={() => {
+          setPressed(false);
+          animatePress(0);
+        }}
+        disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel || displayText}
+        accessibilityState={{ disabled: isDisabled }}
+        style={nativeOuterStyle}
+      >
+        {nativeInnerContent}
+      </Pressable>
+    </Animated.View>
   );
 }
 

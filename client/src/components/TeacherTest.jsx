@@ -1614,7 +1614,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                     </div>
                     <div className="rounded-xl border border-slate-100 bg-slate-50 p-3 text-center">
                       <p className="text-xs font-bold  tracking-wider text-gray-400 sm:text-sm">Hỗ trợ gấp:</p>
-                      <p className="text-xl font-black text-slate-800 sm:text-2xl">093.5758.462</p>
+                      <p className="text-xl font-black text-slate-800 sm:text-2xl">0984 623 486</p>
                     </div>
                     <button
                       type="button"

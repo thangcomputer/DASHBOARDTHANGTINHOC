@@ -95,11 +95,11 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
         {/* Header gọn gàng, phân cấp rõ ràng */}
         <div className="border-b border-slate-100 px-5 py-4 sm:px-6 sm:py-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-red-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden="true" />
               Thiết lập lộ trình học
             </span>
-            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/15">
+            <span className="rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-inset ring-red-600/15">
               Miễn phí Chặng 1
             </span>
           </div>
@@ -132,13 +132,13 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                     }}
                     className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
                       active
-                        ? 'border-emerald-600 bg-emerald-50/70 text-emerald-950 ring-1 ring-emerald-600/20'
+                        ? 'border-red-600 bg-red-50/70 text-red-950 ring-1 ring-red-600/20'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70'
                     }`}
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
-                        active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'
+                        active ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       <TierIcon size={15} aria-hidden="true" />
@@ -180,7 +180,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                     }}
                     className={`group flex w-full items-center justify-between gap-3 rounded-xl border px-3.5 py-3 text-left transition cursor-pointer ${
                       active
-                        ? 'border-emerald-600 bg-emerald-50/50 ring-1 ring-emerald-600/20'
+                        ? 'border-red-600 bg-red-50/50 ring-1 ring-red-600/20'
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
                     }`}
                   >
@@ -188,7 +188,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                       <span
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
                           active
-                            ? 'bg-emerald-600 text-white'
+                            ? 'bg-red-600 text-white'
                             : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70'
                         }`}
                       >
@@ -203,7 +203,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                                 active
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-red-100 text-red-800'
                                   : 'bg-slate-100 text-slate-600'
                               }`}
                             >
@@ -220,7 +220,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                     <span
                       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition ${
                         active
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
+                          ? 'border-red-600 bg-red-600 text-white'
                           : 'border-slate-300 bg-white text-transparent group-hover:border-slate-400'
                       }`}
                       aria-hidden="true"
@@ -239,7 +239,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
           <p className="min-w-0 truncate text-xs font-medium text-slate-500">
             {chosenClass ? (
               <span className="inline-flex items-center gap-1.5 text-slate-700">
-                <Check size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
+                <Check size={14} className="shrink-0 text-red-600" aria-hidden="true" />
                 <span className="truncate">Đã chọn: <strong className="font-bold text-slate-900">{chosenClass.name}</strong></span>
               </span>
             ) : (
@@ -250,7 +250,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
             type="button"
             disabled={!canSubmit}
             onClick={() => canSubmit && onSelectTrial?.(chosenClass)}
-            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-700 active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
           >
             <span>Bắt đầu học thử</span>
             <ArrowRight size={15} aria-hidden="true" />

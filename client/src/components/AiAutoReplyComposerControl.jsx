@@ -242,7 +242,7 @@ export default function AiAutoReplyComposerControl({
           !eligible
             ? 'border-slate-200/80 bg-slate-50/85 text-slate-400 hover:border-slate-300 hover:bg-slate-100/80 hover:text-slate-600'
             : isEnabled
-              ? 'border-emerald-300/90 bg-gradient-to-r from-emerald-50 to-teal-50/90 text-emerald-800 shadow-[0_2px_10px_-3px_rgba(16,185,129,0.35)] hover:from-emerald-100/85 hover:to-teal-100/85'
+              ? 'border-emerald-300/90 bg-gradient-to-r from-emerald-50 to-teal-50/90 text-emerald-800 shadow-[0_2px_10px_-3px_rgba(185,28,28,0.24)] hover:from-emerald-100/85 hover:to-teal-100/85'
               : 'border-slate-200/90 bg-white text-slate-600 shadow-[0_1px_2px_rgba(15,23,42,0.05)] hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700'
         }`}
       >

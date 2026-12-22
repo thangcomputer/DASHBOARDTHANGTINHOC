@@ -18,7 +18,7 @@ import { colors, radius, spacing, typography, theme } from '../theme/tokens';
 import { getCurrentLanguage } from '../i18n/LanguageContext';
 import { translateText } from '../i18n/lazyTranslate';
 
-const NOTE_QUICK_TAGS = ['📌 Quan trọng', '💡 Mẹo hay', '❓ Cần ôn lại', '⌨️ Phím tắt'] as const;
+const NOTE_QUICK_TAGS = ['Quan trọng', 'Mẹo hay', 'Cần ôn lại', 'Phím tắt'] as const;
 
 type VideoLessonTab = 'qa' | 'notes' | 'reviews' | 'resources';
 type VideoLessonNote = {

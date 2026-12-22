@@ -1030,7 +1030,7 @@ export function VideoLessonWorkspace({
     <DewCard accent="emerald" contentStyle={styles.cardPad}>
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleGroup}>
-          <Clapperboard size={18} color="#16A34A" strokeWidth={2} />
+          <Clapperboard size={18} color="#334155" strokeWidth={2} />
           <Text numberOfLines={2} style={styles.cardTitle}>
             {cfg.video?.title || matchedServerVideo?.title || 'Video bài giảng'}
           </Text>
@@ -1125,7 +1125,7 @@ export function VideoLessonWorkspace({
             <DewGradientFill colors={['#0284C7', '#0EA5E9', '#1D4ED8']} direction="diagonal" borderRadius={14} />
             <View style={styles.demoCenter}>
               <View style={styles.demoPlayCircle}>
-                <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={28} />
+                <DewGradientFill colors={['#1E293B', '#0F172A']} direction="vertical" borderRadius={28} />
                 <View style={{ position: 'relative', zIndex: 2 }}>
                   <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
                 </View>
@@ -1150,7 +1150,7 @@ export function VideoLessonWorkspace({
           accessibilityRole="button"
           accessibilityState={{ expanded: summaryExpanded }}
         >
-          <FilePenLine size={18} color="#16A34A" strokeWidth={2} />
+          <FilePenLine size={18} color="#334155" strokeWidth={2} />
           <Text style={styles.cardTitle}>Tóm tắt nội dung bài học</Text>
         </Pressable>
         <View style={styles.summaryActionsRow}>
@@ -1162,16 +1162,16 @@ export function VideoLessonWorkspace({
           >
             <Text style={styles.summaryToggleText}>{summaryExpanded ? 'Thu gọn' : 'Xem nội dung'}</Text>
             {summaryExpanded ? (
-              <ChevronUp size={14} color="#15803D" strokeWidth={2.2} />
+              <ChevronUp size={14} color="#0F172A" strokeWidth={2.2} />
             ) : (
-              <ChevronDown size={14} color="#15803D" strokeWidth={2.2} />
+              <ChevronDown size={14} color="#0F172A" strokeWidth={2.2} />
             )}
           </Pressable>
           <DewButton
             variant="white"
             size="xs"
             label="Tải file bài tập"
-            icon={<Download size={13} color="#15803D" strokeWidth={2} />}
+            icon={<Download size={13} color="#0F172A" strokeWidth={2} />}
             onPress={() => { void handleDownloadPracticeFile(); }}
           />
         </View>
@@ -1225,7 +1225,7 @@ export function VideoLessonWorkspace({
     <DewCard accent="emerald" contentStyle={styles.cardPad}>
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleGroup}>
-          <HelpCircle size={16} color="#16A34A" strokeWidth={2} />
+          <HelpCircle size={16} color="#334155" strokeWidth={2} />
           <Text style={styles.cardTitle}>Câu hỏi kiểm tra nhanh</Text>
         </View>
 
@@ -1394,7 +1394,7 @@ export function VideoLessonWorkspace({
               <DewButton
                 variant="white"
                 size="sm"
-                icon={<RotateCcw size={13} color="#15803D" />}
+                icon={<RotateCcw size={13} color="#0F172A" />}
                 label="Xem lại video"
                 onPress={handleRestartVideo}
               />
@@ -1463,7 +1463,7 @@ export function VideoLessonWorkspace({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleModalRequestClose}>
       <SafeAreaView style={styles.root}>
-        <DewGradientFill colors={['#E0F2FE', '#ECFEFF', '#F0FDF4']} direction="diagonal" />
+        <DewGradientFill colors={['#FFFFFF', '#F8FAFC', '#FFFFFF']} direction="diagonal" />
         <DewWaterOrb size={56} opacity={0.55} style={styles.orbLeft} />
         <DewWaterOrb size={44} opacity={0.5} style={styles.orbRight} />
 
@@ -1621,7 +1621,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     paddingHorizontal: 10,
     paddingVertical: 7,
-    shadowColor: '#22C55E',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.14,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -1657,7 +1657,7 @@ const styles = StyleSheet.create({
   headerTopic: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#16A34A',
+    color: '#0F172A',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -1782,7 +1782,7 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
     backgroundColor: '#F0FDF4',
     padding: 3,
   },
@@ -1872,7 +1872,7 @@ const styles = StyleSheet.create({
   summaryInnerBox: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(236, 253, 245, 0.45)',
     padding: 14,
     gap: 8,
@@ -1926,7 +1926,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#DCFCE7',
+    borderTopColor: '#E2E8F0',
   },
   extraFileChip: {
     flexDirection: 'row',
@@ -1983,7 +1983,7 @@ const styles = StyleSheet.create({
   lockedQuizBox: {
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(236, 253, 245, 0.6)',
     padding: 20,
     alignItems: 'center',
@@ -2018,7 +2018,7 @@ const styles = StyleSheet.create({
   unlockedQuizBox: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(236, 253, 245, 0.45)',
     padding: 10,
     gap: 8,

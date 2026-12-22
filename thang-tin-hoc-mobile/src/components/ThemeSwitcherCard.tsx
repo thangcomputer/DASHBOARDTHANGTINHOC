@@ -25,9 +25,12 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
     return (
       <View style={[styles.card, isDark && styles.cardDark]}>
         <View style={styles.cardHeader}>
-          <RawText style={[styles.cardTitle, isDark && styles.cardTitleDark]}>
-            {isEn ? '🌓 APPEARANCE' : '🌓 GIAO DIỆN'}
-          </RawText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Sun size={13} color={isDark ? '#94A3B8' : '#64748B'} />
+            <RawText style={[styles.cardTitle, isDark && styles.cardTitleDark]}>
+              {isEn ? 'APPEARANCE' : 'GIAO DIỆN'}
+            </RawText>
+          </View>
           <View style={[styles.cardBadge, isDark && styles.cardBadgeDark]}>
             <RawText style={[styles.cardBadgeText, isDark && styles.cardBadgeTextDark]}>
               {isDark ? (isEn ? 'Dark' : 'Tối') : (isEn ? 'Light' : 'Sáng')}
@@ -58,11 +61,11 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
                   ]}
                 >
                   {active ? (
-                    <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={9} />
+                    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? '#FFFFFF' : '#0F172A', borderRadius: 9 }]} />
                   ) : null}
                   <Icon
                     size={16}
-                    color={active ? '#FFFFFF' : isDark ? (key === 'light' ? '#FBBF24' : '#CBD5E1') : '#475569'}
+                    color={active ? (isDark ? '#0F172A' : '#FFFFFF') : isDark ? (key === 'light' ? '#FBBF24' : '#CBD5E1') : '#475569'}
                   />
                 </View>
                 <View style={styles.optionTextWrap}>
@@ -95,10 +98,7 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
         style={[styles.pillBtn, !isDark && styles.pillBtnActive]}
       >
         {!isDark ? (
-          <>
-            <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
-            <View pointerEvents="none" style={styles.pillGloss} />
-          </>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#0F172A', borderRadius: 999 }]} />
         ) : null}
         <Sun size={14} color={!isDark ? '#FFFFFF' : '#FBBF24'} style={styles.pillIcon} />
       </Pressable>
@@ -110,12 +110,9 @@ export default function ThemeSwitcherCard({ variant = 'card' }: ThemeSwitcherCar
         style={[styles.pillBtn, isDark && styles.pillBtnActive]}
       >
         {isDark ? (
-          <>
-            <DewGradientFill colors={dewGradients.primary} direction="vertical" borderRadius={999} />
-            <View pointerEvents="none" style={styles.pillGloss} />
-          </>
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: '#FFFFFF', borderRadius: 999 }]} />
         ) : null}
-        <Moon size={14} color={isDark ? '#FFFFFF' : '#475569'} style={styles.pillIcon} />
+        <Moon size={14} color={isDark ? '#0F172A' : '#475569'} style={styles.pillIcon} />
       </Pressable>
     </View>
   );
@@ -148,13 +145,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillBtnActive: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#0F172A',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.28,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    borderColor: '#0F172A',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.16,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 },
     elevation: 2,
   },
   pillGloss: {
@@ -198,21 +195,21 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
   },
   cardBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
   cardBadgeDark: {
-    backgroundColor: 'rgba(34, 197, 94, 0.18)',
+    backgroundColor: 'rgba(148, 163, 184, 0.2)',
   },
   cardBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#15803D',
+    color: '#334155',
   },
   cardBadgeTextDark: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
   },
   cardRow: {
     flexDirection: 'row',
@@ -235,12 +232,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#182234',
   },
   cardOptionActive: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#0F172A',
+    backgroundColor: '#0F172A',
   },
   cardOptionActiveDark: {
-    borderColor: '#4ADE80',
-    backgroundColor: 'rgba(34, 197, 94, 0.16)',
+    borderColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',
   },
   iconBox: {
     position: 'relative',
@@ -256,7 +253,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#334155',
   },
   iconBoxActive: {
-    backgroundColor: '#16A34A',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
   },
   optionTextWrap: {
     flex: 1,
@@ -271,10 +268,10 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
   },
   optionLabelActive: {
-    color: '#14532D',
+    color: '#FFFFFF',
   },
   optionLabelActiveDark: {
-    color: '#BBF7D0',
+    color: '#0F172A',
   },
   optionSub: {
     fontSize: 11,

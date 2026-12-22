@@ -461,13 +461,13 @@ export function StageNodePopover({
                 styles.tierProgressPill,
                 completedTiersCount >= totalTiers
                   ? { backgroundColor: '#F0FDF4' }
-                  : { backgroundColor: '#E0F2FE' },
+                  : { backgroundColor: '#DCFCE7' },
               ]}
             >
               <Text
                 style={[
                   styles.tierProgressPillText,
-                  { color: completedTiersCount >= totalTiers ? '#15803D' : '#0369A1' },
+                  { color: completedTiersCount >= totalTiers ? '#15803D' : '#0F172A' },
                 ]}
               >
                 {`${completedTiersCount}/${totalTiers} nấc (${tierPct}%)`}
@@ -564,7 +564,7 @@ export function StageNodePopover({
                       starting && { opacity: 0.6 },
                     ]}
                   >
-                    <DewGradientFill colors={['#0EA5E9', '#06B6D4', '#22C55E']} direction="horizontal" borderRadius={999} />
+                    <DewGradientFill colors={['#DC2626', '#B91C1C']} direction="horizontal" borderRadius={999} />
                     <View pointerEvents="none" style={styles.tierStartGloss} />
                     <Text style={styles.tierStartBtnText}>Làm ngay</Text>
                     <ArrowRight size={13} color="#FFFFFF" strokeWidth={2.5} />
@@ -957,9 +957,9 @@ const styles = StyleSheet.create({
   },
   tierRowActive: {
     borderWidth: 1.5,
-    borderColor: '#38BDF8',
-    backgroundColor: '#F0FDFF',
-    shadowColor: '#0EA5E9',
+    borderColor: '#0F172A',
+    backgroundColor: '#F8FAFC',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.14,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -1056,7 +1056,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255, 255, 255, 0.4)',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    shadowColor: '#06B6D4',
+    shadowColor: '#B91C1C',
     shadowOpacity: 0.32,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

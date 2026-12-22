@@ -100,7 +100,7 @@ export default function TuitionPaymentModal({ student, onClose, onPaid }) {
           clearInterval(timerRef.current);
           setPolling(false);
           setPaid(true);
-          toast.success('🎉 Xác nhận học phí thành công!', { duration: 5000 });
+          toast.success('Xác nhận học phí thành công!', { duration: 5000 });
           setTimeout(() => {
             onPaid?.();
             onClose?.();
@@ -133,7 +133,7 @@ export default function TuitionPaymentModal({ student, onClose, onPaid }) {
         clearInterval(timerRef.current);
         setPolling(false);
         setPaid(true);
-        toast.success(`🎉 ${data.message}`, { duration: 5000 });
+        toast.success(`${data.message}`, { duration: 5000 });
         setTimeout(() => {
           onPaid?.();
           onClose?.();

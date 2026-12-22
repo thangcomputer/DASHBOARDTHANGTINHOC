@@ -58,8 +58,8 @@ export default {
       },
       colors: {
         brand: {
-          red: '#059669',
-          darkRed: '#047857',
+          red: '#DC2626',
+          darkRed: '#991B1B',
           blue: '#1565c0',
           navy: '#203DB5',
           zalo: '#0068FF',

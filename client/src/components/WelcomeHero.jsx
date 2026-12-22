@@ -12,13 +12,13 @@ import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../util
 const VARIANTS = {
   student: {
     image: studentHero,
-    eyebrow: 'Trung tâm Thắng Tin Học',
-    eyebrowFree: 'TRUNG TÂM THẮNG TIN HỌC',
+    eyebrow: 'GiaSuTinHoc24h',
+    eyebrowFree: 'GIASUTINHOC24H',
     eyebrowIcon: GraduationCap,
     fallbackName: 'Học viên',
     joinLabel: 'Vào học ngay',
-    bubbleIdle: 'Cùng học nào! 🚀',
-    bubbleLive: 'Vào lớp thôi! 🎉',
+    bubbleIdle: 'Cùng học nào!',
+    bubbleLive: 'Vào lớp thôi!',
     quotes: [
       'Học hôm nay, thành công mai sau.',
       'Mỗi ngày một chút, giỏi lên từng ngày.',
@@ -36,8 +36,8 @@ const VARIANTS = {
     eyebrowIcon: Presentation,
     fallbackName: 'Giảng viên',
     joinLabel: 'Vào dạy ngay',
-    bubbleIdle: 'Sẵn sàng lên lớp! 📚',
-    bubbleLive: 'Học viên đang chờ! 🎉',
+    bubbleIdle: 'Sẵn sàng lên lớp!',
+    bubbleLive: 'Học viên đang chờ!',
     quotes: [
       'Mỗi buổi dạy là một hạt giống tri thức.',
       'Người thầy giỏi thắp lên niềm đam mê học tập.',
@@ -190,7 +190,7 @@ export default function WelcomeHero({
               }}
             className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-bold shadow-xs"
           >
-            <CalendarDays size={12} style={{ color: hasMetricsHero && !seasonalTheme.isHoliday ? '#16A34A' : seasonalTheme.accentColor }} aria-hidden="true" />
+            <CalendarDays size={12} style={{ color: hasMetricsHero && !seasonalTheme.isHoliday ? '#DC2626' : seasonalTheme.accentColor }} aria-hidden="true" />
             <span className="first-letter:uppercase">{date}</span>
           </span>
           {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
@@ -222,7 +222,7 @@ export default function WelcomeHero({
               }
               className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 ${
                 tone === 'live'
-                  ? 'bg-emerald-600 text-white font-extrabold shadow-xs'
+                  ? 'bg-red-600 text-white font-extrabold shadow-xs'
                   : 'border font-bold shadow-xs'
               }`}
             >
@@ -249,12 +249,12 @@ export default function WelcomeHero({
               {overviewMetrics.map((m) => {
                 const MetricIcon = m.icon;
                 const cardCls = `flex min-w-0 w-full items-center gap-2 rounded-2xl border border-slate-100 bg-white px-3 py-2 text-left shadow-[0_6px_18px_-10px_rgba(15,23,42,0.14),0_1px_3px_rgba(15,23,42,0.04)] ${
-                  m.onClick ? 'cursor-pointer transition hover:-translate-y-0.5 hover:border-emerald-200' : ''
+                  m.onClick ? 'cursor-pointer transition hover:-translate-y-0.5 hover:border-slate-300' : ''
                 }`;
                 const inner = (
                   <>
                     {MetricIcon ? (
-                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${m.iconWrapClass || 'bg-emerald-50 text-emerald-600'}`}>
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${m.iconWrapClass || 'bg-slate-100 text-slate-700'}`}>
                         <MetricIcon size={15} aria-hidden="true" />
                       </span>
                     ) : null}
@@ -286,7 +286,7 @@ export default function WelcomeHero({
                 onClick={quickAction.onClick}
                 className={(isFreePortal || accent === 'emerald' || isDewSkillAccount())
                   ? 'dew-btn-primary inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-extrabold cursor-pointer'
-                  : 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-[#30D16B] via-[#22C55E] to-[#16A34A] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#15803D,0_8px_16px_-8px_rgba(22,163,74,0.6)] transition hover:brightness-105 active:translate-y-px cursor-pointer'}
+                  : 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-[#F87171] via-[#DC2626] to-[#991B1B] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#7F1D1D,0_8px_16px_-8px_rgba(153,27,27,0.45)] transition hover:brightness-105 active:translate-y-px cursor-pointer'}
               >
                 <Play size={13} fill="currentColor" aria-hidden="true" />
                 <span>{quickAction.label || 'Học tiếp ngay'}</span>
@@ -348,7 +348,7 @@ export default function WelcomeHero({
                   <DewSkillMascotAvatar
                     size={92}
                     blendOnLight
-                    className="pointer-events-none relative w-24 h-24 md:w-28 md:h-28 drop-shadow-[0_8px_14px_rgba(16,185,129,0.16)]"
+                    className="pointer-events-none relative w-24 h-24 md:w-28 md:h-28 drop-shadow-[0_8px_14px_rgba(185,28,28,0.12)]"
                   />
                 ) : (
                   <img src={variant.image} alt={variant.eyebrow} className="pointer-events-none relative w-28 h-24 md:w-36 md:h-28 object-contain" />

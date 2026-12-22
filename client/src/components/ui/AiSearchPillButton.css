@@ -172,3 +172,9 @@
     animation: none;
   }
 }
+/* Chữ "AI" gọn, không đổ bóng chữ */
+.ai-search-pill-btn .ai-search-pill-btn__badge,
+.ai-search-pill-btn .ai-search-pill-btn__badge.dew-btn-primary,
+[data-theme="dewskill"] .ai-search-pill-btn .ai-search-pill-btn__badge.dew-btn-primary {
+  text-shadow: none !important;
+}

@@ -56,6 +56,8 @@ async function parse(res, emitStats = false) {
     }
     if (typeof payload.purchasedXp === 'number') statsPatch.purchasedXp = payload.purchasedXp;
     if (typeof payload.dailyXp === 'number') statsPatch.dailyXp = payload.dailyXp;
+    if (typeof payload.todayXp === 'number') statsPatch.todayXp = payload.todayXp;
+    if (Array.isArray(payload.claimedDailyQuestIds)) statsPatch.claimedDailyQuestIds = payload.claimedDailyQuestIds;
     const ownedList = Array.isArray(payload.ownedMascotIds)
       ? payload.ownedMascotIds
       : (Array.isArray(payload.ownedMascotAccessories)
@@ -119,6 +121,11 @@ const dailyPracticeApi = {
       json('POST', {}),
     ), true),
     claimUnitChest: async (unitId) => parse(await apiFetch(`/daily-practice/my/path/units/${encodeURIComponent(unitId)}/chest/claim`, json('POST', {})), true),
+    claimDailyQuest: async (questId) => {
+      const payload = await parse(await apiFetch(`/daily-practice/my/daily-quests/${encodeURIComponent(questId)}/claim`, json('POST', {})), true);
+      emitLearningGoalChanged();
+      return payload;
+    },
     answerVideoCheck: async (unitId, videoId, checkId, body) => parse(await apiFetch(
       `/daily-practice/my/path/units/${unitId}/videos/${encodeURIComponent(videoId)}/checks/${checkId}/answer`,
       json('POST', body),

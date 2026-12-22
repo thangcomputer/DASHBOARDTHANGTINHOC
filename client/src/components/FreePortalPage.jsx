@@ -62,12 +62,12 @@ function HeroDecorations() {
     <>
       <div
         className="pointer-events-none absolute -top-12 -right-12 h-64 w-64 rounded-full opacity-60"
-        style={{ background: 'radial-gradient(circle, rgba(52,211,153,0.3) 0%, transparent 70%)', animation: 'float1 9s ease-in-out infinite' }}
+        style={{ background: 'radial-gradient(circle, rgba(248,113,113,0.28) 0%, transparent 70%)', animation: 'float1 9s ease-in-out infinite' }}
         aria-hidden="true"
       />
       <div
         className="pointer-events-none absolute bottom-12 -left-16 h-72 w-72 rounded-full opacity-50"
-        style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.25) 0%, transparent 70%)', animation: 'float2 11s ease-in-out infinite' }}
+        style={{ background: 'radial-gradient(circle, rgba(220,38,38,0.22) 0%, transparent 70%)', animation: 'float2 11s ease-in-out infinite' }}
         aria-hidden="true"
       />
       <div
@@ -121,7 +121,7 @@ function CompactField({ label, icon: Icon, type = 'text', value, onChange, place
     <div className="space-y-1">
       <label className="block text-[10.5px] sm:text-[11px] font-bold tracking-wider text-slate-400 uppercase">{label}</label>
       <div className="group relative flex items-center">
-        <Icon size={15} className="pointer-events-none absolute left-3.5 text-slate-500 transition group-focus-within:text-emerald-400" />
+        <Icon size={15} className="pointer-events-none absolute left-3.5 text-slate-500 transition group-focus-within:text-red-400" />
         <input
           type={type}
           name={name}
@@ -130,7 +130,7 @@ function CompactField({ label, icon: Icon, type = 'text', value, onChange, place
           onChange={onChange}
           placeholder={placeholder}
           inputMode={inputMode}
-          className="dewskill-input w-full rounded-xl border border-white/10 bg-[#0B1322]/90 py-2.5 pl-10 pr-10 text-xs sm:text-sm font-medium text-white placeholder:text-slate-500 outline-none ring-0 transition-all duration-150 focus:border-emerald-500 focus:bg-[#0E1729] focus:ring-4 focus:ring-emerald-500/15"
+          className="dewskill-input w-full rounded-xl border border-white/10 bg-[#0B1322]/90 py-2.5 pl-10 pr-10 text-xs sm:text-sm font-medium text-white placeholder:text-slate-500 outline-none ring-0 transition-all duration-150 focus:border-red-500 focus:bg-[#0E1729] focus:ring-4 focus:ring-red-500/15"
         />
         {children}
       </div>
@@ -637,7 +637,7 @@ export default function FreePortalPage({ onLogin }) {
         @keyframes shimmer { 0%{background-position:-200% center} 100%{background-position:200% center} }
         
         .btn-shimmer:not(:disabled):hover {
-          box-shadow: 0 10px 28px -4px rgba(16,185,129,0.5);
+          box-shadow: 0 10px 28px -4px rgba(220,38,38,0.45);
         }
         .dewskill-input:-webkit-autofill,
         .dewskill-input:-webkit-autofill:hover,
@@ -652,12 +652,12 @@ export default function FreePortalPage({ onLogin }) {
         }
       `}</style>
 
-      {/* Main container: Unified deep navy + emerald aurora canvas, fit 100dvh */}
+      {/* Main container: Unified deep navy + red aurora canvas, fit 100dvh */}
       <div
-        className="relative h-[100dvh] max-h-[100dvh] w-full overflow-hidden font-sans text-white selection:bg-emerald-400/20"
+        className="relative h-[100dvh] max-h-[100dvh] w-full overflow-hidden font-sans text-white selection:bg-red-400/20"
         style={{
           background:
-            'radial-gradient(circle at 18% 20%, rgba(16, 185, 129, 0.20) 0%, transparent 45%), radial-gradient(circle at 85% 82%, rgba(14, 165, 233, 0.16) 0%, transparent 45%), linear-gradient(155deg, #09111E 0%, #0F172A 55%, #0B192C 100%)',
+            'radial-gradient(circle at 18% 20%, rgba(220, 38, 38, 0.20) 0%, transparent 45%), radial-gradient(circle at 85% 82%, rgba(153, 27, 27, 0.16) 0%, transparent 45%), linear-gradient(155deg, #1d0b14 0%, #0F172A 55%, #1b0d1a 100%)',
         }}
       >
         {/* Subtle unified tech dot grid */}
@@ -670,13 +670,13 @@ export default function FreePortalPage({ onLogin }) {
           aria-hidden="true"
         />
         {/* Subtle orbital rings */}
-        <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full border border-emerald-400/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-32 -bottom-32 h-[28rem] w-[28rem] rounded-full border border-cyan-400/10" aria-hidden="true" />
+        <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full border border-white/10" aria-hidden="true" />
+        <div className="pointer-events-none absolute -right-32 -bottom-32 h-[28rem] w-[28rem] rounded-full border border-white/10" aria-hidden="true" />
 
         {/* Global top-left Back to Home button */}
         <a
           href={landingUrl}
-          className="absolute left-4 top-4 sm:left-6 sm:top-6 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-emerald-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer"
+          className="absolute left-4 top-4 sm:left-6 sm:top-6 z-30 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-red-200 backdrop-blur-md transition hover:bg-white/15 hover:text-white active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-400 cursor-pointer"
         >
           <ArrowLeft size={13} />
           <span>Trang chủ</span>
@@ -700,14 +700,14 @@ export default function FreePortalPage({ onLogin }) {
 
             {/* 2. Clean Hero Content (Center) */}
             <div className="relative z-10 my-auto max-w-lg py-4 free-portal-autoscale-left">
-              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-300">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1 text-xs font-bold text-slate-200">
+                <span className="h-2 w-2 rounded-full bg-red-500" />
                 GiaSuTinHoc24h • Học thử miễn phí
               </div>
 
               <h1 className="mb-4 text-[34px] xl:text-[40px] font-black leading-[1.24] tracking-tight text-white">
                 Luyện tin học mỗi ngày,{' '}
-                <span className="text-emerald-400">nâng trình vượt bậc.</span>
+                <span className="text-red-400">nâng trình vượt bậc.</span>
               </h1>
 
               <p className="mb-7 text-sm font-medium leading-relaxed text-slate-300">
@@ -721,7 +721,7 @@ export default function FreePortalPage({ onLogin }) {
                   'Miễn phí 100%, bắt đầu học ngay trong 60 giây',
                 ].map((item) => (
                   <div key={item} className="flex items-center gap-3 text-sm font-medium text-slate-200">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 text-emerald-400 ring-1 ring-white/15">
                       <CheckCircle2 size={14} />
                     </span>
                     <span>{item}</span>
@@ -733,7 +733,7 @@ export default function FreePortalPage({ onLogin }) {
                 <button
                   type="button"
                   onClick={() => setTryDemoOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/20 px-4 py-2.5 text-sm font-extrabold text-emerald-200 shadow-lg shadow-emerald-950/30 backdrop-blur-md transition hover:border-emerald-300 hover:bg-emerald-500/30 hover:text-white active:translate-y-px cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-2xl border border-red-400/40 bg-red-500/20 px-4 py-2.5 text-sm font-extrabold text-red-200 shadow-lg shadow-red-950/30 backdrop-blur-md transition hover:border-red-300 hover:bg-red-500/30 hover:text-white active:translate-y-px cursor-pointer"
                 >
                   <Sparkles size={16} className="text-amber-300" aria-hidden="true" />
                   <span>Thử ngay 3 câu cực dễ (30s)</span>
@@ -749,7 +749,7 @@ export default function FreePortalPage({ onLogin }) {
 
             {/* 3. Footer inside Left Panel */}
             <div className="relative z-10 pt-2 text-[11px] text-slate-400/80">
-              © 2026 GiaSuTinHoc24h • Phát triển bởi Thắng Tin Học
+              © 2026 GiaSuTinHoc24h
             </div>
           </div>
 
@@ -787,8 +787,8 @@ export default function FreePortalPage({ onLogin }) {
             >
               {/* Header */}
               <div className="mb-3 text-center">
-                <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[10.5px] font-bold text-emerald-300 ring-1 ring-emerald-400/25">
-                  <Sparkles size={11} className="text-emerald-400" />
+                <div className="mb-1.5 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10.5px] font-bold text-slate-200 ring-1 ring-white/15">
+                  <Sparkles size={11} className="text-amber-300" />
                   {otpStep ? 'Bảo mật tài khoản' : pending ? 'Bước cuối cùng' : 'Tài khoản học thử miễn phí'}
                 </div>
                 <h2 className="text-lg sm:text-xl font-black tracking-tight text-white">
@@ -820,7 +820,7 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       type="button"
                       onClick={() => startSocial('google')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-400 cursor-pointer"
                     >
                       <GoogleIcon />
                       <span>Google</span>
@@ -828,7 +828,7 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       type="button"
                       onClick={() => startSocial('facebook')}
-                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-400 cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/5 py-2 px-3 text-xs font-semibold text-slate-200 transition hover:border-white/20 hover:bg-white/10 active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-400 cursor-pointer"
                     >
                       <FacebookIcon />
                       <span>Facebook</span>
@@ -847,7 +847,7 @@ export default function FreePortalPage({ onLogin }) {
               {!pending && !otpStep && (
                 <>
                   {demoPendingXp > 0 && isRegister ? (
-                    <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-[11.5px] font-bold text-emerald-200">
+                    <div className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-red-400/35 bg-red-500/15 px-3 py-1.5 text-[11.5px] font-bold text-red-200">
                       <span className="inline-flex items-center gap-1.5">
                         <Zap size={13} className="fill-amber-300 text-amber-300 shrink-0" aria-hidden="true" />
                         <span>{`Tuyệt vời! +${demoPendingXp} XP đang chờ lưu vào tài khoản mới`}</span>
@@ -859,7 +859,7 @@ export default function FreePortalPage({ onLogin }) {
                     <button
                       type="button"
                       onClick={() => setTryDemoOpen(true)}
-                      className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-emerald-300 hover:text-emerald-200 cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11.5px] font-extrabold text-red-300 hover:text-red-200 cursor-pointer"
                     >
                       <Sparkles size={12} aria-hidden="true" />
                       <span>Thử ngay 3 câu (30s)</span>
@@ -875,7 +875,7 @@ export default function FreePortalPage({ onLogin }) {
                       type="button"
                       onClick={() => { setMode(tab.id); setError(''); setNotFoundAccount(false); resetLockHint(); }}
                       className={`dewskill-tab rounded-lg py-1.5 text-xs font-bold transition-all cursor-pointer ${mode === tab.id
-                        ? 'bg-emerald-600 text-white shadow-sm'
+                        ? 'bg-red-600 text-white shadow-sm'
                         : 'text-slate-400 hover:text-white'
                         }`}
                     >
@@ -892,8 +892,8 @@ export default function FreePortalPage({ onLogin }) {
               {otpStep ? (
                 <form onSubmit={handleVerifyOtp} className="space-y-3">
                   {/* Hộp thông báo email nhận mã */}
-                  <div className="rounded-2xl border border-emerald-400/25 bg-emerald-500/10 p-3 text-center">
-                    <div className="mx-auto mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+                  <div className="rounded-2xl border border-white/15 bg-white/5 p-3 text-center">
+                    <div className="mx-auto mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-slate-200">
                       {otpDeliveryInfo?.channel === 'sms' ? <Phone size={18} /> : <Mail size={18} />}
                     </div>
                     <p className="text-[11px] font-semibold text-slate-300">
@@ -901,20 +901,20 @@ export default function FreePortalPage({ onLogin }) {
                         ? 'Mã xác thực 6 chữ số qua tin nhắn SĐT tới:'
                         : 'Mã xác thực 6 chữ số đã được gửi tới:'}
                     </p>
-                    <p className="mt-0.5 text-xs sm:text-sm font-black text-emerald-300 break-all">
+                    <p className="mt-0.5 text-xs sm:text-sm font-black text-white break-all">
                       {email}
                     </p>
                     {otpDeliveryInfo && otpDeliveryInfo.channelConfigured === false ? (
                       <p className="mt-1.5 text-[11px] font-semibold text-amber-300">
                         {otpDeliveryInfo.channel === 'sms'
-                          ? 'Máy chủ chưa cấu hình cổng SMS trong .env - dùng mã thử nghiệm (Dev) hoặc xem log server.'
-                          : 'Máy chủ chưa cấu hình SMTP/Gmail trong .env - dùng mã thử nghiệm (Dev) hoặc xem log server.'}
+                          ? 'Hệ thống tạm thời chưa gửi được tin nhắn SMS tự động. Bạn vui lòng thử lại bằng Gmail hoặc liên hệ hỗ trợ.'
+                          : 'Hệ thống tạm thời chưa gửi được email tự động. Bạn vui lòng thử lại sau hoặc liên hệ hỗ trợ.'}
                       </p>
                     ) : null}
                   </div>
 
                   {/* Banner mã thử nghiệm trong môi trường DEV (Click để điền tự động) */}
-                  {devOtpNotice && (
+                  {import.meta.env.DEV && devOtpNotice && (
                     <div
                       onClick={() => setOtpCode(devOtpNotice)}
                       className="group flex items-center justify-between gap-2 rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-200 cursor-pointer transition hover:bg-amber-500/15"
@@ -951,10 +951,10 @@ export default function FreePortalPage({ onLogin }) {
                             onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                             onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                             onFocus={(e) => e.target.select()}
-                            className={`h-12 w-10 sm:h-13 sm:w-12 rounded-xl border-2 bg-[#0B1322] text-center font-mono text-xl font-black tabular-nums text-white outline-none transition-all duration-150 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20 disabled:opacity-75 ${otpVerified
+                            className={`h-12 w-10 sm:h-13 sm:w-12 rounded-xl border-2 bg-[#0B1322] text-center font-mono text-xl font-black tabular-nums text-white outline-none transition-all duration-150 focus:border-red-400 focus:ring-4 focus:ring-red-500/20 disabled:opacity-75 ${otpVerified
                               ? 'border-emerald-400 bg-emerald-500/20 text-emerald-200'
                               : isFilled
-                                ? 'border-emerald-400/80 bg-[#0F1B30]'
+                                ? 'border-slate-300 bg-[#0F1B30]'
                                 : 'border-white/15 hover:border-white/30'
                               } ${isPopped ? 'dew-otp-pop' : ''}`}
                           />
@@ -981,7 +981,7 @@ export default function FreePortalPage({ onLogin }) {
                   {/* Thông báo lỗi */}
                   {error && (
                     <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-rose-300">
-                      <span className="shrink-0 text-rose-400 font-bold">⚠</span>
+                      <span className="shrink-0 text-rose-400 font-bold">!</span>
                       <span>{error}</span>
                     </div>
                   )}
@@ -990,9 +990,9 @@ export default function FreePortalPage({ onLogin }) {
                   <button
                     type="submit"
                     disabled={loading || otpVerified || otpCode.length < 6}
-                    className="btn-shimmer relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-50 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-300"
+                    className="btn-shimmer relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-50 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-300"
                     style={{
-                      background: otpVerified || loading ? '#10b981' : 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
+                      background: otpVerified || loading ? '#ef4444' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
                     }}
                   >
                     {otpVerified ? <CheckCircle2 size={15} /> : <Lock size={14} />}
@@ -1025,7 +1025,7 @@ export default function FreePortalPage({ onLogin }) {
                       type="button"
                       disabled={countdown > 0 || loading}
                       onClick={handleResendOtp}
-                      className="inline-flex items-center gap-1 font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline transition disabled:opacity-50 disabled:no-underline cursor-pointer"
+                      className="inline-flex items-center gap-1 font-extrabold text-red-400 hover:text-red-300 hover:underline transition disabled:opacity-50 disabled:no-underline cursor-pointer"
                     >
                       {countdown > 0 ? (
                         <span>Gửi lại sau ({countdown}s)</span>
@@ -1106,7 +1106,7 @@ export default function FreePortalPage({ onLogin }) {
                       <button
                         type="button"
                         onClick={() => setShowForgot(true)}
-                        className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 transition inline-flex items-center gap-1 cursor-pointer"
+                        className="text-[11px] font-bold text-red-400 hover:text-red-300 transition inline-flex items-center gap-1 cursor-pointer"
                       >
                         <KeyRound size={12} aria-hidden="true" /> Quên mật khẩu?
                       </button>
@@ -1125,7 +1125,7 @@ export default function FreePortalPage({ onLogin }) {
                   {error && (
                     <div className="space-y-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-rose-300">
                       <div className="flex items-start gap-2">
-                        <span className="shrink-0 text-rose-400 font-bold">⚠</span>
+                        <span className="shrink-0 text-rose-400 font-bold">!</span>
                         <span>{formatLoginErrorText(error, language, tr)}</span>
                       </div>
                       {mode === 'login' && (
@@ -1146,7 +1146,7 @@ export default function FreePortalPage({ onLogin }) {
                             setError('');
                             setNotFoundAccount(false);
                           }}
-                          className="w-full py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black tracking-wide transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-black tracking-wide transition flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <UserPlus size={14} />
                           Đăng ký tài khoản ngay
@@ -1171,9 +1171,9 @@ export default function FreePortalPage({ onLogin }) {
                   <button
                     type="submit"
                     disabled={loading || (mode === 'login' && !pending && lockSecondsLeft > 0)}
-                    className="btn-shimmer relative mt-1 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-60 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-emerald-300"
+                    className="btn-shimmer relative mt-1 flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all duration-200 disabled:opacity-60 cursor-pointer active:translate-y-px focus-visible:outline-2 focus-visible:outline-red-300"
                     style={{
-                      background: loading ? '#6ee7b7' : 'linear-gradient(135deg, #059669 0%, #10b981 50%, #34d399 100%)',
+                      background: loading ? '#f87171' : 'linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
                     }}
                   >
                     <span
@@ -1207,16 +1207,16 @@ export default function FreePortalPage({ onLogin }) {
 
               {/* Bottom Assurance */}
               <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[10.5px] sm:text-[11px] font-medium text-slate-400 sm:whitespace-nowrap">
-                <ShieldCheck size={13} className="text-emerald-500 shrink-0" />
+                <ShieldCheck size={13} className="text-red-400 shrink-0" />
                 <span>Bảo mật an toàn 100% • Không yêu cầu thẻ ngân hàng</span>
               </div>
               <div className="mt-1.5 text-center text-[11px] text-slate-400">
                 <span>Khi tiếp tục, bạn đồng ý với </span>
-                <Link to="/dieu-khoan" className="font-semibold text-emerald-600 hover:underline">
+                <Link to="/dieu-khoan" className="font-semibold text-red-400 hover:underline">
                   Điều khoản sử dụng
                 </Link>
                 <span> &amp; </span>
-                <Link to="/bao-mat" className="font-semibold text-emerald-600 hover:underline">
+                <Link to="/bao-mat" className="font-semibold text-red-400 hover:underline">
                   Chính sách bảo mật
                 </Link>
               </div>
@@ -1227,14 +1227,14 @@ export default function FreePortalPage({ onLogin }) {
               <span>Học viên học theo khóa? </span>
               <a
                 href="/login"
-                className="font-extrabold text-emerald-400 hover:text-emerald-300 hover:underline transition inline-flex items-center gap-1.5"
+                className="font-extrabold text-red-400 hover:text-red-300 hover:underline transition inline-flex items-center gap-1.5"
               >
-                <span>Đăng nhập LMS tại đây</span>
-                <CtaArrowBadge size="xs" tone="emerald" />
+                <span>Đã có tài khoản? Đăng nhập ngay</span>
+                <CtaArrowBadge size="xs" tone="solid" />
               </a>
             </div>
             <div className="relative z-10 mt-1 text-center text-[11px] text-slate-400/80 lg:hidden">
-              © 2026 GiaSuTinHoc24h • Phát triển bởi Thắng Tin Học
+              © 2026 GiaSuTinHoc24h
             </div>
           </div>
         </div>

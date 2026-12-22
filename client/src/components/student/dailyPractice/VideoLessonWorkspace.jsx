@@ -48,14 +48,14 @@ import { useReducedMotion } from './animationConstants';
 export const VIDEO_LESSON_PROGRESS_EVENT = 'dew:video-lesson-progress';
 
 const CONFETTI_OFFSETS = [
-  { cx: '-46px', cy: '-42px', cr: '-35deg', color: '#10B981' },
+  { cx: '-46px', cy: '-42px', cr: '-35deg', color: '#DC2626' },
   { cx: '48px', cy: '-44px', cr: '42deg', color: '#F59E0B' },
   { cx: '-58px', cy: '-14px', cr: '-75deg', color: '#38BDF8' },
-  { cx: '60px', cy: '-16px', cr: '68deg', color: '#34D399' },
+  { cx: '60px', cy: '-16px', cr: '68deg', color: '#F87171' },
   { cx: '-34px', cy: '22px', cr: '30deg', color: '#FBBF24' },
   { cx: '36px', cy: '24px', cr: '-28deg', color: '#0EA5E9' },
-  { cx: '-18px', cy: '-54px', cr: '15deg', color: '#22C55E' },
-  { cx: '20px', cy: '-56px', cr: '-20deg', color: '#A7F3D0' },
+  { cx: '-18px', cy: '-54px', cr: '15deg', color: '#EF4444' },
+  { cx: '20px', cy: '-56px', cr: '-20deg', color: '#FECACA' },
 ];
 
 function buildVideoLessonProgressKey(unitId, nodeKey) {
@@ -1531,7 +1531,7 @@ export default function VideoLessonWorkspace({
   return createPortal(
     <div
       data-theme={getDewSkillThemeAttr()}
-      className="fixed inset-0 z-[9200] flex flex-col overflow-hidden !rounded-none lms-canvas dew-student-theme bg-gradient-to-br from-[#E0F2FE] via-[#ECFEFF] to-[#ECFDF5]"
+      className="fixed inset-0 z-[9200] flex flex-col overflow-hidden !rounded-none lms-canvas dew-student-theme bg-[#F8FAFC]"
       role="dialog"
       aria-modal="true"
       aria-label="Không gian học bài GiaSuTinHoc24h"
@@ -1545,7 +1545,7 @@ export default function VideoLessonWorkspace({
 
       <div className="relative z-10 flex-1 min-h-0 overflow-x-hidden overflow-y-auto px-3 pt-3 pb-6 sm:px-6 sm:pt-5 sm:pb-8">
         {/* 1. Thanh Header kính nổi trên cùng */}
-        <header className="mx-auto flex w-full max-w-5xl flex-col gap-2.5 rounded-2xl border border-white/90 bg-white/90 px-3.5 py-2.5 shadow-[0_10px_28px_-12px_rgba(16,185,129,0.16),inset_0_1px_0_#fff] backdrop-blur-xl sm:px-5 sm:py-3 md:flex-row md:items-center md:justify-between md:gap-4">
+        <header className="mx-auto flex w-full max-w-5xl flex-col gap-2.5 rounded-2xl border border-white/90 bg-white/90 px-3.5 py-2.5 shadow-[0_10px_28px_-12px_rgba(15,23,42,0.06),inset_0_1px_0_#fff] backdrop-blur-xl sm:px-5 sm:py-3 md:flex-row md:items-center md:justify-between md:gap-4">
           {/* Trái */}
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
@@ -1555,12 +1555,12 @@ export default function VideoLessonWorkspace({
                 onClose?.();
               }}
               aria-label="Quay về lộ trình 5 giọt nước"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition hover:scale-105 hover:border-emerald-300 hover:text-emerald-700 sm:h-10 sm:w-10 cursor-pointer"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200/80 bg-white text-slate-600 shadow-sm transition hover:scale-105 hover:border-slate-300 hover:text-slate-900 sm:h-10 sm:w-10 cursor-pointer"
             >
               <ArrowLeft size={17} strokeWidth={2.2} />
             </button>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[10.5px] font-bold uppercase tracking-wider text-emerald-600 sm:text-[11px]">
+              <p className="truncate text-[10.5px] font-bold uppercase tracking-wider text-slate-500 sm:text-[11px]">
                 {topicName || 'HỌC MÁY TÍNH CƠ BẢN'}
               </p>
               <h2 className="truncate text-[15px] font-bold tracking-tight text-slate-900 sm:text-lg">
@@ -1576,7 +1576,7 @@ export default function VideoLessonWorkspace({
             <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none">
               <div className="h-2 min-w-[64px] max-w-[140px] flex-1 overflow-hidden rounded-full bg-slate-200/80 p-0.5 shadow-inner md:w-28 md:flex-none">
                 <div
-                  className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+                  className="h-full rounded-full bg-slate-900 transition-all duration-300"
                   style={{ width: `${Math.max(headerProgressPct, headerDone > 0 ? 14 : 6)}%` }}
                 />
               </div>
@@ -1591,12 +1591,12 @@ export default function VideoLessonWorkspace({
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               {!isExerciseOnlyNode ? (
-                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-emerald-200/80 bg-emerald-50/90 px-2.5 py-1 text-[11px] font-bold tabular-nums text-emerald-700 sm:px-3 sm:text-xs">
+                <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-bold tabular-nums text-slate-800 sm:px-3 sm:text-xs">
                   +{VIDEO_CHECK_ANSWER_XP} XP
                 </span>
               ) : null}
 
-              <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600 px-3 py-1 text-[11px] font-bold text-white shadow-sm tabular-nums sm:px-3.5 sm:py-1.5 sm:text-xs ${xpPillPop ? 'dew-animate-pop' : ''}`}>
+              <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-slate-900 px-3 py-1 text-[11px] font-bold text-white shadow-sm tabular-nums sm:px-3.5 sm:py-1.5 sm:text-xs ${xpPillPop ? 'dew-animate-pop' : ''}`}>
                 <Sparkles size={12} strokeWidth={2.3} aria-hidden="true" />
                 <span>{userXP} XP</span>
               </span>
@@ -1608,25 +1608,25 @@ export default function VideoLessonWorkspace({
         <main className="mx-auto mt-4 flex w-full max-w-5xl flex-col gap-4 sm:mt-5 sm:gap-5">
           {/* Card Video bài giảng */}
           {hasRealMediaOrNoCustomOnly ? (
-            <section ref={videoSectionRef} className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:p-5">
+            <section ref={videoSectionRef} className="dew-card dew-app-card relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
               <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-slate-900">
-                  <Clapperboard size={18} strokeWidth={2} className="text-emerald-600" />
+                  <Clapperboard size={18} strokeWidth={2} className="text-slate-700" />
                   <h3 className="text-base font-bold tracking-tight">
                     {cfg.video?.title || matchedServerVideo?.title || 'Video 1'}
                   </h3>
                 </div>
 
                 {availableDiffs.length > 1 && (
-                  <div className="inline-flex items-center gap-1 rounded-full bg-emerald-50/80 p-1 border border-emerald-100">
+                  <div className="inline-flex items-center gap-1 rounded-full bg-slate-100 p-1 border border-slate-200">
                     {availableDiffs.map((tab) => (
                       <button
                         key={tab.key}
                         type="button"
                         onClick={() => setActiveDiff(tab.key)}
                         className={`rounded-full px-3 py-1 text-[11px] font-bold transition cursor-pointer ${activeDiff === tab.key
-                            ? 'bg-emerald-600 text-white shadow-sm'
-                            : 'text-slate-600 hover:text-emerald-700'
+                            ? 'bg-slate-900 text-white shadow-sm'
+                            : 'text-slate-600 hover:text-slate-900'
                           }`}
                       >
                         {tab.label}
@@ -1753,13 +1753,13 @@ export default function VideoLessonWorkspace({
                         type="button"
                         aria-label={isPlaying ? 'Tạm dừng video' : (blockingCheckpoint ? 'Đi tới câu hỏi kiểm tra bên dưới' : 'Phát video')}
                         onClick={handleOverlayClick}
-                        className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-emerald-500"
+                        className="absolute inset-0 z-[2] cursor-pointer bg-transparent focus-visible:outline-2 focus-visible:outline-slate-400"
                       />
 
                       {blockingCheckpoint ? (
                         <div className="pointer-events-none absolute inset-x-3 top-3 z-[4] flex justify-center">
-                          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/60 bg-slate-950/90 px-3.5 py-1.5 text-xs font-extrabold text-emerald-50 shadow-lg backdrop-blur-md">
-                            <Pause size={12} className="text-emerald-400" aria-hidden="true" />
+                          <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/90 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-lg backdrop-blur-md">
+                            <Pause size={12} className="text-white" aria-hidden="true" />
                             <span>Trả lời câu hỏi bên dưới để tiếp tục</span>
                           </span>
                         </div>
@@ -1779,8 +1779,8 @@ export default function VideoLessonWorkspace({
                               )}
                             </div>
                           </div>
-                          <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md">
-                            <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
+                          <span className="mt-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md">
+                            <span className="h-2 w-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]" aria-hidden="true" />
                             <span>
                               {isEnded
                                 ? 'Xem lại bài học'
@@ -1819,8 +1819,8 @@ export default function VideoLessonWorkspace({
                 {/* Thông báo HUD giữa màn hình khi tua vượt đoạn đã xem */}
                 {antiSeekActive && showAntiSeekNotice ? (
                   <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-[6] flex items-center justify-center px-4 select-none">
-                    <div className="inline-flex items-center gap-2 rounded-2xl bg-black/85 backdrop-blur-md px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-black text-white shadow-2xl border border-emerald-500/50">
-                      <span className="flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-md">
+                    <div className="inline-flex items-center gap-2 rounded-2xl bg-black/85 backdrop-blur-md px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-black text-white shadow-2xl border border-white/25">
+                      <span className="flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-slate-900 text-white shadow-md">
                         <ShieldAlert size={13} className="sm:scale-110" />
                       </span>
                       <span>Chống tua video</span>
@@ -1865,10 +1865,10 @@ export default function VideoLessonWorkspace({
                         className="relative h-full rounded-full transition-[width] duration-150"
                         style={{
                           width: `${timelinePct}%`,
-                          background: 'linear-gradient(90deg, #4ADE80 0%, #22C55E 65%, #16A34A 100%)',
+                          background: 'linear-gradient(90deg, #F87171 0%, #EF4444 65%, #B91C1C 100%)',
                         }}
                       >
-                        <span className="absolute -right-[7px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-[#BBF7D0] bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
+                        <span className="absolute -right-[7px] top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full border-2 border-white bg-white shadow-[0_2px_8px_rgba(0,0,0,0.35)]" />
                       </div>
                     </div>
 
@@ -1892,9 +1892,9 @@ export default function VideoLessonWorkspace({
                           title={`Câu ${idx + 1} (${formatClock(chk.atSec)})`}
                           style={{ left: `${posPct}%` }}
                           className={`absolute top-1/2 z-[3] flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 text-[10px] font-black tabular-nums transition cursor-pointer ${done
-                              ? 'border-white bg-[#22C55E] text-white'
+                              ? 'border-white bg-[#DC2626] text-white'
                               : isNextTarget
-                                ? 'border-white bg-[#4ADE80] text-slate-950'
+                                ? 'border-white bg-[#F87171] text-white'
                                 : 'border-white/65 bg-slate-600/90 text-white/95'
                             }`}
                         >
@@ -1921,10 +1921,10 @@ export default function VideoLessonWorkspace({
                         }}
                         aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
                         style={{
-                          background: 'linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)',
-                          boxShadow: '0 4px 12px rgba(22, 163, 74, 0.38), inset 0 1px 0 rgba(255,255,255,0.45)',
+                          background: 'linear-gradient(180deg, #F87171 0%, #DC2626 48%, #991B1B 100%)',
+                          boxShadow: '0 4px 12px rgba(185, 28, 28, 0.28), inset 0 1px 0 rgba(255,255,255,0.45)',
                         }}
-                        className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/40 border-b-[3px] border-b-[#15803D] text-white transition hover:brightness-105 active:translate-y-[1px] cursor-pointer"
+                        className="flex h-[34px] w-[34px] items-center justify-center rounded-full border border-white/40 border-b-[3px] border-b-[#991B1B] text-white transition hover:brightness-105 active:translate-y-[1px] cursor-pointer"
                       >
                         {isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" className="ml-0.5" />}
                       </button>
@@ -1954,7 +1954,7 @@ export default function VideoLessonWorkspace({
                       >
                         {/* Popover thanh chỉnh âm lượng nổi phía trên khi rê chuột vào nút loa */}
                         <div className="pointer-events-none absolute right-0 bottom-8 z-20 pb-2 opacity-0 transition-opacity duration-150 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
-                          <div className="flex items-center gap-2 rounded-full border border-emerald-300/40 bg-slate-900/95 px-3 py-1.5 shadow-lg backdrop-blur-sm">
+                          <div className="flex items-center gap-2 rounded-full border border-white/20 bg-slate-900/95 px-3 py-1.5 shadow-lg backdrop-blur-sm">
                             <input
                               type="range"
                               min={0}
@@ -1963,9 +1963,9 @@ export default function VideoLessonWorkspace({
                               onChange={(e) => handleVolumeChange(e.target.value)}
                               aria-label="Điều chỉnh âm lượng"
                               title={`Âm lượng: ${isMuted ? 0 : volume}%`}
-                              className="h-1.5 w-20 cursor-pointer accent-[#10B981]"
+                              className="h-1.5 w-20 cursor-pointer accent-[#DC2626]"
                             />
-                            <span className="w-7 text-right text-[10px] font-extrabold tabular-nums text-emerald-200">
+                            <span className="w-7 text-right text-[10px] font-extrabold tabular-nums text-slate-200">
                               {isMuted ? 0 : volume}%
                             </span>
                           </div>
@@ -1999,11 +1999,11 @@ export default function VideoLessonWorkspace({
           {hasRealMediaOrNoCustomOnly ? (
             <section
               ref={quizSectionRef}
-              className={`dew-card dew-app-card dew-card-accent-emerald relative overflow-visible rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm transition-shadow duration-300 sm:p-5 ${checkpointPulseId && currentCheck?.id === checkpointPulseId && !isCurrentPassed ? 'dew-checkpoint-active-glow' : ''}`}
+              className={`dew-card dew-app-card relative overflow-visible rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm transition-shadow duration-300 sm:p-5 ${checkpointPulseId && currentCheck?.id === checkpointPulseId && !isCurrentPassed ? 'dew-checkpoint-active-glow' : ''}`}
             >
               {xpBurst ? (
                 <div key={xpBurst.id} aria-hidden="true" className="pointer-events-none absolute left-1/2 top-4 z-30">
-                  <span className="dew-xp-fly-badge inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-3.5 py-1 text-xs font-black text-white shadow-[0_10px_24px_rgba(16,185,129,0.48)]">
+                  <span className="dew-xp-fly-badge inline-flex items-center gap-1 rounded-full bg-slate-900 px-3.5 py-1 text-xs font-black text-white shadow-md">
                     <Sparkles size={12} /> +{xpBurst.xp} XP
                   </span>
                   {CONFETTI_OFFSETS.map((piece, pIdx) => (
@@ -2022,10 +2022,10 @@ export default function VideoLessonWorkspace({
               ) : null}
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-slate-900">
-                  <HelpCircle size={18} strokeWidth={2} className="text-emerald-600" />
+                  <HelpCircle size={18} strokeWidth={2} className="text-slate-700" />
                   <h3 className="text-base font-bold tracking-tight">Câu hỏi kiểm tra nhanh</h3>
                 </div>
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-black tabular-nums text-emerald-700">
+                <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-black tabular-nums text-slate-900">
                   {answeredCount}/{totalQuestions} câu
                 </span>
               </div>
@@ -2043,7 +2043,7 @@ export default function VideoLessonWorkspace({
                       type="button"
                       onClick={() => setSelectedQuestionIdx(idx)}
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold tabular-nums transition cursor-pointer ${selected
-                        ? 'border-emerald-500 bg-emerald-600 text-white shadow-[0_4px_12px_rgba(16,185,129,0.32)]'
+                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
                         : done
                           ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300'
                           : unlocked
@@ -2063,8 +2063,8 @@ export default function VideoLessonWorkspace({
 
               {/* Nội dung câu hỏi đang chọn */}
               {currentCheck && !isCurrentUnlocked ? (
-                <div className="mt-4 space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/45 p-5 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm ring-1 ring-emerald-200">
+                <div className="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-center">
+                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-slate-700 shadow-sm ring-1 ring-slate-200">
                     <Lock size={20} />
                   </div>
                   <div className="space-y-1">
@@ -2077,7 +2077,7 @@ export default function VideoLessonWorkspace({
                   </div>
                   <div className="mx-auto h-2 w-full max-w-sm overflow-hidden rounded-full bg-white p-0.5 shadow-inner">
                     <div
-                      className="h-full rounded-full bg-emerald-600 transition-all duration-200"
+                      className="h-full rounded-full bg-slate-900 transition-all duration-200"
                       style={{ width: `${Math.max(unlockProgressPct, 4)}%` }}
                     />
                   </div>
@@ -2115,7 +2115,7 @@ export default function VideoLessonWorkspace({
                         value={currentText}
                         onChange={(e) => setAnswerTextsById((prev) => ({ ...prev, [currentCheck.id]: e.target.value }))}
                         placeholder="Nhập câu trả lời của em..."
-                        className="w-full rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
                       />
                       {!isCurrentPassed ? (
                         <button
@@ -2146,12 +2146,12 @@ export default function VideoLessonWorkspace({
                             className={`flex w-full items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left text-sm font-semibold transition sm:px-4 ${isShakingWrong
                               ? 'dew-animate-shake border-rose-400 bg-rose-50 text-rose-900'
                               : isPicked
-                                ? 'border-2 border-emerald-500 bg-emerald-50 text-emerald-950 font-bold shadow-[0_6px_16px_-6px_rgba(16,185,129,0.45)] opacity-100'
+                                ? 'border-2 border-slate-900 bg-slate-100 text-slate-900 font-bold opacity-100'
                                 : isCurrentPassed
                                   ? 'border-slate-200/80 bg-slate-50/70 text-slate-500 opacity-60'
-                                  : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'} disabled:cursor-default`}
+                                  : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-slate-400 hover:bg-slate-50'} disabled:cursor-default`}
                           >
-                            <span className={`shrink-0 font-bold ${isPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
+                            <span className={`shrink-0 font-bold ${isPicked ? 'text-slate-900' : 'text-slate-700'}`}>
                               {String.fromCharCode(65 + cIdx)}.
                             </span>
                             <span className="min-w-0 flex-1 leading-snug">{choice}</span>
@@ -2199,7 +2199,7 @@ export default function VideoLessonWorkspace({
 
           {/* Card Tóm tắt nội dung bài học (đặt ở dưới câu hỏi) */}
           {showSummaryCard ? (
-            <section className="dew-card dew-app-card dew-card-accent-emerald relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-sm sm:p-5">
+            <section className="dew-card dew-app-card relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
@@ -2207,8 +2207,8 @@ export default function VideoLessonWorkspace({
                   aria-expanded={summaryExpanded}
                   className="flex items-center gap-2 text-left text-slate-900 cursor-pointer group"
                 >
-                  <FilePenLine size={18} strokeWidth={2} className="text-emerald-600" />
-                  <h3 className="text-base font-bold tracking-tight group-hover:text-emerald-700 transition-colors">
+                  <FilePenLine size={18} strokeWidth={2} className="text-slate-700" />
+                  <h3 className="text-base font-bold tracking-tight group-hover:text-slate-950 transition-colors">
                     Tóm tắt nội dung bài học
                   </h3>
                 </button>
@@ -2218,7 +2218,7 @@ export default function VideoLessonWorkspace({
                     type="button"
                     onClick={() => setSummaryExpanded((prev) => !prev)}
                     aria-expanded={summaryExpanded}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100/80 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 cursor-pointer"
                   >
                     <span>{summaryExpanded ? 'Thu gọn' : 'Xem nội dung'}</span>
                     {summaryExpanded ? <ChevronUp size={14} strokeWidth={2.2} /> : <ChevronDown size={14} strokeWidth={2.2} />}
@@ -2236,17 +2236,17 @@ export default function VideoLessonWorkspace({
               </div>
 
               {summaryExpanded ? (
-                <div className="mt-4 rounded-xl border border-emerald-100/80 bg-emerald-50/35 p-4">
+                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <h4 className="text-sm font-bold text-slate-900">
                     {cfg.content?.title || 'Nội dung 1'}
                   </h4>
                   {cfg.content?.description ? (
-                    <p className="mt-1 text-xs font-semibold text-emerald-800/80">{cfg.content.description}</p>
+                    <p className="mt-1 text-xs font-semibold text-slate-600">{cfg.content.description}</p>
                   ) : null}
                   <ol className="mt-2.5 space-y-2 text-[13.5px] leading-relaxed text-slate-700">
                     {quickSteps.map((step, index) => (
                       <li key={index} className="flex items-start gap-2.5">
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[11px] font-bold tabular-nums text-emerald-700">
+                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200/80 text-[11px] font-bold tabular-nums text-slate-800">
                           {index + 1}
                         </span>
                         <span className="font-medium">{step}</span>
@@ -2255,7 +2255,7 @@ export default function VideoLessonWorkspace({
                   </ol>
 
                   {cfg.files?.length > 1 ? (
-                    <div className="mt-3 flex flex-wrap gap-2 border-t border-emerald-100/80 pt-3">
+                    <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
                       {cfg.files.slice(1).map((f, idx) => {
                         const rawUrl = String(f.url || '').trim();
                         const isExternal = /^https?:\/\//i.test(rawUrl) && !/\/uploads\//i.test(rawUrl);
@@ -2264,7 +2264,7 @@ export default function VideoLessonWorkspace({
                             key={f.id || idx}
                             href={isExternal ? rawUrl : buildMediaDownloadUrl(rawUrl, f.name)}
                             {...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : { download: f.name })}
-                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-white px-3 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-bold text-slate-800 hover:bg-slate-50"
                           >
                             {isExternal ? <ExternalLink size={11} strokeWidth={2} /> : <Download size={11} strokeWidth={2} />}
                             <span>{f.title || f.name}</span>
@@ -2338,7 +2338,7 @@ export default function VideoLessonWorkspace({
       {/* Thanh điều hướng cố định ở đáy màn hình */}
       <footer
         data-lesson-fixed-footer
-        className="relative z-20 shrink-0 border-t border-emerald-100/90 bg-white/92 px-3 py-3 shadow-[0_-10px_28px_-14px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:px-6"
+        className="relative z-20 shrink-0 border-t border-slate-200 bg-white/95 px-3 py-3 shadow-[0_-10px_28px_-14px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:px-6"
         style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
       >
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 sm:gap-3">
@@ -2348,7 +2348,7 @@ export default function VideoLessonWorkspace({
               pauseVideo();
               onClose?.();
             }}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 sm:px-4 sm:py-2.5 sm:text-sm cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-extrabold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-900 sm:px-4 sm:py-2.5 sm:text-sm cursor-pointer"
           >
             <ArrowLeft size={15} className="sm:h-4 sm:w-4" /> Bài trước
           </button>
@@ -2359,7 +2359,7 @@ export default function VideoLessonWorkspace({
               if (onStartNextStage) onStartNextStage();
               else onClose?.();
             }}
-            className={`dew-btn-primary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-black text-white shadow-md transition sm:px-5 sm:py-2.5 sm:text-sm cursor-pointer ${allQuestionsDone ? 'ring-2 ring-emerald-300/80 shadow-[0_8px_22px_rgba(16,185,129,0.45)]' : ''}`}
+            className={`dew-btn-primary inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-xs font-black text-white shadow-md transition sm:px-5 sm:py-2.5 sm:text-sm cursor-pointer ${allQuestionsDone ? 'shadow-[0_8px_22px_rgba(185,28,28,0.28)]' : ''}`}
           >
             <span>Tiếp tục bài học</span>
             <ArrowRight size={15} className={`sm:h-4 sm:w-4 ${allQuestionsDone ? 'dew-arrow-nudge' : ''}`} />

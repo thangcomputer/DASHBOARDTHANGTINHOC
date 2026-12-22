@@ -240,7 +240,7 @@ function OverviewPanel({
     <div className={`space-y-5 w-full ${light ? 'mx-0 text-slate-800' : 'max-w-3xl mx-auto'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className={`inline-block text-[9px] font-black  tracking-[0.15em] mb-2 ${light ? 'text-emerald-700' : 'text-emerald-400/80'}`}>
+          <span className={`inline-block text-[9px] font-black  tracking-[0.15em] mb-2 ${light ? 'text-slate-500' : 'text-slate-400'}`}>
             {currentLesson.chapterTitle || selectedCourse?.title || 'Bài giảng'}
           </span>
           <h1 className={`text-lg sm:text-xl font-bold leading-snug ${light ? 'text-slate-900' : 'text-white'}`}>
@@ -266,7 +266,7 @@ function OverviewPanel({
         <p className={`text-[11px] font-black  tracking-widest ${light ? 'text-slate-500' : 'text-slate-500'}`}>Mô tả bài giảng</p>
         {currentLesson.description && /<[a-z][\s\S]*>/i.test(currentLesson.description) ? (
           <div
-            className={`${light ? 'text-slate-600 [&_a]:text-emerald-700' : 'text-slate-400 [&_a]:text-emerald-400'} leading-relaxed text-[13px] break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:underline`}
+            className={`${light ? 'text-slate-600 [&_a]:text-slate-900' : 'text-slate-400 [&_a]:text-slate-200'} leading-relaxed text-[13px] break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:underline`}
             dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(currentLesson.description) }}
           />
         ) : (
@@ -305,10 +305,10 @@ function readNoteTimeSec(getCurrentTime) {
 }
 
 const NOTE_QUICK_TAGS = [
-  { label: '📌 Quan trọng', prefix: '📌 [Quan trọng] ' },
-  { label: '💡 Mẹo hay', prefix: '💡 [Mẹo hay] ' },
-  { label: '❓ Cần ôn lại', prefix: '❓ [Cần ôn lại] ' },
-  { label: '⌨️ Phím tắt', prefix: '⌨️ [Phím tắt] ' },
+  { label: 'Quan trọng', prefix: '📌 [Quan trọng] ' },
+  { label: 'Mẹo hay', prefix: '💡 [Mẹo hay] ' },
+  { label: 'Cần ôn lại', prefix: '❓ [Cần ôn lại] ' },
+  { label: 'Phím tắt', prefix: '⌨️ [Phím tắt] ' },
 ];
 
 function exportNotesMarkdown(list, courseTitle = 'Khóa học') {
@@ -448,7 +448,7 @@ export function NotesPanel({
           type="button"
           onClick={addNote}
           disabled={!draft.trim()}
-          className={`shrink-0 w-9 h-9 rounded-full border flex items-center justify-center transition disabled:opacity-40 ${light ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/30'}`}
+          className={`shrink-0 w-9 h-9 rounded-full border flex items-center justify-center transition disabled:opacity-40 ${light ? 'bg-slate-900 text-white border-slate-900 hover:bg-slate-800' : 'bg-slate-100 text-slate-900 border-slate-200 hover:bg-white'}`}
           aria-label="Thêm ghi chú"
         >
           <Plus size={16} />
@@ -462,8 +462,8 @@ export function NotesPanel({
             type="button"
             onClick={() => applyQuickTag(tag.prefix)}
             className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition cursor-pointer ${light
-                ? 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800'
-                : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-emerald-500/40 hover:bg-emerald-500/15 hover:text-emerald-300'
+                ? 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+                : 'border-white/10 bg-white/[0.04] text-slate-300 hover:border-white/25 hover:bg-white/10 hover:text-white'
               }`}
           >
             {tag.label}
@@ -477,7 +477,7 @@ export function NotesPanel({
             type="button"
             onClick={() => setFilterLesson('current')}
             className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border transition cursor-pointer ${filterLesson === 'current'
-              ? light ? 'border-emerald-600 text-emerald-800 bg-emerald-50' : 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10'
+              ? light ? 'border-slate-900 text-white bg-slate-900' : 'border-slate-200 text-slate-900 bg-slate-100'
               : light ? 'border-slate-300 text-slate-600 hover:bg-slate-50' : 'border-white/10 text-slate-400'
               }`}
           >
@@ -487,7 +487,7 @@ export function NotesPanel({
             type="button"
             onClick={() => setFilterLesson('all')}
             className={`text-[11px] font-bold px-3 py-1.5 rounded-lg border transition cursor-pointer ${filterLesson === 'all'
-              ? light ? 'border-emerald-600 text-emerald-800 bg-emerald-50' : 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10'
+              ? light ? 'border-slate-900 text-white bg-slate-900' : 'border-slate-200 text-slate-900 bg-slate-100'
               : light ? 'border-slate-300 text-slate-600 hover:bg-slate-50' : 'border-white/10 text-slate-400'
               }`}
           >
@@ -513,8 +513,8 @@ export function NotesPanel({
               type="button"
               onClick={handleDownloadMarkdown}
               className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${light
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                  : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                  ? 'border-slate-300 bg-white text-slate-900 hover:bg-slate-100'
+                  : 'border-white/20 bg-white/[0.08] text-slate-200 hover:bg-white/[0.14]'
                 }`}
               title="Tải xuống sổ tay ghi chú (.md)"
             >

@@ -24,6 +24,7 @@ import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { DewButton } from '../dewskill/DewButton';
 import { DewAnimatedMascot } from '../dewskill/DewFinishMascotSvg';
 import { DewGradientFill } from '../dewskill/DewGradientFill';
+import { triggerDewHaptic } from '../../utils/dewHaptics';
 
 function GoldenLightningSvg({ size = 28 }: { size?: number }) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -304,7 +305,29 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
   const scaleAnim = useRef(new Animated.Value(0.2)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
   const chestBounce = useRef(new Animated.Value(0)).current;
+  const chestShakeX = useRef(new Animated.Value(0)).current;
   const pillBounce = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (!claiming) {
+      chestShakeX.setValue(0);
+      return undefined;
+    }
+    const shakeLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(chestShakeX, { toValue: -6, duration: 55, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(chestShakeX, { toValue: 6, duration: 55, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(chestShakeX, { toValue: -4, duration: 50, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(chestShakeX, { toValue: 4, duration: 50, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(chestShakeX, { toValue: 0, duration: 45, useNativeDriver: Platform.OS !== 'web' }),
+      ]),
+    );
+    shakeLoop.start();
+    return () => {
+      shakeLoop.stop();
+      chestShakeX.setValue(0);
+    };
+  }, [claiming, chestShakeX]);
 
   useEffect(() => {
     if (!isDewSkill || !claimable) {
@@ -378,13 +401,15 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
     setError('');
     setClaiming(true);
     play?.('tap');
+    triggerDewHaptic('medium');
     try {
       const result = await dailyPracticeApi.claimUnitChest(unit.id);
       const earned = Number(result?.xp) || rewardXp || 50;
       setClaimedXp(earned);
       setShowCelebration(true);
+      triggerDewHaptic('celebration');
       if (earned > 0) {
-        play?.('win');
+        play?.('chest');
         if (isDewSkill) {
           void playDewNotificationSound();
         }
@@ -416,7 +441,7 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
         </Text>
         <Text style={styles.sub}>
           {claimedStyle
-            ? 'Phần thưởng đã vào ví XP của bạn'
+            ? 'Phần thưởng đã được cộng vào điểm XP của bạn'
             : doneStyle
               ? 'Chúc mừng bạn đã chinh phục toàn bộ chặng!'
               : 'Hoàn thành các bài tập để nhận quà'}
@@ -502,14 +527,14 @@ export function UnitStageChest({ unit, play, onClaimed, variant = 'bar' }: Props
               </Animated.View>
 
               {/* Bên trái: Rương kho báu 3D nổi bật giống mẫu */}
-              <View style={styles.dewBannerChestWrap}>
+              <Animated.View style={[styles.dewBannerChestWrap, { transform: [{ translateX: chestShakeX }] }]}>
                 <ClosedTreasureChest3DSvg size={52} />
                 {claiming ? (
                   <View style={styles.dewBannerChestBusy}>
                     <ActivityIndicator size="small" color="#FFFFFF" />
                   </View>
                 ) : null}
-              </View>
+              </Animated.View>
 
               {/* Ở giữa: Tiến độ + Thưởng XP */}
               <View style={styles.dewBannerMid}>

@@ -664,8 +664,8 @@ function CourseModal({
                   className="mb-3 h-12 rounded-xl border border-black/5 shadow-inner"
                   style={{
                     background: form.bannerColorStart || form.bannerColorEnd
-                      ? `linear-gradient(135deg, ${form.bannerColorStart || '#059669'}, ${form.bannerColorEnd || '#065f46'})`
-                      : 'linear-gradient(135deg, #059669, #065f46)',
+                      ? `linear-gradient(135deg, ${form.bannerColorStart || '#DC2626'}, ${form.bannerColorEnd || '#7F1D1D'})`
+                      : 'linear-gradient(135deg, #DC2626, #7F1D1D)',
                   }}
                   aria-label="Xem trước màu banner"
                 />
@@ -673,7 +673,7 @@ function CourseModal({
                   <label className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2.5">
                     <input
                       type="color"
-                      value={form.bannerColorStart || '#059669'}
+                      value={form.bannerColorStart || '#DC2626'}
                       onChange={(e) => setForm((f) => ({ ...f, bannerColorStart: e.target.value }))}
                       className="h-9 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
                       aria-label="Chọn màu đầu banner"
@@ -683,7 +683,7 @@ function CourseModal({
                   <label className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2.5">
                     <input
                       type="color"
-                      value={form.bannerColorEnd || '#065f46'}
+                      value={form.bannerColorEnd || '#7F1D1D'}
                       onChange={(e) => setForm((f) => ({ ...f, bannerColorEnd: e.target.value }))}
                       className="h-9 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
                       aria-label="Chọn màu cuối banner"
@@ -1295,7 +1295,7 @@ export default function CoursePricingTab() {
           const res = await response.json();
           if (res.success) {
             setCourses(prev => prev.filter(c => c._id !== course._id));
-            toast.success(`🗑️ Đã xóa "${course.name}"`);
+            toast.success(`Đã xóa "${course.name}"`);
           } else if (response.status === 404) {
             setCourses(prev => prev.filter(c => c._id !== course._id));
             fetchCourses();

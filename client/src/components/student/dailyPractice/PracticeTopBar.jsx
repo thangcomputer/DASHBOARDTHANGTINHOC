@@ -123,8 +123,8 @@ export default function PracticeTopBar({
                 <div
                   className={`h-full rounded-full transition-all duration-500 ease-out ${
                     combo >= 3
-                      ? 'bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-400'
-                      : 'bg-emerald-500'
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+                      : 'bg-slate-900'
                   }`}
                   style={{ width: `${Math.max(safePct, 6)}%` }}
                 />
@@ -170,7 +170,7 @@ export default function PracticeTopBar({
                 aria-label={isVoiceEnabled ? 'Tắt giọng đọc trợ lý Hạt Nước' : 'Bật giọng đọc trợ lý Hạt Nước'}
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-95 cursor-pointer ${
                   isVoiceEnabled
-                    ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                    ? 'bg-slate-900 text-white shadow-xs hover:bg-slate-800'
                     : 'border border-slate-200 bg-white text-slate-400 hover:bg-slate-50'
                 }`}
               >
@@ -182,7 +182,7 @@ export default function PracticeTopBar({
                     type="button"
                     onClick={() => setVoiceRegion(toggleDewVoiceRegion())}
                     title={voiceRegion === 'bac' ? 'Đang dùng giọng Miền Bắc · Bấm đổi sang Miền Nam' : 'Đang dùng giọng Miền Nam · Bấm đổi sang Miền Bắc'}
-                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50/90 px-2 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 active:scale-95 cursor-pointer"
+                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-800 transition hover:bg-slate-100 active:scale-95 cursor-pointer"
                   >
                     {voiceRegion === 'bac' ? 'M.Bắc' : 'M.Nam'}
                   </button>
@@ -190,7 +190,7 @@ export default function PracticeTopBar({
                     type="button"
                     onClick={() => setVoiceGender(toggleDewVoiceGender())}
                     title={`Đang dùng giọng ${voiceGender === 'male' ? 'Nam' : 'Nữ'} ${voiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'} · Bấm đổi sang ${voiceGender === 'male' ? 'Nữ' : 'Nam'}`}
-                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50/90 px-2 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100 active:scale-95 cursor-pointer"
+                    className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-800 transition hover:bg-slate-100 active:scale-95 cursor-pointer"
                   >
                     {voiceGender === 'male' ? 'Nam' : 'Nữ'}
                   </button>
@@ -232,7 +232,7 @@ export default function PracticeTopBar({
           confirmedXp={confirmedXp}
         />
         {remainingMsg ? (
-          <p className="mt-1.5 text-[11px] font-bold text-emerald-700" data-remaining-encouragement="true">
+          <p className="mt-1.5 text-[11px] font-bold text-slate-700" data-remaining-encouragement="true">
             {remainingMsg}
           </p>
         ) : null}
@@ -259,7 +259,7 @@ export default function PracticeTopBar({
               title={isVoiceEnabled ? 'Giọng đọc đang bật · Bấm để tắt' : 'Giọng đọc đang tắt · Bấm để bật'}
               className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
                 isVoiceEnabled
-                  ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                  ? 'bg-slate-900 text-white shadow-xs hover:bg-slate-800'
                   : 'border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600'
               }`}
             >
@@ -271,7 +271,7 @@ export default function PracticeTopBar({
                   type="button"
                   onClick={() => setVoiceRegion(toggleDewVoiceRegion())}
                   title={voiceRegion === 'bac' ? 'Giọng Miền Bắc · Bấm đổi sang giọng Miền Nam' : 'Giọng Miền Nam · Bấm đổi sang giọng Miền Bắc'}
-                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-emerald-200/90 bg-white/90 px-2.5 text-xs font-bold text-emerald-800 shadow-2xs transition hover:bg-emerald-50 cursor-pointer"
+                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-100 cursor-pointer"
                 >
                   {voiceRegion === 'bac' ? 'M.Bắc' : 'M.Nam'}
                 </button>
@@ -279,7 +279,7 @@ export default function PracticeTopBar({
                   type="button"
                   onClick={() => setVoiceGender(toggleDewVoiceGender())}
                   title={`Giọng ${voiceGender === 'male' ? 'Nam' : 'Nữ'} ${voiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'} · Bấm đổi sang giọng ${voiceGender === 'male' ? 'Nữ' : 'Nam'}`}
-                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-emerald-200/90 bg-white/90 px-2.5 text-xs font-bold text-emerald-800 shadow-2xs transition hover:bg-emerald-50 cursor-pointer"
+                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 shadow-2xs transition hover:bg-slate-100 cursor-pointer"
                 >
                   {voiceGender === 'male' ? 'Nam' : 'Nữ'}
                 </button>
@@ -303,7 +303,7 @@ export default function PracticeTopBar({
           }`}
           style={{ boxShadow: '0 8px 18px -6px rgba(217,119,6,0.45), inset 0 2px 2px rgba(255,255,255,0.65)' }}
           title={stakeXp > 0
-            ? `Ví ${userXP} XP · ${stakeXp} XP cược`
+            ? `Ví ${userXP} XP · Thử thách ${stakeXp} XP`
             : (perQuestionXp > 0 ? `Ví ${userXP} XP · ${perQuestionXp} XP/câu` : `Ví ${userXP} XP · Ôn tập`)}
         >
           <Zap size={15} className="shrink-0 fill-amber-950/80 text-amber-950" aria-hidden="true" />
@@ -312,7 +312,7 @@ export default function PracticeTopBar({
           </span>
           {stakeXp > 0 ? (
             <span className="rounded-full bg-amber-950/15 px-2 py-0.5 text-[10px] font-extrabold leading-none text-amber-950">
-              −{stakeXp} cược
+              −{stakeXp} XP
             </span>
           ) : perQuestionXp > 0 && !xpDisabled ? (
             <span className="text-[11px] font-bold opacity-90">

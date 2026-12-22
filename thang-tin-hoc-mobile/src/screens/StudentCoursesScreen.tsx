@@ -333,7 +333,7 @@ export function StudentCoursesScreen() {
   const remainingCount = Math.max(0, filteredItems.length - displayedItems.length);
 
   const activeSlide = heroSlides[slideIndex] || heroSlides[0];
-  const slideGradient = parseCssGradientColors(activeSlide?.gradient, ['#22C55E', '#16A34A', '#15803D']);
+  const slideGradient = parseCssGradientColors(activeSlide?.gradient, ['#0F172A', '#1E293B', '#334155']);
 
   const scrollToCourses = () => {
     scrollRef.current?.scrollTo({ y: showHeroSection ? 260 : 0, animated: true });
@@ -478,7 +478,7 @@ export function StudentCoursesScreen() {
         {showFilterBar ? (
           <DewCard contentStyle={styles.filterCardInner}>
             <View style={styles.searchWrap}>
-              <Search size={16} color="#16A34A" />
+              <Search size={16} color="#64748B" />
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
@@ -503,7 +503,7 @@ export function StudentCoursesScreen() {
                     onPress={() => setSelectedCategory(cat.id)}
                     style={[styles.filterPill, active && styles.filterPillActive]}
                   >
-                    {active ? <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} /> : null}
+                    {active ? <DewGradientFill colors={['#0F172A', '#1E293B']} direction="horizontal" borderRadius={999} /> : null}
                     <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
                       {cat.label}
                     </Text>
@@ -532,7 +532,8 @@ export function StudentCoursesScreen() {
         ) : null}
 
         {/* BANNER ƯU ĐÃI GIỚI THIỆU */}
-        {referralDiscount?.enabled !== false
+        {!isNativeCompanionMode()
+          && referralDiscount?.enabled !== false
           && referralDiscount?.applyToCourses !== false
           && Number(referralDiscount?.availableDiscountVnd) > 0 ? (
           <View style={styles.referralNotice}>
@@ -547,7 +548,7 @@ export function StudentCoursesScreen() {
                 </Text>
                 {Platform.OS === 'ios' || Platform.OS === 'android'
                   ? ' - áp dụng theo chính sách ưu đãi khóa học trên tài khoản của bạn.'
-                  : ' - tự động trừ trực tiếp vào số tiền VietQR khi đăng ký khóa học.'}
+                  : ' - áp dụng theo chính sách ưu đãi khóa học trên tài khoản của bạn.'}
               </Text>
             </View>
             {referralDiscount?.referredByCode ? (
@@ -572,7 +573,7 @@ export function StudentCoursesScreen() {
 
         {loading ? (
           <DewCard contentStyle={styles.centerBox}>
-            <ActivityIndicator size="large" color="#16A34A" />
+            <ActivityIndicator size="large" color="#334155" />
             <Text style={styles.mutedText}>Đang tải danh mục khóa học của bạn...</Text>
           </DewCard>
         ) : error ? (
@@ -585,7 +586,7 @@ export function StudentCoursesScreen() {
             <Image source={LOCAL_MASCOT_MAP['/mascot/doc-sach.gif']} style={styles.emptyMascot} resizeMode="contain" />
             <Text style={styles.emptyTitle}>Chưa có lớp học nào được mở cho tài khoản của bạn</Text>
             <Text style={styles.emptyDesc}>
-              Admin sẽ cấp quyền hiển thị các lớp học phù hợp với trình độ của bạn. Trong lúc chờ, bạn vẫn có thể vào khu Luyện tập chung.
+              Lộ trình khóa học phù hợp với bạn đang được cập nhật. Trong lúc chờ, bạn vẫn có thể vào khu Luyện tập ngay nhé.
             </Text>
             <DewButton
               variant="primary"
@@ -650,13 +651,13 @@ export function StudentCoursesScreen() {
                               isFull ? styles.accessBadgeOwnedText : styles.accessBadgeTrialText,
                             ]}
                           >
-                            {isFull ? 'Đã sở hữu ✓' : 'Học thử'}
+                            {isFull ? 'Đã sở hữu' : 'Học thử'}
                           </Text>
                         </View>
                       </View>
                     </View>
 
-                    <Text style={styles.courseName} numberOfLines={2}>{cls.name}</Text>
+                    <Text style={styles.courseName} numberOfLines={2}>{cleanCourseShortTitle(cls.name)}</Text>
 
                     {!isFull && priceText && !nativeCompanion ? (
                       <View style={{ gap: 2 }}>
@@ -692,12 +693,12 @@ export function StudentCoursesScreen() {
                           ]}
                         >
                           <View style={styles.expiryLeft}>
-                            <Clock size={12} color={timeInfo.isExpiringSoon ? '#B45309' : '#15803D'} />
+                            <Clock size={12} color={timeInfo.isExpiringSoon ? '#B45309' : '#475569'} />
                             <Text
                               numberOfLines={1}
                               style={[
                                 styles.expiryText,
-                                { color: timeInfo.isExpiringSoon ? '#92400E' : '#166534' },
+                                { color: timeInfo.isExpiringSoon ? '#92400E' : '#334155' },
                               ]}
                             >
                               {timeInfo.detailNote}
@@ -705,7 +706,7 @@ export function StudentCoursesScreen() {
                           </View>
                           {includesMeet ? (
                             <View style={styles.meetInlineBadge}>
-                              <Video size={11} color="#15803D" />
+                              <Video size={11} color="#334155" />
                               <Text style={styles.meetInlineText}>Meet GV</Text>
                             </View>
                           ) : null}
@@ -768,7 +769,7 @@ export function StudentCoursesScreen() {
         {/* TẦNG 4 - BANNER DEWSKILL CHỌN LỌC */}
         {isDefaultAllView && showFeaturedBanner && items.length > 0 ? (
           <View style={[styles.featuredBanner, dewShadows.card]}>
-            <DewGradientFill colors={['#22C55E', '#16A34A', '#0EA5E9']} direction="horizontal" borderRadius={26} />
+            <DewGradientFill colors={['#0F172A', '#1E293B', '#334155']} direction="horizontal" borderRadius={26} />
             <DewWaterOrb size={36} opacity={0.35} style={{ position: 'absolute', top: 10, right: 16 }} />
             <Image
               source={resolveMascotSource(featuredBanner.mascotUrl, '/mascot/cam-xuc-vui.gif')}
@@ -813,7 +814,7 @@ export function StudentCoursesScreen() {
                     <Text style={styles.modalTierLabel}>
                       {(TIER_STYLES_MOBILE[selectedClass.tier] || TIER_STYLES_MOBILE['cap-2']).label}
                     </Text>
-                    <Text style={styles.modalTitle}>{selectedClass.name}</Text>
+                    <Text style={styles.modalTitle}>{cleanCourseShortTitle(selectedClass.name)}</Text>
                   </View>
                   <TouchableOpacity onPress={() => setSelectedClass(null)} style={styles.closeBtn}>
                     <X size={18} color="#475569" />
@@ -953,7 +954,7 @@ export function StudentCoursesScreen() {
         </Pressable>
       </Modal>
 
-      {/* Modal Kích hoạt khóa học 2 cột + VietQR + Nhập mã + Zalo */}
+      {/* Modal Đồng bộ quyền khóa học chuẩn Store */}
       <DewCourseEnrollmentModal
         open={Boolean(enrollingClass)}
         course={enrollingClass}
@@ -1139,7 +1140,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(255,255,255,0.92)',
     paddingHorizontal: 14,
     minHeight: 42,
@@ -1166,7 +1167,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   filterPillActive: {
-    borderColor: '#4ADE80',
+    borderColor: '#0F172A',
   },
   filterPillText: {
     fontSize: 12,
@@ -1185,8 +1186,8 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   levelPillActive: {
-    borderColor: '#4ADE80',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#0F172A',
+    backgroundColor: '#0F172A',
   },
   levelPillText: {
     fontSize: 11.5,
@@ -1194,7 +1195,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   levelPillTextActive: {
-    color: '#15803D',
+    color: '#FFFFFF',
     fontWeight: '800',
   },
   referralNotice: {
@@ -1223,20 +1224,20 @@ const styles = StyleSheet.create({
   },
   referralStrong: {
     fontWeight: '900',
-    color: '#15803D',
+    color: '#0F172A',
   },
   referralCodeBadge: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#FDE68A',
+    backgroundColor: '#FEF3C7',
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
   referralCodeText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#166534',
+    color: '#92400E',
   },
   sectionHead: {
     flexDirection: 'row',
@@ -1254,7 +1255,7 @@ const styles = StyleSheet.create({
   resetFilterLink: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
   },
   centerBox: {
     alignItems: 'center',
@@ -1380,7 +1381,7 @@ const styles = StyleSheet.create({
   coursePrice: {
     fontSize: 14.5,
     fontWeight: '900',
-    color: '#15803D',
+    color: '#0F172A',
   },
   courseOrigPrice: {
     fontSize: 12,
@@ -1410,8 +1411,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   expiryBoxOk: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   expiryBoxWarn: {
     borderColor: '#FDE68A',
@@ -1437,7 +1438,7 @@ const styles = StyleSheet.create({
   meetInlineText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   actionsRow: {
     flexDirection: 'row',
@@ -1467,7 +1468,7 @@ const styles = StyleSheet.create({
   featuredSub: {
     fontSize: 12,
     fontWeight: '600',
-    color: 'rgba(240, 253, 244, 0.95)',
+    color: 'rgba(226, 232, 240, 0.95)',
   },
   modalBackdrop: {
     flex: 1,
@@ -1502,7 +1503,7 @@ const styles = StyleSheet.create({
   modalTierLabel: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#16A34A',
+    color: '#475569',
   },
   modalTitle: {
     fontSize: 17,
@@ -1569,7 +1570,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 8,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1579,7 +1580,7 @@ const styles = StyleSheet.create({
   topicBadgeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
   },
   topicTitle: {
     flex: 1,

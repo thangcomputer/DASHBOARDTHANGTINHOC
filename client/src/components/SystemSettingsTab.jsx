@@ -150,7 +150,7 @@ export default function SystemSettingsTab() {
     try {
       const res = await api.settings.update(payload);
       if (res.success) {
-        toast.success('✅ Đã lưu cấu hình thành công');
+        toast.success('Đã lưu cấu hình thành công');
         setSettings(prev => ({ ...prev, ...res.data }));
       } else {
         toast.error(res.message || 'Lưu thất bại');
@@ -169,7 +169,7 @@ export default function SystemSettingsTab() {
       const res = await api.settings.uploadPopupImage(file);
       if (res.success) {
         setSettings(prev => ({ ...prev, popupImageUrl: res.imageUrl }));
-        toast.success('✅ Upload ảnh thành công');
+        toast.success('Upload ảnh thành công');
       } else {
         toast.error(res.message || 'Upload thất bại');
       }
@@ -206,7 +206,7 @@ export default function SystemSettingsTab() {
       const res = await api.settings.uploadInvoiceSignature(file);
       if (res.success) {
         setSettings(prev => ({ ...prev, invoiceSignatureUrl: res.signatureUrl }));
-        toast.success('✅ Cập nhật chữ ký thành công');
+        toast.success('Cập nhật chữ ký thành công');
       } else {
         toast.error(res.message || 'Upload thất bại');
       }
@@ -224,7 +224,7 @@ export default function SystemSettingsTab() {
       const res = await api.settings.uploadInvoiceLogo(file);
       if (res.success) {
         setSettings(prev => ({ ...prev, invoiceLogoUrl: res.logoUrl }));
-        toast.success('✅ Cập nhật logo hóa đơn thành công');
+        toast.success('Cập nhật logo hóa đơn thành công');
       } else {
         toast.error(res.message || 'Upload thất bại');
       }
@@ -333,7 +333,7 @@ export default function SystemSettingsTab() {
       }
       const res = await api.auth.adminUpdateProfile(payload);
       if (res.success) {
-        toast.success('✅ Cập nhật thành công!');
+        toast.success('Cập nhật thành công!');
         setAdminSuccess('Thông tin đã được cập nhật thành công!');
         setAdminOldPw('');
         setAdminNewPw('');

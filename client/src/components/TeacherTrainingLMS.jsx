@@ -50,33 +50,6 @@ import {
 import { useToast } from '../utils/useToast';
 import { lmsBtn } from '../utils/lmsButtonClass';
 
-const MOCK_COURSES = [
-  {
-    _id: '1', title: 'Đào tạo Giảng viên Mới', progress: 0,
-    videos: [{ title: 'Giới thiệu về Thắng Tin Học', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 635 }, { title: 'Tổng quan công việc', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 920 }],
-    files: [{ title: 'Quy trình giảng dạy.PDF', type: 'PDF', size: '2 MB' }, { title: 'Sổ tay Giảng viên.DOCX', type: 'DOCX', size: '1 MB' }],
-    notices: ['Chào mừng các bạn đến với TT', 'Hãy xem hết các video trước khi nhận lớp']
-  },
-  {
-    _id: '2', title: 'Kỹ năng Đứng lớp Chuyên sâu', progress: 45,
-    videos: [{ title: 'Xử lý tình huống học viên yếu', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 2412 }],
-    files: [{ title: 'Quy trình xử lý.DOCX', type: 'DOCX', size: '500 KB' }],
-    notices: ['Nhớ nộp bài thu hoạch trước 15/4 ngay sau khi xem video']
-  },
-  {
-    _id: '3', title: 'Khóa học Excel Nâng cao', progress: 100,
-    videos: [{ title: 'Hàm logic phức tạp', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 2100 }],
-    files: [{ title: 'Bài tập thực hành.XLSX', type: 'EXCEL', size: '3.5 MB' }],
-    notices: []
-  },
-  {
-    _id: '4', title: 'Bảo mật và An toàn thông tin', progress: 80,
-    videos: [{ title: 'Bảo quản dữ liệu học viên', url: 'https://youtube.com/embed/dQw4w9WgXcQ', duration: 1210 }],
-    files: [],
-    notices: ['Bắt buộc hoàn thành trong tháng 4']
-  }
-];
-
 const CircularProgress = ({ progress, size = 112 }) => {
   const isSmall = size < 100;
   const radius = isSmall ? 25 : 35;
@@ -698,9 +671,8 @@ const YouTubePlayerSecure = ({
         {yId ? (
           <div
             aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${
-              ytCurtainVisible || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
-            }`}
+            className={`pointer-events-none absolute inset-0 z-[2] overflow-hidden bg-slate-950 transition-opacity ${ytCurtainVisible || overlayVisible || hasEnded ? 'opacity-100 duration-0' : 'opacity-0 duration-200'
+              }`}
           >
             <img
               src={`https://i.ytimg.com/vi/${encodeURIComponent(yId)}/maxresdefault.jpg`}
@@ -815,15 +787,15 @@ const YouTubePlayerSecure = ({
         {!overlayVisible && !hasEnded && (
           <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap gap-1.5 justify-between pointer-events-none">
             <span className={`text-[10px] px-2.5 py-1 rounded-full border backdrop-blur-md font-bold ${antiSeekEnabled
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
               }`}>
               {antiSeekEnabled ? 'Chống tua đang bật' : 'Tua tự do'}
             </span>
             {requiredSeconds > 0 || effectiveDuration > 0 ? (
               <span className={`text-[10px] px-2.5 py-1 rounded-full border backdrop-blur-md font-bold ${lessonCompleted || displayWatched >= requiredSeconds || seekUnlocked
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                  : LMS_PLAYER_PROGRESS_BADGE_CLASS
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                : LMS_PLAYER_PROGRESS_BADGE_CLASS
                 }`}>
                 {getPlayerCompletionBadgeText({
                   lessonCompleted,
@@ -1380,8 +1352,8 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
           ].map(t => (
             <button key={t.key} onClick={() => setMainTab(t.key)}
               className={`group relative flex min-h-[4.75rem] w-full min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border px-1 py-2 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 sm:min-h-[5.5rem] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-left ${mainTab === t.key
-                  ? 'border-emerald-500 bg-emerald-50 text-slate-800 shadow-md shadow-emerald-100'
-                  : 'border-slate-200 bg-white text-slate-600 shadow-sm hover:border-emerald-200'
+                ? 'border-emerald-500 bg-emerald-50 text-slate-800 shadow-md shadow-emerald-100'
+                : 'border-slate-200 bg-white text-slate-600 shadow-sm hover:border-emerald-200'
                 }`}>
               <span className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${t.tone} text-white shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2 sm:h-12 sm:w-12 sm:rounded-2xl`}>
                 <span className="absolute -right-3 -top-3 h-8 w-8 rounded-full bg-white/45 blur-md" aria-hidden="true" />
@@ -1749,8 +1721,8 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
               <h3 className="text-[11px] font-black  tracking-widest text-slate-300">Nội dung khóa học</h3>
               <span
                 className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${overallProgress === 100
-                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'
-                    : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'
+                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'
                   }`}
               >
                 {lessons.filter(l => l.isCompleted).length}/{lessons.length}  Bài

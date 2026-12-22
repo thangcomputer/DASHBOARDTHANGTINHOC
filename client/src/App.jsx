@@ -69,7 +69,7 @@ import StudentLearningAccessGate from './components/student/StudentLearningAcces
 import { ActiveCourseProvider } from './context/ActiveCourseContext';
 import { SelfStudyLock } from './components/student/subscription/SubscriptionGate';
 import FreeFeatureLock, { FreeHiddenRoute } from './components/student/dailyPractice/FreeFeatureLock';
-import api, { clearTokens, getAccessToken, NetworkOfflineError } from './services/api';
+import api, { clearTokens, getAccessToken, getRefreshToken, NetworkOfflineError } from './services/api';
 import { getDeviceFingerprint } from './utils/deviceFingerprint';
 import { useIsDesktopExamDevice } from './utils/examDevice';
 import { BranchProvider } from './context/BranchContext';
@@ -109,13 +109,13 @@ const loadSession = () => {
     if (priorityRole === 'admin') {
       for (const r of ['admin', 'staff']) {
         const userStr = localStorage.getItem(`${r}_user`);
-        if (userStr && localStorage.getItem(`${r}_access_token`)) {
+        if (userStr && (localStorage.getItem(`${r}_access_token`) || localStorage.getItem(`${r}_refresh_token`))) {
           return JSON.parse(userStr);
         }
       }
     } else if (priorityRole) {
       const userStr = localStorage.getItem(`${priorityRole}_user`);
-      if (userStr && localStorage.getItem(`${priorityRole}_access_token`)) {
+      if (userStr && (localStorage.getItem(`${priorityRole}_access_token`) || localStorage.getItem(`${priorityRole}_refresh_token`))) {
         return JSON.parse(userStr);
       }
     }
@@ -124,7 +124,7 @@ const loadSession = () => {
     for (const role of roles) {
       if (role === priorityRole) continue;
       const userStr = localStorage.getItem(`${role}_user`);
-      if (userStr && localStorage.getItem(`${role}_access_token`)) {
+      if (userStr && (localStorage.getItem(`${role}_access_token`) || localStorage.getItem(`${role}_refresh_token`))) {
         return JSON.parse(userStr);
       }
     }
@@ -297,16 +297,38 @@ function AppRoutes({ session, isAuthLoading, onLogin, onLogout }) {
     );
   }
 
+  const sessionHome = session
+    ? (session.role === 'admin' || session.role === 'staff' || session.adminRole === 'STAFF')
+      ? '/admin'
+      : session.role === 'teacher'
+        ? (String(session.status || '').toLowerCase() === 'active' ? '/teacher' : '/teacher/test')
+        : '/student'
+    : null;
+  const isAdminSession = Boolean(
+    session && (session.role === 'admin' || session.role === 'staff' || session.adminRole === 'STAFF'),
+  );
+
   return (
     <Suspense fallback={<LoadingScreen message="Đang tải dữ liệu trang…" />}><Routes>
       {/* ═══ Public ═══ */}
       <Route
         path="/"
-        element={isDewSkillPortalHost() ? <FreePortalPage onLogin={onLogin} /> : <LoginPage onLogin={onLogin} />}
+        element={sessionHome
+          ? <Navigate to={sessionHome} replace />
+          : <Navigate to="/login" replace />}
       />
-      <Route path="/login" element={<LoginPage onLogin={onLogin} />} />
-      <Route path="/DANGNHAPMIENPHI" element={<FreePortalPage onLogin={onLogin} />} />
-      <Route path="/admin/login" element={<AdminLoginPage onLogin={onLogin} />} />
+      <Route
+        path="/login"
+        element={sessionHome ? <Navigate to={sessionHome} replace /> : <LoginPage onLogin={onLogin} />}
+      />
+      <Route
+        path="/DANGNHAPMIENPHI"
+        element={sessionHome ? <Navigate to={sessionHome} replace /> : <FreePortalPage onLogin={onLogin} />}
+      />
+      <Route
+        path="/admin/login"
+        element={isAdminSession ? <Navigate to="/admin" replace /> : <AdminLoginPage onLogin={onLogin} />}
+      />
       <Route path="/dangkykhoahoc" element={<RegistrationForm onNavigate={go} />} />
       <Route path="/dieu-khoan" element={<LegalDocumentPage initialTab="terms" />} />
       <Route path="/terms-of-service" element={<LegalDocumentPage initialTab="terms" />} />
@@ -672,20 +694,55 @@ function App() {
           setSession(freshUser);
           saveSession(freshUser);
         } else {
-          clearTokens(savedUser.role);
-          clearMessagingClientState();
-          setSession(null);
+          const storageRole = savedUser.adminRole === 'STAFF' || savedUser.role === 'staff' ? 'staff' : (savedUser.role || 'student');
+          const fatalCodes = new Set([
+            'TOKEN_VERSION_MISMATCH',
+            'SESSION_REVOKED',
+            'TOKEN_REVOKED',
+            'REFRESH_REUSE',
+            'REFRESH_REPLAY',
+            'ACCOUNT_LOCKED',
+            'ACCOUNT_DISABLED',
+            'USER_NOT_FOUND',
+          ]);
+          const tokensCleared = !getAccessToken(storageRole) && !getRefreshToken(storageRole);
+          const isFatalAuth = res?.status === 401 && res?.code && fatalCodes.has(res.code);
+          if (tokensCleared || isFatalAuth) {
+            clearTokens(savedUser.role);
+            if (storageRole !== savedUser.role) clearTokens(storageRole);
+            clearMessagingClientState();
+            setSession(null);
+          } else {
+            // Lỗi tạm thời (502/503/429/mạng) → giữ nguyên phiên đăng nhập
+            setSession(savedUser);
+          }
         }
       } catch (err) {
         // Mất mạng / server unreachable → giữ phiên local, không đá về login
         if (err?.name === 'NetworkOfflineError' || err instanceof NetworkOfflineError || err?.isNetworkError) {
           setSession(savedUser);
-        } else if (err.status === 401) {
-          clearTokens(savedUser.role);
-          clearMessagingClientState();
-          setSession(null);
         } else {
-          setSession(savedUser);
+          const storageRole = savedUser.adminRole === 'STAFF' || savedUser.role === 'staff' ? 'staff' : (savedUser.role || 'student');
+          const fatalCodes = new Set([
+            'TOKEN_VERSION_MISMATCH',
+            'SESSION_REVOKED',
+            'TOKEN_REVOKED',
+            'REFRESH_REUSE',
+            'REFRESH_REPLAY',
+            'ACCOUNT_LOCKED',
+            'ACCOUNT_DISABLED',
+            'USER_NOT_FOUND',
+          ]);
+          const tokensCleared = !getAccessToken(storageRole) && !getRefreshToken(storageRole);
+          const isFatalAuth = err?.status === 401 && err?.code && fatalCodes.has(err.code);
+          if (tokensCleared || isFatalAuth) {
+            clearTokens(savedUser.role);
+            if (storageRole !== savedUser.role) clearTokens(storageRole);
+            clearMessagingClientState();
+            setSession(null);
+          } else {
+            setSession(savedUser);
+          }
         }
       } finally {
         setIsAuthLoading(false);
@@ -716,6 +773,25 @@ function App() {
     };
     window.addEventListener('cms:session-patched', onPatched);
     return () => window.removeEventListener('cms:session-patched', onPatched);
+  }, []);
+
+  // Cập nhật token mới vào React session ngay khi api.js xoay vòng token để SocketProvider tự kết nối lại
+  useEffect(() => {
+    const onTokensUpdated = (e) => {
+      const detail = e?.detail;
+      if (!detail?.accessToken) return;
+      setSession((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          token: detail.accessToken,
+          accessToken: detail.accessToken,
+          ...(detail.refreshToken ? { refreshToken: detail.refreshToken } : {}),
+        };
+      });
+    };
+    window.addEventListener('cms:tokens-updated', onTokensUpdated);
+    return () => window.removeEventListener('cms:tokens-updated', onTokensUpdated);
   }, []);
 
   useEffect(() => {

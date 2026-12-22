@@ -3201,14 +3201,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         {/* ── Sidebar: Conversations ── */}
         <div className={`
           w-full md:w-[clamp(230px,34%,280px)] xl:w-[320px] 2xl:w-[360px] flex flex-col flex-shrink-0 min-w-0
-          bg-gradient-to-b from-[#EDFBF5] via-[#F2FCF7] to-[#E8F9F0] border-r border-emerald-100/90
+          bg-[#F8FAFC] border-r border-slate-200
           ${activeConv ? 'hidden md:flex' : 'flex'}
         `}>
           {/* Search & Add Group */}
           <div className="cms-chat-search-sticky !bg-transparent !border-b-0 !pb-2">
             <div className="flex gap-2">
               <div className="relative flex-1 min-w-0">
-                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-emerald-600" />
+                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" />
                 <input
                   type="text"
                   value={search}
@@ -3218,7 +3218,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     window.setTimeout(() => setSearchFocused(false), 180);
                   }}
                   placeholder={isDewInbox ? 'Tìm giảng viên, nhóm lớp...' : 'Tìm họ, tên, tên đệm, SĐT...'}
-                  className="w-full rounded-full border border-emerald-200/80 bg-white pl-10 pr-4 py-2.5 text-sm font-medium text-slate-700 placeholder:text-slate-400 shadow-[0_2px_8px_rgba(16,185,129,0.06)] outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/15 transition"
+                  className="w-full rounded-full border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm font-medium text-slate-700 placeholder:text-slate-400 shadow-xs outline-none focus:border-slate-400 focus:ring-2 focus:ring-slate-200/60 transition"
                   autoComplete="off"
                   aria-label="Tìm kiếm danh bạ"
                   aria-autocomplete="list"
@@ -3233,7 +3233,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       <li key={c.id} role="option">
                         <button
                           type="button"
-                          className="w-full text-left px-3 py-2 hover:bg-emerald-50 transition-colors"
+                          className="w-full text-left px-3 py-2 hover:bg-slate-100 transition-colors"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
                             selectConversation(c);
@@ -3253,7 +3253,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 <button
                   type="button"
                   onClick={() => setShowCreateGroup(true)}
-                  className="dew-btn-white w-11 h-11 sm:w-11 sm:h-11 flex shrink-0 items-center justify-center rounded-full cursor-pointer text-[#16A34A]"
+                  className="dew-btn-white w-11 h-11 sm:w-11 sm:h-11 flex shrink-0 items-center justify-center rounded-full cursor-pointer text-[#DC2626]"
                   title="Tạo nhóm chat"
                   aria-label="Tạo nhóm chat"
                 >
@@ -3280,7 +3280,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       if (tab.id !== 'group') setInboxCourseFilter('all');
                     }}
                     className={active
-                      ? 'dew-btn-primary min-h-[38px] px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center justify-center cursor-pointer'
+                      ? 'rounded-full bg-slate-900 border border-slate-900 text-white min-h-[38px] px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center justify-center cursor-pointer shadow-xs'
                       : 'dew-btn-white min-h-[38px] px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 flex items-center justify-center cursor-pointer'}
                   >
                     {tab.label}
@@ -3355,21 +3355,21 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       aria-label="Mở Trợ lý AI GiaSuTinHoc24h Trực tuyến 24/7"
                       className={`flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${
                         activeConv?.isAiSupport
-                          ? 'bg-[#DCFCE7]/90'
-                          : 'bg-[#ECFDF5]/75 hover:bg-[#DCFCE7]/60'
+                          ? 'bg-slate-100'
+                          : 'bg-white hover:bg-slate-50'
                       }`}
                     >
                       <div className="relative shrink-0 isolate">
-                        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-[#22C55E] to-[#059669] border-2 border-white shadow-xs flex items-center justify-center text-white relative z-[1]">
+                        <div className="w-11 h-11 rounded-full bg-slate-900 border-2 border-white shadow-xs flex items-center justify-center text-white relative z-[1]">
                           <Bot size={22} strokeWidth={2.3} aria-hidden="true" />
                         </div>
                         <span
-                          className="absolute -bottom-0.5 -right-1 z-[2] px-1.5 h-4 rounded border border-[#A7F3D0] bg-[#ECFDF5] text-[#047857] text-[9px] font-black leading-none flex items-center justify-center shadow-xs"
+                          className="absolute -bottom-0.5 -right-1 z-[2] px-1.5 h-4 rounded border border-slate-200 bg-white text-slate-900 text-[9px] font-black leading-none flex items-center justify-center shadow-xs"
                         >
                           AI
                         </span>
                         <span
-                          className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-[#10B981] rounded-full border-2 border-white z-[3]"
+                          className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white z-[3]"
                           title="Trực tuyến 24/7"
                           aria-hidden="true"
                         />
@@ -3379,8 +3379,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           <h4 className="font-bold text-[#1E293B] text-[15px] leading-snug truncate">
                             Trợ lý AI GiaSuTinHoc24h
                           </h4>
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                             <span>Trực tuyến 24/7</span>
                           </span>
                         </div>
@@ -3428,12 +3428,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         }}
                         className={isDewInbox
                           ? `group flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${
-                            activeConv?.id === conv.id ? 'bg-emerald-50/70' : 'bg-white hover:bg-slate-50/80'
+                            activeConv?.id === conv.id ? 'bg-slate-100' : 'bg-white hover:bg-slate-50/80'
                           }`
                           : `cms-chat-conv-row group border border-slate-100 bg-white shadow-sm ${activeConv?.id === conv.id ? 'cms-chat-conv-row-active' : 'hover:bg-gray-50'}`}
                       >
                         <div className="relative shrink-0 isolate">
-                          <div className={`${isDewInbox ? 'w-11 h-11' : 'w-12 h-12 sm:w-[52px] sm:h-[52px]'} rounded-full flex items-center justify-center text-white text-sm font-semibold relative z-[1] overflow-hidden ${isGroup ? 'cms-chat-group-badge bg-emerald-500' : 'bg-white ring-2 shadow-sm ' + (
+                          <div className={`${isDewInbox ? 'w-11 h-11' : 'w-12 h-12 sm:w-[52px] sm:h-[52px]'} rounded-full flex items-center justify-center text-white text-sm font-semibold relative z-[1] overflow-hidden ${isGroup ? 'cms-chat-group-badge bg-slate-800' : 'bg-white ring-2 shadow-sm ' + (
                             conv.user.role === 'teacher' ? 'ring-amber-400/80'
                               : conv.user.role === 'student' ? 'ring-sky-400/80'
                                 : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'ring-blue-400/80'
@@ -3475,7 +3475,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 : conv.user.role === 'student' ? 'bg-sky-500 text-white'
                                   : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'bg-blue-600 text-white'
                                     : String(conv.user.adminRole || '').toUpperCase() === 'STAFF' || conv.user.role === 'staff' ? 'bg-slate-600 text-white'
-                                      : conv.user.role === 'admin' ? 'bg-emerald-600 text-white'
+                                      : conv.user.role === 'admin' ? 'bg-slate-900 text-white'
                                         : 'bg-slate-600 text-white'
                                 }`}
                             >
@@ -3503,7 +3503,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 {formatDisplayName(conv.user.name)}
                               </h4>
                               {isGroup && (conv.groupType === 'dewskill_class' || conv.dewskillClassId) && (
-                                <span className="shrink-0 text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                                <span className="shrink-0 text-[9px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-full">
                                   Nhóm lớp
                                 </span>
                               )}
@@ -3513,12 +3513,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               {!isGroup && (
                                 isDewInbox ? (
                                   <span
-                                    className={`shrink-0 w-2 h-2 rounded-full ${peerOnline ? 'bg-[#10B981]' : 'bg-[#CBD5E1]'}`}
+                                    className={`shrink-0 w-2 h-2 rounded-full ${peerOnline ? 'bg-[#DC2626]' : 'bg-[#CBD5E1]'}`}
                                     title={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
                                     aria-label={peerOnline ? 'Đang trực tuyến' : 'Ngoại tuyến'}
                                   />
                                 ) : peerOnline ? (
-                                  <span className="shrink-0 text-[9px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-100 px-1 py-0.5 rounded">
+                                  <span className="shrink-0 text-[9px] font-medium text-slate-600 bg-slate-100 border border-slate-200 px-1 py-0.5 rounded">
                                     online
                                   </span>
                                 ) : (
@@ -3528,7 +3528,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 )
                               )}
                               {conv.unread > 0 && (
-                                <span className="ml-1 min-w-[16px] h-4 px-1 bg-emerald-600 rounded-full text-white text-[9px] font-black flex items-center justify-center shadow-sm">
+                                <span className="ml-1 min-w-[16px] h-4 px-1 bg-red-600 rounded-full text-white text-[9px] font-black flex items-center justify-center shadow-sm">
                                   {conv.unread > 99 ? '99+' : conv.unread}
                                 </span>
                               )}
@@ -3630,7 +3630,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       <button
                         type="button"
                         onClick={() => setVisibleConvCount((n) => n + 60)}
-                        className="inline-flex items-center justify-center rounded-xl border border-emerald-200 bg-white px-4 py-2 text-xs font-bold text-emerald-700 shadow-xs hover:bg-emerald-50 transition"
+                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-800 shadow-xs hover:bg-slate-50 transition"
                       >
                         Xem thêm liên hệ (còn {sortedConvs.length - visibleConvCount})
                       </button>
@@ -3642,7 +3642,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
               if (isDewInbox) {
                 if (!showPinnedDewAi && sortedConvs.length === 0) {
                   return (
-                    <div className="rounded-2xl border border-emerald-100/90 bg-white p-5 text-center shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-[0_2px_10px_rgba(15,23,42,0.04)]">
                       <p className="text-sm font-bold text-slate-700">
                         {contactTab === 'group' ? 'Chưa có nhóm theo lớp' : 'Chưa có liên hệ phù hợp'}
                       </p>
@@ -3655,7 +3655,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   );
                 }
                 return (
-                  <div className="rounded-2xl border border-emerald-100/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.05)] divide-y divide-slate-100 overflow-visible [&>*:first-child]:rounded-t-2xl [&>*:last-child]:rounded-b-2xl">
+                  <div className="rounded-2xl border border-slate-200 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.05)] divide-y divide-slate-100 overflow-visible [&>*:first-child]:rounded-t-2xl [&>*:last-child]:rounded-b-2xl">
                     {listItems}
                   </div>
                 );
@@ -3741,9 +3741,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   <div className="relative shrink-0">
                     <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-white ${
                       activeConv.isAiSupport
-                        ? 'bg-gradient-to-br from-[#22C55E] to-[#059669] shadow-xs'
+                        ? 'bg-gradient-to-br from-[#F87171] to-[#B91C1C] shadow-xs'
                         : activeConv.isGroup
-                          ? 'cms-chat-group-badge bg-emerald-500'
+                          ? 'cms-chat-group-badge bg-slate-800'
                           : 'bg-white shadow-sm'
                     }`}>
                       {activeConv.isAiSupport ? (
@@ -3777,8 +3777,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     <div className="flex items-center gap-1.5 min-w-0">
                       <p className="font-semibold text-slate-900 text-[15px] xl:text-base truncate">{formatDisplayName(activeConv.user.name)}</p>
                       {activeConv.isAiSupport && (
-                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#A7F3D0] bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-extrabold text-[#047857]">
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" aria-hidden="true" />
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
                           <span className="whitespace-nowrap">
                             {aiSupportStatus === AI_SUPPORT_STATUS.WAITING_FOR_SUPPORT
                               ? 'Đang chờ nhân viên'
@@ -3789,7 +3789,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         </span>
                       )}
                       {activeConv.user.branchCode && (
-                        <span className="hidden sm:inline-flex shrink-0 bg-emerald-100 text-emerald-700 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-sm whitespace-nowrap">
+                        <span className="hidden sm:inline-flex shrink-0 bg-slate-100 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-sm whitespace-nowrap">
                           Cơ sở: {activeConv.user.branchCode}
                         </span>
                       )}
@@ -3827,7 +3827,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         type="button"
                         disabled={aiSupportActionBusy}
                         onClick={() => { void handleEscalateDewAi(); }}
-                        className="inline-flex h-9 items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+                        className="inline-flex h-9 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
                         title="Chuyển sang nhân viên hỗ trợ trực tiếp"
                       >
                         <span>Gặp nhân viên</span>
@@ -3851,7 +3851,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       href={classroomJoin.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`cms-inbox-classroom-button inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 sm:px-3 ${isClassTime ? 'is-live' : ''}`}
+                      className={`cms-inbox-classroom-button inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-2.5 text-xs font-bold text-white transition-colors hover:bg-red-700 sm:px-3 ${isClassTime ? 'is-live' : ''}`}
                       aria-label={isClassTime ? 'Lớp học đang diễn ra, vào lớp ngay' : 'Vào lớp học ngay'}
                       title={isClassTime ? 'Buổi học đang diễn ra. Bấm để vào lớp Meet' : 'Vào lớp học ngay'}
                     >
@@ -3881,7 +3881,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       }));
                     }}
                     data-chat-popup
-                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-2.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 sm:px-3"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-100 sm:px-3"
                     aria-label="Mở xác nhận điểm danh"
                     title="Xác nhận điểm danh buổi học"
                   >
@@ -3941,7 +3941,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         onClick={() => setShowGroupInfo((open) => !open)}
                         data-chat-popup
                         className={`flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl transition-all shadow-sm ${
-                          showGroupInfo ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          showGroupInfo ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                         }`}
                         title="Thành viên nhóm"
                         aria-label="Thành viên nhóm"
@@ -3957,7 +3957,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         >
                           <div className="mb-2 flex items-center justify-between border-b border-slate-100 pb-2">
                             <div className="flex items-center gap-1.5">
-                              <Users size={15} className="text-emerald-600" />
+                              <Users size={15} className="text-slate-700" />
                               <h3 className="text-[13px] font-black text-slate-800">
                                 Thành viên nhóm ({participantsList.length})
                               </h3>
@@ -4069,7 +4069,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         }}
                         className={`flex shrink-0 items-center justify-center px-3 h-9 rounded-xl text-[10px] font-black  tracking-wide ${isResolved
                           ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                          : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          : 'bg-slate-100 text-slate-800 hover:bg-slate-200'
                           }`}
                         title={isResolved ? 'Yêu cầu đã được xử lý' : 'Xử lý xong yêu cầu'}
                       >
@@ -4426,7 +4426,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           {!isMine && (
                             (isAiAutoReplyMsg || String(msg.senderId || '') === AI_SUPPORT_PEER.id) ? (
                               <span
-                                className="mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-emerald-200 bg-gradient-to-br from-[#22C55E] to-[#059669] text-white shadow-sm"
+                                className="mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-rose-200 bg-gradient-to-br from-[#F87171] to-[#B91C1C] text-white shadow-sm"
                                 aria-hidden="true"
                               >
                                 <Bot size={17} strokeWidth={2.3} />
@@ -4464,9 +4464,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             ) : !isMine && activeConv?.isGroup && (
                               <div className="mb-1 ml-1 flex min-w-0 items-center gap-1.5">
                                 <p className="min-w-0 truncate text-xs font-semibold text-gray-500">{msg.senderName}</p>
-                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${role === 'admin' ? 'bg-emerald-500 text-white' :
+                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${role === 'admin' ? 'bg-slate-900 text-white' :
                                   role === 'staff' ? 'bg-amber-600 text-white' :
-                                    role === 'teacher' ? 'bg-emerald-600 text-white' : 'bg-green-600 text-white'
+                                    role === 'teacher' ? 'bg-slate-800 text-white' : 'bg-slate-600 text-white'
                                   }`}>
                                   {badgeLabel}
                                 </span>
@@ -4477,7 +4477,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             <div className={`cms-chat-message-content flex max-w-full min-w-0 items-end gap-1.5 ${isMine ? 'flex-row-reverse' : 'flex-row'}`}>
 
                               {/* Message bubble */}
-                              <div className={`cms-chat-message-bubble relative min-w-0 text-[14px] leading-relaxed transition-all ${isInlineImageBubble ? 'cms-chat-bubble--media w-fit max-w-[min(320px,74vw)] !p-0 !overflow-visible !bg-transparent !shadow-none !border-transparent' : isStickerMessage ? 'cms-chat-sticker-bubble' : 'px-4 py-2.5'} ${isMine ? 'cms-bubble-mine' : 'cms-bubble-other'} ${bubbleRoleClass} ${isAiAutoReplyMsg && !msg.isRecalled ? '!border-emerald-200 !bg-emerald-50/50' : ''}`}>
+                              <div className={`cms-chat-message-bubble relative min-w-0 text-[14px] leading-relaxed transition-all ${isInlineImageBubble ? 'cms-chat-bubble--media w-fit max-w-[min(320px,74vw)] !p-0 !overflow-visible !bg-transparent !shadow-none !border-transparent' : isStickerMessage ? 'cms-chat-sticker-bubble' : 'px-4 py-2.5'} ${isMine ? 'cms-bubble-mine' : 'cms-bubble-other'} ${bubbleRoleClass} ${isAiAutoReplyMsg && !msg.isRecalled ? '!border-slate-200 !bg-slate-50' : ''}`}>
                                 {!msg.isRecalled && msg.payload?.replyTo && (
                                   <button
                                     type="button"
@@ -4757,7 +4757,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 ) : null}
                 {awaitingDewAiReply ? (
                   <div className="flex items-center gap-2 px-1 py-1.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#22C55E] to-[#059669] text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#F87171] to-[#B91C1C] text-white">
                       <Bot size={13} />
                     </span>
                     <p className="text-[12px] text-emerald-700 font-semibold animate-pulse">
@@ -5450,7 +5450,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       : u.role === 'staff' ? (u.adminRole === 'SUPPORT' ? 'Support viên' : 'Admin Chi nhánh')
                         : u.role === 'teacher' ? 'Giảng viên'
                           : (u.accountType === 'dewskill' ? 'Học viên GiaSuTinHoc24h' : 'Học viên');
-                    const roleColor = u.role === 'admin' ? 'bg-emerald-500 text-white' : u.role === 'staff' ? 'bg-amber-600 text-white' : u.role === 'teacher' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white';
+                    const roleColor = u.role === 'admin' ? 'bg-slate-900 text-white' : u.role === 'staff' ? 'bg-amber-600 text-white' : u.role === 'teacher' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white';
                     const isSelected = selectedParticipants.some(p => String(p.userId) === String(u.id));
 
                     return (
