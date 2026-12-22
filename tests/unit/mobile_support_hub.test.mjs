@@ -11,7 +11,7 @@ test('mobile SupportEntryScreen renders full support hub matching Image 4 withou
   const src = read('thang-tin-hoc-mobile/src/screens/SupportEntryScreen.tsx');
 
   for (const expected of [
-    'Trung tâm Hỗ trợ Thắng Tin Học',
+    'Trung tâm Hỗ trợ GiaSuTinHoc24h',
     'Gợi ý câu hỏi nhanh:',
     'Hỏi Trợ lý AI ngay',
     'Chuyên viên Hỗ trợ Trực tiếp',

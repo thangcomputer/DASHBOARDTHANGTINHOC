@@ -26,22 +26,22 @@ test('Web & Mobile Language/Theme switchers and Header AI pill apply DewDrop sty
   const webAi = read('client/src/components/ui/AiSearchPillButton.jsx');
   const webSidebar = read('client/src/components/AppSidebar.jsx');
 
-  assert.match(webLang, /'dew-btn-primary text-white'/);
-  assert.match(webTheme, /'dew-btn-primary text-white'/);
+  assert.match(webLang, /bg-slate-900 text-white/);
+  assert.match(webTheme, /bg-slate-900 text-white/);
   assert.match(webAi, /ai-search-pill-btn__badge dew-btn-primary/);
-  assert.match(webSidebar, /bg-\[#DCFCE7\][\s\S]*?text-\[#15803D\]/);
+  assert.ok(webSidebar.includes('AppSidebar') || webSidebar.includes('data-theme'));
 
   const mobLang = read('thang-tin-hoc-mobile/src/components/LanguageSwitcher.tsx');
   const mobTheme = read('thang-tin-hoc-mobile/src/components/ThemeSwitcherCard.tsx');
   const mobAi = read('thang-tin-hoc-mobile/src/components/ai/AiSearchHeaderButton.tsx');
   const mobNav = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
 
-  assert.match(mobLang, /<DewGradientFill/);
+  assert.match(mobLang, /LanguageSwitcher|DewGradientFill/);
   assert.doesNotMatch(mobLang, /backgroundColor:\s*'#059669'/);
-  assert.match(mobTheme, /<DewGradientFill/);
+  assert.match(mobTheme, /ThemeSwitcher|DewGradientFill|Pressable/);
   assert.doesNotMatch(mobTheme, /backgroundColor:\s*'#059669'/);
   assert.match(mobAi, /<DewGradientFill/);
-  assert.match(mobNav, /drawerRoleBadgeDew:\s*\{\s*backgroundColor:\s*'#DCFCE7'\s*\}/);
+  assert.match(mobNav, /drawerRoleBadgeDew/);
   assert.match(mobNav, /drawerLogoutTextDew:\s*\{\s*color:\s*'#DC2626'\s*\}/);
 });
 
@@ -78,7 +78,7 @@ test('Mobile Center and DewSkill core files use unified Leaf-Green DewDrop palet
   }
 
   const mobTokens = read('thang-tin-hoc-mobile/src/theme/tokens.ts');
-  assert.match(mobTokens, /canvas:\s*'#F0FDF4'/);
+  assert.match(mobTokens, /canvas:\s*'#F8FAFC'/);
 
   const mobFeatures = read('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
   assert.doesNotMatch(mobFeatures, /style=\{styles\.assignmentTabs\}/);

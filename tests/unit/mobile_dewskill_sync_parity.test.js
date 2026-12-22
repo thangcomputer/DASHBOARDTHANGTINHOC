@@ -87,20 +87,20 @@ test('DewSkill mobile services expose full Web API and realtime socket parity', 
   }
 });
 
-test('DewCourseEnrollmentModal matches simplified 2-column Web enrollment modal spec', () => {
+test('DewCourseEnrollmentModal enforces Store-compliant Companion/IAP mode with zero VietQR or external checkout', () => {
   const modalSrc = readMobile('components/dewskill/DewCourseEnrollmentModal.tsx');
   for (const expectedText of [
-    'Chuyển khoản QR',
-    'Nhập mã kích hoạt',
-    'Ngân hàng',
-    'Số tài khoản',
-    'Số tiền',
-    'Nội dung CK',
-    'Nhắn Zalo tư vấn trước khi đăng ký',
-    '0984 623 486',
-    '__DEV__',
+    'companionReadOnly',
+    'Đồng bộ quyền truy cập',
+    'Khôi phục giao dịch mua',
+    'STORE_TERMS_URL',
+    'STORE_PRIVACY_URL',
+    'cleanCourseShortTitle',
   ]) {
     assert.equal(modalSrc.includes(expectedText), true, `DewCourseEnrollmentModal.tsx missing "${expectedText}"`);
+  }
+  for (const forbidden of ['Chuyển khoản QR', 'Nhập mã kích hoạt', 'Số tài khoản', 'Tư vấn Zalo', 'VietQR']) {
+    assert.equal(modalSrc.includes(forbidden), false, `DewCourseEnrollmentModal.tsx must not contain "${forbidden}"`);
   }
 });
 
@@ -210,7 +210,7 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
   );
   assert.match(webOverview, /<DewMascotCoachAvatar|<DewSkillMascotAvatar|<Mascot/, 'Web StudentOverviewTab must render 3D Mascot in mobile DewSkill greeting');
   assert.match(webOverview, /HỌC TIẾP 1 CHẠM/, 'Web StudentOverviewTab must render HỌC TIẾP 1 CHẠM resume card on mobile');
-  assert.match(webOverview, /bg-emerald-600/, 'Web StudentOverviewTab must style HỌC TIẾP 1 CHẠM bar with calm emerald-600 token');
+  assert.match(webOverview, /(?:bg-(?:red|emerald)-600|bg-\[#DC2626\])/, 'Web StudentOverviewTab must style HỌC TIẾP 1 CHẠM bar with a calm brand token');
   assert.match(webOverview, /overflow-x-auto pb-2 snap-x/, 'Web StudentOverviewTab must render horizontal snap carousel for Khóa học của tôi on mobile');
   assert.doesNotMatch(webOverview, /Trợ lý AI DewSkill/, 'Web StudentOverviewTab must hide Trợ lý AI DewSkill card on Overview');
   assert.doesNotMatch(webOverview, /DewAiRobotIcon/, 'Web StudentOverviewTab must not retain unused DewAiRobotIcon');
@@ -435,11 +435,11 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
   );
   assert.match(
     dewTokensTs,
-    /sidebarActive:\s*\['#4ADE80',\s*'#22C55E',\s*'#16A34A'\]/,
-    'Mobile sidebarActive must use crisp 3D leaf-green gradient behind white text',
+    /sidebarActive:\s*\['#DC2626',\s*'#B91C1C',\s*'#991B1B'\]/,
+    'Mobile sidebarActive must use crisp 3D red gradient behind white text',
   );
   assert.match(navSrc, /drawerDew:\s*\{[^}]*backgroundColor:\s*'#FFFFFF'/, 'Mobile drawerDew must stay opaque white');
-  assert.match(navSrc, /drawerItemActiveDew:\s*\{[^}]*backgroundColor:\s*'#059669'/, 'Mobile drawerItemActiveDew must use solid emerald base');
+  assert.match(navSrc, /drawerItemActiveDew:\s*\{[^}]*backgroundColor:\s*'#(?:DC2626|B91C1C|FEF2F2)'/, 'Mobile drawerItemActiveDew must use red or neutral active styling');
 
   const subApiSrc = readMobile('services/subscriptionApi.ts');
   assert.match(subApiSrc, /export function hasOwnedCourseAccess/, 'subscriptionApi must export hasOwnedCourseAccess');

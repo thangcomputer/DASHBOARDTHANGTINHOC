@@ -60,11 +60,11 @@ test('darkMode.css enforces high contrast for hex colors, topbar chrome, inputs,
 test('key components provide explicit dark-mode contrast classes and protect certificates as light paper', () => {
   const langSwitcher = read('client/src/components/LanguageSwitcher.jsx');
   assert.match(langSwitcher, /dark:bg-slate-900/);
-  assert.match(langSwitcher, /dark:bg-emerald-950\/55/);
+  assert.match(langSwitcher, /dark:bg-slate-900/);
   assert.match(langSwitcher, /dark:text-slate-200/);
 
   const profileTab = read('client/src/components/student/StudentProfileTab.jsx');
-  assert.match(profileTab, /dark:bg-emerald-950\/35/);
+  assert.match(profileTab, /dark:bg-slate-900/);
   assert.match(profileTab, /dark:text-slate-50/);
   assert.match(profileTab, /dark:bg-rose-950\/30/);
 

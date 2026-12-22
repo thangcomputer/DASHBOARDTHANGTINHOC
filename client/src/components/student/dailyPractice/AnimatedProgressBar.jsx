@@ -4,7 +4,7 @@ import { DEWSKILL_ANIMATION, useReducedMotion } from './animationConstants';
 
 /**
  * AnimatedProgressBar / QuizProgressBar - Thanh tiến độ bài học mượt mà chuẩn thương hiệu DewSkill:
- * - Chuyển động màu xanh lá ngọc lục bảo (emerald/teal).
+ * - Chuyển động màu đỏ thương hiệu.
  * - Hiển thị huy hiệu +XP kèm tia sáng nhỏ phía trên thanh tiến độ khi trả lời đúng được xác nhận.
  * - Khi đạt 100%, hiển thị hiệu ứng hoàn thành hữu hạn (không chạy lặp vô hạn tốn CPU).
  */
@@ -66,11 +66,11 @@ export function QuizProgressBar({
               <span
                 className={`shrink-0 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-black tabular-nums transition-colors ${
                   isComplete
-                    ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
+                    ? 'bg-red-100 text-red-800 ring-1 ring-red-300'
                     : 'bg-slate-100 text-slate-700'
                 }`}
               >
-                {isComplete && <Check size={12} strokeWidth={3} className="text-emerald-600" aria-hidden="true" />}
+                {isComplete && <Check size={12} strokeWidth={3} className="text-red-600" aria-hidden="true" />}
                 <span>{currentStep}/{totalSteps}</span>
               </span>
             )}
@@ -80,7 +80,7 @@ export function QuizProgressBar({
 
       <div
         className={`relative h-3 overflow-hidden rounded-full bg-slate-100 p-0.5 ring-1 ring-inset transition-shadow ${
-          isComplete ? 'ring-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.28)]' : 'ring-slate-200/80'
+          isComplete ? 'ring-red-300 shadow-[0_0_12px_rgba(220,38,38,0.28)]' : 'ring-slate-200/80'
         }`}
         role="progressbar"
         aria-valuenow={clamped}
@@ -88,7 +88,7 @@ export function QuizProgressBar({
         aria-valuemax={100}
       >
         <div
-          className="relative h-full rounded-full bg-slate-900"
+          className="relative h-full rounded-full bg-gradient-to-r from-red-500 via-rose-500 to-red-400"
           style={{
             width: `${clamped}%`,
             transition: reducedMotion

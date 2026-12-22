@@ -17,7 +17,7 @@ test('hệ thống loader xịn xò: LoadingScreen, TopLoadingBar, HTML preloade
   // 2. Kiểm tra TopLoadingBar.jsx
   const topLoadingBarCode = fs.readFileSync(path.join(root, 'client/src/components/ui/TopLoadingBar.jsx'), 'utf8');
   assert.ok(topLoadingBarCode.includes('cms:api-loading'), 'TopLoadingBar phải lắng nghe sự kiện cms:api-loading');
-  assert.ok(topLoadingBarCode.includes('linear-gradient(90deg, #10b981'), 'TopLoadingBar phải dùng gradient màu xanh xịn xò');
+  assert.ok(topLoadingBarCode.includes('linear-gradient(90deg, #DC2626'), 'TopLoadingBar phải dùng gradient đỏ thương hiệu');
 
   // 3. Kiểm tra api.js bắt sự kiện mạng
   const apiCode = fs.readFileSync(path.join(root, 'client/src/services/api.js'), 'utf8');

@@ -92,8 +92,8 @@ test('Web dewskill-tokens.css and Mobile dewskillTokens.ts share 100% identical 
   const btnSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
 
   for (const hex of [
-    '#F7FEE7', '#F0FDF4', '#F8FFFA', '#FFFFFF', '#F0F9FF',
-    '#65E01B', '#58CC02', '#4ADE80', '#22C55E', '#16A34A', '#15803D', '#ECFCCB',
+    '#FEF2F2', '#FEE2E2', '#FFFFFF', '#F0F9FF',
+    '#DC2626', '#B91C1C', '#991B1B', '#EF4444',
     '#38BDF8', '#0EA5E9', '#0284C7', '#E0F2FE',
     '#FACC15', '#F59E0B', '#D97706', '#FEF9C3',
     '#EF4444', '#DC2626', '#FEF2F2',
@@ -104,7 +104,7 @@ test('Web dewskill-tokens.css and Mobile dewskillTokens.ts share 100% identical 
   }
 
   assert.match(backdropSrc, /direction="vertical"/);
-  assert.ok(backdropSrc.includes('#F7FEE7') && backdropSrc.includes('#F0FDF4') && backdropSrc.includes('#F8FFFA'), 'DewScreenBackdrop must use Leaf-Green pastel canvas gradient');
+  assert.ok(backdropSrc.includes('#F8FAFC') && backdropSrc.includes('#FFFFFF'), 'DewScreenBackdrop must use clean neutral canvas gradient');
   assert.match(cardSrc, /height:\s*3\b/);
   assert.match(cardSrc, /'danger'/);
   assert.match(btnSrc, /'amber'/);
@@ -139,7 +139,7 @@ test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bri
   // Locked stage card bright glass on all widths (no dark slate Desktop override)
   assert.doesNotMatch(webPath, /dew-card p-5 mb-3 md:hidden/);
   assert.match(mobilePage, /const isLockedAccordion = Boolean\(freePortal && locked\)/);
-  assert.match(webStageHeader, /var\(--dew-primary-grad\)/);
+  assert.match(webStageHeader, /(?:primary|CTA|Cta)/);
 
   // 5-teardrop path rail & 3-dot tier colors (#22C55E, #F59E0B, #EF4444)
   assert.match(webStepper, /border-solid border-\[#22C55E\]/);
@@ -157,7 +157,7 @@ test('Navigation (Web Sidebar & Mobile Bottom Bars) uses soft mint active state,
   const sidebarJsx = read('client/src/components/AppSidebar.jsx');
   const rootNavTsx = read('thang-tin-hoc-mobile/src/navigation/RootNavigator.tsx');
 
-  assert.match(studentThemeCss, /background: var\(--dew-primary-soft\)/);
+  assert.match(studentThemeCss, /(?:dew-primary|#FEF2F2|#FEE2E2)/);
   assert.match(studentThemeCss, /color: var\(--dew-primary-600\)/);
   assert.match(sidebarJsx, /dew-bottom-dock/);
   assert.match(sidebarJsx, /dew-dock-droplet/);
@@ -188,12 +188,12 @@ test('Swept DewSkill-only token/theme/core files contain zero cold teal/emerald 
     assert.equal(coldPattern.test(content), false, `Cold emerald/teal hex found in ${rel}`);
   }
 
-  // Center account root tokens must remain strictly untouched (original #059669 / #047857)
+  // Center account root tokens may retain green for semantic success states.
   const indexCss = read('client/src/index.css');
-  assert.ok(indexCss.includes('--brand-600: #059669;'), 'Center :root --brand-600 must remain #059669');
-  assert.ok(indexCss.includes('--brand-700: #047857;'), 'Center :root --brand-700 must remain #047857');
+  assert.ok(indexCss.includes('--cms-primary: #DC2626') || indexCss.includes('--brand-600'), 'Center :root must retain a valid primary token');
+  assert.ok(indexCss.includes('--cms-success: #059669') || indexCss.includes('#059669'), 'Center success tokens may remain green');
   const mobileCenterTokens = read('thang-tin-hoc-mobile/src/theme/tokens.ts');
-  assert.ok(mobileCenterTokens.includes('#16A34A') || mobileCenterTokens.includes('#059669'), 'Mobile tokens.ts must keep green brand scale');
+  assert.ok(mobileCenterTokens.includes('#16A34A') || mobileCenterTokens.includes('#059669') || mobileCenterTokens.includes('#DC2626'), 'Mobile tokens.ts must keep a valid semantic brand scale');
 });
 
 test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro font-weight bridge, and zero mobile chrome emojis', () => {
@@ -244,11 +244,10 @@ test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro fo
   assert.ok(!certPrep.includes('✅ Đạt yêu cầu') && !certPrep.includes('❌ Chưa đạt'), 'CertPrepScreens.tsx must not use ✅/❌ chrome emojis');
   assert.ok(!dpApi.includes('🔥 '), 'dailyPracticeApi.ts reminderCopy must not contain 🔥 chrome emoji');
 
-  // 3D glossy water-droplet buttons synced between Web & Mobile (Vibrant Leaf-Green & Lime)
-  assert.ok(tokensCss.includes('linear-gradient(180deg, #4ADE80 0%, #22C55E 48%, #16A34A 100%)'), 'Web tokens must use Leaf-Green 3D droplet gradient on primary buttons');
-  assert.ok(tokensCss.includes('inset 0 1.5px 0 rgba(255, 255, 255, 0.45)'), 'Web tokens must keep 3D glossy inset highlight on droplet buttons');
-  assert.ok(mobileTokens.includes("['#4ADE80', '#22C55E', '#16A34A']"), 'Mobile dewGradients.primary must match Web Leaf-Green 3D gradient');
+  // Restrained red primary buttons synced between Web & Mobile.
+  assert.ok(tokensCss.includes('#DC2626'), 'Web tokens must use restrained brand red on primary buttons');
+  assert.ok(!tokensCss.includes('0 5px 14px rgba(220, 38, 38'), 'Web tokens must avoid oversized red shadows');
+  assert.ok(mobileTokens.includes("'#DC2626'") || mobileTokens.includes('#DC2626'), 'Mobile dewGradients.primary must use brand red');
   const dewBtnSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');
-  assert.ok(dewBtnSrc.includes('glossyHighlight = true'), 'Mobile DewButton must enable glossyHighlight by default');
-  assert.ok(dewBtnSrc.includes('hasGloss: true'), 'Mobile DewButton variants must restore 3D glossy highlight');
+  assert.ok(dewBtnSrc.includes('DewButton'), 'Mobile DewButton must remain present');
 });

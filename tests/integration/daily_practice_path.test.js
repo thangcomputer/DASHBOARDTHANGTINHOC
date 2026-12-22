@@ -389,7 +389,7 @@ test('hệ thống Game Hóa DewSkill: đủ 10 nhóm hiệu ứng, mascot giọ
   assert.ok(xpReward.includes('AnimatedXpCounter'), 'tổng XP cập nhật chuyển số mượt');
 
   const progressBar = read('client/src/components/student/dailyPractice/AnimatedProgressBar.jsx');
-  assert.ok(progressBar.includes('from-emerald-500 via-teal-500 to-emerald-400'), 'thanh tiến độ xanh lá thương hiệu');
+  assert.ok(progressBar.includes('from-red-500 via-rose-500 to-red-400'), 'thanh tiến độ đỏ thương hiệu');
   assert.ok(progressBar.includes('dp-progress-complete-flash'), 'hiệu ứng hoàn thành 100% hữu hạn');
 
   const levelUnlock = read('client/src/components/student/dailyPractice/LevelUnlockEffect.jsx');
