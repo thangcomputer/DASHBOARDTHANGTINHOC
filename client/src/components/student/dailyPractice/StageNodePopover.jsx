@@ -20,34 +20,23 @@ function clamp(val, min, max) {
 
 function FlameDropletIcon() {
   return (
-    <svg viewBox="0 0 32 32" fill="none" className="h-7 w-7 shrink-0" aria-hidden="true">
-      <defs>
-        <linearGradient id="dew-tier-flame-outer" x1="50%" y1="5%" x2="50%" y2="95%">
-          <stop offset="0%" stopColor="#FBBF24" />
-          <stop offset="52%" stopColor="#F97316" />
-          <stop offset="100%" stopColor="#EA580C" />
-        </linearGradient>
-        <linearGradient id="dew-tier-flame-core" x1="50%" y1="10%" x2="50%" y2="95%">
-          <stop offset="0%" stopColor="#7DD3FC" />
-          <stop offset="55%" stopColor="#0EA5E9" />
-          <stop offset="100%" stopColor="#0284C7" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M16.4 3.2C16.8 6.4 19.6 8.3 21.8 11.1C24.2 14.1 25.2 17.8 23.8 21.4C22.4 25.1 19 27.6 15.6 27.6C11.4 27.6 8 24.4 8 19.8C8 15.8 10.6 12.9 12.1 10.2C13.4 7.9 13.7 5.5 16.4 3.2Z"
-        fill="url(#dew-tier-flame-outer)"
-      />
-      <path
-        d="M16 12.6C17.8 15.3 19.8 17.2 19.8 20.1C19.8 22.8 17.9 24.8 15.8 24.8C13.7 24.8 12.2 22.9 12.2 20.4C12.2 17.6 14.3 15.5 16 12.6Z"
-        fill="url(#dew-tier-flame-core)"
-      />
-      <ellipse cx="14.5" cy="18.6" rx="1.1" ry="1.8" transform="rotate(-14 14.5 18.6)" fill="#FFFFFF" fillOpacity="0.65" />
-    </svg>
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-50 border border-red-200/80 text-red-600" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" className="h-4.5 w-4.5">
+        <path
+          d="M12.3 2.5C12.7 5.2 14.9 6.8 16.7 9.1C18.6 11.6 19.3 14.5 18.2 17.5C17.1 20.5 14.5 22 11.9 22C8.6 22 6 19.5 6 15.8C6 12.6 8 10.4 9.2 8.2C10.2 6.4 10.5 4.4 12.3 2.5Z"
+          fill="#DC2626"
+        />
+        <path
+          d="M12 10.6C13.4 12.7 14.9 14.1 14.9 16.4C14.9 18.5 13.5 19.9 11.9 19.9C10.3 19.9 9.1 18.5 9.1 16.6C9.1 14.4 10.7 12.8 12 10.6Z"
+          fill="#FCA5A5"
+        />
+      </svg>
+    </span>
   );
 }
 
 function resolvePopoverBorder(stage) {
-  if (!stage) return { borderClass: 'border-[#7DD3FC]', arrowHex: '#7DD3FC' };
+  if (!stage) return { borderClass: 'border-slate-200', arrowHex: '#E2E8F0' };
   if (stage.status === 'locked') {
     return { borderClass: 'border-slate-200', arrowHex: '#E2E8F0' };
   }
@@ -60,7 +49,7 @@ function resolvePopoverBorder(stage) {
   if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') {
     return { borderClass: 'border-[#6EE7B7]', arrowHex: '#6EE7B7' };
   }
-  return { borderClass: 'border-[#7DD3FC]', arrowHex: '#7DD3FC' };
+  return { borderClass: 'border-slate-200', arrowHex: '#E2E8F0' };
 }
 
 /**
@@ -239,7 +228,7 @@ export default function StageNodePopover({
             <>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-extrabold text-amber-800">
                 <Crown size={12} className="text-amber-500" aria-hidden="true" />
-                Bài kiểm tra vượt chặng
+                Mốc hoàn thành chặng
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-gradient-to-r from-amber-50 to-yellow-50 px-2.5 py-1 text-[11px] font-extrabold text-amber-800">
                 <Award size={12} className="text-amber-500" aria-hidden="true" />
@@ -255,8 +244,8 @@ export default function StageNodePopover({
           </h4>
           <p className="mt-1 text-xs font-medium leading-relaxed text-slate-600">
             {isLocked
-              ? 'Hoàn thành đủ tất cả các phần trước trong chặng để mở khóa bài Vượt chặng.'
-              : 'Hoàn thành bài tổng hợp để nhận huy hiệu và mở khóa Chặng tiếp theo.'}
+              ? 'Hoàn thành đủ tất cả các phần trước trong chặng để mở khóa vòng cuối.'
+              : 'Hoàn thành bài tổng hợp cuối chặng để nhận huy hiệu.'}
           </p>
         </div>
 
@@ -270,11 +259,11 @@ export default function StageNodePopover({
             {stage.status === 'completed' || pct >= 100 ? (
               <>
                 <RotateCcw size={14} aria-hidden="true" />
-                <span>Ôn lại vượt chặng</span>
+                <span>Ôn lại vòng cuối</span>
               </>
             ) : (
               <>
-                <span>{pct > 0 ? 'Tiếp tục vượt chặng' : 'Bắt đầu vượt chặng'}</span>
+                <span>{pct > 0 ? 'Tiếp tục hoàn thành' : 'Bắt đầu hoàn thành'}</span>
                 <ArrowRight size={14} aria-hidden="true" />
               </>
             )}
@@ -538,7 +527,7 @@ export default function StageNodePopover({
                     type="button"
                     disabled={starting}
                     onClick={() => handleLaunchTier(true)}
-                    className="shrink-0 rounded-full border border-slate-200/90 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 shadow-[0_2px_6px_rgba(15,23,42,0.06),inset_0_-1px_0_rgba(148,163,184,0.2)] transition hover:bg-slate-50 active:translate-y-px cursor-pointer disabled:opacity-60"
+                    className="dew-btn-white shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-bold cursor-pointer disabled:opacity-60"
                   >
                     Ôn lại
                   </button>
@@ -550,7 +539,7 @@ export default function StageNodePopover({
               return (
                 <div
                   key={tier.key || tierNum}
-                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-slate-900 bg-slate-50/90 px-3.5 py-3 shadow-xs"
+                  className="flex items-center justify-between gap-3 rounded-[16px] border-[1.5px] border-red-200 bg-red-50/40 px-3.5 py-3 shadow-xs"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <FlameDropletIcon />
@@ -558,7 +547,7 @@ export default function StageNodePopover({
                       <p className="text-[14px] font-extrabold leading-tight text-slate-900">
                         Nấc {tierNum} · {tier.label}
                       </p>
-                      <p className="mt-0.5 text-[12px] font-semibold text-slate-700">
+                      <p className="mt-0.5 text-[12px] font-semibold text-slate-600">
                         Cần đúng {passPct}% · +5 XP/câu
                       </p>
                     </div>
@@ -567,16 +556,10 @@ export default function StageNodePopover({
                     type="button"
                     disabled={starting}
                     onClick={() => handleLaunchTier(false)}
-                    className="dew-btn-primary relative inline-flex shrink-0 items-center justify-center gap-1.5 overflow-hidden rounded-full bg-[#DC2626] hover:bg-[#B91C1C] px-4 py-2 text-xs font-extrabold text-white shadow-[0_8px_18px_-4px_rgba(185,28,28,0.28)] transition active:translate-y-px cursor-pointer whitespace-nowrap disabled:opacity-60"
+                    className="dew-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold cursor-pointer whitespace-nowrap disabled:opacity-60"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute top-[2px] left-3 right-3 h-[40%] rounded-full bg-gradient-to-b from-white/35 to-transparent"
-                    />
-                    <span className="relative z-10 inline-flex items-center gap-1">
-                      <span>Làm ngay</span>
-                      <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
-                    </span>
+                    <span>Làm ngay</span>
+                    <ArrowRight size={14} strokeWidth={2.5} aria-hidden="true" />
                   </button>
                 </div>
               );

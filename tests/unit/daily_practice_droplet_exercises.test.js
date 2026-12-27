@@ -156,9 +156,8 @@ test('UI Admin giữ nguyên cô lập theme (không gắn data-theme="dewskill"
   assert.ok(adminTab.includes('MAX_DROPLETS_PER_UNIT = 6'));
   assert.ok(adminTab.includes('<UnitsManager'));
   assert.ok(adminTab.includes('<UnitPathNodesPanel'));
-  assert.ok(adminTab.includes('<UnitVideosPanel'));
-  assert.ok(adminTab.includes('UnitStepVideosPanel'));
-  assert.ok(adminTab.includes('Lưu danh sách video'));
+  assert.ok(!adminTab.includes('<UnitTestOutPanel'));
+  assert.ok(!adminTab.includes('<UnitVideosPanel'));
   assert.ok(adminTab.includes('<AdminMilestoneEditor'));
   assert.ok(adminTab.includes('Kho câu hỏi toàn chủ đề'));
 
@@ -298,7 +297,7 @@ test('Không cho vượt chặng khi chưa xong đủ các phần trước và h
   ];
 
   const unit1 = { id: 'u-lock-1', title: 'Chặng 1', pathNodes: mkUnitNodes('unlocked') };
-  const unit2 = { id: 'u-lock-2', title: 'Chặng 2', pathNodes: mkUnitNodes('unlocked') };
+  const unit2 = { id: 'u-lock-2', title: 'Chặng 2', lockMode: 'sequential', pathNodes: mkUnitNodes('unlocked') };
 
   // Chưa xong Hạt 4 (0/3 bài tập) -> Hạt 5 phải locked và unit.canTestOut = false dù lockMode='unlocked'
   const partialProgress = new Map([
@@ -336,12 +335,13 @@ test('Không cho vượt chặng khi chưa xong đủ các phần trước và h
   const [afterExDone] = pathService.computeUnits([unit1, unit2], doneProgress);
   assert.equal(afterExDone.pathNodes[3].state, 'completed');
   assert.equal(afterExDone.pathNodes[4].state, 'active');
-  assert.equal(afterExDone.canTestOut, true);
+  assert.equal(afterExDone.canTestOut, false);
 
-  // Kiểm tra UI hiển thị mờ khóa & bỏ nút nhảy cóc Kiểm tra vượt
+  // Kiểm tra UI hiển thị mờ khóa & bỏ hoàn toàn chức năng nhảy cóc Kiểm tra vượt
   const journeyCode = read('client/src/components/student/dailyPractice/DewdropHorizontalJourney.jsx');
   const popoverCode = read('client/src/components/student/dailyPractice/StageNodePopover.jsx');
   const headerCode = read('client/src/components/student/dailyPractice/PathUnitStageHeader.jsx');
+  const mobileCode = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
 
   const statusBlock = journeyCode.slice(journeyCode.indexOf('const status ='), journeyCode.indexOf('const icon ='));
   assert.ok(statusBlock.indexOf('isLocked') < statusBlock.indexOf('isGoalTrophy'), 'status phải ưu tiên isLocked trước isGoalTrophy');
@@ -351,6 +351,7 @@ test('Không cho vượt chặng khi chưa xong đủ các phần trước và h
   const borderFn = popoverCode.slice(popoverCode.indexOf('function resolvePopoverBorder'), popoverCode.indexOf('export default function StageNodePopover'));
   assert.ok(borderFn.indexOf("stage.status === 'locked'") < borderFn.indexOf("stage.type === 'milestone'"));
   assert.ok(!headerCode.includes('Kiểm tra vượt'), 'Header chặng khóa không còn nút Kiểm tra vượt nhảy cóc');
+  assert.ok(!mobileCode.includes('unitStageTestOutText'), 'Mobile không còn nút Kiểm tra vượt nhảy cóc');
 });
 
 test('CoursePreviewModal nâng cấp Giọt Nước 3D cô lập [data-theme="dewskill"] và gắn vào danh mục khóa học', () => {

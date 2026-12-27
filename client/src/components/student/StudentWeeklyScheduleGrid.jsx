@@ -165,7 +165,7 @@ export default function StudentWeeklyScheduleGrid({
                     }}
                     className={`w-full rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
                       name === currentCourse
-                        ? 'bg-slate-900 text-white font-black'
+                        ? 'bg-red-600 text-white font-black'
                         : 'text-slate-700 hover:bg-slate-100'
                     }`}
                   >
@@ -177,7 +177,7 @@ export default function StudentWeeklyScheduleGrid({
           )}
         </div>
 
-        {/* ── Thanh dải tuần liền mạch màu xanh ngọc chuẩn Mobile App ── */}
+        {/* ── Thanh dải tuần đồng bộ Mobile App ── */}
         <div className="flex items-center justify-between rounded-[12px] px-3 py-1.5 border bg-slate-50 border-slate-200 text-slate-900">
           <button
             type="button"
@@ -211,21 +211,21 @@ export default function StudentWeeklyScheduleGrid({
                   <th
                     key={key}
                     className={`px-2 py-2 text-center min-w-[5rem] transition-colors border-r border-slate-100 last:border-r-0 ${
-                      isToday ? 'bg-slate-100/90' : 'bg-white'
+                      isToday ? 'bg-[#FEF2F2]' : 'bg-white'
                     }`}
                   >
                     <div className={`text-[11px] font-black ${
-                      isToday ? 'text-slate-900' : 'text-slate-800'
+                      isToday ? 'text-[#DC2626]' : 'text-slate-800'
                     }`}>
                       {SHORT_WEEKDAY_NAMES[i] || `T${i + 2}`}
                     </div>
-                    <div className={`text-[10px] font-bold ${
-                      isToday ? 'text-slate-900 font-bold' : 'text-slate-500'
+                    <div className={`text-[10px] ${
+                      isToday ? 'text-[#DC2626] font-extrabold' : 'text-slate-500 font-bold'
                     }`}>
                       {key.slice(8, 10)}/{key.slice(5, 7)}
                     </div>
                     <div className={`text-[9px] font-bold tracking-wider ${
-                      isToday ? 'text-slate-700 font-bold' : 'text-slate-400'
+                      isToday ? 'text-[#DC2626]/80' : 'text-slate-400'
                     }`}>
                       Giờ
                     </div>
@@ -243,7 +243,7 @@ export default function StudentWeeklyScheduleGrid({
                 if (!daySessions.length) {
                   return (
                     <td key={dateKey} className={`px-1 py-3 text-center border-r border-slate-100 last:border-r-0 ${
-                      isToday ? 'bg-slate-50/60' : ''
+                      isToday ? 'bg-slate-100/75' : ''
                     }`}>
                       <div className="w-full flex items-center justify-center text-xs font-bold text-slate-400">
                         -
@@ -254,7 +254,7 @@ export default function StudentWeeklyScheduleGrid({
 
                 return (
                   <td key={dateKey} className={`px-1 py-2 align-top border-r border-slate-100 last:border-r-0 ${
-                    isToday ? 'bg-slate-50/60' : ''
+                    isToday ? 'bg-slate-100/75' : ''
                   }`}>
                     <div className="flex flex-col gap-1.5">
                       {daySessions.map((sch, idx) => {

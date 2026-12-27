@@ -14,16 +14,16 @@ export default function KineticDotsLoader({
   className,
   dots = 4,
   message,
-  tone = 'emerald',
+  tone = 'brand',
 }: KineticDotsLoaderProps) {
   const isCyan = tone === 'cyan-blue';
 
   const ballGradient = isCyan
     ? 'bg-gradient-to-b from-cyan-300 to-blue-600 shadow-[0_0_15px_rgba(6,182,212,0.6)]'
-    : 'bg-gradient-to-b from-emerald-300 via-emerald-400 to-teal-600 shadow-[0_0_16px_rgba(16,185,129,0.75)]';
+    : 'bg-red-600 shadow-[0_4px_14px_rgba(220,38,38,0.38)]';
 
-  const rippleColor = isCyan ? 'border-cyan-500/30' : 'border-emerald-500/40';
-  const shadowColor = isCyan ? 'bg-cyan-500/40' : 'bg-emerald-500/45';
+  const rippleColor = isCyan ? 'border-cyan-500/30' : 'border-red-500/35';
+  const shadowColor = isCyan ? 'bg-cyan-500/40' : 'bg-red-500/35';
 
   return (
     <div className={cn('flex flex-col items-center justify-center min-h-[160px] p-6 bg-slate-950/0 select-none', className)}>

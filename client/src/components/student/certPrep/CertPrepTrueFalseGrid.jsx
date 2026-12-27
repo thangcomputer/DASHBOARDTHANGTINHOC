@@ -21,7 +21,7 @@ export default function CertPrepTrueFalseGrid({
       if (active && kind === 'no') return 'bg-sky-500 text-slate-950 border-sky-400';
       return 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/10';
     }
-    if (active && kind === 'yes') return 'bg-slate-900 text-white border-slate-900';
+    if (active && kind === 'yes') return 'bg-red-600 text-white border-red-600';
     if (active && kind === 'no') return 'bg-slate-700 text-white border-slate-700';
     return 'bg-white text-slate-600 border-slate-200 hover:border-slate-300';
   };

@@ -354,14 +354,14 @@ export default function TeacherTeachingLog({
     return (
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:rounded-3xl" aria-label="Nhật ký giảng dạy">
         <header className="flex items-center gap-2.5 border-b border-slate-100 px-4 pb-2.5 pt-3 sm:px-5 sm:pt-4">
-          <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-emerald-50 text-emerald-600">
+          <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[11px] bg-slate-100 text-slate-700">
             <BookText size={16} />
           </div>
           <h3 className="min-w-0 flex-1 text-sm font-black tracking-tight text-slate-900 sm:text-base">
             {copy.title}
           </h3>
           <div className="flex h-9 min-w-[42px] items-center justify-center gap-1 rounded-xl bg-slate-100 px-2">
-            <span className="text-xs font-black text-emerald-700">{list.length}</span>
+            <span className="text-xs font-black text-slate-700">{list.length}</span>
             <span className="text-xs font-bold text-slate-500">ca</span>
           </div>
         </header>
@@ -381,10 +381,10 @@ export default function TeacherTeachingLog({
                   className={`flex min-h-9 flex-1 min-w-[72px] items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${selected
                       ? cancelled
                         ? 'border-rose-600 bg-rose-600 text-white shadow-sm'
-                        : 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                        : 'border-red-600 bg-red-600 text-white shadow-sm'
                       : cancelled
                         ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100/70'
-                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-emerald-700'
+                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-700'
                     }`}
                 >
                   <span>{label}</span>
@@ -410,12 +410,12 @@ export default function TeacherTeachingLog({
                   aria-selected={selected}
                   onClick={() => setTab(selected ? 'all' : id)}
                   className={`flex min-h-9 flex-1 min-w-[130px] items-center justify-center gap-1.5 rounded-xl border px-2.5 text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${selected
-                      ? orange ? 'border-orange-600 bg-orange-600 text-white shadow-sm' : 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                      : orange ? 'border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100/70' : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100/70'
+                      ? orange ? 'border-orange-600 bg-orange-600 text-white shadow-sm' : 'border-red-600 bg-red-600 text-white shadow-sm'
+                      : orange ? 'border-orange-200 bg-orange-50 text-orange-800 hover:bg-orange-100/70' : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100/70'
                     }`}
                 >
                   <span>{label}</span>
-                  <span className={`min-w-5 rounded-full px-1 text-center text-xs ${selected ? 'bg-white/20 text-white' : orange ? 'bg-orange-100 text-orange-800' : 'bg-emerald-100 text-emerald-800'}`}>
+                  <span className={`min-w-5 rounded-full px-1 text-center text-xs ${selected ? 'bg-white/20 text-white' : orange ? 'bg-orange-100 text-orange-800' : 'bg-slate-100 text-slate-700'}`}>
                     {count}
                   </span>
                 </button>
@@ -472,7 +472,7 @@ export default function TeacherTeachingLog({
                     return (
                       <tr
                         key={scheduleKey(sch)}
-                        className={`transition-colors ${cancelled ? 'bg-rose-50/30 hover:bg-rose-50/50' : 'hover:bg-emerald-50/30'}`}
+                        className={`transition-colors ${cancelled ? 'bg-rose-50/30 hover:bg-rose-50/50' : 'hover:bg-slate-100/30'}`}
                       >
                         <td className="px-3 py-2.5 text-center font-bold text-slate-400 tabular-nums">
                           {idx + 1}
@@ -543,7 +543,7 @@ export default function TeacherTeachingLog({
                                   ? 'border-red-700 bg-red-600 text-white hover:bg-red-700'
                                   : isOverdueKind
                                   ? 'border-amber-600 bg-amber-500 text-white hover:bg-amber-600'
-                                  : 'border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700'
+                                  : 'border-slate-200 bg-red-600 text-white hover:bg-red-600'
                                 }`}
                               title={undo ? 'Hủy điểm danh trong 10 giây, buổi chưa được tính' : isOverdueKind ? 'Mở yêu cầu điểm danh bù' : 'Đồng ý điểm danh hoặc hủy bỏ'}
                             >
@@ -580,7 +580,7 @@ export default function TeacherTeachingLog({
     <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
       <div className="px-4 sm:px-5 py-4 border-b border-slate-100">
         <div className="flex items-center gap-3 min-w-0 mb-3">
-          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 border border-emerald-100">
+          <div className="w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0 border border-slate-200">
             <BookText size={18} />
           </div>
           <div className="min-w-0">
@@ -657,7 +657,7 @@ export default function TeacherTeachingLog({
                     </p>
                     {variant === 'teacher' && studentNote ? (
                       <p
-                        className="shrink-0 max-w-[42%] text-right text-xs text-emerald-700 font-medium leading-relaxed line-clamp-2"
+                        className="shrink-0 max-w-[42%] text-right text-xs text-slate-700 font-medium leading-relaxed line-clamp-2"
                         title={studentNote}
                       >
                         Ghi chú: {studentNote}

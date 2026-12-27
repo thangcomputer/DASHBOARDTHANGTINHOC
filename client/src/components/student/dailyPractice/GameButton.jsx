@@ -6,50 +6,47 @@ import { DEWSKILL_ANIMATION } from './animationConstants';
 
 const VARIANT_STYLES = {
   primary: {
-    bg: 'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white border-emerald-600',
-    shadow: '0 4px 0 #047857, 0 8px 18px -4px rgba(16, 185, 129, 0.35)',
-    activeShadow: '0 1px 0 #047857',
+    bg: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
+    shadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
+    activeShadow: 'none',
   },
   completed: {
-    bg: 'bg-gradient-to-b from-emerald-500 to-teal-600 text-white border-emerald-600',
-    shadow: '0 4px 0 #047857, 0 8px 16px -4px rgba(16, 185, 129, 0.3)',
-    activeShadow: '0 1px 0 #047857',
+    bg: 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600',
+    shadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
+    activeShadow: 'none',
   },
   active: {
-    bg: 'bg-gradient-to-b from-emerald-400 via-emerald-500 to-teal-600 text-white border-emerald-500 dp-btn-active-glow',
-    shadow: '0 5px 0 #047857, 0 0 20px rgba(16, 185, 129, 0.42)',
-    activeShadow: '0 1px 0 #047857',
+    bg: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
+    shadow: '0 1px 3px rgba(185, 28, 28, 0.22)',
+    activeShadow: 'none',
   },
   locked: {
     bg: 'bg-slate-200 text-slate-400 border-slate-300 cursor-not-allowed',
-    shadow: '0 4px 0 #CBD5E1',
-    activeShadow: '0 4px 0 #CBD5E1',
+    shadow: 'none',
+    activeShadow: 'none',
   },
   amber: {
-    bg: 'bg-gradient-to-b from-amber-400 to-amber-500 text-amber-950 border-amber-500',
-    shadow: '0 4px 0 #B45309, 0 8px 18px -4px rgba(245, 158, 11, 0.35)',
-    activeShadow: '0 1px 0 #B45309',
+    bg: 'bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-400',
+    shadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+    activeShadow: 'none',
   },
   danger: {
-    bg: 'bg-gradient-to-b from-red-500 to-red-600 text-white border-red-600',
-    shadow: '0 4px 0 #B91C1C, 0 8px 18px -4px rgba(225, 29, 72, 0.3)',
-    activeShadow: '0 1px 0 #B91C1C',
+    bg: 'bg-red-600 hover:bg-red-700 text-white border-red-600',
+    shadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
+    activeShadow: 'none',
   },
   outline: {
-    bg: 'bg-white text-slate-700 border-2 border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/30',
-    shadow: '0 4px 0 #CBD5E1',
-    activeShadow: '0 1px 0 #CBD5E1',
+    bg: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:border-slate-400',
+    shadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+    activeShadow: 'none',
   },
 };
 
 /**
- * GameButton - Nút bấm 3D chuẩn Game Hóa DewSkill:
- * - Chiều sâu 3D rõ nét
- * - Hover: phóng to rất nhẹ (scale 1.025) + bóng đổ
- * - Nhấn: lún xuống rồi bật trở lại mượt mà (180ms)
- * - Nút đang học (state="active"): phát sáng nhẹ
- * - Nút khóa (state="locked"): màu xám, khóa tương tác
- * - Nút đã hoàn thành (state="completed"): chuyển xanh lá, có dấu tích
+ * GameButton - Nút bấm phẳng hiện đại đồng bộ hệ thống thiết kế:
+ * - Không viền dày 3D / không bóng giọt nước
+ * - Trạng thái active/primary dùng đỏ thương hiệu #DC2626
+ * - Trạng thái completed dùng xanh lá ngữ nghĩa #16A34A
  */
 export default function GameButton({
   children,

@@ -20,9 +20,10 @@ import {
 } from 'lucide-react';
 import { dewskillStudentApi } from '../../../services/dewskillStudentApi';
 import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
-import { TIER_META } from '../dewskillClasses/dewskillClassConstants';
+import { TIER_META, VISIBILITY_META } from '../dewskillClasses/dewskillClassConstants';
 import { useToast } from '../../../utils/useToast';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const FILTER_TABS = [
   { key: 'all', label: 'Tất cả' },
@@ -233,7 +234,7 @@ function DewskillRowActionMenu({
         }}
         className={`relative rounded-lg border p-1.5 transition ${
           open
-            ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+            ? 'border-slate-200 bg-slate-100 text-slate-700'
             : deviceCount >= 2
               ? 'border-amber-300 bg-amber-50/70 text-amber-800 hover:bg-amber-100'
               : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
@@ -249,6 +250,7 @@ function DewskillRowActionMenu({
 
 export default function AdminDewskillStudentsTab() {
   const toast = useToast();
+  const { tr } = useLanguage();
 
   const [students, setStudents] = useState([]);
   const [stats, setStats] = useState({ all: 0, free: 0, unlocked: 0, locked: 0 });
@@ -525,10 +527,10 @@ export default function AdminDewskillStudentsTab() {
   return (
     <div className="space-y-6">
       {/* Banner */}
-      <div className="rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 p-5 shadow-sm">
+      <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-br from-slate-50 via-white to-white p-5 shadow-sm">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
               <Sparkles size={13} /> Khu quản trị GiaSuTinHoc24h
             </div>
             <h2 className="mt-2 text-xl font-extrabold text-slate-900">
@@ -541,7 +543,7 @@ export default function AdminDewskillStudentsTab() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-red-600"
           >
             <Plus size={16} /> Tạo học viên GiaSuTinHoc24h
           </button>
@@ -557,9 +559,9 @@ export default function AdminDewskillStudentsTab() {
             <div className="text-xs font-semibold text-sky-600">Tài khoản miễn phí</div>
             <div className="mt-1 text-2xl font-extrabold text-sky-700">{stats.free}</div>
           </div>
-          <div className="rounded-xl border border-emerald-200/80 bg-white p-3.5">
-            <div className="text-xs font-semibold text-emerald-600">Đã mở gói GiaSuTinHoc24h</div>
-            <div className="mt-1 text-2xl font-extrabold text-emerald-700">{stats.unlocked}</div>
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+            <div className="text-xs font-semibold text-slate-700">Đã mở gói GiaSuTinHoc24h</div>
+            <div className="mt-1 text-2xl font-extrabold text-slate-700">{stats.unlocked}</div>
           </div>
           <div className="rounded-xl border border-rose-200/80 bg-white p-3.5">
             <div className="text-xs font-semibold text-rose-600">Đang khóa</div>
@@ -583,7 +585,7 @@ export default function AdminDewskillStudentsTab() {
                 }}
                 className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
                   active
-                    ? 'bg-emerald-600 text-white shadow-sm'
+                    ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -603,7 +605,7 @@ export default function AdminDewskillStudentsTab() {
               setPage(1);
             }}
             placeholder="Tìm tên, mã HV, SĐT, email..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-emerald-500 focus:bg-white"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-slate-900 focus:bg-white"
           />
         </div>
       </div>
@@ -612,7 +614,7 @@ export default function AdminDewskillStudentsTab() {
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-16 text-sm font-medium text-slate-500">
-            <Loader2 size={18} className="animate-spin text-emerald-600" /> Đang tải danh sách học viên GiaSuTinHoc24h...
+            <Loader2 size={18} className="animate-spin text-slate-700" /> Đang tải danh sách học viên GiaSuTinHoc24h...
           </div>
         ) : students.length === 0 ? (
           <div className="py-16 text-center">
@@ -655,7 +657,7 @@ export default function AdminDewskillStudentsTab() {
                           <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono font-semibold text-slate-600">
                             {st.studentCode || 'Chưa có mã'}
                           </span>
-                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700">
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-bold text-slate-700">
                             GiaSuTinHoc24h
                           </span>
                           {st.freeSurvey?.gradeGroup && (
@@ -679,7 +681,7 @@ export default function AdminDewskillStudentsTab() {
                           {classes.map((c) => (
                             <span
                               key={c.accessId || c.classId}
-                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2 py-0.5 text-xs font-semibold text-emerald-800"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100/80 px-2 py-0.5 text-xs font-semibold text-slate-700"
                             >
                               {c.name}
                               <button
@@ -687,7 +689,7 @@ export default function AdminDewskillStudentsTab() {
                                 disabled={isBusy}
                                 onClick={() => handleRevokeClass(st, c)}
                                 title="Thu hồi lớp này"
-                                className="ml-0.5 rounded text-emerald-600 hover:text-rose-600"
+                                className="ml-0.5 rounded text-slate-700 hover:text-rose-600"
                               >
                                 <X size={12} />
                               </button>
@@ -697,7 +699,7 @@ export default function AdminDewskillStudentsTab() {
                             type="button"
                             disabled={isBusy}
                             onClick={() => openAssignClassesModal(st)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:border-emerald-400 hover:text-emerald-700"
+                            className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-600 hover:border-slate-200 hover:text-slate-700"
                           >
                             <Layers size={12} /> Cấp lớp
                           </button>
@@ -711,7 +713,7 @@ export default function AdminDewskillStudentsTab() {
                               <Lock size={11} /> Đang khóa
                             </span>
                           ) : st.freeUnlocked ? (
-                            <span className="inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                            <span className="inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700">
                               <CheckCircle2 size={11} /> {st.subscription?.planLabel || 'Đã mở gói'}
                             </span>
                           ) : (
@@ -749,7 +751,7 @@ export default function AdminDewskillStudentsTab() {
                             className={`whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
                               st.freeUnlocked
                                 ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
-                                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100'
                             }`}
                           >
                             {st.freeUnlocked ? 'Tắt gói' : 'Mở gói'}
@@ -810,12 +812,13 @@ export default function AdminDewskillStudentsTab() {
           <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4">
               <h3 className="text-base font-extrabold text-slate-900">
-                {editingStudent ? 'Cập nhật học viên GiaSuTinHoc24h' : 'Tạo tài khoản học viên GiaSuTinHoc24h'}
+                {tr(editingStudent ? 'Cập nhật học viên GiaSuTinHoc24h' : 'Tạo tài khoản học viên GiaSuTinHoc24h')}
               </h3>
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label={tr('Đóng')}
               >
                 <X size={18} />
               </button>
@@ -823,26 +826,26 @@ export default function AdminDewskillStudentsTab() {
 
             <form onSubmit={handleSaveStudent} className="space-y-4 overflow-y-auto p-5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-slate-700">Họ và tên *</label>
+                <label className="mb-1 block text-xs font-bold text-slate-700">{tr('Họ và tên')} *</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="Ví dụ: Nguyễn Minh Anh"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                  placeholder={tr('Ví dụ: Nguyễn Minh Anh')}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Số điện thoại (Zalo)</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr('Số điện thoại (Zalo)')}</label>
                   <input
                     type="text"
                     value={form.zalo}
                     onChange={(e) => setForm((f) => ({ ...f, zalo: e.target.value }))}
                     placeholder="09xxxxxxxx"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
@@ -852,7 +855,7 @@ export default function AdminDewskillStudentsTab() {
                     value={form.email}
                     onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                     placeholder="hocvien@giasutinhoc24h.com"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -860,36 +863,36 @@ export default function AdminDewskillStudentsTab() {
               <div>
                 <label className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700">
                   <KeyRound size={13} />
-                  {editingStudent ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'Mật khẩu (mặc định là SĐT hoặc 123456 nếu để trống)'}
+                  {tr(editingStudent ? 'Mật khẩu mới (để trống nếu giữ nguyên)' : 'Mật khẩu (mặc định là SĐT hoặc 123456 nếu để trống)')}
                 </label>
                 <input
                   type="text"
                   value={form.password}
                   onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
-                  placeholder={editingStudent ? 'Nhập mật khẩu mới...' : 'Tối thiểu 4 ký tự...'}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                  placeholder={tr(editingStudent ? 'Nhập mật khẩu mới...' : 'Tối thiểu 4 ký tự...')}
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Cấp học / Nhóm đối tượng</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr('Cấp học / Nhóm đối tượng')}</label>
                   <input
                     type="text"
                     value={form.gradeGroup}
                     onChange={(e) => setForm((f) => ({ ...f, gradeGroup: e.target.value }))}
-                    placeholder="VD: Cấp 2, MOS, Người đi làm"
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                    placeholder={tr('VD: Cấp 2, MOS, Người đi làm')}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Trình độ mục tiêu</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tr('Trình độ mục tiêu')}</label>
                   <input
                     type="text"
                     value={form.level}
                     onChange={(e) => setForm((f) => ({ ...f, level: e.target.value }))}
-                    placeholder="VD: Lớp 7, Cơ bản..."
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"
+                    placeholder={tr('VD: Lớp 7, Cơ bản...')}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
               </div>
@@ -900,15 +903,15 @@ export default function AdminDewskillStudentsTab() {
                     type="checkbox"
                     checked={form.freeUnlocked}
                     onChange={(e) => setForm((f) => ({ ...f, freeUnlocked: e.target.checked }))}
-                    className="h-4 w-4 accent-emerald-600"
+                    className="h-4 w-4 accent-slate-900"
                   />
-                  Kích hoạt gói GiaSuTinHoc24h (Mở toàn bộ bài tập & phòng thi)
+                  {tr('Kích hoạt gói GiaSuTinHoc24h (Mở toàn bộ bài tập & phòng thi)')}
                 </label>
 
                 {form.freeUnlocked && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:pl-6">
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-600">Tên gói</label>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600">{tr('Tên gói')}</label>
                       <input
                         type="text"
                         value={form.planLabel}
@@ -917,7 +920,7 @@ export default function AdminDewskillStudentsTab() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-[11px] font-bold text-slate-600">Số ngày hiệu lực</label>
+                      <label className="mb-1 block text-[11px] font-bold text-slate-600">{tr('Số ngày hiệu lực')}</label>
                       <input
                         type="number"
                         min={0}
@@ -936,14 +939,14 @@ export default function AdminDewskillStudentsTab() {
                     onChange={(e) => setForm((f) => ({ ...f, accountLocked: e.target.checked }))}
                     className="h-4 w-4 accent-rose-600"
                   />
-                  Khóa tài khoản
+                  {tr('Khóa tài khoản')}
                 </label>
                 {form.accountLocked && (
                   <input
                     type="text"
                     value={form.accountLockReason}
                     onChange={(e) => setForm((f) => ({ ...f, accountLockReason: e.target.value }))}
-                    placeholder="Lý do khóa tài khoản..."
+                    placeholder={tr('Lý do khóa tài khoản...')}
                     className="w-full rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs"
                   />
                 )}
@@ -955,15 +958,15 @@ export default function AdminDewskillStudentsTab() {
                   onClick={() => setFormOpen(false)}
                   className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50"
                 >
-                  Hủy
+                  {tr('Hủy')}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60"
                 >
                   {saving && <Loader2 size={14} className="animate-spin" />}
-                  {editingStudent ? 'Lưu thay đổi' : 'Tạo tài khoản'}
+                  {tr(editingStudent ? 'Lưu thay đổi' : 'Tạo tài khoản')}
                 </button>
               </div>
             </form>
@@ -978,15 +981,16 @@ export default function AdminDewskillStudentsTab() {
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
-                  Cấp lớp học GiaSuTinHoc24h cho {assignStudent.name}
+                  {tr('Cấp lớp học GiaSuTinHoc24h cho')} {assignStudent.name}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Chọn các lớp học được hiển thị trên Web & App của học viên này.
+                  {tr('Chọn các lớp học được hiển thị trên Web & App của học viên này.')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAssignStudent(null)}
+                aria-label={tr('Đóng')}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
               >
                 <X size={18} />
@@ -994,15 +998,15 @@ export default function AdminDewskillStudentsTab() {
             </div>
 
             <div className="border-b border-slate-100 bg-slate-50 px-5 py-3 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold text-slate-700">Mức truy cập:</span>
+              <span className="text-xs font-bold text-slate-700">{tr('Mức truy cập')}:</span>
               <button
                 type="button"
                 onClick={() => setAccessLevel('full')}
                 className={`rounded-lg px-3 py-1 text-xs font-bold ${
-                  accessLevel === 'full' ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 border border-slate-200'
+                  accessLevel === 'full' ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-white text-slate-600 border border-slate-200'
                 }`}
               >
-                Mở toàn bộ lớp
+                {tr('Mở toàn bộ lớp')}
               </button>
               <button
                 type="button"
@@ -1011,24 +1015,24 @@ export default function AdminDewskillStudentsTab() {
                   accessLevel === 'preview' ? 'bg-amber-500 text-white' : 'bg-white text-slate-600 border border-slate-200'
                 }`}
               >
-                Chỉ học thử
+                {tr('Chỉ học thử')}
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {loadingClasses ? (
                 <div className="flex items-center justify-center gap-2 py-10 text-sm text-slate-500">
-                  <Loader2 size={16} className="animate-spin text-emerald-600" /> Đang tải danh sách lớp...
+                  <Loader2 size={16} className="animate-spin text-slate-700" /> {tr('Đang tải danh sách lớp...')}
                 </div>
               ) : groupedClasses.length === 0 ? (
                 <div className="py-10 text-center text-sm text-slate-500">
-                  Chưa có lớp GiaSuTinHoc24h nào. Vui lòng tạo lớp trong mục &ldquo;Quản lý lớp học&rdquo;.
+                  {tr('Chưa có lớp GiaSuTinHoc24h nào. Vui lòng tạo lớp trong mục “Quản lý lớp học”.')}
                 </div>
               ) : (
                 groupedClasses.map(([tier, rows]) => (
                   <div key={tier} className="space-y-2">
                     <div className="text-xs font-extrabold uppercase tracking-wide text-slate-500">
-                      {TIER_META[tier]?.label || tier}
+                      {tr(TIER_META[tier]?.label === 'Sinh viên' ? 'HS – Sinh viên' : TIER_META[tier]?.label || tier)}
                     </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {rows.map((cls) => {
@@ -1038,7 +1042,7 @@ export default function AdminDewskillStudentsTab() {
                             key={cls._id}
                             className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-3 transition ${
                               checked
-                                ? 'border-emerald-500 bg-emerald-50/70'
+                                ? 'border-slate-200 bg-slate-100/70'
                                 : 'border-slate-200 hover:bg-slate-50'
                             }`}
                           >
@@ -1046,12 +1050,12 @@ export default function AdminDewskillStudentsTab() {
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleClassId(String(cls._id))}
-                              className="mt-0.5 h-4 w-4 accent-emerald-600"
+                              className="mt-0.5 h-4 w-4 accent-slate-900"
                             />
                             <div className="min-w-0">
                               <div className="truncate text-sm font-bold text-slate-900">{cls.name}</div>
                               <div className="text-[11px] text-slate-500">
-                                {cls.code || 'Lớp GiaSuTinHoc24h'} • {cls.visibilityMode}
+                                {cls.code || tr('Lớp GiaSuTinHoc24h')} • {tr(VISIBILITY_META[cls.visibilityMode]?.shortLabel || cls.visibilityMode)}
                               </div>
                             </div>
                           </label>
@@ -1065,7 +1069,7 @@ export default function AdminDewskillStudentsTab() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-5 py-3.5">
               <span className="text-xs font-semibold text-slate-500">
-                Đã chọn {selectedClassIds.length} lớp học
+                {tr('Đã chọn')} {selectedClassIds.length} {tr('lớp học')}
               </span>
               <div className="flex gap-2">
                 <button
@@ -1073,16 +1077,16 @@ export default function AdminDewskillStudentsTab() {
                   onClick={() => setAssignStudent(null)}
                   className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600"
                 >
-                  Đóng
+                  {tr('Đóng')}
                 </button>
                 <button
                   type="button"
                   disabled={selectedClassIds.length === 0 || granting}
                   onClick={handleGrantClasses}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"
                 >
                   {granting && <Loader2 size={14} className="animate-spin" />}
-                  Cấp lớp đã chọn
+                  {tr('Cấp lớp đã chọn')}
                 </button>
               </div>
             </div>

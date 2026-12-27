@@ -1535,6 +1535,7 @@ async function listStudentAttempts(studentId, testId) {
     attempt: index + 1,
     status: row.status,
     score: row.score,
+    scoreMax: SCORE_SCALE,
     passed: row.passed,
     startedAt: row.startedAt,
     submittedAt: row.submittedAt,

@@ -6,7 +6,7 @@ import {
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
-  Check, ChevronLeft, ChevronRight, Crown, Flame, Gamepad2,
+  ChevronLeft, ChevronRight, Crown, Flame, Gamepad2,
   Lock, Medal, PlayCircle, Sparkles, Target, Trophy,
 } from 'lucide-react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -223,7 +223,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
 
         {/* XP bar */}
         <View style={s.barBg}>
-          <View style={[s.barFill, { width: `${lmsW}%` as any, backgroundColor: '#22C55E' }]} />
+          <View style={[s.barFill, { width: `${lmsW}%` as any, backgroundColor: '#F1F5F9' }]} />
         </View>
         <View style={s.xpRow}>
           <Sparkles size={11} color="#F59E0B" />
@@ -317,7 +317,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                       <Pressable onPress={() => nav.navigate('DailyPractice')}
                         style={({ pressed }) => [s.mini, qDone && s.miniDone, pressed && s.pressed]}>
                         <View style={[s.miniIcon, qDone ? s.miniIconDone : s.miniIconQ]}>
-                          {qDone ? <Check size={13} strokeWidth={2} color="#fff" /> : <Gamepad2 size={14} strokeWidth={2} color="#0284C7" />}
+                          <Gamepad2 size={14} strokeWidth={2} color={qDone ? '#15803D' : '#0284C7'} />
                         </View>
                         <View style={s.f1}>
                           <Text numberOfLines={1} style={s.miniTitle}>Luyện tập</Text>
@@ -328,7 +328,7 @@ export function LmsGoalMergedCard({ hideMissions = true }: { hideMissions?: bool
                       <Pressable onPress={openVideo}
                         style={({ pressed }) => [s.mini, vDone && s.miniDone, pressed && s.pressed]}>
                         <View style={[s.miniIcon, vDone ? s.miniIconDone : s.miniIconV]}>
-                          {vDone ? <Check size={13} strokeWidth={2} color="#fff" /> : <PlayCircle size={14} strokeWidth={2} color="#7C3AED" />}
+                          <PlayCircle size={14} strokeWidth={2} color={vDone ? '#15803D' : '#7C3AED'} />
                         </View>
                         <View style={s.f1}>
                           <Text numberOfLines={1} style={s.miniTitle}>Xem video</Text>
@@ -493,7 +493,7 @@ const s = StyleSheet.create({
 
   tabBar: { flexDirection: 'row', backgroundColor: '#F1F5F9', borderRadius: 12, padding: 3 },
   tabItem: { flex: 1, paddingVertical: 7, alignItems: 'center', justifyContent: 'center', borderRadius: 9 },
-  tabItemActive: { backgroundColor: '#22C55E' },
+  tabItemActive: { backgroundColor: '#F1F5F9' },
   tabTxt: { fontSize: 11, fontWeight: '700', color: '#64748B' },
   tabTxtActive: { fontWeight: '900', color: '#FFFFFF' },
 
@@ -507,8 +507,8 @@ const s = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   pillActive: {
-    backgroundColor: '#22C55E',
-    borderColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
   },
   pillTxt: { fontSize: 12, fontWeight: '700', color: '#64748B' },
   pillTxtActive: { color: '#FFFFFF', fontWeight: '800' },
@@ -518,7 +518,7 @@ const s = StyleSheet.create({
   histRow: { flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#F8FAFC', paddingVertical: 5 },
   histIcon: { marginRight: 2 },
   histLabel: { flex: 1, fontSize: 12, fontWeight: '600', color: '#334155' },
-  histXp: { fontSize: 12, fontWeight: '900', color: '#15803D', fontVariant: ['tabular-nums'] },
+  histXp: { fontSize: 12, fontWeight: '900', color: '#334155', fontVariant: ['tabular-nums'] },
   histSub: { fontSize: 12, fontWeight: '800', color: '#D97706', fontVariant: ['tabular-nums'] },
   histTime: { fontSize: 11, color: '#94A3B8', fontVariant: ['tabular-nums'] },
 
@@ -549,22 +549,22 @@ const s = StyleSheet.create({
 
   rankWrap: { gap: 8 },
   rankRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 10, paddingHorizontal: 6, paddingVertical: 5 },
-  rankMe: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
+  rankMe: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   rankBadge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rankTop: { backgroundColor: '#FCD34D' },
   rankDef: { backgroundColor: '#F1F5F9' },
   rankN: { fontSize: 10, fontWeight: '900', color: '#64748B' },
   rankNTop: { color: '#78350F' },
   rankAv: { width: 28, height: 28, borderRadius: 14 },
-  rankAvF: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
-  rankAvTxt: { fontSize: 11, fontWeight: '900', color: '#16A34A' },
+  rankAvF: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
+  rankAvTxt: { fontSize: 11, fontWeight: '900', color: '#334155' },
   rankName: { flex: 1, fontSize: 12, fontWeight: '700', color: '#1E293B' },
   rankLvl: { fontSize: 10, fontWeight: '600', color: '#94A3B8' },
   rankXp: { fontSize: 12, fontWeight: '900', color: '#1E293B', fontVariant: ['tabular-nums'] },
   myRank: { fontSize: 11, fontWeight: '600', color: '#94A3B8', textAlign: 'center', fontVariant: ['tabular-nums'] },
 
-  emptyGoalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F0FDF4', borderRadius: 14, padding: 12 },
-  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
+  emptyGoalRow: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#F8FAFC', borderRadius: 14, padding: 12 },
+  icon: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center' },
   goalTitle: { color: colors.ink, fontSize: 14, fontWeight: '900' },
   goalMeta: { color: colors.muted, fontSize: 12, fontWeight: '600', marginTop: 1 },
 
@@ -589,7 +589,7 @@ const s = StyleSheet.create({
   miniIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   miniIconQ: { backgroundColor: '#E0F2FE' },
   miniIconV: { backgroundColor: '#F3E8FF' },
-  miniIconDone: { backgroundColor: '#22C55E' },
+  miniIconDone: { backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#86EFAC' },
   miniTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   miniMeta: { color: colors.muted, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   miniMetaDone: { color: '#15803D' },

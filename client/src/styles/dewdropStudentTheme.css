@@ -54,20 +54,19 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-gl
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-glass .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active,
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-glass .cms-sidebar-glass__nav-active {
   border-radius: 9999px !important;
-  background: var(--dew-primary-grad) !important;
+  background: #DC2626 !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  border-bottom: 1px solid rgba(153, 27, 27, 0.45) !important;
-  box-shadow: var(--dew-shadow-btn-primary) !important;
+  border: 1px solid #DC2626 !important;
+  box-shadow: 0 1px 2px rgba(185, 28, 28, 0.16) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   font-weight: 800;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-glass .cms-sidebar-glass__nav-item.cms-sidebar-glass__nav-active:not(:disabled):hover {
-  background: var(--dew-primary-grad) !important;
+  background: #B91C1C !important;
+  border-color: #B91C1C !important;
   color: #ffffff !important;
-  filter: brightness(1.03);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-sidebar-glass .cms-sidebar-glass__nav-active>span:first-child {
@@ -102,16 +101,12 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew
   border-radius: 0 0 26px 26px;
   background:
     radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.88) 52%, rgba(255, 255, 255, 0.92) 100%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%) brightness(1.04);
-  backdrop-filter: blur(24px) saturate(180%) brightness(1.04);
+    rgba(255, 255, 255, 0.96);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   border: none;
   border-bottom: 1px solid #e2e8f0;
-  box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.08),
-    0 3px 10px rgba(15, 23, 42, 0.04),
-    inset 0 2px 2px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 6px rgba(226, 232, 240, 0.45);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   overflow: visible;
 }
 
@@ -129,62 +124,55 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .cms-topbar__menu {
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   color: var(--dew-text-2);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .cms-topbar__menu:hover {
-  background: rgba(255, 255, 255, 0.86);
+  background: #F8FAFC;
   color: var(--dew-primary-700);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .cms-topbar__action {
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   color: var(--dew-text-2);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .cms-topbar__action:hover {
-  background: rgba(255, 255, 255, 0.86);
+  background: #F8FAFC;
   color: var(--dew-primary-700);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .cms-topbar__action.is-open {
-  background: var(--dew-primary-grad);
+  background: #DC2626;
   color: #ffffff;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .ai-search-pill-btn {
-  background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.90);
-  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08), inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-topbar.dew-topbar .ai-search-pill-btn__badge {
   border-radius: 9999px;
-  background: var(--dew-primary-grad);
-  box-shadow: var(--dew-shadow-btn-primary);
+  background: #DC2626;
+  box-shadow: none;
 }
 
-/* ── Bottom Navigation Bar viên thuốc kính mờ nổi (bỏ tile 3D cho GV/Admin/Tablet) ── */
+/* ── Bottom Navigation Bar phẳng hiện đại ── */
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-mobile-bottom-nav {
-  border-radius: 9999px;
-  background:
-    radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.88) 52%, rgba(255, 255, 255, 0.92) 100%);
+  border-radius: 1.5rem;
+  background: rgba(255, 255, 255, 0.96);
   border: 1px solid #e2e8f0;
-  border-top-color: rgba(255, 255, 255, 0.98);
-  box-shadow:
-    0 10px 28px rgba(15, 23, 42, 0.08),
-    0 3px 10px rgba(15, 23, 42, 0.04),
-    inset 0 2px 2px rgba(255, 255, 255, 0.96),
-    inset 0 -2px 6px rgba(226, 232, 240, 0.45);
-  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
-  backdrop-filter: blur(24px) saturate(200%) brightness(1.06);
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.06);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   padding: 0.65rem 0.65rem 0.45rem;
 }
 
@@ -209,28 +197,19 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-mobile-bot
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-mobile-bottom-nav__tile--active {
-  background: radial-gradient(circle at 30% 24%,
-      rgba(255, 255, 255, 0.98) 0%,
-      rgba(254, 226, 226, 0.88) 52%,
-      rgba(248, 113, 113, 0.38) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  background: #FEF2F2 !important;
+  border: 1px solid #FECACA !important;
   border-bottom-width: 1px !important;
   color: var(--dew-primary-600) !important;
-  box-shadow:
-    0 6px 16px rgba(220, 38, 38, 0.18),
-    inset 0 2px 4px rgba(255, 255, 255, 0.98),
-    inset 0 -3px 6px rgba(185, 28, 28, 0.16) !important;
+  box-shadow: none !important;
 }
 
 [data-theme="dewskill"] .cms-mobile-bottom-nav__tile--home {
-  border: 1.5px solid rgba(255, 255, 255, 0.92) !important;
-  border-bottom-width: 1.5px !important;
+  border: 2px solid #FFFFFF !important;
+  border-bottom-width: 2px !important;
   border-radius: 9999px;
-  background: var(--dew-primary-grad) !important;
-  box-shadow:
-    0 8px 20px rgba(185, 28, 28, 0.22),
-    0 0 0 3px rgba(254, 202, 202, 0.55),
-    inset 0 2px 4px rgba(255, 255, 255, 0.55) !important;
+  background: #DC2626 !important;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
 }
 
 html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-mobile-bottom-nav__label--active {
@@ -266,79 +245,34 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .cms-mobile-bot
   opacity: 1 !important;
 }
 
-[data-theme="dewskill"] .dew-orb-node::before {
-  content: '';
-  position: absolute;
-  top: 6%;
-  left: 14%;
-  width: 58%;
-  height: 34%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 35%,
-      rgba(255, 255, 255, 0.88) 0%,
-      rgba(255, 255, 255, 0.32) 48%,
-      rgba(255, 255, 255, 0) 76%);
-  transform: rotate(-14deg);
-  pointer-events: none;
-  z-index: 2;
-}
-
+[data-theme="dewskill"] .dew-orb-node::before,
 [data-theme="dewskill"] .dew-orb-node::after {
-  content: '';
-  position: absolute;
-  bottom: 7%;
-  right: 12%;
-  width: 54%;
-  height: 26%;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 50% 60%,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(255, 255, 255, 0) 72%);
-  pointer-events: none;
-  z-index: 2;
+  content: none;
+  display: none;
 }
 
 [data-theme="dewskill"] .dew-orb--done {
-  background:
-    radial-gradient(circle at 65% 75%, rgba(101, 224, 27, 0.72) 0%, rgba(34, 197, 94, 0) 46%),
-    radial-gradient(circle at 32% 28%, #86efac 0%, #22c55e 36%, #16a34a 68%, #15803d 100%);
-  border: 2.5px solid rgba(187, 247, 208, 0.88);
-  box-shadow:
-    0 16px 30px -8px rgba(21, 128, 61, 0.38),
-    inset 0 4px 7px rgba(255, 255, 255, 0.72),
-    inset 0 -10px 18px rgba(20, 83, 45, 0.5);
+  background: #16A34A;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="dewskill"] .dew-orb--active {
-  background:
-    radial-gradient(circle at 65% 78%, rgba(248, 113, 113, 0.72) 0%, rgba(220, 38, 38, 0) 50%),
-    radial-gradient(circle at 32% 26%, #fee2e2 0%, #f87171 36%, #ef4444 68%, #b91c1c 100%);
-  border: 3px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 0 0 4px rgba(254, 202, 202, 0.48),
-    0 6px 14px -4px rgba(185, 28, 28, 0.24),
-    inset 0 2px 5px rgba(255, 255, 255, 0.65),
-    inset 0 -6px 10px rgba(153, 27, 27, 0.32);
+  background: #DC2626;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 0 0 4px rgba(254, 202, 202, 0.65), 0 4px 12px rgba(185, 28, 28, 0.22);
 }
 
 [data-theme="dewskill"] .dew-orb--locked {
-  background: radial-gradient(circle at 36% 28%, #f8fafc 0%, #e2e8f0 32%, #cbd5e1 62%, #94a3b8 100%);
-  border: 4px solid rgba(255, 255, 255, 0.96);
-  box-shadow:
-    0 14px 26px -8px rgba(71, 85, 105, 0.28),
-    inset 0 4px 7px rgba(255, 255, 255, 0.95),
-    inset 0 -8px 14px rgba(51, 65, 85, 0.28);
+  background: #E2E8F0;
+  border: 2px solid #FFFFFF;
+  box-shadow: none;
 }
 
 [data-theme="dewskill"] .dew-orb--trophy {
-  background:
-    radial-gradient(circle at 66% 78%, rgba(253, 224, 71, 0.72) 0%, rgba(245, 158, 11, 0) 48%),
-    radial-gradient(circle at 32% 28%, #fef08a 0%, #facc15 36%, #f59e0b 70%, #d97706 100%);
-  border: 2.5px solid rgba(253, 230, 138, 0.9);
-  box-shadow:
-    0 16px 30px -8px rgba(180, 83, 9, 0.34),
-    inset 0 4px 8px rgba(255, 255, 255, 0.75),
-    inset 0 -10px 18px rgba(146, 64, 14, 0.45);
+  background: #F59E0B;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
 
 [data-theme="dewskill"] .dew-orb-node:not(:disabled):hover {
@@ -369,10 +303,10 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dp-dew-welcome
 
 /* ── Active Subject Chip fix (chống trắng chìm trên nền trắng) ── */
 [data-theme="dewskill"] .dp-dew-subject-chip.dp-dew-subject-chip--dew-active {
-  background: var(--dew-blue-grad) !important;
-  border-color: rgba(255, 255, 255, 0.72) !important;
+  background: #0284C7 !important;
+  border-color: #0284C7 !important;
   color: #ffffff !important;
-  box-shadow: var(--dew-shadow-btn-blue) !important;
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.22) !important;
 }
 
 /* ── Hiệu ứng lóe sáng kim cương chỉ khi hover vào giọt chưa mở khóa ── */
@@ -428,25 +362,19 @@ html:not(.dark):not([data-theme="dark"]) [data-theme="dewskill"] .dp-dew-welcome
   animation: dewDiamondSpark 0.75s ease-out 0.12s forwards;
 }
 
-/* ── Thẻ Gói AI đầu Sidebar (Giọt Nước 3D chỉ cho DewSkill) ── */
+/* ── Thẻ Gói AI đầu Sidebar (phẳng đồng nhất) ── */
 [data-theme="dewskill"].dew-sidebar-ai-card,
 [data-theme="dewskill"] .dew-sidebar-ai-card {
-  border: 1px solid rgba(255, 255, 255, 0.52);
-  -webkit-backdrop-filter: blur(12px) saturate(1.18);
-  backdrop-filter: blur(12px) saturate(1.18);
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, box-shadow 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.15s ease, filter 0.15s ease;
 }
 
 [data-theme="dewskill"].dew-sidebar-ai-card::before,
 [data-theme="dewskill"] .dew-sidebar-ai-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(120% 70% at 18% 0%, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 60%);
-  pointer-events: none;
+  content: none;
+  display: none;
 }
 
 [data-theme="dewskill"].dew-sidebar-ai-card:hover,
 [data-theme="dewskill"] .dew-sidebar-ai-card:hover {
-  transform: translateY(-1px);
+  filter: brightness(0.97);
 }

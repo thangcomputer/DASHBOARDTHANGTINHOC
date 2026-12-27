@@ -30,6 +30,61 @@ export type EditableMobileAvatarProps = {
   onSuccess?: (url: string) => void;
 };
 
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXT_BY_MIME: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/gif': 'gif',
+};
+const ALLOWED_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
+
+async function normalizeWebAvatarToJpeg(uri: string, sourceFile?: Blob | null): Promise<{ blob: Blob; name: string }> {
+  const objectUrl = sourceFile ? URL.createObjectURL(sourceFile) : uri;
+  const shouldRevoke = Boolean(sourceFile);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new globalThis.Image();
+      if (/^https?:\/\//i.test(objectUrl)) {
+        el.crossOrigin = 'anonymous';
+      }
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Tệp đã chọn không phải hình ảnh hợp lệ. Vui lòng chọn ảnh JPG, PNG hoặc WEBP.'));
+      el.src = objectUrl;
+    });
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    if (!srcW || !srcH) {
+      throw new Error('Không đọc được kích thước ảnh. Vui lòng chọn ảnh khác.');
+    }
+    const side = Math.min(srcW, srcH);
+    const sx = Math.max(0, Math.round((srcW - side) / 2));
+    const sy = Math.max(0, Math.round((srcH - side) / 2));
+    const target = Math.min(512, side);
+    const canvas = document.createElement('canvas');
+    canvas.width = target;
+    canvas.height = target;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Trình duyệt không hỗ trợ xử lý ảnh.');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, target, target);
+    ctx.drawImage(img, sx, sy, side, side, 0, 0, target, target);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) => (result ? resolve(result) : reject(new Error('Không thể nén ảnh đại diện.'))),
+        'image/jpeg',
+        0.9,
+      );
+    });
+    return { blob, name: `avatar-${Date.now()}.jpg` };
+  } finally {
+    if (shouldRevoke) {
+      try { URL.revokeObjectURL(objectUrl); } catch { /* ignore */ }
+    }
+  }
+}
+
 export function EditableMobileAvatar({
   size = 46,
   avatar,
@@ -76,7 +131,7 @@ export function EditableMobileAvatar({
         return;
       }
 
-      if (image.fileSize != null && image.fileSize > 5 * 1024 * 1024) {
+      if (Platform.OS !== 'web' && image.fileSize != null && image.fileSize > MAX_AVATAR_BYTES) {
         Alert.alert('Ảnh quá lớn', 'Kích thước ảnh đại diện tối đa là 5MB.');
         return;
       }
@@ -87,20 +142,39 @@ export function EditableMobileAvatar({
       }
 
       setUploading(true);
-      const extensionByMimeType: Record<string, string> = {
-        'image/jpeg': 'jpg',
-        'image/png': 'png',
-        'image/webp': 'webp',
-        'image/gif': 'gif',
+
+      let uploadPayload: {
+        uri: string;
+        name: string;
+        mimeType?: string | null;
+        size?: number | null;
+        file?: Blob | null;
       };
 
-      const updatedAvatar = await uploadAndUpdateAvatar({
-        uri: image.uri,
-        name: image.fileName || `avatar-${Date.now()}.${extensionByMimeType[image.mimeType || 'image/jpeg'] || 'jpg'}`,
-        mimeType: image.mimeType,
-        size: image.fileSize,
-        file: image.file,
-      });
+      if (Platform.OS === 'web') {
+        const normalized = await normalizeWebAvatarToJpeg(image.uri, image.file);
+        uploadPayload = {
+          uri: image.uri,
+          name: normalized.name,
+          mimeType: 'image/jpeg',
+          size: normalized.blob.size,
+          file: normalized.blob,
+        };
+      } else {
+        const mime = String(image.mimeType || '').toLowerCase();
+        const rawExt = String(image.fileName || '').split('.').pop()?.toLowerCase() || '';
+        const ext = ALLOWED_EXT_BY_MIME[mime] || (ALLOWED_EXTS.has(rawExt) ? rawExt : 'jpg');
+        const safeName = `avatar-${Date.now()}.${ext === 'jpeg' ? 'jpg' : ext}`;
+        uploadPayload = {
+          uri: image.uri,
+          name: safeName,
+          mimeType: mime || 'image/jpeg',
+          size: image.fileSize,
+          file: image.file,
+        };
+      }
+
+      const updatedAvatar = await uploadAndUpdateAvatar(uploadPayload);
 
       await updateAvatar(updatedAvatar);
       onSuccess?.(updatedAvatar);

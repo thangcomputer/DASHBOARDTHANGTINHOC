@@ -620,7 +620,7 @@ export const VI_EN_EXTRA = {
   'Thực hành bài bản Word · Excel · PowerPoint': 'Structured Word · Excel · PowerPoint practice',
   'Đồng hành hỗ trợ đến khi làm thành thạo': 'Guided support until you master every skill',
   'Học đến khi thành thạo': 'Learn until mastery',
-  'Mở Luyện tập hằng ngày, mục này nằm ngay dưới Tổng quan.': 'Open Daily Practice right below Overview.',
+  'Mở Luyện tập, mục này nằm ngay dưới Tổng quan.': 'Open Practice right below Overview.',
   'Bấm Tiếp tục học trên lộ trình đang mở.': 'Tap Continue Learning on your active path.',
   'Đi lần lượt Học bài, Luyện tập, rồi Thử thách.': 'Complete Learn, Practice, then Challenge in sequence.',
   'Mỗi ngày có XP luyện mới. Làm đúng thì giữ XP, làm chưa đúng thì mất một ít XP luyện.': 'Fresh practice XP arrives daily. Right answers keep XP; misses cost a little.',

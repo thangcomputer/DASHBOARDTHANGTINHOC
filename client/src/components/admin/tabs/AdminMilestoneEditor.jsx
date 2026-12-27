@@ -42,13 +42,13 @@ import {
   movePracticeOrderToken,
 } from '../../../../../shared/dailyPractice/practiceSequence.mjs';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200';
 const LABEL = 'mb-1 block text-xs font-bold text-slate-600';
 const BAI_FILE_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg,.webp,.gif';
 export const DEFAULT_SECTION_ORDER = ['content', 'file', 'video', 'practice'];
 
 const DIFFICULTY_TABS = [
-  { key: 'easy', label: 'Dễ', badge: 'bg-emerald-100 text-emerald-800', active: 'bg-emerald-600 text-white shadow-sm', ring: 'ring-emerald-200' },
+  { key: 'easy', label: 'Dễ', badge: 'bg-slate-100 text-slate-700', active: 'bg-red-50 text-red-700 border border-red-200', ring: 'ring-red-200' },
   { key: 'medium', label: 'Vừa', badge: 'bg-amber-100 text-amber-800', active: 'bg-amber-500 text-white shadow-sm', ring: 'ring-amber-200' },
   { key: 'hard', label: 'Khó', badge: 'bg-rose-100 text-rose-800', active: 'bg-rose-600 text-white shadow-sm', ring: 'ring-rose-200' },
 ];
@@ -76,7 +76,7 @@ const SECTION_META = {
     subtitle: 'YouTube, video và câu hỏi trong video',
     studentDesc: 'Xem video bài giảng',
     icon: Clapperboard,
-    iconBox: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    iconBox: 'bg-slate-100 text-slate-700 ring-slate-200',
   },
   practice: {
     key: 'practice',
@@ -84,7 +84,7 @@ const SECTION_META = {
     subtitle: 'Câu hỏi trắc nghiệm và bài thực hành',
     studentDesc: 'Làm bài tập và kiểm tra',
     icon: Gamepad2,
-    iconBox: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    iconBox: 'bg-slate-100 text-slate-700 ring-slate-200',
   },
 };
 
@@ -231,7 +231,7 @@ function VideoGuideEditor({ guide, onChange }) {
         <span>
           Trợ lý dưới video: Công thức · Trọng tâm &amp; Phím tắt · Checklist tự chấm
           {g.customized ? (
-            <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">
+            <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
               Đã tùy chỉnh riêng
             </span>
           ) : (
@@ -249,7 +249,7 @@ function VideoGuideEditor({ guide, onChange }) {
             <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-emerald-600"
+                className="h-4 w-4 accent-slate-900"
                 checked={g.customized}
                 onChange={(e) => onChange({ ...g, customized: e.target.checked })}
               />
@@ -258,7 +258,7 @@ function VideoGuideEditor({ guide, onChange }) {
             <button
               type="button"
               onClick={() => onChange({ ...DEFAULT_VIDEO_GUIDE_TEMPLATE })}
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-black text-emerald-700 hover:bg-emerald-100 !shadow-none"
+              className="rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-black text-slate-700 hover:bg-slate-100 !shadow-none"
             >
               Nạp mẫu có sẵn để sửa
             </button>
@@ -273,7 +273,7 @@ function VideoGuideEditor({ guide, onChange }) {
                 <button
                   type="button"
                   onClick={() => patchGuide({ formulas: [...formulas, { name: '', syntax: '', note: '' }] })}
-                  className="text-[11px] font-black text-emerald-700 hover:underline !shadow-none"
+                  className="text-[11px] font-black text-slate-700 hover:underline !shadow-none"
                 >
                   + Thêm công thức
                 </button>
@@ -587,15 +587,15 @@ function StudentPreviewModal({ title, index, levelConfigs, questionCounts, exerc
               );
             })}
             {exerciseCount > 0 && (
-              <div className="flex items-center gap-3 rounded-2xl border border-violet-200 bg-violet-50/70 px-3.5 py-3 shadow-xs">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 ring-1 ring-violet-200">
+              <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-100/70 px-3.5 py-3 shadow-xs">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 ring-1 ring-slate-200">
                   <ClipboardCheck size={17} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-black text-slate-900">Đề bài tập tự nhập đáp án</p>
                   <p className="truncate text-xs font-medium text-slate-500">{exerciseCount} bài tập (Tự khớp / AI chấm)</p>
                 </div>
-                <span className="shrink-0 rounded-full border border-violet-200 bg-white px-3 py-1 text-xs font-bold text-violet-700">
+                <span className="shrink-0 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700">
                   Mở
                 </span>
               </div>
@@ -608,9 +608,9 @@ function StudentPreviewModal({ title, index, levelConfigs, questionCounts, exerc
               <span>0/{visibleSections.length} phần</span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-              <div className="h-full w-0 rounded-full bg-emerald-500" />
+              <div className="h-full w-0 rounded-full bg-red-600" />
             </div>
-            <button type="button" onClick={onClose} className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 py-3 text-sm font-black text-white !shadow-none">
+            <button type="button" onClick={onClose} className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 py-3 text-sm font-black text-white !shadow-none">
               Đóng xem trước <ChevronRight size={16} />
             </button>
           </div>
@@ -626,7 +626,7 @@ const DROPLET_ROLES = [
   { value: 'dumbbell', label: 'Luyện tập (Trắc nghiệm 3 cấp)', defaultTitle: 'Luyện tập' },
   { value: 'clipboard', label: 'Bài tập tự nhập (Tự khớp / AI)', defaultTitle: 'Bài tập tự nhập' },
   { value: 'flame', label: 'Thử thách (Trắc nghiệm nâng cao)', defaultTitle: 'Thử thách' },
-  { value: 'crown', label: 'Vượt chặng (Kiểm tra tổng hợp)', defaultTitle: 'Vượt chặng' },
+  { value: 'crown', label: 'Hoàn thành (Tổng kết chặng)', defaultTitle: 'Hoàn thành' },
 ];
 
 const DEFAULT_DROPLET_TITLE_SET = new Set([
@@ -644,13 +644,12 @@ function isDefaultDropletTitle(rawTitle) {
   const clean = String(rawTitle || '').trim();
   if (!clean || DEFAULT_DROPLET_TITLE_SET.has(clean)) return true;
   if (/^Hạt nước \d+$/i.test(clean)) return true;
-  return /^(Học bài|Luyện tập|Bài tập thực hành|Bài tập tự nhập|Thử thách|Vượt chặng|Nội dung & File)\s+\d+$/i.test(clean);
+  return /^(Học bài|Luyện tập|Bài tập thực hành|Bài tập tự nhập|Thử thách|Vượt chặng|Nội dung & File|Hoàn thành)\s+\d+$/i.test(clean);
 }
 
 function primaryModuleForIcon(icon) {
   if (icon === 'clipboard') return 'exercises';
-  if (icon === 'crown') return 'testout';
-  if (icon === 'dumbbell' || icon === 'flame') return 'quiz';
+  if (icon === 'dumbbell' || icon === 'flame' || icon === 'crown') return 'quiz';
   return 'materials';
 }
 
@@ -686,8 +685,6 @@ export default function AdminMilestoneEditor({
   onComposeQuestion,
   onAiDraft,
   onEditQuestion,
-  onComposeTestOut,
-  onAiTestOut,
   onToggleStatus,
   onDeleteQuestion,
   questionsVersion = 0,
@@ -727,10 +724,6 @@ export default function AdminMilestoneEditor({
   const [loadingQ, setLoadingQ] = useState(false);
   const [quizScope, setQuizScope] = useState('node'); // 'node' | 'all'
 
-  // Câu hỏi Kiểm tra vượt chặng (chỉ tải khi hạt là Vượt chặng)
-  const [testOutQuestions, setTestOutQuestions] = useState([]);
-  const [loadingTestOut, setLoadingTestOut] = useState(false);
-
   const initialSnapshot = useMemo(
     () => JSON.stringify({
       title: lesson.title || `Hạt nước ${lessonIndex + 1}`,
@@ -761,23 +754,6 @@ export default function AdminMilestoneEditor({
       });
     return () => { alive = false; };
   }, [unit.topicId, unit.id, questionsVersion]);
-
-  useEffect(() => {
-    if (icon !== 'crown') return undefined;
-    let alive = true;
-    setLoadingTestOut(true);
-    dailyPracticeApi.admin.questions({ topicId: unit.topicId, unitId: unit.id, forTestOut: 'true' })
-      .then((rows) => {
-        if (alive) setTestOutQuestions(Array.isArray(rows) ? rows : []);
-      })
-      .catch(() => {
-        if (alive) setTestOutQuestions([]);
-      })
-      .finally(() => {
-        if (alive) setLoadingTestOut(false);
-      });
-    return () => { alive = false; };
-  }, [unit.topicId, unit.id, questionsVersion, icon]);
 
   const nodeKey = String(lesson.nodeKey || '').trim();
   const nodeOwnQuestions = useMemo(
@@ -942,7 +918,6 @@ export default function AdminMilestoneEditor({
       const nextStatus = q.status === 'published' ? 'draft' : 'published';
       const updated = await dailyPracticeApi.admin.updateQuestion(q.id, { status: nextStatus });
       setUnitQuestions((prev) => prev.map((item) => (item.id === q.id ? updated : item)));
-      setTestOutQuestions((prev) => prev.map((item) => (item.id === q.id ? updated : item)));
     } catch (err) {
       toast.error(err.message || 'Không đổi được trạng thái câu hỏi');
     }
@@ -957,7 +932,6 @@ export default function AdminMilestoneEditor({
     try {
       await dailyPracticeApi.admin.deleteQuestion(q.id);
       setUnitQuestions((prev) => prev.filter((item) => item.id !== q.id));
-      setTestOutQuestions((prev) => prev.filter((item) => item.id !== q.id));
       toast.success('Đã xóa câu hỏi');
     } catch (err) {
       toast.error(err.message || 'Không xóa được câu hỏi');
@@ -1068,7 +1042,7 @@ export default function AdminMilestoneEditor({
       {/* 1. Video bài giảng + Mốc câu hỏi trong video */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 ring-1 ring-slate-200">
             <Clapperboard size={18} />
           </span>
           <div className="min-w-0 flex-1">
@@ -1076,7 +1050,7 @@ export default function AdminMilestoneEditor({
             <p className="text-xs text-slate-500">Soạn 1 lần duy nhất cho hạt nước này (học viên xem video và trả lời ngay tại các mốc dừng).</p>
           </div>
           {String(materialsCfg.video?.url || '').trim() ? (
-            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-black text-emerald-800">
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-black text-slate-700">
               Đã gắn video{(materialsCfg.video?.checks?.length || 0) > 0 ? ` · ${materialsCfg.video.checks.length} mốc` : ''}
             </span>
           ) : null}
@@ -1108,7 +1082,7 @@ export default function AdminMilestoneEditor({
         <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
           <input
             type="checkbox"
-            className="h-4 w-4 accent-emerald-600"
+            className="h-4 w-4 accent-slate-900"
             checked={materialsCfg.video?.antiSeek !== false}
             onChange={(e) => patchMaterials((c) => ({ ...c, video: { ...c.video, antiSeek: e.target.checked } }))}
           />
@@ -1293,7 +1267,7 @@ export default function AdminMilestoneEditor({
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 ring-1 ring-slate-200">
               <Gamepad2 size={18} />
             </span>
             <div>
@@ -1384,14 +1358,14 @@ export default function AdminMilestoneEditor({
             <Loader2 size={14} className="animate-spin" /> Đang tải câu hỏi...
           </p>
         ) : diffQuestions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 p-5 text-center text-xs font-semibold text-emerald-900">
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-100/40 p-5 text-center text-xs font-semibold text-slate-700">
             {quizScope === 'node' && nodeKey ? (
               <>
                 Chưa có câu hỏi riêng ở mức <b>{diffLabel}</b>. Bấm <b>Thêm câu hỏi ({diffLabel})</b>, <b>AI tạo nháp</b>, hoặc chuyển sang tab{' '}
                 <button
                   type="button"
                   onClick={() => setQuizScope('all')}
-                  className="font-black text-emerald-700 underline !shadow-none"
+                  className="font-black text-slate-700 underline !shadow-none"
                 >
                   Kho chặng ({unitQuestions.length})
                 </button>{' '}
@@ -1407,7 +1381,7 @@ export default function AdminMilestoneEditor({
               const isMine = nodeKey && String(q.nodeKey || '') === nodeKey;
               const otherNode = !isMine && q.nodeKey ? String(q.nodeKey) : '';
               return (
-                <li key={q.id} className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${isMine ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'}`}>
+                <li key={q.id} className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${isMine ? 'border-slate-200 bg-slate-100/40' : 'border-slate-200 bg-slate-50/60'}`}>
                   <span className="font-black text-slate-400">#{idx + 1}</span>
                   <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 ring-1 ring-slate-200">
                     {QUESTION_TYPES[q.type]?.label || q.type}
@@ -1419,7 +1393,7 @@ export default function AdminMilestoneEditor({
                         type="button"
                         onClick={() => assignQuestionToNode(q, false)}
                         title="Gỡ khỏi hạt nước (chuyển về dùng chung chặng)"
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2 py-1 text-[10px] font-bold text-emerald-700 hover:bg-emerald-50 !shadow-none"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-100 !shadow-none"
                       >
                         <Unlink size={11} /> Riêng hạt này
                       </button>
@@ -1428,13 +1402,13 @@ export default function AdminMilestoneEditor({
                         type="button"
                         onClick={() => assignQuestionToNode(q, true)}
                         title="Gắn câu hỏi này riêng cho hạt nước hiện tại"
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 hover:border-emerald-300 hover:text-emerald-700 !shadow-none"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-600 hover:border-slate-200 hover:text-slate-700 !shadow-none"
                       >
                         <Link2 size={11} /> {otherNode ? `Hạt ${otherNode}` : 'Dùng chung'} → Gắn vào đây
                       </button>
                     )
                   ) : null}
-                  <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${q.status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                  <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${q.status === 'published' ? 'bg-slate-100 text-slate-700' : 'bg-amber-100 text-amber-800'}`}>
                     {q.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
                   </span>
                   <button
@@ -1458,20 +1432,20 @@ export default function AdminMilestoneEditor({
         )}
 
         {/* Video tương tác xen trong lượt luyện tập (tuỳ chọn, thu gọn mặc định) */}
-        <details className="rounded-xl border border-emerald-200/80 bg-emerald-50/35 p-3 text-xs" open={hasPracticeVideo}>
-          <summary className="cursor-pointer font-black text-emerald-900">
+        <details className="rounded-xl border border-slate-200/80 bg-slate-100/35 p-3 text-xs" open={hasPracticeVideo}>
+          <summary className="cursor-pointer font-black text-slate-700">
             Video tương tác xen trong lượt luyện tập mức {diffLabel} (tuỳ chọn)
             {hasPracticeVideo ? ` · Đã gắn (${quizDiffCfg.practice?.video?.checks?.length || 0} mốc)` : ''}
           </summary>
           <div className="mt-3 space-y-3">
             {hasPracticeVideo && practiceVideoSeqIdx >= 0 && (
-              <label className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800">
+              <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700">
                 <span>Vị trí trong bài:</span>
                 <CmsSelect
                   aria-label="Vị trí câu video luyện tập"
                   value={practiceVideoSeqIdx}
                   onChange={(e) => movePracticeItem(practiceVideoSeqIdx, Number(e.target.value))}
-                  className="!rounded-md border border-emerald-200 !bg-emerald-50 !px-2 !py-0.5 text-[11px] font-black text-emerald-900"
+                  className="!rounded-md border border-slate-200 !bg-slate-100 !px-2 !py-0.5 text-[11px] font-black text-slate-700"
                 >
                   {orderedPracticeItems.map((_, posIdx) => (
                     <option key={posIdx} value={posIdx}>
@@ -1512,7 +1486,7 @@ export default function AdminMilestoneEditor({
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-emerald-600"
+                className="h-4 w-4 accent-slate-900"
                 checked={quizDiffCfg.practice?.video?.antiSeek !== false}
                 onChange={(e) => patchQuizDifficulty((c) => ({
                   ...c,
@@ -1549,7 +1523,7 @@ export default function AdminMilestoneEditor({
     <div className="space-y-2">
       {isExtra && (
         <div className="flex items-center justify-between px-1">
-          <p className="text-xs font-black uppercase tracking-wider text-violet-700">
+          <p className="text-xs font-black uppercase tracking-wider text-slate-700">
             Thành phần bổ trợ · Đề bài tập tự nhập đáp án (Tự khớp / AI)
           </p>
           <button
@@ -1565,93 +1539,6 @@ export default function AdminMilestoneEditor({
     </div>
   );
 
-  const renderTestOutBlock = () => {
-    const publishedCount = testOutQuestions.filter((q) => q.status === 'published').length;
-    const draftCount = testOutQuestions.length - publishedCount;
-    return (
-      <section className="space-y-4 rounded-2xl border border-amber-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-black text-amber-950">Bộ câu hỏi Kiểm tra vượt chặng</h2>
-            <p className="text-xs text-slate-600">
-              Dành cho nút cuối của chặng (thi nhảy cóc toàn chặng, học viên cần đạt ≥ 80%).
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onAiTestOut?.(unit.id)}
-              className="cms-btn cms-btn-outline !py-2 text-xs"
-            >
-              <Bot size={14} /> AI tạo vượt chặng
-            </button>
-            <button
-              type="button"
-              onClick={() => onComposeTestOut?.(unit.id)}
-              className="cms-btn cms-btn-primary !py-2 text-xs"
-            >
-              <Plus size={14} /> Thêm câu hỏi vượt chặng
-            </button>
-          </div>
-        </div>
-
-        {loadingTestOut ? (
-          <p className="flex items-center gap-2 text-xs font-semibold text-amber-800">
-            <Loader2 size={14} className="animate-spin" /> Đang tải câu hỏi vượt chặng...
-          </p>
-        ) : testOutQuestions.length === 0 ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs font-medium text-amber-950">
-            <p className="font-black">✦ Đang dùng chế độ tự động (khuyên dùng cho chặng nhanh)</p>
-            <p className="mt-1 text-amber-900/85">
-              Chưa có câu vượt chặng riêng - hệ thống sẽ tự lấy ngẫu nhiên tối đa <b>10 câu đã xuất bản</b> từ các hạt trước trong chặng. Nếu muốn ra đề riêng, bấm <b>Thêm câu hỏi vượt chặng</b> hoặc <b>AI tạo vượt chặng</b> ở trên.
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-black text-emerald-800">
-                {publishedCount} câu đã xuất bản
-              </span>
-              {draftCount > 0 && (
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-black text-amber-800">
-                  {draftCount} nháp
-                </span>
-              )}
-            </div>
-            <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
-              {testOutQuestions.map((q, idx) => (
-                <li key={q.id} className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${q.status === 'draft' ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50/60'}`}>
-                  <span className="font-black text-amber-700">#{idx + 1}</span>
-                  <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 ring-1 ring-slate-200">
-                    {QUESTION_TYPES[q.type]?.label || q.type}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate font-semibold text-slate-800">{q.prompt}</span>
-                  <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${q.status === 'published' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
-                    {q.status === 'published' ? 'Đã xuất bản' : 'Nháp'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => toggleQuestionStatusLocal(q)}
-                    title={q.status === 'published' ? 'Chuyển về nháp' : 'Xuất bản'}
-                    className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 !shadow-none"
-                  >
-                    {q.status === 'published' ? <EyeOff size={13} /> : <Eye size={13} />}
-                  </button>
-                  <button type="button" onClick={() => onEditQuestion?.(q)} className="rounded p-1 text-slate-500 hover:bg-white hover:text-slate-800 !shadow-none" title="Sửa câu hỏi">
-                    <Pencil size={13} />
-                  </button>
-                  <button type="button" onClick={() => removeQuestion(q)} className="rounded p-1 text-red-500 hover:bg-red-50 !shadow-none" title="Xóa câu hỏi">
-                    <Trash2 size={13} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
-    );
-  };
-
   return createPortal(
     <div className="fixed inset-0 z-[9200] flex flex-col bg-slate-50" role="dialog" aria-modal="true" aria-label="Quản lý bài học theo mốc">
       {/* Top Bar tối giản */}
@@ -1666,7 +1553,7 @@ export default function AdminMilestoneEditor({
           </button>
 
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-wider text-emerald-700">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-wider text-slate-700">
               <span>HẠT NƯỚC {String(lessonIndex + 1).padStart(2, '0')}/{String(Math.max(1, totalDroplets)).padStart(2, '0')} · {unit.title}</span>
               {!active && (
                 <span className="rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold normal-case text-slate-700">
@@ -1693,7 +1580,7 @@ export default function AdminMilestoneEditor({
               value={icon}
               onChange={(e) => handleChangeRole(e.target.value)}
               aria-label="Loại hạt nước"
-              className="rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-2 text-xs font-black text-emerald-900"
+              className="rounded-xl border border-slate-200 bg-slate-100/90 px-3 py-2 text-xs font-black text-slate-700"
             >
               {DROPLET_ROLES.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
@@ -1713,7 +1600,7 @@ export default function AdminMilestoneEditor({
               disabled={saving || !dirty}
               onClick={handleSave}
               className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black text-white transition !shadow-none ${
-                dirty ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-300 cursor-not-allowed'
+                dirty ? 'bg-slate-900 hover:bg-slate-900' : 'bg-slate-300 cursor-not-allowed'
               }`}
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -1730,11 +1617,9 @@ export default function AdminMilestoneEditor({
           {primaryModule === 'materials' && renderMaterialsBlock(false)}
           {primaryModule === 'quiz' && renderQuizBlock(false)}
           {primaryModule === 'exercises' && renderExercisesBlock(false)}
-          {primaryModule === 'testout' && renderTestOutBlock()}
 
           {/* 2. Thành phần bổ trợ tuỳ chọn (ẩn gọn khi không cần, bấm mở ngay khi muốn ghép thêm) */}
-          {primaryModule !== 'testout' && (
-            <section className="rounded-2xl border border-slate-200 bg-white/90 p-3.5 shadow-2xs">
+          <section className="rounded-2xl border border-slate-200 bg-white/90 p-3.5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs font-bold text-slate-600">
                   Thành phần bổ trợ tuỳ chọn (bấm nếu muốn ghép thêm vào hạt nước này):
@@ -1764,16 +1649,16 @@ export default function AdminMilestoneEditor({
                       onClick={() => setExtraModules((p) => ({ ...p, quiz: !p.quiz }))}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition !shadow-none ${
                         extraModules.quiz
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                          ? 'border-slate-200 bg-slate-100 text-slate-700'
                           : nodeOwnQuestions.length > 0
-                            ? 'border-emerald-200 bg-emerald-50/60 text-emerald-800 hover:bg-emerald-100'
+                            ? 'border-slate-200 bg-slate-100/60 text-slate-700 hover:bg-slate-100'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <Gamepad2 size={13} />
                       {extraModules.quiz ? 'Đang mở Trắc nghiệm 3 cấp' : '+ Kèm Trắc nghiệm 3 cấp'}
                       {nodeOwnQuestions.length > 0 && (
-                        <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] text-white">
+                        <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] text-white">
                           {nodeOwnQuestions.length}
                         </span>
                       )}
@@ -1786,16 +1671,16 @@ export default function AdminMilestoneEditor({
                       onClick={() => setExtraModules((p) => ({ ...p, exercises: !p.exercises }))}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-black transition !shadow-none ${
                         extraModules.exercises
-                          ? 'border-violet-500 bg-violet-50 text-violet-800'
+                          ? 'border-slate-200 bg-slate-100 text-slate-700'
                           : exercises.length > 0
-                            ? 'border-violet-200 bg-violet-50/60 text-violet-800 hover:bg-violet-100'
+                            ? 'border-slate-200 bg-slate-100/60 text-slate-700 hover:bg-slate-100'
                             : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                       }`}
                     >
                       <ClipboardCheck size={13} />
                       {extraModules.exercises ? 'Đang mở Đề bài tập' : '+ Kèm Đề bài tập tự nhập'}
                       {exercises.length > 0 && (
-                        <span className="rounded-full bg-violet-600 px-1.5 py-0.5 text-[10px] text-white">
+                        <span className="rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] text-white">
                           {exercises.length}
                         </span>
                       )}
@@ -1804,7 +1689,6 @@ export default function AdminMilestoneEditor({
                 </div>
               </div>
             </section>
-          )}
 
           {/* Render các thành phần bổ trợ đang mở */}
           {showMaterials && primaryModule !== 'materials' && renderMaterialsBlock(true)}
@@ -1821,7 +1705,7 @@ export default function AdminMilestoneEditor({
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-700">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-emerald-600"
+                    className="h-4 w-4 accent-slate-900"
                     checked={active}
                     onChange={(e) => setActive(e.target.checked)}
                   />
@@ -1845,7 +1729,7 @@ export default function AdminMilestoneEditor({
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 font-bold text-slate-700">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-emerald-600"
+                    className="h-4 w-4 accent-slate-900"
                     checked={materialsCfg.sequentialSections !== false}
                     onChange={(e) => patchMaterials({ sequentialSections: e.target.checked })}
                   />
@@ -1885,7 +1769,7 @@ export default function AdminMilestoneEditor({
                         setDragOverKey(null);
                       }}
                       className={`flex items-center gap-2.5 rounded-xl border bg-slate-50/70 px-3 py-2 transition ${
-                        isDragTarget ? 'border-emerald-400 ring-2 ring-emerald-100' : 'border-slate-200'
+                        isDragTarget ? 'border-slate-200 ring-2 ring-slate-200' : 'border-slate-200'
                       } ${isHidden ? 'opacity-60' : ''}`}
                     >
                       <span className="cursor-grab rounded p-1 text-slate-400 hover:bg-white hover:text-slate-600 active:cursor-grabbing" title="Kéo thả đổi vị trí">

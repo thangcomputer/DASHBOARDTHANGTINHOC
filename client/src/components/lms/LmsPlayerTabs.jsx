@@ -198,8 +198,8 @@ export function LmsTabBar({
             className={`min-w-0 flex-1 basis-[30%] sm:flex-none sm:basis-auto px-2 sm:px-4 py-2.5 sm:py-3 text-[11px] sm:text-sm font-bold tracking-wide border-b-2 transition-colors text-center leading-tight ${t.mobileOnly ? 'lg:hidden' : ''
               } ${courseTab === t.key
                 ? light
-                  ? 'text-emerald-700 border-emerald-600 bg-emerald-50'
-                  : 'text-white border-emerald-500 bg-white/[0.03]'
+                  ? 'text-red-700 border-red-600 bg-red-50'
+                  : 'text-white border-red-600 bg-white/[0.03]'
                 : light
                   ? 'text-slate-500 border-transparent hover:bg-slate-50 hover:text-slate-800'
                   : 'text-slate-500 border-transparent hover:text-slate-300'
@@ -210,7 +210,7 @@ export function LmsTabBar({
               {t.key === 'qa' && unreadQaCount > 0 ? (
                 <span
                   aria-label={`${unreadQaCount} tin nhắn mới chưa đọc`}
-                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-black leading-none text-white"
+                  className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-black leading-none text-white"
                 >
                   {unreadQaCount}
                 </span>
@@ -254,7 +254,7 @@ function OverviewPanel({
           ) : null}
         </div>
         {currentLesson.isCompleted && (
-          <div className={`flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold ${light ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'}`}>
+          <div className={`flex-shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold ${light ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-red-500/10 text-red-600 border border-red-600/20'}`}>
             <CheckCircle size={13} /> Đã xong
           </div>
         )}
@@ -305,9 +305,9 @@ function readNoteTimeSec(getCurrentTime) {
 }
 
 const NOTE_QUICK_TAGS = [
-  { label: 'Quan trọng', prefix: '📌 [Quan trọng] ' },
-  { label: 'Mẹo hay', prefix: '💡 [Mẹo hay] ' },
-  { label: 'Cần ôn lại', prefix: '❓ [Cần ôn lại] ' },
+  { label: 'Quan trọng', prefix: '[Quan trọng] ' },
+  { label: 'Mẹo hay', prefix: '[Mẹo hay] ' },
+  { label: 'Cần ôn lại', prefix: '[Cần ôn lại] ' },
   { label: 'Phím tắt', prefix: '⌨️ [Phím tắt] ' },
 ];
 
@@ -425,7 +425,7 @@ export function NotesPanel({
     <div className={`space-y-3.5 w-full ${light ? 'mx-0' : 'max-w-3xl mx-auto'}`}>
       <div className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${light ? 'border-slate-300 bg-white shadow-sm' : 'border-white/10 bg-white/[0.03]'}`}>
         <span
-          className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black tabular-nums ${light ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+          className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-black tabular-nums ${light ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-red-600/15 text-red-600 border border-red-600/25'
             }`}
         >
           <Clock size={11} />
@@ -506,7 +506,7 @@ export function NotesPanel({
                 }`}
               title="Sao chép toàn bộ ghi chú"
             >
-              {copied ? <Check size={12} className="text-emerald-500" /> : <Copy size={12} />}
+              {copied ? <Check size={12} className="text-red-600" /> : <Copy size={12} />}
               {copied ? 'Đã chép' : 'Sao chép'}
             </button>
             <button
@@ -557,15 +557,15 @@ export function NotesPanel({
                       onClick={() => onSeekTo(n.atSec)}
                       title={`Tua video đến ${formatLmsTimestamp(n.atSec)}`}
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 tabular-nums transition cursor-pointer ${light
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30'
+                          ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+                          : 'bg-red-500/20 text-red-600 border border-red-600/30 hover:bg-red-700/30'
                         }`}
                     >
                       <PlayCircle size={11} />
                       <span>{formatLmsTimestamp(n.atSec)}</span>
                     </button>
                   ) : (
-                    <span className={`tabular-nums ${light ? 'text-emerald-800' : 'text-emerald-400/90'}`}>
+                    <span className={`tabular-nums ${light ? 'text-red-700' : 'text-red-600/90'}`}>
                       {formatLmsTimestamp(n.atSec)}
                     </span>
                   )}
@@ -887,7 +887,7 @@ function QaPanel({
       <div className={`rounded-xl border p-4 space-y-2 ${light ? 'border-slate-200 bg-white shadow-sm' : 'border-white/[0.08] bg-white/[0.02]'}`}>
         <div className="flex items-center justify-between gap-2">
           <p className={`text-[11px] font-black  tracking-widest ${light ? 'text-slate-700' : 'text-slate-500'}`}>Đặt câu hỏi</p>
-          <span className={`text-[11px] font-semibold tabular-nums ${light ? 'text-emerald-800' : 'text-emerald-400/90'}`}>
+          <span className={`text-[11px] font-semibold tabular-nums ${light ? 'text-red-700' : 'text-red-600/90'}`}>
             Tại {formatLmsTimestamp(liveAtSec)}
           </span>
         </div>
@@ -895,14 +895,14 @@ function QaPanel({
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="Tiêu đề câu hỏi"
-          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-emerald-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-emerald-500/40'}`}
+          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-red-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-red-600/40'}`}
         />
         <textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           rows={3}
           placeholder="Mô tả chi tiết (tuỳ chọn)"
-          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-emerald-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-emerald-500/40'}`}
+          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-red-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-red-600/40'}`}
         />
         <button
           type="button"
@@ -940,7 +940,7 @@ function QaPanel({
                 id={`lms-qa-${id}`}
                 data-lms-qa-id={id}
                 className={`relative rounded-xl border p-4 ${highlighted
-                  ? light ? 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-300' : 'border-emerald-500/50 bg-emerald-500/10 ring-1 ring-emerald-500/30'
+                  ? light ? 'border-red-200 bg-red-50 ring-1 ring-red-200' : 'border-red-600/50 bg-red-500/10 ring-1 ring-red-200/30'
                   : light ? 'border-slate-200 bg-white shadow-sm' : 'border-white/[0.06] bg-white/[0.02]'
                   }`}
               >
@@ -955,8 +955,8 @@ function QaPanel({
                       setExpandedQaId((current) => (current === id ? '' : id));
                     }}
                     className={`absolute right-3 top-3 inline-flex h-8 min-w-8 items-center justify-center gap-1 rounded-full border px-2 text-xs font-black transition-colors ${isRead
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
-                      : 'border-emerald-700 bg-emerald-600 text-white hover:bg-emerald-700'
+                      ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                      : 'border-red-600 bg-red-600 text-white hover:bg-red-600'
                       }`}
                   >
                     <MessageSquare size={14} />
@@ -964,7 +964,7 @@ function QaPanel({
                   </button>
                 ) : null}
                 <div className="flex gap-3">
-                  <div className={`w-10 h-10 rounded-full text-xs font-black flex items-center justify-center shrink-0 ${light ? 'bg-emerald-100 text-emerald-800' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                  <div className={`w-10 h-10 rounded-full text-xs font-black flex items-center justify-center shrink-0 ${light ? 'bg-red-100 text-red-700' : 'bg-red-500/20 text-red-600'}`}>
                     {initials(it.askerName || it.author)}
                   </div>
                   <div className="flex-1 min-w-0">
@@ -985,8 +985,8 @@ function QaPanel({
                       <span
                         className={`text-[10px] font-bold  tracking-wide px-2 py-0.5 rounded-full ${it.status === 'answered'
                           ? isRead
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-emerald-600 text-white'
+                            ? 'bg-red-100 text-red-700'
+                            : 'bg-red-600 text-white'
                           : light ? 'bg-amber-100 text-amber-800' : 'bg-amber-500/15 text-amber-300'
                           }`}
                       >
@@ -995,7 +995,7 @@ function QaPanel({
                     </div>
                     {it.body ? <p className={`text-[13px] mt-1 whitespace-pre-wrap ${light ? 'text-slate-700' : 'text-slate-400'}`}>{it.body}</p> : null}
                     <p className={`text-[11px] mt-2 ${light ? 'text-slate-600' : 'text-slate-500'}`}>
-                      <span className={`font-semibold ${light ? 'text-emerald-800' : 'text-emerald-400/90'}`}>{it.askerName || it.author || userName}</span>
+                      <span className={`font-semibold ${light ? 'text-red-700' : 'text-red-600/90'}`}>{it.askerName || it.author || userName}</span>
                       {it.lessonTitle ? ` · ${it.lessonTitle}` : ''}
                       {onSeekTo ? (
                         <button
@@ -1020,10 +1020,10 @@ function QaPanel({
                           key={msg.id || `${id}-m-${idx}`}
                           className={`mt-3 rounded-lg px-3 py-2.5 ${staffish
                             ? 'border border-slate-200 bg-white shadow-sm'
-                            : 'border border-emerald-500/20 bg-emerald-500/10'
+                            : 'border border-red-600/20 bg-red-500/10'
                             }`}
                         >
-                          <p className={`text-[10px] font-black  tracking-widest mb-1 ${staffish ? 'text-emerald-700' : light ? 'text-emerald-800' : 'text-emerald-300'}`}>
+                          <p className={`text-[10px] font-black  tracking-widest mb-1 ${staffish ? 'text-red-700' : light ? 'text-red-700' : 'text-red-600'}`}>
                             {staffish ? `Trả lời · ${msg.authorName || 'Support'}` : `Phản hồi · ${msg.authorName || 'Học viên'}`}
                           </p>
                           <p className={`text-[13px] whitespace-pre-wrap ${staffish || light ? 'text-slate-800' : 'text-slate-200'}`}>
@@ -1043,7 +1043,7 @@ function QaPanel({
                           onChange={(e) => setAnswerDrafts((prev) => ({ ...prev, [id]: e.target.value }))}
                           rows={2}
                           placeholder={it.status === 'answered' ? 'Tiếp tục trả lời trong đối thoại...' : 'Nhập câu trả lời...'}
-                          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-emerald-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-emerald-500/40'}`}
+                          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-red-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-red-600/40'}`}
                         />
                         <button
                           type="button"
@@ -1063,13 +1063,13 @@ function QaPanel({
                           onChange={(e) => setReplyDrafts((prev) => ({ ...prev, [id]: e.target.value }))}
                           rows={2}
                           placeholder="Phản hồi thêm / hỏi lại Support..."
-                          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-emerald-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-emerald-500/40'}`}
+                          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-red-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-red-600/40'}`}
                         />
                         <button
                           type="button"
                           disabled={sending || !String(replyDrafts[id] || '').trim()}
                           onClick={() => submitReply(id)}
-                          className="px-3 min-h-9 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white text-xs font-bold"
+                          className="px-3 min-h-9 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-40 text-white text-xs font-bold"
                         >
                           Gửi phản hồi
                         </button>
@@ -1201,10 +1201,10 @@ function ReviewsPanel({ courseId, courseTitle, audience = 'student', light = fal
           onChange={(e) => setComment(e.target.value)}
           rows={3}
           placeholder="Chia sẻ trải nghiệm học của bạn..."
-          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-emerald-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-emerald-500/40'}`}
+          className={`w-full rounded-lg border px-3 py-2 text-sm outline-none resize-y ${light ? 'border-slate-300 bg-white text-slate-900 placeholder:text-slate-500 focus:border-red-600' : 'border-white/10 bg-[#0b1018] text-slate-200 focus:border-red-600/40'}`}
         />
         {error ? <p className={`text-xs font-semibold ${light ? 'text-red-700' : 'text-red-400'}`}>{error}</p> : null}
-        {okMsg ? <p className={`text-xs font-semibold ${light ? 'text-emerald-800' : 'text-emerald-400'}`}>{okMsg}</p> : null}
+        {okMsg ? <p className={`text-xs font-semibold ${light ? 'text-emerald-700' : 'text-emerald-400'}`}>{okMsg}</p> : null}
         <button
           type="button"
           onClick={submit}
@@ -1336,7 +1336,7 @@ function ListPanel({
         </div>
       </div>
       <div className="h-1 bg-white/5 rounded-full overflow-hidden">
-        <div className="h-full rounded-full bg-emerald-500 transition-all duration-700" style={{ width: `${overallProgress}%` }} />
+        <div className="h-full rounded-full bg-red-600 transition-all duration-700" style={{ width: `${overallProgress}%` }} />
       </div>
       {Object.entries(groupedLessons).map(([chapter, chapterLessons]) => {
         const isExpanded = expandedChapters[chapter] !== false;
@@ -1373,17 +1373,17 @@ function ListPanel({
                     }}
                     className={`flex items-start gap-3 px-4 py-3 cursor-pointer transition-all ${!lesson.isUnlocked ? 'opacity-40 pointer-events-none' : ''
                       } ${isCurrent
-                        ? 'bg-emerald-500/10 border-l-4 border-emerald-500'
+                        ? 'bg-red-500/10 border-l-4 border-red-600'
                         : 'border-l-4 border-transparent hover:bg-white/[0.04]'
                       }`}
                   >
                     <div className="mt-0.5 flex-shrink-0">
                       {isCurrent ? (
-                        <div className="w-[18px] h-[18px] rounded-full border-2 border-emerald-500 flex items-center justify-center">
-                          <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                        <div className="w-[18px] h-[18px] rounded-full border-2 border-red-600 flex items-center justify-center">
+                          <div className="w-2 h-2 bg-red-600 rounded-full animate-pulse" />
                         </div>
                       ) : isLessonFullyWatched(lesson) ? (
-                        <div className="w-[18px] h-[18px] rounded-full bg-emerald-500/20 flex items-center justify-center">
+                        <div className="w-[18px] h-[18px] rounded-full bg-red-500/20 flex items-center justify-center">
                           <CheckCircle size={12} className="text-emerald-400" />
                         </div>
                       ) : !lesson.isUnlocked ? (
@@ -1395,7 +1395,7 @@ function ListPanel({
                     <div className="flex-1 min-w-0">
                       <h4
                         className={`text-[12px] leading-snug line-clamp-2 normal-case ${isCurrent
-                          ? 'text-emerald-400 font-bold'
+                          ? 'text-red-600 font-bold'
                           : isLessonFullyWatched(lesson)
                             ? 'text-slate-500 font-semibold'
                             : 'text-slate-300 font-semibold'
@@ -1412,14 +1412,14 @@ function ListPanel({
         );
       })}
       {overallProgress === 100 ? (
-        <div className="p-5 rounded-2xl border border-emerald-500/20 bg-emerald-500/8 text-center">
-          <Award size={26} className="text-emerald-400 mx-auto mb-2" />
+        <div className="p-5 rounded-2xl border border-red-600/20 bg-red-600/8 text-center">
+          <Award size={26} className="text-red-600 mx-auto mb-2" />
           <p className="font-black text-emerald-400 text-sm">Hoàn thành 100%</p>
           {typeof onOpenCertificate === 'function' && (
             <button
               type="button"
               onClick={onOpenCertificate}
-              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition-colors cursor-pointer"
+              className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold transition-colors cursor-pointer"
             >
               <Award size={14} /> Xem chứng nhận số
             </button>

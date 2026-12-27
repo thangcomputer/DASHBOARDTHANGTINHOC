@@ -8,11 +8,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react-native';
+import { Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react-native';
 import { DewCard } from '../dewskill/DewCard';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
 import { dailyPracticeApi } from '../../services/dailyPracticeApi';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 const QUEST_CHEST_PREFIX = 'dew_daily_quest_chests:';
@@ -54,11 +55,12 @@ export function DuoDailyQuestsCard({
   isBrandStudent = false,
   dewdropStyle = false,
 }: DuoDailyQuestsCardProps) {
+  const { t } = useLanguage();
   const resolvedQuests: QuestItem[] = quests || [
     {
       id: 'quiz',
       icon: 'lightning',
-      title: 'Luyện 10 câu trắc nghiệm',
+      title: t('Luyện 10 câu', 'Practice 10 questions'),
       current: todayAnswers,
       target: 10,
       unit: 'câu',
@@ -67,7 +69,7 @@ export function DuoDailyQuestsCard({
     {
       id: 'video',
       icon: 'video',
-      title: 'Xem 1 video bài học',
+      title: t('Xem 1 video', 'Watch 1 video'),
       current: todayVideos,
       target: 1,
       unit: 'video',
@@ -76,7 +78,7 @@ export function DuoDailyQuestsCard({
     {
       id: 'xp',
       icon: 'flame',
-      title: 'Kiếm 50 XP trong ngày',
+      title: t('Đạt 50 XP', 'Earn 50 XP'),
       current: Math.min(50, todayXp),
       target: 50,
       unit: 'XP',
@@ -173,10 +175,10 @@ export function DuoDailyQuestsCard({
           <View style={[styles.targetIconBox, isBrandStudent && { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' }]}>
             <Target size={18} color="#334155" />
           </View>
-          <Text style={styles.cardTitle}>Nhiệm vụ hôm nay</Text>
+          <Text style={styles.cardTitle}>{t('Nhiệm vụ hôm nay', 'Daily Quests')}</Text>
         </View>
         <View style={[styles.statusBadge, (isBrandStudent || dewdropStyle) && { backgroundColor: '#F1F5F9' }]}>
-          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#334155' }]}>{`${completedCount}/${resolvedQuests.length} xong`}</Text>
+          <Text style={[styles.statusText, (isBrandStudent || dewdropStyle) && { color: '#334155' }]}>{t(`${completedCount}/${resolvedQuests.length} xong`, `${completedCount}/${resolvedQuests.length} done`)}</Text>
         </View>
       </View>
 
@@ -220,10 +222,8 @@ export function DuoDailyQuestsCard({
               ]}
               accessibilityRole="button"
             >
-              <View style={[styles.questIconBox, isDone ? { backgroundColor: '#16A34A' } : styles.iconBoxNormal]}>
-                {isDone ? (
-                  <Check size={16} color="#FFFFFF" strokeWidth={3} />
-                ) : quest.icon === 'lightning' ? (
+              <View style={[styles.questIconBox, isDone ? styles.iconBoxDone : styles.iconBoxNormal]}>
+                {quest.icon === 'lightning' ? (
                   <Zap size={16} color="#D97706" fill="#F59E0B" />
                 ) : quest.icon === 'video' ? (
                   <Video size={16} color="#2563EB" />
@@ -234,7 +234,7 @@ export function DuoDailyQuestsCard({
 
               <View style={styles.questContentCol}>
                 <View style={styles.questTitleRow}>
-                  <Text style={[styles.questTitle, isDone && { color: '#166534' }]} numberOfLines={1}>
+                  <Text style={[styles.questTitle, isDone && { color: '#166534' }]} numberOfLines={2}>
                     {quest.title}
                   </Text>
                   <Text style={styles.questCountText}>{`${Math.min(quest.current, quest.target)}/${quest.target}`}</Text>
@@ -242,7 +242,7 @@ export function DuoDailyQuestsCard({
 
                 {/* Progress bar */}
                 <View style={styles.barTrack}>
-                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: '#0F172A' }, { width: `${pct}%` }]} />
+                  <View style={[styles.barFill, isDone ? { backgroundColor: '#16A34A' } : { backgroundColor: '#DC2626' }, { width: `${pct}%` }]} />
                 </View>
               </View>
 
@@ -300,7 +300,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -350,7 +350,9 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   iconBoxDone: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1,
+    borderColor: '#86EFAC',
   },
   questContentCol: {
     flex: 1,

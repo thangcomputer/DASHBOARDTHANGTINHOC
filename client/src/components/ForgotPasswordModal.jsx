@@ -178,7 +178,7 @@ export default function ForgotPasswordModal({
   return (
     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-[#1e293b] rounded-3xl w-full max-w-md border border-white/10 shadow-2xl overflow-hidden">
-        <div className="bg-slate-900 px-6 py-5 flex items-center justify-between">
+        <div className="bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#EF4444] px-6 py-5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
               <KeyRound size={20} className="text-white" />
@@ -303,7 +303,7 @@ export default function ForgotPasswordModal({
                 type="button"
                 onClick={() => { void requestOtp(false); }}
                 disabled={loading || !parsedContact}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black rounded-xl tracking-wide text-sm hover:from-emerald-700 hover:to-teal-700 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 bg-red-600 text-white font-black rounded-xl tracking-wide text-sm hover:bg-red-700 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -352,7 +352,7 @@ export default function ForgotPasswordModal({
                   onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setError(''); }}
                   onKeyDown={(e) => { if (e.key === 'Enter') void verifyOtpAndEnter(); }}
                   placeholder="• • • • • •"
-                  className="w-full bg-[#0f172a] border-2 border-white/15 focus:border-emerald-500 rounded-xl px-4 py-3 text-center text-white font-mono text-2xl font-black tracking-[0.45em] outline-none transition placeholder:text-slate-600 placeholder:tracking-widest"
+                  className="w-full bg-[#0f172a] border-2 border-white/15 focus:border-red-600 rounded-xl px-4 py-3 text-center text-white font-mono text-2xl font-black tracking-[0.45em] outline-none transition placeholder:text-slate-600 placeholder:tracking-widest"
                 />
               </div>
 
@@ -367,7 +367,7 @@ export default function ForgotPasswordModal({
                 type="button"
                 onClick={() => { void verifyOtpAndEnter(); }}
                 disabled={loading || otp.length !== 6}
-                className="w-full py-3.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black rounded-xl text-sm hover:from-emerald-700 hover:to-teal-700 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 bg-red-600 text-white font-black rounded-xl text-sm hover:bg-red-700 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

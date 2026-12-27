@@ -115,7 +115,7 @@ export default function TeacherRatingDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-3 rounded-xl bg-slate-900 text-white text-sm font-black hover:bg-black transition"
+            className="w-full py-3 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-bold hover:bg-slate-50 transition"
           >
             Đóng
           </button>

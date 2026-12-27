@@ -328,14 +328,14 @@ export default function WelcomeCelebrationOverlay({
         aria-labelledby="video-purchase-celebration-title"
       >
         <div
-          className="absolute inset-0 z-0 bg-gradient-to-b from-slate-950/80 via-emerald-950/45 to-slate-950/85"
+          className="absolute inset-0 z-0 bg-slate-950/75"
           onClick={() => onClose?.()}
           aria-hidden="true"
         />
 
-        <div className="relative z-10 w-full max-w-md overflow-hidden rounded-[28px] border border-emerald-200/35 bg-white shadow-[0_25px_80px_-12px_rgba(0,0,0,0.55)]">
-          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-6 pt-10 pb-12 text-center text-white">
-            <div className="pointer-events-none absolute -top-16 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-white/20 blur-3xl" aria-hidden="true" />
+        <div className="relative z-10 w-full max-w-md overflow-hidden rounded-[28px] border border-red-200/35 bg-white shadow-[0_25px_80px_-12px_rgba(0,0,0,0.55)]">
+          <div className="relative overflow-hidden bg-red-600 px-6 pt-10 pb-12 text-center text-white">
+            <div className="pointer-events-none absolute -top-16 left-1/2 h-48 w-48 -translate-x-1/2 rounded-full bg-white/15 blur-3xl" aria-hidden="true" />
             <button
               type="button"
               onClick={() => onClose?.()}
@@ -347,7 +347,7 @@ export default function WelcomeCelebrationOverlay({
 
             <div className="relative mx-auto mb-2 flex h-24 w-24 sm:h-28 sm:w-28 items-center justify-center">
               <span
-                className="absolute inset-0 rounded-full bg-emerald-300/30 animate-ping opacity-40"
+                className="absolute inset-0 rounded-full bg-white/25 animate-ping opacity-40"
                 style={{ animationDuration: '2s' }}
                 aria-hidden="true"
               />
@@ -360,7 +360,7 @@ export default function WelcomeCelebrationOverlay({
               />
             </div>
 
-            <p className="relative text-[11px] font-bold  tracking-[0.28em] text-emerald-100/90">
+            <p className="relative text-[11px] font-bold  tracking-[0.28em] text-red-100/95">
               Trung tâm Tin học Thắng Tin Học
             </p>
             <h2
@@ -383,7 +383,7 @@ export default function WelcomeCelebrationOverlay({
             <button
               type="button"
               onClick={() => onClose?.()}
-              className="w-full min-h-12 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-600 hover:from-emerald-700 hover:to-emerald-700 text-white text-sm font-bold shadow-lg shadow-emerald-600/25 transition"
+              className="w-full min-h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-xs transition"
             >
               Vào học ngay
             </button>
@@ -543,13 +543,13 @@ export default function WelcomeCelebrationOverlay({
 
       {/* 2. Card */}
       <div className="relative z-10 flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-[24px] border border-white/25 bg-white shadow-[0_25px_80px_-12px_rgba(0,0,0,0.5)] sm:rounded-[28px]">
-        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-emerald-700 via-emerald-600 to-emerald-700 px-5 pt-5 pb-6 text-center text-white sm:px-6 sm:pt-8 sm:pb-10">
+        <div className="relative shrink-0 overflow-hidden bg-red-600 px-5 pt-5 pb-6 text-center text-white sm:px-6 sm:pt-8 sm:pb-10">
           <div className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-amber-300/20 blur-2xl" aria-hidden="true" />
           <div className="pointer-events-none absolute -bottom-12 -left-8 h-36 w-36 rounded-full bg-white/10 blur-2xl" aria-hidden="true" />
           <button
             type="button"
             onClick={() => onClose?.()}
-            className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white/90 hover:bg-white/20 transition"
+            className="absolute top-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white/95 hover:bg-white/25 transition"
             aria-label="Đóng"
           >
             <X size={18} />
@@ -565,7 +565,7 @@ export default function WelcomeCelebrationOverlay({
             {title}
           </h2>
           {name ? (
-            <p className="relative mt-1.5 text-xs font-medium text-emerald-50/95 sm:mt-2 sm:text-sm">
+            <p className="relative mt-1.5 text-xs font-medium text-red-50/95 sm:mt-2 sm:text-sm">
               Kính gửi <span className="font-bold text-white">{name}</span>
             </p>
           ) : null}
@@ -588,7 +588,7 @@ export default function WelcomeCelebrationOverlay({
             </p>
           </blockquote>
 
-          <div className="h-px w-16 mx-auto bg-gradient-to-r from-transparent via-emerald-200 to-transparent" aria-hidden="true" />
+          <div className="h-px w-16 mx-auto bg-gradient-to-r from-transparent via-red-200 to-transparent" aria-hidden="true" />
           <p className="text-[11px] font-semibold tracking-wide text-slate-400 sm:text-xs">
             Lời chào từ đội ngũ Thắng Tin Học
           </p>
@@ -597,12 +597,12 @@ export default function WelcomeCelebrationOverlay({
               <ShareTriggerButton
                 onClick={() => setShareOpen(true)}
                 label="SHARE"
-                className="sm:w-auto w-full !rounded-2xl !py-3"
+                className="sm:w-auto w-full !rounded-xl !py-3"
               />
               <button
                 type="button"
                 onClick={() => onClose?.()}
-                className="flex-1 min-h-11 rounded-2xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white text-sm font-bold shadow-lg shadow-emerald-600/25 transition tracking-wide sm:min-h-12"
+                className="flex-1 min-h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-xs transition tracking-wide sm:min-h-12"
               >
                 Tiếp tục hành trình
               </button>
@@ -611,7 +611,7 @@ export default function WelcomeCelebrationOverlay({
             <button
               type="button"
               onClick={() => onClose?.()}
-              className="w-full min-h-11 rounded-2xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-800 hover:to-emerald-700 text-white text-sm font-bold shadow-lg shadow-emerald-600/25 transition tracking-wide sm:min-h-12"
+              className="w-full min-h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-xs transition tracking-wide sm:min-h-12"
             >
               Tiếp tục vào hệ thống
             </button>

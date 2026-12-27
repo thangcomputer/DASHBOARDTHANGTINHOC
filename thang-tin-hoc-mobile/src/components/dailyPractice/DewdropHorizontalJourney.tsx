@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { pathNodeMapLabel } from '../../../../shared/dailyPractice/pathNodeNudge.mjs';
-import { resolveNodeExerciseProgress } from '../../../../shared/dailyPractice/nodeExerciseProgress.mjs';
+import { resolvePathNodeDisplay } from '../../../../shared/dailyPractice/pathNodeDisplay.mjs';
 import type { DpPathNode, DpPathUnit } from '../../services/dailyPracticeApi';
 import { DewGradientFill } from '../dewskill/DewGradientFill';
 import { DewWaterOrb } from '../dewskill/DewWaterOrb';
@@ -37,70 +36,22 @@ export function DewdropHorizontalJourney({
   const count = pathItems.length;
 
   const crystalStages = useMemo<DewdropStageInput[]>(() => {
-    const passedSet = new Set(Array.isArray(unit?.passedExercises) ? unit.passedExercises : []);
-    const skippedSet = new Set(Array.isArray(unit?.skippedExercises) ? unit.skippedExercises : []);
     return pathItems.map((item, index) => {
       const node = item.node;
-      const isStudyOrExercise = index === 0 || node.kind === 'study' || node.icon === 'book' || node.icon === 'clipboard';
-      const isLocked = locked || node.state === 'locked';
-      const isDone = !isLocked && node.state === 'completed';
-      const isCurrent = !isLocked && !isDone && (index === nextIdx || (nextIdx < 0 && node.state === 'active'));
-      const isGoalTrophy = node.icon === 'crown' || (count >= 2 && index === count - 1);
-      const rawLabel = pathNodeMapLabel(node);
-      let displayLabel = isGoalTrophy && (!rawLabel || rawLabel === 'Hoàn thành')
-        ? 'Vượt chặng'
-        : (rawLabel || (index === 0 ? 'Học bài' : index === 1 ? 'Luyện tập' : index === 2 ? 'Thử thách' : 'Vượt chặng'));
-
-      const levels = Array.isArray(node.levels) ? node.levels : [];
-      const doneLevels = levels.filter((lv) => lv?.state === 'completed').length;
-      const exercises = Array.isArray(node.exercises) ? node.exercises : [];
-      const exProg = resolveNodeExerciseProgress(node, {
-        passedExercises: passedSet,
-        skippedExercises: skippedSet,
-      });
-      const exercisesDone = exProg.passedCount;
-      const isSkippedIncomplete = !isLocked && exProg.hasSkippedIncomplete;
-      const hasRealServerStudyCompletion = Boolean(
-        unit?.testedOut
-        || unit?.state === 'completed'
-        || (unit?.completedSections?.length || 0) > 0
-        || (unit?.watchedVideoIds?.length || 0) > 0
-        || exercisesDone > 0
-        || doneLevels > 0,
-      );
-
-      let progress = 0;
-      if (!isLocked) {
-        if (isSkippedIncomplete) {
-          if (node.icon === 'clipboard' && !node.hasStudyContent) {
-            progress = exProg.percent;
-          } else if (levels.length > 0) {
-            const totalUnits = levels.length + exProg.totalCount;
-            const doneUnits = doneLevels + exProg.passedCount;
-            progress = Math.min(99, Math.round((doneUnits / totalUnits) * 100));
-          } else {
-            progress = exProg.percent;
-          }
-        } else if (exercises.length > 0 && node.icon === 'clipboard' && !node.hasStudyContent) {
-          progress = exProg.percent;
-        } else if (isDone) {
-          progress = isStudyOrExercise && !hasRealServerStudyCompletion && levels.length === 0 && exercises.length === 0 ? 0 : 100;
-        } else if (typeof node.progress === 'number' && Number.isFinite(node.progress)) {
-          progress = Math.max(0, Math.min(100, Math.round(node.progress)));
-        } else if (levels.length > 0 || exercises.length > 0) {
-          const totalUnits = levels.length + exercises.length;
-          const doneUnits = doneLevels + exercisesDone;
-          progress = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0;
-        }
-      }
-
-      const effectiveDone = !isLocked && !isSkippedIncomplete && (
-        progress >= 100
-        || (isDone && (!isStudyOrExercise || hasRealServerStudyCompletion || levels.length > 0 || exercises.length > 0))
-      );
-      if (isStudyOrExercise && !isGoalTrophy && !isLocked && !effectiveDone && displayLabel === 'Hoàn thành') {
-        displayLabel = 'Học bài';
-      }
+      const resolved = resolvePathNodeDisplay(unit, node, index, count, { lockedUnit: locked });
+      const {
+        isMilestone: isGoalTrophy,
+        isStudyOrExercise,
+        isLocked,
+        isDone,
+        isSkippedIncomplete,
+        progress,
+        effectiveDone,
+        displayLabel,
+        levels,
+        exProg,
+      } = resolved;
+      const isCurrent = !isLocked && !effectiveDone && (index === nextIdx || (nextIdx < 0 && node.state === 'active'));
 
       const status: DewdropStageStatus = isLocked
         ? 'locked'

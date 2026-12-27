@@ -41,23 +41,27 @@ test('meetJoin & shared meetStartAlert timing: disabled before startTime, popup 
   assert.equal(isMeetEnded({ day: '2026-11-17', endTime: '21:00', nowDay: '2026-11-17', nowMinutes: m2100 }), true);
 });
 
-test('Mobile HomeScreen & schedule CTAs always label scheduled classes "Vào học", turn red only when joinable, and disable before start', () => {
+test('Mobile HomeScreen & schedule CTAs always label scheduled classes "Vào học", turn red when live, and stay active green for early join when link exists', () => {
   const home = readUtf8('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
   assert.ok(home.includes('{primaryTodayClass ? ('), 'checks primaryTodayClass before meetEmptyMode so scheduled class never falls back to Mở khóa Meet');
-  assert.ok(home.includes('variant="danger"'), 'renders red danger button when class is joinable');
+  assert.ok(home.includes('variant="danger"') && home.includes('variant="red"'), 'renders red button when class is live/joinable');
+  assert.ok(home.includes('variant="primary"') && home.includes('openDashboardLink('), 'renders prominent primary button for early join when meeting link exists');
   assert.ok(home.includes('label="Vào học"'), 'uses "Vào học" label for scheduled classes');
   assert.ok(!home.includes('label="Vào Meet"'), 'replaces "Vào Meet" with "Vào học" on HomeScreen');
-  assert.ok(home.includes('(nextMeetForEmpty || nextLesson.length > 0)'), 'keeps dimmed disabled "Vào học" button when upcoming schedule exists');
+  assert.ok(home.includes('(nextMeetForEmpty || nextLesson.length > 0)'), 'keeps upcoming schedule branch for early-join CTA');
 
   const mobileCard = readUtf8('thang-tin-hoc-mobile/src/components/duo/DuoScheduleCard.tsx');
   assert.ok(mobileCard.includes('variant="danger"'), 'Mobile DuoScheduleCard uses red variant when joinable');
+  assert.ok(mobileCard.includes('variant="primary"') && mobileCard.includes('item.meetLink ?'), 'Mobile DuoScheduleCard keeps active primary "Vào học" button before start when link exists');
   assert.ok(mobileCard.includes('text="Vào học"'), 'Mobile DuoScheduleCard labels button "Vào học"');
   assert.ok(!mobileCard.includes('text="Vào Meet"'), 'Mobile DuoScheduleCard replaces "Vào Meet"');
 
   const features = readUtf8('thang-tin-hoc-mobile/src/screens/FeatureScreens.tsx');
   assert.ok(features.includes("diaryStatus.tone === 'ongoing' && item.meetingUrl"), 'ScheduleScreen diary gates red join button on ongoing status');
   assert.ok(features.includes('variant="danger"') || features.includes("backgroundColor: '#EF4444'"), 'ScheduleScreen diary button turns red when ongoing');
+  assert.ok(features.includes('variant="primary"') && features.includes('item.meetingUrl'), 'ScheduleScreen diary enables prominent primary "Vào học" button before start when link exists');
   assert.ok(features.includes('label="Vào học"') || features.includes('>Vào học<'), 'ScheduleScreen diary button says "Vào học"');
+  assert.ok(!/label="Vào học"\s+disabled/.test(features), 'ScheduleScreen does not hard-disable "Vào học" when a link exists');
 });
 
 test('Web overview, DuoScheduleCard, StudentDiaryLog & CSS use red live "Vào học" and disabled pre-start button', () => {

@@ -292,6 +292,7 @@ function buildAutomationsForStudents(students = [], atRiskItems = [], now = new 
             badge: dobKey.slice(5) === todayKey.slice(5) ? '🎂 Sinh nhật hôm nay' : '🎂 Sinh nhật tháng này',
             tone: 'bg-pink-50 text-pink-700 border-pink-200/70',
             studentName: s.name || 'Học viên',
+            isBirthdayToday: dobKey.slice(5) === todayKey.slice(5),
             message: `Chúc mừng sinh nhật bạn ${s.name || ''}! Trung tâm Thắng Tin Học gửi tặng bạn +50 XP & chúc bạn học tập thật vui!`,
           });
         }
@@ -306,6 +307,8 @@ function buildAutomationsForStudents(students = [], atRiskItems = [], now = new 
         badge: `⏰ Còn ${rem} buổi`,
         tone: 'bg-amber-50 text-amber-800 border-amber-200/70',
         studentName: s.name || 'Học viên',
+        remainingSessions: rem,
+        courseName: getStudentCourseLabel(s),
         message: `Chào ${s.name || 'bạn'}, khóa ${getStudentCourseLabel(s)} của bạn chỉ còn ${rem} buổi. Hãy gia hạn sớm để giữ lịch học cố định nhé!`,
       });
     }
@@ -319,6 +322,7 @@ function buildAutomationsForStudents(students = [], atRiskItems = [], now = new 
         badge: `📩 Vắng ${r.daysInactive} ngày`,
         tone: 'bg-sky-50 text-sky-700 border-sky-200/70',
         studentName: r.name,
+        daysInactive: r.daysInactive,
         message: `Chào ${r.name}, đã ${r.daysInactive} ngày chưa thấy bạn vào luyện GiaSuTinHoc24h! Hôm nay dành 10 phút hoàn thành mục tiêu nhé!`,
       });
     }

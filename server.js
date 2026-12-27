@@ -656,6 +656,22 @@ io.on('connection', (socket) => {
     if (call.peer.id === currentId && call.peer.role === currentRole) return { call, sender: call.peer, peer: call.caller };
     return null;
   }
+  function emitMissedCallToPeer(call, status, endedAt, reason) {
+    if (status !== 'missed' && status !== 'cancelled') return;
+    io.to(call.peerSocketRoom).emit('call:missed', {
+      callId: call.callId,
+      conversationId: call.conversationId,
+      caller: {
+        id: call.caller.id,
+        role: call.caller.role,
+        name: call.caller.name,
+      },
+      startedAt: call.startedAt instanceof Date ? call.startedAt.toISOString() : call.startedAt,
+      endedAt: endedAt instanceof Date ? endedAt.toISOString() : endedAt,
+      status,
+      reason: String(reason || '').slice(0, 100),
+    });
+  }
   function finishCall(call, eventName, reason, recipientRoom, status, endedById = '') {
     const removed = removeCall(call.callId);
     if (!removed) return Promise.resolve();
@@ -672,6 +688,7 @@ io.on('connection', (socket) => {
         conversationId: removed.conversationId,
         reason,
       });
+      emitMissedCallToPeer(removed, status, endedAt, reason);
     });
   }
 
@@ -684,6 +701,8 @@ io.on('connection', (socket) => {
       endedAt,
       reason: String(reason || '').slice(0, 100),
       durationSeconds: getCallDurationSeconds(removed.answeredAt, endedAt),
+    }).then(() => {
+      emitMissedCallToPeer(removed, status, endedAt, reason);
     });
   }
 

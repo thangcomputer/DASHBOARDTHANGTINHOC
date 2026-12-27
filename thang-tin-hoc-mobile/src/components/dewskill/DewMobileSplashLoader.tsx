@@ -18,6 +18,7 @@ import { getLearnerCallName } from '../../utils/dewMascotVoice';
 import { setMobileOverlay } from '../../utils/mobileOverlayGate';
 import { getDewPremiereSeen, loadDewRecordingMode, subscribeDewRecordingQuiet } from '../../utils/dewRecordingMode';
 import type { DemoUser } from '../../types';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 const DEWSKILL_LOGO = require('../../../assets/logo.webp');
 
@@ -27,10 +28,10 @@ const EXIT_MS = 300;
 const DEW_SPLASH_SEEN_KEY = 'dew_mobile_splash_seen';
 
 const SPLASH_TIPS = [
-  'Mẹo nhanh: Nhấn Ctrl + S thường xuyên để lưu bài Word & Excel.',
-  'Mẹo nhanh: Luyện đều 5 phút mỗi ngày để giữ chuỗi và nhân thưởng XP.',
-  'Mẹo nhanh: Dùng Ctrl + Z để hoàn tác ngay thao tác vừa làm.',
-  'Mẹo nhanh: Chọn Ctrl + Shift + V để dán văn bản không dính định dạng cũ.',
+  { vi: 'Mẹo nhanh: Nhấn Ctrl + S thường xuyên để lưu bài Word & Excel.', en: 'Quick tip: Press Ctrl + S regularly to save your Word and Excel work.' },
+  { vi: 'Mẹo nhanh: Luyện đều 5 phút mỗi ngày để giữ chuỗi và nhân thưởng XP.', en: 'Quick tip: Practice for 5 minutes every day to maintain your streak and earn bonus XP.' },
+  { vi: 'Mẹo nhanh: Dùng Ctrl + Z để hoàn tác ngay thao tác vừa làm.', en: 'Quick tip: Press Ctrl + Z to undo your last action.' },
+  { vi: 'Mẹo nhanh: Chọn Ctrl + Shift + V để dán văn bản không dính định dạng cũ.', en: 'Quick tip: Press Ctrl + Shift + V to paste as plain text.' },
 ] as const;
 
 let nativeShownUserId = '';
@@ -211,6 +212,7 @@ export function DewMobileSplashLoader({
   user: DemoUser | null;
   onFinish?: () => void;
 }) {
+  const { language, t } = useLanguage();
   const { width } = useWindowDimensions();
   const isDewSkill = Boolean(user && user.role === 'student' && isFreePortalMenu(user));
   const shouldShow = isDewSkill && width < 1024;
@@ -234,8 +236,11 @@ export function DewMobileSplashLoader({
   const finishCbRef = useRef(onFinish);
   finishCbRef.current = onFinish;
   const tipText = useMemo(
-    () => SPLASH_TIPS[new Date().getMinutes() % SPLASH_TIPS.length],
-    [],
+    () => {
+      const tip = SPLASH_TIPS[new Date().getMinutes() % SPLASH_TIPS.length];
+      return t(tip.vi, tip.en);
+    },
+    [t],
   );
 
   useEffect(() => {
@@ -398,7 +403,7 @@ export function DewMobileSplashLoader({
 
   if (!shouldShow || !visible) return null;
 
-  const callName = getLearnerCallName(user, 'vi');
+  const callName = getLearnerCallName(user, language);
 
   const bounceY = bounceAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [0, -7, 0] });
   const bounceScaleX = bounceAnim.interpolate({ inputRange: [0, 1, 2], outputRange: [1, 1.03, 0.98] });
@@ -524,7 +529,7 @@ export function DewMobileSplashLoader({
               height: 152,
               borderRadius: 76,
               borderWidth: 2,
-              borderColor: 'rgba(15, 23, 42, 0.10)',
+              borderColor: 'rgba(220, 38, 38, 0.16)',
               opacity: ripple1Opacity,
               transform: [{ scale: ripple1Scale }],
             }}
@@ -537,7 +542,7 @@ export function DewMobileSplashLoader({
               height: 152,
               borderRadius: 76,
               borderWidth: 2,
-              borderColor: 'rgba(15, 23, 42, 0.07)',
+              borderColor: 'rgba(220, 38, 38, 0.10)',
               opacity: ripple2Opacity,
               transform: [{ scale: ripple2Scale }],
             }}
@@ -551,12 +556,12 @@ export function DewMobileSplashLoader({
               borderRadius: 74,
               backgroundColor: '#FFFFFF',
               borderWidth: 2,
-              borderColor: '#E2E8F0',
+              borderColor: '#FEE2E2',
               alignItems: 'center',
               justifyContent: 'center',
-              shadowColor: '#0F172A',
+              shadowColor: '#DC2626',
               shadowOffset: { width: 0, height: 12 },
-              shadowOpacity: 0.10,
+              shadowOpacity: 0.08,
               shadowRadius: 24,
               elevation: 10,
             }}
@@ -570,7 +575,7 @@ export function DewMobileSplashLoader({
                 borderRadius: 66,
                 borderWidth: 1.5,
                 borderStyle: 'dashed',
-                borderColor: '#E2E8F0',
+                borderColor: '#FECACA',
               }}
             />
             <Animated.View
@@ -613,7 +618,7 @@ export function DewMobileSplashLoader({
             }}
           >
             <Svg width={13} height={13} viewBox="0 0 24 24">
-              <Path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z" fill="#4ADE80" />
+              <Path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4Z" fill="#F87171" />
             </Svg>
           </Animated.View>
           <Animated.View
@@ -650,7 +655,7 @@ export function DewMobileSplashLoader({
               textAlign: 'center',
             }}
           >
-            {`Chào ${callName}!`}
+            {t(`Chào ${callName}!`, `Hello ${callName}!`)}
           </Text>
           <Text
             style={{
@@ -661,7 +666,7 @@ export function DewMobileSplashLoader({
               textAlign: 'center',
             }}
           >
-            Đang mở không gian học tập của bạn...
+            {t('Đang mở không gian học tập của bạn...', 'Opening your learning space...')}
           </Text>
 
           {/* Thanh tiến độ gradient có vệt sáng shimmer lướt mượt */}
@@ -671,9 +676,9 @@ export function DewMobileSplashLoader({
               width: 220,
               height: 8,
               borderRadius: 999,
-              backgroundColor: '#E2E8F0',
+              backgroundColor: '#FEE2E2',
               borderWidth: 1,
-              borderColor: '#E2E8F0',
+              borderColor: '#FECACA',
               overflow: 'hidden',
             }}
           >
@@ -686,7 +691,7 @@ export function DewMobileSplashLoader({
                 position: 'relative',
               }}
             >
-              <DewGradientFill colors={['#0F172A', '#1E293B', '#334155']} direction="horizontal" borderRadius={999} />
+              <DewGradientFill colors={['#DC2626', '#EF4444', '#B91C1C']} direction="horizontal" borderRadius={999} />
               <Animated.View
                 pointerEvents="none"
                 style={{
@@ -727,12 +732,12 @@ export function DewMobileSplashLoader({
                 width: 24,
                 height: 24,
                 borderRadius: 12,
-                backgroundColor: '#F1F5F9',
+                backgroundColor: '#FEF2F2',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Sparkles size={13} color="#334155" strokeWidth={2.4} />
+              <Sparkles size={13} color="#DC2626" strokeWidth={2.4} />
             </View>
             <Text style={{ flex: 1, fontSize: 12, lineHeight: 17, fontWeight: '600', color: '#475569' }}>
               {tipText}
@@ -767,7 +772,7 @@ export function DewMobileSplashLoader({
           />
         </View>
         <Text style={{ marginTop: 8, fontSize: 12, fontWeight: '600', color: '#64748B', letterSpacing: 0.2 }}>
-          Học Tin học thông minh mỗi ngày
+          {t('Học Tin học thông minh mỗi ngày', 'Learn computer skills the smart way, every day.')}
         </Text>
       </View>
     </Animated.View>

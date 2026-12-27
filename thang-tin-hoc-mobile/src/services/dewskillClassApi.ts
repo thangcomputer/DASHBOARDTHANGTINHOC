@@ -30,6 +30,7 @@ export type DewSkillClassItem = {
   badge?: string;
   shortDescription?: string;
   description?: string;
+  thumbnail?: string;
   accentColor?: string;
   price?: number;
   originalPrice?: number;

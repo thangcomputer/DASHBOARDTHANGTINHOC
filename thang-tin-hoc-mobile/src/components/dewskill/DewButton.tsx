@@ -13,7 +13,40 @@ import {
 } from 'react-native';
 import { triggerMobileHaptic } from '../dailyPractice/useGameSounds';
 import { dewColors, dewFontFamily, dewGradients, dewShadows } from '../../theme/dewskillTokens';
-import { DewGradientFill } from './DewGradientFill';
+
+const OUTER_LAYOUT_KEYS = new Set([
+  'flex', 'flexGrow', 'flexShrink', 'flexBasis', 'alignSelf',
+  'width', 'minWidth', 'maxWidth',
+  'margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'marginHorizontal', 'marginVertical',
+  'position', 'top', 'right', 'bottom', 'left', 'zIndex',
+]);
+
+function splitButtonStyle(rawStyle?: StyleProp<ViewStyle>): {
+  outerLayout: ViewStyle;
+  innerStyle: ViewStyle;
+  shouldFillWidth: boolean;
+} {
+  const flat = (StyleSheet.flatten(rawStyle) || {}) as Record<string, unknown>;
+  const outerLayout: Record<string, unknown> = {};
+  const innerStyle: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(flat)) {
+    if (v === undefined) continue;
+    if (OUTER_LAYOUT_KEYS.has(k)) outerLayout[k] = v;
+    else innerStyle[k] = v;
+  }
+  const hasFlexFill =
+    (typeof outerLayout.flex === 'number' && outerLayout.flex > 0) ||
+    (typeof outerLayout.flexGrow === 'number' && outerLayout.flexGrow > 0);
+  const shouldFillWidth =
+    hasFlexFill ||
+    outerLayout.width !== undefined ||
+    outerLayout.alignSelf === 'stretch';
+  return {
+    outerLayout: outerLayout as ViewStyle,
+    innerStyle: innerStyle as ViewStyle,
+    shouldFillWidth,
+  };
+}
 
 export type DewButtonVariant =
   | 'primary'
@@ -50,26 +83,26 @@ interface DewButtonProps {
 
 const AMBER_SPEC = {
   colors: dewGradients.amber,
-  solidBg: dewColors.amber600,
-  webGradient: 'linear-gradient(180deg, #FACC15 0%, #F59E0B 55%, #D97706 100%)',
-  webBoxShadow: '0 5px 14px rgba(217, 119, 6, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)',
+  solidBg: '#D97706',
+  webGradient: 'none',
+  webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
   textColor: '#FFFFFF',
-  borderColor: 'rgba(255, 255, 255, 0.34)',
-  bottomRimColor: 'rgba(180, 83, 9, 0.42)',
+  borderColor: '#D97706',
+  bottomRimColor: 'transparent',
   shadowStyle: dewShadows.btnAmber,
-  hasGloss: true,
+  hasGloss: false,
 };
 
 const DANGER_SPEC = {
   colors: dewGradients.danger,
-  solidBg: dewColors.danger600,
-  webGradient: 'linear-gradient(180deg, #F87171 0%, #EF4444 55%, #DC2626 100%)',
-  webBoxShadow: '0 6px 16px rgba(220, 38, 38, 0.26), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)',
+  solidBg: '#DC2626',
+  webGradient: 'none',
+  webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
   textColor: '#FFFFFF',
-  borderColor: 'rgba(255, 255, 255, 0.34)',
-  bottomRimColor: 'rgba(185, 28, 28, 0.42)',
+  borderColor: '#DC2626',
+  bottomRimColor: 'transparent',
   shadowStyle: dewShadows.btnDanger,
-  hasGloss: true,
+  hasGloss: false,
 };
 
 const VARIANT_SPEC: Record<
@@ -88,36 +121,36 @@ const VARIANT_SPEC: Record<
 > = {
   primary: {
     colors: dewGradients.primary,
-    solidBg: dewColors.primary600,
-    webGradient: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 48%, #991B1B 100%)',
-    webBoxShadow: '0 4px 12px rgba(153, 27, 27, 0.24), inset 0 1.5px 0 rgba(255, 255, 255, 0.32)',
+    solidBg: '#DC2626',
+    webGradient: 'none',
+    webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
     textColor: '#FFFFFF',
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    bottomRimColor: 'rgba(127, 29, 29, 0.45)',
+    borderColor: '#DC2626',
+    bottomRimColor: 'transparent',
     shadowStyle: dewShadows.btnPrimary,
-    hasGloss: true,
+    hasGloss: false,
   },
   white: {
     colors: dewGradients.white,
-    solidBg: dewColors.surfaceSolid,
-    webGradient: 'linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)',
-    webBoxShadow: '0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 #FFFFFF',
-    textColor: '#0F172A',
+    solidBg: '#FFFFFF',
+    webGradient: 'none',
+    webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+    textColor: '#334155',
     borderColor: '#CBD5E1',
-    bottomRimColor: 'rgba(15, 23, 42, 0.08)',
+    bottomRimColor: 'transparent',
     shadowStyle: dewShadows.btnWhite,
     hasGloss: false,
   },
   blue: {
     colors: dewGradients.blue,
-    solidBg: dewColors.blue600,
-    webGradient: 'linear-gradient(180deg, #38BDF8 0%, #0EA5E9 52%, #0284C7 100%)',
-    webBoxShadow: '0 5px 14px rgba(2, 132, 199, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)',
+    solidBg: '#0284C7',
+    webGradient: 'none',
+    webBoxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
     textColor: '#FFFFFF',
-    borderColor: 'rgba(255, 255, 255, 0.34)',
-    bottomRimColor: 'rgba(3, 105, 161, 0.42)',
+    borderColor: '#0284C7',
+    bottomRimColor: 'transparent',
     shadowStyle: dewShadows.btnBlue,
-    hasGloss: true,
+    hasGloss: false,
   },
   amber: AMBER_SPEC,
   orange: AMBER_SPEC,
@@ -129,8 +162,8 @@ const VARIANT_SPEC: Record<
     solidBg: 'transparent',
     webGradient: 'none',
     webBoxShadow: 'none',
-    textColor: dewColors.danger600,
-    borderColor: 'rgba(239, 68, 68, 0.25)',
+    textColor: '#DC2626',
+    borderColor: '#FECACA',
     bottomRimColor: 'transparent',
     shadowStyle: {},
     hasGloss: false,
@@ -141,10 +174,10 @@ const SIZE_SPEC: Record<
   DewButtonSize,
   { minHeight: number; paddingHorizontal: number; paddingVertical: number; fontSize: number }
 > = {
-  xs: { minHeight: 34, paddingHorizontal: 14, paddingVertical: 6, fontSize: 12 },
-  sm: { minHeight: 38, paddingHorizontal: 16, paddingVertical: 8, fontSize: 14 },
-  md: { minHeight: 44, paddingHorizontal: 20, paddingVertical: 10, fontSize: 16 },
-  lg: { minHeight: 50, paddingHorizontal: 24, paddingVertical: 12, fontSize: 16 },
+  xs: { minHeight: 28, paddingHorizontal: 10, paddingVertical: 4, fontSize: 11.5 },
+  sm: { minHeight: 34, paddingHorizontal: 13, paddingVertical: 6, fontSize: 12.5 },
+  md: { minHeight: 40, paddingHorizontal: 16, paddingVertical: 8, fontSize: 14 },
+  lg: { minHeight: 44, paddingHorizontal: 18, paddingVertical: 10, fontSize: 15 },
 };
 
 /**
@@ -165,7 +198,7 @@ export function DewButton({
   style,
   textStyle,
   accessibilityLabel,
-  glossyHighlight = true,
+  glossyHighlight = false,
   decorative = false,
 }: DewButtonProps) {
   const [pressed, setPressed] = useState(false);
@@ -186,7 +219,6 @@ export function DewButton({
   };
   const pressTransformStyle = {
     transform: [
-      { translateY: pressAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 2.5] }) },
       { scale: pressAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.985] }) },
     ],
   };
@@ -221,6 +253,9 @@ export function DewButton({
     </View>
   );
 
+  const { outerLayout, innerStyle, shouldFillWidth } = splitButtonStyle(style);
+  const stretchInner = fullWidth || shouldFillWidth;
+
   if (Platform.OS === 'web') {
     const webStyle = [
       styles.webBase,
@@ -234,31 +269,20 @@ export function DewButton({
       },
       !isDisabled && !isGhost
         ? ({
-          backgroundImage: spec.webGradient,
           boxShadow: spec.webBoxShadow,
         } as ViewStyle)
         : null,
-      fullWidth && styles.fullWidth,
+      stretchInner && styles.fullWidth,
       isDisabled && styles.disabled,
       pressed && !isDisabled && styles.pressed,
-      style,
+      innerStyle,
       styles.pillRadius,
     ];
-    const webGloss = !isDisabled && glossyHighlight && spec.hasGloss ? (
-      <View
-        pointerEvents="none"
-        style={[
-          styles.webGlossOverlay,
-          {
-            backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.38) 0%, rgba(255, 255, 255, 0) 100%)',
-          } as ViewStyle,
-        ]}
-      />
-    ) : null;
+    const webGloss = null;
 
     if (decorative) {
       return (
-        <View pointerEvents="none" style={webStyle}>
+        <View pointerEvents="none" style={[outerLayout, ...webStyle]}>
           {webGloss}
           {contentInner}
         </View>
@@ -266,7 +290,7 @@ export function DewButton({
     }
 
     return (
-      <Animated.View style={[fullWidth && styles.fullWidth, !isDisabled && pressTransformStyle]}>
+      <Animated.View style={[fullWidth && styles.fullWidth, outerLayout, !isDisabled && pressTransformStyle]}>
         <Pressable
           onPress={isDisabled ? undefined : onPress}
           onPressIn={() => {
@@ -297,10 +321,10 @@ export function DewButton({
     styles.nativeOuter,
     !isDisabled && !isGhost && spec.shadowStyle,
     !isGhost && { backgroundColor: isDisabled ? '#E2E8F0' : spec.solidBg },
-    fullWidth && styles.fullWidth,
+    stretchInner && styles.fullWidth,
     isDisabled && styles.disabled,
     pressed && !isDisabled && styles.pressed,
-    style,
+    innerStyle,
     styles.pillRadius,
   ];
   const nativeInnerContent = (
@@ -317,34 +341,20 @@ export function DewButton({
         },
       ]}
     >
-      {!isDisabled && !isGhost ? (
-        <>
-          <DewGradientFill colors={spec.colors} direction="vertical" borderRadius={9999} />
-          {glossyHighlight && spec.hasGloss ? (
-            <View pointerEvents="none" style={styles.nativeGlossOverlay}>
-              <DewGradientFill
-                colors={['rgba(255, 255, 255, 0.38)', 'rgba(255, 255, 255, 0)']}
-                direction="vertical"
-                borderRadius={9999}
-              />
-            </View>
-          ) : null}
-        </>
-      ) : null}
       {contentInner}
     </View>
   );
 
   if (decorative) {
     return (
-      <View pointerEvents="none" style={nativeOuterStyle}>
+      <View pointerEvents="none" style={[outerLayout, ...nativeOuterStyle]}>
         {nativeInnerContent}
       </View>
     );
   }
 
   return (
-    <Animated.View style={[fullWidth && styles.fullWidth, !isDisabled && pressTransformStyle]}>
+    <Animated.View style={[fullWidth && styles.fullWidth, outerLayout, !isDisabled && pressTransformStyle]}>
       <Pressable
         onPress={isDisabled ? undefined : onPress}
         onPressIn={() => {
@@ -372,24 +382,24 @@ export function DewButton({
 
 const styles = StyleSheet.create({
   pillRadius: {
-    borderRadius: 9999,
+    borderRadius: 12,
   },
   webBase: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 9999,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     cursor: 'pointer' as never,
   },
   nativeOuter: {
-    borderRadius: 9999,
+    borderRadius: 12,
   },
   nativeInner: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 9999,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',

@@ -662,7 +662,7 @@ export function AchievementPopup({
                   play?.('tap');
                   onReplay();
                 }}
-                style={{ minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#15803D' }}
+                style={{ minHeight: 52 }}
                 textStyle={styles.dewPrimaryCtaText}
               />
             ) : (
@@ -677,7 +677,7 @@ export function AchievementPopup({
                   play?.('tap');
                   onContinue();
                 }}
-                style={{ minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#15803D' }}
+                style={{ minHeight: 52 }}
                 textStyle={styles.dewPrimaryCtaText}
               />
             )}

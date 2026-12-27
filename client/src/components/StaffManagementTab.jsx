@@ -22,6 +22,7 @@ import {
 } from '../constants/permissions';
 import { resolveAvatarUrl } from '../utils/defaultAvatars';
 import { staffAPI, apiFetch } from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 
 /** Nhóm quyền để Accordion UI - không đổi key/API */
 const PERMISSION_GROUPS = [
@@ -41,24 +42,25 @@ const DEFAULT_STAFF_PERMISSIONS = [
 ];
 
 function RoleBadge({ adminRole, permissions = [], branchName = '' }) {
+  const { tr } = useLanguage();
   if (adminRole === 'SUPER_ADMIN') {
     return (
       <span className="cms-rbac-badge cms-rbac-badge-admin">
-        <Crown size={10} aria-hidden="true" />  Quản trị viên cấp cao
+        <Crown size={10} aria-hidden="true" />  {tr('Quản trị viên cấp cao')}
       </span>
     );
   }
   if (adminRole === 'SUPPORT') {
     return (
       <span className="cms-rbac-badge" style={{ background: '#e0f2fe', color: '#0369a1', border: '1px solid #bae6fd' }}>
-        <Headset size={10} aria-hidden="true" />  Chuyên viên Hỗ trợ
+        <Headset size={10} aria-hidden="true" />  {tr('Chuyên viên Hỗ trợ')}
       </span>
     );
   }
   if (adminRole === 'HIGH_ADMIN') {
     return (
       <span className="cms-rbac-badge" style={{ background: '#fef3c7', color: '#92400e', border: '1px solid #fbbf24' }}>
-        <Shield size={10} aria-hidden="true" />  Quản trị viên cấp cao
+        <Shield size={10} aria-hidden="true" />  {tr('Quản trị viên cấp cao')}
       </span>
     );
   }
@@ -66,7 +68,7 @@ function RoleBadge({ adminRole, permissions = [], branchName = '' }) {
   if (isOnlyMessages) {
     return (
       <span className="cms-rbac-badge bg-blue-50 text-blue-700 border border-blue-200">
-        <MessageSquare size={10} aria-hidden="true" />  Hỗ trợ viên
+        <MessageSquare size={10} aria-hidden="true" />  {tr('Hỗ trợ viên')}
       </span>
     );
   }
@@ -77,7 +79,7 @@ function RoleBadge({ adminRole, permissions = [], branchName = '' }) {
   if (isDewskillOnly) {
     return (
       <span className="cms-rbac-badge bg-emerald-50 text-emerald-700 border border-emerald-200">
-        <Shield size={10} aria-hidden="true" />  Quản trị GiaSuTinHoc24h
+        <Shield size={10} aria-hidden="true" />  {tr('Quản trị GiaSuTinHoc24h')}
       </span>
     );
   }
@@ -89,17 +91,19 @@ function RoleBadge({ adminRole, permissions = [], branchName = '' }) {
 }
 
 function StatusBadge({ status }) {
+  const { tr } = useLanguage();
   if (status === 'active') {
-    return <span className="cms-rbac-badge cms-rbac-badge-success">Hoạt động</span>;
+    return <span className="cms-rbac-badge cms-rbac-badge-success">{tr('Hoạt động')}</span>;
   }
   if (status === 'pending') {
-    return <span className="cms-rbac-badge cms-rbac-badge-warning">Chờ</span>;
+    return <span className="cms-rbac-badge cms-rbac-badge-warning">{tr('Chờ')}</span>;
   }
-  return <span className="cms-rbac-badge cms-rbac-badge-danger">Khóa</span>;
+  return <span className="cms-rbac-badge cms-rbac-badge-danger">{tr('Khóa')}</span>;
 }
 
 // ── Modal Thêm/Sửa ────────────────────────────────────────────────────────────
 function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, existingSupportAgent, onConflictRefresh }) {
+  const { tr } = useLanguage();
   const toast = useToast();
   const isEdit = !!staff?._id;
   const supportHeldByOther = useMemo(() => {
@@ -234,7 +238,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={isEdit ? 'Chỉnh sửa quyền' : 'Tạo tài khoản nội bộ'}
+        aria-label={tr(isEdit ? 'Chỉnh sửa quyền' : 'Tạo tài khoản nội bộ')}
         className="cms-sheet cms-rbac-sheet w-full md:max-w-3xl"
       >
         <div className="cms-sheet-handle md:hidden" aria-hidden="true" />
@@ -245,7 +249,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
               <UserPlus size={20} aria-hidden="true" />
             </span>
             <h3 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
-              {isEdit ? 'Chỉnh sửa quyền' : 'Tạo tài khoản nội bộ'}
+              {tr(isEdit ? 'Chỉnh sửa quyền' : 'Tạo tài khoản nội bộ')}
             </h3>
           </div>
           <button
@@ -262,17 +266,17 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
         <div className="cms-rbac-stepper" aria-hidden="true">
           <div className="cms-rbac-step cms-rbac-step-active">
             <span className="cms-rbac-step-dot" />
-            <span className="cms-rbac-step-label">Thông tin</span>
+            <span className="cms-rbac-step-label">{tr('Thông tin')}</span>
           </div>
           <div className="cms-rbac-step-line" />
           <div className={`cms-rbac-step ${isStaff ? 'cms-rbac-step-active' : ''}`}>
             <span className="cms-rbac-step-dot" />
-            <span className="cms-rbac-step-label">Chi nhánh</span>
+            <span className="cms-rbac-step-label">{tr('Chi nhánh')}</span>
           </div>
           <div className="cms-rbac-step-line" />
           <div className="cms-rbac-step">
             <span className="cms-rbac-step-dot" />
-            <span className="cms-rbac-step-label">Hoàn tất</span>
+            <span className="cms-rbac-step-label">{tr('Hoàn tất')}</span>
           </div>
         </div>
 
@@ -280,7 +284,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
           <section className="space-y-3">
             <h4 className="cms-rbac-section-title">
               <span className="cms-rbac-section-num">1</span>
-              Thông tin tài khoản
+              {tr('Thông tin tài khoản')}
             </h4>
 
             <div>
@@ -298,7 +302,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
             </div>
 
             <div>
-              <label className="cms-rbac-label">Giới tính chọn ảnh Cartoon <span className="text-red-500">*</span></label>
+              <label className="cms-rbac-label">{tr('Giới tính chọn ảnh Cartoon')} <span className="text-red-500">*</span></label>
               <div className="flex items-center gap-3 pt-1">
                 <button
                   type="button"
@@ -308,7 +312,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                 >
-                  <span>Nam (Ảnh Cartoon Nam)</span>
+                  <span>{tr('Nam (Ảnh Cartoon Nam)')}</span>
                 </button>
                 <button
                   type="button"
@@ -318,7 +322,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                     }`}
                 >
-                  <span>Nữ (Ảnh Cartoon Nữ)</span>
+                  <span>{tr('Nữ (Ảnh Cartoon Nữ)')}</span>
                 </button>
               </div>
             </div>
@@ -338,14 +342,14 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
               </div>
               {isEdit && (isSuperAdmin || isRootSuperAdmin) && (
                 <p className="text-xs text-slate-500 mt-1">
-                  Super Admin có thể đổi SĐT đăng nhập cho mọi tài khoản nội bộ.
+                  {tr('Super Admin có thể đổi SĐT đăng nhập cho mọi tài khoản nội bộ.')}
                 </p>
               )}
             </div>
 
             <div>
               <label className="cms-rbac-label">
-                {isEdit ? 'Mật khẩu mới (để trống = giữ nguyên)' : <>Mật khẩu <span className="text-red-500">*</span></>}
+                {isEdit ? tr('Mật khẩu mới (để trống = giữ nguyên)') : <>{tr('Mật khẩu')} <span className="text-red-500">*</span></>}
               </label>
               <div className="relative">
                 <Key size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
@@ -354,17 +358,17 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                   value={form.password}
                   onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                   className="cms-input pl-10"
-                  placeholder={isEdit ? '••••••' : 'Tối thiểu 6 ký tự'}
+                  placeholder={isEdit ? '••••••' : tr('Tối thiểu 6 ký tự')}
                 />
               </div>
             </div>
 
             <div>
-              <label className="cms-rbac-label" id="rbac-role-label">Vai trò</label>
+              <label className="cms-rbac-label" id="rbac-role-label">{tr('Vai trò')}</label>
               {isSuperRole ? (
                 <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[13px] text-amber-900 flex items-center gap-2">
                   <Crown size={14} className="text-amber-600 flex-shrink-0" aria-hidden="true" />
-                  <span><strong>Super Admin</strong> - tài khoản hệ thống, không đổi vai trò / không tạo thêm từ form này.</span>
+                  <span><strong>Super Admin</strong> - {tr('tài khoản hệ thống, không đổi vai trò / không tạo thêm từ form này.')}</span>
                 </div>
               ) : (
                 <>
@@ -374,9 +378,9 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                     aria-labelledby="rbac-role-label"
                   >
                     {[
-                      ...(canPickElevatedRoles ? [{ val: 'HIGH_ADMIN', label: 'Admin cấp cao', icon: ShieldCheck }] : []),
-                      { val: 'SUPPORT', label: 'Chuyên viên Hỗ trợ', icon: Headset },
-                      { val: 'STAFF', label: 'Hỗ trợ viên / Admin-Staff', icon: UserCog },
+                      ...(canPickElevatedRoles ? [{ val: 'HIGH_ADMIN', label: tr('Admin cấp cao'), icon: ShieldCheck }] : []),
+                      { val: 'SUPPORT', label: tr('Chuyên viên Hỗ trợ'), icon: Headset },
+                      { val: 'STAFF', label: tr('Hỗ trợ viên / Admin-Staff'), icon: UserCog },
                     ].map(({ val, label, icon: Icon }) => {
                       const isDisabled = val === 'SUPPORT' && Boolean(supportHeldByOther);
                       return (
@@ -389,7 +393,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                           disabled={isDisabled}
                           title={
                             isDisabled
-                              ? `Vai trò Chuyên viên Hỗ trợ đã được gán cho ${supportHeldByOther.name}. Chỉ cho phép 1 người.`
+                              ? `${tr('Vai trò Chuyên viên Hỗ trợ đã được gán cho')} ${supportHeldByOther.name}. ${tr('Chỉ cho phép 1 người.')}`
                               : undefined
                           }
                           onClick={() => {
@@ -419,9 +423,9 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                     <div className="mt-2 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-[12px] text-amber-800 flex items-start gap-2">
                       <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
                       <span>
-                        Vai trò <strong>Chuyên viên Hỗ trợ (Support Agent)</strong> hiện đang gắn cho{' '}
-                        <strong>{supportHeldByOther.name}</strong>. Hệ thống chỉ cho phép 1 người giữ vai trò này - hãy đổi vai trò của{' '}
-                        <strong>{supportHeldByOther.name}</strong> trước nếu muốn chuyển sang nhân viên khác.
+                        {tr('Vai trò Chuyên viên Hỗ trợ (Support Agent) hiện đang gắn cho')}{' '}
+                        <strong>{supportHeldByOther.name}</strong>. {tr('Hệ thống chỉ cho phép 1 người giữ vai trò này - hãy đổi vai trò của')}{' '}
+                        <strong>{supportHeldByOther.name}</strong> {tr('trước nếu muốn chuyển sang nhân viên khác.')}
                       </span>
                     </div>
                   )}
@@ -432,25 +436,25 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
             {isSuperRole && (
               <div className="rounded-xl bg-amber-50 border border-amber-100 p-3 text-[13px] text-amber-800 flex items-start gap-2">
                 <Crown size={14} className="text-amber-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Super Admin - <strong>toàn quyền hệ thống</strong>, không cần gán chi nhánh / tick quyền module.</span>
+                <span>Super Admin - <strong>{tr('toàn quyền hệ thống')}</strong>, {tr('không cần gán chi nhánh / tick quyền module.')}</span>
               </div>
             )}
             {isHighAdmin && (
               <div className="rounded-xl bg-amber-50 border border-amber-100 p-3 text-[13px] text-amber-800 flex items-start gap-2">
                 <ShieldCheck size={14} className="text-amber-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Admin cấp cao - không gán chi nhánh cố định; <strong>quyền theo danh sách bên dưới</strong> (không bypass toàn hệ thống).</span>
+                <span>{tr('Admin cấp cao')} - {tr('không gán chi nhánh cố định;')} <strong>{tr('quyền theo danh sách bên dưới')}</strong> ({tr('không bypass toàn hệ thống')}).</span>
               </div>
             )}
             {isSupport && (
               <div className="rounded-xl bg-sky-50 border border-sky-100 p-3 text-[13px] text-sky-800 flex items-start gap-2">
                 <Headset size={14} className="text-sky-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Chuyên viên Hỗ trợ - phạm vi org-wide; mặc định quyền hộp thư (có thể chỉnh bên dưới).</span>
+                <span>{tr('Chuyên viên Hỗ trợ')} - {tr('phạm vi org-wide; mặc định quyền hộp thư (có thể chỉnh bên dưới).')}</span>
               </div>
             )}
 
             {isStaff && (
               <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-700 flex items-center justify-between">
-                <span>Vai trò hiển thị tương ứng:</span>
+                <span>{tr('Vai trò hiển thị tương ứng:')}</span>
                 <span className="font-bold text-slate-900">
                   {isOnlyMessages ? 'HỖ TRỢ VIÊN (Chỉ tin nhắn)' : `ADMIN-STAFF ${form.branchId ? '(Chi nhánh)' : ''}`}
                 </span>
@@ -461,22 +465,22 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
           <section className="space-y-3">
             <h4 className="cms-rbac-section-title">
               <span className="cms-rbac-section-num cms-rbac-section-num-info">2</span>
-              {isStaff ? 'Chi nhánh & Phân quyền' : showPermEditor ? 'Phân quyền module' : 'Phạm vi quản lý'}
+              {tr(isStaff ? 'Chi nhánh & Phân quyền' : showPermEditor ? 'Phân quyền module' : 'Phạm vi quản lý')}
             </h4>
 
             {isStaff && (
               <div>
                 <label className="cms-rbac-label flex items-center gap-1.5">
                   <Building2 size={12} aria-hidden="true" />
-                  Chi nhánh quản lý <span className="text-red-500">*</span>
+                  {tr('Chi nhánh quản lý')} <span className="text-red-500">*</span>
                 </label>
                 {branchLoading ? (
                   <div className="cms-input flex items-center gap-2 text-slate-400">
-                    <Loader2 size={14} className="animate-spin" /> Đang tải chi nhánh...
+                    <Loader2 size={14} className="animate-spin" /> {tr('Đang tải chi nhánh...')}
                   </div>
                 ) : branches.length === 0 ? (
                   <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-[12px] text-amber-700 flex items-center gap-2">
-                    <AlertTriangle size={14} /> Chưa có chi nhánh nào. Vui lòng tạo chi nhánh trong Cài đặt trước.
+                    <AlertTriangle size={14} /> {tr('Chưa có chi nhánh nào. Vui lòng tạo chi nhánh trong Cài đặt trước.')}
                   </div>
                 ) : (
                   <>
@@ -489,7 +493,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                         }`}
                       aria-invalid={!form.branchId}
                     >
-                      <option value="">-- Chọn chi nhánh (bắt buộc) --</option>
+                      <option value="">-- {tr('Chọn chi nhánh (bắt buộc)')} --</option>
                       {branches.filter((b) => b.isActive !== false).map((b) => (
                         <option key={b._id} value={b._id}>
                           {b.name}{b.code ? ` [${b.code}]` : ''}
@@ -498,15 +502,15 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                     </CmsSelect>
                     {!form.branchId && (
                       <p className="text-[12px] text-amber-700 mt-1.5 flex items-center gap-1 font-medium">
-                        <AlertTriangle size={11} /> Bắt buộc chọn chi nhánh cho tài khoản này
+                        <AlertTriangle size={11} /> {tr('Bắt buộc chọn chi nhánh cho tài khoản này')}
                       </p>
                     )}
                     {form.branchId && (() => {
                       const b = branches.find((x) => String(x._id) === String(form.branchId));
                       return b ? (
                         <p className="text-[12px] text-emerald-700 mt-1.5 flex items-center gap-1 font-medium">
-                          <CheckCircle2 size={11} /> Gán vào: <strong>{b.name}</strong>
-                          {b.code ? ` (mã QR: ${b.code})` : ''}
+                          <CheckCircle2 size={11} /> {tr('Gán vào:')} <strong>{b.name}</strong>
+                          {b.code ? ` (${tr('mã QR')}: ${b.code})` : ''}
                         </p>
                       ) : null;
                     })()}
@@ -519,7 +523,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="cms-rbac-label !mb-0">
-                    Phân quyền module ({form.permissions.length}/{ALL_PERMISSIONS.length})
+                    {tr('Phân quyền module')} ({form.permissions.length}/{ALL_PERMISSIONS.length})
                   </label>
 
                   <div className="flex items-center gap-1.5">
@@ -529,7 +533,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                         onClick={() => setForm(f => ({ ...f, permissions: [...HIGH_ADMIN_DEFAULT_PERMISSIONS] }))}
                         className="px-2.5 py-1 rounded-lg text-xs font-bold transition-all border bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
                       >
-                        Mặc định Admin cấp cao
+                        {tr('Mặc định Admin cấp cao')}
                       </button>
                     )}
                     {isSupport && (
@@ -538,7 +542,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                         onClick={() => setForm(f => ({ ...f, permissions: [...SUPPORT_DEFAULT_PERMISSIONS] }))}
                         className="px-2.5 py-1 rounded-lg text-xs font-bold transition-all border bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100"
                       >
-                        Mặc định Hỗ trợ
+                        {tr('Mặc định Hỗ trợ')}
                       </button>
                     )}
                     {isStaff && (
@@ -551,7 +555,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          Mặc định: Admin-Staff
+                          {tr('Mặc định: Admin-Staff')}
                         </button>
                         <button
                           type="button"
@@ -561,7 +565,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          Quản trị GiaSuTinHoc24h
+                          {tr('Quản trị GiaSuTinHoc24h')}
                         </button>
                         <button
                           type="button"
@@ -571,7 +575,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                               : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          Chỉ Hỗ trợ viên
+                          {tr('Chỉ Hỗ trợ viên')}
                         </button>
                       </>
                     )}
@@ -586,8 +590,8 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       value={permQuery}
                       onChange={(e) => setPermQuery(e.target.value)}
                       className="cms-input pl-10"
-                      placeholder="Tìm quyền..."
-                      aria-label="Tìm quyền"
+                      placeholder={tr('Tìm quyền...')}
+                      aria-label={tr('Tìm quyền')}
                     />
                   </div>
                 </div>
@@ -598,7 +602,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                       <summary className="cms-rbac-accordion-summary">
                         <span className="flex items-center gap-2 min-w-0">
                           <Shield size={14} aria-hidden="true" />
-                          <span className="font-semibold text-slate-800 truncate">{g.title}</span>
+                          <span className="font-semibold text-slate-800 truncate">{tr(g.title)}</span>
                           <span className="text-[11px] text-slate-400 font-medium">
                             {g.items.filter((p) => form.permissions.includes(p.key)).length}/{g.items.length}
                           </span>
@@ -619,8 +623,8 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                                 ? <CheckSquare size={18} className="text-sky-600 flex-shrink-0 mt-0.5" aria-hidden="true" />
                                 : <Square size={18} className="text-slate-300 flex-shrink-0 mt-0.5" aria-hidden="true" />}
                               <div className="min-w-0 text-left">
-                                <p className={`text-sm font-semibold ${checked ? 'text-sky-900' : 'text-slate-700'}`}>{label}</p>
-                                <p className="text-[12px] text-slate-500 leading-snug">{desc}</p>
+                                <p className={`text-sm font-semibold ${checked ? 'text-sky-900' : 'text-slate-700'}`}>{tr(label)}</p>
+                                <p className="text-[12px] text-slate-500 leading-snug">{tr(desc)}</p>
                               </div>
                             </button>
                           );
@@ -629,13 +633,13 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
                     </details>
                   ))}
                   {groupedPerms.length === 0 && (
-                    <p className="text-[13px] text-slate-400 text-center py-4">Không tìm thấy quyền phù hợp</p>
+                    <p className="text-[13px] text-slate-400 text-center py-4">{tr('Không tìm thấy quyền phù hợp')}</p>
                   )}
                 </div>
 
                 {form.permissions.length === 0 && (
                   <p className="text-[12px] text-amber-700 flex items-center gap-1 font-medium">
-                    <AlertTriangle size={12} /> Chưa có quyền nào - tài khoản sẽ không thấy menu sau khi đăng nhập
+                    <AlertTriangle size={12} /> {tr('Chưa có quyền nào - tài khoản sẽ không thấy menu sau khi đăng nhập')}
                   </p>
                 )}
               </div>
@@ -643,7 +647,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
 
             {isSuperRole && (
               <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 text-[13px] text-slate-500 leading-relaxed">
-                Super Admin không cần gán chi nhánh hay tick quyền module - mặc định toàn quyền.
+                {tr('Super Admin không cần gán chi nhánh hay tick quyền module - mặc định toàn quyền.')}
               </div>
             )}
           </section>
@@ -651,7 +655,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
 
         <div className="cms-sheet-footer">
           <button type="button" onClick={onClose} className="cms-btn cms-btn-outline flex-1">
-            Hủy
+            {tr('Hủy')}
           </button>
           <button
             type="button"
@@ -660,7 +664,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
             className="cms-btn cms-btn-primary flex-[1.4]"
           >
             {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-            {saving ? 'Đang lưu...' : (isEdit ? 'Lưu' : 'Tạo tài khoản')}
+            {tr(saving ? 'Đang lưu...' : (isEdit ? 'Lưu' : 'Tạo tài khoản'))}
           </button>
         </div>
       </div>
@@ -669,6 +673,7 @@ function StaffModal({ staff, onClose, onSaved, isRootSuperAdmin, isSuperAdmin, e
 }
 
 function ResetPasswordModal({ staff, onClose, onSaved }) {
+  const { tr } = useLanguage();
   const [newPassword, setNewPassword] = useState('');
   const [saving, setSaving] = useState(false);
   const toast = useToast();
@@ -701,26 +706,26 @@ function ResetPasswordModal({ staff, onClose, onSaved }) {
       <div className="cms-sheet w-full max-w-md p-5 bg-white rounded-2xl space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-            <Key className="text-blue-600" size={18} /> Reset mật khẩu: {staff.name}
+            <Key className="text-blue-600" size={18} /> {tr('Reset mật khẩu')}: {staff.name}
           </h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600">
             <X size={18} />
           </button>
         </div>
         <div>
-          <label className="text-xs font-semibold text-slate-500 block mb-1">Mật khẩu mới (≥6 ký tự)</label>
+          <label className="text-xs font-semibold text-slate-500 block mb-1">{tr('Mật khẩu mới (≥6 ký tự)')}</label>
           <input
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-medium outline-none focus:border-blue-500"
-            placeholder="Nhập mật khẩu mới..."
+            placeholder={tr('Nhập mật khẩu mới...')}
           />
         </div>
         <div className="flex gap-2 justify-end pt-2">
-          <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">Hủy</button>
+          <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">{tr('Hủy')}</button>
           <button type="button" onClick={handleReset} disabled={saving} className="cms-btn cms-btn-primary">
-            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Reset mật khẩu
+            {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} {tr('Reset mật khẩu')}
           </button>
         </div>
       </div>
@@ -729,6 +734,7 @@ function ResetPasswordModal({ staff, onClose, onSaved }) {
 }
 
 function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onResetPw, onDelete }) {
+  const { tr } = useLanguage();
   const perms = s.permissions || [];
   const visible = perms.slice(0, 3);
   const rest = perms.slice(3);
@@ -744,8 +750,8 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
       : true;
   const disabledReason = !canManage
     ? (isTargetSuper
-      ? 'Chỉ Admin Super (hệ thống) mới thao tác Super Admin'
-      : 'Chỉ Super Admin mới thao tác Admin cấp cao')
+      ? tr('Chỉ Admin Super (hệ thống) mới thao tác Super Admin')
+      : tr('Chỉ Super Admin mới thao tác Admin cấp cao'))
     : '';
 
   return (
@@ -776,7 +782,7 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
             <details className="cms-rbac-menu relative flex-shrink-0">
               <summary
                 className="cms-rbac-menu-trigger"
-                aria-label={`Thao tác ${s.name}`}
+                aria-label={`${tr('Thao tác')} ${s.name}`}
               >
                 <MoreVertical size={18} aria-hidden="true" />
               </summary>
@@ -793,7 +799,7 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
                     onEdit();
                   }}
                 >
-                  <Edit2 size={14} /> Sửa
+                  <Edit2 size={14} /> {tr('Sửa')}
                 </button>
 
                 <button
@@ -808,7 +814,7 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
                     onResetPw();
                   }}
                 >
-                  <Key size={14} /> Reset mật khẩu
+                  <Key size={14} /> {tr('Reset mật khẩu')}
                 </button>
 
                 <button
@@ -823,7 +829,7 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
                     onEdit();
                   }}
                 >
-                  <Shield size={14} /> Đổi quyền
+                  <Shield size={14} /> {tr('Đổi quyền')}
                 </button>
 
                 <button
@@ -839,7 +845,7 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
                   className="cms-rbac-menu-item cms-rbac-menu-item-danger disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-                  Xóa
+                  {tr('Xóa')}
                 </button>
               </div>
             </details>
@@ -921,6 +927,7 @@ function StaffCard({ s, deleting, isRootSuperAdmin, isSuperAdmin, onEdit, onRese
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function StaffManagementTab() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const { showModal } = useModal();
   const [staffList, setStaffList] = useState([]);
@@ -1028,14 +1035,14 @@ export default function StaffManagementTab() {
             <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center flex-shrink-0">
               <ShieldCheck size={16} aria-hidden="true" />
             </span>
-            <span className="min-w-0 break-words leading-snug">Tài khoản & Phân quyền nội bộ</span>
+            <span className="min-w-0 break-words leading-snug">{tr('Tài khoản & Phân quyền nội bộ')}</span>
           </h3>
           <p className="text-[12px] text-slate-500 mt-1 md:pl-11 leading-relaxed">
             {isRootSuperAdmin
-              ? 'Admin Super - Toàn quyền quản lý toàn bộ hệ thống'
+              ? tr('Admin Super - Toàn quyền quản lý toàn bộ hệ thống')
               : isSuperAdmin
-                ? 'Super Admin - Quản lý nhân viên (có thể sửa Admin cấp cao)'
-                : 'Admin Cấp Cao - Quản lý nhân viên theo quyền được cấp (không sửa/xóa Admin cấp cao)'}
+                ? tr('Super Admin - Quản lý nhân viên (có thể sửa Admin cấp cao)')
+                : tr('Admin Cấp Cao - Quản lý nhân viên theo quyền được cấp (không sửa/xóa Admin cấp cao)')}
           </p>
         </div>
         <button
@@ -1043,7 +1050,7 @@ export default function StaffManagementTab() {
           onClick={() => setModal(null)}
           className="cms-btn cms-btn-primary cms-btn-sm w-full md:w-auto shrink-0"
         >
-          <UserPlus size={15} /> Tạo tài khoản
+          <UserPlus size={15} /> {tr('Tạo tài khoản')}
         </button>
       </div>
 
@@ -1052,13 +1059,13 @@ export default function StaffManagementTab() {
         <summary className="cms-rbac-policy-summary">
           <span className="flex items-center gap-2 font-semibold text-sky-900">
             <Shield size={14} className="text-sky-600" aria-hidden="true" />
-            Chính sách phân quyền RBAC
+            {tr('Chính sách phân quyền RBAC')}
           </span>
           <ChevronDown size={16} className="cms-rbac-accordion-chevron text-sky-600" aria-hidden="true" />
         </summary>
         <div className="cms-rbac-policy-body text-[13px] text-sky-900/90 leading-relaxed">
-          <strong>Admin Super (Hệ thống):</strong> Toàn quyền quản lý tất cả tài khoản (Admin Cấp Cao và Nhân viên).<br />
-          <strong>Admin Cấp Cao:</strong> Toàn quyền tạo, sửa, đổi quyền, reset mật khẩu và xóa đối với Nhân viên (Staff). Không thể tự đổi quyền, reset mật khẩu hay xóa tài khoản Admin Cấp Cao.
+          <strong>{tr('Admin Super (Hệ thống):')}</strong> {tr('Toàn quyền quản lý tất cả tài khoản (Admin Cấp Cao và Nhân viên).')}<br />
+          <strong>{tr('Admin Cấp Cao:')}</strong> {tr('Toàn quyền tạo, sửa, đổi quyền, reset mật khẩu và xóa đối với Nhân viên (Staff). Không thể tự đổi quyền, reset mật khẩu hay xóa tài khoản Admin Cấp Cao.')}
         </div>
       </details>
 

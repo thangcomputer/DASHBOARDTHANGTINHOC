@@ -14,6 +14,7 @@ import NavArrow from './ui/NavArrow';
 import { useBranch } from '../context/BranchContext';
 import { useSocket } from '../context/SocketContext';
 import { csrfFetch } from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 
 const API = import.meta.env.VITE_API_URL ? import.meta.env.VITE_API_URL : '';
 
@@ -108,6 +109,7 @@ function getSession() {
 }
 
 export default function EmployeeManagementTab() {
+  const { tr } = useLanguage();
   const [activeTab, setActiveTab] = useState('list');  // 'list' | 'payroll'
   const [employees, setEmployees] = useState([]);
   const [payrollLogs, setPayrollLogs] = useState([]);
@@ -308,10 +310,10 @@ export default function EmployeeManagementTab() {
             <span className="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
               <Briefcase size={20} aria-hidden="true" />
             </span>
-            <span className="min-w-0 break-words">Quản lý Nhân sự & Lương</span>
+            <span className="min-w-0 break-words">{tr('Quản lý Nhân sự & Lương')}</span>
           </h2>
           <p className="cms-hr-caption mt-1 md:pl-12">
-            {canAccessAllBranches ? 'Toàn bộ chi nhánh' : `Chi nhánh ${sess?.branchCode || ''}`}
+            {canAccessAllBranches ? tr('Toàn bộ chi nhánh') : tr(`Chi nhánh ${sess?.branchCode || ''}`)}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2 w-full md:flex md:w-auto md:flex-none">
@@ -322,7 +324,7 @@ export default function EmployeeManagementTab() {
               }`}
           >
             {showSalaries ? <X size={14} /> : <QrCode size={14} />}
-            {showSalaries ? 'Khóa bảo mật' : 'Xem số liệu'}
+            {showSalaries ? tr('Khóa bảo mật') : tr('Xem số liệu')}
           </button>
           <button
             type="button"
@@ -330,7 +332,7 @@ export default function EmployeeManagementTab() {
             disabled={loading}
             className="cms-hr-btn cms-hr-btn-outline w-full md:w-auto disabled:opacity-50"
           >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Làm mới
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> {tr('Làm mới')}
           </button>
         </div>
       </div>
@@ -341,30 +343,30 @@ export default function EmployeeManagementTab() {
           <div className="cms-hr-stat">
             <div className="cms-hr-stat-icon bg-emerald-100 text-emerald-600"><Users size={16} /></div>
             <p className="cms-hr-stat-value">{stats.total}</p>
-            <p className="cms-hr-stat-label">Nhân viên đang làm</p>
+            <p className="cms-hr-stat-label">{tr('Nhân viên đang làm')}</p>
           </div>
           <div className="cms-hr-stat">
             <div className="cms-hr-stat-icon bg-emerald-100 text-emerald-600"><DollarSign size={16} /></div>
             <p className="cms-hr-stat-value">{fmtSalary(stats.totalSalary)}</p>
-            <p className="cms-hr-stat-label">Tổng quỹ lương/tháng</p>
+            <p className="cms-hr-stat-label">{tr('Tổng quỹ lương/tháng')}</p>
           </div>
           <div className="cms-hr-stat">
             <div className="cms-hr-stat-icon bg-amber-100 text-amber-600"><CheckCircle2 size={16} /></div>
             <p className="cms-hr-stat-value">{fmtSalary(stats.paidThisMonth)}</p>
-            <p className="cms-hr-stat-label">Đã trả tháng này</p>
+            <p className="cms-hr-stat-label">{tr('Đã trả tháng này')}</p>
           </div>
           <div className="cms-hr-stat">
             <div className="cms-hr-stat-icon bg-red-100 text-red-500"><AlertCircle size={16} /></div>
             <p className="cms-hr-stat-value text-red-600">
               {fmtSalary(Math.max(0, (stats.totalSalary || 0) - (stats.paidThisMonth || 0)))}
             </p>
-            <p className="cms-hr-stat-label">Còn nợ tháng này</p>
+            <p className="cms-hr-stat-label">{tr('Còn nợ tháng này')}</p>
           </div>
         </div>
       )}
 
       {/* ── Tab switcher ── */}
-      <div className="cms-hr-tabs shrink-0" role="tablist" aria-label="Nhân sự">
+      <div className="cms-hr-tabs shrink-0" role="tablist" aria-label={tr('Nhân sự')}>
         {[
           { id: 'list', label: 'Danh sách nhân sự', icon: ClipboardList },
           { id: 'payroll', label: 'Trả lương', icon: DollarSign },
@@ -380,7 +382,7 @@ export default function EmployeeManagementTab() {
               className={`cms-hr-tab ${activeTab === t.id ? 'is-active' : ''}`}
             >
               <Icon size={16} aria-hidden="true" />
-              {t.label}
+              {tr(t.label)}
             </button>
           );
         })}
@@ -403,11 +405,11 @@ export default function EmployeeManagementTab() {
               <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" aria-hidden="true" />
               <input
                 type="search"
-                placeholder="Tìm nhân viên..."
+                placeholder={tr('Tìm nhân viên...')}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="cms-hr-input pl-10 w-full"
-                aria-label="Tìm nhân viên"
+                aria-label={tr('Tìm nhân viên')}
               />
             </div>
             <CmsSelect
@@ -421,7 +423,7 @@ export default function EmployeeManagementTab() {
               ))}
             </CmsSelect>
             <button type="button" onClick={openAdd} className="cms-hr-btn cms-hr-btn-primary w-full md:w-auto md:ml-auto">
-              <Plus size={16} /> Thêm nhân sự
+              <Plus size={16} /> {tr('Thêm nhân viên')}
             </button>
           </div>
 
@@ -435,7 +437,7 @@ export default function EmployeeManagementTab() {
             ) : filteredEmployees.length === 0 ? (
               <div className="text-center py-12 text-slate-400">
                 <Briefcase size={32} className="mx-auto mb-2 opacity-20" />
-                <p className="text-[15px]">Chưa có nhân viên nào</p>
+                <p className="text-[15px]">{tr('Chưa có nhân viên nào')}</p>
               </div>
             ) : filteredEmployees.map((emp) => {
               const st = statusLabel(emp.status);
@@ -456,7 +458,7 @@ export default function EmployeeManagementTab() {
                       <div className="grid grid-cols-1 gap-1.5 text-[14px]">
                         <p className="text-slate-600">
                           <span className="text-slate-400 text-[12px] font-semibold  tracking-wide mr-1">Chức vụ</span>
-                          {POSITION_MAP[emp.position]?.label || emp.position}
+                          { POSITION_MAP[emp.position]?.label || emp.position}
                         </p>
                         {(canAccessAllBranches || emp.branchCode) && (
                           <p className="text-slate-600">
@@ -495,12 +497,12 @@ export default function EmployeeManagementTab() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="px-6 py-3 text-left text-xs font-black text-gray-500 ">Họ tên</th>
-                  <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Chức vụ</th>
-                  {canAccessAllBranches && <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Chi nhánh</th>}
-                  <th className="px-4 py-3 text-right text-xs font-black text-gray-500 ">Mức lương</th>
-                  <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">Ngân hàng</th>
-                  <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">Thao tác</th>
+                  <th className="px-6 py-3 text-left text-xs font-black text-gray-500 ">{tr('Họ tên')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">{tr('Chức vụ')}</th>
+                  {canAccessAllBranches && <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">{tr('Chi nhánh')}</th>}
+                  <th className="px-4 py-3 text-right text-xs font-black text-gray-500 ">{tr('Mức lương')}</th>
+                  <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">{tr('Ngân hàng')}</th>
+                  <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">{tr('Thao tác')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
@@ -509,7 +511,7 @@ export default function EmployeeManagementTab() {
                 ) : filteredEmployees.length === 0 ? (
                   <tr><td colSpan={6} className="text-center py-12 text-gray-400">
                     <Briefcase size={32} className="mx-auto mb-2 opacity-20" />
-                    <p className="text-sm">Chưa có nhân viên nào</p>
+                    <p className="text-sm">{tr('Chưa có nhân viên nào')}</p>
                   </td></tr>
                 ) : filteredEmployees.map((emp) => (
                   <tr key={emp._id} className="hover:bg-gray-50 transition">
@@ -526,7 +528,7 @@ export default function EmployeeManagementTab() {
                     </td>
                     <td className="px-4 py-4">
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-100">
-                        {POSITION_MAP[emp.position]?.label || emp.position}
+                        {tr(POSITION_MAP[emp.position]?.label || emp.position)}
                       </span>
                     </td>
                     {canAccessAllBranches && (
@@ -564,7 +566,7 @@ export default function EmployeeManagementTab() {
 
           {stats?.byPosition?.length > 0 && (
             <div className="px-4 sm:px-6 py-4 bg-gray-50 border-t border-gray-100">
-              <p className="text-xs font-bold text-gray-500 mb-2">Phân bổ chức vụ</p>
+              <p className="text-xs font-bold text-gray-500 mb-2">{tr('Phân bổ chức vụ')}</p>
               <div className="flex flex-wrap gap-2">
                 {stats.byPosition.map((bp) => (
                   <span key={bp._id} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-gray-200 text-gray-600">
@@ -583,12 +585,12 @@ export default function EmployeeManagementTab() {
           <div className="cms-hr-panel overflow-hidden">
             <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
               <h3 className="cms-hr-heading flex items-center gap-2">
-                <DollarSign size={16} className="text-emerald-500" /> Thanh toán lương nhân viên
+                <DollarSign size={16} className="text-emerald-500" /> {tr('Thanh toán lương nhân viên')}
               </h3>
             </div>
             <div className="divide-y divide-gray-50">
               {employees.filter((e) => e.status === 'active').length === 0 ? (
-                <div className="text-center py-8 text-gray-400 text-[15px]">Chưa có nhân viên</div>
+                <div className="text-center py-8 text-gray-400 text-[15px]">{tr('Chưa có nhân viên')}</div>
               ) : employees.filter((e) => e.status === 'active').map((emp) => (
                 <div key={emp._id} className="px-4 sm:px-6 py-3.5 flex flex-col gap-3 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between hover:bg-gray-50 transition">
                   <div className="flex items-center gap-3 min-w-0">
@@ -598,9 +600,9 @@ export default function EmployeeManagementTab() {
                     <div className="min-w-0">
                       <p className="font-semibold text-slate-900 text-[15px] truncate">{emp.name}</p>
                       <p className="text-[13px] text-slate-500 leading-snug">
-                        {POSITION_MAP[emp.position]?.label || emp.position}
+                        {tr(POSITION_MAP[emp.position]?.label || emp.position)}
                         {emp.branchCode && ` · ${emp.branchCode}`}
-                        {emp.baseSalary > 0 && ` · Lương: ${fmtSalary(emp.baseSalary)}`}
+                        {emp.baseSalary > 0 && ` · ${tr('Lương')}: ${fmtSalary(emp.baseSalary)}`}
                         {emp.bankAccount?.bankCode && ` · ${BANK_MAP[emp.bankAccount.bankCode]?.shortName || ''}`}
                       </p>
                     </div>
@@ -610,7 +612,7 @@ export default function EmployeeManagementTab() {
                     onClick={() => { setShowPayModal(emp); setPayForm({ amount: String(emp.baseSalary || ''), payDate: new Date().toISOString().split('T')[0], note: '', monthLabel: `Tháng ${new Date().getMonth() + 1}/${new Date().getFullYear()}` }); }}
                     className="cms-hr-btn cms-hr-btn-pay w-full min-[480px]:w-auto"
                   >
-                    <DollarSign size={14} /> Thanh toán
+                    <DollarSign size={14} /> {tr('Thanh toán')}
                   </button>
                 </div>
               ))}
@@ -620,14 +622,14 @@ export default function EmployeeManagementTab() {
           <div className="cms-hr-panel overflow-hidden">
             <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
               <h3 className="cms-hr-heading flex items-center gap-2">
-                <Calendar size={16} className="text-blue-500" /> Lịch sử trả lương
+                <Calendar size={16} className="text-blue-500" /> {tr('Lịch sử trả lương')}
               </h3>
             </div>
 
             {/* Mobile payroll cards */}
             <div className="md:hidden p-3 space-y-3">
               {payrollLogs.length === 0 ? (
-                <div className="text-center py-8 text-slate-400 text-[15px]">Chưa có lịch sử trả lương</div>
+                <div className="text-center py-8 text-slate-400 text-[15px]">{tr('Chưa có lịch sử trả lương')}</div>
               ) : payrollLogs.map((log) => (
                 <article key={log._id} className="cms-hr-emp-card space-y-1.5">
                   <div className="flex items-start justify-between gap-2">
@@ -639,7 +641,7 @@ export default function EmployeeManagementTab() {
                   </p>
                   <div className="flex flex-wrap gap-2 items-center">
                     <span className={`text-[11px] px-2 py-0.5 rounded-full font-bold ${log.salaryType === 'LUONG_CUNG' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>
-                      {log.salaryType === 'LUONG_CUNG' ? 'Lương cứng' : 'Ca dạy'}
+                      {tr(log.salaryType === 'LUONG_CUNG' ? 'Lương cứng' : 'Ca dạy')}
                     </span>
                     <span className="text-[12px] text-slate-500">{fmtDate(log.payDate)}</span>
                   </div>
@@ -655,29 +657,29 @@ export default function EmployeeManagementTab() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="px-6 py-3 text-left text-xs font-black text-gray-500 ">Nhân viên</th>
-                    <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Chức vụ</th>
-                    <th className="px-4 py-3 text-right text-xs font-black text-gray-500 ">Số tiền</th>
-                    <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">Loại</th>
-                    <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">Ngày trả</th>
-                    <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">Ghi chú</th>
+                    <th className="px-6 py-3 text-left text-xs font-black text-gray-500 ">{tr('Nhân viên')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">{tr('Chức vụ')}</th>
+                    <th className="px-4 py-3 text-right text-xs font-black text-gray-500 ">{tr('Số tiền')}</th>
+                    <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">{tr('Loại')}</th>
+                    <th className="px-4 py-3 text-center text-xs font-black text-gray-500 ">{tr('Ngày trả')}</th>
+                    <th className="px-4 py-3 text-left text-xs font-black text-gray-500 ">{tr('Ghi chú')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-50">
                   {payrollLogs.length === 0 ? (
-                    <tr><td colSpan={6} className="text-center py-8 text-gray-400 text-sm">Chưa có lịch sử trả lương</td></tr>
+                    <tr><td colSpan={6} className="text-center py-8 text-gray-400 text-sm">{tr('Chưa có lịch sử trả lương')}</td></tr>
                   ) : payrollLogs.map((log) => (
                     <tr key={log._id} className="hover:bg-gray-50 transition">
                       <td className="px-6 py-3 font-medium text-gray-800">{log.employeeName}</td>
                       <td className="px-4 py-3">
                         <span className="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-bold">
-                          {POSITION_MAP[log.position]?.label || log.position}
+                          {tr(POSITION_MAP[log.position]?.label || log.position)}
                         </span>
                       </td>
                       <td className="px-4 py-4 text-right font-black text-emerald-700">{fmtSalary(log.amount)}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${log.salaryType === 'LUONG_CUNG' ? 'bg-blue-50 text-blue-700' : 'bg-amber-50 text-amber-700'}`}>
-                          {log.salaryType === 'LUONG_CUNG' ? 'Lương cứng' : 'Ca dạy'}
+                          {tr(log.salaryType === 'LUONG_CUNG' ? 'Lương cứng' : 'Ca dạy')}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center text-xs text-gray-500">{fmtDate(log.payDate)}</td>
@@ -698,7 +700,7 @@ export default function EmployeeManagementTab() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label={editingEmp ? 'Chỉnh sửa Nhân viên' : 'Thêm Nhân viên mới'}
+            aria-label={tr(editingEmp ? 'Chỉnh sửa Nhân viên' : 'Thêm Nhân viên mới')}
             className="cms-sheet cms-hr-sheet w-full md:max-w-2xl"
             onClick={(e) => e.stopPropagation()}
           >
@@ -706,7 +708,7 @@ export default function EmployeeManagementTab() {
             <div className="cms-hr-sheet-header">
               <h3 className="text-base sm:text-lg font-semibold text-slate-900 flex items-center gap-2 min-w-0">
                 <Briefcase size={18} className="text-emerald-600 flex-shrink-0" />
-                <span className="truncate">{editingEmp ? 'Chỉnh sửa Nhân viên' : 'Thêm Nhân viên mới'}</span>
+                <span className="truncate">{tr(editingEmp ? 'Chỉnh sửa Nhân viên' : 'Thêm Nhân viên mới')}</span>
               </h3>
               <button type="button" onClick={() => setShowForm(false)} className="w-11 h-11 rounded-xl bg-slate-50 flex items-center justify-center text-slate-500" aria-label="Đóng">
                 <X size={18} />
@@ -715,45 +717,45 @@ export default function EmployeeManagementTab() {
             <div className="cms-sheet-body space-y-5">
               <div>
                 <p className="text-xs font-black text-gray-500  tracking-wider mb-3 flex items-center gap-1.5">
-                  <Users size={13} /> Thông tin cơ bản
+                  <Users size={13} /> {tr('Thông tin cơ bản')}
                 </p>
                 <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 sm:gap-4">
                   <div className="min-[480px]:col-span-2">
-                    <label className="cms-hr-label">Họ tên *</label>
+                    <label className="cms-hr-label">{tr('Họ tên')} *</label>
                     <input type="text" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
                       className="cms-hr-input w-full" placeholder="Nguyễn Văn A" />
                   </div>
                   <div>
-                    <label className="cms-hr-label">Số điện thoại</label>
+                    <label className="cms-hr-label">{tr('Số điện thoại')}</label>
                     <input type="text" value={form.phone} onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                       className="cms-hr-input w-full" placeholder="0912345678" />
                   </div>
                   <div>
-                    <label className="cms-hr-label">Chức vụ</label>
+                    <label className="cms-hr-label">{tr('Chức vụ')}</label>
                     <CmsSelect value={form.position} onChange={(e) => setForm((f) => ({ ...f, position: e.target.value }))}
                       className="cms-hr-input w-full">
-                      {POSITIONS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      {POSITIONS.map((p) => <option key={p.value} value={p.value}>{tr(p.label)}</option>)}
                     </CmsSelect>
                   </div>
                   <div>
-                    <label className="cms-hr-label">Mức lương (VNĐ/tháng)</label>
+                    <label className="cms-hr-label">{tr('Mức lương (VNĐ/tháng)')}</label>
                     <input type="number" value={form.baseSalary} onChange={(e) => setForm((f) => ({ ...f, baseSalary: e.target.value }))}
                       className="cms-hr-input w-full" placeholder="5000000" />
                   </div>
                   <div>
-                    <label className="cms-hr-label">Ngày vào làm</label>
+                    <label className="cms-hr-label">{tr('Ngày vào làm')}</label>
                     <input type="date" value={form.startDate} onChange={(e) => setForm((f) => ({ ...f, startDate: e.target.value }))}
                       className="cms-hr-input w-full" />
                   </div>
                   {canAccessAllBranches && (
                     <div className="min-[480px]:col-span-2">
-                      <label className="cms-hr-label">Chi nhánh</label>
+                      <label className="cms-hr-label">{tr('Chi nhánh')}</label>
                       <CmsSelect value={form.branchId} onChange={(e) => {
                         const br = branches.find((b) => String(b._id) === e.target.value);
                         setForm((f) => ({ ...f, branchId: e.target.value, branchCode: br?.code || br?.name || '' }));
                       }}
                         className="cms-hr-input w-full">
-                        <option value="">- Chọn chi nhánh -</option>
+                        <option value="">- {tr('Chọn chi nhánh')} -</option>
                         {branches.map((b) => <option key={b._id} value={b._id}>{b.name} ({b.code})</option>)}
                       </CmsSelect>
                     </div>
@@ -763,24 +765,24 @@ export default function EmployeeManagementTab() {
 
               <div>
                 <p className="text-xs font-black text-gray-500  tracking-wider mb-3 flex items-center gap-1.5">
-                  <CreditCard size={13} /> Thông tin thanh toán (VietQR)
+                  <CreditCard size={13} /> {tr('Thông tin thanh toán (VietQR)')}
                 </p>
                 <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3 sm:gap-4">
                   <div className="min-[480px]:col-span-2">
-                    <label className="cms-hr-label">Ngân hàng</label>
+                    <label className="cms-hr-label">{tr('Ngân hàng')}</label>
                     <CmsSelect value={form.bankCode} onChange={(e) => setForm((f) => ({ ...f, bankCode: e.target.value }))}
                       className="cms-hr-input w-full">
-                      <option value="">- Chọn ngân hàng -</option>
+                      <option value="">- {tr('Chọn ngân hàng')} -</option>
                       {VN_BANKS.map((b) => <option key={`${b.code}-${b.shortName}`} value={b.code}>{b.shortName} - {b.name}</option>)}
                     </CmsSelect>
                   </div>
                   <div>
-                    <label className="cms-hr-label">Số tài khoản</label>
+                    <label className="cms-hr-label">{tr('Số tài khoản')}</label>
                     <input type="text" value={form.bankAccountNumber} onChange={(e) => setForm((f) => ({ ...f, bankAccountNumber: e.target.value }))}
                       className="cms-hr-input w-full" placeholder="0123456789" />
                   </div>
                   <div>
-                    <label className="cms-hr-label">Tên chủ tài khoản</label>
+                    <label className="cms-hr-label">{tr('Tên chủ tài khoản')}</label>
                     <input type="text" value={form.bankAccountName} onChange={(e) => setForm((f) => ({ ...f, bankAccountName: e.target.value.toUpperCase() }))}
                       className="cms-hr-input w-full " placeholder="Nguyen van a" />
                   </div>
@@ -788,23 +790,23 @@ export default function EmployeeManagementTab() {
               </div>
 
               <div>
-                <label className="cms-hr-label">Ghi chú</label>
+                <label className="cms-hr-label">{tr('Ghi chú')}</label>
                 <textarea value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
-                  className="cms-hr-input w-full !h-auto py-3 resize-none min-h-[64px]" placeholder="Ghi chú tùy ý..." />
+                  className="cms-hr-input w-full !h-auto py-3 resize-none min-h-[64px]" placeholder={tr('Ghi chú tùy ý...')} />
               </div>
 
               {form.position === 'GIANG_VIEN' && (
                 <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[13px] text-amber-700">
-                  Chức vụ <strong>Giảng viên</strong>: Đây là lương cứng hàng tháng. Tiền ca dạy sẽ được tính riêng ở module Giảng viên.
+                  {tr('Chức vụ')} <strong>{tr('Giảng viên')}</strong>: {tr('Đây là lương cứng hàng tháng. Tiền ca dạy sẽ được tính riêng ở module Giảng viên.')}
                 </div>
               )}
             </div>
             <div className="cms-sheet-footer">
-              <button type="button" onClick={() => setShowForm(false)} className="cms-hr-btn cms-hr-btn-outline flex-1">Hủy</button>
+              <button type="button" onClick={() => setShowForm(false)} className="cms-hr-btn cms-hr-btn-outline flex-1">{tr('Hủy')}</button>
               <button type="button" onClick={handleSave} disabled={saving || !form.name.trim()}
                 className="cms-hr-btn cms-hr-btn-primary flex-[1.4] disabled:opacity-50">
                 {saving && <Loader2 size={14} className="animate-spin" />}
-                {editingEmp ? 'Cập nhật' : 'Thêm nhân viên'}
+                {tr(editingEmp ? 'Cập nhật' : 'Thêm nhân viên')}
               </button>
             </div>
           </div>
@@ -826,7 +828,7 @@ export default function EmployeeManagementTab() {
             <div className="cms-hr-sheet-header cms-hr-sheet-header-pay">
               <h3 className="text-base sm:text-lg font-semibold text-white flex items-center gap-2 min-w-0">
                 <DollarSign size={18} className="flex-shrink-0" />
-                <span className="truncate">Thanh toán - {showPayModal.name}</span>
+                <span className="truncate">{tr('Thanh toán')} - {showPayModal.name}</span>
               </h3>
               <button type="button" onClick={() => setShowPayModal(null)} className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-white" aria-label="Đóng">
                 <X size={18} />
@@ -853,34 +855,34 @@ export default function EmployeeManagementTab() {
                       </div>
                       <div className="text-center space-y-1.5 w-full max-w-[240px]">
                         <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-200">
-                          <p className="text-[10px] text-gray-400  font-bold mb-0.5">Ngân hàng</p>
+                          <p className="text-[10px] text-gray-400  font-bold mb-0.5">{tr('Ngân hàng')}</p>
                           <p className="text-sm font-black text-gray-800">
                             {BANK_MAP[showPayModal.bankAccount.bankCode]?.shortName || showPayModal.bankAccount.bankCode}
                           </p>
                         </div>
                         <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-200">
-                          <p className="text-[10px] text-gray-400  font-bold mb-0.5">Số tài khoản</p>
+                          <p className="text-[10px] text-gray-400  font-bold mb-0.5">{tr('Số tài khoản')}</p>
                           <p className="text-sm font-black text-gray-800 tracking-wider">{showPayModal.bankAccount.accountNumber}</p>
                         </div>
                         <div className="bg-white rounded-xl p-3 shadow-sm border border-gray-200">
-                          <p className="text-[10px] text-gray-400  font-bold mb-0.5">Người nhận</p>
+                          <p className="text-[10px] text-gray-400  font-bold mb-0.5">{tr('Người nhận')}</p>
                           <p className="text-sm font-black text-gray-800 uppercase">{showPayModal.bankAccount.accountName || showPayModal.name}</p>
                         </div>
                       </div>
-                      <p className="text-[9px] text-gray-400 mt-3 text-center">QR tự động cập nhật khi thay đổi số tiền / ghi chú</p>
+                      <p className="text-[9px] text-gray-400 mt-3 text-center">{tr('QR tự động cập nhật khi thay đổi số tiền / ghi chú')}</p>
                     </>
                   ) : (
                     <div className="text-center py-8 px-2">
                       <div className="w-16 h-16 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
                         <AlertCircle size={28} className="text-amber-500" />
                       </div>
-                      <p className="text-sm font-bold text-amber-700 mb-1">Chưa có thông tin ngân hàng</p>
+                      <p className="text-sm font-bold text-amber-700 mb-1">{tr('Chưa có thông tin ngân hàng')}</p>
                       <p className="text-xs text-gray-400 max-w-[220px] mx-auto">
-                        Nhân viên này chưa cập nhật thông tin ngân hàng. Vui lòng cập nhật hồ sơ để sử dụng mã QR.
+                        {tr('Nhân viên này chưa cập nhật thông tin ngân hàng. Vui lòng cập nhật hồ sơ để sử dụng mã QR.')}
                       </p>
                       <button type="button" onClick={() => { setShowPayModal(null); openEdit(showPayModal); }}
                         className="mt-3 min-h-11 text-xs text-emerald-600 font-bold hover:underline inline-flex items-center justify-center gap-0.5 mx-auto">
-                        Cập nhật hồ sơ ngay
+                        {tr('Cập nhật hồ sơ ngay')}
                         <NavArrow size={14} className="text-emerald-600" />
                       </button>
                     </div>
@@ -894,11 +896,11 @@ export default function EmployeeManagementTab() {
                     </div>
                     <div>
                       <p className="font-bold text-gray-800">{showPayModal.name}</p>
-                      <p className="text-xs text-gray-400">{POSITION_MAP[showPayModal.position]?.label || showPayModal.position} · Lương: {fmt(showPayModal.baseSalary)}</p>
+                      <p className="text-xs text-gray-400">{tr(POSITION_MAP[showPayModal.position]?.label || showPayModal.position)} · {tr('Lương')}: {fmt(showPayModal.baseSalary)}</p>
                     </div>
                   </div>
                   <div>
-                    <label className="cms-hr-label">Số tiền trả (VNĐ) *</label>
+                    <label className="cms-hr-label">{tr('Số tiền trả (VNĐ)')} *</label>
                     <input type="number" value={payForm.amount} onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))}
                       className="cms-hr-input w-full" />
                     {payForm.amount && (
@@ -907,18 +909,18 @@ export default function EmployeeManagementTab() {
                   </div>
                   <div className="grid grid-cols-1 min-[480px]:grid-cols-2 gap-3">
                     <div>
-                      <label className="cms-hr-label">Ngày trả</label>
+                      <label className="cms-hr-label">{tr('Ngày trả')}</label>
                       <input type="date" value={payForm.payDate} onChange={(e) => setPayForm((f) => ({ ...f, payDate: e.target.value }))}
                         className="cms-hr-input w-full" />
                     </div>
                     <div>
-                      <label className="cms-hr-label">Tháng lương</label>
+                      <label className="cms-hr-label">{tr('Tháng lương')}</label>
                       <input type="text" value={payForm.monthLabel} onChange={(e) => setPayForm((f) => ({ ...f, monthLabel: e.target.value }))}
                         className="cms-hr-input w-full" placeholder="Tháng 4/2026" />
                     </div>
                   </div>
                   <div>
-                    <label className="cms-hr-label">Ghi chú</label>
+                    <label className="cms-hr-label">{tr('Ghi chú')}</label>
                     <textarea value={payForm.note} onChange={(e) => setPayForm((f) => ({ ...f, note: e.target.value }))}
                       className="cms-hr-input w-full !h-auto py-3 resize-none min-h-[64px]" placeholder="VD: Đã trừ 1 ngày nghỉ..." />
                   </div>
@@ -926,11 +928,11 @@ export default function EmployeeManagementTab() {
               </div>
             </div>
             <div className="cms-sheet-footer">
-              <button type="button" onClick={() => setShowPayModal(null)} className="cms-hr-btn cms-hr-btn-outline flex-1">Hủy</button>
+              <button type="button" onClick={() => setShowPayModal(null)} className="cms-hr-btn cms-hr-btn-outline flex-1">{tr('Hủy')}</button>
               <button type="button" onClick={handlePay} disabled={saving || !payForm.amount}
                 className="cms-hr-btn cms-hr-btn-pay flex-[1.4] disabled:opacity-50">
                 {saving && <Loader2 size={14} className="animate-spin" />}
-                Xác nhận thanh toán
+                {tr('Xác nhận thanh toán')}
               </button>
             </div>
           </div>
@@ -944,23 +946,23 @@ export default function EmployeeManagementTab() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Xác nhận xóa"
+            aria-label={tr('Xác nhận xóa')}
             className="cms-sheet cms-hr-sheet w-full md:max-w-sm"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="cms-sheet-handle md:hidden" aria-hidden="true" />
             <div className="cms-hr-sheet-header cms-hr-sheet-header-danger">
-              <h3 className="text-base font-semibold text-white flex items-center gap-2"><Trash2 size={18} /> Xác nhận xóa</h3>
+              <h3 className="text-base font-semibold text-white flex items-center gap-2"><Trash2 size={18} /> {tr('Xác nhận xóa')}</h3>
               <button type="button" onClick={() => setDeleteConfirm(null)} className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center text-white" aria-label="Đóng">
                 <X size={18} />
               </button>
             </div>
             <div className="cms-sheet-body">
-              <p className="text-[15px] text-gray-600">Bạn có chắc muốn xóa nhân viên <strong>{deleteConfirm.name}</strong>?</p>
+              <p className="text-[15px] text-gray-600">{tr('Bạn có chắc muốn xóa nhân viên')} <strong>{deleteConfirm.name}</strong>?</p>
             </div>
             <div className="cms-sheet-footer">
-              <button type="button" onClick={() => setDeleteConfirm(null)} className="cms-hr-btn cms-hr-btn-outline flex-1">Hủy</button>
-              <button type="button" onClick={handleDelete} className="cms-hr-btn cms-hr-btn-danger flex-1">Xóa</button>
+              <button type="button" onClick={() => setDeleteConfirm(null)} className="cms-hr-btn cms-hr-btn-outline flex-1">{tr('Hủy')}</button>
+              <button type="button" onClick={handleDelete} className="cms-hr-btn cms-hr-btn-danger flex-1">{tr('Xóa')}</button>
             </div>
           </div>
         </>

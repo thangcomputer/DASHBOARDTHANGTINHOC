@@ -36,7 +36,7 @@ export default function CertPrepPlayerFooter({
           disabled={nextDisabled}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed ${
             nextPrimary
-              ? 'border border-emerald-500/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100'
+              ? 'border border-red-600/40 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100'
               : 'border border-sky-500/40 bg-sky-500/20 hover:bg-sky-500/30 text-sky-100'
           }`}
         >
@@ -61,7 +61,7 @@ export default function CertPrepPlayerFooter({
           type="button"
           onClick={onSubmit}
           disabled={submitDisabled}
-          className="min-h-11 px-5 rounded-xl font-black text-sm bg-gradient-to-r from-emerald-600 to-emerald-600 text-white shadow-md shadow-emerald-600/20 disabled:opacity-60 inline-flex items-center gap-2"
+          className="min-h-11 px-5 rounded-xl font-black text-sm bg-red-600 text-white shadow-md shadow-slate-900/10 disabled:opacity-60 inline-flex items-center gap-2"
         >
           <Send size={15} aria-hidden="true" /> Nộp bài
         </button>
@@ -71,7 +71,7 @@ export default function CertPrepPlayerFooter({
           disabled={nextDisabled}
           className={`min-h-11 px-4 rounded-xl font-bold text-sm inline-flex items-center gap-1 disabled:opacity-40 ${
             nextPrimary
-              ? 'bg-slate-900 text-white'
+              ? 'bg-red-600 text-white'
               : 'text-slate-700 border border-slate-200 bg-white'
           }`}
         >

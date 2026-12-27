@@ -2,12 +2,13 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from 'react-dom';
 import CtaArrowBadge from '../../ui/CtaArrowBadge';
 import {
-  Award, BookOpen, Check, ChevronDown, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Loader2, Lock, Paperclip, Play, PlayCircle, Route, Sparkles, Star, Trophy, X,
+  Award, BookOpen, Check, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Loader2, Lock, Paperclip, Play, PlayCircle, Route, Sparkles, Star, Trophy, X,
 } from 'lucide-react';
 import {
   pickActivePathTopic as pickActivePathTopicShared,
 } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { pathNodeMapLabel, pathNodeStartBubbleLabel } from '../../../../../shared/dailyPractice/pathNodeNudge.mjs';
+import { resolvePathNodeDisplay } from '../../../../../shared/dailyPractice/pathNodeDisplay.mjs';
 import { resolveNodeExerciseProgress } from '../../../../../shared/dailyPractice/nodeExerciseProgress.mjs';
 import {
   PATH_HUB_PROGRESS_RING,
@@ -38,6 +39,7 @@ import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { collectNodeVideos, collectUnitVideos, UnitStageHeader } from './PathUnitStageHeader';
 import { UnitStageChest } from './UnitStageChest';
 import LevelUnlockEffect, { useNewlyUnlockedUnit } from './LevelUnlockEffect';
+import { useLanguage } from '../../../context/LanguageContext';
 
 export { collectUnitVideos, UnitStageHeader };
 
@@ -51,6 +53,11 @@ function buildUnitStages(unit, unitLocked = false, practiceStats = null) {
     const isMilestone = node.icon === 'crown' || (nodes.length >= 2 && index === nodes.length - 1);
     const isLesson = !isMilestone && (node.kind === 'study' || node.icon === 'book' || node.icon === 'clipboard');
     const isLocked = Boolean(unitLocked || node.state === 'locked');
+    const localLesson = isLesson ? readVideoLessonProgress(unit?.id, node?.key) : null;
+    const displayMeta = resolvePathNodeDisplay(unit, node, index, nodes.length, {
+      lockedUnit: unitLocked,
+      localLessonPct: typeof localLesson?.pct === 'number' ? localLesson.pct : null,
+    });
     const levels = Array.isArray(node.levels) ? node.levels : [];
     const doneLevels = levels.filter((lv) => lv?.state === 'completed').length;
     const passedExSet = new Set(Array.isArray(unit?.passedExercises) ? unit.passedExercises : []);
@@ -63,9 +70,9 @@ function buildUnitStages(unit, unitLocked = false, practiceStats = null) {
     const exercisesDoneCount = exProg.passedCount;
     const exercisesSkippedCount = exProg.skippedCount;
     const isSkippedIncomplete = !isLocked && exProg.hasSkippedIncomplete;
-    const easyDone = !isLocked && (node.state === 'completed' || levels[0]?.state === 'completed');
-    const mediumDone = !isLocked && (node.state === 'completed' || (easyDone && levels[1]?.state === 'completed'));
-    const hardDone = !isLocked && (node.state === 'completed' || (mediumDone && levels[2]?.state === 'completed'));
+    const easyDone = !isLocked && (displayMeta.effectiveDone || levels[0]?.state === 'completed');
+    const mediumDone = !isLocked && (displayMeta.effectiveDone || (easyDone && levels[1]?.state === 'completed'));
+    const hardDone = !isLocked && (displayMeta.effectiveDone || (mediumDone && levels[2]?.state === 'completed'));
     const passedTier = hardDone ? 'hard' : mediumDone ? 'medium' : easyDone ? 'easy' : 'none';
     const tiers = [
       {
@@ -94,44 +101,19 @@ function buildUnitStages(unit, unitLocked = false, practiceStats = null) {
       },
     ];
 
-    let progress = 0;
-    const localLesson = isLesson ? readVideoLessonProgress(unit?.id, node?.key) : null;
-    if (isSkippedIncomplete) {
-      if (node.icon === 'clipboard' && !node.hasStudyContent) {
-        progress = exProg.percent;
-      } else if (levels.length > 0) {
-        progress = Math.min(99, Math.round(((doneLevels + exercisesDoneCount) / (levels.length + exercisesTotalCount)) * 100));
-      } else {
-        progress = exProg.percent;
-      }
-    } else if (!isLocked && exercisesTotalCount > 0 && node.icon === 'clipboard' && !node.hasStudyContent) {
-      progress = exProg.percent;
-    } else if (localLesson && typeof localLesson.pct === 'number' && !isLocked) {
-      progress = localLesson.pct;
-    } else if (node.state === 'completed') {
-      progress = 100;
-    } else if (!isLocked) {
-      if (typeof node.progress === 'number' && Number.isFinite(node.progress)) {
-        progress = Math.max(0, Math.min(100, Math.round(node.progress)));
-      } else if (levels.length > 0) {
-        progress = Math.round((doneLevels / levels.length) * 100);
-      }
-    }
+    const progress = displayMeta.progress;
 
     const status = isLocked
       ? 'locked'
       : isSkippedIncomplete
         ? 'incomplete'
-        : (progress >= 100 || node.state === 'completed')
+        : (progress >= 100 || displayMeta.effectiveDone)
           ? 'completed'
           : progress > 0
             ? 'in_progress'
             : 'ready';
 
-    const rawLabel = pathNodeMapLabel(node);
-    const title = isMilestone && (!rawLabel || rawLabel === 'Hoàn thành')
-      ? 'Vượt chặng'
-      : (rawLabel || (index === 0 ? 'Học bài' : index === 1 ? 'Luyện tập' : index === 2 ? 'Thử thách' : 'Vượt chặng'));
+    const title = displayMeta.displayLabel;
 
     const nextUnlockedLevel = levels.find((lv) => lv?.state !== 'completed' && lv?.state !== 'locked') || levels[0];
     const nextLevelKey = nextUnlockedLevel?.key || (isMilestone ? 'challenge' : 'learn');
@@ -1020,6 +1002,7 @@ export default function PathView({
   onTopicChange, onStartStep, onPathChanged, layout: _layout = 'default', showSubjectBar = true,
   continueVideo = false, onContinueVideoOpened, requestedLesson = null, onRequestedLessonOpened,
 }) {
+  const { t, tr } = useLanguage();
   const { activeCourse, allVisibleClasses, loading: coursesLoading, refreshCourses } = useActiveCourse();
   const topics = useMemo(() => path?.topics || [], [path]);
   const [topicId, setTopicId] = useState('');
@@ -1277,15 +1260,15 @@ export default function PathView({
   const errorBanner = error ? <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">{error}</p> : null;
 
   if (loading && !path) {
-    return <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Đang tải lộ trình…</p>;
+    return <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> {t('Đang tải lộ trình…', 'Loading learning path…')}</p>;
   }
   if (error && !topics.length) return errorBanner;
   if (!topics.length) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
         <Mascot mood="thinking" size={80} className="mx-auto" />
-        <p className="mt-3 font-bold text-slate-700">Trung tâm đang soạn lộ trình luyện tập.</p>
-        <p className="text-sm text-slate-500">Bạn có thể dùng chế độ Luyện tự do trong lúc chờ nhé!</p>
+        <p className="mt-3 font-bold text-slate-700">{t('Trung tâm đang soạn lộ trình luyện tập.', 'The center is preparing the practice path.')}</p>
+        <p className="text-sm text-slate-500">{t('Bạn có thể dùng chế độ Luyện tự do trong lúc chờ nhé!', 'You can use Free Practice while you wait!')}</p>
       </div>
     );
   }
@@ -1362,9 +1345,9 @@ export default function PathView({
                   <Icon size={17} aria-hidden="true" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-black text-slate-900">{item.topic.name}</span>
+                  <span className="block text-sm font-black text-slate-900">{tr(item.topic.name)}</span>
                   <span className="block text-[11px] font-bold text-emerald-600">
-                    {item.totalUnits > 0 ? 'Đã sẵn sàng' : 'Đang soạn'}
+                    {item.totalUnits > 0 ? t('Đã sẵn sàng', 'Ready') : t('Đang soạn', 'Preparing')}
                     <span className="ml-1 font-semibold text-slate-400">· {item.completedUnits}/{item.totalUnits}</span>
                   </span>
                 </span>
@@ -1395,78 +1378,11 @@ export default function PathView({
               ));
               const isLast = unitIndex === current.units.length - 1;
               const courseDone = !current.next && current.totalUnits > 0 && current.completedUnits >= current.totalUnits;
-              const doneSteps = (unit.steps || []).filter((s) => s.state === 'completed').length;
-              const totalSteps = (unit.steps || []).length || unit.totalSteps || 0;
               const isLockedExpanded = Boolean(expandedLockedIds[unit.id]);
+              const showJourney = !isDewdrop || !locked || isLockedExpanded;
               return (
                 <article key={unit.id} className="dp-path-unit-stage relative z-[2] w-full">
-                  {isDewdrop && locked ? (
-                    <div className="dew-card p-5 mb-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100/90 border border-white px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
-                            {`CHẶNG ${unit.index} · ${unit.requiresSubscription ? 'CẦN ĐĂNG KÝ GÓI' : 'CHƯA MỞ'}`}
-                          </span>
-                          <h3 className="mt-2 text-[17px] font-black leading-snug text-slate-800">
-                            {`${unit.title}${totalSteps > 0 ? ` (${doneSteps}/${totalSteps} bài)` : ''}`}
-                          </h3>
-                        </div>
-                        <div className="relative shrink-0 w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-100 via-white to-sky-50 border border-white shadow-sm flex items-center justify-center">
-                          <Trophy className="w-7 h-7 text-slate-300" />
-                          <span className="absolute -top-1 -right-1 w-6 h-6 rounded-full bg-white shadow border border-slate-100 flex items-center justify-center">
-                            <Lock className="w-3.5 h-3.5 text-slate-400" />
-                          </span>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          gameSounds.tap();
-                          toggleLockedPreview(unit.id);
-                        }}
-                        aria-expanded={isLockedExpanded}
-                        className="dew-btn-white mt-4 w-full py-2.5 px-4 text-[13px] font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
-                      >
-                        <span>{isLockedExpanded ? 'Thu gọn' : 'Xem trước'}</span>
-                        <ChevronDown className={`w-4 h-4 transition-transform ${isLockedExpanded ? 'rotate-180' : ''}`} />
-                      </button>
-
-                      {isLockedExpanded ? (
-                        <div className="mt-3 pt-3 border-t border-white/80 space-y-3">
-                          <DewdropHorizontalJourney
-                            unit={unit}
-                            topicName={current.topic?.name || ''}
-                            pathItems={pathItems}
-                            nextIdx={nextIdx}
-                            hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? popover.nodeKey : ''}
-                            locked={locked}
-                            hubAnchorRef={hubAnchorRef}
-                            onSelectNode={(nodeKey) => toggleHub(unit, nodeKey)}
-                            onOpenLessonPill={() => {
-                              gameSounds.tap();
-                              if (unit.requiresSubscription) openUpgradeModal();
-                            }}
-                          />
-                          {unit.requiresSubscription ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                gameSounds.tap();
-                                openUpgradeModal();
-                              }}
-                              className="dew-btn-amber inline-flex w-full items-center justify-center gap-2 py-2.5 text-[13px] font-extrabold text-white whitespace-nowrap cursor-pointer"
-                            >
-                              <span>Mở khóa chặng này</span>
-                              <CtaArrowBadge size="sm" tone="amber" />
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  <div className={isDewdrop && locked ? 'hidden' : 'space-y-3'}>
+                  <div className="space-y-3">
                     <div className="relative z-20">
                       <UnitStageHeader
                         unit={unit}
@@ -1474,8 +1390,14 @@ export default function PathView({
                         highlight={isNextUnit}
                         hasVideo={hasVideo}
                         isStarted={startedUnitIds.includes(unit.id)}
+                        isLockedExpanded={isLockedExpanded}
+                        onTogglePreview={isDewdrop && locked ? () => {
+                          gameSounds.tap();
+                          toggleLockedPreview(unit.id);
+                        } : undefined}
                         onStartUnit={() => openUnitStageAction(unit, isNextUnit)}
                         onStageAction={() => openUnitStageAction(unit, isNextUnit)}
+                        showRoadmap={!isDewdrop}
                         onTestOut={() => toggle(unit, 'challenge', true)}
                         onUpgrade={() => {
                           gameSounds.tap();
@@ -1483,6 +1405,7 @@ export default function PathView({
                         }}
                         onRoadmap={() => {
                           gameSounds.tap();
+                          if (isDewdrop) return;
                           if (unit.requiresSubscription) {
                             openUpgradeModal();
                             return;
@@ -1494,61 +1417,64 @@ export default function PathView({
                       />
                     </div>
 
-                    <div className="dp-path-unit-stage__journey relative z-30 w-full">
-                      <DewdropHorizontalJourney
-                        unit={unit}
-                        topicName={current.topic?.name || ''}
-                        pathItems={pathItems}
-                        nextIdx={nextIdx}
-                        hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? popover.nodeKey : ''}
-                        locked={locked}
-                        hubAnchorRef={hubAnchorRef}
-                        onSelectNode={(nodeKey) => toggleHub(unit, nodeKey)}
-                        onOpenLessonPill={(pill) => {
-                          gameSounds.tap();
-                          if (locked) {
-                            if (unit.requiresSubscription) openUpgradeModal();
-                            return;
-                          }
-                          const firstNodeKey = unit.pathNodes?.[0]?.key || 'study';
-                          if (pill?.nodeKey === firstNodeKey && isStudyFirstNode(unit, firstNodeKey)) {
-                            setPopover(null);
-                            setMilestoneOpen({ unitId: unit.id, nodeKey: firstNodeKey });
-                            return;
-                          }
-                          if (pill?.lesson && pill.lesson.state !== 'locked') {
-                            setPopover(null);
-                            setMilestoneOpen({ unitId: unit.id, nodeKey: pill?.nodeKey || firstNodeKey });
-                            return;
-                          }
-                          if (pill?.action === 'roadmap') {
-                            setPopover(null);
-                            setRoadmapOpen({ unit });
-                            return;
-                          }
-                          toggleHub(unit, pill?.nodeKey || firstNodeKey);
-                        }}
-                      />
+                    {showJourney ? (
+                      <div className="dp-path-unit-stage__journey relative z-30 w-full space-y-3">
+                        <DewdropHorizontalJourney
+                          unit={unit}
+                          topicName={current.topic?.name || ''}
+                          pathItems={pathItems}
+                          nextIdx={nextIdx}
+                          hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? popover.nodeKey : ''}
+                          locked={locked}
+                          hubAnchorRef={hubAnchorRef}
+                          onSelectNode={(nodeKey) => toggleHub(unit, nodeKey)}
+                          onOpenLessonPill={(pill) => {
+                            gameSounds.tap();
+                            if (locked) {
+                              if (unit.requiresSubscription) openUpgradeModal();
+                              return;
+                            }
+                            const firstNodeKey = unit.pathNodes?.[0]?.key || 'study';
+                            if (pill?.nodeKey === firstNodeKey && isStudyFirstNode(unit, firstNodeKey)) {
+                              setPopover(null);
+                              setMilestoneOpen({ unitId: unit.id, nodeKey: firstNodeKey });
+                              return;
+                            }
+                            if (pill?.lesson && pill.lesson.state !== 'locked') {
+                              setPopover(null);
+                              setMilestoneOpen({ unitId: unit.id, nodeKey: pill?.nodeKey || firstNodeKey });
+                              return;
+                            }
+                            if (pill?.action === 'roadmap') {
+                              setPopover(null);
+                              if (isDewdrop) return;
+                              setRoadmapOpen({ unit });
+                              return;
+                            }
+                            toggleHub(unit, pill?.nodeKey || firstNodeKey);
+                          }}
+                        />
 
-                      {unit.state === 'completed' ? (
-                        <div className="dp-path-unit-footer relative z-[2] mt-3 flex w-full justify-center px-1">
-                          <UnitStageChest
-                            unit={unit}
-                            variant="chip"
-                            onClaimed={() => onPathChanged?.()}
-                          />
-                        </div>
-                      ) : null}
+                        {unit.state === 'completed' ? (
+                          <div className="dp-path-unit-footer relative z-[2] mt-3 flex w-full justify-center px-1">
+                            <UnitStageChest
+                              unit={unit}
+                              variant="chip"
+                              onClaimed={() => onPathChanged?.()}
+                            />
+                          </div>
+                        ) : null}
 
-                      {isLast && courseDone ? (
-                        <div className="relative z-[2] mt-2 flex w-full flex-col items-center pb-2">
-                          <CourseFinaleCup
-                            courseDone
-                            onCelebrate={() => setTrophyModalOpen(true)}
-                          />
-                        </div>
-                      ) : null}
-                    </div>
+                        {isLast && courseDone ? (
+                          <div className="relative z-[2] mt-2 flex w-full flex-col items-center pb-2">
+                            <CourseFinaleCup
+                              courseDone
+                              onCelebrate={() => setTrophyModalOpen(true)}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                 </article>
               );
@@ -1645,7 +1571,7 @@ export default function PathView({
           }}
         />
       )}
-      {roadmapOpen ? (
+      {roadmapOpen && !isDewdrop ? (
         <PathUnitRoadmapModal
           unit={roadmapOpen.unit}
           color={unitColor(roadmapOpen.unit.index)}
@@ -1686,38 +1612,47 @@ export default function PathView({
         const mIdx = mNodes.findIndex((n) => n.key === milestoneOpen.nodeKey);
         const mNode = mIdx >= 0 ? mNodes[mIdx] : null;
         if (!mUnit || !mNode) return null;
+        const prevStageNode = mIdx > 0 ? mNodes[mIdx - 1] : null;
         const nextNodeInOrder = mIdx >= 0 && mIdx + 1 < mNodes.length ? mNodes[mIdx + 1] : null;
         const nextStageNode = nextNodeInOrder
-          || mNodes.find((n, idx) => idx > mIdx && n.state !== 'locked')
-          || mNodes.find((n) => n.kind !== 'study' && n.icon !== 'book');
+          || (mIdx >= 0 ? mNodes.find((n, idx) => idx > mIdx && n.state !== 'locked') || null : null);
+        const openStageNode = (target) => {
+          if (!target || target.key === mNode.key) {
+            setMilestoneOpen(null);
+            return;
+          }
+          const isWorkspaceNode = target.kind === 'study'
+            || target.icon === 'book'
+            || target.icon === 'clipboard';
+          if (isWorkspaceNode) {
+            setMilestoneOpen({
+              unitId: mUnit.id,
+              nodeKey: target.key,
+              initialDifficulty: null,
+            });
+          } else {
+            setMilestoneOpen(null);
+            onStartStep(mUnit.id, target.key, 'learn', false);
+          }
+        };
         return (
           <VideoLessonWorkspace
             topicName={current?.topic?.name || ''}
             unit={mUnit}
             node={mNode}
+            prevNode={prevStageNode}
+            nextNode={nextStageNode}
             initialDifficulty={milestoneOpen.initialDifficulty ?? null}
             onClose={() => setMilestoneOpen(null)}
             onProgressChanged={onPathChanged}
-            onStartNextStage={async () => {
+            onGoPrevStage={prevStageNode ? async () => {
               await onPathChanged?.();
-              if (!nextStageNode || nextStageNode.key === mNode.key) {
-                setMilestoneOpen(null);
-                return;
-              }
-              const isWorkspaceNode = nextStageNode.kind === 'study'
-                || nextStageNode.icon === 'book'
-                || nextStageNode.icon === 'clipboard';
-              if (isWorkspaceNode) {
-                setMilestoneOpen({
-                  unitId: mUnit.id,
-                  nodeKey: nextStageNode.key,
-                  initialDifficulty: null,
-                });
-              } else {
-                setMilestoneOpen(null);
-                onStartStep(mUnit.id, nextStageNode.key, 'learn', false);
-              }
-            }}
+              openStageNode(prevStageNode);
+            } : undefined}
+            onStartNextStage={nextStageNode ? async () => {
+              await onPathChanged?.();
+              openStageNode(nextStageNode);
+            } : undefined}
           />
         );
       })()}

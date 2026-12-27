@@ -19,6 +19,12 @@ export function DewSkillTypeBridge({ children }: { children: React.ReactNode }) 
     document.getElementById('dew-be-vietnam-pro')?.remove();
     document.getElementById('dew-be-vietnam-pro-css')?.remove();
 
+    const fontLink = document.createElement('link');
+    fontLink.id = 'dew-be-vietnam-pro';
+    fontLink.rel = 'stylesheet';
+    fontLink.href = 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap';
+    document.head.appendChild(fontLink);
+
     let style = document.getElementById(WEB_STYLE_ID) as HTMLStyleElement | null;
     if (!style) {
       style = document.createElement('style');

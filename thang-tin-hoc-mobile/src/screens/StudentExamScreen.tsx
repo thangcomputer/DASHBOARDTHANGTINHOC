@@ -564,15 +564,17 @@ export function StudentExamScreen() {
               <View style={styles.submitModalActions}>
                 <DewButton
                   variant="white"
-                  size="sm"
+                  size="md"
                   label="Làm tiếp"
+                  style={{ flex: 1 }}
                   onPress={() => setSubmitConfirmationVisible(false)}
                 />
                 <DewButton
                   variant="primary"
-                  size="sm"
+                  size="md"
                   loading={submitting}
                   label={submitting ? 'Đang nộp...' : 'Nộp bài ngay'}
+                  style={{ flex: 1 }}
                   onPress={() => {
                     setSubmitConfirmationVisible(false);
                     void submitAnswers();
@@ -696,15 +698,16 @@ export function StudentExamScreen() {
                       <View style={styles.flex}>
                         <Text style={styles.dewExamCardTitle}>{title}</Text>
                         <Text style={styles.dewExamCardSub}>{isCertification ? 'Chỉ làm bài trên máy tính' : subtitle}</Text>
+                        {isCertification ? (
+                          <View style={styles.computerOnlyInline}>
+                            <Lock size={12} color="#64748B" />
+                            <Text style={styles.computerOnlyText}>Chỉ dành cho máy tính</Text>
+                          </View>
+                        ) : null}
                       </View>
                       <ChevronRight size={19} color="#64748B" />
                     </DewCard>
                   </Pressable>
-                  {isCertification ? (
-                    <View pointerEvents="none" style={styles.certificationVeil}>
-                      <View style={styles.computerOnly}><Lock size={15} color="#64748B" /><Text style={styles.computerOnlyText}>Chỉ dành cho máy tính</Text></View>
-                    </View>
-                  ) : null}
                 </View>
               );
             })}
@@ -873,7 +876,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-  tabCardActive: { borderColor: '#0F172A', backgroundColor: '#F8FAFC' },
+  tabCardActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
   tabCardDisabled: { opacity: 0.68 },
   tabIcon: {
     width: 48,
@@ -885,6 +888,19 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   tabTitle: { color: colors.ink, fontSize: typography.small, fontWeight: '800' },
   tabSubtitle: { color: colors.muted, fontSize: typography.caption, marginTop: 3, lineHeight: 17 },
   certificationVeil: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(255,255,255,0.72)', borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  computerOnlyInline: {
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    flexDirection: 'row',
+    gap: 5,
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingVertical: 3,
+    paddingHorizontal: 9,
+  },
   computerOnly: {
     flexDirection: 'row',
     gap: 6,
@@ -913,7 +929,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizGrid: { gap: spacing.md },
   quizGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
   quizCard: { gap: spacing.sm },
-  notificationQuizCard: { borderColor: '#0F172A', borderWidth: 2, backgroundColor: '#F8FAFC' },
+  notificationQuizCard: { borderColor: '#DC2626', borderWidth: 2, backgroundColor: '#FEF2F2' },
   notificationQuizLabel: { color: colors.brand, fontSize: typography.micro, fontWeight: '900' },
   quizCardWide: { width: '48%' },
   quizCardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
@@ -930,7 +946,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   scoreText: { color: '#15803D', fontSize: typography.small, fontWeight: '900' },
   quizAction: { marginTop: spacing.xs, minHeight: 42, borderRadius: radius.sm, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7, paddingHorizontal: spacing.sm },
   startAction: { backgroundColor: colors.brand },
-  reviewAction: { backgroundColor: '#1E293B' },
+  reviewAction: { backgroundColor: '#059669' },
   lockedAction: { backgroundColor: '#CBD5E1' },
   quizActionText: { color: colors.surface, fontSize: typography.micro, fontWeight: '900' },
   lockedActionText: { color: '#475569' },
@@ -992,7 +1008,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   submitModalCard: { width: '100%', maxWidth: 380, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   submitModalTitle: { color: colors.ink, fontSize: typography.heading, fontWeight: '900' },
   submitModalMessage: { color: colors.muted, fontSize: typography.body, lineHeight: 23, marginTop: spacing.sm },
-  submitModalActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm, marginTop: spacing.lg },
+  submitModalActions: { flexDirection: 'row', gap: 10, marginTop: spacing.lg },
   submitModalCancel: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: colors.canvas },
   submitModalCancelText: { color: colors.ink, fontSize: typography.micro, fontWeight: '800' },
   submitModalConfirm: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: radius.sm, backgroundColor: colors.brand },

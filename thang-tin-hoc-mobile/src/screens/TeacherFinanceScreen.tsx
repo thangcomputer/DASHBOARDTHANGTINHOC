@@ -362,7 +362,7 @@ export function TeacherFinanceScreen() {
 
           <Card style={styles.financeHeroCard}>
             <View style={styles.financeLabelRow}>
-              <TrendingUp size={16} color="#16A34A" />
+              <TrendingUp size={16} color="#475569" />
               <Text style={styles.financeStatLabel}>Tổng đã nhận</Text>
             </View>
             <Text numberOfLines={1} adjustsFontSizeToFit style={styles.financeHeroAmount}>{formatCurrency(overview.paidAmount)}</Text>
@@ -383,12 +383,13 @@ export function TeacherFinanceScreen() {
             </Card>
             <Card style={styles.financeStatCard}>
               <View style={styles.financeLabelRow}>
-                <CalendarDays size={15} color="#F43F5E" />
+                <CalendarDays size={15} color="#334155" />
                 <Text style={styles.financeStatLabel}>Tổng buổi đã dạy</Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Tải bảng kê Excel tháng này"
                   disabled={exporting}
+                  hitSlop={6}
                   onPress={() => { void exportMonthlyExcel(); }}
                   style={styles.financeExcelButton}
                 >
@@ -401,7 +402,7 @@ export function TeacherFinanceScreen() {
           </View>
           <Card style={styles.financeChartCard}>
             <View style={styles.financeCardHeading}>
-              <BarChart3 size={18} color="#2563EB" />
+              <BarChart3 size={18} color="#475569" />
               <Text style={styles.financeCardTitle}>Biểu đồ thu nhập</Text>
             </View>
             {chartData.length ? (
@@ -425,7 +426,7 @@ export function TeacherFinanceScreen() {
           </Card>
           <Card style={styles.financeHistoryCard}>
             <View style={styles.financeCardHeading}>
-              <CreditCard size={17} color="#16A34A" />
+              <CreditCard size={17} color="#475569" />
               <Text style={styles.financeCardTitle}>Lịch sử chuyển tiền hoa hồng</Text>
             </View>
             <View style={styles.financeFilters}>
@@ -555,24 +556,24 @@ const styles = StyleSheet.create({
   financeTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: 2 },
   financeSectionTitle: { flex: 1, color: colors.ink, fontSize: typography.small, fontWeight: '800' },
   financeTeacherName: { maxWidth: '44%', color: colors.muted, fontSize: typography.micro, lineHeight: 17, textAlign: 'right' },
-  financeHeroCard: { gap: spacing.xs, padding: spacing.lg, borderColor: '#BBF7D0', backgroundColor: '#FFFFFF' },
+  financeHeroCard: { gap: spacing.xs, padding: spacing.lg, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   financeLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   financeStatLabel: { color: colors.muted, fontSize: typography.micro, fontWeight: '800', letterSpacing: 0.35 },
-  financeHeroAmount: { color: '#16A34A', fontSize: 30, fontWeight: '900', marginTop: 1 },
+  financeHeroAmount: { color: '#0F172A', fontSize: 30, fontWeight: '900', marginTop: 1 },
   financeHint: { color: colors.muted, fontSize: typography.micro, lineHeight: 18 },
   financeStats: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.sm },
   financeStatCard: { flex: 1, minWidth: 0, gap: spacing.xs, padding: spacing.md, borderColor: '#E2E8F0' },
-  financeExcelButton: { width: 30, height: 30, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: radius.sm, backgroundColor: '#F0FDF4' },
+  financeExcelButton: { width: 36, height: 36, marginLeft: 'auto', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: radius.sm, backgroundColor: '#F8FAFC' },
   financePendingAmount: { color: '#D97706', fontSize: typography.small, fontWeight: '900', marginTop: 3 },
-  financeSessionAmount: { color: '#E11D48', fontSize: typography.small, fontWeight: '900', marginTop: 3 },
+  financeSessionAmount: { color: '#0F172A', fontSize: typography.small, fontWeight: '900', marginTop: 3 },
   financeChartCard: { gap: spacing.sm, padding: spacing.md },
   financeCardHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   financeCardTitle: { flex: 1, color: colors.ink, fontSize: typography.small, fontWeight: '800' },
   financeChartContent: { height: 136, minWidth: '100%', flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, borderBottomWidth: 1, borderStyle: 'dashed', borderBottomColor: colors.line },
   financeChartColumn: { width: 72, height: '100%', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.xs },
   financeChartValue: { maxWidth: 90, color: colors.muted, fontSize: typography.micro, fontWeight: '700' },
-  financeChartTrack: { width: 34, flex: 1, justifyContent: 'flex-end', overflow: 'hidden', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: '#EFF6FF' },
-  financeChartBar: { width: '100%', minHeight: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: '#4F46E5' },
+  financeChartTrack: { width: 34, flex: 1, justifyContent: 'flex-end', overflow: 'hidden', borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: '#F1F5F9' },
+  financeChartBar: { width: '100%', minHeight: 8, borderTopLeftRadius: 8, borderTopRightRadius: 8, backgroundColor: '#DC2626' },
   financeChartMonth: { maxWidth: 72, color: colors.muted, fontSize: typography.micro, fontWeight: '700' },
   financeChartEmpty: { height: 84, alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   financeHistoryCard: { gap: spacing.md, padding: spacing.md },
@@ -585,7 +586,7 @@ const styles = StyleSheet.create({
   financeMonthHeading: { minHeight: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.line },
   financeMonthTitle: { color: colors.muted, fontSize: typography.micro, fontWeight: '800', letterSpacing: 0.7 },
   financePaymentCard: { overflow: 'hidden', borderWidth: 1, borderRadius: radius.md },
-  financePaymentPaid: { borderColor: '#BBF7D0', backgroundColor: '#F0FDF9' },
+  financePaymentPaid: { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   financePaymentPending: { borderColor: '#FDE68A', backgroundColor: '#FFFBEB' },
   financePaymentTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, padding: spacing.sm },
   financePaymentCopy: { flex: 1, minWidth: 0, gap: spacing.xs },

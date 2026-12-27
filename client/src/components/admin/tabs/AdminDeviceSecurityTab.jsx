@@ -7,12 +7,13 @@ import {
 import { authAPI } from '../../../services/api';
 import { useToast } from '../../../utils/useToast';
 import CmsSelect from '../../ui/CmsSelect';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const ROLE_LABELS = {
   admin: { label: 'Quản trị viên', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  staff: { label: 'Nhân viên', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  staff: { label: 'Nhân viên', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
   teacher: { label: 'Giảng viên', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
-  student: { label: 'Học viên', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  student: { label: 'Học viên', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
 };
 
 function DeviceIcon({ deviceType, clientType }) {
@@ -22,6 +23,7 @@ function DeviceIcon({ deviceType, clientType }) {
 }
 
 export default function AdminDeviceSecurityTab() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [sessionsData, setSessionsData] = useState({ items: [], stats: {}, scope: 'all' });
   const [scope, setScope] = useState('all');
@@ -244,7 +246,7 @@ export default function AdminDeviceSecurityTab() {
             <option value="student">Học viên</option>
             <option value="teacher">Giảng viên</option>
           </CmsSelect>
-          <button type="button" onClick={loadRegistry} className="rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white">Xem</button>
+          <button type="button" onClick={loadRegistry} className="rounded-xl bg-red-600 px-3 py-2 text-xs font-bold text-white">Xem</button>
         </div>
         <div className="mt-3 space-y-2">
           {registryLoading ? <p className="text-xs text-slate-500">Đang tải…</p> : null}
@@ -266,7 +268,7 @@ export default function AdminDeviceSecurityTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
-            <ShieldCheck className="text-emerald-600" size={24} />
+            <ShieldCheck className="text-slate-700" size={24} />
             Thiết bị đang đăng nhập & Bảo mật 2FA
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-1">
@@ -298,7 +300,7 @@ export default function AdminDeviceSecurityTab() {
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-[11px] font-bold text-slate-400">Tổng phiên đang hoạt động</p>
           <p className="text-2xl font-black text-slate-900 mt-1">{stats.totalActive ?? 0}</p>
-          <p className="text-[11px] text-emerald-600 font-semibold mt-1">
+          <p className="text-[11px] text-slate-700 font-semibold mt-1">
             {stats.webActive ?? 0} Web · {stats.mobileActive ?? 0} Mobile App
           </p>
         </div>
@@ -314,7 +316,7 @@ export default function AdminDeviceSecurityTab() {
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-[11px] font-bold text-slate-400">2FA OTP Zalo / Email</p>
-          <p className={`text-lg font-black mt-1 ${otpConfig?.enabled ? 'text-emerald-600' : 'text-amber-600'}`}>
+          <p className={`text-lg font-black mt-1 ${otpConfig?.enabled ? 'text-slate-700' : 'text-amber-600'}`}>
             {otpConfig?.enabled ? 'ĐANG BẬT' : 'CHƯA BẬT'}
           </p>
           <p className="text-[11px] text-slate-500 font-medium mt-1">
@@ -324,17 +326,17 @@ export default function AdminDeviceSecurityTab() {
       </div>
 
       {/* 2FA OTP Zalo / Email Card */}
-      <section className="rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-sm space-y-4">
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
               <KeyRound size={20} />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-black text-slate-900">Xác thực 2 lớp (2FA) qua OTP Zalo / Email</h2>
                 {otpConfig?.enabled ? (
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-100 text-slate-700 border border-slate-200 flex items-center gap-1">
                     <CheckCircle2 size={12} /> Đã kích hoạt
                   </span>
                 ) : (
@@ -348,10 +350,10 @@ export default function AdminDeviceSecurityTab() {
               </p>
               {otpConfig && (
                 <div className="flex flex-wrap gap-3 mt-2 text-[11px] font-bold">
-                  <span className={otpConfig.zaloReady ? 'text-emerald-700' : 'text-amber-700'}>
+                  <span className={otpConfig.zaloReady ? 'text-slate-700' : 'text-amber-700'}>
                     • Zalo OA: {otpConfig.zaloReady ? 'Sẵn sàng' : 'Chưa cấu hình ZALO_OA_ACCESS_TOKEN'}
                   </span>
-                  <span className={otpConfig.emailReady ? 'text-emerald-700' : 'text-amber-700'}>
+                  <span className={otpConfig.emailReady ? 'text-slate-700' : 'text-amber-700'}>
                     • SMTP Gmail: {otpConfig.emailReady ? 'Sẵn sàng' : 'Chưa cấu hình SMTP_HOST / SMTP_FROM'}
                   </span>
                 </div>
@@ -438,24 +440,24 @@ export default function AdminDeviceSecurityTab() {
             <button
               type="submit"
               disabled={sendingSetupOtp}
-              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black hover:bg-emerald-700 flex items-center gap-1.5 disabled:opacity-60"
+              className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-black hover:bg-red-600 flex items-center gap-1.5 disabled:opacity-60"
             >
               {sendingSetupOtp ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />}
               {otpConfig?.enabled ? 'Cập nhật & Gửi OTP thử nghiệm' : 'Gửi OTP xác nhận để bật 2FA'}
             </button>
             <span className="text-[11px] text-slate-400">
-              Lưu ý: Bạn vẫn có thể cấu hình Google Authenticator (TOTP) song song trong tab Cài đặt hệ thống.
+              {tr('Lưu ý: Bạn vẫn có thể cấu hình Google Authenticator (TOTP) song song trong tab Cài đặt hệ thống.')}
             </span>
           </div>
         </form>
 
         {setupToken && (
-          <form onSubmit={handleVerifySetupOtp} className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex flex-wrap items-center gap-3">
+          <form onSubmit={handleVerifySetupOtp} className="rounded-xl border border-slate-200 bg-slate-100/70 p-4 flex flex-wrap items-center gap-3">
             <div className="flex-1 min-w-[220px]">
-              <p className="text-xs font-black text-emerald-900">
+              <p className="text-xs font-black text-slate-700">
                 Nhập mã OTP 6 số vừa gửi tới {setupMeta?.maskedPhone || setupMeta?.maskedEmail || 'kênh đã chọn'}
               </p>
-              <p className="text-[11px] text-emerald-700 mt-0.5">
+              <p className="text-[11px] text-slate-700 mt-0.5">
                 {setupMeta?.deliveryOk ? `Đã gửi qua ${setupMeta.sentVia?.join(', ')}` : 'Nếu kênh tự động chưa bật, xem mã dev tại log backend'}
               </p>
             </div>
@@ -466,12 +468,12 @@ export default function AdminDeviceSecurityTab() {
               value={otpCode}
               onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               placeholder="000000"
-              className="w-36 text-center rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-black tracking-[0.25em]"
+              className="w-36 text-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-black tracking-[0.25em]"
             />
             <button
               type="submit"
               disabled={verifyingSetupOtp || otpCode.length !== 6}
-              className="px-4 py-2 rounded-xl bg-emerald-700 text-white text-xs font-black hover:bg-emerald-800 disabled:opacity-60"
+              className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-black hover:bg-red-700 disabled:opacity-60"
             >
               {verifyingSetupOtp ? 'Đang xác nhận...' : 'Xác nhận kích hoạt'}
             </button>
@@ -486,14 +488,14 @@ export default function AdminDeviceSecurityTab() {
             <button
               type="button"
               onClick={() => setScope('all')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${scope === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${scope === 'all' ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-600'}`}
             >
               Toàn hệ thống
             </button>
             <button
               type="button"
               onClick={() => setScope('mine')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${scope === 'mine' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold ${scope === 'mine' ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-600'}`}
             >
               Thiết bị của tôi
             </button>
@@ -550,7 +552,7 @@ export default function AdminDeviceSecurityTab() {
                       isRevoked
                         ? 'bg-slate-100 text-slate-400'
                         : item.isCurrent
-                          ? 'bg-emerald-50 text-emerald-600'
+                          ? 'bg-slate-100 text-slate-700'
                           : 'bg-sky-50 text-sky-600'
                     }`}>
                       <DeviceIcon deviceType={item.deviceType} clientType={item.clientType} />
@@ -565,7 +567,7 @@ export default function AdminDeviceSecurityTab() {
                           <Globe size={10} /> {item.clientType === 'mobile' ? 'Mobile App' : 'Web Browser'}
                         </span>
                         {item.isCurrent && (
-                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                          <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
                             Thiết bị này
                           </span>
                         )}

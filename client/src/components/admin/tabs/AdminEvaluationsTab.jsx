@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAdminTab } from '../AdminTabContext';
 import { useBranch } from '../../../context/BranchContext';
 import api from '../../../services/api';
-import { AlertTriangle, ShieldAlert, MessageSquare, CheckCircle2, MessageCircle, UserCheck, Building2, Loader2 } from 'lucide-react';
+import { AlertTriangle, ShieldAlert, MessageSquare, CheckCircle2, MessageCircle, UserCheck, Building2, Loader2, BookOpen, ArrowRight } from 'lucide-react';
 import { RATING_CRITERIA } from '../../../context/useDataRatings';
 
 function Chip({ label, value, tone = 'sky' }) {
@@ -64,17 +64,17 @@ function EvaluationCard({ ev, markEvaluationRead, navigate }) {
   return (
     <div
       className={`p-4 sm:p-5 transition-all duration-200 border-l-4 rounded-xl mb-4 ${
-        ev.read ? 'border-slate-200 bg-white shadow-sm hover:shadow-md' : 'border-emerald-500 bg-emerald-50/70 shadow-md ring-1 ring-emerald-100'
+        ev.read ? 'border-slate-200 bg-white shadow-sm hover:shadow-md' : 'border-red-500 bg-red-50/35 shadow-sm ring-1 ring-red-100'
       }`}
     >
       <div className="flex flex-col gap-4 min-w-0">
         <div className="space-y-3 flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             {!ev.read && (
-              <span className="bg-emerald-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-md animate-pulse">Mới</span>
+              <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">Mới</span>
             )}
             <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
-              ev.milestone === 'lesson_1' ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'
+              ev.milestone === 'lesson_1' ? 'bg-sky-50 text-sky-700 border border-sky-200/70' : 'bg-slate-100 text-slate-700 border border-slate-200/70'
             }`}>
               {ev.milestone === 'lesson_1' ? 'Buổi đầu tiên'
                 : ev.milestone === 'course_end_center' ? 'Cuối khóa - trung tâm'
@@ -89,16 +89,16 @@ function EvaluationCard({ ev, markEvaluationRead, navigate }) {
             <span className="text-[11px] font-medium text-slate-500">{ev.date}</span>
           </div>
           <h4 className="text-[15px] font-bold text-slate-800">
-            HV: <span className="text-blue-700">{ev.studentName}</span> ➝ GV: <span className="text-slate-600">{ev.teacherName}</span>
+            HV: <span className="text-slate-900">{ev.studentName}</span> <ArrowRight size={13} className="inline -mt-0.5 text-slate-400" /> GV: <span className="text-slate-600">{ev.teacherName}</span>
           </h4>
           {ev.courseName && (
-            <span className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-teal-50 text-teal-700 border border-teal-100">
-              <span className="line-clamp-2">📚 {ev.courseName}</span>
+            <span className="inline-flex max-w-full items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 text-slate-700 border border-slate-200">
+              <span className="inline-flex items-center gap-1 line-clamp-2"><BookOpen size={12} className="shrink-0 text-slate-500" /> {ev.courseName}</span>
             </span>
           )}
           <CriteriaChips criteria={ev.criteria} />
           <div className="bg-white p-3 sm:p-4 rounded-xl border border-slate-100 relative mt-2 shadow-sm min-h-[64px] flex items-start">
-            <div className="absolute -left-2 -top-2 bg-emerald-50 rounded-full p-1.5 border border-emerald-100 shadow-sm text-emerald-500">
+            <div className="absolute -left-2 -top-2 bg-slate-100 rounded-full p-1.5 border border-slate-200 shadow-sm text-slate-500">
               <MessageSquare size={14} aria-hidden="true" />
             </div>
             <p className="text-[13px] text-slate-700 font-medium leading-relaxed italic pl-3 mt-1">
@@ -113,7 +113,7 @@ function EvaluationCard({ ev, markEvaluationRead, navigate }) {
             <button
               type="button"
               onClick={() => markEvaluationRead(ev.id)}
-              className="flex-1 inline-flex justify-center items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors shadow-sm"
+              className="flex-1 inline-flex justify-center items-center gap-1.5 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 text-emerald-700 px-3 py-2 rounded-xl text-xs font-bold transition-colors"
             >
               <CheckCircle2 size={14} /> Đã xem
             </button>
@@ -121,7 +121,7 @@ function EvaluationCard({ ev, markEvaluationRead, navigate }) {
           <button
             type="button"
             onClick={() => navigate('/admin/inbox', { state: { selectUserId: ev.studentId } })}
-            className="flex-1 inline-flex justify-center items-center gap-1.5 bg-slate-900 hover:bg-black text-white px-3 py-2 rounded-lg text-xs font-bold transition-colors shadow-sm"
+            className="flex-1 inline-flex justify-center items-center gap-1.5 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition-colors shadow-xs"
           >
             <MessageCircle size={14} /> Phản hồi học viên
           </button>
@@ -175,9 +175,9 @@ export default function AdminEvaluationsTab() {
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-        <div className="px-5 py-5 sm:px-6 sm:py-6 border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white">
+        <div className="px-5 py-5 sm:px-6 sm:py-6 border-b border-slate-100 bg-slate-50/70">
           <h2 className="text-xl font-black text-slate-800 flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+            <div className="w-8 h-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
               <AlertTriangle size={18} aria-hidden="true" />
             </div>
             Báo cáo đánh giá chất lượng nội bộ

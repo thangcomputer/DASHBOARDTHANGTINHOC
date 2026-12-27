@@ -188,7 +188,7 @@ function LeagueTierTrack({ myLeague, myTierIdx, progressLabel, progressPct, mobi
         </span>
         <div className="flex-1 h-1.5 rounded-full bg-slate-200/75 overflow-hidden">
           <div
-            className="h-full rounded-full bg-slate-900 transition-all duration-300"
+            className="h-full rounded-full bg-red-600 transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -293,7 +293,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span className="text-[13px] font-bold leading-snug text-slate-900">{row.name}</span>
                     {row.isMe ? (
-                      <span className="shrink-0 bg-slate-900 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
+                      <span className="shrink-0 bg-red-600 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded-full">
                         Bạn
                       </span>
                     ) : null}
@@ -367,7 +367,7 @@ export default function LearningLeaderboardCard({ compact = false } = {}) {
 
         {data && !top.length ? (
           <div className="mt-3 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-[200px] flex-1">
+            <div className="flex items-center gap-3 min-w-[160px] sm:min-w-[200px] flex-1">
               <PodiumOneIcon size={30} className="shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-slate-900">Vị trí Top 1 tuần này đang trống</p>

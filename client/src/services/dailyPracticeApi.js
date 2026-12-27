@@ -58,6 +58,10 @@ async function parse(res, emitStats = false) {
     if (typeof payload.dailyXp === 'number') statsPatch.dailyXp = payload.dailyXp;
     if (typeof payload.todayXp === 'number') statsPatch.todayXp = payload.todayXp;
     if (Array.isArray(payload.claimedDailyQuestIds)) statsPatch.claimedDailyQuestIds = payload.claimedDailyQuestIds;
+    if (payload.microGoalMinutes !== undefined) statsPatch.microGoalMinutes = payload.microGoalMinutes;
+    if (typeof payload.streakReminderEnabled === 'boolean' || payload.streakReminderEnabled === null) {
+      statsPatch.streakReminderEnabled = payload.streakReminderEnabled;
+    }
     const ownedList = Array.isArray(payload.ownedMascotIds)
       ? payload.ownedMascotIds
       : (Array.isArray(payload.ownedMascotAccessories)
@@ -90,6 +94,7 @@ const json = (method, body) => ({ method, body: JSON.stringify(body || {}) });
 const dailyPracticeApi = {
   student: {
     overview: async () => parse(await apiFetch('/daily-practice/my/overview', { cache: 'no-store' }), true),
+    updatePreferences: async (body) => parse(await apiFetch('/daily-practice/my/preferences', json('PUT', body)), true),
     start: async (topicId, difficulty) => parse(await apiFetch('/daily-practice/my/sessions', json('POST', { topicId, difficulty })), true),
     path: async () => parse(await apiFetch('/daily-practice/my/path', { cache: 'no-store' })),
     setActivePathTopic: async (topicId) => parse(await apiFetch('/daily-practice/my/path/active-topic', {
@@ -154,8 +159,8 @@ const dailyPracticeApi = {
     knowledgeAssessmentQuestions: async (body) => parse(await apiFetch('/daily-practice/my/knowledge-assessment/questions', json('POST', body))),
     placementAdvice: async (body) => parse(await apiFetch('/daily-practice/my/placement-advice', json('POST', body))),
     buyXp: async (packId) => parse(await apiFetch('/daily-practice/my/xp/purchase', json('POST', { packId }))),
-    startSpacedReview: async () => parse(await apiFetch('/daily-practice/my/spaced-review/start', json('POST'))),
-    redeemReferral: async (code) => parse(await apiFetch('/daily-practice/my/referral/redeem', json('POST', { code }))),
+    startSpacedReview: async () => parse(await apiFetch('/daily-practice/my/spaced-review/start', json('POST')), true),
+    redeemReferral: async (code) => parse(await apiFetch('/daily-practice/my/referral/redeem', json('POST', { code })), true),
     shop: async () => parse(await apiFetch('/daily-practice/my/shop', { cache: 'no-store' }), true),
     redeemShopItem: async (itemId) => parse(await apiFetch('/daily-practice/my/shop/redeem', json('POST', { itemId })), true),
     equipMascotAccessory: async (accessoryId) => parse(await apiFetch('/daily-practice/my/shop/equip', json('POST', { accessoryId })), true),

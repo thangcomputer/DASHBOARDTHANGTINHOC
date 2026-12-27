@@ -7,13 +7,13 @@ import { resolveSidebarAiCardVariant } from '../../utils/sidebarAiPlan';
 
 const VARIANT_CLASSES = {
   subscribed:
-    'bg-gradient-to-b from-[#FDE68A] via-[#F59E0B] to-[#B45309] shadow-[0_6px_14px_-6px_rgba(217,119,6,0.34),inset_0_2px_0_rgba(255,255,255,0.55)]',
+    'bg-amber-600 border border-amber-600 text-white shadow-xs',
   free_high:
     'bg-white border border-slate-200/90 text-slate-900 shadow-xs',
   free_low:
-    'bg-gradient-to-b from-[#FDBA74] via-[#F97316] to-[#C2410C] shadow-[0_6px_14px_-6px_rgba(194,65,12,0.34),inset_0_2px_0_rgba(255,255,255,0.5)]',
+    'bg-amber-600 border border-amber-600 text-white shadow-xs',
   free_empty:
-    'bg-gradient-to-b from-[#FCA5A5] via-[#EF4444] to-[#B91C1C] shadow-[0_6px_14px_-6px_rgba(185,28,28,0.34),inset_0_2px_0_rgba(255,255,255,0.48)]',
+    'bg-red-600 border border-red-600 text-white shadow-xs',
 };
 
 /**
@@ -54,11 +54,7 @@ export default function SidebarAIPlanCard({
     ? `Còn ${remainingDays} ngày sử dụng`
     : `Còn ${remainingHours} giờ`;
 
-  const cardVariantClass = isDewSkill && variant === 'subscribed'
-    ? 'bg-gradient-to-b from-[#FACC15] via-[#F59E0B] to-[#D97706] shadow-[0_6px_16px_rgba(217,119,6,0.28),inset_0_1.5px_0_rgba(255,255,255,0.48)]'
-    : isDewSkill && variant === 'free_high'
-      ? 'bg-white border border-slate-200/90 text-slate-900 shadow-xs'
-      : VARIANT_CLASSES[variant];
+  const cardVariantClass = VARIANT_CLASSES[variant];
 
   return (
     <button
@@ -66,14 +62,8 @@ export default function SidebarAIPlanCard({
       onClick={handleOpen}
       data-theme={themeAttr}
       data-ai-card-variant={variant}
-      className={`dew-sidebar-ai-card w-full text-left rounded-[16px] px-2.5 py-2 text-white cursor-pointer relative overflow-hidden transition hover:brightness-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${cardVariantClass} ${className}`}
+      className={`dew-sidebar-ai-card w-full text-left rounded-[16px] px-2.5 py-2 text-white cursor-pointer relative overflow-hidden transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 ${cardVariantClass} ${className}`}
     >
-      {isDewSkill && (
-        <span className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <span className="absolute -bottom-3 -right-3 h-10 w-10 rounded-full bg-white/12" />
-          <span className="absolute top-1.5 right-10 h-2 w-2 rounded-full bg-white/30" />
-        </span>
-      )}
 
       {variant === 'subscribed' && (
         <div className="relative z-10 space-y-1.5">
@@ -99,9 +89,9 @@ export default function SidebarAIPlanCard({
             </span>
           </div>
 
-          <div className="h-[6px] w-full overflow-hidden rounded-full bg-white/28 shadow-[inset_0_1px_2px_rgba(120,53,15,0.22)]">
+          <div className="h-[6px] w-full overflow-hidden rounded-full bg-white/25">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#FEF9C3] via-[#FDE68A] to-[#FACC15] shadow-[0_0_8px_rgba(254,240,138,0.85)] transition-[width] duration-300"
+              className="h-full rounded-full bg-amber-300 transition-[width] duration-300"
               style={{ width: `${Math.max(4, timeRemainingPercent)}%` }}
             />
           </div>
@@ -140,7 +130,7 @@ export default function SidebarAIPlanCard({
 
           <div className="h-[6px] w-full overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-full rounded-full bg-[#0F172A] transition-[width] duration-300"
+              className="h-full rounded-full bg-red-600 transition-[width] duration-300"
               style={{ width: `${quotaPercent}%` }}
             />
           </div>
@@ -177,9 +167,9 @@ export default function SidebarAIPlanCard({
             </span>
           </div>
 
-          <div className="h-[6px] w-full overflow-hidden rounded-full bg-white/30 shadow-[inset_0_1px_2px_rgba(154,52,18,0.28)]">
+          <div className="h-[6px] w-full overflow-hidden rounded-full bg-white/25">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-[#FFEDD5] via-[#FDBA74] to-[#FB923C] shadow-[0_0_8px_rgba(253,186,116,0.9)] transition-[width] duration-300"
+              className="h-full rounded-full bg-white transition-[width] duration-300"
               style={{ width: `${Math.max(8, quotaPercent)}%` }}
             />
           </div>
@@ -211,10 +201,10 @@ export default function SidebarAIPlanCard({
             </span>
           </div>
 
-          <div className="mt-1.5 h-[6px] w-full overflow-hidden rounded-full bg-white/30 shadow-[inset_0_1px_2px_rgba(127,29,29,0.28)]" />
+          <div className="mt-1.5 h-[6px] w-full overflow-hidden rounded-full bg-white/25" />
 
           <span
-            className="mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-1.5 font-extrabold text-red-700 shadow-sm text-center"
+            className="mt-1.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white py-1.5 font-extrabold text-red-600 shadow-xs text-center"
             style={{ fontSize: '11px', lineHeight: '1.25' }}
           >
             <span>Nâng cấp không giới hạn</span>

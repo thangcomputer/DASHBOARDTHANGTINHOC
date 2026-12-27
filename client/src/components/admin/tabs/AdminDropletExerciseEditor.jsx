@@ -20,7 +20,7 @@ import api, { buildMediaDownloadUrl, resolveMediaUrl } from '../../../services/a
 import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { useToast } from '../../../utils/useToast';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200';
 const LABEL = 'mb-1 block text-xs font-bold text-slate-600';
 const EXERCISE_FILE_ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.png,.jpg,.jpeg,.webp,.gif';
 
@@ -38,16 +38,16 @@ const GRADING_MODES = [
     label: 'AI chấm',
     desc: 'AI đọc hiểu bài làm của thí sinh và đối chiếu theo đáp án + tiêu chí.',
     icon: Bot,
-    badgeCls: 'bg-violet-100 text-violet-800 border-violet-200',
-    activeCls: 'border-violet-500 bg-violet-50/80 ring-2 ring-violet-200',
+    badgeCls: 'bg-slate-100 text-slate-700 border-slate-200',
+    activeCls: 'border-slate-200 bg-slate-100/80 ring-2 ring-slate-200',
   },
   {
     value: 'hybrid',
     label: 'Tự khớp + AI chấm',
     desc: 'Khớp đáp án chuẩn sẽ đúng ngay; nếu viết cách khác sẽ tự chuyển AI chấm ý.',
     icon: Sparkles,
-    badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    activeCls: 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-200',
+    badgeCls: 'bg-slate-100 text-slate-700 border-slate-200',
+    activeCls: 'border-slate-200 bg-slate-100/80 ring-2 ring-slate-200',
   },
 ];
 
@@ -184,7 +184,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-violet-200 bg-violet-50/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-slate-100/60 p-4">
         <div>
           <h3 className="text-sm font-black text-slate-900">
             Đề bài tập tự nhập đáp án ({list.length}/10)
@@ -234,7 +234,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
               >
                 {/* Header card */}
                 <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 bg-slate-50/80 px-4 py-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-600 text-xs font-black text-white">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-black text-white">
                     {index + 1}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm font-black text-slate-900">
@@ -392,7 +392,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                   </div>
 
                   {/* Đáp án chuẩn */}
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2.5">
+                  <div className="rounded-xl border border-slate-200 bg-slate-100/40 p-3.5 space-y-2.5">
                     <label className="block">
                       <span className={LABEL}>
                         Đáp án chuẩn chấp nhận {ex.gradingMode === 'auto' ? <span className="text-rose-600">*</span> : '(mỗi dòng 1 đáp án hoặc ngăn bằng |)'}
@@ -407,11 +407,11 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                     </label>
                     {acceptedChips.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] font-bold text-emerald-800">Đáp án đang nhận ({acceptedChips.length}):</span>
+                        <span className="text-[11px] font-bold text-slate-700">Đáp án đang nhận ({acceptedChips.length}):</span>
                         {acceptedChips.map((chip, cIdx) => (
                           <span
                             key={cIdx}
-                            className="rounded-md border border-emerald-200 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-emerald-900"
+                            className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700"
                           >
                             {chip}
                           </span>
@@ -420,11 +420,11 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                     )}
 
                     {showAutoOpts && (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-emerald-200/70 pt-2.5 text-xs font-semibold text-slate-700">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200/70 pt-2.5 text-xs font-semibold text-slate-700">
                         <label className="inline-flex cursor-pointer items-center gap-1.5">
                           <input
                             type="checkbox"
-                            className="h-3.5 w-3.5 accent-emerald-600"
+                            className="h-3.5 w-3.5 accent-slate-900"
                             checked={ex.matchOptions?.ignoreCase !== false}
                             onChange={(e) => patchAt(index, (cur) => ({
                               ...cur,
@@ -436,7 +436,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                         <label className="inline-flex cursor-pointer items-center gap-1.5">
                           <input
                             type="checkbox"
-                            className="h-3.5 w-3.5 accent-emerald-600"
+                            className="h-3.5 w-3.5 accent-slate-900"
                             checked={ex.matchOptions?.trimSpaces !== false}
                             onChange={(e) => patchAt(index, (cur) => ({
                               ...cur,
@@ -448,7 +448,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                         <label className="inline-flex cursor-pointer items-center gap-1.5">
                           <input
                             type="checkbox"
-                            className="h-3.5 w-3.5 accent-emerald-600"
+                            className="h-3.5 w-3.5 accent-slate-900"
                             checked={Boolean(ex.matchOptions?.ignoreAccents)}
                             onChange={(e) => patchAt(index, (cur) => ({
                               ...cur,
@@ -463,7 +463,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                             type="number"
                             min={0}
                             step="any"
-                            className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold outline-none focus:border-emerald-400"
+                            className="w-20 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold outline-none focus:border-slate-900"
                             value={ex.matchOptions?.numericTolerance ?? 0}
                             onChange={(e) => patchAt(index, (cur) => ({
                               ...cur,
@@ -477,7 +477,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
 
                   {/* Tiêu chí AI chấm */}
                   {showAiOpts && (
-                    <label className="block rounded-xl border border-violet-200 bg-violet-50/40 p-3">
+                    <label className="block rounded-xl border border-slate-200 bg-slate-100/40 p-3">
                       <span className={LABEL}>
                         Tiêu chí để AI chấm (ẩn với thí sinh) {ex.gradingMode === 'ai' && !acceptedChips.length ? <span className="text-rose-600">*</span> : ''}
                       </span>
@@ -519,7 +519,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                   {/* Thử chấm đáp án mẫu */}
                   <div className="rounded-xl border border-slate-200 bg-slate-50/80 p-3">
                     <p className="flex items-center gap-1.5 text-xs font-black text-slate-800">
-                      <FlaskConical size={14} className="text-emerald-600" /> Thử chấm đáp án thí sinh ngay
+                      <FlaskConical size={14} className="text-slate-700" /> Thử chấm đáp án thí sinh ngay
                     </p>
                     <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                       <input
@@ -543,7 +543,7 @@ export default function AdminDropletExerciseEditor({ exercises = [], onChange })
                       <div
                         className={`mt-2 flex items-start gap-2 rounded-lg border px-3 py-2 text-xs font-semibold ${
                           testResult.correct
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                            ? 'border-slate-200 bg-slate-100 text-slate-700'
                             : 'border-rose-200 bg-rose-50 text-rose-800'
                         }`}
                       >

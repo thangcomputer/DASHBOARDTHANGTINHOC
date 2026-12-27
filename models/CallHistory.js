@@ -24,9 +24,11 @@ const callHistorySchema = new mongoose.Schema({
   endedById: { type: String, default: '' },
   reason: { type: String, default: '', maxlength: 100 },
   durationSeconds: { type: Number, default: 0, min: 0 },
+  missedSeenAt: { type: Date, default: null },
 }, { timestamps: true });
 
 callHistorySchema.index({ callerRole: 1, callerId: 1, startedAt: -1 });
 callHistorySchema.index({ peerRole: 1, peerId: 1, startedAt: -1 });
+callHistorySchema.index({ peerRole: 1, peerId: 1, missedSeenAt: 1, startedAt: -1 });
 
 module.exports = mongoose.models.CallHistory || mongoose.model('CallHistory', callHistorySchema);

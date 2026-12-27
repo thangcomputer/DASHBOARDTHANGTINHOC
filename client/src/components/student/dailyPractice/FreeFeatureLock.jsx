@@ -340,7 +340,7 @@ function LockCard({ title, description, contextKey = 'default', showBackPractice
         <button
           type="button"
           onClick={onBuy}
-          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(16,185,129,0.34)] transition-all hover:from-emerald-700 hover:to-emerald-600 cursor-pointer border-0"
+          className="flex w-full items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-3 text-sm font-bold text-white shadow-[0_10px_24px_rgba(16,185,129,0.34)] transition-all hover:bg-red-700 cursor-pointer border-0"
         >
           <Sparkles size={16} aria-hidden="true" />
           Đăng ký gói khóa học để mở khóa

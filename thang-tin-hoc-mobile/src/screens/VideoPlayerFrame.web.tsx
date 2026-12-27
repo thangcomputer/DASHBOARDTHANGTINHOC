@@ -164,6 +164,8 @@ export function VideoPlayerFrame({
   const [hasStarted, setHasStarted] = useState(false);
   const hasStartedRef = useRef(false);
   const [ytCurtainVisible, setYtCurtainVisible] = useState(true);
+  const ytCurtainVisibleRef = useRef(true);
+  ytCurtainVisibleRef.current = ytCurtainVisible;
   const [maxSeekable, setMaxSeekable] = useState(0);
   const maxSeekableRef = useRef(0);
   const ytCurtainTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -215,6 +217,10 @@ export function VideoPlayerFrame({
 
   useEffect(() => () => {
     cancelPendingYtPause();
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
   }, [cancelPendingYtPause]);
 
   const syncPlayerVolume = useCallback((vol: number, isMuted: boolean) => {
@@ -441,8 +447,13 @@ export function VideoPlayerFrame({
     let lastWatchStateSavedAt = 0;
 
     setPlayerError('');
+    if (ytCurtainTimerRef.current) {
+      clearTimeout(ytCurtainTimerRef.current);
+      ytCurtainTimerRef.current = null;
+    }
     hasStartedRef.current = false;
     setHasStarted(false);
+    ytCurtainVisibleRef.current = true;
     setYtCurtainVisible(true);
     const startDisplayTime = doneRef.current ? 0 : initialMaxPosition;
     progressRef.current = {
@@ -867,32 +878,28 @@ export function VideoPlayerFrame({
     ? `${embeddedUrl}${embeddedUrl.includes('?') ? '&' : '?'}api=1&player_id=mobile-course-video`
     : '';
 
+  const isYtEnded = uiProgress.duration > 0 && uiProgress.currentTime >= uiProgress.duration - 0.5;
   useEffect(() => {
-    if (!youtubeId) return undefined;
+    if (!youtubeId) return;
+    if (uiProgress.playing) {
+      hasStartedRef.current = true;
+      setHasStarted(true);
+      if (!ytCurtainVisibleRef.current || ytCurtainTimerRef.current) return;
+      ytCurtainTimerRef.current = setTimeout(() => {
+        ytCurtainTimerRef.current = null;
+        ytCurtainVisibleRef.current = false;
+        setYtCurtainVisible(false);
+      }, 300);
+      return;
+    }
     if (ytCurtainTimerRef.current) {
       clearTimeout(ytCurtainTimerRef.current);
       ytCurtainTimerRef.current = null;
     }
-    const isEnded = uiProgress.duration > 0 && uiProgress.currentTime >= uiProgress.duration - 0.5;
-    if (uiProgress.playing) {
-      hasStartedRef.current = true;
-      setHasStarted(true);
-      ytCurtainTimerRef.current = setTimeout(() => {
-        ytCurtainTimerRef.current = null;
-        setYtCurtainVisible(false);
-      }, 600);
-    } else if (!hasStarted || isEnded) {
-      setYtCurtainVisible(true);
-    } else {
-      setYtCurtainVisible(false);
-    }
-    return () => {
-      if (ytCurtainTimerRef.current) {
-        clearTimeout(ytCurtainTimerRef.current);
-        ytCurtainTimerRef.current = null;
-      }
-    };
-  }, [youtubeId, uiProgress.playing, uiProgress.currentTime, uiProgress.duration, hasStarted]);
+    const showPoster = !hasStarted || isYtEnded;
+    ytCurtainVisibleRef.current = showPoster;
+    setYtCurtainVisible(showPoster);
+  }, [youtubeId, uiProgress.playing, isYtEnded, hasStarted]);
 
   return (
     <div
@@ -988,7 +995,11 @@ export function VideoPlayerFrame({
           onPlay={togglePlay}
           onPause={togglePlay}
           onSeek={seekTo}
-          maxSeekable={maxSeekable}
+          maxSeekable={
+            antiSeekEnabled && !done && typeof maxCheckpointSec === 'number' && maxCheckpointSec > 0
+              ? Math.min(maxSeekable, maxCheckpointSec)
+              : maxSeekable
+          }
           lockSeek={antiSeekEnabled && !done}
           onBlockedSeek={triggerAntiSeekNotice}
           showAntiSeekNotice={showAntiSeekNotice}

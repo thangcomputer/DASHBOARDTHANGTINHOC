@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { apiFetch } from '../../../services/api';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const FIELDS = [
   ['theory', 'Xong phần lý thuyết'],
@@ -26,6 +27,7 @@ async function read(res) {
 
 /** Sửa số XP học bài. Nằm trong trang Bài giảng, không đổi menu. */
 export default function AdminLmsXpSettings() {
+  const { tr } = useLanguage();
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -66,17 +68,20 @@ export default function AdminLmsXpSettings() {
     <div className="h-full overflow-y-auto p-4 sm:p-6">
       <div className="w-full space-y-4">
         <div className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-6">
-          <h1 className="text-2xl font-black text-slate-900">Điểm XP học bài</h1>
+          <h1 className="text-2xl font-black text-slate-900">{tr('Điểm XP học bài')}</h1>
           <div className="mt-4">
             {!form ? (
-              <p className="text-sm text-slate-500">{notice || 'Đang tải số XP...'}</p>
+              <p className="text-sm text-slate-500">{tr(notice || 'Đang tải số XP...')}</p>
             ) : (
               <div className="space-y-4">
                 <p className="text-sm text-slate-500">
-                  Mỗi việc chỉ cộng một lần. Video vẫn mở bài khi xem 70%; XP video chỉ cộng khi đạt ngưỡng bên dưới. Điểm XP học bài này được cộng trực tiếp vào điểm tích lũy và XP hôm nay trong Luyện tập hằng ngày (GiaSuTinHoc24h). Riêng chương trình <strong>Giới thiệu bạn bè</strong> đã chuyển sang ưu đãi giảm học phí (mặc định 50.000đ) - cấu hình tại <strong>Mã kích hoạt &amp; Gói → Ưu đãi giới thiệu</strong>.
+                  {tr('Mỗi việc chỉ cộng một lần. Video vẫn mở bài khi xem 70%; XP video chỉ cộng khi đạt ngưỡng bên dưới. Điểm XP học bài này được cộng trực tiếp vào điểm tích lũy và XP hôm nay trong Luyện tập (GiaSuTinHoc24h). Riêng chương trình')}
+                  {' '}<strong>{tr('Giới thiệu bạn bè')}</strong>{' '}
+                  {tr('đã chuyển sang ưu đãi giảm học phí (mặc định 50.000đ) - cấu hình tại')}
+                  {' '}<strong>{tr('Mã kích hoạt & Gói → Ưu đãi giới thiệu')}</strong>.
                 </p>
                 <label className="block max-w-xs text-sm font-bold text-slate-700">
-                  Ngưỡng xem video để được XP
+                  {tr('Ngưỡng xem video để được XP')}
                   <input
                     type="number"
                     min="0.5"
@@ -90,7 +95,7 @@ export default function AdminLmsXpSettings() {
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {FIELDS.map(([key, label]) => (
                     <label key={key} className="text-sm font-bold text-slate-700">
-                      {label}
+                      {tr(label)}
                       <input
                         type="number"
                         min="0"
@@ -129,7 +134,7 @@ export default function AdminLmsXpSettings() {
                   ))}
                 </div>
                 <div className="flex items-center gap-3">
-                  <button type="button" onClick={save} disabled={saving} className="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
+                  <button type="button" onClick={save} disabled={saving} className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60">
                     {saving ? <Loader2 size={16} className="animate-spin" /> : 'Lưu số XP'}
                   </button>
                   {notice && <p className="text-sm font-semibold text-slate-600">{notice}</p>}

@@ -375,11 +375,11 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
         <>
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-3">
-              <span className="flex items-center gap-2"><Clipboard size={20} className="text-emerald-600" /> Bài tập của:</span>
+              <span className="flex items-center gap-2"><Clipboard size={20} className="text-slate-700" /> Bài tập của:</span>
               <CmsSelect
                 value={selectedCourse}
                 onChange={(e) => setSelectedCourse(e.target.value)}
-                className="border-2 border-emerald-200 focus:border-emerald-500 rounded-xl px-3 py-1.5 outline-none font-black text-emerald-800 bg-emerald-50 hover:bg-emerald-100/70 transition-colors cursor-pointer text-sm"
+                className="border-2 border-slate-200 focus:border-slate-900 rounded-xl px-3 py-1.5 outline-none font-black text-slate-700 bg-slate-100 hover:bg-slate-100/70 transition-colors cursor-pointer text-sm"
               >
                 {uniqueCourses.map(c => <option key={c} value={c}>{c}</option>)}
               </CmsSelect>
@@ -403,15 +403,15 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setGradingFilter(option.id)}
-                  className={`relative flex items-center justify-center gap-1.5 py-2.5 text-sm font-bold transition-colors !shadow-none ${active ? 'text-emerald-600' : 'text-slate-500 hover:text-slate-800'}`}
+                  className={`relative flex items-center justify-center gap-1.5 py-2.5 text-sm font-bold transition-colors !shadow-none ${active ? 'text-slate-700' : 'text-slate-500 hover:text-slate-800'}`}
                 >
                   {option.label}
                   {option.id !== 'all' && count > 0 && (
-                    <span className={`min-w-5 rounded-full px-1.5 text-[11px] font-black tabular-nums ${option.id === 'pending' ? 'bg-violet-100 text-violet-700' : 'bg-emerald-100 text-emerald-700'}`}>
+                    <span className={`min-w-5 rounded-full px-1.5 text-[11px] font-black tabular-nums ${option.id === 'pending' ? 'bg-slate-100 text-slate-700' : 'bg-slate-100 text-slate-700'}`}>
                       {count}
                     </span>
                   )}
-                  <span className={`absolute inset-x-0 -bottom-px h-0.5 rounded-full ${active ? 'bg-emerald-600' : 'bg-transparent'}`} aria-hidden="true" />
+                  <span className={`absolute inset-x-0 -bottom-px h-0.5 rounded-full ${active ? 'bg-red-600' : 'bg-transparent'}`} aria-hidden="true" />
                 </button>
               );
             })}
@@ -420,7 +420,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {visibleAssignments.length === 0 ? (
               <div className="col-span-full flex flex-col items-center gap-2 rounded-2xl border border-slate-100 bg-white px-6 py-10 text-center shadow-sm">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-700">
                   <Inbox size={22} aria-hidden="true" />
                 </span>
                 <p className="mt-1 text-base font-black text-slate-900">
@@ -446,7 +446,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                             {isClosed ? 'Đã đóng' : 'Hoạt động'}
                           </span>
                           {grading !== 'none' && (
-                            <span className={`text-[10px] font-black px-2 py-1 rounded-md ${grading === 'pending' ? 'bg-violet-50 text-violet-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                            <span className={`text-[10px] font-black px-2 py-1 rounded-md ${grading === 'pending' ? 'bg-slate-100 text-slate-700' : 'bg-slate-100 text-slate-700'}`}>
                               {grading === 'pending' ? 'Cần chấm' : 'Đã chấm'}
                             </span>
                           )}
@@ -494,15 +494,15 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                 <form onSubmit={handleCreate} className="p-6 space-y-4 overflow-y-auto overscroll-contain min-h-0 flex-1">
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1">Tên bài tập *</label>
-                    <input required type="text" className="w-full border-2 border-slate-200 focus:border-emerald-500 rounded-xl px-4 py-2.5 outline-none font-semibold" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="VD: THVP Buổi 1..." />
+                    <input required type="text" className="w-full border-2 border-slate-200 focus:border-slate-900 rounded-xl px-4 py-2.5 outline-none font-semibold" value={formData.title} onChange={e => setFormData({ ...formData, title: e.target.value })} placeholder="VD: THVP Buổi 1..." />
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1">Mô tả / Yêu cầu</label>
-                    <textarea className="w-full border-2 border-slate-200 focus:border-emerald-500 rounded-xl px-4 py-2.5 outline-none text-sm min-h-[100px]" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} placeholder="Yêu cầu làm các sheet..."></textarea>
+                    <textarea className="w-full border-2 border-slate-200 focus:border-slate-900 rounded-xl px-4 py-2.5 outline-none text-sm min-h-[100px]" value={formData.description} onChange={e => setFormData({ ...formData, description: e.target.value })} placeholder="Yêu cầu làm các sheet..."></textarea>
                   </div>
                   <div>
                     <label className="block text-sm font-bold text-slate-700 mb-1">Link File đề bài (Google Drive...)</label>
-                    <input type="url" className="w-full border-2 border-slate-200 focus:border-emerald-500 rounded-xl px-4 py-2.5 outline-none text-sm" value={formData.attachedFileUrl} onChange={e => setFormData({ ...formData, attachedFileUrl: e.target.value })} placeholder="HTTPS://..." />
+                    <input type="url" className="w-full border-2 border-slate-200 focus:border-slate-900 rounded-xl px-4 py-2.5 outline-none text-sm" value={formData.attachedFileUrl} onChange={e => setFormData({ ...formData, attachedFileUrl: e.target.value })} placeholder="HTTPS://..." />
                   </div>
 
                   <div>
@@ -544,7 +544,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                               >
                                 <input
                                   type="checkbox"
-                                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                  className="rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
                                   checked={checked}
                                   onChange={() => toggleStudentId(sid)}
                                 />
@@ -570,7 +570,7 @@ const TeacherAssignmentsView = ({ teacherId, myStudents }) => {
                       required
                       type="datetime-local"
                       min={deadlineMin}
-                      className="w-full max-w-full min-w-0 border-2 border-slate-200 focus:border-emerald-500 rounded-xl px-3 sm:px-4 py-2.5 outline-none font-semibold text-sm sm:text-base"
+                      className="w-full max-w-full min-w-0 border-2 border-slate-200 focus:border-slate-900 rounded-xl px-3 sm:px-4 py-2.5 outline-none font-semibold text-sm sm:text-base"
                       value={formData.deadline}
                       onChange={e => setFormData({ ...formData, deadline: e.target.value })}
                       onFocus={() => setDeadlineMin(toDatetimeLocalValue(new Date()))}

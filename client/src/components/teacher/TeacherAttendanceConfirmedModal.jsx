@@ -48,7 +48,7 @@ export default function TeacherAttendanceConfirmedModal({ open, payload, onClose
 
   const headerTone = rejected
     ? 'bg-gradient-to-br from-slate-700 via-slate-600 to-slate-800'
-    : 'bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700';
+    : 'bg-red-600';
   const eyebrowTone = rejected ? 'text-slate-200/90' : 'text-emerald-100/90';
   const titleTone = rejected ? 'text-slate-100' : 'text-emerald-50';
   const fractionTone = rejected ? 'text-slate-200/90' : 'text-emerald-100/90';
@@ -127,9 +127,9 @@ export default function TeacherAttendanceConfirmedModal({ open, payload, onClose
           <button
             type="button"
             onClick={onClose}
-            className={`w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl text-white text-sm font-bold shadow-lg transition ${rejected
-                ? 'bg-slate-800 hover:bg-slate-900 shadow-slate-800/20'
-                : 'bg-slate-800 hover:bg-slate-900 shadow-slate-800/20'
+            className={`w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl text-white text-sm font-bold shadow-sm transition ${rejected
+                ? 'bg-rose-600 hover:bg-rose-700'
+                : 'bg-emerald-600 hover:bg-emerald-700'
               }`}
           >
             <Check size={18} aria-hidden="true" />

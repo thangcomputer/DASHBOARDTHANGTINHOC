@@ -6,7 +6,6 @@ import {
   Modal,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +13,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg, {
   Circle as SvgCircle,
@@ -26,6 +26,7 @@ import Svg, {
 } from 'react-native-svg';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -34,8 +35,10 @@ import {
   Download,
   ExternalLink,
   FilePenLine,
+  Gamepad2,
   HelpCircle,
   Lock,
+  Pause,
   Play,
   RotateCcw,
   Sparkles,
@@ -99,6 +102,7 @@ type WorkspaceCheckpoint = {
   hint?: string;
   passed?: boolean;
   isLocalFallback?: boolean;
+  timingPending?: boolean;
 };
 
 function buildProgressStorageKey(userId: string, unitId: string, nodeKey: string) {
@@ -204,11 +208,11 @@ function parseQuickSteps(rawBody?: string): string[] {
   return lines.length > 0 ? lines : FALLBACK_DEFAULT_STEPS;
 }
 
-function buildFallbackCheckpoints(durationSec: number): WorkspaceCheckpoint[] {
-  const dur = Math.max(FALLBACK_DEMO_DURATION, Math.round(Number(durationSec) || FALLBACK_DEMO_DURATION));
-  const at1 = dur <= 30 ? 6 : Math.max(6, Math.round(dur * 0.25));
-  const at2 = dur <= 30 ? 15 : Math.max(at1 + 5, Math.round(dur * 0.65));
-  const at3 = dur <= 30 ? 21 : Math.max(at2 + 5, Math.round(dur * 0.9));
+function buildFallbackCheckpoints(durationSec: number, timingPending = false): WorkspaceCheckpoint[] {
+  const dur = timingPending ? 0 : Math.max(FALLBACK_DEMO_DURATION, Math.round(Number(durationSec) || FALLBACK_DEMO_DURATION));
+  const at1 = timingPending ? 0 : (dur <= 30 ? 6 : Math.max(6, Math.round(dur * 0.25)));
+  const at2 = timingPending ? 0 : (dur <= 30 ? 15 : Math.max(at1 + 5, Math.round(dur * 0.65)));
+  const at3 = timingPending ? 0 : (dur <= 30 ? 21 : Math.max(at2 + 5, Math.round(dur * 0.9)));
 
   return [
     {
@@ -225,6 +229,7 @@ function buildFallbackCheckpoints(durationSec: number): WorkspaceCheckpoint[] {
       correctIndex: 0,
       hint: 'Biểu tượng 4 ô vuông xanh ở thanh Taskbar dưới cùng chính là nút Start.',
       isLocalFallback: true,
+      timingPending,
     },
     {
       id: 'local-check-2',
@@ -240,6 +245,7 @@ function buildFallbackCheckpoints(durationSec: number): WorkspaceCheckpoint[] {
       correctIndex: 1,
       hint: 'Trên Desktop Windows, em cần nhấp đúp chuột trái (double-click) để mở nhanh.',
       isLocalFallback: true,
+      timingPending,
     },
     {
       id: 'local-check-3',
@@ -255,11 +261,12 @@ function buildFallbackCheckpoints(durationSec: number): WorkspaceCheckpoint[] {
       correctIndex: 2,
       hint: 'Hoàn thành Vòng 1 sẽ mở khóa Vòng 2: Luyện tập giúp em củng cố kiến thức.',
       isLocalFallback: true,
+      timingPending,
     },
   ];
 }
 
-function CrystalPadlockSvg() {
+export function CrystalPadlockSvg() {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const shackleId = `dewLockShackle_${uid}`;
   const bodyId = `dewLockBody_${uid}`;
@@ -275,16 +282,16 @@ function CrystalPadlockSvg() {
         </LinearGradient>
         <LinearGradient id={bodyId} x1="18" y1="38" x2="78" y2="96" gradientUnits="userSpaceOnUse">
           <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.96} />
-          <Stop offset="45%" stopColor="#DCFCE7" stopOpacity={0.88} />
-          <Stop offset="100%" stopColor="#BBF7D0" stopOpacity={0.92} />
+          <Stop offset="45%" stopColor="#F1F5F9" stopOpacity={0.88} />
+          <Stop offset="100%" stopColor="#E2E8F0" stopOpacity={0.92} />
         </LinearGradient>
         <RadialGradient id={glossId} cx="35%" cy="28%" r="55%">
           <Stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.95} />
           <Stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
         </RadialGradient>
         <LinearGradient id={holeId} x1="48" y1="54" x2="48" y2="79" gradientUnits="userSpaceOnUse">
-          <Stop offset="0%" stopColor="#166534" />
-          <Stop offset="100%" stopColor="#15803D" />
+          <Stop offset="0%" stopColor="#DC2626" />
+          <Stop offset="100%" stopColor="#B91C1C" />
         </LinearGradient>
       </Defs>
       <SvgPath
@@ -309,6 +316,23 @@ function CrystalPadlockSvg() {
   );
 }
 
+function stageFooterLabel(target: DpPathNode | null | undefined, dir: 'prev' | 'next'): string {
+  if (!target) return dir === 'prev' ? 'Bài trước' : 'Về lộ trình';
+  const raw = String(target.label || '').trim();
+  if (/kiểm tra|thi|test/i.test(raw)) {
+    return dir === 'prev' ? 'Kiểm tra trước' : 'Tiếp tục kiểm tra';
+  }
+  if (
+    target.kind === 'quiz'
+    || (Boolean(target.hasExercises) && !target.hasStudyContent)
+    || ['clipboard', 'gamepad', 'target', 'trophy'].includes(String(target.icon || ''))
+    || /luyện tập|thực hành|bài tập|ôn tập/i.test(raw)
+  ) {
+    return dir === 'prev' ? 'Luyện tập trước' : 'Tiếp tục luyện tập';
+  }
+  return dir === 'prev' ? 'Bài trước' : 'Tiếp tục bài học';
+}
+
 export type VideoLessonWorkspaceProps = {
   visible: boolean;
   topicName?: string;
@@ -316,11 +340,14 @@ export type VideoLessonWorkspaceProps = {
   userId?: string;
   unit: DpPathUnit | null;
   node: DpPathNode | null;
+  prevNode?: DpPathNode | null;
+  nextNode?: DpPathNode | null;
   initialDifficulty?: DpDifficulty | null;
   xpTotal?: number | null;
   play?: (s: GameSound) => void;
   onClose: () => void;
   onProgressChanged?: () => void | Promise<void>;
+  onGoPrevStage?: () => void | Promise<void>;
   onStartNextStage?: () => void | Promise<void>;
   onBuyXp?: () => void;
 };
@@ -337,15 +364,19 @@ export function VideoLessonWorkspace({
   userId = '',
   unit,
   node,
+  prevNode = null,
+  nextNode = null,
   initialDifficulty = null,
   xpTotal = null,
   play,
   onClose,
   onProgressChanged,
+  onGoPrevStage,
   onStartNextStage,
   onBuyXp,
 }: VideoLessonWorkspaceProps) {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isWide = width >= 920;
 
   const [completedSections, setCompletedSections] = useState<string[]>(() => unit?.completedSections || []);
@@ -410,11 +441,15 @@ export function VideoLessonWorkspace({
   const [passedIds, setPassedIds] = useState<Set<string>>(() => new Set());
   const [selectedQuestionIdx, setSelectedQuestionIdx] = useState(0);
   const autoPickedInitialTabRef = useRef(false);
-  const [unlockedByTimeIds, setUnlockedByTimeIds] = useState<Set<string>>(() => new Set());
+  const [maxReachedTime, setMaxReachedTime] = useState(0);
+  const maxReachedTimeRef = useRef(0);
+  maxReachedTimeRef.current = maxReachedTime;
   const [pickedChoice, setPickedChoice] = useState<number | null>(null);
   const [answerText, setAnswerText] = useState('');
   const [grading, setGrading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [retryWaitSec, setRetryWaitSec] = useState(0);
+  const [wrongCheckId, setWrongCheckId] = useState('');
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isVideoFullscreen, setIsVideoFullscreen] = useState(false);
@@ -423,7 +458,8 @@ export function VideoLessonWorkspace({
   const [currentTime, setCurrentTime] = useState(0);
   const currentTimeRef = useRef(0);
   currentTimeRef.current = currentTime;
-  const [duration, setDuration] = useState(FALLBACK_DEMO_DURATION);
+  const [duration, setDuration] = useState(0);
+  const realDurationRef = useRef(0);
   const playerApiRef = useRef<VideoPlayerApi | null>(null);
   const syncedSectionsRef = useRef<Set<string>>(new Set());
   const videoMarkedRef = useRef(false);
@@ -536,10 +572,12 @@ export function VideoLessonWorkspace({
         hint: typeof c?.hint === 'string' ? c.hint : undefined,
         passed: Boolean(c?.passed),
         isLocalFallback: !serverChecks.length || !videoCheckKey(c),
+        timingPending: false,
       }));
     }
-    return buildFallbackCheckpoints(duration);
-  }, [matchedServerVideo?.checks, cfg.video?.checks, duration]);
+    const timingPending = Boolean(rawVideoUrl) && duration <= 0;
+    return buildFallbackCheckpoints(duration || FALLBACK_DEMO_DURATION, timingPending);
+  }, [matchedServerVideo?.checks, cfg.video?.checks, duration, rawVideoUrl]);
 
   // Đồng bộ câu đã qua từ server (passedCheckIds / check.passed)
   useEffect(() => {
@@ -572,6 +610,12 @@ export function VideoLessonWorkspace({
   }, [unitVideosData?.passedCheckIds, matchedServerVideo?.id, matchedServerVideo?.state, checkpoints]);
 
   useEffect(() => {
+    if (retryWaitSec <= 0) return undefined;
+    const t = setTimeout(() => setRetryWaitSec((s) => Math.max(0, s - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [retryWaitSec]);
+
+  useEffect(() => {
     setPickedChoice(null);
     setAnswerText('');
     setFeedback(null);
@@ -580,9 +624,14 @@ export function VideoLessonWorkspace({
   useEffect(() => {
     setIsPlaying(false);
     setCurrentTime(0);
-    setDuration(FALLBACK_DEMO_DURATION);
-    setUnlockedByTimeIds(new Set());
-  }, [activeDiff, unit?.id, node?.key]);
+    currentTimeRef.current = 0;
+    setMaxReachedTime(0);
+    maxReachedTimeRef.current = 0;
+    setRetryWaitSec(0);
+    setWrongCheckId('');
+    realDurationRef.current = 0;
+    setDuration(rawVideoUrl ? 0 : FALLBACK_DEMO_DURATION);
+  }, [activeDiff, unit?.id, node?.key, rawVideoUrl]);
 
   useEffect(() => {
     if (autoPickedInitialTabRef.current || !checkpoints.length) return;
@@ -626,6 +675,36 @@ export function VideoLessonWorkspace({
   const lessonPct = hasRealMediaOrNoCustomOnly
     ? (totalQuestions > 0 ? Math.round((answeredCount / totalQuestions) * 100) : 0)
     : (exercisesList.length > 0 ? Math.round((exercisesDoneCount / exercisesList.length) * 100) : 0);
+
+  // Khôi phục ngay mốc đã xem xa nhất từ bộ nhớ VideoPlayerFrame (student_lms_pos_*) để đồng bộ Web
+  useEffect(() => {
+    if (!visible || !unit?.id || !node?.key || !rawVideoUrl || allQuestionsDone) return undefined;
+    const key = `student_lms_pos_dp-${userId || 'anon'}-${unit.id}-${matchedServerVideo?.id || node.key}`;
+    let alive = true;
+    const applySaved = (raw: string | null | undefined) => {
+      if (!alive || !raw) return;
+      const saved = Number(raw);
+      if (!Number.isFinite(saved) || saved <= 0) return;
+      if (saved > maxReachedTimeRef.current) {
+        maxReachedTimeRef.current = saved;
+        setMaxReachedTime(saved);
+      }
+      if (currentTimeRef.current <= 0.1) {
+        currentTimeRef.current = saved;
+        setCurrentTime(saved);
+      }
+    };
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      try {
+        const ss = Number(window.sessionStorage.getItem(key) || 0);
+        const ls = Number(window.localStorage.getItem(key) || 0);
+        applySaved(String(Math.max(Number.isFinite(ss) ? ss : 0, Number.isFinite(ls) ? ls : 0)));
+      } catch { /* ignore */ }
+    } else {
+      void AsyncStorage.getItem(key).then(applySaved).catch(() => { });
+    }
+    return () => { alive = false; };
+  }, [visible, userId, unit?.id, node?.key, matchedServerVideo?.id, rawVideoUrl, allQuestionsDone]);
 
   // Lưu tiến độ cục bộ
   useEffect(() => {
@@ -713,16 +792,36 @@ export function VideoLessonWorkspace({
     return clearAutoResumeTimers;
   }, [visible, clearAutoResumeTimers]);
 
+  const isCheckpointUnlocked = useCallback((chk: WorkspaceCheckpoint | null | undefined, idx = -1) => {
+    if (!chk) return false;
+    if (passedIds.has(chk.id)) return true;
+    if (chk.timingPending) return false;
+    const index = idx >= 0 ? idx : checkpoints.findIndex((c) => c.id === chk.id);
+    if (index > 0 && checkpoints.slice(0, index).some((prev) => !passedIds.has(prev.id))) {
+      return false;
+    }
+    return Math.max(maxReachedTime, currentTime) >= chk.atSec - 0.15;
+  }, [checkpoints, passedIds, maxReachedTime, currentTime]);
+
   // Xử lý tiến trình phát video & chạm mốc câu hỏi
   const handleTimeAdvance = useCallback((nextTime: number, nextDuration?: number, playingNow?: boolean) => {
     const t = Math.max(0, Number(nextTime) || 0);
     const prevT = currentTimeRef.current;
     currentTimeRef.current = t;
-    const crossedCheckpoint = checkpoints.some((chk) => prevT < chk.atSec && t >= chk.atSec);
+    const crossedCheckpoint = checkpoints.some((chk) => !chk.timingPending && prevT < chk.atSec && t >= chk.atSec);
     if (Math.floor(prevT) !== Math.floor(t) || crossedCheckpoint || t === 0) {
       setCurrentTime(t);
     }
+    if (t > maxReachedTimeRef.current) {
+      const prevMax = maxReachedTimeRef.current;
+      maxReachedTimeRef.current = t;
+      const crossedMaxCheck = checkpoints.some((chk) => !chk.timingPending && prevMax < chk.atSec - 0.15 && t >= chk.atSec - 0.15);
+      if (Math.floor(prevMax) !== Math.floor(t) || crossedMaxCheck) {
+        setMaxReachedTime(t);
+      }
+    }
     if (typeof nextDuration === 'number' && nextDuration > 0) {
+      realDurationRef.current = nextDuration;
       durationRef.current = nextDuration;
       setDuration((prev) => (Math.abs(prev - nextDuration) >= 0.5 ? nextDuration : prev));
     }
@@ -731,23 +830,8 @@ export function VideoLessonWorkspace({
       noteStudyMediaProgress(playingNow);
     }
 
-    const newlyUnlocked = checkpoints.filter((chk) => t >= chk.atSec);
-    if (newlyUnlocked.length > 0) {
-      setUnlockedByTimeIds((prev) => {
-        let changed = false;
-        const copy = new Set(prev);
-        newlyUnlocked.forEach((c) => {
-          if (!copy.has(c.id)) {
-            copy.add(c.id);
-            changed = true;
-          }
-        });
-        return changed ? copy : prev;
-      });
-    }
-
-    const pendingChecks = checkpoints.filter((chk) => !passedIdsRef.current.has(chk.id));
-    const triggered = findTriggeredVideoCheck(pendingChecks, t) as WorkspaceCheckpoint | null;
+    const readyPendingChecks = checkpoints.filter((chk) => !chk.timingPending && !passedIdsRef.current.has(chk.id));
+    const triggered = findTriggeredVideoCheck(readyPendingChecks, t) as WorkspaceCheckpoint | null;
     if (triggered) {
       clearAutoResumeTimers();
       setIsPlaying(false);
@@ -761,16 +845,17 @@ export function VideoLessonWorkspace({
         setCurrentTime(triggerAt);
       }
     }
-  }, [checkpoints, clearAutoResumeTimers, unit?.id, activeDiff]);
+  }, [checkpoints, clearAutoResumeTimers]);
 
   // Chế độ demo timer khi video chưa có URL thực
   useEffect(() => {
     if (!visible || !isPlaying || rawVideoUrl) return undefined;
+    const demoDur = duration > 0 ? duration : FALLBACK_DEMO_DURATION;
     const timer = setInterval(() => {
       setCurrentTime((prev) => {
-        const next = Math.min(duration, Number((prev + 0.25).toFixed(2)));
-        setTimeout(() => handleTimeAdvance(next, duration, next < duration), 0);
-        if (next >= duration) setIsPlaying(false);
+        const next = Math.min(demoDur, Number((prev + 0.25).toFixed(2)));
+        setTimeout(() => handleTimeAdvance(next, demoDur, next < demoDur), 0);
+        if (next >= demoDur) setIsPlaying(false);
         return next;
       });
     }, 250);
@@ -784,6 +869,17 @@ export function VideoLessonWorkspace({
     setIsPlaying(true);
   }, [rawVideoUrl]);
 
+  const handleTogglePlayVideo = useCallback(() => {
+    if (isPlaying) {
+      if (rawVideoUrl) {
+        playerApiRef.current?.pause?.();
+      }
+      setIsPlaying(false);
+    } else {
+      handlePlayVideo();
+    }
+  }, [isPlaying, rawVideoUrl, handlePlayVideo]);
+
   const handleRestartVideo = useCallback(() => {
     setCurrentTime(0);
     if (rawVideoUrl) {
@@ -795,11 +891,11 @@ export function VideoLessonWorkspace({
 
   const activeQuestion = checkpoints[selectedQuestionIdx] || checkpoints[0];
   const isActivePassed = activeQuestion ? passedIds.has(activeQuestion.id) : false;
-  const isActiveTimeUnlocked = activeQuestion
-    ? (isActivePassed || unlockedByTimeIds.has(activeQuestion.id) || currentTime >= activeQuestion.atSec)
-    : false;
+  const isActiveTimeUnlocked = activeQuestion ? isCheckpointUnlocked(activeQuestion, selectedQuestionIdx) : false;
 
   const handleCorrectAnswerResume = useCallback((questionId: string) => {
+    setRetryWaitSec(0);
+    setWrongCheckId('');
     const nextPassed = new Set(passedIdsRef.current);
     nextPassed.add(questionId);
     passedIdsRef.current = nextPassed;
@@ -832,6 +928,7 @@ export function VideoLessonWorkspace({
 
   const handleSubmitQuestion = async (choiceOverride: number | null = null) => {
     if (!activeQuestion || grading || isActivePassed || !unit) return;
+    if (wrongCheckId === activeQuestion.id && retryWaitSec > 0) return;
     const isChoice = activeQuestion.kind === 'choice' || (activeQuestion.choices && activeQuestion.choices.length > 0);
     const chosenIndex = choiceOverride !== null ? choiceOverride : pickedChoice;
     if (isChoice && chosenIndex == null) return;
@@ -877,6 +974,8 @@ export function VideoLessonWorkspace({
         } else {
           play?.('wrong');
           setPickedChoice(null);
+          setWrongCheckId(activeQuestion.id);
+          setRetryWaitSec(5);
           setFeedback({ type: 'error', text: res?.hint || 'Đáp án chưa chính xác, em thử chọn lại nhé!' });
         }
         return;
@@ -892,6 +991,8 @@ export function VideoLessonWorkspace({
       } else {
         play?.('wrong');
         setPickedChoice(null);
+        setWrongCheckId(activeQuestion.id);
+        setRetryWaitSec(5);
         setFeedback({ type: 'error', text: activeQuestion.hint || 'Chưa đúng rồi, em xem lại nội dung và chọn đáp án khác nhé!' });
       }
     } catch (err: unknown) {
@@ -978,22 +1079,25 @@ export function VideoLessonWorkspace({
 
   const checkpointPins = useMemo<VideoCheckpointPin[]>(() => {
     const firstPendingIdx = checkpoints.findIndex((c) => !passedIds.has(c.id));
-    return checkpoints.map((chk, idx) => {
-      const done = passedIds.has(chk.id);
-      const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
-      return {
-        id: chk.id,
-        atSec: chk.atSec,
-        label: `Câu ${idx + 1}`,
-        unlocked,
-        completed: done,
-        active: idx === selectedQuestionIdx || idx === firstPendingIdx,
-      };
-    });
-  }, [checkpoints, passedIds, unlockedByTimeIds, currentTime, selectedQuestionIdx]);
+    return checkpoints
+      .map((chk, idx) => ({ chk, idx }))
+      .filter(({ chk }) => !chk.timingPending && chk.atSec > 0)
+      .map(({ chk, idx }) => {
+        const done = passedIds.has(chk.id);
+        const unlocked = isCheckpointUnlocked(chk, idx);
+        return {
+          id: chk.id,
+          atSec: chk.atSec,
+          label: String(idx + 1),
+          unlocked,
+          completed: done,
+          active: unlocked && (idx === selectedQuestionIdx || idx === firstPendingIdx),
+        };
+      });
+  }, [checkpoints, passedIds, isCheckpointUnlocked, selectedQuestionIdx]);
 
   const firstPendingCheckpoint = useMemo(
-    () => checkpoints.find((chk) => !passedIds.has(chk.id)) || null,
+    () => checkpoints.find((chk) => !passedIds.has(chk.id) && !chk.timingPending && chk.atSec > 0) || null,
     [checkpoints, passedIds],
   );
   const antiSeekActive = cfg.video?.antiSeek !== false && !allQuestionsDone;
@@ -1001,15 +1105,22 @@ export function VideoLessonWorkspace({
   const pausedCheckpoint = (
     firstPendingCheckpoint
     && Number(firstPendingCheckpoint.atSec) > 0
-    && currentTime >= Number(firstPendingCheckpoint.atSec) - 0.15
+    && Math.max(currentTime, 0) >= Number(firstPendingCheckpoint.atSec) - 0.15
   ) ? firstPendingCheckpoint : null;
   const confirmedFloorSec = useMemo(
     () => checkpoints.reduce(
-      (acc, chk) => (passedIds.has(chk.id) && Number(chk.atSec) > 0 ? Math.max(acc, Number(chk.atSec)) : acc),
+      (acc, chk) => (passedIds.has(chk.id) && !chk.timingPending && Number(chk.atSec) > 0 ? Math.max(acc, Number(chk.atSec)) : acc),
       0,
     ),
     [checkpoints, passedIds],
   );
+
+  useEffect(() => {
+    if (confirmedFloorSec > maxReachedTimeRef.current) {
+      maxReachedTimeRef.current = confirmedFloorSec;
+      setMaxReachedTime(confirmedFloorSec);
+    }
+  }, [confirmedFloorSec]);
 
   const quickSteps = useMemo(() => parseQuickSteps(cfg.content?.body), [cfg.content?.body]);
   const headerTotal = hasRealMediaOrNoCustomOnly ? totalQuestions : Math.max(exercisesList.length, 1);
@@ -1017,8 +1128,12 @@ export function VideoLessonWorkspace({
     ? answeredCount
     : (exercisesList.length > 0 ? exercisesDoneCount : (completedSet.has(`${node?.key}:${activeDiff}:content`) ? 1 : 0));
   const headerProgressPct = headerTotal > 0 ? Math.round((headerDone / headerTotal) * 100) : 0;
-  const unlockTargetSec = activeQuestion?.atSec || 1;
-  const unlockProgressPct = Math.max(0, Math.min(100, Math.round((Math.min(currentTime, unlockTargetSec) / unlockTargetSec) * 100)));
+  const isUnlockPending = Boolean(activeQuestion?.timingPending);
+  const unlockTargetSec = isUnlockPending ? 0 : (activeQuestion?.atSec || 0);
+  const watchedForUnlock = Math.max(maxReachedTime, currentTime);
+  const unlockProgressPct = unlockTargetSec > 0
+    ? Math.max(0, Math.min(100, Math.round((Math.min(watchedForUnlock, unlockTargetSec) / unlockTargetSec) * 100)))
+    : 0;
 
   if (!visible || !unit || !node) return null;
 
@@ -1027,7 +1142,7 @@ export function VideoLessonWorkspace({
     : `Bài ${unit.index || 1}: Chặng ${unit.index || 1}`;
 
   const videoCardNode = hasRealMediaOrNoCustomOnly ? (
-    <DewCard accent="emerald" contentStyle={styles.cardPad}>
+    <DewCard accent="none" contentStyle={styles.cardPad}>
       <View style={styles.cardHeaderRow}>
         <View style={styles.cardTitleGroup}>
           <Clapperboard size={18} color="#334155" strokeWidth={2} />
@@ -1122,10 +1237,10 @@ export function VideoLessonWorkspace({
             accessibilityRole="button"
             accessibilityLabel={isPlaying ? 'Tạm dừng video minh họa' : 'Phát video minh họa'}
           >
-            <DewGradientFill colors={['#0284C7', '#0EA5E9', '#1D4ED8']} direction="diagonal" borderRadius={14} />
+            <DewGradientFill colors={['#1E293B', '#0F172A', '#020617']} direction="diagonal" borderRadius={14} />
             <View style={styles.demoCenter}>
               <View style={styles.demoPlayCircle}>
-                <DewGradientFill colors={['#1E293B', '#0F172A']} direction="vertical" borderRadius={28} />
+                <DewGradientFill colors={['#DC2626', '#B91C1C']} direction="vertical" borderRadius={28} />
                 <View style={{ position: 'relative', zIndex: 2 }}>
                   <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 3 }} />
                 </View>
@@ -1142,7 +1257,7 @@ export function VideoLessonWorkspace({
   ) : null;
 
   const summaryCardNode = showSummaryCard ? (
-    <DewCard accent="emerald" contentStyle={styles.cardPad}>
+    <DewCard accent="none" contentStyle={styles.cardPad}>
       <View style={styles.cardHeaderRow}>
         <Pressable
           onPress={() => setSummaryExpanded((prev) => !prev)}
@@ -1206,9 +1321,9 @@ export function VideoLessonWorkspace({
                     accessibilityRole="button"
                   >
                     {isExternal ? (
-                      <ExternalLink size={11} color="#166534" strokeWidth={2} />
+                      <ExternalLink size={11} color="#334155" strokeWidth={2} />
                     ) : (
-                      <Download size={11} color="#166534" strokeWidth={2} />
+                      <Download size={11} color="#334155" strokeWidth={2} />
                     )}
                     <Text numberOfLines={1} style={styles.extraFileChipText}>{f.title || f.name}</Text>
                   </Pressable>
@@ -1222,60 +1337,56 @@ export function VideoLessonWorkspace({
   ) : null;
 
   const quizCardNode = hasRealMediaOrNoCustomOnly ? (
-    <DewCard accent="emerald" contentStyle={styles.cardPad}>
-      <View style={styles.cardHeaderRow}>
-        <View style={styles.cardTitleGroup}>
-          <HelpCircle size={16} color="#334155" strokeWidth={2} />
-          <Text style={styles.cardTitle}>Câu hỏi kiểm tra nhanh</Text>
-        </View>
+    <DewCard accent="none" contentStyle={styles.cardPad}>
+      <View style={styles.quizCardHeaderRow}>
+        <Gamepad2 size={18} color="#334155" />
+        <Text style={styles.quizCardTitle}>Câu hỏi kiểm tra nhanh</Text>
+      </View>
 
-        {/* Hàng tab các mốc câu hỏi nằm gọn chung hàng tiêu đề */}
-        <View style={styles.qTabRow}>
-          {checkpoints.map((chk, idx) => {
-            const done = passedIds.has(chk.id);
-            const selected = idx === selectedQuestionIdx;
-            const unlocked = done || unlockedByTimeIds.has(chk.id) || currentTime >= chk.atSec;
-            return (
-              <Pressable
-                key={chk.id}
-                onPress={() => setSelectedQuestionIdx(idx)}
-                accessibilityRole="button"
+      {/* Hàng tab các mốc câu hỏi đồng bộ giao diện tài khoản trung tâm */}
+      <View style={styles.qTabRow}>
+        {checkpoints.map((chk, idx) => {
+          const done = passedIds.has(chk.id);
+          const selected = idx === selectedQuestionIdx;
+          const unlocked = isCheckpointUnlocked(chk, idx);
+          return (
+            <Pressable
+              key={chk.id}
+              onPress={() => setSelectedQuestionIdx(idx)}
+              accessibilityRole="button"
+              style={[
+                styles.qTabPill,
+                selected
+                  ? styles.qTabPillSelected
+                  : done
+                    ? styles.qTabPillDone
+                    : unlocked
+                      ? styles.qTabPillUnlocked
+                      : styles.qTabPillLocked,
+              ]}
+            >
+              {done ? (
+                <Check size={11} color={selected ? '#FFFFFF' : '#15803D'} strokeWidth={2.4} />
+              ) : !unlocked ? (
+                <Lock size={11} color={selected ? '#FFFFFF' : '#94A3B8'} strokeWidth={2.2} />
+              ) : null}
+              <Text
                 style={[
-                  styles.qTabPill,
-                  done
-                    ? (selected ? styles.qTabPillSelected : styles.qTabPillDone)
-                    : selected
-                      ? styles.qTabPillSelected
+                  styles.qTabText,
+                  selected
+                    ? { color: '#FFFFFF' }
+                    : done
+                      ? { color: '#15803D' }
                       : unlocked
-                        ? styles.qTabPillUnlocked
-                        : styles.qTabPillLocked,
+                        ? { color: '#334155' }
+                        : { color: '#94A3B8' },
                 ]}
               >
-                {done ? (
-                  <Check size={11} color={selected ? '#FFFFFF' : '#15803D'} strokeWidth={2.4} />
-                ) : selected ? (
-                  <UserRound size={11} color="#FFFFFF" strokeWidth={2} />
-                ) : !unlocked ? (
-                  <Lock size={10} color="#64748B" strokeWidth={2} />
-                ) : null}
-                <Text
-                  style={[
-                    styles.qTabText,
-                    selected
-                      ? { color: '#FFFFFF' }
-                      : done
-                        ? { color: '#15803D' }
-                        : unlocked
-                          ? { color: '#075985' }
-                          : { color: '#64748B' },
-                  ]}
-                >
-                  {`Câu ${idx + 1}`}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                {`Câu ${idx + 1}`}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* Nội dung câu hỏi */}
@@ -1283,10 +1394,14 @@ export function VideoLessonWorkspace({
         <View style={styles.lockedQuizBox}>
           <CrystalPadlockSvg />
           <Text style={styles.lockedQuizTitle}>
-            {`Xem video đến mốc ${formatClock(unlockTargetSec)} để mở Câu ${selectedQuestionIdx + 1}`}
+            {isUnlockPending
+              ? `Phát video để xác định mốc mở Câu ${selectedQuestionIdx + 1}`
+              : `Xem video đến mốc ${formatClock(unlockTargetSec)} để mở Câu ${selectedQuestionIdx + 1}`}
           </Text>
           <Text style={styles.lockedQuizSub}>
-            {`Đã xem ${formatClock(Math.min(currentTime, unlockTargetSec))} / ${formatClock(unlockTargetSec)} - xem tới đâu câu trắc nghiệm mở tới đó.`}
+            {isUnlockPending
+              ? 'Mốc câu hỏi sẽ hiển thị ngay khi video tải xong thời lượng.'
+              : `Đã xem ${formatClock(Math.min(watchedForUnlock, unlockTargetSec))} / ${formatClock(unlockTargetSec)} - xem tới đâu câu trắc nghiệm mở tới đó.`}
           </Text>
           <View style={styles.lockedQuizTrack}>
             <View style={[styles.lockedQuizFill, { width: `${Math.max(unlockProgressPct, 4)}%` }]} />
@@ -1295,9 +1410,11 @@ export function VideoLessonWorkspace({
             variant="primary"
             size="md"
             fullWidth
-            icon={<Play size={14} color="#FFFFFF" fill="#FFFFFF" />}
-            label={isPlaying ? 'Đang phát video...' : 'Tiếp tục xem video'}
-            onPress={handlePlayVideo}
+            icon={isPlaying
+              ? <Pause size={14} color="#FFFFFF" fill="#FFFFFF" />
+              : <Play size={14} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1 }} />}
+            label={isPlaying ? 'Đang phát video' : (currentTime > 0.5 ? 'Tạm dừng' : 'Bắt đầu xem video')}
+            onPress={handleTogglePlayVideo}
           />
         </View>
       ) : activeQuestion ? (
@@ -1323,7 +1440,7 @@ export function VideoLessonWorkspace({
 
           {activeQuestion.kind === 'text' ? (
             <TextInput
-              editable={!isActivePassed && !grading}
+              editable={!isActivePassed && !grading && !(wrongCheckId === activeQuestion.id && retryWaitSec > 0)}
               value={answerText}
               onChangeText={setAnswerText}
               placeholder="Nhập câu trả lời của em..."
@@ -1331,21 +1448,22 @@ export function VideoLessonWorkspace({
               style={styles.textInput}
             />
           ) : (
-            <View style={styles.choicesList}>
+            <View style={[styles.choicesList, wrongCheckId === activeQuestion.id && retryWaitSec > 0 && { opacity: 0.55 }]}>
               {(activeQuestion.choices || []).map((choice, cIdx) => {
                 const expectedIdx = activeQuestion.reviewChoiceIndex ?? activeQuestion.correctIndex;
                 const isCorrectOption = isActivePassed && expectedIdx != null && cIdx === Number(expectedIdx);
                 const isPicked = pickedChoice === cIdx || isCorrectOption;
+                const isWaitingRetry = wrongCheckId === activeQuestion.id && retryWaitSec > 0;
                 return (
                   <Pressable
                     key={cIdx}
-                    disabled={isActivePassed || grading}
+                    disabled={isActivePassed || grading || isWaitingRetry}
                     onPress={() => { void handleSubmitQuestion(cIdx); }}
                     accessibilityRole="button"
                     style={({ pressed }) => [
                       styles.choiceBtn,
                       isPicked && styles.choiceBtnPicked,
-                      pressed && !isActivePassed && !grading && { opacity: 0.9, transform: [{ scale: 0.99 }] },
+                      pressed && !isActivePassed && !grading && !isWaitingRetry && { opacity: 0.9, transform: [{ scale: 0.99 }] },
                     ]}
                   >
                     <View style={[styles.choiceLetter, isPicked && styles.choiceLetterPicked]}>
@@ -1368,7 +1486,9 @@ export function VideoLessonWorkspace({
           {feedback ? (
             <View style={[styles.feedbackBox, feedback.type === 'success' ? styles.feedbackSuccess : styles.feedbackError]}>
               <Text style={[styles.feedbackText, { color: feedback.type === 'success' ? '#166534' : '#BE123C' }]}>
-                {feedback.text}
+                {feedback.type === 'error' && wrongCheckId === activeQuestion.id && retryWaitSec > 0
+                  ? `${feedback.text} (Đợi ${retryWaitSec}s để chọn lại)`
+                  : feedback.text}
               </Text>
             </View>
           ) : null}
@@ -1379,14 +1499,22 @@ export function VideoLessonWorkspace({
                 variant="primary"
                 size="md"
                 fullWidth
-                disabled={grading || !answerText.trim()}
+                disabled={grading || !answerText.trim() || (wrongCheckId === activeQuestion.id && retryWaitSec > 0)}
                 icon={grading ? <ActivityIndicator size="small" color="#FFFFFF" /> : <CheckCircle2 size={15} color="#FFFFFF" />}
-                label={grading ? 'Đang chấm điểm...' : 'Kiểm tra đáp án'}
+                label={grading
+                  ? 'Đang chấm điểm...'
+                  : (wrongCheckId === activeQuestion.id && retryWaitSec > 0)
+                    ? `Thử lại (${retryWaitSec}s)`
+                    : 'Kiểm tra đáp án'}
                 onPress={() => { void handleSubmitQuestion(); }}
               />
             ) : (
               <Text style={styles.quizTapHint}>
-                {grading ? 'Đang chấm đáp án...' : `Chạm chọn trực tiếp 1 đáp án ở trên để nhận +${VIDEO_CHECK_ANSWER_XP} XP`}
+                {grading
+                  ? 'Đang chấm đáp án...'
+                  : (wrongCheckId === activeQuestion.id && retryWaitSec > 0)
+                    ? `Chưa chính xác · Vui lòng đợi ${retryWaitSec}s để thử lại`
+                    : `Chạm chọn trực tiếp 1 đáp án ở trên để nhận +${VIDEO_CHECK_ANSWER_XP} XP`}
               </Text>
             )
           ) : allQuestionsDone ? (
@@ -1460,15 +1588,36 @@ export function VideoLessonWorkspace({
     onClose();
   }, [isVideoFullscreen, onClose]);
 
+  const prevFooterLabel = stageFooterLabel(prevNode, 'prev');
+  const nextFooterLabel = stageFooterLabel(nextNode, 'next');
+  const prevNodeLocked = Boolean(prevNode && (prevNode.lockMode === 'locked' || prevNode.state === 'locked'));
+  const canGoPrev = Boolean(prevNode && onGoPrevStage && !prevNodeLocked);
+  const nextAdminUnlocked = Boolean(
+    nextNode
+    && (nextNode.lockMode === 'unlocked' || nextNode.state === 'completed'),
+  );
+  const nextAdminLocked = Boolean(
+    nextNode
+    && (nextNode.lockMode === 'locked' || (nextNode.state === 'locked' && nextNode.lockMode !== 'unlocked')),
+  );
+  const isNextLocked = Boolean(
+    nextNode
+    && (
+      nextAdminLocked
+      || (!nextAdminUnlocked && !allQuestionsDone)
+    ),
+  );
+  const canGoNext = !isNextLocked;
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={handleModalRequestClose}>
-      <SafeAreaView style={styles.root}>
+      <View style={styles.root}>
         <DewGradientFill colors={['#FFFFFF', '#F8FAFC', '#FFFFFF']} direction="diagonal" />
         <DewWaterOrb size={56} opacity={0.55} style={styles.orbLeft} />
         <DewWaterOrb size={44} opacity={0.5} style={styles.orbRight} />
 
         {/* 1. Thanh Header kính nổi */}
-        <View style={styles.headerOuter}>
+        <View style={[styles.headerOuter, { paddingTop: Math.max(insets.top, Platform.OS === 'android' ? 8 : 6) }]}>
           <View style={styles.headerPill}>
             <View style={styles.headerLeft}>
               <Pressable
@@ -1582,7 +1731,59 @@ export function VideoLessonWorkspace({
             ) : null}
           </View>
         </ScrollView>
-      </SafeAreaView>
+
+        {/* 3. Footer cố định khi cuộn (đồng bộ tài khoản trung tâm) */}
+        <View style={[styles.lessonFooterBar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+          <View style={[styles.lessonFooterInner, isWide && styles.lessonFooterInnerWide]}>
+            <Pressable
+              disabled={!canGoPrev}
+              onPress={() => {
+                if (!canGoPrev) return;
+                clearAutoResumeTimers();
+                setIsPlaying(false);
+                playerApiRef.current?.pause?.();
+                void onGoPrevStage?.();
+              }}
+              style={[styles.footerPrevBtn, !canGoPrev && styles.footerBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityLabel={prevFooterLabel}
+            >
+              <ArrowLeft size={15} color={canGoPrev ? '#334155' : '#94A3B8'} />
+              <Text
+                numberOfLines={1}
+                style={[styles.footerPrevText, !canGoPrev && styles.footerPrevTextDisabled]}
+              >
+                {prevFooterLabel}
+              </Text>
+            </Pressable>
+            <Pressable
+              disabled={!canGoNext}
+              onPress={() => {
+                if (!canGoNext) return;
+                clearAutoResumeTimers();
+                setIsPlaying(false);
+                playerApiRef.current?.pause?.();
+                if (nextNode && onStartNextStage) {
+                  void onStartNextStage();
+                } else {
+                  onClose();
+                }
+              }}
+              style={[styles.footerNextBtn, !canGoNext && styles.footerBtnDisabled]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !canGoNext }}
+              accessibilityLabel={canGoNext ? nextFooterLabel : `${nextFooterLabel} (Chưa hoàn thành video)`}
+            >
+              <Text numberOfLines={1} style={styles.footerNextText}>{nextFooterLabel}</Text>
+              {canGoNext ? (
+                <ArrowRight size={15} color="#FFFFFF" />
+              ) : (
+                <Lock size={14} color="#FFFFFF" strokeWidth={2.2} />
+              )}
+            </Pressable>
+          </View>
+        </View>
+      </View>
     </Modal>
   );
 }
@@ -1591,7 +1792,7 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     position: 'relative',
-    backgroundColor: '#ECFEFF',
+    backgroundColor: '#F8FAFC',
   },
   orbLeft: {
     position: 'absolute',
@@ -1688,7 +1889,7 @@ const styles = StyleSheet.create({
   headerFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   headerProgressText: {
     fontSize: 12,
@@ -1698,19 +1899,19 @@ const styles = StyleSheet.create({
   xpPerCheckPill: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
   xpPerCheckText: {
     fontSize: 11.5,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   totalXpPill: {
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
     paddingHorizontal: 12,
     paddingVertical: 5,
   },
@@ -1783,7 +1984,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     padding: 3,
   },
   diffPillBtn: {
@@ -1792,7 +1993,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   diffPillBtnActive: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   diffPillText: {
     fontSize: 11,
@@ -1828,11 +2029,9 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     overflow: 'hidden',
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
     borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-    borderBottomWidth: 3,
-    borderBottomColor: '#15803D',
+    borderColor: 'rgba(255, 255, 255, 0.7)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1859,21 +2058,21 @@ const styles = StyleSheet.create({
     gap: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 11,
     paddingVertical: 5,
   },
   summaryToggleText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#15803D',
+    color: '#334155',
   },
   summaryInnerBox: {
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: 'rgba(236, 253, 245, 0.45)',
+    backgroundColor: '#F8FAFC',
     padding: 14,
     gap: 8,
   },
@@ -1885,7 +2084,7 @@ const styles = StyleSheet.create({
   summaryDesc: {
     fontSize: 12.5,
     fontWeight: '600',
-    color: '#166534',
+    color: '#334155',
     lineHeight: 18,
   },
   stepsList: {
@@ -1901,7 +2100,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
@@ -1910,7 +2109,7 @@ const styles = StyleSheet.create({
   stepIndexText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   stepBodyText: {
     flex: 1,
@@ -1934,7 +2133,7 @@ const styles = StyleSheet.create({
     gap: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -1942,49 +2141,62 @@ const styles = StyleSheet.create({
   extraFileChipText: {
     fontSize: 11.5,
     fontWeight: '700',
-    color: '#166534',
+    color: '#334155',
     maxWidth: 180,
+  },
+  quizCardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  quizCardTitle: {
+    color: '#0F172A',
+    fontSize: 15.5,
+    fontWeight: '900',
   },
   qTabRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingBottom: 12,
   },
   qTabPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: 999,
+    borderRadius: 10,
     borderWidth: 1,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   qTabPillSelected: {
-    borderColor: '#16A34A',
-    backgroundColor: '#16A34A',
+    borderColor: '#DC2626',
+    backgroundColor: '#DC2626',
   },
   qTabPillDone: {
     borderColor: '#BBF7D0',
     backgroundColor: '#F0FDF4',
   },
   qTabPillUnlocked: {
-    borderColor: '#BAE6FD',
-    backgroundColor: '#F0F9FF',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
   },
   qTabPillLocked: {
     borderColor: '#E2E8F0',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
   },
   qTabText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: '800',
   },
   lockedQuizBox: {
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: 'rgba(236, 253, 245, 0.6)',
+    backgroundColor: '#F8FAFC',
     padding: 20,
     alignItems: 'center',
     gap: 10,
@@ -2006,6 +2218,8 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 8,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     overflow: 'hidden',
     padding: 1,
@@ -2013,13 +2227,13 @@ const styles = StyleSheet.create({
   lockedQuizFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   unlockedQuizBox: {
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: 'rgba(236, 253, 245, 0.45)',
+    backgroundColor: '#F8FAFC',
     padding: 10,
     gap: 8,
   },
@@ -2032,14 +2246,14 @@ const styles = StyleSheet.create({
   },
   quizTimeBadge: {
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
   quizTimeBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#166534',
+    color: '#334155',
   },
   quizPassedBadge: {
     flexDirection: 'row',
@@ -2078,7 +2292,7 @@ const styles = StyleSheet.create({
   textInput: {
     borderRadius: 10,
     borderWidth: 1.5,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -2101,8 +2315,8 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   choiceBtnPicked: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#DC2626',
+    backgroundColor: '#FEF2F2',
   },
   choiceLetter: {
     width: 24,
@@ -2114,7 +2328,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   choiceLetterPicked: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   choiceLetterText: {
     fontSize: 11,
@@ -2129,7 +2343,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   choiceLabelPicked: {
-    color: '#14532D',
+    color: '#991B1B',
     fontWeight: '700',
   },
   choiceCheckCircle: {
@@ -2149,7 +2363,7 @@ const styles = StyleSheet.create({
   },
   feedbackSuccess: {
     borderColor: '#BBF7D0',
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F0FDF4',
   },
   feedbackError: {
     borderColor: '#FECDD3',
@@ -2162,7 +2376,7 @@ const styles = StyleSheet.create({
   quizTapHint: {
     fontSize: 11.5,
     fontWeight: '600',
-    color: '#15803D',
+    color: '#334155',
     textAlign: 'center',
   },
   doneActionRow: {
@@ -2189,8 +2403,8 @@ const styles = StyleSheet.create({
   exerciseDoneBanner: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     padding: 14,
     gap: 12,
   },
@@ -2203,7 +2417,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     fontWeight: '800',
-    color: '#166534',
+    color: '#334155',
   },
   exerciseDoneActions: {
     flexDirection: 'row',
@@ -2228,6 +2442,67 @@ const styles = StyleSheet.create({
   fullscreenQuizInner: {
     width: '100%',
     maxWidth: 520,
+  },
+  lessonFooterBar: {
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: -2 },
+    elevation: 6,
+  },
+  lessonFooterInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    width: '100%',
+  },
+  lessonFooterInnerWide: {
+    maxWidth: 1200,
+    alignSelf: 'center',
+  },
+  footerPrevBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    flexShrink: 1,
+  },
+  footerBtnDisabled: {
+    opacity: 0.45,
+  },
+  footerPrevText: {
+    color: '#334155',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  footerPrevTextDisabled: {
+    color: '#94A3B8',
+  },
+  footerNextBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
+    flexShrink: 0,
+  },
+  footerNextText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
   },
 });
 

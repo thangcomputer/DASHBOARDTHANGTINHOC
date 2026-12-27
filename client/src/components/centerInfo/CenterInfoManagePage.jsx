@@ -375,7 +375,7 @@ export default function CenterInfoManagePage() {
             type="button"
             disabled={saving || !overviewDirty}
             onClick={saveOverview}
-            className="inline-flex items-center gap-2 min-h-11 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-50 shrink-0"
+            className="inline-flex items-center gap-2 min-h-11 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold disabled:opacity-50 shrink-0"
           >
             {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
             Lưu tổng quan
@@ -391,7 +391,7 @@ export default function CenterInfoManagePage() {
                 key={s.key}
                 type="button"
                 onClick={() => requestSectionChange(s.key)}
-                className={`w-full text-left px-3 min-h-10 rounded-xl text-sm font-bold ${section === s.key ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-50'
+                className={`w-full text-left px-3 min-h-10 rounded-xl text-sm font-bold ${section === s.key ? 'bg-red-600 text-white' : 'text-slate-600 hover:bg-slate-50'
                   }`}
               >
                 {s.label}
@@ -519,7 +519,7 @@ export default function CenterInfoManagePage() {
                 type="button"
                 disabled={saving || !overviewDirty}
                 onClick={saveOverview}
-                className="inline-flex items-center gap-2 min-h-11 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-50"
+                className="inline-flex items-center gap-2 min-h-11 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold disabled:opacity-50"
               >
                 {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                 Lưu tổng quan
@@ -538,7 +538,7 @@ export default function CenterInfoManagePage() {
                     }
                     openItemForm(blankItem(section));
                   }}
-                  className="inline-flex items-center gap-2 min-h-10 px-4 rounded-2xl bg-emerald-600 text-white text-sm font-bold"
+                  className="inline-flex items-center gap-2 min-h-10 px-4 rounded-2xl bg-red-600 text-white text-sm font-bold"
                 >
                   <Plus size={15} /> Thêm mới
                 </button>
@@ -698,7 +698,7 @@ export default function CenterInfoManagePage() {
                     </label>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-2">
-                    <button type="button" disabled={saving || !formDirty} onClick={saveItem} className="inline-flex items-center gap-2 min-h-11 px-5 rounded-2xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-50">
+                    <button type="button" disabled={saving || !formDirty} onClick={saveItem} className="inline-flex items-center gap-2 min-h-11 px-5 rounded-2xl bg-red-600 text-white text-sm font-bold disabled:opacity-50">
                       {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                       Lưu
                     </button>
@@ -770,7 +770,7 @@ export default function CenterInfoManagePage() {
                 type="button"
                 disabled={saving}
                 onClick={saveOverview}
-                className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold disabled:opacity-50"
               >
                 {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                 Lưu tổng quan
@@ -780,7 +780,7 @@ export default function CenterInfoManagePage() {
                 type="button"
                 disabled={saving}
                 onClick={saveItem}
-                className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold disabled:opacity-50"
+                className="inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold disabled:opacity-50"
               >
                 {saving ? <Loader2 className="animate-spin" size={16} /> : <Save size={16} />}
                 Lưu mục

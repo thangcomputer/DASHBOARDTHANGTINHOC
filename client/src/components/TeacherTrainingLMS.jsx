@@ -56,9 +56,9 @@ const CircularProgress = ({ progress, size = 112 }) => {
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
   let strokeColor = 'text-slate-100';
-  let pathColor = 'text-emerald-500';
+  let pathColor = 'text-slate-700';
   if (progress === 0) pathColor = 'text-slate-200';
-  else if (progress === 100) pathColor = 'text-emerald-500';
+  else if (progress === 100) pathColor = 'text-slate-700';
 
   const viewBoxSize = isSmall ? 64 : 112;
   const center = viewBoxSize / 2;
@@ -768,7 +768,7 @@ const YouTubePlayerSecure = ({
         {!isReady && (
           <div className="absolute inset-0 z-20 bg-slate-900 flex items-center justify-center rounded-none lg:rounded-2xl">
             <div className="flex flex-col items-center gap-4">
-              <div className="w-12 h-12 border-[3px] border-emerald-500/30 border-t-emerald-500 rounded-full animate-spin" />
+              <div className="w-12 h-12 border-[3px] border-slate-200/30 border-t-emerald-500 rounded-full animate-spin" />
               <p className="text-slate-400 font-semibold text-xs animate-pulse tracking-widest ">Đang tải video...</p>
             </div>
           </div>
@@ -780,7 +780,7 @@ const YouTubePlayerSecure = ({
         ) : null}
 
         {hasEnded && !overlayVisible && (
-          <div className="absolute top-3 right-3 z-20 bg-emerald-500 text-white px-3 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1.5 shadow-lg">
+          <div className="absolute top-3 right-3 z-20 bg-slate-50 border-b border-slate-200 text-slate-900 px-3 py-1.5 rounded-xl font-bold text-[11px] flex items-center gap-1.5 shadow-lg">
             <CheckCircle size={12} /> Đã xem xong
           </div>
         )}
@@ -788,13 +788,13 @@ const YouTubePlayerSecure = ({
           <div className="absolute top-3 left-3 right-3 z-10 flex flex-wrap gap-1.5 justify-between pointer-events-none">
             <span className={`text-[10px] px-2.5 py-1 rounded-full border backdrop-blur-md font-bold ${antiSeekEnabled
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-              : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+              : 'bg-slate-900/20 text-slate-600 border-slate-200/30'
               }`}>
               {antiSeekEnabled ? 'Chống tua đang bật' : 'Tua tự do'}
             </span>
             {requiredSeconds > 0 || effectiveDuration > 0 ? (
               <span className={`text-[10px] px-2.5 py-1 rounded-full border backdrop-blur-md font-bold ${lessonCompleted || displayWatched >= requiredSeconds || seekUnlocked
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                ? 'bg-slate-900/20 text-slate-600 border-slate-200/30'
                 : LMS_PLAYER_PROGRESS_BADGE_CLASS
                 }`}>
                 {getPlayerCompletionBadgeText({
@@ -824,13 +824,13 @@ const LessonItem = ({ lesson, index, isCurrent, onClick }) => {
       title={!lesson.isUnlocked ? 'Hoàn thành bài trước để mở bài này' : undefined}
       className={`flex items-start gap-3 px-5 py-4 border-b border-slate-100 transition-all relative
         ${!lesson.isUnlocked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-        ${isCurrent ? 'bg-emerald-50 border-l-4 border-l-emerald-500' : fullyWatched ? 'bg-slate-50 border-l-4 border-l-transparent' : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'}
+        ${isCurrent ? 'bg-slate-100 border-l-4 border-l-emerald-500' : fullyWatched ? 'bg-slate-50 border-l-4 border-l-transparent' : 'bg-white hover:bg-slate-50 border-l-4 border-l-transparent'}
       `}
     >
       {/* Status Icon - tick chỉ khi xem đủ 100% */}
       <div className="mt-0.5 flex-shrink-0">
         {isCurrent ? (
-          <div className="w-[18px] h-[18px] rounded-full border-2 border-emerald-600 flex items-center justify-center">
+          <div className="w-[18px] h-[18px] rounded-full border-2 border-slate-200 flex items-center justify-center">
             <div className="w-2 h-2 bg-emerald-600 rounded-full animate-ping" />
           </div>
         ) : fullyWatched ? (
@@ -843,7 +843,7 @@ const LessonItem = ({ lesson, index, isCurrent, onClick }) => {
       </div>
 
       <div className="flex-1 min-w-0">
-        <h4 className={`text-sm leading-snug line-clamp-2 ${isCurrent ? 'text-emerald-700 font-black' : fullyWatched ? 'text-slate-500 font-semibold' : 'text-slate-700 font-bold'}`}>
+        <h4 className={`text-sm leading-snug line-clamp-2 ${isCurrent ? 'text-slate-700 font-black' : fullyWatched ? 'text-slate-500 font-semibold' : 'text-slate-700 font-bold'}`}>
           {formatLessonDisplayTitle(lesson.title, index)}
         </h4>
         {lesson.duration ? (
@@ -854,7 +854,7 @@ const LessonItem = ({ lesson, index, isCurrent, onClick }) => {
       </div>
 
       {fullyWatched && !isCurrent && (
-        <div className="flex-shrink-0 w-5 h-5 bg-emerald-500/20 rounded-full flex items-center justify-center">
+        <div className="flex-shrink-0 w-5 h-5 bg-red-600/20 rounded-full flex items-center justify-center">
           <CheckCircle size={10} className="text-emerald-400" />
         </div>
       )}
@@ -880,7 +880,7 @@ const AdminProgressPanel = ({ courseId }) => {
 
   return (
     <div className="bg-white rounded-[32px] border border-gray-100 overflow-hidden">
-      <div className="px-8 py-6 bg-gradient-to-r from-emerald-800 to-slate-900 flex items-center justify-between">
+      <div className="px-8 py-6 bg-gradient-to-r from-slate-50 to-slate-900 flex items-center justify-between">
         <div className="flex items-center gap-3 text-white">
           <Users size={20} />
           <h3 className="font-black text-base  tracking-wide">Tiến độ Giảng viên</h3>
@@ -898,7 +898,7 @@ const AdminProgressPanel = ({ courseId }) => {
         <div className="divide-y divide-gray-50">
           {data.map(t => (
             <div key={t.teacherId} className="px-6 py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors">
-              <div className="w-10 h-10 bg-emerald-100 rounded-2xl flex items-center justify-center font-black text-emerald-700 text-sm flex-shrink-0">
+              <div className="w-10 h-10 bg-slate-100 rounded-2xl flex items-center justify-center font-black text-slate-700 text-sm flex-shrink-0">
                 {(t.teacherName || 'GV')[0]}
               </div>
               <div className="flex-1 min-w-0">
@@ -913,7 +913,7 @@ const AdminProgressPanel = ({ courseId }) => {
                   <div className="flex items-center gap-2 mt-1">
                     <div className="w-24 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full transition-all ${t.isCertified ? 'bg-emerald-500' : 'bg-emerald-500'}`}
+                        className={`h-full rounded-full transition-all ${t.isCertified ? 'bg-emerald-500' : 'bg-red-600'}`}
                         style={{ width: `${t.progressPct}%` }}
                       />
                     </div>
@@ -921,8 +921,8 @@ const AdminProgressPanel = ({ courseId }) => {
                   </div>
                 </div>
                 {t.isCertified ? (
-                  <div className="w-8 h-8 bg-emerald-100 rounded-xl flex items-center justify-center">
-                    <Award size={16} className="text-emerald-600" />
+                  <div className="w-8 h-8 bg-slate-100 rounded-xl flex items-center justify-center">
+                    <Award size={16} className="text-slate-700" />
                   </div>
                 ) : (
                   <div className="w-8 h-8 bg-gray-100 rounded-xl flex items-center justify-center">
@@ -1327,7 +1327,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
             {isAdmin && (
               <button
                 onClick={() => setShowAdminPanel(!showAdminPanel)}
-                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${showAdminPanel ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}`}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all ${showAdminPanel ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-100'}`}
               >
                 <BarChart2 size={16} /> Xem tiến độ
               </button>
@@ -1345,15 +1345,15 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         {/* TOP TABS FOR TEACHER */}
         <div className="grid grid-cols-4 gap-2 border-b border-slate-200 pb-3 mb-6 mt-1 sm:gap-3">
           {[
-            { key: 'courses', icon: Video, label: 'Khóa học', count: courses.length, tone: 'from-emerald-500 via-teal-500 to-emerald-700' },
-            { key: 'guides', icon: FileText, label: 'Quy trình', count: visibleTraining?.guides?.length || 0, tone: 'from-sky-400 via-blue-500 to-indigo-700' },
-            { key: 'files', icon: Download, label: 'Tài liệu', count: visibleTraining?.files?.length || 0, tone: 'from-amber-400 via-orange-500 to-emerald-600' },
-            { key: 'software', icon: Link2, label: 'Phần mềm', count: visibleTraining?.softwareLinks?.length || 0, tone: 'from-emerald-400 via-teal-500 to-cyan-700' },
+            { key: 'courses', icon: Video, label: 'Khóa học', count: courses.length, tone: 'from-slate-50 via-white to-white' },
+            { key: 'guides', icon: FileText, label: 'Quy trình', count: visibleTraining?.guides?.length || 0, tone: 'from-sky-400 via-blue-500 to-white' },
+            { key: 'files', icon: Download, label: 'Tài liệu', count: visibleTraining?.files?.length || 0, tone: 'from-amber-400 via-orange-500 to-white' },
+            { key: 'software', icon: Link2, label: 'Phần mềm', count: visibleTraining?.softwareLinks?.length || 0, tone: 'from-slate-50 via-white to-white' },
           ].map(t => (
             <button key={t.key} onClick={() => setMainTab(t.key)}
-              className={`group relative flex min-h-[4.75rem] w-full min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border px-1 py-2 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-100 sm:min-h-[5.5rem] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-left ${mainTab === t.key
-                ? 'border-emerald-500 bg-emerald-50 text-slate-800 shadow-md shadow-emerald-100'
-                : 'border-slate-200 bg-white text-slate-600 shadow-sm hover:border-emerald-200'
+              className={`group relative flex min-h-[4.75rem] w-full min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border px-1 py-2 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 sm:min-h-[5.5rem] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-left ${mainTab === t.key
+                ? 'border-slate-200 bg-slate-100 text-slate-800 shadow-md shadow-emerald-100'
+                : 'border-slate-200 bg-white text-slate-600 shadow-sm hover:border-slate-200'
                 }`}>
               <span className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${t.tone} text-white shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2 sm:h-12 sm:w-12 sm:rounded-2xl`}>
                 <span className="absolute -right-3 -top-3 h-8 w-8 rounded-full bg-white/45 blur-md" aria-hidden="true" />
@@ -1361,11 +1361,11 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[10px] font-black leading-tight sm:text-sm">{t.label}</span>
-                <span className={`mt-1 hidden text-[11px] font-semibold sm:block ${mainTab === t.key ? 'text-emerald-600' : 'text-slate-400'}`}>
+                <span className={`mt-1 hidden text-[11px] font-semibold sm:block ${mainTab === t.key ? 'text-slate-700' : 'text-slate-400'}`}>
                   {t.count} mục đang có
                 </span>
               </span>
-              <span className={`absolute right-1 top-1 min-w-[18px] rounded-full px-1 py-0.5 text-center text-[9px] font-black leading-none sm:right-3 sm:top-3 sm:min-w-[24px] sm:px-1.5 sm:py-1 sm:text-[10px] ${mainTab === t.key ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`absolute right-1 top-1 min-w-[18px] rounded-full px-1 py-0.5 text-center text-[9px] font-black leading-none sm:right-3 sm:top-3 sm:min-w-[24px] sm:px-1.5 sm:py-1 sm:text-[10px] ${mainTab === t.key ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
                 {t.count}
               </span>
             </button>
@@ -1389,10 +1389,10 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
               {courses.map((course, idx) => {
                 const gradients = [
-                  "from-emerald-600 to-teal-800",
-                  "from-teal-500 to-emerald-600",
-                  "from-violet-600 to-fuchsia-600",
-                  "from-emerald-500 to-emerald-700"
+                  "from-slate-50 to-white",
+                  "from-slate-50 to-white",
+                  "from-slate-50 to-white",
+                  "from-slate-50 to-white"
                 ];
                 const bgClass = gradients[idx % gradients.length];
                 const progress = courseProgressMap[course.id || course._id] || course.overallProgress || course.progress || 0;
@@ -1418,7 +1418,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                     <div className="p-5 flex-1 flex flex-col">
                       <div className="flex items-start gap-3 mb-2">
                         <div className="flex-1 min-w-0">
-                          <h3 className="font-bold text-slate-800 text-lg group-hover:text-emerald-600 transition-colors line-clamp-2 leading-snug">
+                          <h3 className="font-bold text-slate-800 text-lg group-hover:text-slate-700 transition-colors line-clamp-2 leading-snug">
                             {course.title}
                           </h3>
                         </div>
@@ -1428,7 +1428,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                       </div>
                       <div className="flex items-center gap-2 mb-3">
                         <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden border border-slate-200/80">
-                          <div className="h-full rounded-full bg-emerald-600 border border-white/60 transition-all" style={{ width: `${progress}%` }} />
+                          <div className="h-full rounded-full bg-red-600 border border-white/60 transition-all" style={{ width: `${progress}%` }} />
                         </div>
                       </div>
                       <p className="text-xs text-slate-500 font-medium line-clamp-2 mb-4 flex-1">
@@ -1441,7 +1441,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                           <span>{lessonCount}  Bài học</span>
                         </div>
 
-                        <div className="flex items-center gap-1 text-sm font-semibold text-emerald-600 group-hover:translate-x-1 transition-transform">
+                        <div className="flex items-center gap-1 text-sm font-semibold text-slate-700 group-hover:translate-x-1 transition-transform">
                           <span>Vào học</span>
                           <ChevronRight size={14} />
                         </div>
@@ -1458,7 +1458,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         {mainTab === 'guides' && (
           <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-3">
-              <FileText className="text-emerald-600" /> Quy trình & Hướng dẫn
+              <FileText className="text-slate-700" /> Quy trình & Hướng dẫn
             </h2>
             <div className="grid grid-cols-1 gap-4 w-full max-w-full">
               {visibleTraining?.guides?.map((guide, idx) => {
@@ -1472,16 +1472,16 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                 return (
                   <div
                     key={gKey}
-                    className="p-5 sm:p-6 rounded-2xl border border-slate-100 hover:border-emerald-200 hover:bg-emerald-50/50 transition-all flex gap-4 sm:gap-5 items-start w-full"
+                    className="p-5 sm:p-6 rounded-2xl border border-slate-100 hover:border-slate-200 hover:bg-slate-100/50 transition-all flex gap-4 sm:gap-5 items-start w-full"
                   >
-                    <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center text-2xl shrink-0">{guide.icon || '📄'}</div>
+                    <div className="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-2xl shrink-0">{guide.icon || '📄'}</div>
                     <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-slate-800">{guide.title}</h3>
                       {emptyBody ? (
                         <p className="text-xs text-slate-400 mt-1">Chưa có nội dung chi tiết.</p>
                       ) : expanded && hasHtml ? (
                         <div
-                          className="text-sm text-slate-600 mt-2 leading-relaxed break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-semibold [&_strong]:font-semibold [&_a]:text-emerald-600 [&_a]:underline"
+                          className="text-sm text-slate-600 mt-2 leading-relaxed break-words [&_p]:mb-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_b]:font-semibold [&_strong]:font-semibold [&_a]:text-slate-700 [&_a]:underline"
                           dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(descHtml) }}
                         />
                       ) : (
@@ -1493,7 +1493,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                         <button
                           type="button"
                           onClick={() => setExpandedGuideKey(expanded ? null : gKey)}
-                          className="text-[11px] font-bold text-emerald-600 hover:text-emerald-800 mt-1"
+                          className="text-[11px] font-bold text-slate-700 hover:text-slate-700 mt-1"
                         >
                           {expanded ? 'Thu gọn' : 'Xem thêm'}
                         </button>
@@ -1513,7 +1513,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         {mainTab === 'files' && (
           <div className="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
             <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-3">
-              <Download className="text-emerald-600" /> Tài liệu Đào tạo
+              <Download className="text-slate-700" /> Tài liệu Đào tạo
             </h2>
             {!visibleTraining?.files || visibleTraining.files.length === 0 ? (
               <p className="text-slate-400 text-sm">Chưa có tài liệu nào.</p>
@@ -1535,11 +1535,11 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                       const isLink = String(file.fileType || file.type || '').toUpperCase() === 'LINK'
                         || /^https?:\/\//i.test(String(rawUrl));
                       return (
-                        <tr key={file.id || file._id || idx} className="hover:bg-emerald-50/40 transition-colors">
+                        <tr key={file.id || file._id || idx} className="hover:bg-slate-100/40 transition-colors">
                           <td className="px-4 py-3 text-center font-bold text-slate-500">{idx + 1}</td>
                           <td className="px-4 py-3 font-bold text-slate-800">{file.title}</td>
                           <td className="px-4 py-3">
-                            <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-black text-white ${isLink ? 'bg-sky-500' : 'bg-emerald-600'}`}>
+                            <span className={`inline-block rounded-lg px-2.5 py-1 text-xs font-black text-white ${isLink ? 'bg-sky-500' : 'bg-red-600'}`}>
                               {isLink ? 'Link ngoài' : `${file.fileType || 'FILE'}${file.fileSize ? ` · ${file.fileSize}` : ''}`}
                             </span>
                           </td>
@@ -1602,7 +1602,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         {/* Progress rail */}
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-white/5">
           <div
-            className={`h-full transition-all duration-700 ${overallProgress === 100 ? 'bg-emerald-400' : 'bg-emerald-500'}`}
+            className={`h-full transition-all duration-700 ${overallProgress === 100 ? 'bg-emerald-400' : 'bg-red-600'}`}
             style={{ width: `${overallProgress}%` }}
           />
         </div>
@@ -1627,9 +1627,9 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                 <RefreshCw size={11} className="animate-spin" /> Đang lưu...
               </div>
             )}
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/20 tabular-nums">
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-900/15 text-slate-700 border border-slate-200/20 tabular-nums">
               {overallProgress}%
-              {overallProgress === 100 && <Award size={12} className="text-emerald-400" />}
+              {overallProgress === 100 && <Award size={12} className="text-slate-700" />}
             </span>
           </div>
         </div>
@@ -1721,8 +1721,8 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
               <h3 className="text-[11px] font-black  tracking-widest text-slate-300">Nội dung khóa học</h3>
               <span
                 className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${overallProgress === 100
-                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'
-                  : 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20'
+                  ? 'bg-slate-900/15 text-slate-700 border-slate-200/20'
+                  : 'bg-slate-900/15 text-slate-700 border-slate-200/20'
                   }`}
               >
                 {lessons.filter(l => l.isCompleted).length}/{lessons.length}  Bài
@@ -1731,7 +1731,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
             {/* Mini progress bar */}
             <div className="h-1 bg-white/5 rounded-full mt-3 overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${overallProgress === 100 ? 'bg-emerald-500' : 'bg-emerald-500'
+                className={`h-full rounded-full transition-all duration-700 ${overallProgress === 100 ? 'bg-red-600' : 'bg-red-600'
                   }`}
                 style={{ width: `${overallProgress}%` }}
               />
@@ -1780,17 +1780,17 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                         }
                         className={`flex items-start gap-3 px-4 py-3 transition-all relative ${!lesson.isUnlocked ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
                           } ${isCurrent
-                            ? 'bg-emerald-500/10 border-l-4 border-emerald-500'
+                            ? 'bg-slate-900/10 border-l-4 border-slate-200'
                             : 'border-l-4 border-transparent hover:bg-white/[0.04]'
                           }`}
                       >
                         <div className="mt-0.5 flex-shrink-0">
                           {isCurrent ? (
-                            <div className="w-[18px] h-[18px] rounded-full border-2 border-emerald-500 flex items-center justify-center">
+                            <div className="w-[18px] h-[18px] rounded-full border-2 border-slate-200 flex items-center justify-center">
                               <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
                             </div>
                           ) : fullyWatched ? (
-                            <div className="w-[18px] h-[18px] rounded-full bg-emerald-500/20 flex items-center justify-center">
+                            <div className="w-[18px] h-[18px] rounded-full bg-slate-900/20 flex items-center justify-center">
                               <CheckCircle size={12} className="text-emerald-400" />
                             </div>
                           ) : !lesson.isUnlocked ? (
@@ -1801,7 +1801,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                         </div>
 
                         <div className="flex-1 min-w-0">
-                          <h4 className={`text-[12px] leading-snug line-clamp-2 normal-case ${isCurrent ? 'text-emerald-400 font-bold' : fullyWatched ? 'text-slate-500 font-semibold' : 'text-slate-300 font-semibold'
+                          <h4 className={`text-[12px] leading-snug line-clamp-2 normal-case ${isCurrent ? 'text-slate-700 font-bold' : fullyWatched ? 'text-slate-500 font-semibold' : 'text-slate-300 font-semibold'
                             }`}>
                             {formatLessonDisplayTitle(lesson.title, idx)}
                           </h4>
@@ -1816,10 +1816,10 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
 
             {/* Completion Card */}
             {overallProgress === 100 && (
-              <div className="m-4 p-5 rounded-2xl border border-emerald-500/20 bg-emerald-500/8 text-center">
-                <Award size={26} className="text-emerald-400 mx-auto mb-2" />
+              <div className="m-4 p-5 rounded-2xl border border-slate-200/20 bg-slate-900/8 text-center">
+                <Award size={26} className="text-slate-700 mx-auto mb-2" />
                 <p className="font-black text-emerald-400 text-sm">Hoàn thành 100%</p>
-                <p className="text-emerald-600/70 text-[11px] mt-1 font-medium">Chúc mừng bạn đã hoàn tất lộ trình</p>
+                <p className="text-slate-700/70 text-[11px] mt-1 font-medium">Chúc mừng bạn đã hoàn tất lộ trình</p>
               </div>
             )}
             <div className="h-6" />

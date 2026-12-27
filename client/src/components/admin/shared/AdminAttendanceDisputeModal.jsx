@@ -101,7 +101,7 @@ export default function AdminAttendanceDisputeModal({
             <button
               type="button"
               onClick={() => onClose?.()}
-              className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold"
+              className="w-full min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-sm font-bold"
             >
               <Check size={16} /> Đóng
             </button>
@@ -120,7 +120,7 @@ export default function AdminAttendanceDisputeModal({
               type="button"
               disabled={submitting}
               onClick={() => run(onReject)}
-              className="min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold disabled:opacity-60"
+              className="min-h-11 inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold disabled:opacity-60"
             >
               <X size={16} /> Không chấp thuận
             </button>

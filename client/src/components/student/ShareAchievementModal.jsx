@@ -22,26 +22,26 @@ const STAT_ICONS = {
   star: Star,
 };
 
-const STAT_3D_TONES = {
-  award: 'bg-gradient-to-b from-[#EDE9FE] via-[#DDD6FE] to-[#C4B5FD] text-[#7C3AED] shadow-[0_6px_14px_-4px_rgba(124,58,237,0.35),inset_0_2px_3px_#fff]',
-  trophy: 'bg-gradient-to-b from-[#EDE9FE] via-[#DDD6FE] to-[#C4B5FD] text-[#7C3AED] shadow-[0_6px_14px_-4px_rgba(124,58,237,0.35),inset_0_2px_3px_#fff]',
-  flame: 'bg-gradient-to-b from-[#FFEDD5] via-[#FED7AA] to-[#FDBA74] text-[#EA580C] shadow-[0_6px_14px_-4px_rgba(234,88,12,0.35),inset_0_2px_3px_#fff]',
-  zap: 'bg-gradient-to-b from-[#FEF9C3] via-[#FEF08A] to-[#FDE047] text-[#D97706] shadow-[0_6px_14px_-4px_rgba(217,119,6,0.35),inset_0_2px_3px_#fff]',
-  star: 'bg-gradient-to-b from-[#FEF9C3] via-[#FEF08A] to-[#FDE047] text-[#D97706] shadow-[0_6px_14px_-4px_rgba(217,119,6,0.35),inset_0_2px_3px_#fff]',
-  clock: 'bg-gradient-to-b from-[#E0F2FE] via-[#BAE6FD] to-[#7DD3FC] text-[#0284C7] shadow-[0_6px_14px_-4px_rgba(2,132,199,0.35),inset_0_2px_3px_#fff]',
-  target: 'bg-gradient-to-b from-[#E0F2FE] via-[#BAE6FD] to-[#7DD3FC] text-[#0284C7] shadow-[0_6px_14px_-4px_rgba(2,132,199,0.35),inset_0_2px_3px_#fff]',
-  check: 'bg-gradient-to-b from-[#D1FAE5] via-[#A7F3D0] to-[#6EE7B7] text-[#059669] shadow-[0_6px_14px_-4px_rgba(5,150,105,0.35),inset_0_2px_3px_#fff]',
+const STAT_FLAT_TONES = {
+  award: 'bg-violet-50 text-violet-600',
+  trophy: 'bg-violet-50 text-violet-600',
+  flame: 'bg-orange-50 text-orange-600',
+  zap: 'bg-amber-50 text-amber-600',
+  star: 'bg-amber-50 text-amber-600',
+  clock: 'bg-sky-50 text-sky-600',
+  target: 'bg-red-50 text-red-600',
+  check: 'bg-emerald-50 text-emerald-600',
 };
 
 function StatCardIcon({ name }) {
   const Icon = STAT_ICONS[name] || Award;
-  const toneClass = STAT_3D_TONES[name] || STAT_3D_TONES.award;
+  const toneClass = STAT_FLAT_TONES[name] || STAT_FLAT_TONES.award;
   return (
     <span
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-white/90 ${toneClass}`}
+      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${toneClass}`}
       aria-hidden="true"
     >
-      <Icon size={19} strokeWidth={2.5} />
+      <Icon size={17} strokeWidth={2.3} />
     </span>
   );
 }
@@ -74,19 +74,8 @@ function TelegramIcon() {
   );
 }
 
-function resolveTierBadgeClass(eyebrow) {
-  const upper = String(eyebrow || '').toUpperCase();
-  if (/KHÓ|HARD/.test(upper)) {
-    return 'bg-gradient-to-b from-[#F87171] via-[#EF4444] to-[#DC2626] shadow-[0_6px_14px_-3px_rgba(239,68,68,0.48),inset_0_1.5px_0_rgba(255,255,255,0.5)]';
-  }
-  if (/VỪA|TRUNG BÌNH|MEDIUM/.test(upper)) {
-    return 'bg-gradient-to-b from-[#FB923C] via-[#F97316] to-[#EA580C] shadow-[0_6px_14px_-3px_rgba(249,115,22,0.48),inset_0_1.5px_0_rgba(255,255,255,0.5)]';
-  }
-  return 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#059669] shadow-[0_6px_14px_-3px_rgba(16,185,129,0.48),inset_0_1.5px_0_rgba(255,255,255,0.5)]';
-}
-
 /**
- * Nút bấm chuẩn có chữ SHARE để gắn đồng nhất trên các màn hoàn thành.
+ * Nút bấm chia sẻ gọn nhẹ, đồng bộ thương hiệu đỏ phẳng.
  */
 export function ShareTriggerButton({
   onClick,
@@ -97,21 +86,21 @@ export function ShareTriggerButton({
   ariaLabel = 'Chia sẻ thành tích lên nền tảng khác',
 }) {
   const toneClass = variant === 'white'
-    ? 'border border-sky-200 border-b-[3px] border-b-sky-300 bg-white text-sky-700 hover:bg-sky-50'
+    ? 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
     : variant === 'dark'
-      ? 'border border-sky-400/40 bg-sky-500/20 text-sky-100 hover:bg-sky-500/30'
-      : 'border border-sky-200 border-b-[3px] border-b-sky-300 bg-sky-50 text-sky-700 hover:bg-sky-100';
+      ? 'border border-white/25 bg-white/15 text-white hover:bg-white/25'
+      : 'border border-red-200 bg-red-50 text-red-600 hover:bg-red-100';
 
   const padClass = size === 'sm'
-    ? 'px-3 py-1.5 text-[11px] rounded-xl gap-1.5'
-    : 'px-4 py-2.5 text-xs rounded-2xl gap-2';
+    ? 'px-3 py-1.5 text-[11px] rounded-lg gap-1.5'
+    : 'px-3.5 py-2 text-xs rounded-xl gap-1.5';
 
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`inline-flex items-center justify-center font-black uppercase tracking-wider transition active:translate-y-[1px] cursor-pointer ${toneClass} ${padClass} ${className}`}
+      className={`inline-flex items-center justify-center font-bold transition active:scale-[0.985] cursor-pointer ${toneClass} ${padClass} ${className}`}
     >
       <Share size={size === 'sm' ? 13 : 15} strokeWidth={2.6} aria-hidden="true" />
       <span>{label}</span>
@@ -120,7 +109,7 @@ export function ShareTriggerButton({
 }
 
 /**
- * Modal Chia sẻ thành tích phong cách Giọt Nước 3D (Dewdrop Glossy).
+ * Modal Chia sẻ thành tích phẳng, gọn gàng, đồng bộ thương hiệu đỏ #DC2626.
  */
 export default function ShareAchievementModal({ open, onClose, data }) {
   const { language } = useLanguage();
@@ -289,206 +278,149 @@ export default function ShareAchievementModal({ open, onClose, data }) {
 
   if (!open || !data || typeof document === 'undefined') return null;
 
-  const tierBadgeClass = resolveTierBadgeClass(data.eyebrow);
-
   return createPortal(
     <div
       data-theme={getDewSkillThemeAttr()}
       role="dialog"
       aria-modal="true"
       aria-label="Chia sẻ thành tích lên nền tảng khác"
-      className="fixed inset-0 z-[100050] flex flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-[#0B253A]/90 via-[#083344]/92 to-[#042F2E]/95 p-4 backdrop-blur-xl"
+      className="fixed inset-0 z-[100050] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-4 backdrop-blur-xs"
       onClick={onClose}
     >
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Đóng cửa sổ chia sẻ"
-        className="fixed right-4 top-4 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition hover:bg-white/25 cursor-pointer !shadow-none sm:right-6 sm:top-6"
-      >
-        <X size={20} strokeWidth={2.4} />
-      </button>
-
       <div
-        className="my-auto flex w-full max-w-[400px] flex-col items-center text-center"
+        className="my-auto w-full max-w-[390px] rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <h2 className="mb-4 max-w-[360px] text-xl font-extrabold leading-snug tracking-tight text-white md:text-2xl">
-          {data.topPrompt || 'Chia sẻ thành tích để lan tỏa cảm hứng học tập!'}
-        </h2>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="min-w-0 text-left">
+            <h2 className="text-base font-extrabold leading-tight text-slate-900">
+              Chia sẻ thành tích
+            </h2>
+            <p className="truncate text-xs font-medium text-slate-500">
+              Lan tỏa cảm hứng học tập
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng cửa sổ chia sẻ"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+          >
+            <X size={18} strokeWidth={2.2} />
+          </button>
+        </div>
 
-        {/* Thẻ Thành tích Giọt Nước 3D có thể xuất ảnh PNG */}
+        {/* Thẻ thành tích đồng bộ thương hiệu đỏ phẳng có thể xuất ảnh PNG */}
         <div
           ref={cardRef}
-          className="relative w-full max-w-[400px] overflow-hidden rounded-[32px] border-2 border-white/80 bg-gradient-to-br from-[#BAE6FD] via-[#D1FAE5] to-[#A7F3D0] p-5 text-center shadow-[0_24px_60px_rgba(16,185,129,0.35),inset_0_2px_0_#fff]"
+          className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white text-center"
         >
-          {/* Vệt sáng chéo mờ sau Mascot */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-12 -top-10 h-56 w-56 rotate-12 rounded-full opacity-55"
-            style={{
-              background: 'radial-gradient(circle, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 72%)',
-            }}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 -right-12 h-52 w-52 rounded-full opacity-45"
-            style={{
-              background: 'radial-gradient(circle, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 70%)',
-            }}
-          />
-
-          {/* 3 hạt giọt nước 3D trong suốt ở mép card */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -left-4 top-28 h-10 w-10 rounded-full border border-white/75"
-            style={{
-              background: 'radial-gradient(circle at 30% 28%, rgba(255,255,255,0.92), rgba(255,255,255,0.18) 65%, rgba(255,255,255,0.42))',
-              boxShadow: '0 6px 14px rgba(15,23,42,0.1)',
-            }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute right-14 -top-4 h-9 w-9 rounded-full border border-white/75"
-            style={{
-              background: 'radial-gradient(circle at 32% 30%, rgba(255,255,255,0.92), rgba(255,255,255,0.16) 65%, rgba(255,255,255,0.4))',
-              boxShadow: '0 6px 14px rgba(15,23,42,0.08)',
-            }}
-          />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-3 bottom-24 h-11 w-11 rounded-full border border-white/75"
-            style={{
-              background: 'radial-gradient(circle at 30% 28%, rgba(255,255,255,0.92), rgba(255,255,255,0.16) 65%, rgba(255,255,255,0.42))',
-              boxShadow: '0 6px 14px rgba(15,23,42,0.1)',
-            }}
-          />
-
-          {/* Hàng đầu: Trái Logo DewSkill chính thức · Phải Pill mức độ đổi màu */}
-          <div className="relative z-10 flex items-center justify-between gap-2">
-            <img
-              src="/brand/logo-horizontal.png"
-              alt="GiaSuTinHoc24h"
-              className="h-8 max-w-[140px] object-contain object-left drop-shadow-[0_2px_4px_rgba(255,255,255,0.75)]"
-            />
-            <span
-              className={`relative overflow-hidden rounded-full px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white before:pointer-events-none before:absolute before:inset-x-2 before:top-0.5 before:h-1/2 before:rounded-full before:bg-gradient-to-b before:from-white/45 before:to-transparent ${tierBadgeClass}`}
-            >
-              <span className="relative z-[1]">{data.eyebrow}</span>
-            </span>
+          <div className="bg-red-600 px-4 pb-6 pt-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-extrabold tracking-tight text-white">
+                GiaSuTinHoc24h
+              </span>
+              <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                {data.eyebrow}
+              </span>
+            </div>
+            <div className="mt-2.5 flex justify-center">
+              <Mascot mood="completed" size={76} className="drop-shadow-sm" />
+            </div>
           </div>
 
-          {/* Khối Mascot DewSkill 3D ôm trái tim trong vòng cầu pha lê tỏa sáng */}
-          <div className="relative z-10 mt-2 flex flex-col items-center">
-            <div className="relative mx-auto flex h-32 w-32 items-center justify-center rounded-full border-2 border-white bg-white/55 shadow-[0_14px_34px_-8px_rgba(16,185,129,0.28),inset_0_4px_14px_rgba(255,255,255,0.92)]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-5 top-2 h-8 rounded-full bg-gradient-to-b from-white/75 to-transparent"
-              />
-              <Mascot mood="completed" size={102} className="relative z-[1] drop-shadow-md" />
-            </div>
-
-            <div className="relative z-20 -mt-4 inline-flex items-center justify-center rounded-full border-2 border-white bg-white/95 px-5 py-1.5 text-base font-extrabold tracking-tight text-slate-800 shadow-[0_8px_20px_-4px_rgba(15,23,42,0.16),inset_0_2px_0_#fff]">
+          <div className="px-3.5 pb-3.5">
+            <div className="relative z-10 -mt-4 inline-flex items-center justify-center rounded-full border border-red-200 bg-red-50 px-4 py-1 text-base font-black tracking-tight text-red-700">
               {data.heroLabel}
             </div>
-          </div>
 
-          {/* Tiêu đề đậm căn giữa */}
-          <h3 className="relative z-10 mt-3 px-1 text-lg font-extrabold leading-snug text-slate-900">
-            {translatedHeadline || data.headline}
-          </h3>
+            <h3 className="mt-2 px-1 text-[15px] font-extrabold leading-snug text-slate-900">
+              {translatedHeadline || data.headline}
+            </h3>
 
-          {/* Lưới 2×2 thẻ thông số kính mờ */}
-          <div className="relative z-10 mt-4 grid grid-cols-2 gap-3 text-left">
-            {(data.stats || []).slice(0, 4).map((item) => (
-              <div
-                key={item.key}
-                className="flex items-center gap-3 rounded-2xl border border-white bg-white/88 p-3 shadow-[0_8px_18px_-8px_rgba(15,23,42,0.12),inset_0_1.5px_0_#fff] backdrop-blur-md"
-              >
-                <StatCardIcon name={item.icon} />
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-sm font-extrabold leading-tight text-slate-900">
-                    {item.value}
-                  </p>
-                  <p className="mt-0.5 break-words text-[11px] font-medium leading-tight text-slate-500">
-                    {item.label}
-                  </p>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-left">
+              {(data.stats || []).slice(0, 4).map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2"
+                >
+                  <StatCardIcon name={item.icon} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-extrabold leading-tight text-slate-900">
+                      {item.value}
+                    </p>
+                    <p className="mt-0.5 truncate text-[10.5px] font-medium leading-tight text-slate-500">
+                      {item.label}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+
+            <p className="mt-2.5 text-[10.5px] font-medium text-slate-400">
+              {data.footerNote}
+            </p>
           </div>
         </div>
 
-        {/* Dòng bản quyền mảnh đặt gọn dưới card */}
-        <p className="mt-3 text-xs font-medium text-teal-100/80">
-          {data.footerNote}
-        </p>
-
-        {/* Cụm nút chia sẻ bên dưới */}
-        <div className="mt-4 w-full max-w-[400px] space-y-3">
+        {/* Cụm nút chia sẻ gọn gàng */}
+        <div className="mt-3 space-y-2.5">
           <button
             type="button"
             disabled={busy}
             onClick={handlePrimaryShare}
-            className="dew-btn-primary inline-flex w-full items-center justify-center gap-2 py-3.5 text-base font-extrabold cursor-pointer disabled:opacity-60"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-red-600 text-sm font-bold text-white transition hover:bg-red-700 active:scale-[0.985] cursor-pointer disabled:opacity-60"
           >
-            <Share2 size={18} strokeWidth={2.5} aria-hidden="true" />
+            <Share2 size={16} strokeWidth={2.3} aria-hidden="true" />
             <span>{busy ? 'Đang tạo ảnh...' : 'Chia sẻ ngay'}</span>
           </button>
 
-          <div className="space-y-2">
-            {/* Hàng 1: Facebook, Zalo, Telegram */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleOpenExternal('facebook')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/22 cursor-pointer"
-              >
-                <FacebookIcon />
-                <span>Facebook</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenExternal('zalo')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/22 cursor-pointer"
-              >
-                <ZaloIcon />
-                <span>Zalo</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleOpenExternal('telegram')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/22 cursor-pointer"
-              >
-                <TelegramIcon />
-                <span>Telegram</span>
-              </button>
-            </div>
-
-            {/* Hàng 2: Tải ảnh, Sao chép */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={handleDownloadImage}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/22 disabled:opacity-60 cursor-pointer"
-              >
-                <Download size={14} strokeWidth={2.3} aria-hidden="true" />
-                <span>Tải ảnh</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => copyShareLink('Đã sao chép liên kết chia sẻ')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-4 py-2 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/22 cursor-pointer"
-              >
-                {copied ? (
-                  <Check size={14} strokeWidth={2.5} className="text-emerald-300" aria-hidden="true" />
-                ) : (
-                  <Copy size={14} strokeWidth={2.3} aria-hidden="true" />
-                )}
-                <span>{copied ? 'Đã sao chép' : 'Sao chép'}</span>
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleOpenExternal('facebook')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              <FacebookIcon />
+              <span>Facebook</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenExternal('zalo')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              <ZaloIcon />
+              <span>Zalo</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenExternal('telegram')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              <TelegramIcon />
+              <span>Telegram</span>
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleDownloadImage}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+            >
+              <Download size={13} strokeWidth={2.2} aria-hidden="true" />
+              <span>Tải ảnh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => copyShareLink('Đã sao chép liên kết chia sẻ')}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-slate-700 transition hover:bg-slate-50 cursor-pointer"
+            >
+              {copied ? (
+                <Check size={13} strokeWidth={2.4} className="text-emerald-600" aria-hidden="true" />
+              ) : (
+                <Copy size={13} strokeWidth={2.2} aria-hidden="true" />
+              )}
+              <span className={copied ? 'text-emerald-700' : ''}>{copied ? 'Đã chép' : 'Sao chép'}</span>
+            </button>
           </div>
         </div>
       </div>

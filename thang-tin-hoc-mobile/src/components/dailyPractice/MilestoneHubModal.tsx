@@ -107,7 +107,7 @@ const DIFFICULTY_TABS: Array<{
   activeBg: string;
   barColor: string;
 }> = [
-  { key: 'easy', label: 'Dễ', activeBg: '#16A34A', barColor: '#22C55E' },
+  { key: 'easy', label: 'Dễ', activeBg: '#16A34A', barColor: '#334155' },
   { key: 'medium', label: 'Vừa', activeBg: '#D97706', barColor: '#F59E0B' },
   { key: 'hard', label: 'Khó', activeBg: '#E11D48', barColor: '#F43F5E' },
 ];
@@ -133,14 +133,14 @@ const SECTION_META: Record<DpSectionKey, {
   video: {
     title: 'Video bài giảng',
     defaultSub: 'Xem video bài giảng',
-    iconBg: '#DCFCE7',
-    iconColor: '#16A34A',
+    iconBg: '#F1F5F9',
+    iconColor: '#334155',
   },
   practice: {
     title: 'Luyện tập',
     defaultSub: 'Làm bài tập và kiểm tra',
-    iconBg: '#DCFCE7',
-    iconColor: '#15803D',
+    iconBg: '#F1F5F9',
+    iconColor: '#334155',
   },
 };
 
@@ -622,7 +622,7 @@ export default function MilestoneHubModal({
             <View
               style={[
                 styles.headerIconTile,
-                { backgroundColor: activeSection ? SECTION_META[activeSection].iconBg : '#DCFCE7' },
+                { backgroundColor: activeSection ? SECTION_META[activeSection].iconBg : '#F1F5F9' },
               ]}
             >
               {activeSection
@@ -740,7 +740,7 @@ export default function MilestoneHubModal({
                     style={[
                       styles.sectionCard,
                       done && unlocked && styles.sectionCardDone,
-                      isSelectedReview && { borderColor: '#22C55E', borderWidth: 2, backgroundColor: '#F0FDF4' },
+                      isSelectedReview && { borderColor: '#E2E8F0', borderWidth: 2, backgroundColor: '#F8FAFC' },
                       !unlocked && styles.sectionCardLocked,
                     ]}
                   >
@@ -1032,8 +1032,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   backPillBtnPressed: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#86EFAC',
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
   backPillText: {
     fontSize: 12.5,
@@ -1050,12 +1050,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
   },
   headerLessonBadgeText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#166534',
+    color: '#334155',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
@@ -1067,13 +1067,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   headerDonePillText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   headerTitleRow: {
     flexDirection: 'row',
@@ -1092,7 +1092,7 @@ const styles = StyleSheet.create({
   headerBreadcrumb: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#16A34A',
+    color: '#334155',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
     marginBottom: 1,
@@ -1111,7 +1111,7 @@ const styles = StyleSheet.create({
   },
   levelCountBadgeText: { fontSize: 11, fontWeight: '800', color: '#334155' },
   lessonDoneBadge: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
   },
   lessonDoneBadgeText: { fontSize: 11, fontWeight: '800', color: '#166534' },
   scroll: { flex: 1 },
@@ -1150,8 +1150,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   sectionCardDone: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   sectionCardLocked: {
     opacity: 0.6,
@@ -1180,8 +1180,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   openPillDone: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
   },
   openPillLocked: {
     borderColor: '#E2E8F0',
@@ -1270,24 +1270,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 20,
     paddingVertical: 13,
     borderRadius: 16,
   },
   videoLaunchText: { fontSize: 14, fontWeight: '800', color: '#FFFFFF' },
   practiceCard: {
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     gap: 6,
   },
-  practiceEyebrow: { fontSize: 11, fontWeight: '800', color: '#15803D' },
+  practiceEyebrow: { fontSize: 11, fontWeight: '800', color: '#334155' },
   practiceTitle: { fontSize: 16, fontWeight: '900', color: '#0F172A' },
   practiceDesc: { fontSize: 13, color: '#475569', lineHeight: 19 },
-  practiceCountText: { fontSize: 12, fontWeight: '800', color: '#166534', marginTop: 4 },
+  practiceCountText: { fontSize: 12, fontWeight: '800', color: '#334155', marginTop: 4 },
   practiceVideoCard: {
     backgroundColor: '#F0F9FF',
     borderRadius: 18,
@@ -1322,7 +1322,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     paddingVertical: 14,
     borderRadius: 16,
   },
@@ -1337,7 +1337,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
     borderRadius: 9999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
   },
@@ -1366,12 +1366,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
     paddingVertical: 14,
     borderRadius: 9999,
-    shadowColor: '#16A34A',
+    shadowColor: '#334155',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.24,
     shadowRadius: 8,
@@ -1431,8 +1431,8 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   doneBadgeText: { fontSize: 12, fontWeight: '800', color: '#15803D' },
   continueNextBtn: {
@@ -1443,7 +1443,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
   },
   continueNextText: { fontSize: 12, fontWeight: '800', color: '#FFFFFF' },
 });

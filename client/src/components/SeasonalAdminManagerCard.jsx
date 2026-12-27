@@ -15,6 +15,7 @@ import {
 } from '../../../shared/holidayAvatarFrames.mjs';
 import api, { resolveMediaUrl } from '../services/api';
 import { useToast } from '../utils/useToast';
+import { useLanguage } from '../context/LanguageContext';
 import CmsSelect from './ui/CmsSelect';
 import HolidayAvatarFrame from './HolidayAvatarFrame';
 import SeasonalBannerDecor from './SeasonalBannerDecor';
@@ -46,6 +47,7 @@ export default function SeasonalAdminManagerCard({
   saving = false,
 }) {
   const toast = useToast();
+  const { tr } = useLanguage();
   const cfg = useMemo(() => sanitizeSeasonalConfig(seasonalConfig), [seasonalConfig]);
   const [showHolidayTable, setShowHolidayTable] = useState(false);
   const [previewYmd, setPreviewYmd] = useState(() => getVietnamYmd(new Date()));
@@ -57,28 +59,33 @@ export default function SeasonalAdminManagerCard({
   };
 
   const holidayManualOptions = useMemo(() => ([
-    { value: '', label: '-- Chọn dịp lễ hoặc sự kiện --' },
-    ...SEASONAL_HOLIDAY_CATALOG.map((item) => ({ value: item.id, label: item.name })),
+    { value: '', label: tr('-- Chọn dịp lễ hoặc sự kiện --') },
+    ...SEASONAL_HOLIDAY_CATALOG.map((item) => ({ value: item.id, label: tr(item.name) })),
     ...(cfg.customEvents || []).map((ev) => ({
       value: ev.id,
-      label: `[Tự thêm] ${ev.name}`,
+      label: `[${tr('Tự thêm')}] ${ev.name}`,
     })),
-  ]), [cfg.customEvents]);
+  ]), [cfg.customEvents, tr]);
 
   const frameOptions = useMemo(() => ([
-    { value: '', label: 'Tự động đồng bộ theo Banner ngày lễ' },
-    { value: 'none', label: 'Tắt khung avatar' },
+    { value: '', label: tr('Tự động đồng bộ theo Banner ngày lễ') },
+    { value: 'none', label: tr('Tắt khung avatar') },
     ...ALL_HOLIDAY_AVATAR_FRAME_LIST.map((f) => ({
       value: f.id,
-      label: `${f.name} (${f.hasCustomAsset ? 'PNG 3D' : 'Viền 3D'})`,
+      label: `${tr(f.name)} (${f.hasCustomAsset ? 'PNG 3D' : tr('Viền 3D')})`,
     })),
-  ]), []);
+  ]), [tr]);
 
   const rowFrameOptions = useMemo(() => ([
-    { value: '', label: 'Mặc định đồng bộ' },
-    { value: 'none', label: 'Không hiển thị khung' },
-    ...ALL_HOLIDAY_AVATAR_FRAME_LIST.map((f) => ({ value: f.id, label: f.name })),
-  ]), []);
+    { value: '', label: tr('Mặc định đồng bộ') },
+    { value: 'none', label: tr('Không hiển thị khung') },
+    ...ALL_HOLIDAY_AVATAR_FRAME_LIST.map((f) => ({ value: f.id, label: tr(f.name) })),
+  ]), [tr]);
+
+  const themePresetOptions = useMemo(
+    () => THEME_PRESET_OPTIONS.map((option) => ({ ...option, label: tr(option.label) })),
+    [tr],
+  );
 
   const previewDate = useMemo(() => {
     const ymd = /^\d{4}-\d{2}-\d{2}$/.test(previewYmd) ? previewYmd : getVietnamYmd(new Date());
@@ -186,18 +193,18 @@ export default function SeasonalAdminManagerCard({
         {[
           {
             id: 'auto',
-            title: 'Tự động theo ngày (Mặc định)',
-            desc: 'Tự bật trước ngày lễ vài ngày, tự tắt khi hết lễ và ưu tiên sự kiện riêng.',
+            title: tr('Tự động theo ngày (Mặc định)'),
+            desc: tr('Tự bật trước ngày lễ vài ngày, tự tắt khi hết lễ và ưu tiên sự kiện riêng.'),
           },
           {
             id: 'manual',
-            title: 'Chọn ngày lễ thủ công',
-            desc: 'Chỉ định một dịp lễ cố định và khoảng ngày Từ ngày → Đến ngày tùy chọn.',
+            title: tr('Chọn ngày lễ thủ công'),
+            desc: tr('Chỉ định một dịp lễ cố định và khoảng ngày Từ ngày → Đến ngày tùy chọn.'),
           },
           {
             id: 'normal',
-            title: 'Ngày bình thường',
-            desc: 'Giữ giao diện học tập chuẩn và ẩn khung avatar ngày lễ trên toàn hệ thống.',
+            title: tr('Ngày bình thường'),
+            desc: tr('Giữ giao diện học tập chuẩn và ẩn khung avatar ngày lễ trên toàn hệ thống.'),
           },
         ].map((item) => {
           const active = cfg.mode === item.id;
@@ -226,10 +233,10 @@ export default function SeasonalAdminManagerCard({
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/35 px-3.5 py-2.5">
           <div>
             <p className="text-xs font-bold text-emerald-900">
-              Hiển thị sớm trước ngày lễ (Tự động)
+              {tr('Hiển thị sớm trước ngày lễ (Tự động)')}
             </p>
             <p className="text-[10.5px] text-emerald-700/85">
-              Ví dụ đặt 2 ngày: trước ngày lễ 2 ngày hệ thống sẽ tự bật banner &amp; khung avatar, hết lễ tự ẩn.
+              {tr('Ví dụ đặt 2 ngày: trước ngày lễ 2 ngày hệ thống sẽ tự bật banner & khung avatar, hết lễ tự ẩn.')}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -244,7 +251,7 @@ export default function SeasonalAdminManagerCard({
               }))}
               className="w-16 h-8 rounded-lg border border-emerald-200 bg-white px-2 text-xs font-bold text-slate-800"
             />
-            <span className="text-xs font-semibold text-slate-600">ngày trước lễ</span>
+            <span className="text-xs font-semibold text-slate-600">{tr('ngày trước lễ')}</span>
           </div>
         </div>
       ) : null}
@@ -252,7 +259,7 @@ export default function SeasonalAdminManagerCard({
       {cfg.mode === 'manual' ? (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-xl border border-amber-200/80 bg-amber-50/40 p-3">
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">Dịp lễ áp dụng</label>
+            <label className="block text-[11px] font-bold text-slate-700 mb-1">{tr('Dịp lễ áp dụng')}</label>
             <CmsSelect
               value={cfg.manualHolidayId}
               onChange={(e) => updateCfg((prev) => ({ ...prev, manualHolidayId: e.target.value }))}
@@ -302,7 +309,7 @@ export default function SeasonalAdminManagerCard({
 
         <div>
           <label className="block text-[11px] font-bold text-slate-700 mb-1">
-            Chế độ Khung Avatar toàn hệ thống
+            {tr('Chế độ Khung Avatar toàn hệ thống')}
           </label>
           <CmsSelect
             value={cfg.manualFrameId}
@@ -318,10 +325,10 @@ export default function SeasonalAdminManagerCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
             <Sparkles size={13} className="text-emerald-600" />
-            Xem trước Banner &amp; Khung Avatar đồng bộ
+            {tr('Xem trước Banner & Khung Avatar đồng bộ')}
           </p>
           <div className="flex items-center gap-2">
-            <span className="text-[11px] font-semibold text-slate-500">Giả lập ngày:</span>
+            <span className="text-[11px] font-semibold text-slate-500">{tr('Giả lập ngày:')}</span>
             <input
               type="date"
               value={previewYmd}
@@ -353,7 +360,7 @@ export default function SeasonalAdminManagerCard({
                 {previewTheme.isHoliday ? previewTheme.badgeText : 'Trung tâm Thắng Tin Học'}
               </span>
               <p className="mt-1 text-base font-extrabold truncate" style={{ color: previewTheme.textColor }}>
-                HỌC VIÊN / GIẢNG VIÊN
+                {tr('HỌC VIÊN / GIẢNG VIÊN')}
               </p>
               <p className="text-[11px] italic truncate" style={{ color: previewTheme.subTextColor }}>
                 {`“${previewTheme.greetingQuote}”`}
@@ -390,7 +397,7 @@ export default function SeasonalAdminManagerCard({
               <p className="text-[10.5px] font-extrabold text-slate-700">
                 {previewFrame ? previewFrame.name : 'Không có khung lễ'}
               </p>
-              <p className="text-[10px] text-slate-400">Khung avatar đồng bộ</p>
+              <p className="text-[10px] text-slate-400">{tr('Khung avatar đồng bộ')}</p>
             </div>
           </div>
         </div>
@@ -435,12 +442,12 @@ export default function SeasonalAdminManagerCard({
                       className="h-4 w-4 rounded border-slate-300 text-emerald-600"
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-800 truncate">{item.name}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{item.defaultWindowLabel}</p>
+                      <p className="text-xs font-bold text-slate-800 truncate">{tr(item.name)}</p>
+                      <p className="text-[10px] text-slate-400 truncate">{tr(item.defaultWindowLabel)}</p>
                     </div>
                   </label>
                   <div className="lg:col-span-2">
-                    <label className="block text-[9.5px] font-semibold text-slate-400">Từ ngày</label>
+                    <label className="block text-[9.5px] font-semibold text-slate-400">{tr('Từ ngày')}</label>
                     <input
                       type="date"
                       value={ov.startDate || ''}
@@ -449,7 +456,7 @@ export default function SeasonalAdminManagerCard({
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[9.5px] font-semibold text-slate-400">Đến ngày</label>
+                    <label className="block text-[9.5px] font-semibold text-slate-400">{tr('Đến ngày')}</label>
                     <input
                       type="date"
                       value={ov.endDate || ''}
@@ -458,7 +465,7 @@ export default function SeasonalAdminManagerCard({
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[9.5px] font-semibold text-slate-400">Hiện sớm (ngày)</label>
+                    <label className="block text-[9.5px] font-semibold text-slate-400">{tr('Hiện sớm (ngày)')}</label>
                     <input
                       type="number"
                       min="0"
@@ -472,7 +479,7 @@ export default function SeasonalAdminManagerCard({
                     />
                   </div>
                   <div className="lg:col-span-2">
-                    <label className="block text-[9.5px] font-semibold text-slate-400">Khung avatar</label>
+                    <label className="block text-[9.5px] font-semibold text-slate-400">{tr('Khung avatar')}</label>
                     <CmsSelect
                       value={ov.frameId || ''}
                       onChange={(e) => setOv({ frameId: e.target.value })}
@@ -483,7 +490,7 @@ export default function SeasonalAdminManagerCard({
                   <div className="lg:col-span-1 flex justify-end">
                     <button
                       type="button"
-                      title="Đặt lại dịp này về mặc định"
+                      title={tr('Đặt lại dịp này về mặc định')}
                       onClick={() => updateCfg((prev) => {
                         const nextOv = { ...(prev.holidayOverrides || {}) };
                         delete nextOv[item.id];
@@ -609,16 +616,16 @@ export default function SeasonalAdminManagerCard({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Bảng màu nền pastel</label>
+                  <label className="block text-[10px] font-bold text-slate-600 mb-0.5">{tr('Bảng màu nền pastel')}</label>
                   <CmsSelect
                     value={ev.themePreset}
                     onChange={(e) => updateEv({ themePreset: e.target.value })}
-                    options={THEME_PRESET_OPTIONS}
+                    options={themePresetOptions}
                     className="w-full text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-600 mb-0.5">Khung Avatar đi kèm</label>
+                  <label className="block text-[10px] font-bold text-slate-600 mb-0.5">{tr('Khung Avatar đi kèm')}</label>
                   <CmsSelect
                     value={ev.frameId}
                     onChange={(e) => updateEv({ frameId: e.target.value })}
@@ -667,7 +674,7 @@ export default function SeasonalAdminManagerCard({
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-600 mb-1">Đối tượng áp dụng</label>
+                  <label className="block text-[10px] font-bold text-slate-600 mb-1">{tr('Đối tượng áp dụng')}</label>
                   <div className="flex flex-wrap gap-3">
                     {AUDIENCE_TARGETS.map((t) => (
                       <label key={t.key} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
@@ -677,7 +684,7 @@ export default function SeasonalAdminManagerCard({
                           onChange={() => toggleTarget(t.key)}
                           className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600"
                         />
-                        <span>{t.label}</span>
+                        <span>{tr(t.label)}</span>
                       </label>
                     ))}
                   </div>

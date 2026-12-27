@@ -9,7 +9,14 @@ const fs = require('fs');
 const path = require('path');
 const fileService = require('../services/fileService');
 const { normalizeMulterFile } = require('../utils/escapeRegex');
-const { validateUploadedFileMagic } = require('../utils/uploadSniff');
+const { validateUploadedFileMagic, detectUploadedImageExt } = require('../utils/uploadSniff');
+
+const IMAGE_MIME_BY_EXT = {
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+};
 
 /** Phase 7.18: auth → policyShadowFile → filesCutoverGate → handler */
 function filesGuard(action) {
@@ -56,8 +63,32 @@ router.post(
       if (ext && req.file.path) {
         const sniff = validateUploadedFileMagic(req.file.path, ext);
         if (!sniff.ok) {
-          try { if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path); } catch { /* ignore */ }
-          return res.status(400).json({ success: false, message: 'Noi dung file khong khop dinh dang cho phep' });
+          const detectedImageExt = req.fileCategory === 'avatars'
+            ? detectUploadedImageExt(req.file.path)
+            : null;
+          if (detectedImageExt && IMAGE_MIME_BY_EXT[detectedImageExt]) {
+            const dir = path.dirname(req.file.path);
+            const curBase = path.basename(req.file.filename, path.extname(req.file.filename));
+            const nextFilename = `${curBase}${detectedImageExt}`;
+            const nextPath = path.join(dir, nextFilename);
+            try {
+              fs.renameSync(req.file.path, nextPath);
+              const origBase = path.basename(req.file.originalname || 'avatar', path.extname(req.file.originalname || ''));
+              req.file.filename = nextFilename;
+              req.file.path = nextPath;
+              req.file.originalname = `${origBase || 'avatar'}${detectedImageExt}`;
+              req.file.mimetype = IMAGE_MIME_BY_EXT[detectedImageExt];
+            } catch {
+              try { if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+              return res.status(400).json({ success: false, message: 'Không thể xử lý tệp ảnh tải lên. Vui lòng thử lại.' });
+            }
+          } else {
+            try { if (fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path); } catch { /* ignore */ }
+            const msg = req.fileCategory === 'avatars'
+              ? 'Nội dung tệp không phải hình ảnh hợp lệ (hỗ trợ JPG, PNG, GIF, WEBP).'
+              : 'Nội dung file không khớp định dạng cho phép.';
+            return res.status(400).json({ success: false, message: msg });
+          }
         }
       }
       const asset = await fileService.registerUploadedFile(req.file, {

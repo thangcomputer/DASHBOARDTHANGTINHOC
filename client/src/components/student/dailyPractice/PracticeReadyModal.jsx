@@ -287,7 +287,7 @@ export default function PracticeReadyModal({
                 imgClassName="mix-blend-multiply"
               />
               {canAutoStart ? (
-                <span className="absolute -bottom-1.5 z-[2] rounded-full border-2 border-white bg-slate-900 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-white shadow-sm">
+                <span className="absolute -bottom-1.5 z-[2] rounded-full border-2 border-white bg-red-600 px-2.5 py-0.5 text-xs font-extrabold tabular-nums text-white shadow-sm">
                   {remainingMs <= 0 ? '0s' : `${secondsLeft}s`}
                 </span>
               ) : null}
@@ -349,20 +349,20 @@ export default function PracticeReadyModal({
               <div className="mt-4 px-0.5">
                 <div className="mb-1.5 flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-slate-600">
-                    <span className="h-[7px] w-[7px] rounded-full bg-slate-900 animate-pulse" aria-hidden="true" />
+                    <span className="h-[7px] w-[7px] rounded-full bg-red-600 animate-pulse" aria-hidden="true" />
                     <span>
                       {starting || remainingMs <= 0
                         ? 'Đang bắt đầu...'
                         : `Tự động bắt đầu sau ${secondsLeft} giây...`}
                     </span>
                   </span>
-                  <span className="font-extrabold tabular-nums text-slate-900">
+                  <span className="font-extrabold tabular-nums text-red-700">
                     {remainingMs <= 0 ? '0s' : `${secondsLeft}s`}
                   </span>
                 </div>
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
-                    className="h-full rounded-full bg-slate-900 transition-all duration-1000 ease-linear"
+                    className="h-full rounded-full bg-red-600 transition-all duration-1000 ease-linear"
                     style={{ width: `${barPct}%` }}
                   />
                 </div>
@@ -481,7 +481,7 @@ export default function PracticeReadyModal({
           {/* Thanh nhấn 4px xanh ngọc → vàng cam trên cùng */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-slate-800 via-slate-600 to-slate-800"
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-red-500 via-red-600 to-rose-500"
           />
 
           {/* Vòng cầu kính tỏa sáng + Mascot đeo băng đô */}
@@ -502,7 +502,7 @@ export default function PracticeReadyModal({
 
           {/* 3 Ô thông số XP kính mờ */}
           {showStatGrid && (
-            <div className="mt-5 grid grid-cols-3 gap-2.5">
+            <div className="mt-5 grid grid-cols-3 gap-1.5 sm:gap-2.5">
               <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/90 px-2 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]">
                 <p className="text-sm font-black text-emerald-700 tabular-nums">
                   {testOut ? `${stakeXp} XP` : `+${questionStakeXp} XP`}

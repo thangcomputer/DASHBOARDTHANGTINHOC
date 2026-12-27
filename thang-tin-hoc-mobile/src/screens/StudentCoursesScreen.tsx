@@ -22,6 +22,7 @@ import {
   ArrowRight,
   Award,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -84,8 +85,12 @@ function resolveMascotSource(url?: string, fallbackKey = '/mascot/wor-excel-powe
   return LOCAL_MASCOT_MAP[fallbackKey] || LOCAL_MASCOT_MAP['/mascot/nang-dong.gif'];
 }
 
+const LEGACY_GREEN_RE = /(#16C172|#0EA885|#08949E|#10B981|#059669|#22C55E|#16A34A|#15803D|#047857|#0D9488|#14B8A6|#34D399|#4ADE80)/i;
+const BRAND_RED_GRADIENT = ['#DC2626', '#B91C1C'] as const;
+
 function parseCssGradientColors(rawGradient: string | undefined, fallback: readonly string[]): readonly string[] {
   if (!rawGradient) return fallback;
+  if (LEGACY_GREEN_RE.test(rawGradient)) return BRAND_RED_GRADIENT;
   const matches = rawGradient.match(/#[0-9A-Fa-f]{6}/g);
   if (matches && matches.length >= 2) return matches.slice(0, 3);
   return fallback;
@@ -93,6 +98,9 @@ function parseCssGradientColors(rawGradient: string | undefined, fallback: reado
 
 function CourseThumbnailGraphic({ cls }: { cls: DewSkillClassItem }) {
   const tierInfo = TIER_STYLES_MOBILE[cls.tier] || TIER_STYLES_MOBILE['cap-2'];
+  const rawThumb = String(cls.thumbnail || '').trim();
+  const [failedThumb, setFailedThumb] = useState('');
+  const showImage = Boolean(rawThumb && rawThumb !== failedThumb);
   const track = String(cls.track || '').toLowerCase();
   const nameLower = String(cls.name || '').toLowerCase();
   const isExcel = track === 'excel' || nameLower.includes('excel') || cls.tier === 'nguoi-di-lam';
@@ -105,7 +113,15 @@ function CourseThumbnailGraphic({ cls }: { cls: DewSkillClassItem }) {
   return (
     <View style={styles.thumbBox}>
       <DewGradientFill colors={tierInfo.thumbBg} direction="diagonal" borderRadius={16} />
-      <View style={styles.thumbFg} pointerEvents="none">
+      {showImage ? (
+        <Image
+          source={getMobileImageSource(rawThumb)}
+          style={styles.thumbImg}
+          resizeMode="cover"
+          onError={() => setFailedThumb(rawThumb)}
+        />
+      ) : (
+        <View style={styles.thumbFg} pointerEvents="none">
         {isExcel && !isWordPpt ? (
           <Svg width={86} height={54} viewBox="0 0 110 70">
             <Rect x="8" y="10" width="94" height="50" rx="8" fill="#FFFFFF" fillOpacity={0.95} />
@@ -175,6 +191,7 @@ function CourseThumbnailGraphic({ cls }: { cls: DewSkillClassItem }) {
           </Svg>
         )}
       </View>
+      )}
     </View>
   );
 }
@@ -228,6 +245,7 @@ export function StudentCoursesScreen() {
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('all');
+  const [filterPicker, setFilterPicker] = useState<'category' | 'level' | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState<DewSkillClassItem | null>(null);
   const [enrollingClass, setEnrollingClass] = useState<DewSkillClassItem | null>(null);
@@ -333,7 +351,8 @@ export function StudentCoursesScreen() {
   const remainingCount = Math.max(0, filteredItems.length - displayedItems.length);
 
   const activeSlide = heroSlides[slideIndex] || heroSlides[0];
-  const slideGradient = parseCssGradientColors(activeSlide?.gradient, ['#0F172A', '#1E293B', '#334155']);
+  const slideGradient = parseCssGradientColors(activeSlide?.gradient, BRAND_RED_GRADIENT);
+  const isCoverSlide = activeSlide?.imageMode === 'cover' && Boolean(String(activeSlide?.mascotUrl || '').trim());
 
   const scrollToCourses = () => {
     scrollRef.current?.scrollTo({ y: showHeroSection ? 260 : 0, animated: true });
@@ -383,6 +402,16 @@ export function StudentCoursesScreen() {
           <View style={isWide ? styles.heroRowWide : styles.heroColStack}>
             <View style={[styles.heroBanner, isWide && styles.heroBannerWide, dewShadows.card]}>
               <DewGradientFill colors={slideGradient} direction="diagonal" borderRadius={28} />
+              {isCoverSlide ? (
+                <>
+                  <Image
+                    source={resolveMascotSource(activeSlide.mascotUrl)}
+                    style={styles.heroCoverImg}
+                    resizeMode="cover"
+                  />
+                  <View pointerEvents="none" style={styles.heroCoverScrim} />
+                </>
+              ) : null}
               <DewWaterOrb size={40} opacity={0.4} style={{ position: 'absolute', top: 14, right: 20 }} />
               <DewWaterOrb size={24} opacity={0.35} style={{ position: 'absolute', bottom: 20, left: 20 }} />
 
@@ -406,11 +435,13 @@ export function StudentCoursesScreen() {
               ) : null}
 
               <View style={styles.heroInner}>
-                <Image
-                  source={resolveMascotSource(activeSlide.mascotUrl)}
-                  style={styles.heroMascot}
-                  resizeMode="contain"
-                />
+                {!isCoverSlide ? (
+                  <Image
+                    source={resolveMascotSource(activeSlide.mascotUrl)}
+                    style={styles.heroMascot}
+                    resizeMode="contain"
+                  />
+                ) : null}
                 <View style={styles.heroCopy}>
                   <Text style={styles.heroTitle} numberOfLines={2}>{activeSlide.title}</Text>
                   <Text style={styles.heroDesc} numberOfLines={2}>{activeSlide.description}</Text>
@@ -474,62 +505,71 @@ export function StudentCoursesScreen() {
           </View>
         ) : null}
 
-        {/* TẦNG 2 - BỘ LỌC TÌM KIẾM, DANH MỤC & TRÌNH ĐỘ */}
-        {showFilterBar ? (
-          <DewCard contentStyle={styles.filterCardInner}>
-            <View style={styles.searchWrap}>
-              <Search size={16} color="#64748B" />
-              <TextInput
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-                placeholder="Tìm tên khóa học (Word, Excel, MOS, Lớp 3–12)..."
-                placeholderTextColor="#94A3B8"
-                style={styles.searchInput}
-                returnKeyType="search"
-              />
-              {searchQuery ? (
-                <Pressable onPress={() => setSearchQuery('')}>
-                  <X size={15} color="#64748B" />
-                </Pressable>
-              ) : null}
-            </View>
-
-            <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
-              {CATALOG_CATEGORY_FILTERS.map((cat) => {
-                const active = selectedCategory === cat.id;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    onPress={() => setSelectedCategory(cat.id)}
-                    style={[styles.filterPill, active && styles.filterPillActive]}
-                  >
-                    {active ? <DewGradientFill colors={['#0F172A', '#1E293B']} direction="horizontal" borderRadius={999} /> : null}
-                    <Text style={[styles.filterPillText, active && styles.filterPillTextActive]}>
-                      {cat.label}
-                    </Text>
+        {/* TẦNG 2 - BỘ LỌC TÌM KIẾM, ĐỐI TƯỢNG & TRÌNH ĐỘ GỌN ĐẸP */}
+        {showFilterBar ? (() => {
+          const activeCategoryLabel = CATALOG_CATEGORY_FILTERS.find((c) => c.id === selectedCategory)?.label || 'Tất cả';
+          const activeLevelLabel = CATALOG_LEVEL_FILTERS.find((l) => l.id === selectedLevel)?.label || 'Mọi trình độ';
+          const isCatFiltered = selectedCategory !== 'all';
+          const isLvlFiltered = selectedLevel !== 'all';
+          return (
+            <DewCard contentStyle={styles.filterCardInner}>
+              <View style={styles.searchWrap}>
+                <Search size={16} color="#64748B" />
+                <TextInput
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  placeholder="Tìm khóa học (Word, Excel, MOS...)"
+                  placeholderTextColor="#94A3B8"
+                  style={styles.searchInput}
+                  returnKeyType="search"
+                />
+                {searchQuery ? (
+                  <Pressable onPress={() => setSearchQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Xóa từ khóa">
+                    <X size={15} color="#64748B" />
                   </Pressable>
-                );
-              })}
-            </ScrollView>
+                ) : null}
+              </View>
 
-            <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pillsRow}>
-              {CATALOG_LEVEL_FILTERS.map((lvl) => {
-                const active = selectedLevel === lvl.id;
-                return (
+              <View style={styles.filterSelectRow}>
+                <View style={styles.filterSelectCol}>
+                  <Text style={styles.filterFieldLabel}>ĐỐI TƯỢNG</Text>
                   <Pressable
-                    key={lvl.id}
-                    onPress={() => setSelectedLevel(lvl.id)}
-                    style={[styles.levelPill, active && styles.levelPillActive]}
+                    onPress={() => setFilterPicker('category')}
+                    style={[styles.filterSelectBtn, isCatFiltered && styles.filterSelectBtnActive]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Chọn đối tượng học: ${activeCategoryLabel}`}
                   >
-                    <Text style={[styles.levelPillText, active && styles.levelPillTextActive]}>
-                      {lvl.label}
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.filterSelectValue, isCatFiltered && styles.filterSelectValueActive]}
+                    >
+                      {activeCategoryLabel}
                     </Text>
+                    <ChevronDown size={15} color={isCatFiltered ? '#DC2626' : '#64748B'} strokeWidth={2.2} />
                   </Pressable>
-                );
-              })}
-            </ScrollView>
-          </DewCard>
-        ) : null}
+                </View>
+
+                <View style={styles.filterSelectCol}>
+                  <Text style={styles.filterFieldLabel}>TRÌNH ĐỘ</Text>
+                  <Pressable
+                    onPress={() => setFilterPicker('level')}
+                    style={[styles.filterSelectBtn, isLvlFiltered && styles.filterSelectBtnActive]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Chọn trình độ: ${activeLevelLabel}`}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.filterSelectValue, isLvlFiltered && styles.filterSelectValueActive]}
+                    >
+                      {activeLevelLabel}
+                    </Text>
+                    <ChevronDown size={15} color={isLvlFiltered ? '#DC2626' : '#64748B'} strokeWidth={2.2} />
+                  </Pressable>
+                </View>
+              </View>
+            </DewCard>
+          );
+        })() : null}
 
         {/* BANNER ƯU ĐÃI GIỚI THIỆU */}
         {!isNativeCompanionMode()
@@ -573,7 +613,7 @@ export function StudentCoursesScreen() {
 
         {loading ? (
           <DewCard contentStyle={styles.centerBox}>
-            <ActivityIndicator size="large" color="#334155" />
+            <ActivityIndicator size="large" color="#DC2626" />
             <Text style={styles.mutedText}>Đang tải danh mục khóa học của bạn...</Text>
           </DewCard>
         ) : error ? (
@@ -623,7 +663,7 @@ export function StudentCoursesScreen() {
                   style={isWide ? styles.cardColWide : undefined}
                 >
                   <DewCard
-                    accent={isFull ? 'emerald' : 'none'}
+                    accent="none"
                     contentStyle={styles.courseCardInner}
                   >
                     <View style={styles.courseTopRow}>
@@ -769,7 +809,7 @@ export function StudentCoursesScreen() {
         {/* TẦNG 4 - BANNER DEWSKILL CHỌN LỌC */}
         {isDefaultAllView && showFeaturedBanner && items.length > 0 ? (
           <View style={[styles.featuredBanner, dewShadows.card]}>
-            <DewGradientFill colors={['#0F172A', '#1E293B', '#334155']} direction="horizontal" borderRadius={26} />
+            <DewGradientFill colors={BRAND_RED_GRADIENT} direction="horizontal" borderRadius={26} />
             <DewWaterOrb size={36} opacity={0.35} style={{ position: 'absolute', top: 10, right: 16 }} />
             <Image
               source={resolveMascotSource(featuredBanner.mascotUrl, '/mascot/cam-xuc-vui.gif')}
@@ -806,9 +846,7 @@ export function StudentCoursesScreen() {
           <Pressable style={styles.modalSheet} onPress={() => undefined}>
             {selectedClass ? (
               <>
-                <View style={styles.modalAccent}>
-                  <DewGradientFill colors={dewGradients.primary} direction="horizontal" />
-                </View>
+                <View style={[styles.modalAccent, { backgroundColor: '#DC2626' }]} />
                 <View style={styles.modalHeader}>
                   <View style={styles.modalHeaderText}>
                     <Text style={styles.modalTierLabel}>
@@ -900,7 +938,7 @@ export function StudentCoursesScreen() {
                               {locked ? <Lock size={13} color="#B45309" /> : <Text style={styles.topicBadgeText}>{i + 1}</Text>}
                             </View>
                             <Text style={styles.topicTitle}>{t.name}</Text>
-                            <ChevronRight size={16} color={locked ? '#D97706' : '#16A34A'} />
+                            <ChevronRight size={16} color={locked ? '#D97706' : '#DC2626'} />
                           </TouchableOpacity>
                         );
                       })}
@@ -950,6 +988,57 @@ export function StudentCoursesScreen() {
                 </ScrollView>
               </>
             ) : null}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* Modal chọn bộ lọc Đối tượng / Trình độ gọn rõ không cắt chữ */}
+      <Modal
+        visible={filterPicker !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFilterPicker(null)}
+      >
+        <Pressable style={styles.pickerBackdrop} onPress={() => setFilterPicker(null)}>
+          <Pressable style={styles.pickerSheet} onPress={() => undefined}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>
+                {filterPicker === 'category' ? 'Chọn đối tượng học' : 'Chọn trình độ'}
+              </Text>
+              <Pressable
+                onPress={() => setFilterPicker(null)}
+                style={styles.pickerCloseBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Đóng"
+              >
+                <X size={16} color="#475569" />
+              </Pressable>
+            </View>
+            <View style={styles.pickerList}>
+              {(filterPicker === 'category' ? CATALOG_CATEGORY_FILTERS : CATALOG_LEVEL_FILTERS).map((opt) => {
+                const isSelected = filterPicker === 'category'
+                  ? selectedCategory === opt.id
+                  : selectedLevel === opt.id;
+                return (
+                  <Pressable
+                    key={opt.id}
+                    onPress={() => {
+                      if (filterPicker === 'category') setSelectedCategory(opt.id);
+                      else setSelectedLevel(opt.id);
+                      setFilterPicker(null);
+                    }}
+                    style={[styles.pickerOption, isSelected && styles.pickerOptionActive]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <Text style={[styles.pickerOptionText, isSelected && styles.pickerOptionTextActive]}>
+                      {opt.label}
+                    </Text>
+                    {isSelected ? <Check size={16} color="#FFFFFF" strokeWidth={2.6} /> : null}
+                  </Pressable>
+                );
+              })}
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
@@ -1050,6 +1139,23 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     lineHeight: 24,
   },
+  heroCoverImg: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+  },
+  heroCoverScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+  },
   heroDesc: {
     fontSize: 12,
     fontWeight: '600',
@@ -1138,12 +1244,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    paddingHorizontal: 14,
-    minHeight: 42,
+    backgroundColor: '#F8FAFC',
+    paddingHorizontal: 12,
+    height: 40,
   },
   searchInput: {
     flex: 1,
@@ -1152,51 +1258,112 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#0F172A',
     paddingVertical: 0,
+    outlineStyle: 'none' as never,
   },
-  pillsRow: {
-    gap: 7,
+  filterSelectRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
-  filterPill: {
-    position: 'relative',
-    overflow: 'hidden',
-    borderRadius: 999,
+  filterSelectCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+  },
+  filterFieldLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#64748B',
+    letterSpacing: 0.5,
+    paddingHorizontal: 2,
+  },
+  filterSelectBtn: {
+    height: 38,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    borderRadius: 11,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: 12,
+    outlineStyle: 'none' as never,
   },
-  filterPillActive: {
-    borderColor: '#0F172A',
+  filterSelectBtnActive: {
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
   },
-  filterPillText: {
-    fontSize: 12,
+  filterSelectValue: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  filterSelectValueActive: {
+    color: '#B91C1C',
+  },
+  pickerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  pickerSheet: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 14,
+    gap: 10,
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  pickerTitle: {
+    fontSize: 15,
     fontWeight: '800',
-    color: '#334155',
+    color: '#0F172A',
   },
-  filterPillTextActive: {
-    color: '#FFFFFF',
-  },
-  levelPill: {
-    borderRadius: 999,
+  pickerCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    outlineStyle: 'none' as never,
+  },
+  pickerList: {
+    gap: 4,
+  },
+  pickerOption: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    borderRadius: 10,
   },
-  levelPillActive: {
-    borderColor: '#0F172A',
-    backgroundColor: '#0F172A',
+  pickerOptionActive: {
+    backgroundColor: '#DC2626',
   },
-  levelPillText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: '#64748B',
+  pickerOptionText: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#334155',
   },
-  levelPillTextActive: {
+  pickerOptionTextActive: {
     color: '#FFFFFF',
-    fontWeight: '800',
+    fontWeight: '700',
   },
   referralNotice: {
     flexDirection: 'row',
@@ -1255,7 +1422,7 @@ const styles = StyleSheet.create({
   resetFilterLink: {
     fontSize: 12.5,
     fontWeight: '800',
-    color: '#0F172A',
+    color: '#DC2626',
   },
   centerBox: {
     alignItems: 'center',
@@ -1322,6 +1489,15 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  thumbImg: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
   },
   thumbFg: {
     position: 'relative',

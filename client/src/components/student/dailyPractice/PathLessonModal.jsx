@@ -63,7 +63,7 @@ function CheckCard({
         {hintStep && paidHint ? (
           <div className="space-y-3">
             <p className="rounded-xl bg-sky-50 px-3 py-3 text-sm font-semibold leading-relaxed text-sky-900">{paidHint}</p>
-            <button type="button" onClick={onHintNext} className="w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-black text-white !shadow-none">Tiếp tục xem</button>
+            <button type="button" onClick={onHintNext} className="w-full rounded-xl bg-red-600 px-3 py-2.5 text-sm font-black text-white !shadow-none">Tiếp tục xem</button>
           </div>
         ) : (
         <>
@@ -92,13 +92,13 @@ function CheckCard({
         {checkError && <p className="text-sm font-semibold text-red-600">{checkError}</p>}
         <div className="flex flex-wrap gap-2">
           {gate.kind !== 'screen' && (
-            <button type="button" disabled={checkBusy || (gate.kind === 'choice' ? picked == null : !answerText.trim())} onClick={() => onSubmit('')} className="rounded-xl bg-emerald-600 px-3 py-2 text-sm font-black text-white disabled:opacity-50 !shadow-none">
+            <button type="button" disabled={checkBusy || (gate.kind === 'choice' ? picked == null : !answerText.trim())} onClick={() => onSubmit('')} className="rounded-xl bg-red-600 px-3 py-2 text-sm font-black text-white disabled:opacity-50 !shadow-none">
               {checkBusy ? 'Đang chấm…' : 'Trả lời'}
             </button>
           )}
           <button type="button" onClick={onQuit} className="rounded-xl bg-slate-100 px-3 py-2 text-sm font-black text-slate-600 !shadow-none">Thôi</button>
           {Number(gate.hintCostXp) > 0 && (
-            <button type="button" disabled={checkBusy} onClick={onHint} className="rounded-xl bg-slate-900 px-3 py-2 text-sm font-black text-white !shadow-none">
+            <button type="button" disabled={checkBusy} onClick={onHint} className="rounded-xl bg-amber-600 hover:bg-amber-700 px-3 py-2 text-sm font-black text-white !shadow-none">
               {checkBusy ? 'Đang lấy gợi ý…' : (review ? 'Gợi ý thêm · Miễn phí' : `Gợi ý thêm · ${gate.hintCostXp} XP`)}
             </button>
           )}
@@ -550,7 +550,7 @@ export default function PathLessonModal({
                 ) : null}
                 {!yt && vimeo && !started && (
                   <button type="button" onClick={() => setStarted(true)} aria-label="Phát video" className="flex h-full w-full items-center justify-center !shadow-none">
-                    <span className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-600"><Play size={36} className="ml-1 text-white" fill="white" /></span>
+                    <span className="flex h-20 w-20 items-center justify-center rounded-full bg-red-600"><Play size={36} className="ml-1 text-white" fill="white" /></span>
                   </button>
                 )}
                 {!yt && vimeo && started && (
@@ -615,7 +615,7 @@ export default function PathLessonModal({
                         Câu hỏi đã qua · Đáp án đã ghi nhớ ({passedList.length}/{checks.length})
                       </p>
                       {pending.length === 0 && (
-                        <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-black text-white">
+                        <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-black text-white">
                           Đã đạt điều kiện
                         </span>
                       )}
@@ -657,7 +657,7 @@ export default function PathLessonModal({
           {unit?.counts?.total > 0 && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3.5 sm:p-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm">
                   <Gamepad2 size={20} />
                 </span>
                 <div>
@@ -674,7 +674,7 @@ export default function PathLessonModal({
                     onClose();
                     onStartPractice();
                   }}
-                  className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700 !shadow-none"
+                  className="rounded-xl bg-red-600 px-4 py-2 text-xs font-black text-white shadow-sm hover:bg-red-700 !shadow-none"
                 >
                   Luyện tập ngay
                 </button>

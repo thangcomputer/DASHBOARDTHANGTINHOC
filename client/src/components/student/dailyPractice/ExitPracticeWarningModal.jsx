@@ -178,7 +178,7 @@ export default function ExitPracticeWarningModal({
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-slate-900 transition-all duration-300"
+                  className="h-full rounded-full bg-red-600 transition-all duration-300"
                   style={{ width: `${Math.max(safeAnswered > 0 ? 8 : 0, progressPct)}%` }}
                 />
               </div>
@@ -236,8 +236,8 @@ export default function ExitPracticeWarningModal({
                 onStay?.();
               }}
               className={dewClass(
-                'dew-btn-primary inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border-b-4 border-[#991B1B] bg-[#DC2626] hover:bg-[#B91C1C] text-[15px] font-extrabold text-white shadow-[0_8px_18px_-4px_rgba(185,28,28,0.32)] transition active:translate-y-[2px] active:border-b-2 disabled:opacity-60',
-                'inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-full border-b-4 border-[#991B1B] bg-[#DC2626] hover:bg-[#B91C1C] text-[15px] font-extrabold text-white shadow-md transition active:translate-y-[2px] active:border-b-2 disabled:opacity-60',
+                'dew-btn-primary inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-[15px] font-bold text-white shadow-xs transition active:scale-[0.985] disabled:opacity-60',
+                'inline-flex h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-[15px] font-bold text-white shadow-xs transition active:scale-[0.985] disabled:opacity-60',
               )}
             >
               <Play size={16} fill="currentColor" aria-hidden="true" />

@@ -296,7 +296,7 @@ export function FreeSurveyModal({
               Platform.OS === 'web' && ({
                 backdropFilter: 'blur(22px) saturate(160%)',
                 WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-                boxShadow: '0 20px 48px rgba(15, 23, 42, 0.14), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+                boxShadow: '0 20px 48px rgba(15, 23, 42, 0.14)',
               } as never),
             ]}
           >
@@ -372,7 +372,7 @@ export function FreeSurveyModal({
             Platform.OS === 'web' && ({
               backdropFilter: 'blur(22px) saturate(160%)',
               WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-              boxShadow: '0 16px 40px rgba(15, 23, 42, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+              boxShadow: '0 16px 40px rgba(15, 23, 42, 0.12)',
             } as never),
           ]}
         >
@@ -387,8 +387,8 @@ export function FreeSurveyModal({
                   styles.surveyMascotOrb,
                   { transform: [{ scale: mascotScale }] },
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(240, 253, 244, 0.55) 55%, rgba(187, 247, 208, 0.35) 100%)',
-                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.10), inset 0 3px 8px rgba(255, 255, 255, 0.95)',
+                    backgroundColor: '#F8FAFC',
+                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.08)',
                   } as never),
                 ]}
               >
@@ -479,7 +479,7 @@ export function FreeSurveyModal({
                                     styles.surveyLevelBar,
                                     { height: n === 1 ? 6 : n === 2 ? 10 : 15 },
                                     n <= bars
-                                      ? { backgroundColor: active ? '#16A34A' : '#22C55E' }
+                                      ? { backgroundColor: active ? '#DC2626' : '#F87171' }
                                       : { backgroundColor: '#CBD5E1' },
                                   ]}
                                 />
@@ -577,18 +577,10 @@ export function FreeSurveyModal({
               disabled={saving || !canAdvance}
               style={({ pressed }) => [
                 styles.surveyPrimaryBtn,
-                !(saving || !canAdvance) && Platform.OS === 'web' && ({
-                  backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
-                  boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
-                } as never),
                 (saving || !canAdvance) && styles.surveyPrimaryBtnDisabled,
-                pressed && !(saving || !canAdvance) && { transform: [{ scale: 0.99 }] },
+                pressed && !(saving || !canAdvance) && { opacity: 0.92, transform: [{ scale: 0.985 }] },
               ]}
             >
-              {!(saving || !canAdvance) && Platform.OS !== 'web' ? (
-                <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
-              ) : null}
-              {!(saving || !canAdvance) ? <View pointerEvents="none" style={styles.surveyBtnGloss} /> : null}
               {saving ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (
@@ -650,7 +642,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(226, 232, 240, 0.85)',
   },
   surveyProgressSegActive: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   surveyTitleRow: {
     flexDirection: 'row',
@@ -661,9 +653,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: 'rgba(240, 253, 244, 0.78)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -676,7 +668,7 @@ const styles = StyleSheet.create({
   surveyHeaderSub: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#15803D',
+    color: '#64748B',
     marginTop: 2,
   },
   surveyProgressTrackAnimated: {
@@ -689,7 +681,7 @@ const styles = StyleSheet.create({
   surveyProgressFillAnimated: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   celebCard: {
     position: 'relative',
@@ -711,7 +703,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: 'rgba(187, 247, 208, 0.55)',
+    backgroundColor: 'rgba(254, 226, 226, 0.65)',
   },
   celebHaloInner: {
     width: 100,
@@ -719,7 +711,7 @@ const styles = StyleSheet.create({
     borderRadius: 50,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
-    borderColor: '#86EFAC',
+    borderColor: '#FECACA',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -748,15 +740,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#86EFAC',
+    borderColor: '#FECACA',
     marginTop: 4,
   },
   celebTrackPillText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#B91C1C',
     letterSpacing: 0.4,
   },
   celebTitle: {
@@ -769,7 +761,7 @@ const styles = StyleSheet.create({
   celebTrackName: {
     fontSize: 14.5,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#DC2626',
     textAlign: 'center',
   },
   celebDesc: {
@@ -836,8 +828,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(226, 232, 240, 0.85)',
   },
   surveyChoiceCardActive: {
-    backgroundColor: 'rgba(240, 253, 244, 0.88)',
-    borderColor: '#22C55E',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#DC2626',
     borderWidth: 1.5,
   },
   surveyChoiceRow: {
@@ -878,8 +870,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   surveyRadioActive: {
-    backgroundColor: '#16A34A',
-    borderColor: '#16A34A',
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
   },
   surveyLevelIconBox: {
     width: 40,
@@ -891,7 +883,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   surveyLevelIconBoxActive: {
-    backgroundColor: 'rgba(220, 252, 231, 0.85)',
+    backgroundColor: '#FEE2E2',
   },
   surveyLevelBars: {
     flexDirection: 'row',
@@ -910,16 +902,16 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 16,
-    backgroundColor: 'rgba(240, 253, 244, 0.82)',
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: 'rgba(187, 247, 208, 0.8)',
+    borderColor: '#E2E8F0',
   },
   surveyFearNoteText: {
     flex: 1,
     fontSize: 12,
     fontWeight: '500',
-    color: '#166534',
+    color: '#334155',
     lineHeight: 18,
   },
   surveyFooter: {
@@ -953,17 +945,17 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     flex: 1,
     height: 44,
-    borderRadius: 999,
-    backgroundColor: '#22C55E',
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    shadowColor: '#991B1B',
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
   },
   surveyPrimaryBtnDisabled: {
     backgroundColor: 'rgba(148, 163, 184, 0.55)',
@@ -991,15 +983,15 @@ const styles = StyleSheet.create({
   errorBox: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
     paddingHorizontal: 12,
     paddingVertical: 9,
   },
   errorText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#15803D',
+    color: '#B91C1C',
   },
   input: {
     borderRadius: 12,

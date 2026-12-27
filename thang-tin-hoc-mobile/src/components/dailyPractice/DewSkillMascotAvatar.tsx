@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { DEWSKILL_MASCOTS, getDewSkillMascotById } from '../../constants/dewskillMascots';
+import {
+  DEWSKILL_MASCOTS,
+  getDewSkillMascotById,
+  getStageBannerMascotSource,
+} from '../../constants/dewskillMascots';
+import { getMobileImageSource } from '../../services/apiClient';
 import { useDewSkillMascotState } from '../../utils/dewMascotStore';
 
 const SIZE_MAP = {
@@ -12,31 +17,37 @@ const SIZE_MAP = {
 export type DewSkillMascotAvatarProps = {
   size?: 'sm' | 'md' | 'lg' | number;
   mascotId?: string;
+  customUrl?: string;
   userId?: string;
   framed?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
 /**
- * Ảnh Mascot giọt nước 3D tĩnh (không animation) đồng bộ theo phụ kiện đang mặc của tài khoản DewSkill.
+ * Ảnh Mascot giọt nước 3D tĩnh (không animation) đồng bộ theo phụ kiện đang mặc hoặc cấu hình linh vật chặng.
  */
 export function DewSkillMascotAvatar({
   size = 'md',
   mascotId,
+  customUrl,
   userId,
   framed = false,
   style,
 }: DewSkillMascotAvatarProps) {
   const { equippedMascotId } = useDewSkillMascotState(userId);
-  const resolved = getDewSkillMascotById(mascotId !== undefined ? mascotId : equippedMascotId);
+  const presetSource = mascotId ? getStageBannerMascotSource(mascotId) : null;
+  const resolved = getDewSkillMascotById(mascotId !== undefined && mascotId !== '' ? mascotId : equippedMascotId);
+  const cleanCustomUrl = String(customUrl || '').trim();
   const [fallbackUsed, setFallbackUsed] = useState(false);
 
   useEffect(() => {
     setFallbackUsed(false);
-  }, [resolved.id]);
+  }, [resolved.id, mascotId, cleanCustomUrl]);
 
   const pixelSize = typeof size === 'number' ? (Number.isFinite(size) ? size : SIZE_MAP.md) : SIZE_MAP[size];
-  const source = fallbackUsed ? DEWSKILL_MASCOTS[0].source : resolved.source;
+  const source = fallbackUsed
+    ? DEWSKILL_MASCOTS[0].source
+    : (cleanCustomUrl ? getMobileImageSource(cleanCustomUrl) : (presetSource || resolved.source));
 
   return (
     <View

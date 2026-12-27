@@ -30,10 +30,10 @@ function normalizeTopics(topics, variant) {
       let metaPrimaryClass = 'text-slate-500 font-semibold';
       if (hasAny && totalUnits > 0 && doneUnits > 0) {
         metaPrimary = `${doneUnits}/${totalUnits} bài`;
-        metaPrimaryClass = 'text-emerald-700 font-bold';
+        metaPrimaryClass = 'text-[#334155] font-bold';
       } else if (hasAny) {
         metaPrimary = 'Chưa học';
-        metaPrimaryClass = 'w-fit rounded-md bg-slate-100 px-1.5 text-slate-600 font-bold';
+        metaPrimaryClass = 'text-[#475569] font-bold';
       }
       return {
         id: subject.id,
@@ -106,9 +106,20 @@ export default function DailyPracticeSubjectBar({
   }, [items.length, refreshScrollHints]);
 
   useEffect(() => {
-    activeBtnRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    window.setTimeout(refreshScrollHints, 280);
-  }, [activeTopicId, refreshScrollHints]);
+    const strip = stripRef.current;
+    const btn = activeBtnRef.current;
+    if (strip && btn) {
+      const stripRect = strip.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      const offsetWithinStrip = btnRect.left - stripRect.left + strip.scrollLeft;
+      const targetLeft = Math.max(0, offsetWithinStrip + btnRect.width / 2 - strip.clientWidth / 2);
+      strip.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    } else {
+      btn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+    const t = window.setTimeout(refreshScrollHints, 280);
+    return () => window.clearTimeout(t);
+  }, [activeTopicId, items.length, refreshScrollHints]);
 
   const nudge = (dir) => {
     const el = stripRef.current;
@@ -140,10 +151,11 @@ export default function DailyPracticeSubjectBar({
       <div ref={stripRef} className="dp-dew-subject-strip" role="list" aria-label={listLabel}>
         {items.map((item) => {
           const Icon = topicIcon(item.icon);
-          const tone = topicColor(item.color);
+          const tone = topicColor(item.color, item.name);
           const active = item.id === activeTopicId;
           const dewPathActive = variant === 'path' && active;
           const dewPathIdle = variant === 'path' && !active;
+          const isCenterSubject = variant === 'center-free';
           return (
             <button
               key={item.id}
@@ -155,27 +167,50 @@ export default function DailyPracticeSubjectBar({
                 onSelect?.(item.id);
               }}
               className={`dp-dew-subject-chip flex items-center gap-2 sm:gap-2.5 px-2.5 py-2 sm:px-3.5 sm:py-3 text-left !shadow-none cursor-pointer ${dewPathActive
-                ? 'dp-dew-subject-chip--dew-active rounded-2xl border border-white/60 text-white'
+                ? 'dp-dew-subject-chip--dew-active rounded-2xl border border-[#0284C7] text-white'
                 : dewPathIdle
-                  ? 'rounded-2xl border border-white bg-white/85 backdrop-blur-md !shadow-[0_6px_16px_-8px_rgba(15,23,42,0.12),inset_0_1.5px_0_#fff] hover:border-emerald-200'
+                  ? 'rounded-2xl border border-slate-200 bg-white hover:border-sky-300'
                   : (active ? 'dp-dew-subject-chip--active' : '')
                 }`}
               style={dewPathActive
-                ? { background: 'var(--dew-blue-grad, linear-gradient(180deg, #38BDF8 0%, #0EA5E9 55%, #0284C7 100%))', color: '#FFFFFF', borderColor: 'rgba(255,255,255,0.72)' }
+                ? { background: '#0284C7', color: '#FFFFFF', borderColor: '#0284C7' }
                 : dewPathIdle
                   ? undefined
-                  : { borderColor: active ? tone.to : '#E2E8F0', background: active ? tone.soft : '#FFFFFF' }}
+                  : { borderColor: active ? '#DC2626' : '#E2E8F0', background: active ? '#FEF2F2' : '#FFFFFF' }}
               aria-pressed={active}
             >
               <span
-                className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-white shadow-sm ${dewPathActive ? 'bg-white/20 border border-white/35' : ''}`}
-                style={dewPathActive ? undefined : { background: `linear-gradient(180deg, ${tone.from}, ${tone.to})` }}
+                className={`flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl text-white ${dewPathActive ? 'bg-white/20 border border-white/35' : ''}`}
+                style={dewPathActive
+                  ? undefined
+                  : isCenterSubject
+                    ? { backgroundColor: tone.to }
+                    : { background: `linear-gradient(180deg, ${tone.from}, ${tone.to})` }}
               >
-                <Icon size={16} aria-hidden="true" />
+                <Icon size={17} color="#FFFFFF" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1 overflow-hidden">
-                <span title={item.name} className={`block truncate text-[11.5px] sm:text-xs md:text-sm font-black leading-tight ${dewPathActive ? 'text-white' : 'text-slate-900'}`}>{item.name}</span>
-                <span className={`block truncate text-[10px] sm:text-[11px] ${dewPathActive ? 'text-emerald-100 font-bold' : item.metaPrimaryClass}`}>
+                <span
+                  title={item.name}
+                  className={`block truncate text-[11.5px] sm:text-xs md:text-sm font-black leading-tight ${
+                    dewPathActive
+                      ? 'text-white'
+                      : isCenterSubject && active
+                        ? 'text-[#991B1B]'
+                        : 'text-slate-900'
+                  }`}
+                >
+                  {item.name}
+                </span>
+                <span
+                  className={`block truncate text-[10px] sm:text-[11px] ${
+                    dewPathActive
+                      ? 'text-sky-100 font-bold'
+                      : isCenterSubject && active
+                        ? 'text-[#B91C1C] font-bold'
+                        : item.metaPrimaryClass
+                  }`}
+                >
                   {item.locked ? <Lock size={10} className="mr-1 -mt-0.5 inline shrink-0" aria-hidden="true" /> : null}
                   {item.metaPrimary}
                   {item.metaSecondary ? (

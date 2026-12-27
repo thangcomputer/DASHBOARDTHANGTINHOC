@@ -102,7 +102,7 @@ export const mobileLinkingConfig: LinkingOptions<AppStackParamList> = {
       LearningLesson: 'lesson/:courseId/:unitId/:lessonId',
       CourseVideos: 'video-courses',
       DailyPractice: 'practice',
-      StudentExam: 'exam/:quizId',
+      StudentExam: 'exam/:quizId?',
       Assignments: 'assignments/:assignmentId?',
       Conversation: 'messages/:conversationId',
       Feed: 'feed/:postId?',

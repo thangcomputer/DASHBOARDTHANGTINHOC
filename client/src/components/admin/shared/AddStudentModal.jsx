@@ -14,6 +14,7 @@ import TransferPaymentHeader from '../../shared/TransferPaymentHeader';
 import { teacherInStudentBranch, toBranchId } from '../../../utils/branchIds';
 import { teacherMatchesCourse } from '../../../utils/examSubjects';
 import { getEffectiveCoursePrice } from '../../../utils/coursePricing';
+import { useLanguage } from '../../../context/LanguageContext';
 
 function readPortalAccessToken() {
   return (
@@ -40,6 +41,7 @@ export default function AddStudentModal({
   onAdd, onClose, teachers, examSubjectsCatalog, isSubmitting,
 }) {
   const toast = useToast();
+  const { tr } = useLanguage();
   const API = import.meta.env.VITE_API_URL || '';
   const TOTAL_PAYMENT_SECS = 900; // 15 phút
 
@@ -560,7 +562,7 @@ export default function AddStudentModal({
 
           <div className="border-t border-slate-100 bg-white p-3">
             {expired ? (
-              <button type="button" onClick={() => { setStep('form'); }} className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700">
+              <button type="button" onClick={() => { setStep('form'); }} className="w-full rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white hover:bg-red-700">
                 Quay lại
               </button>
             ) : (
@@ -610,7 +612,7 @@ export default function AddStudentModal({
               </div>
 
               <div>
-                <label className="cms-label">Họ tên học viên <span className="text-red-500">*</span></label>
+                <label className="cms-label">{tr('Họ tên học viên')} <span className="text-red-500">*</span></label>
                 <input
                   name="name"
                   value={form.name}
@@ -621,7 +623,7 @@ export default function AddStudentModal({
               </div>
 
               <div>
-                <label className="cms-label">Giới tính chọn ảnh Cartoon <span className="text-red-500">*</span></label>
+                <label className="cms-label">{tr('Giới tính chọn ảnh Cartoon')} <span className="text-red-500">*</span></label>
                 <div className="flex items-center gap-2 pt-0.5">
                   <button
                     type="button"
@@ -631,7 +633,7 @@ export default function AddStudentModal({
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                       }`}
                   >
-                    <span>👨 Nam</span>
+                    <span>{tr('Nam')}</span>
                   </button>
                   <button
                     type="button"
@@ -641,14 +643,14 @@ export default function AddStudentModal({
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                       }`}
                   >
-                    <span>👩 Nữ</span>
+                    <span>{tr('Nữ')}</span>
                   </button>
                 </div>
               </div>
 
               <div className="cms-form-row">
                 <div>
-                  <label className="cms-label">Tuổi</label>
+                  <label className="cms-label">{tr('Tuổi')}</label>
                   <input
                     name="age"
                     type="number"
@@ -659,7 +661,7 @@ export default function AddStudentModal({
                   />
                 </div>
                 <div>
-                  <label className="cms-label">Số điện thoại / Zalo <span className="text-red-500">*</span></label>
+                  <label className="cms-label">{tr('Số điện thoại / Zalo')} <span className="text-red-500">*</span></label>
                   <input
                     name="phone"
                     value={form.phone}
@@ -673,8 +675,8 @@ export default function AddStudentModal({
               <label className="flex items-center gap-2.5 cursor-pointer select-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 md:mt-auto">
                 <input type="checkbox" name="paid" checked={form.paid} onChange={handleChange} className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0" />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-slate-800 leading-tight">Thanh toán tiền mặt</span>
-                  <span className="block text-[11px] text-slate-500 leading-tight">HV đã nộp tiền mặt trực tiếp - hoặc dùng &quot;Lưu chưa thanh toán&quot; nếu thu sau</span>
+                  <span className="block text-[13px] font-semibold text-slate-800 leading-tight">{tr('Thanh toán tiền mặt')}</span>
+                  <span className="block text-[11px] text-slate-500 leading-tight">{tr('HV đã nộp tiền mặt trực tiếp - hoặc dùng "Lưu chưa thanh toán" nếu thu sau')}</span>
                 </span>
               </label>
             </section>
@@ -682,30 +684,30 @@ export default function AddStudentModal({
             <section className="cms-form">
               <div className="cms-step">
                 <span className="cms-step__num cms-step__num--muted">2</span>
-                <span className="cms-step__label">Đăng ký khóa học</span>
+                <span className="cms-step__label">{tr('Đăng ký khóa học')}</span>
               </div>
 
               <div>
-                <label className="cms-label">Hình thức học</label>
+                <label className="cms-label">{tr('Hình thức học')}</label>
                 <div className="cms-chip-grid">
                   <label className={`cms-chip-option ${form.learningMode === 'OFFLINE' ? 'is-on' : ''}`}>
                     <input type="radio" name="learningMode" value="OFFLINE" checked={form.learningMode === 'OFFLINE'} onChange={handleChange} className="sr-only" />
-                    Trực tiếp
+                    {tr('Trực tiếp')}
                   </label>
                   <label className={`cms-chip-option ${form.learningMode === 'ONLINE' ? 'is-on' : ''}`}>
                     <input type="radio" name="learningMode" value="ONLINE" checked={form.learningMode === 'ONLINE'} onChange={handleChange} className="sr-only" />
-                    Online
+                    {tr('Online')}
                   </label>
                 </div>
               </div>
 
               {canPickBranch && (
                 <div>
-                  <label className="cms-label">Địa điểm (chi nhánh)</label>
+                  <label className="cms-label">{tr('Địa điểm (chi nhánh)')}</label>
                   <p className="text-[11px] text-slate-500 mb-1.5">
                     {form.learningMode === 'ONLINE'
-                      ? 'Cơ sở / khu online'
-                      : 'Cơ sở đào tạo trực tiếp'}
+                      ? tr('Cơ sở / khu online')
+                      : tr('Cơ sở đào tạo trực tiếp')}
                   </p>
                   <CmsSelect
                     name="branchId"
@@ -729,7 +731,7 @@ export default function AddStudentModal({
               )}
 
               <div>
-                <label className="cms-label">Khóa học &amp; học phí</label>
+                <label className="cms-label">{tr('Khóa học & học phí')}</label>
                 {dbCourses.length > 0 ? (
                   <CmsSelect name="courseId" value={form.courseId} onChange={handleChange} className="cms-input">
                     {dbCourses.map((c) => {
@@ -747,7 +749,7 @@ export default function AddStudentModal({
                 )}
                 <div className="cms-form-row mt-3">
                   <div>
-                    <label className="cms-label">Học phí (VNĐ)</label>
+                    <label className="cms-label">{tr('Học phí (VNĐ)')}</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -761,7 +763,7 @@ export default function AddStudentModal({
                     />
                   </div>
                   <div>
-                    <label className="cms-label">Tổng số buổi</label>
+                    <label className="cms-label">{tr('Tổng số buổi')}</label>
                     <input
                       type="text"
                       inputMode="numeric"
@@ -785,7 +787,7 @@ export default function AddStudentModal({
                           setForm((f) => ({ ...f, totalSessions: sessions, price: ep }));
                         }}
                       >
-                        Đồng bộ từ khóa học
+                        {tr('Đồng bộ từ khóa học')}
                       </button>
                     )}
                   </div>
@@ -793,9 +795,9 @@ export default function AddStudentModal({
               </div>
 
               <div>
-                <label className="cms-label">Giảng viên hướng dẫn</label>
+                <label className="cms-label">{tr('Giảng viên hướng dẫn')}</label>
                 <CmsSelect name="teacherId" value={form.teacherId} onChange={handleChange} className="cms-input">
-                  <option value="">-- Chọn sau (không bắt buộc) --</option>
+                  <option value="">-- {tr('Chọn sau (không bắt buộc)')} --</option>
                   {qualifiedTeachers.filter((t) => {
                     const bid = toBranchId(form.branchId);
                     return !bid || teacherInStudentBranch(t, bid);
@@ -814,14 +816,14 @@ export default function AddStudentModal({
               </div>
 
               <div>
-                <label className="cms-label">Lưu ý cho giảng viên</label>
+                <label className="cms-label">{tr('Lưu ý cho giảng viên')}</label>
                 <textarea
                   name="teacherAlert"
                   value={form.teacherAlert}
                   onChange={handleChange}
                   rows={3}
                   maxLength={500}
-                  placeholder="VD: Học chậm, cần ôn Word, học buổi tối..."
+                  placeholder={tr('VD: Học chậm, cần ôn Word, học buổi tối...')}
                   className="cms-input min-h-[4.5rem] resize-y"
                 />
                 <p className="text-[11px] text-slate-400 mt-1">GV thấy ngay khi mở hồ sơ học viên. Không bắt buộc.</p>
@@ -832,7 +834,7 @@ export default function AddStudentModal({
 
         <div className="cms-sheet-footer flex-wrap gap-2">
           <button type="button" onClick={onClose} className="cms-btn cms-btn-outline" disabled={submitting}>
-            Hủy bỏ
+            {tr('Hủy bỏ')}
           </button>
           {!form.paid && (
             <button
@@ -844,15 +846,15 @@ export default function AddStudentModal({
             >
               {submitting
                 ? <><Loader2 size={16} className="animate-spin" /> Đang lưu…</>
-                : <><UserPlus size={16} /> Lưu chưa thanh toán</>}
+                : <><UserPlus size={16} /> {tr('Lưu chưa thanh toán')}</>}
             </button>
           )}
           <button type="button" onClick={handleSubmitForm} className="cms-btn cms-btn-primary" disabled={submitting}>
             {submitting
               ? <><Loader2 size={16} className="animate-spin" /> Đang lưu…</>
               : form.paid
-                ? <><CheckCircle2 size={16} /> Hoàn tất đăng ký</>
-                : <><CreditCard size={16} /> Quét QR &amp; đăng ký</>}
+                ? <><CheckCircle2 size={16} /> {tr('Hoàn tất đăng ký')}</>
+                : <><CreditCard size={16} /> {tr('Quét QR & đăng ký')}</>}
           </button>
         </div>
       </div>

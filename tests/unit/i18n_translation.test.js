@@ -58,6 +58,10 @@ test('translateText & translateInterpolatedParts translate core Web/Mobile UI ph
 
   // Preserves surrounding whitespace & punctuation
   assert.match(translateText('  Đăng nhập  ', 'en'), /^\s+Sign [Ii]n\s+$/);
+  assert.equal(
+    translateText('Phổ biến nhất · Giữ chuỗi siêu dễ', 'en'),
+    'Most Popular · Keep your streak with ease'
+  );
 
   // Interpolated JSX child parts preserve numeric values
   const partsVi = ['Đạt ', 8, '/', 10, ' câu đúng'];
@@ -224,6 +228,24 @@ test('weekday dates, subscription plan cycles, AI welcome message, and AI query 
   const VI_ACCENT_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
 
   const exactCases = [
+    ['Luyện tập', 'Practice'],
+    ['Luyện tập hằng ngày', 'Practice'],
+    ['Lớp học đã đăng ký', 'Enrolled classes'],
+    ['Lịch sử thanh toán', 'Payment History'],
+    ['Nhịp học mỗi ngày', 'Daily study pace'],
+    ['Thông tin cá nhân', 'Personal Information'],
+    ['Thay đổi mật khẩu', 'Change password'],
+    ['Câu hỏi kiểm tra nhanh', 'Quick check questions'],
+    ['Bắt đầu xem video', 'Start watching video'],
+    ['Tóm tắt nội dung bài học', 'Lesson content summary'],
+    ['Điều khoản sử dụng & Chính sách bảo mật', 'Terms of Use & Privacy Policy'],
+    ['Nhiệm vụ hôm nay', 'Daily Quests'],
+    ['Giới thiệu bạn bè', 'Refer Friends'],
+    ['Bảng xếp hạng tuần', 'Weekly Leaderboard'],
+    ['Khóa học của tôi', 'My Courses'],
+    ['Còn 7 giờ 0 phút', '7 hr 0 min left'],
+    ['Cập nhật Hồ sơ Cá nhân', 'Update Personal Profile'],
+    ['Xóa tài khoản vĩnh viễn', 'Delete Account Permanently'],
     ['Gói 3 tháng', '3-Month Plan'],
     ['500 XP mỗi ngày · Còn 81 ngày', '500 XP/day · 81 days left'],
     ['500 XP mỗi ngày · 81 days left', '500 XP/day · 81 days left'],
@@ -501,6 +523,152 @@ test('Center Student English audit: AI modal, multi-line notifications, payment 
   assert.match(layout, /label:\s*role === 'student' \? 'Lịch học' : 'Lịch dạy'/);
 });
 
+test('Admin employee, teacher, payroll, and course-editor screenshot text translates in English', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const { formatStarBonusRule } = await import('../../client/src/utils/teacherCommission.js');
+  const { buildTeacherPayoutTransferNote } = await import('../../client/src/utils/teacherPayoutNote.js');
+
+  const cases = [
+    ['Thêm Nhân viên mới', 'Add New Employee'],
+    ['Thanh toán lương nhân viên', 'Employee Salary Payments'],
+    ['Chưa có lịch sử trả lương', 'No salary payment history yet'],
+    ['Ngày trả', 'Payment Date'],
+    ['Chỉnh sửa quyền', 'Edit Permissions'],
+    ['Tạo tài khoản nội bộ', 'Create Internal Account'],
+    ['Đổi quyền', 'Change Permissions'],
+    ['Tạo mật khẩu ngẫu nhiên', 'Generate Random Password'],
+    ['Thưởng sao / tháng (VNĐ)', 'Star Bonus / Month (VND)'],
+    ['Lương / buổi', 'Pay / Session'],
+    ['Số tiền chuyển (VNĐ)', 'Transfer Amount (VND)'],
+    ['Nội dung CK', 'Transfer Note'],
+    ['Chọn từng khóa học từ danh mục Admin', 'Select Courses from the Admin Catalog'],
+    ['Đồng bộ từ khóa Admin', 'Synced from Admin course'],
+    ['Khóa Admin đã gỡ khỏi danh mục', 'Admin course removed from catalog'],
+    ['Khóa video tự tạo', 'Custom video course'],
+    ['Chưa có bài giảng', 'No lessons yet'],
+    ['Giáo trình', 'Curriculum'],
+    ['Mở giáo trình', 'Open curriculum'],
+    ['Danh mục Admin hiện có', 'Admin catalog has'],
+    ['chưa thêm', 'not added'],
+    ['Đồng bộ từ khóa Admin', 'Synced from Admin course'],
+    ['Khóa Admin đã gỡ khỏi danh mục', 'Admin course removed from catalog'],
+    ['Khóa video tự tạo', 'Custom video course'],
+    ['Chương mới', 'New section'],
+    ['Bài học mới', 'New lesson'],
+    ['Tên bài học', 'Lesson title'],
+    ['Thời lượng (s)', 'Duration (s)'],
+    ['Chống tua (antiSeek)', 'Prevent seeking (antiSeek)'],
+    ['Cho phép mở bài sớm (allowEarlyAccess)', 'Allow early lesson access (allowEarlyAccess)'],
+    ['Cho xem thử (khóa trả phí)', 'Allow preview (paid course)'],
+    ['Thêm bài giảng mới', 'Add New Lesson'],
+    ['Tải tệp lên', 'Upload file'],
+    ['Mở / tải', 'Open / download'],
+    ['Sửa tiêu đề', 'Edit title'],
+    ['Xóa tài liệu', 'Delete material'],
+    ['Chưa thiết lập URL', 'URL not set'],
+    ['Lên', 'Move up'],
+    ['Xuống', 'Move down'],
+    ['Mời học Meet', 'Invite to Meet'],
+    ['Phân tầng Model AI & Hạn mức theo gói học viên', 'AI Model Tiers & Limits by Student Plan'],
+    ['Chốt chặn Fair-Use & Thông số kỹ thuật', 'Fair Use Thresholds & Technical Settings'],
+    ['Model Câu khó & Ảnh', 'Hard Questions & Images Model'],
+    ['Ngưỡng Fair-Use', 'Fair Use Threshold'],
+    ['Tốc độ gửi tối đa', 'Maximum Request Rate'],
+    ['Ưu đãi Giới thiệu bạn bè (Giảm học phí)', 'Refer a Friend (Tuition Discount)'],
+    ['Lượt được giới thiệu', 'Referred Students'],
+    ['Tạo mã kích hoạt', 'Create Activation Code'],
+    ['Ghi chú lô', 'Batch Note'],
+    ['Mọi gói', 'All Plans'],
+    ['Đếm số học viên riêng biệt đánh giá từ 5 sao trở lên trong tháng. Khi đủ điều kiện, khoản thưởng được cộng vào lần trả lương tiếp theo; nếu chưa trả, khoản thưởng sẽ được giữ lại. Điểm uy tín trung bình vẫn được cộng dồn trong toàn bộ thời gian.', 'Counts distinct students who gave a 5-star rating or higher this month. Eligible bonuses are added to the next payroll; unpaid bonuses carry over. The average reputation score continues to accumulate over time.'],
+    ['Chưa cấp quyền', 'Not Approved'],
+    ['Thêm Phần/Chương mới', 'Add Section/Chapter'],
+    ['Chương trình đào tạo', 'Curriculum'],
+    ['Tài liệu đính kèm khóa học', 'Course Materials'],
+    ['Xoá ngay', 'Delete Now'],
+    ['Tất cả dữ liệu liên quan sẽ bị xoá vĩnh viễn.', 'All related data will be permanently deleted.'],
+  ];
+
+  for (const [vi, expected] of cases) {
+    assert.equal(translateText(vi, 'en'), expected, `Expected "${vi}" -> "${expected}"`);
+  }
+
+  const VI_DIACRITIC = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếểễìíịỉĩòóọỏõôồốổỗơờớợởỡùúụủũưừứựửữỳýỷỹđ]/i;
+  const localizedComponents = [
+    'client/src/components/EmployeeManagementTab.jsx',
+    'client/src/components/StaffManagementTab.jsx',
+    'client/src/components/admin/shared/EditTeacherModal.jsx',
+    'client/src/components/admin/shared/TeacherPayoutModal.jsx',
+    'client/src/components/admin/shared/ResetPasswordOtpModal.jsx',
+    'client/src/components/admin/shared/ConfirmDeleteEntityModal.jsx',
+    'client/src/components/admin/shared/AddTeacherModal.jsx',
+    'client/src/components/admin/tabs/AdminTrainingTab.jsx',
+    'client/src/components/AdminCourseBuilder.jsx',
+    'client/src/components/admin/subscription/AdminAiModelPolicyPanel.jsx',
+    'client/src/components/admin/subscription/AdminReferralConfigPanel.jsx',
+    'client/src/components/admin/tabs/AdminSubscriptionTab.jsx',
+    'client/src/components/admin/tabs/AdminMeetClassTab.jsx',
+  ];
+  const untranslatedUi = [];
+  for (const rel of localizedComponents) {
+    const source = read(rel);
+    for (const [, args] of source.matchAll(/\btr\(([^)]*)\)/g)) {
+      for (const [, vi] of args.matchAll(/'([^']+)'/g)) {
+        const english = translateText(vi, 'en');
+        if (VI_DIACRITIC.test(english)) untranslatedUi.push(`${rel}: ${vi}`);
+      }
+    }
+  }
+  assert.deepEqual(untranslatedUi, [], `Untranslated UI text:\n${untranslatedUi.join('\n')}`);
+
+  assert.match(formatStarBonusRule({}, 'en'), /students rated .* this month/);
+  assert.match(
+    buildTeacherPayoutTransferNote([{ sessionNo: 2, studentName: 'Alex', date: '2026-12-27' }], {
+      monthLabel: 'Month 12/2026',
+      language: 'en',
+    }),
+    /^Session 2 - Alex \(.*\) · Month 12\/2026$/,
+  );
+
+  for (const rel of [
+    'client/src/components/EmployeeManagementTab.jsx',
+    'client/src/components/StaffManagementTab.jsx',
+    'client/src/components/admin/shared/EditTeacherModal.jsx',
+    'client/src/components/admin/shared/TeacherPayoutModal.jsx',
+    'client/src/components/admin/shared/ResetPasswordOtpModal.jsx',
+    'client/src/components/admin/shared/ConfirmDeleteEntityModal.jsx',
+    'client/src/components/admin/shared/AddTeacherModal.jsx',
+    'client/src/components/admin/tabs/AdminTrainingTab.jsx',
+    'client/src/components/AdminCourseBuilder.jsx',
+    'client/src/components/admin/subscription/AdminAiModelPolicyPanel.jsx',
+    'client/src/components/admin/subscription/AdminReferralConfigPanel.jsx',
+    'client/src/components/admin/tabs/AdminSubscriptionTab.jsx',
+    'client/src/components/admin/tabs/AdminMeetClassTab.jsx',
+  ]) {
+    assert.match(read(rel), /useLanguage/, `${rel} should respond to language changes`);
+  }
+});
+
+test('makeup attendance notifications translate across student and teacher account views', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  assert.equal(translateText('Yêu cầu điểm danh bù mới', 'en'), 'New Makeup Attendance Request');
+  assert.equal(
+    translateText('GV Giảng Viên Nâng Cao Online gửi yêu cầu (makeup) cho HV ĐẶNG NGA.', 'en'),
+    'Instructor Giảng Viên Nâng Cao Online submitted a makeup attendance request for Student ĐẶNG NGA.',
+  );
+  assert.equal(
+    translateText('GV Giảng Viên Nâng Cao Online điểm danh HV THẮNG PHÍ - THVP Nâng cao (1 kèm 1): buổi 2/10.', 'en'),
+    'Instructor Giảng Viên Nâng Cao Online marked Student THẮNG PHÍ - THVP Nâng cao (1 kèm 1): Session 2/10.',
+  );
+  assert.equal(
+    translateText('GV Alex gửi yêu cầu (substitute) cho HV Sam.', 'en'),
+    'Instructor Alex submitted a substitute instructor request for Student Sam.',
+  );
+  assert.equal(
+    translateText('GV Alex gửi yêu cầu (late_attendance) cho HV Sam.', 'en'),
+    'Instructor Alex submitted a late attendance request for Student Sam.',
+  );
+});
+
 test('15-screenshot EN audit: leaderboard trailing sep, catalog, course modal, notifications, daily practice, mascot coach', async () => {
   const { translateText } = await import('../../shared/i18n/translate.mjs');
   const { buildStageCoachLine, buildStreakCoachLine } = await import('../../shared/dailyPractice/mascotCoachLines.mjs');
@@ -602,4 +770,208 @@ test('15-screenshot EN audit: leaderboard trailing sep, catalog, course modal, n
 
   const defaultStreakCoach = buildStreakCoachLine({ streak: 3, lang: 'en' });
   assert.equal(VI_DIACRITIC.test(defaultStreakCoach), false);
+});
+
+test('Admin settings forms and expanded actions translate fully to English', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const cases = [
+    ['Tên chủ tk', 'Account holder name'],
+    ['Quản lý Học phí Khóa học', 'Course Fee Management'],
+    ['Tên khóa học', 'Course Name'],
+    ['Thêm khóa học mới', 'Add New Course'],
+    ['Lưu ý giá cũ:', 'Existing pricing:'],
+    ['Học viên đã đăng ký trước giữ nguyên giá cũ.', 'Previously enrolled students keep their existing price.'],
+    ['Điều chỉnh từng học viên › Quản lý Học viên.', 'Adjust individual student pricing › Manage Students.'],
+    ['Thời gian khuyến mãi', 'Discount Period'],
+    ['Bắt đầu', 'Start'],
+    ['Đã xuất bản, chưa có dàn ý chương.', 'Published without a chapter outline.'],
+    ['Để trống cả hai nếu muốn giữ mức giảm không thời hạn. Khi đặt lịch, giá giảm chỉ áp dụng trong khoảng thời gian này.', 'Leave both empty for an unlimited discount. When scheduled, the discount applies only during this period.'],
+    ['Để trống để dùng màu mặc định.', 'Leave blank to use the default color.'],
+    ['Cấu hình Hóa đơn', 'Invoice Settings'],
+    ['Logo · chữ ký · dấu mộc trên phiếu thu A5', 'Logo · signature · stamp on A5 receipts'],
+    ['Logo hóa đơn (300x100px)', 'Invoice Logo (300x100px)'],
+    ['Nội dung dấu mộc', 'Stamp Text'],
+    ['Vd: đã thanh toán', 'e.g. paid'],
+    ['Thêm chủ đề', 'Add Topic'],
+    ['Tên chủ đề', 'Topic Name'],
+    ['Thứ tự hiển thị', 'Display Order'],
+    ['Khóa toàn bộ môn (bắt buộc mua gói mới được mở, kể cả Chặng 1)', 'Lock all topics (requires a new subscription to unlock, including Stage 1)'],
+    ['Học viên luyện xong chủ đề sẽ được gợi ý xem video này; đang học video sẽ được gợi ý luyện chủ đề này.', 'Students will be prompted to watch this video after finishing the topic, or to practice the topic while watching the video.'],
+    ['Bấm Soạn hạt ở từng hạt nước để thêm Video (có mốc trả lời), Nội dung, File, Trắc nghiệm 3 cấp hoặc Đề bài tập tự nhập.', 'Click Edit Drop on each drop to add a video (with answer checkpoints), content, files, three-level quizzes, or custom-answer exercises.'],
+    ['Tạo form', 'Create Form'],
+    ['Tên form', 'Form Name'],
+    ['Tạo báo cáo', 'Create Report'],
+    ['Tên báo cáo', 'Report Name'],
+    ['Lưu báo cáo', 'Save Report'],
+    ['Hoc vien', 'Students'],
+    ['Xóa form và toàn bộ bài nộp?', 'Delete this form and all submissions?'],
+    ['Thay đổi giá chỉ ảnh hưởng học viên đăng ký mới', 'Price changes only affect newly enrolled students'],
+    ['Tải lên', 'Upload'],
+    ['Thêm chi nhánh mới', 'Add New Branch'],
+    ['Xóa chi nhánh', 'Delete Branch'],
+    ['123 Đường ABC, Quận X', '123 ABC Street, District X'],
+    ['Dùng làm prefix trong nội dung QR chuyển khoản (VD: CS1 TTH123 Nop hoc phi)', 'Used as the prefix in bank transfer QR details (e.g. CS1 TTH123 tuition payment)'],
+    ['Môn thi trong Phòng Thi (3)', 'Exam Subjects (3)'],
+    ['Sửa môn Excel Nâng Cao', 'Edit subject Excel Nâng Cao'],
+    ['Xóa môn Excel Nâng Cao khỏi hệ thống', 'Delete subject Excel Nâng Cao from the system'],
+    ['Chọn ngày lễ thủ công', 'Choose a Holiday Manually'],
+    ['Thêm sự kiện / banner mới', 'Add Event / Banner'],
+    ['Quản lý Banner Ngày lễ & Khung Avatar Đồng bộ', 'Holiday Banners & Synced Avatar Frames'],
+    ['Tự động theo ngày (Mặc định)', 'Automatic by Date (Default)'],
+    ['Hiển thị sớm trước ngày lễ (Tự động)', 'Show in Advance (Automatic)'],
+    ['Mặc định đồng bộ', 'Default Sync'],
+    ['Quốc Khánh (02/09)', 'National Day (Sep 2)'],
+    ['Giáng Sinh Noel (25/12)', 'Christmas (Dec 25)'],
+    ['01/09 – 03/09 (tự hiện sớm theo cấu hình)', '01/09 – 03/09 (shown early based on settings)'],
+    ['Xem 3s', 'Preview for 3s'],
+    ['Hiện/ẩn mật khẩu', 'Show/hide password'],
+    ['Chọn vùng miền giọng đọc', 'Choose voice region'],
+    ['Tối đa lượt AI liên tiếp', 'Maximum Consecutive AI Replies'],
+    ['10 lượt / ngày', '10 replies / day'],
+    ['GiaSuTinHoc24h AI Auto-Reply toàn hệ thống', 'GiaSuTinHoc24h System-Wide AI Auto-Reply'],
+    ['Trung tâm kiểm soát', 'Control Center'],
+    ['Ngưng hoạt động khóa học Khóa học Word (1 kèm 1)', 'Deactivate course Khóa học Word (1 kèm 1)'],
+    ['Gộp môn thi từ THVP Nâng cao (1 kèm 1)', 'Merge exam subjects from THVP Nâng cao (1 kèm 1)'],
+    ['Google Authenticator / Authy · đăng nhập nội bộ cần OTP 6 số.', 'Google Authenticator / Authy · internal sign-in requires a 6-digit OTP.'],
+    [
+      'Vô hiệu hóa chi nhánh "CS1"? Dữ liệu học viên và lịch dạy vẫn được giữ lại nhưng chi nhánh này sẽ không còn xuất hiện trong danh sách hoạt động.',
+      'Deactivate branch "CS1"? Student and teaching schedule data will be preserved, but this branch will no longer appear in active lists.',
+    ],
+    ['Đối tượng (khớp tab Danh mục học viên) *', 'Audience (matches the Student Categories tab) *'],
+    ['Trình độ (khớp bộ lọc Trình độ học viên)', 'Level (matches the student Level filter)'],
+    ['Trang Học viên sẽ xếp khóa này vào:', 'Students will see this course under:'],
+    ['Mô tả ngắn hiển thị trên thẻ khóa học', 'Short description shown on course cards'],
+    ['PNG, JPG, WEBP hoặc GIF · tối đa 5MB', 'PNG, JPG, WEBP, or GIF · up to 5 MB'],
+    ['2. Học phí, Thời hạn & Hiển thị', '2. Pricing, Duration & Visibility'],
+    ['Kích hoạt gói GiaSuTinHoc24h (Mở toàn bộ bài tập & phòng thi)', 'Enable the GiaSuTinHoc24h plan (unlock all exercises & exam rooms)'],
+    ['Cấp học / Nhóm đối tượng', 'Grade / Audience Group'],
+    ['Trình độ mục tiêu', 'Target Level'],
+    ['Tên phần mềm', 'Software Name'],
+    ['Link tải / mở', 'Download / Open Link'],
+    ['Đáp án - bấm chữ cái để chọn đúng', 'Answer - click a letter to mark the correct option'],
+    ['File đề riêng (PDF / Excel)', 'Separate Exam File (PDF / Excel)'],
+    ['Chọn file PDF / Excel', 'Choose PDF / Excel File'],
+    ['Gợi ý chấm / đáp án mẫu', 'Grading Guide / Sample Answer'],
+    ['Chấm điểm TL', 'Written Score'],
+    ['Chấm lại', 'Regrade'],
+    ['Bạn có chắc muốn xoá tài liệu', 'Are you sure you want to delete the material'],
+    ['dành cho học viên không?', 'for this student?'],
+    ['Học viên đang ở gói Vĩnh viễn. Việc cập nhật sẽ chuyển sang', 'This student is on a lifetime plan. Updating will switch them to'],
+    ['Tên môn tự động đồng bộ từ Quản lý Khóa học', 'Subject name syncs automatically from Course Management'],
+    ['Khóa tuần tự (hoàn thành bài trước mới mở bài sau)', 'Sequential Unlock (complete a lesson to unlock the next)'],
+  ];
+
+  for (const [vi, expected] of cases) {
+    assert.equal(translateText(vi, 'en'), expected, vi);
+  }
+});
+
+test('Admin access, catalog editor, and material actions translate their expanded UI', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const cases = [
+    [
+      'Hệ thống sẽ tạo/cập nhật khóa học Lớp 4–12 theo SGK, gồm chương và bài học chờ video. Khóa mới mặc định "Ẩn (Nháp)"; phần videoUrl để trống để quay sau.',
+      'The system will create or update Grade 4–12 textbook courses, including chapters and lessons awaiting videos. New courses default to "Hidden (Draft)"; leave videoUrl blank to add videos later.',
+    ],
+    ['Chọn các lớp học được hiển thị trên Web & App của học viên này.', 'Choose which classes are visible on this student’s web and app.'],
+    ['Mức truy cập', 'Access Level'],
+    ['Ngày hết hạn (bỏ trống = vĩnh viễn)', 'Expiration Date (leave blank for no expiration)'],
+    ['Bật/tắt nhanh quyền nhìn thấy hoặc thu hồi quyền của từng học viên.', 'Quickly toggle visibility or revoke access for each student.'],
+    ['Danh sách học viên được phép hiển thị', 'Students with Class Visibility Access'],
+    ['Tự chuyển các lớp đang "Ẩn (Nháp)" vừa chọn sang chế độ "Chỉ học viên được cấp quyền" để học viên thấy ngay', 'Automatically switch selected “Hidden (Draft)” classes to “Assigned Students Only” so students can see them immediately'],
+    ['Trình chỉnh sửa Giao diện Danh mục khóa học GiaSuTinHoc24h', 'GiaSuTinHoc24h Course Catalog UI Editor'],
+    ['Xem trước bố cục trang Danh mục học viên', 'Student Catalog Layout Preview'],
+    ['1. Cài đặt hiển thị & Tiêu đề khu vực', '1. Display Settings & Section Title'],
+    ['Hiện thanh Bộ lọc cấp học & trình độ (Tầng 2)', 'Show Grade & Level Filters (Section 2)'],
+    ['Kiểu hiển thị hình ảnh', 'Image Display Mode'],
+    ['Khóa học *', 'Course *'],
+    ['- Chọn khóa học đã tạo -', '- Select a created course -'],
+    ['Danh sách được đồng bộ trực tiếp từ các khóa học đã tạo.', 'This list syncs directly from created courses.'],
+    ['Nếu điền link, học viên sẽ thấy nút "Mở link" thay vì tải file.', 'If you enter a link, students will see an “Open Link” button instead of a download button.'],
+    ['Nội dung (có định dạng)', 'Content (formatted)'],
+    ['GiaSuTinHoc24h · Quản lý khóa học', 'GiaSuTinHoc24h · Course Management'],
+    ['Danh sách khóa học', 'Course List'],
+    ['Phân quyền học viên', 'Student Access'],
+    ['Trình độ (khớp bộ lọc học viên)', 'Level (matches student filters)'],
+    ['Cấu hình nhanh Đối tượng, Trình độ (Cơ bản / Trung cấp / Nâng cao) và Quyền hiển thị ngay trên từng dòng.', 'Quickly configure Audience, Level (Basic / Intermediate / Advanced), and visibility on each row.'],
+    ['Chế độ hiển thị', 'Visibility Mode'],
+    ['Hiển thị banner', 'Show Banner'],
+    ['Xóa khóa', 'Delete Class'],
+    ['Các phân quyền hiển thị gắn với khóa này cũng sẽ bị gỡ bỏ.', 'Any visibility permissions tied to this course will also be removed.'],
+  ];
+  const VI_DIACRITIC = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+  for (const [vi, expected] of cases) {
+    const translated = translateText(vi, 'en');
+    assert.equal(translated, expected, vi);
+    assert.equal(VI_DIACRITIC.test(translated), false, `Vietnamese text leaked in: ${vi}`);
+  }
+});
+
+test('Center student lesson practice, streak hero, and AI plans render fully in English', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const { buildHeroStreakTagline } = await import('../../shared/dailyPractice/heroTagline.mjs');
+  const { AI_PACKAGES, AI_PACKAGE_CARDS } = await import('../../client/src/data/aiPackagesData.js');
+  const VI_DIACRITIC = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếểễìíỉĩòóọỏõôồốộơờớợởỡùúụủũưừứửữựỳýỷỹđ]/i;
+
+  const lessonCases = [
+    ['0/10 câu đã xong', '0/10 questions completed'],
+    ['Câu hỏi kiểm tra nhanh', 'Quick check questions'],
+    ['Đang phát video', 'Playing video'],
+    ['Kiểm tra trước', 'Previous test'],
+    ['Tiếp tục luyện tập', 'Continue practice'],
+    ['Xem video đến mốc 5:37 để mở Câu 1', 'Watch video to 5:37 to unlock Q1'],
+    [
+      'Đã xem 4:25 / 5:37 - xem tới đâu câu trắc nghiệm mở tới đó.',
+      'Watched 4:25 / 5:37 — quiz questions unlock as you watch.',
+    ],
+  ];
+  for (const [source, expected] of lessonCases) {
+    assert.equal(translateText(source, 'en'), expected, source);
+  }
+
+  const streakLine = buildHeroStreakTagline({ playedToday: true, streak: 1 }, { mode: 'free' });
+  assert.equal(
+    translateText(streakLine, 'en'),
+    'Awesome! You completed today’s streak (1 day) — 6 days left to earn +100 XP.',
+  );
+  const heroSource = read('client/src/components/student/dailyPractice/DailyPracticeHero.jsx');
+  assert.match(heroSource, /renderHighlightedTagline\(tr\(tagline\)\)/);
+  assert.match(heroSource, /days\?/);
+
+  const packageCopy = Object.values(AI_PACKAGES).flatMap((plan) => [
+    plan.badge,
+    plan.name,
+    plan.shortLabel,
+    plan.durationLabel,
+    plan.savingsLabel,
+    plan.subtitle,
+    plan.ctaLabel,
+    ...plan.benefits,
+  ]).concat(AI_PACKAGE_CARDS.flatMap((card) => [
+    card.badge,
+    card.title,
+    card.subtitle,
+    ...card.benefits,
+  ])).filter(Boolean);
+  for (const source of packageCopy) {
+    const translated = translateText(source, 'en');
+    assert.equal(VI_DIACRITIC.test(translated), false, `Vietnamese package copy leaked: ${source} -> ${translated}`);
+  }
+  assert.equal(
+    translateText('27 lượt giải bài nâng cao & đọc ảnh/ngày (tối đa 12 ảnh)', 'en'),
+    '27 advanced problem-solving & image-reading requests per day (up to 12 images)',
+  );
+  assert.equal(
+    translateText('3 lượt giải file bài tập/ngày (Word, Excel, PDF)', 'en'),
+    '3 exercise-file solutions per day (Word, Excel, PDF)',
+  );
+
+  const packagesView = read('client/src/components/ai/AIPackagesView.jsx');
+  assert.match(packagesView, /const \{ language, tr \} = useLanguage\(\)/);
+  assert.match(packagesView, /toLocaleString\('en-US'\).*VND/);
+  assert.match(packagesView, /<span>\{tr\(benefit\)\}<\/span>/);
+  const lessonView = read('client/src/components/student/lessonPractice/LessonPracticeCatalogPage.jsx');
+  assert.match(lessonView, /tr\(`\$\{confirmedCount\}\/\$\{totalCount\} câu đã xong`\)/);
+  assert.match(lessonView, /tr\(unitFooterLabel\(nextUnit, 'next'\)\)/);
 });

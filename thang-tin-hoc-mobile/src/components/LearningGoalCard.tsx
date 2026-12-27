@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { DeviceEventEmitter, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Check, Flame, Gamepad2, PlayCircle, Target } from 'lucide-react-native';
+import { Flame, Gamepad2, PlayCircle, Target } from 'lucide-react-native';
 import type { AppStackParamList } from '../navigation/types';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
@@ -74,7 +74,7 @@ export function LearningGoalCard() {
     return (
       <View style={[styles.card, styles.emptyCard]}>
         <View style={styles.headRow}>
-          <View style={styles.icon}><Target size={18} color="#16A34A" /></View>
+          <View style={styles.icon}><Target size={18} color="#DC2626" /></View>
           <View style={styles.flex}>
             <Text style={styles.title}>Bạn chưa đặt mục tiêu học</Text>
             <Text style={styles.meta}>Đặt mục tiêu để theo dõi số giờ học mỗi ngày.</Text>
@@ -97,7 +97,7 @@ export function LearningGoalCard() {
       {/* 1. Header: Icon + Tiêu đề + Nút Đổi */}
       <View style={styles.headRow}>
         <View style={styles.icon}>
-          <Target size={18} color="#16A34A" />
+          <Target size={18} color="#DC2626" />
         </View>
         <View style={styles.flex}>
           <Text numberOfLines={1} style={styles.title}>
@@ -114,13 +114,12 @@ export function LearningGoalCard() {
             paddingVertical: 5,
             borderRadius: 9999,
             borderWidth: 1,
-            borderColor: 'rgba(22, 163, 74, 0.34)',
-            backgroundColor: pressed ? '#DCFCE7' : '#FFFFFF',
-            transform: [{ translateY: pressed ? 1 : 0 }],
+            borderColor: '#FECACA',
+            backgroundColor: pressed ? '#FEE2E2' : '#FEF2F2',
           })}
           accessibilityRole="button"
         >
-          <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D' }}>{goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}</Text>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: '#DC2626' }}>{goal.expired ? 'Đặt mới' : 'Đổi mục tiêu'}</Text>
         </Pressable>
       </View>
 
@@ -177,11 +176,7 @@ export function LearningGoalCard() {
             accessibilityRole="button"
           >
             <View style={[styles.miniIconBox, questionsDone ? styles.miniIconDone : styles.miniIconPractice]}>
-              {questionsDone ? (
-                <Check size={14} strokeWidth={3} color="#FFFFFF" />
-              ) : (
-                <Gamepad2 size={15} color="#0284C7" />
-              )}
+              <Gamepad2 size={15} color={questionsDone ? '#15803D' : '#0284C7'} />
             </View>
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.miniMissionTitle}>Luyện tập</Text>
@@ -202,11 +197,7 @@ export function LearningGoalCard() {
             accessibilityRole="button"
           >
             <View style={[styles.miniIconBox, videosDone ? styles.miniIconDone : styles.miniIconVideo]}>
-              {videosDone ? (
-                <Check size={14} strokeWidth={3} color="#FFFFFF" />
-              ) : (
-                <PlayCircle size={15} color="#7C3AED" />
-              )}
+              <PlayCircle size={15} color={videosDone ? '#15803D' : '#7C3AED'} />
             </View>
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.miniMissionTitle}>Xem video</Text>
@@ -323,7 +314,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   miniIconPractice: { backgroundColor: '#E0F2FE' },
   miniIconVideo: { backgroundColor: '#F3E8FF' },
-  miniIconDone: { backgroundColor: '#22C55E' },
+  miniIconDone: { backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#86EFAC' },
   miniMissionTitle: { color: colors.ink, fontSize: 12, fontWeight: '800' },
   miniMissionMeta: { color: colors.muted, fontSize: 11, fontWeight: '700' },
   miniMissionMetaDone: { color: '#15803D' },

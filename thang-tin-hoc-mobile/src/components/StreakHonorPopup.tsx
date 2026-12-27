@@ -159,7 +159,7 @@ export const StreakHonorPopup = React.memo(function StreakHonorPopup({ user }: {
                     highFivedKey === current._key && styles.highFiveTextDone,
                   ]}
                 >
-                  {highFivedKey === current._key ? 'Đã chúc mừng 🙌' : 'Chúc mừng 🎉'}
+                  {highFivedKey === current._key ? 'Đã chúc mừng' : 'Chúc mừng'}
                 </Text>
               </Pressable>
             </View>

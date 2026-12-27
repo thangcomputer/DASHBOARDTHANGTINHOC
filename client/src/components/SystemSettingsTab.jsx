@@ -26,15 +26,17 @@ import AiAutoReplyAdminPanel from './AiAutoReplyAdminPanel';
 import SystemResetModal from './SystemResetModal';
 import AudioVoiceFeedbackCard from './AudioVoiceFeedbackCard';
 import { AlertOctagon } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 // ── Tuition QR Preview ────────────────────────────────────────────────────────
 function TuitionQRPreview({ settings, compact = false }) {
+  const { tr } = useLanguage();
   const { centerBankCode, centerBankAccountNumber, centerBankAccountName } = settings;
   if (!centerBankCode || !centerBankAccountNumber) {
     return (
       <div className={`rounded-xl border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-center px-3 ${compact ? 'min-h-[140px]' : 'min-h-[160px]'}`}>
         <p className="text-[11px] text-slate-400 font-semibold leading-snug">
-          Chọn ngân hàng + số TK để xem QR mẫu
+          {tr('Chọn ngân hàng + số TK để xem QR mẫu')}
         </p>
       </div>
     );
@@ -48,11 +50,11 @@ function TuitionQRPreview({ settings, compact = false }) {
   return (
     <div className={`rounded-xl border border-blue-100 bg-blue-50/70 flex flex-col items-center ${compact ? 'p-2.5 gap-1.5' : 'p-3 gap-2'}`}>
       <p className="text-[10px] font-black text-blue-600  tracking-wide flex items-center gap-1">
-        <Eye size={11} /> QR mẫu · 500.000đ
+        <Eye size={11} /> {tr('QR mẫu · 500.000đ')}
       </p>
       <img
         src={url}
-        alt="QR mẫu"
+        alt={tr('QR mẫu')}
         className={`object-contain rounded-lg border bg-white p-0.5 ${compact ? 'w-[112px] h-[112px]' : 'w-36 h-36'}`}
       />
     </div>
@@ -60,6 +62,7 @@ function TuitionQRPreview({ settings, compact = false }) {
 }
 
 export default function SystemSettingsTab() {
+  const { tr } = useLanguage();
   const location = useLocation();
   const [activeSubTab, setActiveSubTab] = useState('bank');
   const [loading, setLoading] = useState(true);
@@ -389,7 +392,7 @@ export default function SystemSettingsTab() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-700 flex items-center justify-center shadow-lg shadow-emerald-200">
+          <div className="w-11 h-11 rounded-2xl bg-red-600 flex items-center justify-center shadow-lg shadow-slate-900/10">
             <Settings size={20} className="text-white" />
           </div>
           <div className="min-w-0">
@@ -441,7 +444,7 @@ export default function SystemSettingsTab() {
                   aria-label={t.label}
                   onClick={() => setActiveSubTab(t.key)}
                   className={`inline-flex items-center justify-center gap-1.5 flex-1 basis-0 min-w-[2.75rem] px-2 sm:px-3 py-2.5 text-sm font-bold rounded-xl transition ${active
-                      ? 'text-emerald-700 bg-emerald-50 ring-1 ring-emerald-200'
+                      ? 'text-slate-700 bg-slate-100 ring-1 ring-emerald-200'
                       : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
                     }`}
                 >
@@ -459,7 +462,7 @@ export default function SystemSettingsTab() {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3.5 sm:p-4 w-full max-w-full lg:max-w-3xl">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Landmark size={15} className="text-emerald-600 shrink-0" />
+                  <Landmark size={15} className="text-slate-700 shrink-0" />
                   <h3 className="font-bold text-sm text-gray-800 truncate">Tài khoản thu học phí</h3>
                 </div>
                 <p className="text-[10px] text-amber-700/90 font-semibold bg-amber-50 border border-amber-100 rounded-lg px-2 py-1 max-w-full sm:max-w-[min(100%,28rem)] leading-snug">
@@ -480,7 +483,7 @@ export default function SystemSettingsTab() {
                       }))}
                     />
                     {settings.centerBankCode ? (
-                      <p className="text-[10px] text-emerald-600 mt-1 font-semibold">
+                      <p className="text-[10px] text-slate-700 mt-1 font-semibold">
                         ✓ {settings.centerBankName}  · Bin {settings.centerBankCode}
                       </p>
                     ) : null}
@@ -488,8 +491,8 @@ export default function SystemSettingsTab() {
 
                   <div>
                     <label className="text-[10px] font-black text-gray-400  tracking-wider block mb-1">Số tài khoản</label>
-                    <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 focus-within:border-emerald-400 transition">
-                      <CreditCard size={14} className="text-emerald-500 shrink-0" />
+                    <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 focus-within:border-slate-200 transition">
+                      <CreditCard size={14} className="text-slate-700 shrink-0" />
                       <input
                         type="text"
                         value={settings.centerBankAccountNumber}
@@ -503,8 +506,8 @@ export default function SystemSettingsTab() {
 
                   <div>
                     <label className="text-[10px] font-black text-gray-400  tracking-wider block mb-1">Chủ tài khoản</label>
-                    <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 focus-within:border-emerald-400 transition">
-                      <Users size={14} className="text-emerald-500 shrink-0" />
+                    <div className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-3 py-2 focus-within:border-slate-200 transition">
+                      <Users size={14} className="text-slate-700 shrink-0" />
                       <input
                         type="text"
                         value={settings.centerBankAccountName}
@@ -519,7 +522,7 @@ export default function SystemSettingsTab() {
                     type="button"
                     onClick={() => handleSave(['centerBankCode', 'centerBankName', 'centerBankAccountNumber', 'centerBankAccountName'])}
                     disabled={saving || !settings.centerBankCode || !settings.centerBankAccountNumber}
-                    className="w-full sm:w-auto sm:min-w-[200px] py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black  tracking-wide rounded-xl flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
+                    className="w-full sm:w-auto sm:min-w-[200px] py-2.5 px-4 bg-red-600 hover:bg-red-600 text-white text-xs font-black  tracking-wide rounded-xl flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm"
                   >
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                     {saving ? 'Đang lưu...' : 'Lưu cấu hình'}
@@ -553,7 +556,7 @@ export default function SystemSettingsTab() {
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-                    <Bell size={14} className="text-emerald-600" /> Popup thông báo
+                    <Bell size={14} className="text-slate-700" /> Popup thông báo
                   </h3>
                   <p className="text-[11px] text-gray-400 mt-0.5">
                     {settings.popupIsActive
@@ -566,7 +569,7 @@ export default function SystemSettingsTab() {
                     type="button"
                     onClick={() => setSettings(prev => ({ ...prev, popupIsActive: !prev.popupIsActive }))}
                     className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${settings.popupIsActive
-                        ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-100'
                         : 'bg-gray-100 text-gray-500 hover:bg-gray-200'
                       }`}
                   >
@@ -601,7 +604,7 @@ export default function SystemSettingsTab() {
                       type="button"
                       onClick={() => setSettings(prev => ({ ...prev, popupTargetRole: v }))}
                       className={`py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition border ${settings.popupTargetRole === v
-                          ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                          ? 'border-slate-200 bg-slate-100 text-slate-700'
                           : 'border-gray-200 text-gray-500 hover:border-gray-300'
                         }`}
                       title={v === 'staff' ? 'Thông báo nội bộ Staff khi đăng nhập' : undefined}
@@ -619,7 +622,7 @@ export default function SystemSettingsTab() {
                     type="text"
                     value={settings.popupTitle}
                     onChange={e => setSettings(prev => ({ ...prev, popupTitle: e.target.value }))}
-                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] focus:border-emerald-400 outline-none transition"
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] focus:border-red-600 outline-none transition"
                     placeholder="VD: Thông báo lịch học tháng 4"
                   />
                 </div>
@@ -629,7 +632,7 @@ export default function SystemSettingsTab() {
                     value={settings.popupContent}
                     onChange={e => setSettings(prev => ({ ...prev, popupContent: e.target.value }))}
                     rows={3}
-                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] focus:border-emerald-400 outline-none resize-none transition"
+                    className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] focus:border-red-600 outline-none resize-none transition"
                     placeholder="Nội dung thông báo…"
                   />
                 </div>
@@ -649,7 +652,7 @@ export default function SystemSettingsTab() {
                     type="button"
                     onClick={() => imgInputRef.current?.click()}
                     disabled={uploading}
-                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-emerald-300 text-emerald-600 text-[11px] font-semibold hover:bg-emerald-50 transition disabled:opacity-50 whitespace-nowrap"
+                    className="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-dashed border-slate-200 text-slate-700 text-[11px] font-semibold hover:bg-slate-100 transition disabled:opacity-50 whitespace-nowrap"
                   >
                     {uploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
                     {uploading ? 'Upload…' : 'Chọn ảnh'}
@@ -658,7 +661,7 @@ export default function SystemSettingsTab() {
                     type="url"
                     value={settings.popupImageUrl}
                     onChange={e => setSettings(prev => ({ ...prev, popupImageUrl: e.target.value }))}
-                    className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono focus:border-emerald-400 outline-none transition"
+                    className="flex-1 min-w-0 border border-gray-200 rounded-lg px-2.5 py-1.5 text-[11px] font-mono focus:border-red-600 outline-none transition"
                     placeholder="Hoặc URL ảnh…"
                   />
                 </div>
@@ -688,9 +691,9 @@ export default function SystemSettingsTab() {
               <div className="flex items-start justify-between gap-2 flex-wrap">
                 <div>
                   <h3 className="text-sm font-bold text-gray-800 flex items-center gap-1.5">
-                    <FileText size={14} className="text-blue-600" /> Cấu hình Hóa đơn
+                    <FileText size={14} className="text-blue-600" /> {tr('Cấu hình Hóa đơn')}
                   </h3>
-                  <p className="text-[11px] text-gray-400 mt-0.5">Logo · chữ ký · dấu mộc trên phiếu thu A5</p>
+                  <p className="text-[11px] text-gray-400 mt-0.5">{tr('Logo · chữ ký · dấu mộc trên phiếu thu A5')}</p>
                 </div>
                 <button
                   type="button"
@@ -699,13 +702,13 @@ export default function SystemSettingsTab() {
                   className="cms-btn cms-btn-primary !py-1.5 !px-3 !text-xs !rounded-lg disabled:opacity-40"
                 >
                   {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
-                  {saving ? 'Lưu…' : 'Lưu'}
+                  {saving ? tr('Lưu…') : tr('Lưu')}
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-2.5 space-y-2">
-                  <label className="text-[10px] font-black text-slate-500  tracking-wider block">Logo hóa đơn (300x100px)</label>
+                  <label className="text-[10px] font-black text-slate-500  tracking-wider block">{tr('Logo hóa đơn (300x100px)')}</label>
                   <div className="flex items-center gap-2">
                     {settings.invoiceLogoUrl ? (
                       <img
@@ -729,19 +732,19 @@ export default function SystemSettingsTab() {
                       }}
                       className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-[11px] font-bold transition flex items-center gap-1"
                     >
-                      <Upload size={12} /> {settings.invoiceLogoUrl ? 'Đổi' : 'Tải lên'}
+                      <Upload size={12} /> {settings.invoiceLogoUrl ? tr('Đổi') : tr('Tải lên')}
                     </button>
                   </div>
                 </div>
 
                 <div className="rounded-lg border border-slate-100 bg-slate-50/50 p-2.5 space-y-2">
-                  <label className="text-[10px] font-black text-slate-500  tracking-wider block">Chữ ký người nhận (250x150px)</label>
+                  <label className="text-[10px] font-black text-slate-500  tracking-wider block">{tr('Chữ ký người nhận (250x150px)')}</label>
                   <div className="flex items-center gap-2">
                     {settings.invoiceSignatureUrl ? (
                       <img
                         src={resolveMediaUrl(settings.invoiceSignatureUrl) || settings.invoiceSignatureUrl}
                         className="h-11 w-20 object-contain border rounded-md bg-white flex-shrink-0"
-                        alt="Chữ ký"
+                        alt={tr('Chữ ký')}
                       />
                     ) : (
                       <div className="h-11 w-20 rounded-md border border-dashed border-slate-200 bg-white flex items-center justify-center text-slate-300 flex-shrink-0 text-[10px]">
@@ -759,21 +762,21 @@ export default function SystemSettingsTab() {
                       }}
                       className="px-2.5 py-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-lg text-[11px] font-bold transition flex items-center gap-1"
                     >
-                      <Upload size={12} /> {settings.invoiceSignatureUrl ? 'Đổi' : 'Tải lên'}
+                      <Upload size={12} /> {settings.invoiceSignatureUrl ? tr('Đổi') : tr('Tải lên')}
                     </button>
                   </div>
-                  <p className="text-[10px] text-gray-400">Nên dùng PNG nền trong suốt</p>
+                  <p className="text-[10px] text-gray-400">{tr('Nên dùng PNG nền trong suốt')}</p>
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-slate-500 block mb-1">Nội dung dấu mộc</label>
+                <label className="text-[11px] font-semibold text-slate-500 block mb-1">{tr('Nội dung dấu mộc')}</label>
                 <input
                   type="text"
                   value={settings.invoiceStampText}
                   onChange={e => setSettings(prev => ({ ...prev, invoiceStampText: e.target.value.toUpperCase() }))}
-                  className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] font-bold text-red-600 focus:border-emerald-400 outline-none transition"
-                  placeholder="Vd: đã thanh toán"
+                  className="w-full border border-gray-200 rounded-lg px-2.5 py-1.5 text-[13px] font-bold text-red-600 focus:border-red-600 outline-none transition"
+                  placeholder={tr('Vd: đã thanh toán')}
                 />
               </div>
             </div>
@@ -796,7 +799,7 @@ export default function SystemSettingsTab() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                      <Lock size={14} className="text-emerald-600 shrink-0" /> Thông tin tài khoản đăng nhập
+                      <Lock size={14} className="text-slate-700 shrink-0" /> Thông tin tài khoản đăng nhập
                     </h3>
                     <p className="text-[11px] text-slate-400 mt-0.5">Đổi tên hiển thị / mật khẩu cho tài khoản đang đăng nhập</p>
                   </div>
@@ -812,14 +815,14 @@ export default function SystemSettingsTab() {
                 </div>
 
                 {adminSuccess && (
-                  <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-emerald-700 text-[12px] font-semibold">
+                  <div className="bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-slate-700 text-[12px] font-semibold">
                     <CheckCircle2 size={13} className="shrink-0" /> {adminSuccess}
                   </div>
                 )}
 
                 <div>
                   <label className="text-[11px] font-semibold text-slate-500 block mb-1">Tên hiển thị</label>
-                  <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 min-h-9 focus-within:border-emerald-400 focus-within:ring-1 focus-within:ring-emerald-500/10 transition">
+                  <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 min-h-9 focus-within:border-slate-200 focus-within:ring-1 focus-within:ring-emerald-500/10 transition">
                     <User size={14} className="text-slate-400 flex-shrink-0" />
                     <input
                       type="text"
@@ -838,7 +841,7 @@ export default function SystemSettingsTab() {
 
                   <div>
                     <label className="text-[11px] font-semibold text-slate-500 block mb-1">Mật khẩu hiện tại</label>
-                    <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 min-h-9 focus-within:border-emerald-400 focus-within:ring-1 focus-within:ring-emerald-500/10 transition">
+                    <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 min-h-9 focus-within:border-slate-200 focus-within:ring-1 focus-within:ring-emerald-500/10 transition">
                       <Lock size={14} className="text-slate-400 flex-shrink-0" />
                       <input
                         type={showAdminOldPw ? 'text' : 'password'}
@@ -856,7 +859,7 @@ export default function SystemSettingsTab() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
                       <label className="text-[11px] font-semibold text-slate-500 block mb-1">Mật khẩu mới (≥6)</label>
-                      <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 min-h-9 focus-within:border-emerald-400 focus-within:ring-1 focus-within:ring-emerald-500/10 transition">
+                      <div className="flex items-center gap-2 bg-white border border-slate-200 rounded-lg px-2.5 min-h-9 focus-within:border-slate-200 focus-within:ring-1 focus-within:ring-emerald-500/10 transition">
                         <KeyRound size={14} className="text-slate-400 flex-shrink-0" />
                         <input
                           type={showAdminNewPw ? 'text' : 'password'}
@@ -874,7 +877,7 @@ export default function SystemSettingsTab() {
                       <label className="text-[11px] font-semibold text-slate-500 block mb-1">Xác nhận</label>
                       <div className={`flex items-center gap-2 bg-white border rounded-lg px-2.5 min-h-9 transition ${adminNewPw2 && adminNewPw !== adminNewPw2
                           ? 'border-red-300'
-                          : 'border-slate-200 focus-within:border-emerald-400 focus-within:ring-1 focus-within:ring-emerald-500/10'
+                          : 'border-slate-200 focus-within:border-slate-200 focus-within:ring-1 focus-within:ring-emerald-500/10'
                         }`}>
                         <KeyRound size={14} className="text-slate-400 flex-shrink-0" />
                         <input
@@ -906,7 +909,7 @@ export default function SystemSettingsTab() {
                       <Loader2 size={13} className="animate-spin text-gray-400" />
                     ) : (
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${mfaEnabled
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-slate-100 text-slate-700 border border-slate-200'
                           : 'bg-gray-50 text-gray-500 border border-gray-200'
                         }`}>
                         {mfaEnabled ? 'Đang bật' : 'Đang tắt'}
@@ -922,7 +925,7 @@ export default function SystemSettingsTab() {
                       type="button"
                       onClick={handleMfaStartSetup}
                       disabled={mfaBusy}
-                      className="w-full py-2 bg-emerald-600 text-white text-[13px] font-bold rounded-lg hover:bg-emerald-700 flex items-center justify-center gap-1.5 disabled:opacity-40"
+                      className="w-full py-2 bg-red-600 text-white text-[13px] font-bold rounded-lg hover:bg-red-600 flex items-center justify-center gap-1.5 disabled:opacity-40"
                     >
                       {mfaBusy ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
                       Bật MFA
@@ -944,7 +947,7 @@ export default function SystemSettingsTab() {
                         inputMode="numeric"
                         value={mfaCode}
                         onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold text-center tracking-widest outline-none focus:border-emerald-400"
+                        className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm font-bold text-center tracking-widest outline-none focus:border-red-600"
                         placeholder="OTP 6 số"
                       />
                       <div className="flex gap-1.5">
@@ -959,7 +962,7 @@ export default function SystemSettingsTab() {
                           type="button"
                           onClick={handleMfaEnable}
                           disabled={mfaBusy || mfaCode.length !== 6}
-                          className="flex-1 py-2 bg-emerald-600 text-white text-[12px] font-bold rounded-lg hover:bg-emerald-700 disabled:opacity-40 flex items-center justify-center gap-1.5"
+                          className="flex-1 py-2 bg-red-600 text-white text-[12px] font-bold rounded-lg hover:bg-red-600 disabled:opacity-40 flex items-center justify-center gap-1.5"
                         >
                           {mfaBusy ? <Loader2 size={13} className="animate-spin" /> : null}
                           Xác nhận
@@ -974,7 +977,7 @@ export default function SystemSettingsTab() {
                         type="password"
                         value={mfaDisablePw}
                         onChange={(e) => setMfaDisablePw(e.target.value)}
-                        className="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none focus:border-emerald-400"
+                        className="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-[13px] font-medium outline-none focus:border-red-600"
                         placeholder="Mật khẩu hiện tại"
                       />
                       <input
@@ -982,7 +985,7 @@ export default function SystemSettingsTab() {
                         inputMode="numeric"
                         value={mfaCode}
                         onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        className="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-sm font-bold text-center tracking-widest outline-none focus:border-emerald-300"
+                        className="w-full border border-gray-200 rounded-lg px-2.5 py-2 text-sm font-bold text-center tracking-widest outline-none focus:border-red-600"
                         placeholder="OTP hiện tại"
                       />
                       <button

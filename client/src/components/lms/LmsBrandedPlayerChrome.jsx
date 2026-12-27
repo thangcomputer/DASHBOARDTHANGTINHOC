@@ -297,9 +297,9 @@ export default function LmsBrandedPlayerChrome({
     return (
       <PillTag
         {...(interactive ? { type: 'button', onClick: () => onPlay?.() } : {})}
-        className={`mt-4 inline-flex items-center gap-2 rounded-full border border-green-400/35 bg-slate-950/70 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-lg backdrop-blur-md transition${interactive ? ' hover:border-green-300/60 hover:bg-slate-900/85 cursor-pointer' : ''}`}
+        className={`mt-4 inline-flex items-center gap-2 rounded-full border border-red-400/40 bg-slate-950/75 px-4 py-1.5 text-xs sm:text-sm font-bold tracking-wide text-white shadow-sm backdrop-blur-md transition${interactive ? ' hover:border-red-300/70 hover:bg-slate-900/90 cursor-pointer' : ''}`}
       >
-        <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_rgba(74,222,128,0.95)]" aria-hidden="true" />
+        <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
         <span>{playOverlayLabel}</span>
       </PillTag>
     );
@@ -312,8 +312,8 @@ export default function LmsBrandedPlayerChrome({
           className="absolute inset-0 z-20 flex flex-col items-center justify-center px-4"
           style={{
             background: windowLook
-              ? 'radial-gradient(circle at 50% 44%, rgba(34,197,94,0.16) 0%, rgba(20,28,38,0.84) 55%, rgba(11,18,28,0.94) 100%)'
-              : 'radial-gradient(circle at 50% 44%, rgba(34,197,94,0.16) 0%, rgba(11,22,35,0.78) 58%, rgba(7,14,24,0.9) 100%)',
+              ? 'radial-gradient(circle at 50% 44%, rgba(220,38,38,0.16) 0%, rgba(15,23,42,0.82) 55%, rgba(11,18,28,0.92) 100%)'
+              : 'radial-gradient(circle at 50% 44%, rgba(220,38,38,0.16) 0%, rgba(11,22,35,0.78) 58%, rgba(7,14,24,0.9) 100%)',
           }}
           onContextMenu={(e) => e.preventDefault()}
         >
@@ -340,7 +340,7 @@ export default function LmsBrandedPlayerChrome({
               className={`lms-play-orb flex items-center justify-center cursor-pointer ${windowLook ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-16 h-16 sm:w-20 sm:h-20'}`}
               aria-label={playOverlayLabel}
             >
-              <Play size={windowLook ? 36 : 28} className="relative z-10 text-white ml-1.5 drop-shadow-[0_2px_6px_rgba(21,128,61,0.55)]" fill="white" />
+              <Play size={windowLook ? 36 : 28} className="relative z-10 text-white ml-1.5" fill="white" />
             </button>
           </div>
           {!windowLook || hasEnded || displayTime > 0.5 ? renderPlayPill(true) : null}
@@ -376,9 +376,9 @@ export default function LmsBrandedPlayerChrome({
             <span className="lms-play-ripple lms-play-ripple--delay" aria-hidden="true" />
             <div className={`lms-play-orb flex items-center justify-center text-white ${windowLook ? 'w-20 h-20 sm:w-[88px] sm:h-[88px]' : 'w-[72px] h-[72px] sm:w-20 sm:h-20'}`}>
               {actionFlash.kind === 'pause' ? (
-                <Pause size={windowLook ? 34 : 28} className="relative z-10 text-white drop-shadow-[0_2px_6px_rgba(21,128,61,0.55)]" fill="white" />
+                <Pause size={windowLook ? 34 : 28} className="relative z-10 text-white" fill="white" />
               ) : (
-                <Play size={windowLook ? 36 : 28} className="relative z-10 text-white ml-1 drop-shadow-[0_2px_6px_rgba(21,128,61,0.55)]" fill="white" />
+                <Play size={windowLook ? 36 : 28} className="relative z-10 text-white ml-1" fill="white" />
               )}
             </div>
           </div>
@@ -388,8 +388,8 @@ export default function LmsBrandedPlayerChrome({
       {/* Thông báo HUD giữa màn hình khi kéo tua video có bật tính năng chống tua */}
       {!overlayVisible && isAntiSeekNoticeActive && (
         <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 z-[25] flex items-center justify-center px-4 animate-in fade-in zoom-in-95 duration-150 select-none">
-          <div className="inline-flex items-center gap-2 rounded-2xl bg-black/85 backdrop-blur-md px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-black text-white shadow-2xl border border-emerald-500/50">
-            <span className="flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-emerald-600 text-white shadow-md">
+          <div className="inline-flex items-center gap-2 rounded-2xl bg-black/85 backdrop-blur-md px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-black text-white shadow-2xl border border-red-500/50">
+            <span className="flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full bg-red-600 text-white">
               <ShieldAlert size={13} className="sm:scale-110" />
             </span>
             <span>Chống tua video</span>
@@ -470,7 +470,7 @@ export default function LmsBrandedPlayerChrome({
                 className="absolute inset-y-0 left-0 rounded-full"
                 style={{
                   width: `${progressPct}%`,
-                  background: 'linear-gradient(90deg, #4ade80 0%, #22c55e 65%, #16a34a 100%)',
+                  backgroundColor: '#DC2626',
                 }}
               />
               {safeDur > 0 && Array.isArray(checkpoints) && checkpoints.map((cp, idx) => {
@@ -486,11 +486,12 @@ export default function LmsBrandedPlayerChrome({
                     onClick={(e) => {
                       e.stopPropagation();
                       if (clickable) onSelectCheckpoint(cp);
+                      else if (lockSeek) triggerAntiSeekNotice();
                     }}
                     className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border-2 px-1 text-[10px] font-black transition ${cp.completed
-                      ? 'border-white bg-green-500 text-white shadow'
+                      ? 'border-white bg-emerald-600 text-white shadow'
                       : cp.unlocked
-                        ? (cp.active ? 'scale-110 border-white bg-green-400 text-slate-950 shadow-md ring-2 ring-green-300/80' : 'border-white bg-green-600 text-white shadow hover:scale-110')
+                        ? (cp.active ? 'scale-110 border-white bg-red-500 text-white shadow-md ring-2 ring-red-300/80' : 'border-white bg-red-600 text-white shadow hover:scale-110')
                         : 'cursor-default border-white/60 bg-slate-600 text-white/80'
                       }`}
                     style={{ left: `${leftPct}%` }}
@@ -500,7 +501,7 @@ export default function LmsBrandedPlayerChrome({
                 );
               })}
               <div
-                className="pointer-events-none absolute top-1/2 -translate-y-1/2 z-20 w-4 h-4 rounded-full bg-white shadow border border-green-300"
+                className="pointer-events-none absolute top-1/2 -translate-y-1/2 z-20 w-4 h-4 rounded-full bg-white shadow border-2 border-red-600"
                 style={{ left: `calc(${progressPct}% - 8px)` }}
               />
             </div>
@@ -519,11 +520,7 @@ export default function LmsBrandedPlayerChrome({
                   onPlay?.();
                 }
               }}
-              className="shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-white border border-white/40 transition hover:scale-105 active:scale-95"
-              style={{
-                background: 'linear-gradient(180deg, #4ade80 0%, #22c55e 48%, #16a34a 100%)',
-                boxShadow: '0 4px 14px rgba(22,163,74,0.38), inset 0 1.5px 0 rgba(255,255,255,0.4)',
-              }}
+              className="shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center bg-red-600 hover:bg-red-700 text-white transition active:scale-95 cursor-pointer"
               aria-label={isPlaying ? 'Tạm dừng' : 'Phát'}
             >
               {isPlaying
@@ -583,7 +580,7 @@ export default function LmsBrandedPlayerChrome({
                     const v = Number(e.target.value);
                     onVolumeChange?.(v);
                   }}
-                  className="w-full h-1.5 accent-emerald-400 cursor-pointer"
+                  className="w-full h-1.5 accent-red-600 cursor-pointer"
                   aria-label="Âm lượng"
                 />
               </div>

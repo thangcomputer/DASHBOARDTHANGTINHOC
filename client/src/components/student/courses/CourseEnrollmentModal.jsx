@@ -13,9 +13,11 @@ import {
   Play,
   RefreshCw,
   Sparkles,
+  Tag,
   X,
 } from 'lucide-react';
 import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
+import dailyPracticeApi from '../../../services/dailyPracticeApi';
 import { aiSupportAPI, settingsAPI } from '../../../services/api';
 import { generateVietQRUrl } from '../../bankSelectUtils';
 import { useSocket } from '../../../context/SocketContext';
@@ -114,10 +116,13 @@ export default function CourseEnrollmentModal({
   const [sessionError, setSessionError] = useState('');
   const [paymentSession, setPaymentSession] = useState(null);
   const [previewBankInfo, setPreviewBankInfo] = useState(null);
-  const [checkingNow, setCheckingNow] = useState(false);
   const [simulating, setSimulating] = useState(false);
-  const [statusNotice, setStatusNotice] = useState('');
   const [copiedKey, setCopiedKey] = useState('');
+
+  const [discountCode, setDiscountCode] = useState('');
+  const [applyingDiscount, setApplyingDiscount] = useState(false);
+  const [discountError, setDiscountError] = useState('');
+  const [discountSuccess, setDiscountSuccess] = useState('');
 
   const [activationCode, setActivationCode] = useState('');
   const [redeeming, setRedeeming] = useState(false);
@@ -163,7 +168,6 @@ export default function CourseEnrollmentModal({
     if (activatedHandledRef.current) return;
     activatedHandledRef.current = true;
     setActivated(true);
-    setStatusNotice('');
     setCodeError('');
     dewSound.victory();
     triggerDewHaptic('complete');
@@ -243,7 +247,6 @@ export default function CourseEnrollmentModal({
     if (!isAiPackageMode && !courseId) return;
     const runId = ++initRunIdRef.current;
     setSessionError('');
-    setStatusNotice('');
 
     if (previewAsAdmin) {
       setLoadingSession(true);
@@ -299,7 +302,9 @@ export default function CourseEnrollmentModal({
     setActiveTab('qr');
     setActivationCode('');
     setCodeError('');
-    setStatusNotice('');
+    setDiscountCode('');
+    setDiscountError('');
+    setDiscountSuccess('');
     setActivated(false);
     setActivatedAiPlan(null);
     setActivatedCourseMeta(null);
@@ -354,10 +359,9 @@ export default function CourseEnrollmentModal({
     };
   }, [open, handleClose]);
 
-  const checkSessionStatus = useCallback(async (silent = true) => {
+  const checkSessionStatus = useCallback(async () => {
     const sid = paymentSession?.sessionId;
     if (!sid || previewAsAdmin || activatedHandledRef.current) return false;
-    if (!silent) setCheckingNow(true);
     try {
       const res = isAiPackageMode
         ? await aiSupportAPI.getPackageSession(sid)
@@ -369,30 +373,16 @@ export default function CourseEnrollmentModal({
         handleActivationSuccess(true, data);
         return true;
       }
-      if (!silent) {
-        const msg = 'Chưa ghi nhận giao dịch mới. Nếu bạn vừa chuyển khoản, hệ thống sẽ tự kích hoạt sau 1–3 phút.';
-        setStatusNotice(msg);
-        toastRef.current?.info('Chưa thấy giao dịch mới, vui lòng chờ 1–3 phút hoặc bấm kiểm tra lại.');
-      }
       return false;
-    } catch (err) {
-      if (!silent) {
-        toastRef.current?.error(
-          isAiPackageMode
-            ? (err?.message || 'Không kiểm tra được trạng thái thanh toán')
-            : dewskillClassErrorMessage(err, 'Không kiểm tra được trạng thái thanh toán'),
-        );
-      }
+    } catch {
       return false;
-    } finally {
-      if (!silent) setCheckingNow(false);
     }
   }, [paymentSession?.sessionId, previewAsAdmin, isAiPackageMode, handleActivationSuccess]);
 
   useEffect(() => {
     if (!open || activated || previewAsAdmin || !paymentSession?.sessionId) return undefined;
     const intervalId = window.setInterval(() => {
-      checkSessionStatus(true);
+      checkSessionStatus();
     }, 4000);
     return () => window.clearInterval(intervalId);
   }, [open, activated, previewAsAdmin, paymentSession?.sessionId, checkSessionStatus]);
@@ -410,7 +400,7 @@ export default function CourseEnrollmentModal({
     const onPaid = (payload) => {
       if (payload?.sessionId && payload.sessionId !== paymentSession.sessionId) return;
       if (payload?.classId && String(payload.classId) !== courseId) return;
-      checkSessionStatus(true);
+      checkSessionStatus();
     };
     socket.on('dewskillClass:paid', onPaid);
     return () => socket.off('dewskillClass:paid', onPaid);
@@ -479,16 +469,40 @@ export default function CourseEnrollmentModal({
     window.open(`https://zalo.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   };
 
-  const handleManualCheck = async () => {
+  const handleApplyDiscountCode = async (e) => {
+    e.preventDefault();
+    const cleaned = discountCode.trim().toUpperCase();
+    if (!cleaned) {
+      setDiscountError('Vui lòng nhập mã giảm giá trước khi áp dụng.');
+      return;
+    }
     if (previewAsAdmin) {
-      toast.info('Đang ở chế độ Xem trước của Admin. Học viên bấm nút này sẽ kiểm tra giao dịch tự động.');
+      toast.info('Đang ở chế độ Xem trước của Admin. Học viên nhập mã giảm giá tại đây sẽ được trừ trực tiếp vào mã QR.');
       return;
     }
-    if (!paymentSession?.sessionId) {
+    setDiscountError('');
+    setDiscountSuccess('');
+    setApplyingDiscount(true);
+    try {
+      const data = await dailyPracticeApi.student.redeemReferral(cleaned);
+      const gained = Math.max(0, Math.round(Number(data?.discountAmountVnd) || 0));
+      setDiscountCode('');
+      setDiscountSuccess(
+        gained > 0
+          ? `Đã áp dụng mã ${cleaned} (-${gained.toLocaleString('vi-VN')}đ)!`
+          : `Đã áp dụng mã ${cleaned}!`,
+      );
+      toast.success(
+        gained > 0
+          ? `Đã áp mã giảm ${gained.toLocaleString('vi-VN')}đ và cập nhật mã QR!`
+          : `Đã áp mã ${cleaned} thành công!`,
+      );
       await initCheckout();
-      return;
+    } catch (err) {
+      setDiscountError(err?.message || 'Mã giảm giá không hợp lệ hoặc đã được sử dụng trước đó.');
+    } finally {
+      setApplyingDiscount(false);
     }
-    await checkSessionStatus(false);
   };
 
   const handleSimulatePaid = async () => {
@@ -581,13 +595,13 @@ export default function CourseEnrollmentModal({
         ) : null}
 
         <div className="dew-modal dew-modal-in w-full max-h-[88dvh] rounded-2xl sm:rounded-[24px] bg-white/95 backdrop-blur-2xl border border-white shadow-[0_28px_70px_-12px_rgba(15,23,42,0.18),inset_0_2px_0_#fff] overflow-hidden relative flex flex-col">
-          {/* Thanh nhấn xanh trên cùng */}
-          <div className={`h-1 w-full shrink-0 ${isDewSkill ? 'bg-gradient-to-r from-slate-900 via-slate-700 to-slate-900' : 'bg-gradient-to-r from-slate-900 via-slate-700 to-slate-900'}`} />
+          {/* Thanh nhấn thương hiệu trên cùng */}
+          <div className="h-1 w-full shrink-0 bg-gradient-to-r from-red-500 via-red-600 to-rose-500" />
 
           {/* Header Modal */}
           <div className="relative flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 py-2.5 sm:px-5 sm:py-3">
             <div className="flex items-center gap-2">
-              <span className="inline-flex h-2 w-2 rounded-full bg-slate-900" aria-hidden="true" />
+              <span className="inline-flex h-2 w-2 rounded-full bg-red-600" aria-hidden="true" />
               <h2 className="text-sm font-extrabold tracking-tight text-slate-900 sm:text-[15px]">
                 {isAiPackageMode ? 'Kích hoạt Gói Hỏi AI Không Giới Hạn' : 'Kích hoạt khóa học'}
               </h2>
@@ -720,8 +734,7 @@ export default function CourseEnrollmentModal({
                       </div>
                     ) : isAiPackageMode ? (
                       <div
-                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm"
-                        style={{ background: 'linear-gradient(145deg, #34D399 0%, #059669 100%)' }}
+                        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-sm"
                         aria-hidden="true"
                       >
                         <Sparkles size={20} strokeWidth={2.2} />
@@ -730,7 +743,7 @@ export default function CourseEnrollmentModal({
                       <CourseBadge3D course={course} />
                     )}
                     <div className="min-w-0 flex-1">
-                      <span className="inline-flex items-center rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      <span className="inline-flex items-center rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
                         {isAiPackageMode ? 'Không giới hạn AI' : 'Mở toàn bộ lộ trình'}
                       </span>
                       <h3 className="mt-1 text-[15px] font-black leading-snug text-slate-900">
@@ -815,7 +828,7 @@ export default function CourseEnrollmentModal({
                         onClick={() => setActiveTab('qr')}
                         className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                           activeTab === 'qr'
-                            ? 'bg-slate-900 text-white shadow-xs'
+                            ? 'bg-red-600 text-white shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -828,7 +841,7 @@ export default function CourseEnrollmentModal({
                         onClick={() => setActiveTab('code')}
                         className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition cursor-pointer ${
                           activeTab === 'code'
-                            ? 'bg-slate-900 text-white shadow-xs'
+                            ? 'bg-red-600 text-white shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -970,12 +983,6 @@ export default function CourseEnrollmentModal({
                           </div>
                         </div>
                       </div>
-
-                      {statusNotice ? (
-                        <p className="rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-1.5 text-center text-[11px] font-semibold text-amber-800">
-                          {statusNotice}
-                        </p>
-                      ) : null}
                     </div>
                   ) : (
                     /* Tab 2: Nhập mã kích hoạt */
@@ -1020,16 +1027,55 @@ export default function CourseEnrollmentModal({
                 {/* Khối CTA cuối cột phải */}
                 <div className="space-y-2">
                   {activeTab === 'qr' ? (
-                    <button
-                      type="button"
-                      disabled={checkingNow || loadingSession}
-                      onClick={handleManualCheck}
-                      className="dew-btn-droplet-primary dew-btn-primary flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-xs font-extrabold text-white sm:text-[13px] disabled:opacity-60 cursor-pointer"
-                    >
-                      {checkingNow ? <Loader2 size={15} className="animate-spin" /> : null}
-                      <span>{checkingNow ? 'Đang kiểm tra giao dịch...' : 'Tôi đã chuyển khoản - Kiểm tra ngay'}</span>
-                      {!checkingNow ? <ArrowRight size={15} /> : null}
-                    </button>
+                    referralDiscountVnd > 0 ? (
+                      <div className="flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5 text-xs font-bold text-emerald-800">
+                        <span className="inline-flex min-w-0 items-center gap-1.5">
+                          <Check size={14} className="shrink-0 text-emerald-600" />
+                          <span className="truncate">
+                            {`Đã áp mã ${paymentSession?.referralCodeApplied || 'giảm giá'} (-${referralDiscountVnd.toLocaleString('vi-VN')}đ)`}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-[11px] font-extrabold text-emerald-700">Đã trừ vào QR</span>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleApplyDiscountCode} className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <div className="relative min-w-0 flex-1">
+                            <Tag
+                              size={14}
+                              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                            <input
+                              id="dewskill-discount-code-input"
+                              type="text"
+                              value={discountCode}
+                              onChange={(e) => {
+                                setDiscountCode(e.target.value.toUpperCase());
+                                if (discountError) setDiscountError('');
+                              }}
+                              placeholder="Nhập mã giảm giá (nếu có)"
+                              maxLength={32}
+                              autoComplete="off"
+                              className="dew-input w-full rounded-full border border-slate-200 bg-slate-50/70 py-2.5 pr-3.5 pl-9 text-xs font-bold uppercase text-slate-900 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 focus:border-red-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-red-500/15"
+                            />
+                          </div>
+                          <button
+                            type="submit"
+                            disabled={applyingDiscount || loadingSession || !discountCode.trim()}
+                            className="dew-btn-droplet-primary dew-btn-primary shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-extrabold text-white disabled:opacity-55 cursor-pointer"
+                          >
+                            {applyingDiscount ? <Loader2 size={13} className="animate-spin" /> : null}
+                            <span>{applyingDiscount ? 'Đang áp...' : 'Áp dụng'}</span>
+                          </button>
+                        </div>
+                        {discountError ? (
+                          <p className="px-2 text-[11px] font-semibold text-rose-600">{discountError}</p>
+                        ) : null}
+                        {discountSuccess ? (
+                          <p className="px-2 text-[11px] font-semibold text-emerald-700">{discountSuccess}</p>
+                        ) : null}
+                      </form>
+                    )
                   ) : (
                     <button
                       type="submit"

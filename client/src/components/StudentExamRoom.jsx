@@ -371,7 +371,7 @@ const ScoreModal = ({ subjects, onClose, inline = false, examSubjectsCatalog = [
         <button
           type="button"
           onClick={() => setActiveTab('quizzes')}
-          className={`flex-1 py-2 px-2 text-[11px] font-black  tracking-wide rounded-xl transition ${activeTab === 'quizzes' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'
+          className={`flex-1 py-2 px-2 text-[11px] font-black  tracking-wide rounded-xl transition ${activeTab === 'quizzes' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'
             }`}
         >
           Trắc nghiệm GV
@@ -379,7 +379,7 @@ const ScoreModal = ({ subjects, onClose, inline = false, examSubjectsCatalog = [
         <button
           type="button"
           onClick={() => setActiveTab('cert')}
-          className={`flex-1 py-2 px-2 text-[11px] font-black  tracking-wide rounded-xl transition ${activeTab === 'cert' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'
+          className={`flex-1 py-2 px-2 text-[11px] font-black  tracking-wide rounded-xl transition ${activeTab === 'cert' ? 'bg-red-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800'
             }`}
         >
           Thi chứng nhận
@@ -698,13 +698,13 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('quiz')}
-            className={`${isDewSkill ? 'dew-card order-1 md:order-2' : 'order-2'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 active:translate-y-0 ${roomTab === 'quiz'
-              ? 'bg-white !border-slate-900 !ring-2 !ring-slate-900/15 shadow-md'
+            className={`${isDewSkill ? 'dew-card order-1 md:order-2' : 'order-2'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'quiz'
+              ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
           >
             <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4">
-              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-slate-900 text-white shadow-md ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
+              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-gradient-to-br from-red-500 to-red-700 text-white shadow-md ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
                 <span className="absolute -right-5 -top-5 h-10 w-10 rounded-full bg-white/35 blur-md transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1" />
                 <Trophy size={32} strokeWidth={2.1} className="relative drop-shadow-md" aria-hidden="true" />
               </span>
@@ -722,8 +722,8 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('cert')}
-            className={`${isDewSkill ? 'hidden md:block dew-card order-4 md:order-3' : 'order-3'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 active:translate-y-0 ${roomTab === 'cert'
-              ? 'bg-white !border-slate-900 !ring-2 !ring-slate-900/15 shadow-md'
+            className={`${isDewSkill ? 'hidden md:block dew-card order-4 md:order-3' : 'order-3'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'cert'
+              ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
           >
@@ -741,13 +741,13 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('scores')}
-            className={`${isDewSkill ? 'dew-card order-3 md:order-4' : 'order-4'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 active:translate-y-0 ${roomTab === 'scores'
-              ? 'bg-white !border-slate-900 !ring-2 !ring-slate-900/15 shadow-md'
+            className={`${isDewSkill ? 'dew-card order-3 md:order-4' : 'order-4'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'scores'
+              ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
           >
             <div className="grid grid-cols-[3.5rem_minmax(0,1fr)_auto] items-center gap-4">
-              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 text-white shadow-lg shadow-orange-300/50 ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
+              <span className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-center overflow-hidden rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-lg shadow-orange-300/50 ring-1 ring-white/80 transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2">
                 <span className="absolute -right-5 -top-5 h-10 w-10 rounded-full bg-white/35 blur-md transition-transform duration-500 group-hover:translate-x-1 group-hover:translate-y-1" />
                 <Award size={32} strokeWidth={2.1} className="relative drop-shadow-md" aria-hidden="true" />
               </span>
@@ -765,8 +765,8 @@ const StudentExamRoom = ({
           <button
             type="button"
             onClick={() => setRoomTab('mos-ic3')}
-            className={`${isDewSkill ? 'dew-card order-2 md:order-1' : 'order-1'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 active:translate-y-0 ${roomTab === 'mos-ic3'
-              ? 'bg-white !border-slate-900 !ring-2 !ring-slate-900/15 shadow-md'
+            className={`${isDewSkill ? 'dew-card order-2 md:order-1' : 'order-1'} group min-h-[7.5rem] p-5 rounded-2xl text-left shadow-md transition-all duration-200 border-2 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 active:translate-y-0 ${roomTab === 'mos-ic3'
+              ? 'bg-white !border-red-600 !ring-2 !ring-red-600/15 shadow-md'
               : 'bg-white border-slate-200 hover:border-slate-300'
               }`}
           >
@@ -872,10 +872,10 @@ const StudentExamRoom = ({
                     onClick={() => setFilterStatus(filterStatus === f.value ? 'all' : f.value)}
                     className={`px-3 py-1.5 rounded-full text-xs font-black  tracking-wide border transition-all ${filterStatus === f.value
                       ? f.value === 'rot'
-                        ? 'bg-slate-900 text-white border-slate-900'
+                        ? 'bg-red-600 text-white border-red-600'
                         : f.value === 'da_thi'
-                          ? 'bg-slate-900 text-white border-slate-900'
-                          : (typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student') ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-900 text-white border-slate-900')
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-red-600 text-white border-red-600'
                       : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
                       }`}
                   >

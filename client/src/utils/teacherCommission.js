@@ -14,9 +14,12 @@ export function formatHoaHong(amount) {
   return `${n.toLocaleString('vi-VN')}đ`;
 }
 
-export function formatStarBonusRule(bonus = {}) {
+export function formatStarBonusRule(bonus = {}, language = 'vi') {
   const minHv = Number(bonus.minStudents) || STAR_BONUS_MIN_STUDENTS;
   const minStars = Number(bonus.minStars) || STAR_BONUS_MIN_STARS;
   const amt = Number(bonus.bonusPerMonth) || STAR_BONUS_AMOUNT;
+  if (String(language || '').toLowerCase().startsWith('en')) {
+    return `≥${minHv} students rated ${minStars}★ this month › bonus ${amt.toLocaleString('en-US')}₫/month`;
+  }
   return `≥${minHv} HV đạt ${minStars}★ trong tháng › thưởng ${formatHoaHong(amt)}/tháng`;
 }

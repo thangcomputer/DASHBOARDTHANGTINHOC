@@ -58,46 +58,52 @@ const VARIANTS: Record<
   { face: string; bevel: string; text: string; border?: string }
 > = {
   primary: {
-    face: '#22C55E',
-    bevel: '#15803D',
+    face: '#DC2626',
+    bevel: '#B91C1C',
     text: '#FFFFFF',
+    border: '#DC2626',
   },
   secondary: {
     face: '#FFFFFF',
     bevel: '#CBD5E1',
-    text: '#1E293B',
-    border: '#E2E8F0',
+    text: '#334155',
+    border: '#CBD5E1',
   },
   accent: {
-    face: '#F97316',
-    bevel: '#C2410C',
-    text: '#FFFFFF',
-  },
-  gold: {
-    face: '#F59E0B',
+    face: '#D97706',
     bevel: '#B45309',
     text: '#FFFFFF',
+    border: '#D97706',
+  },
+  gold: {
+    face: '#D97706',
+    bevel: '#B45309',
+    text: '#FFFFFF',
+    border: '#D97706',
   },
   blue: {
-    face: '#3B82F6',
-    bevel: '#1D4ED8',
+    face: '#0284C7',
+    bevel: '#0369A1',
     text: '#FFFFFF',
+    border: '#0284C7',
   },
   danger: {
-    face: '#EF4444',
+    face: '#DC2626',
     bevel: '#B91C1C',
     text: '#FFFFFF',
+    border: '#DC2626',
   },
   purple: {
-    face: '#8B5CF6',
-    bevel: '#6D28D9',
+    face: '#475569',
+    bevel: '#334155',
     text: '#FFFFFF',
+    border: '#475569',
   },
   dark: {
-    face: '#0F172A',
-    bevel: '#020617',
-    text: '#FFFFFF',
-    border: '#1E293B',
+    face: '#FFFFFF',
+    bevel: '#CBD5E1',
+    text: '#334155',
+    border: '#CBD5E1',
   },
 };
 
@@ -105,9 +111,9 @@ const SIZES: Record<
   DuoButtonSize,
   { minHeight: number; paddingHorizontal: number; fontSize: number; bevel: number; radius: number }
 > = {
-  sm: { minHeight: 38, paddingHorizontal: 14, fontSize: 13, bevel: 1, radius: 9999 },
-  md: { minHeight: 46, paddingHorizontal: 18, fontSize: 15, bevel: 1, radius: 9999 },
-  lg: { minHeight: 52, paddingHorizontal: 22, fontSize: 16, bevel: 1, radius: 9999 },
+  sm: { minHeight: 34, paddingHorizontal: 13, fontSize: 12.5, bevel: 1, radius: 10 },
+  md: { minHeight: 40, paddingHorizontal: 16, fontSize: 14, bevel: 1, radius: 12 },
+  lg: { minHeight: 44, paddingHorizontal: 18, fontSize: 15, bevel: 1, radius: 12 },
 };
 
 export function DuoButton({
@@ -183,7 +189,7 @@ export function DuoButton({
           backgroundColor: currentFace,
           transform: [{ translateY }],
           borderWidth: 1,
-          borderColor: !isDisabled ? (variantSpec.border || 'rgba(255,255,255,0.34)') : '#CBD5E1',
+          borderColor: !isDisabled ? (variantSpec.border || variantSpec.face) : '#CBD5E1',
         },
         fullWidth && styles.fullWidth,
         style,

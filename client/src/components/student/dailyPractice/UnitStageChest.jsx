@@ -314,11 +314,11 @@ export function UnitStageChest({
   const body = (
     <>
       <span
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border-b-[3px] ${
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] ${
           toneClaimed
-            ? 'border-b-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-500 text-white'
+            ? 'bg-emerald-600 text-white'
             : toneDone
-              ? 'border-b-amber-600 bg-gradient-to-b from-amber-400 to-amber-500 text-white'
+              ? 'bg-amber-500 text-white'
               : 'border-b-slate-300 bg-slate-200 text-slate-400'
         }`}
       >
@@ -382,11 +382,11 @@ export function UnitStageChest({
   const chipBody = (
     <>
       <span
-        className={`flex h-11 w-11 items-center justify-center rounded-[14px] border-b-[3px] shadow-sm ${
+        className={`flex h-11 w-11 items-center justify-center rounded-[14px] shadow-xs ${
           toneClaimed
-            ? 'border-b-emerald-700 bg-gradient-to-b from-emerald-400 to-emerald-500 text-white'
+            ? 'bg-emerald-600 text-white'
             : toneDone
-              ? 'border-b-amber-600 bg-gradient-to-b from-amber-400 to-amber-500 text-white'
+              ? 'bg-amber-500 text-white'
               : 'border-b-slate-300 bg-slate-200 text-slate-500'
         }`}
       >

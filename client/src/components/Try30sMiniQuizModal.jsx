@@ -118,7 +118,7 @@ export default function Try30sMiniQuizModal({
 
         <div className="h-1.5 w-full bg-slate-100">
           <div
-            className="h-full rounded-r-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300"
+            className="h-full rounded-r-full bg-red-600 transition-all duration-300"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -193,7 +193,7 @@ export default function Try30sMiniQuizModal({
                     onClick={() => handleChooseOption(idx)}
                     className={`flex items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 text-left text-sm font-bold transition cursor-pointer disabled:cursor-default ${
                       isCorrectOpt
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-900'
+                        ? 'border-red-600 bg-emerald-50 text-emerald-900'
                         : isWrongPicked
                           ? 'border-rose-400 bg-rose-50 text-rose-900'
                           : feedback

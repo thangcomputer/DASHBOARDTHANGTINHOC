@@ -156,6 +156,7 @@ export const DataProvider = ({ children, user, onLogout }) => {
   // MessagesContext chưa mount ở App - tránh double socket/SWR cho đến khi migrate đủ API.
   const {
     messages, groups, setGroups,
+    recentCalls, callSummaries, syncCallHistory, markCallsSeen,
     sendMessage, syncMessages, toggleMessageReaction, recallMessage,
     softDeleteMessage, createChatGroup, deleteChatGroup, leaveChatGroup, addGroupMembers,
     markMessagesRead, getConversations, getMessages,
@@ -191,7 +192,7 @@ export const DataProvider = ({ children, user, onLogout }) => {
     examResults,
     students, teachers, staffs, transactions, schedules,
     notifications: socketNotifications,
-    messages, materials, groups,
+    messages, materials, groups, recentCalls, callSummaries,
     currentUser,
     studentsPagination,
     privateEvaluations,
@@ -216,7 +217,7 @@ export const DataProvider = ({ children, user, onLogout }) => {
   }), [
     examResults,
     students, teachers, staffs, transactions, schedules,
-    socketNotifications, messages, materials, groups,
+    socketNotifications, messages, materials, groups, recentCalls, callSummaries,
     currentUser, studentsPagination, privateEvaluations,
     trainingData, studentTrainingData, questions, teacherExamConfigLoaded,
     teacherExamTimeLimitMinutes, teacherExamMinutes, teacherEssayExamMinutes,
@@ -238,6 +239,7 @@ export const DataProvider = ({ children, user, onLogout }) => {
     getSchedulesByStudent,
     approveStudentExam, revokeStudentExam, failStudentExam, saveExamResult,
     sendMessage, syncMessages, markMessagesRead, getConversations, getMessages,
+    syncCallHistory, markCallsSeen,
     recallMessage, softDeleteMessage, createChatGroup, deleteChatGroup, leaveChatGroup, addGroupMembers,
     addNotification, markNotificationRead, dismissNotificationLocal, getNotifications,
     addSchedule, updateSchedule, cancelSchedule,
@@ -269,6 +271,7 @@ export const DataProvider = ({ children, user, onLogout }) => {
     getSchedulesByStudent,
     approveStudentExam, revokeStudentExam, failStudentExam, saveExamResult,
     sendMessage, syncMessages, markMessagesRead, getConversations, getMessages,
+    syncCallHistory, markCallsSeen,
     recallMessage, softDeleteMessage, createChatGroup, deleteChatGroup, leaveChatGroup, addGroupMembers,
     addNotification, markNotificationRead, dismissNotificationLocal, getNotifications,
     addSchedule, updateSchedule, cancelSchedule,

@@ -20,6 +20,14 @@ import {
   type WebSettingsData,
 } from './src/services/webSettingsApi';
 import { SOCKET_EVENTS } from './src/services/socketService';
+import {
+  useFonts,
+  BeVietnamPro_400Regular,
+  BeVietnamPro_500Medium,
+  BeVietnamPro_600SemiBold,
+  BeVietnamPro_700Bold,
+  BeVietnamPro_800ExtraBold,
+} from '@expo-google-fonts/be-vietnam-pro';
 
 const mobileSystemFont = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const CENTER_THEME_COLOR = '#DC2626';
@@ -190,6 +198,13 @@ function AppNavigationShell() {
 }
 
 export default function App() {
+  const [fontsLoaded] = useFonts({
+    BeVietnamPro_400Regular,
+    BeVietnamPro_500Medium,
+    BeVietnamPro_600SemiBold,
+    BeVietnamPro_700Bold,
+    BeVietnamPro_800ExtraBold,
+  });
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return undefined;
 
@@ -214,6 +229,8 @@ export default function App() {
       document.body.style.fontFamily = bodyFont;
     };
   }, []);
+
+  if (!fontsLoaded) return null;
 
   return (
     <SafeAreaProvider>

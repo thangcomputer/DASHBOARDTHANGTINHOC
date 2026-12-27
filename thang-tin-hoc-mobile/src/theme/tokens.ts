@@ -130,17 +130,17 @@ export const radius = {
   pill: 999,
 } as const;
 
-/** Bóng Dewdrop kính mờ dịu - đồng bộ với hệ DewSkill. */
+/** Bóng phẳng hiện đại — không còn gloss / giọt nước 3D. */
 export const droplet = {
-  button: '0px 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 rgba(255, 255, 255, 0.96)',
-  buttonPressed: '0px 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92)',
-  navBar: '0px -6px 24px rgba(15, 23, 42, 0.08), inset 0px 1px 0px rgba(255, 255, 255, 0.96)',
-  navItemActive: '0px 4px 12px rgba(220, 38, 38, 0.18), inset 0 1.5px 0 rgba(255, 255, 255, 0.98)',
-  navTile: '0px 2px 6px rgba(15, 23, 42, 0.06)',
-  navTileActive: '0px 5px 14px rgba(220, 38, 38, 0.24), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)',
-  logo: '0px 4px 12px rgba(15, 23, 42, 0.08), inset 0px 1.5px 0px rgba(255, 255, 255, 0.96)',
-  navHome: '0px 6px 18px rgba(220, 38, 38, 0.26), 0px 0px 0px 3px rgba(254, 202, 202, 0.55), inset 0px 2px 4px rgba(255, 255, 255, 0.55)',
-  navHomeBrand: '0px 6px 18px rgba(220, 38, 38, 0.26), 0px 0px 0px 3px rgba(254, 202, 202, 0.55), inset 0px 2px 4px rgba(255, 255, 255, 0.55)',
+  button: '0px 1px 2px rgba(15, 23, 42, 0.06)',
+  buttonPressed: '0px 1px 1px rgba(15, 23, 42, 0.05)',
+  navBar: '0px -2px 12px rgba(15, 23, 42, 0.06)',
+  navItemActive: '0px 1px 3px rgba(220, 38, 38, 0.14)',
+  navTile: '0px 1px 3px rgba(15, 23, 42, 0.05)',
+  navTileActive: '0px 2px 6px rgba(220, 38, 38, 0.18)',
+  logo: '0px 1px 3px rgba(15, 23, 42, 0.06)',
+  navHome: '0px 2px 8px rgba(220, 38, 38, 0.22)',
+  navHomeBrand: '0px 2px 8px rgba(220, 38, 38, 0.22)',
 } as const;
 
 /** Cùng thang với web: tên 24, tiêu đề 20, thẻ 17, nội dung 15, phụ 13, chú thích 12. */

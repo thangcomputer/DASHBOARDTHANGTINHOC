@@ -39,7 +39,7 @@ const STUDY_ROUTES = new Set([
   'CertPrepCatalog', 'CertPrepLevel', 'CertPrepPlayer', 'CertPrepResult', 'DailyPractice',
 ]);
 const PERIOD_ICONS = { week: Sprout, month: Flame, quarter: Trophy } as const;
-const CONFETTI_COLORS = ['#22C55E', '#F59E0B', '#22C55E', '#0EA5E9', '#A855F7', '#F97316'];
+const CONFETTI_COLORS = ['#DC2626', '#F59E0B', '#22C55E', '#EF4444', '#A855F7', '#F97316'];
 const CONFETTI = Array.from({ length: 18 }, (_, i) => {
   const angle = (i / 18) * Math.PI * 2;
   const distance = 95 + (i % 3) * 28;
@@ -299,39 +299,20 @@ function LearningGoalModal({
           accessibilityViewIsModal
         >
           <View style={styles.hero}>
-            {DROPLETS.map((drop, index) => (
-              <Animated.View
-                key={index}
-                pointerEvents="none"
-                style={[
-                  styles.droplet,
-                  drop.amber && styles.dropletAmber,
-                  {
-                    left: drop.left, right: drop.right, top: drop.top, bottom: drop.bottom,
-                    width: drop.size, height: drop.size, borderRadius: drop.size / 2,
-                    transform: [{ translateY: drop.phase > 0 ? floatY : Animated.multiply(floatY, -1) }],
-                  },
-                ]}
-              />
-            ))}
             {!celebrate ? (
               <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Để sau">
-                <X size={18} color={colors.muted} />
+                <X size={18} color="#475569" strokeWidth={2.2} />
               </Pressable>
             ) : null}
             <View style={styles.badgeWrap}>
-              {!celebrate && motion ? (
-                <>
-                  <Animated.View pointerEvents="none" style={[styles.ring, ringStyle(ring), isBrandStudent && styles.ringBrand]} />
-                  <Animated.View pointerEvents="none" style={[styles.ring, ringStyle(ringLate), isBrandStudent && styles.ringBrand]} />
-                </>
-              ) : null}
               {celebrate ? (
                 <Animated.View style={[styles.badge, styles.badgeSuccess, { transform: [{ scale: pop }] }]}>
-                  <Check size={32} strokeWidth={3} color="#FFFFFF" />
+                  <Check size={28} strokeWidth={3} color="#16A34A" />
                 </Animated.View>
               ) : (
-                <View style={[styles.badge, isBrandStudent && styles.badgeBrand]}><Target size={30} color="#FFFFFF" /></View>
+                <View style={styles.badge}>
+                  <Target size={26} strokeWidth={2.3} color="#DC2626" />
+                </View>
               )}
             </View>
             <Text style={styles.title}>{celebrate ? 'Đã đặt mục tiêu!' : editing ? 'Đổi mục tiêu học' : 'Đặt mục tiêu học'}</Text>
@@ -424,16 +405,16 @@ function LearningGoalModal({
                       <Pressable
                         key={option.id}
                         onPress={() => setPeriod(option.id)}
-                        style={[styles.option, active && (isBrandStudent ? styles.optionActiveBrand : styles.optionActive)]}
+                        style={[styles.option, active && styles.optionActive]}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: active }}
                       >
                         {option.popular ? (
-                          <View style={[styles.popular, isBrandStudent && styles.popularBrand]}><Text style={styles.popularText}>PHỔ BIẾN</Text></View>
+                          <View style={styles.popular}><Text style={styles.popularText}>PHỔ BIẾN</Text></View>
                         ) : null}
-                        <Icon size={18} color={active ? '#0F172A' : '#94A3B8'} />
-                        <Text style={[styles.optionTitle, active && (isBrandStudent ? styles.optionTitleActiveBrand : styles.optionTitleActive)]}>{option.label}</Text>
-                        <Text style={styles.optionHint}>{`${option.days} ngày`}</Text>
+                        <Icon size={18} color={active ? '#DC2626' : '#94A3B8'} strokeWidth={2.2} />
+                        <Text style={[styles.optionTitle, active && styles.optionTitleActive]}>{option.label}</Text>
+                        <Text style={[styles.optionHint, active && styles.optionHintActive]}>{`${option.days} ngày`}</Text>
                       </Pressable>
                     );
                   })}
@@ -457,20 +438,20 @@ function LearningGoalModal({
                       <Pressable
                         key={value}
                         onPress={() => setHours(value)}
-                        style={[styles.option, styles.hourOption, active && { borderColor: tone.color, backgroundColor: tone.soft }]}
+                        style={[styles.option, styles.hourOption, active && styles.hourOptionActive]}
                         accessibilityRole="radio"
                         accessibilityState={{ checked: active }}
                         accessibilityLabel={`${value} giờ mỗi ngày - ${tone.label} `}
                       >
-                        <Text style={[styles.hourValue, active && { color: tone.color }]}>{value}</Text>
-                        <Text style={styles.optionHint}>giờ</Text>
+                        <Text style={[styles.hourValue, active && styles.hourValueActive]}>{value}</Text>
+                        <Text style={[styles.optionHint, active && styles.optionHintActive]}>giờ</Text>
                         <View style={styles.bars}>
                           {LEARNING_GOAL_HOURS.map((bar) => (
                             <View
                               key={bar}
                               style={[styles.bar, {
                                 height: 3 + bar,
-                                backgroundColor: bar <= value ? tone.color : '#E2E8F0',
+                                backgroundColor: bar <= value ? (active ? '#DC2626' : tone.color) : '#E2E8F0',
                                 opacity: bar <= value && !active ? 0.55 : 1,
                               }]}
                             />
@@ -503,7 +484,7 @@ function LearningGoalModal({
                   size="md"
                   text="Để sau"
                   onPress={onClose}
-                  style={{ width: 105 }}
+                  style={styles.flex}
                 />
                 <DuoButton
                   variant="primary"
@@ -527,107 +508,84 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   backdrop: { flex: 1, backgroundColor: 'rgba(2, 6, 23, 0.55)', alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   card: {
-    width: '100%', maxWidth: 420, maxHeight: '94%', borderRadius: 28, backgroundColor: colors.surface, overflow: 'hidden',
-    boxShadow: '0px 24px 48px rgba(15, 23, 42, 0.25)',
+    width: '100%', maxWidth: 400, maxHeight: '94%', borderRadius: 22, backgroundColor: colors.surface, overflow: 'hidden',
+    borderWidth: 1, borderColor: '#E2E8F0',
+    boxShadow: '0px 20px 44px rgba(15, 23, 42, 0.22)',
   },
   hero: {
     alignItems: 'center',
-    overflow: 'hidden',
     paddingHorizontal: spacing.xl,
-    paddingTop: 28,
-    paddingBottom: spacing.lg,
-    backgroundColor: '#F0FDF4',
-    backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 55%, #F8FAFC 100%)',
-  } as never,
-  droplet: {
-    position: 'absolute',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.75)',
-    backgroundColor: 'rgba(236, 253, 245, 0.6)',
-    backgroundImage: 'radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(236, 253, 245, 0.7) 38%, rgba(74, 222, 128, 0.22) 78%, rgba(74, 222, 128, 0.08) 100%)',
-    boxShadow: '0px 6px 14px rgba(22, 163, 74, 0.12), inset 0px -3px 6px rgba(22, 163, 74, 0.12)',
-  } as never,
-  dropletAmber: {
-    backgroundColor: 'rgba(254, 243, 199, 0.65)',
-    backgroundImage: 'radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0%, rgba(254, 243, 199, 0.75) 38%, rgba(251, 191, 36, 0.24) 78%, rgba(251, 191, 36, 0.08) 100%)',
-    boxShadow: '0px 6px 14px rgba(217, 119, 6, 0.12), inset 0px -3px 6px rgba(217, 119, 6, 0.12)',
-  } as never,
-  close: {
-    position: 'absolute', top: 12, right: 12, width: 36, height: 36, borderRadius: 18,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.85)', zIndex: 2,
+    paddingTop: 22,
+    paddingBottom: spacing.md,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
   },
-  badgeWrap: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', width: 64, height: 64, borderRadius: 32, borderWidth: 2, borderColor: 'rgba(34, 197, 94, 0.55)' },
-  ringBrand: { borderColor: 'rgba(34, 197, 94, 0.55)' },
+  close: {
+    position: 'absolute', top: 14, right: 14, width: 34, height: 34, borderRadius: 10,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8FAFC',
+    borderWidth: 1, borderColor: '#E2E8F0', zIndex: 2,
+    outlineStyle: 'none' as never,
+  },
+  badgeWrap: { width: 54, height: 54, alignItems: 'center', justifyContent: 'center' },
   badge: {
-    width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
-    boxShadow: '0px 10px 22px rgba(21, 128, 61, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.4), inset 0px -4px 6px rgba(21, 128, 61, 0.5)',
-  } as never,
-  badgeBrand: {
-    backgroundColor: '#22C55E',
-    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
-    boxShadow: '0px 10px 22px rgba(21, 128, 61, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.4), inset 0px -4px 6px rgba(21, 128, 61, 0.5)',
-  } as never,
+    width: 54, height: 54, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA',
+  },
   badgeSuccess: {
-    backgroundColor: '#16A34A',
-    backgroundImage: 'linear-gradient(180deg, #4ADE80 0%, #16A34A 100%)',
-    boxShadow: '0px 10px 22px rgba(22, 163, 74, 0.35), inset 0px 2px 3px rgba(255, 255, 255, 0.45), inset 0px -4px 6px rgba(20, 83, 45, 0.45)',
-  } as never,
-  title: { marginTop: spacing.md, color: colors.ink, fontSize: 20, fontWeight: '900' },
-  subtitle: { marginTop: 6, color: colors.muted, fontSize: 14, textAlign: 'center', lineHeight: 20 },
+    backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#BBF7D0',
+  },
+  title: { marginTop: 12, color: colors.ink, fontSize: 19, fontWeight: '900' },
+  subtitle: { marginTop: 4, color: colors.muted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
   bodyScroll: { flexGrow: 0 },
-  body: { paddingHorizontal: spacing.xl, paddingVertical: spacing.lg, gap: spacing.sm },
+  body: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm },
   sectionLabel: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
   sectionLabelText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  periodRow: { paddingTop: 6 },
+  row: { flexDirection: 'row', gap: 8 },
+  periodRow: { paddingTop: 8 },
   option: {
     flex: 1,
     alignItems: 'center',
     gap: 2,
     paddingTop: spacing.md,
     paddingBottom: 10,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     backgroundColor: colors.surface,
   },
-  hourOption: { paddingTop: 10, paddingBottom: 8, gap: 0, borderRadius: 14 },
-  optionActive: { borderColor: '#0F172A', backgroundColor: '#F1F5F9' },
-  optionActiveBrand: { borderColor: '#0F172A', backgroundColor: '#F1F5F9' },
-  optionTitle: { color: colors.ink, fontSize: 15, fontWeight: '900' },
-  optionTitleActive: { color: '#0F172A' },
-  optionTitleActiveBrand: { color: '#0F172A' },
+  hourOption: { paddingTop: 10, paddingBottom: 8, gap: 0, borderRadius: 12 },
+  hourOptionActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
+  optionActive: { borderColor: '#DC2626', backgroundColor: '#FEF2F2' },
+  optionTitle: { color: colors.ink, fontSize: 14.5, fontWeight: '800' },
+  optionTitleActive: { color: '#B91C1C' },
   optionHint: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  optionHintActive: { color: '#DC2626' },
   popular: {
-    position: 'absolute', top: -10, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
-  } as never,
-  popularBrand: {
-    backgroundColor: '#16A34A',
-    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 100%)',
-  } as never,
-  popularText: { color: '#FFFFFF', fontSize: 8, fontWeight: '900', letterSpacing: 0.5 },
+    position: 'absolute', top: -10, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999,
+    backgroundColor: '#DC2626',
+  },
+  popularText: { color: '#FFFFFF', fontSize: 8.5, fontWeight: '800', letterSpacing: 0.4 },
   hoursHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   levelPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, marginTop: spacing.xs },
   levelDot: { width: 6, height: 6, borderRadius: 3 },
-  levelText: { fontSize: 11, fontWeight: '900' },
+  levelText: { fontSize: 11, fontWeight: '800' },
   hourValue: { color: colors.ink, fontSize: 18, fontWeight: '900' },
+  hourValueActive: { color: '#B91C1C' },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 8, marginTop: 4 },
   bar: { width: 3, borderRadius: 2 },
   summary: {
-    marginTop: spacing.sm, padding: spacing.md, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: '#DCFCE7', backgroundColor: '#F0FDF4',
+    marginTop: spacing.sm, padding: spacing.md, gap: 4, borderRadius: 16, borderWidth: 1, borderColor: '#F1F5F9', backgroundColor: '#F8FAFC',
     alignItems: 'center',
   },
   summaryBrand: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
-  summaryText: { color: '#166534', fontSize: 14, textAlign: 'center' },
-  summaryTextBrand: { color: '#166534' },
-  summaryDate: { color: '#15803D', fontSize: 12, fontWeight: '700' },
-  summaryDateBrand: { color: '#16A34A' },
+  summaryText: { color: '#334155', fontSize: 14, textAlign: 'center' },
+  summaryTextBrand: { color: '#334155' },
+  summaryDate: { color: '#334155', fontSize: 12, fontWeight: '700' },
+  summaryDateBrand: { color: '#334155' },
   motivation: { color: colors.muted, fontSize: 12, fontStyle: 'italic', flexShrink: 1 },
   strong: { fontWeight: '900', color: colors.ink },
   inlineRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
@@ -639,7 +597,7 @@ const styles = StyleSheet.create({
   successButton: { alignSelf: 'stretch', marginTop: spacing.xs },
   resumeCard: {
     alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm,
-    borderRadius: 16, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4',
+    borderRadius: 16, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC',
   },
   resumeIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.brand },
   resumeCopy: { flex: 1, minWidth: 0 },
@@ -648,7 +606,7 @@ const styles = StyleSheet.create({
   resumeSub: { color: colors.muted, fontSize: 12 },
   laterButton: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: 6 },
   laterText: { color: colors.muted, fontSize: 14, fontWeight: '800' },
-  actions: { flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  actions: { flexDirection: 'row', gap: 10, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1, borderTopColor: '#F1F5F9', backgroundColor: '#FFFFFF' },
   secondary: {
     flex: 1, minHeight: 46, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line,
     alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface,

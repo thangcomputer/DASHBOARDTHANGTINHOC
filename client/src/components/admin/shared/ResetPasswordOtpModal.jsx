@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { KeyRound, Clock, RefreshCw, X, CheckCircle2, Eye, EyeOff, Copy, Shuffle } from 'lucide-react';
 import { useToast } from '../../../utils/useToast';
 import api from '../../../services/api';
+import { useLanguage } from '../../../context/LanguageContext';
 
 function genTempPassword(len = 8) {
   const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -12,6 +13,7 @@ function genTempPassword(len = 8) {
 
 export default function ResetPasswordOtpModal({ modal, onClose }) {
   const toast = useToast();
+  const { tr, language } = useLanguage();
   const isTeacher = modal?.role === 'teacher';
   const [mode, setMode] = useState('manual');
 
@@ -62,13 +64,13 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
         setOtpResult(res.data);
         startCountdown();
         toast.success(res.data?.queued
-          ? 'Đã tạo OTP và đưa vào hàng đợi gửi.'
-          : 'Đã tạo OTP (không hiển thị mã trên màn hình).');
+          ? tr('Đã tạo OTP và đưa vào hàng đợi gửi.')
+          : tr('Đã tạo OTP (không hiển thị mã trên màn hình).'));
       } else {
-        toast.error(res.message || 'Lỗi sinh OTP');
+        toast.error(tr(res.message || 'Lỗi sinh OTP'));
       }
     } catch {
-      toast.error('Lỗi kết nối server');
+      toast.error(tr('Lỗi kết nối server'));
     } finally {
       setResetPwLoading(false);
     }
@@ -99,11 +101,11 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
     if (!modal) return;
     const pw = String(password || '').trim();
     if (pw.length < 6) {
-      toast.error('Mật khẩu tối thiểu 6 ký tự');
+      toast.error(tr('Mật khẩu tối thiểu 6 ký tự'));
       return;
     }
     if (pw !== String(confirm || '').trim()) {
-      toast.error('Xác nhận mật khẩu không khớp');
+      toast.error(tr('Xác nhận mật khẩu không khớp'));
       return;
     }
     setManualLoading(true);
@@ -111,22 +113,26 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
       const res = await api.auth.adminResetPassword(modal.id, modal.role, pw);
       if (res.success) {
         setManualDone({ name: res.data?.name || modal.name, password: pw });
-        toast.success(res.message || 'Đã cấp mật khẩu mới');
+        toast.success(tr(res.message || 'Đã cấp mật khẩu mới'));
       } else {
-        toast.error(res.message || 'Cấp mật khẩu thất bại');
+        toast.error(tr(res.message || 'Cấp mật khẩu thất bại'));
       }
     } catch (err) {
-      toast.error(err.message || 'Lỗi kết nối server');
+      toast.error(tr(err.message || 'Lỗi kết nối server'));
     } finally {
       setManualLoading(false);
     }
   };
 
   const guideMessage = otpResult
-    ? `[THẮNG TIN HỌC] Admin đã cấp OTP đặt lại mật khẩu cho bạn.\n⏱ Hiệu lực 2 phút.\nVào: dashboard.thangtinhoc.edu.vn › Quên mật khẩu › Nhập OTP nhận được qua Zalo/email.`
+    ? (language === 'en'
+      ? '[THANG TIN HOC] An admin generated a password reset OTP for you.\n⏱ Valid for 2 minutes.\nGo to: dashboard.thangtinhoc.edu.vn › Forgot Password › Enter the OTP sent via Zalo/email.'
+      : `[THẮNG TIN HỌC] Admin đã cấp OTP đặt lại mật khẩu cho bạn.\n⏱ Hiệu lực 2 phút.\nVào: dashboard.thangtinhoc.edu.vn › Quên mật khẩu › Nhập OTP nhận được qua Zalo/email.`)
     : '';
 
-  const roleLabel = isTeacher ? 'giảng viên' : 'học viên';
+  const roleLabel = isTeacher
+    ? (language === 'en' ? 'teacher' : 'giảng viên')
+    : (language === 'en' ? 'student' : 'học viên');
 
   return (
     <>
@@ -134,7 +140,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Cấp mật khẩu"
+        aria-label={tr('Cấp mật khẩu')}
         className="cms-sheet cms-sheet--compact w-full md:max-w-md"
         onClick={(e) => e.stopPropagation()}
       >
@@ -144,7 +150,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
             <KeyRound size={18} />
           </span>
           <div className="min-w-0 px-1 text-center">
-            <h3 className="cms-sheet-header__title">Cấp mật khẩu</h3>
+            <h3 className="cms-sheet-header__title">{tr('Cấp mật khẩu')}</h3>
             <p className="text-xs text-slate-500 mt-0.5 truncate">{modal?.name} · {roleLabel}</p>
           </div>
           <button
@@ -165,7 +171,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
             onClick={() => setMode('manual')}
             className={`cms-sheet-tab ${mode === 'manual' ? 'is-active' : ''}`}
           >
-            Thủ công
+            {tr('Thủ công')}
           </button>
           <button
             type="button"
@@ -174,7 +180,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
             onClick={() => setMode('otp')}
             className={`cms-sheet-tab ${mode === 'otp' ? 'is-active' : ''}`}
           >
-            OTP Zalo/Email
+            {tr('OTP Zalo/Email')}
           </button>
         </div>
 
@@ -185,13 +191,13 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                 <div className="space-y-3">
                   <div className="rounded-xl border border-emerald-100 bg-emerald-50/70 p-4 space-y-2">
                     <p className="flex items-center gap-2 font-semibold text-emerald-800 text-sm">
-                      <CheckCircle2 size={16} /> Đã cấp mật khẩu cho {manualDone.name}
+                    <CheckCircle2 size={16} /> {tr('Đã cấp mật khẩu cho')} {manualDone.name}
                     </p>
                     <p className="text-xs text-slate-600">
-                      Lần đăng nhập sau sẽ yêu cầu đổi mật khẩu (đăng nhập lần đầu).
+                      {tr('Lần đăng nhập sau sẽ yêu cầu đổi mật khẩu (đăng nhập lần đầu).')}
                     </p>
                     <div className="rounded-lg bg-white border border-emerald-100 px-3 py-2.5">
-                      <p className="text-xs text-slate-500 mb-1">Mật khẩu mới</p>
+                      <p className="text-xs text-slate-500 mb-1">{tr('Mật khẩu mới')}</p>
                       <p className="font-mono text-base font-bold text-slate-900 tracking-wide break-all">
                         {manualDone.password}
                       </p>
@@ -202,10 +208,10 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                     className="cms-btn cms-btn-outline w-full"
                     onClick={() => {
                       navigator.clipboard.writeText(manualDone.password);
-                      toast.success('Đã copy mật khẩu');
+                      toast.success(tr('Đã copy mật khẩu'));
                     }}
                   >
-                    <Copy size={15} /> Copy mật khẩu
+                    <Copy size={15} /> {tr('Copy mật khẩu')}
                   </button>
                   <button
                     type="button"
@@ -216,7 +222,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                       setConfirm('');
                     }}
                   >
-                    Cấp mật khẩu khác
+                    {tr('Cấp mật khẩu khác')}
                   </button>
                 </div>
               ) : (
@@ -225,34 +231,34 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                     Nhập mật khẩu mới và gửi trực tiếp cho {roleLabel}. Tối thiểu 6 ký tự.
                   </p>
                   <div>
-                    <label className="cms-label">Mật khẩu mới</label>
+                    <label className="cms-label">{tr('Mật khẩu mới')}</label>
                     <div className="relative">
                       <input
                         type={showPw ? 'text' : 'password'}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         className="cms-input font-mono pr-11"
-                        placeholder="Tối thiểu 6 ký tự"
+                        placeholder={tr('Tối thiểu 6 ký tự')}
                         autoComplete="new-password"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPw((v) => !v)}
                         className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-400 hover:text-slate-700"
-                        aria-label={showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        aria-label={tr(showPw ? 'Ẩn mật khẩu' : 'Hiện mật khẩu')}
                       >
                         {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
                   </div>
                   <div>
-                    <label className="cms-label">Xác nhận mật khẩu</label>
+                    <label className="cms-label">{tr('Xác nhận mật khẩu')}</label>
                     <input
                       type={showPw ? 'text' : 'password'}
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}
                       className="cms-input font-mono"
-                      placeholder="Nhập lại mật khẩu"
+                      placeholder={tr('Nhập lại mật khẩu')}
                       autoComplete="new-password"
                     />
                   </div>
@@ -261,7 +267,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                     onClick={fillRandom}
                     className="cms-btn cms-btn-outline w-full"
                   >
-                    <Shuffle size={15} /> Tạo mật khẩu ngẫu nhiên
+                    <Shuffle size={15} /> {tr('Tạo mật khẩu ngẫu nhiên')}
                   </button>
                 </div>
               )}
@@ -271,7 +277,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
           {mode === 'otp' && (
             <>
               {resetPwLoading && !otpResult ? (
-                <p className="text-sm text-slate-500 text-center py-8">Đang tạo OTP…</p>
+                <p className="text-sm text-slate-500 text-center py-8">{tr('Đang tạo OTP…')}</p>
               ) : (
                 <div className="space-y-3">
                   <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold ${otpCountdown > 30 ? 'bg-emerald-50 text-emerald-600'
@@ -282,31 +288,31 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                     <Clock size={14} />
                     {otpCountdown > 0
                       ? `${Math.floor(otpCountdown / 60)}:${String(otpCountdown % 60).padStart(2, '0')}`
-                      : 'Hết hạn / chưa tạo'}
+                      : tr('Hết hạn / chưa tạo')}
                   </div>
 
                   {otpResult && (
                     <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3.5 space-y-2">
                       <p className="flex items-center gap-2 font-semibold text-emerald-800 text-sm">
-                        <CheckCircle2 size={16} /> OTP đã tạo - không hiện mã trên màn hình
+                        <CheckCircle2 size={16} /> {tr('OTP đã tạo - không hiện mã trên màn hình')}
                       </p>
                       <p className="text-xs text-slate-700">
-                        Người nhận: <strong>{otpResult.name}</strong>
+                        {tr('Người nhận:')} <strong>{otpResult.name}</strong>
                         {' · '}
-                        Zalo/SĐT: <strong>{otpResult.zalo || otpResult.phone}</strong>
+                        {tr('Zalo/SĐT:')} <strong>{otpResult.zalo || otpResult.phone}</strong>
                       </p>
                       <p className="text-xs text-slate-500">
                         {otpResult.message
                           || (otpResult.queued
-                            ? 'Đã xếp hàng gửi OTP qua Zalo/email.'
-                            : 'Nếu kênh tự động lỗi, kiểm tra queue OTP hoặc gửi lại.')}
+                            ? tr('Đã xếp hàng gửi OTP qua Zalo/email.')
+                            : tr('Nếu kênh tự động lỗi, kiểm tra queue OTP hoặc gửi lại.'))}
                       </p>
                     </div>
                   )}
 
                   {otpResult && (
                     <div className="rounded-xl border border-sky-100 bg-sky-50 p-3">
-                      <p className="font-semibold text-sky-800 text-xs mb-1">Gợi ý nhắn {isTeacher ? 'GV' : 'HV'}:</p>
+                      <p className="font-semibold text-sky-800 text-xs mb-1">{tr('Gợi ý nhắn')} {isTeacher ? 'GV' : 'HV'}:</p>
                       <p className="font-mono text-xs bg-white rounded-lg p-2 border border-sky-100 whitespace-pre-wrap">
                         {guideMessage}
                       </p>
@@ -320,10 +326,10 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                         className="cms-btn cms-btn-outline w-full"
                         onClick={() => {
                           navigator.clipboard.writeText(guideMessage);
-                          toast.success('Đã copy hướng dẫn (không gồm mã OTP)');
+                          toast.success(tr('Đã copy hướng dẫn (không gồm mã OTP)'));
                         }}
                       >
-                        <Copy size={15} /> Copy hướng dẫn
+                        <Copy size={15} /> {tr('Copy hướng dẫn')}
                       </button>
                     )}
                     {(otpCountdown === 0 || !otpResult) && (
@@ -333,7 +339,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
                         onClick={generateOtp}
                         className="cms-btn cms-btn-outline w-full"
                       >
-                        <RefreshCw size={15} /> {otpResult ? 'Sinh lại OTP mới' : 'Tạo OTP'}
+                        <RefreshCw size={15} /> {tr(otpResult ? 'Sinh lại OTP mới' : 'Tạo OTP')}
                       </button>
                     )}
                   </div>
@@ -345,7 +351,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
 
         <div className="cms-sheet-footer">
           <button type="button" onClick={handleClose} className="cms-btn cms-btn-outline">
-            {manualDone ? 'Đóng' : 'Huỷ'}
+            {tr(manualDone ? 'Đóng' : 'Huỷ')}
           </button>
           {mode === 'manual' && !manualDone && (
             <button
@@ -354,7 +360,7 @@ export default function ResetPasswordOtpModal({ modal, onClose }) {
               disabled={manualLoading}
               className="cms-btn cms-btn-primary"
             >
-              <KeyRound size={16} /> {manualLoading ? 'Đang lưu…' : 'Cấp mật khẩu'}
+              <KeyRound size={16} /> {tr(manualLoading ? 'Đang lưu…' : 'Cấp mật khẩu')}
             </button>
           )}
         </div>

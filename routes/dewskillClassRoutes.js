@@ -171,8 +171,8 @@ router.post('/seed-defaults', ...requireAdmin, async (req, res) => {
       success: true,
       message:
         data.createdCount > 0
-          ? `Đã tạo ${data.createdCount} lớp học mẫu (đang ở chế độ Ẩn / Nháp)`
-          : 'Tất cả lớp học mẫu đã có sẵn trong danh sách',
+        ? `Đã tạo ${data.createdCount} lớp học mẫu và nạp nội dung SGK lớp 4–12; khóa mới đang ở chế độ Ẩn / Nháp`
+        : `Đã đồng bộ nội dung SGK lớp 4–12 vào ${data.sgkCourses?.totalCourses || 11} khóa học; khóa video đang chờ cập nhật`,
       data,
     });
   } catch (err) {

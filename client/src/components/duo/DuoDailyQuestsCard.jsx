@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react';
+import { ArrowRight, Flame, Gift, Sparkles, Target, Trophy, Video, Zap } from 'lucide-react';
 import { playDewNotificationSound } from '../../utils/dewNotificationSounds';
 import { dewSound } from '../../utils/dewSound';
 import { triggerDewHaptic } from '../../utils/dewHaptics';
@@ -26,11 +26,10 @@ function writeClaimedQuestIds(todayKey, ids) {
   } catch { /* ignore */ }
 }
 
-function QuestIcon({ quest, isDone }) {
-  if (isDone) return <Check size={16} color="#FFFFFF" strokeWidth={3} aria-hidden="true" />;
-  if (quest.icon === 'lightning') return <Zap size={16} className="text-amber-600" fill="#F59E0B" aria-hidden="true" />;
-  if (quest.icon === 'video') return <Video size={16} className="text-blue-600" aria-hidden="true" />;
-  return <Flame size={16} className="text-orange-600" fill="#FB923C" aria-hidden="true" />;
+function QuestIcon({ quest }) {
+  if (quest.icon === 'lightning') return <Zap size={16} color="#D97706" fill="#F59E0B" aria-hidden="true" />;
+  if (quest.icon === 'video') return <Video size={16} color="#2563EB" aria-hidden="true" />;
+  return <Flame size={16} color="#EA580C" fill="#FB923C" aria-hidden="true" />;
 }
 
 export function DuoDailyQuestsCard({
@@ -257,49 +256,50 @@ export function DuoDailyQuestsCard({
                       onOpenPractice?.();
                     }
                   }}
-                  className={`w-full rounded-2xl backdrop-blur-md border px-4 py-2.5 flex items-center justify-between gap-3 text-left shadow-[0_4px_12px_-6px_rgba(15,23,42,0.08),inset_0_1px_0_#fff] transition hover:border-slate-300 cursor-pointer disabled:opacity-70 ${
+                  className={`w-full rounded-[18px] backdrop-blur-md border px-3.5 py-2.5 flex items-center justify-between gap-2.5 text-left transition hover:border-slate-300 cursor-pointer disabled:opacity-70 ${
                     canClaim
-                      ? 'bg-gradient-to-r from-amber-50/90 to-emerald-50/85 border-amber-300/90 ring-1 ring-amber-200'
+                      ? 'bg-[#FFFBEB] border-[#FCD34D] ring-1 ring-amber-200'
                       : isDone
-                        ? 'bg-emerald-50/85 border-emerald-200/80'
-                        : 'bg-white/80 border-slate-100 hover:bg-white'
+                        ? 'bg-[#F0FDF4] border-[#BBF7D0]'
+                        : 'bg-[#FFFFFF]/90 border-[#E2E8F0]'
                   }`}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <span
-                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                        isDone ? 'bg-emerald-500 shadow-xs' : 'bg-slate-100/90 border border-white shadow-2xs'
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                        isDone ? 'border-[#86EFAC] bg-[#DCFCE7]' : 'border-[#E2E8F0] bg-white'
                       }`}
                     >
-                      <QuestIcon quest={quest} isDone={isDone} />
+                      <QuestIcon quest={quest} />
                     </span>
-                    <div className="min-w-0 flex-1">
-                      <span className={`block truncate text-[13px] font-bold ${isDone ? 'text-emerald-800' : 'text-slate-800'}`}>
-                        {quest.title}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`line-clamp-2 text-[13px] font-bold leading-snug ${isDone ? 'text-[#166534]' : 'text-[#1E293B]'}`}>
+                          {quest.title}
+                        </span>
+                        <span className={`shrink-0 text-xs font-extrabold tabular-nums ${isDone ? 'text-[#15803D]' : 'text-[#64748B]'}`}>
+                          {Math.min(quest.current, quest.target)}/{quest.target}
+                        </span>
+                      </div>
+                      <span className="block h-[7px] w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                        <span
+                          className={`block h-full rounded-full transition-all duration-300 ${isDone ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}
+                          style={{ width: `${pct}%` }}
+                        />
                       </span>
-                      {quest.current > 0 && !isDone ? (
-                        <div className="mt-1 flex items-center gap-2">
-                          <span className="block h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200/80">
-                            <span className="block h-full rounded-full bg-amber-400" style={{ width: `${pct}%` }} />
-                          </span>
-                          <span className="shrink-0 text-[10px] font-extrabold text-slate-500 tabular-nums">
-                            {Math.min(quest.current, quest.target)}/{quest.target}
-                          </span>
-                        </div>
-                      ) : null}
                     </div>
                   </div>
                   {quest.rewardXp ? (
                     <span
-                      className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-black border ${
+                      className={`inline-flex shrink-0 items-center gap-1 rounded-[10px] px-2 py-1 text-[11px] font-black border ${
                         canClaim
-                          ? 'animate-bounce bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] text-amber-950 border-amber-300 shadow-[0_6px_14px_-3px_rgba(245,158,11,0.5)]'
+                          ? 'animate-bounce bg-[#FDE047] text-[#78350F] border-[#F59E0B]'
                           : isClaimed
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                            : 'bg-gradient-to-b from-[#FEF08A] via-[#FBBF24] to-[#F59E0B] text-amber-950 border-amber-200/80 shadow-[0_4px_10px_-3px_rgba(217,119,6,0.35),inset_0_1.5px_1px_rgba(255,255,255,0.75)]'
+                            ? 'bg-[#DCFCE7] text-[#16A34A] border-[#DCFCE7]'
+                            : 'bg-[#FEF3C7] text-[#92400E] border-[#FEF3C7]'
                       }`}
                     >
-                      <Gift size={12} aria-hidden="true" />
+                      <Gift size={12} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} aria-hidden="true" />
                       <span>
                         {isClaiming
                           ? 'Đang nhận...'
@@ -330,12 +330,12 @@ export function DuoDailyQuestsCard({
     <section className="duo-card flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-slate-100">
-            <Target size={18} className="text-slate-700" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#F1F5F9]">
+            <Target size={18} className="text-[#334155]" aria-hidden="true" />
           </span>
           <h3 className="text-base font-black text-slate-900">Nhiệm vụ hôm nay</h3>
         </div>
-        <span className="rounded-xl bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-600">
+        <span className="rounded-xl bg-[#F1F5F9] px-2.5 py-1 text-xs font-extrabold text-[#334155]">
           {completedCount}/{resolvedQuests.length} xong
         </span>
       </div>
@@ -366,48 +366,48 @@ export function DuoDailyQuestsCard({
                   if (canClaim) void claimQuestChest(quest);
                   else onOpenPractice?.();
                 }}
-                className={`duo-pressable flex w-full items-center gap-2.5 rounded-2xl p-2.5 text-left transition hover:brightness-[0.99] cursor-pointer disabled:opacity-70 ${
+                className={`duo-pressable flex w-full items-center gap-2.5 rounded-2xl border p-2.5 text-left transition hover:brightness-[0.99] cursor-pointer disabled:opacity-70 ${
                   canClaim
-                    ? 'border-amber-300 bg-amber-50'
+                    ? '!border-[#FCD34D] bg-[#FFFBEB]'
                     : isDone
-                      ? 'border-emerald-200 bg-emerald-50'
-                      : 'border-slate-100 bg-slate-50'
+                      ? '!border-[#BBF7D0] bg-[#F0FDF4]'
+                      : '!border-[#F1F5F9] bg-[#F8FAFC]'
                 }`}
               >
                 <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
-                    isDone ? 'bg-emerald-500' : 'border border-slate-200 bg-white'
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
+                    isDone ? 'border-[#86EFAC] bg-[#DCFCE7]' : 'border-[#E2E8F0] bg-white'
                   }`}
                 >
-                  <QuestIcon quest={quest} isDone={isDone} />
+                  <QuestIcon quest={quest} />
                 </span>
                 <span className="min-w-0 flex-1 space-y-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className={`truncate text-[13px] font-bold ${isDone ? 'text-emerald-800' : 'text-slate-800'}`}>
+                    <span className={`line-clamp-2 text-[13px] font-bold leading-snug ${isDone ? 'text-[#166534]' : 'text-[#1E293B]'}`}>
                       {quest.title}
                     </span>
-                    <span className="shrink-0 text-xs font-extrabold text-slate-500">
+                    <span className={`shrink-0 text-xs font-extrabold tabular-nums ${isDone ? 'text-[#15803D]' : 'text-[#64748B]'}`}>
                       {Math.min(quest.current, quest.target)}/{quest.target}
                     </span>
                   </span>
-                  <span className="block h-[7px] overflow-hidden rounded-full bg-slate-200">
+                  <span className="block h-[7px] overflow-hidden rounded-full bg-[#E2E8F0]">
                     <span
-                      className={`block h-full rounded-full ${isDone ? 'bg-emerald-500' : 'bg-amber-400'}`}
+                      className={`block h-full rounded-full transition-all duration-300 ${isDone ? 'bg-[#16A34A]' : 'bg-[#DC2626]'}`}
                       style={{ width: `${pct}%` }}
                     />
                   </span>
                 </span>
                 {quest.rewardXp ? (
                   <span
-                    className={`inline-flex shrink-0 items-center gap-0.5 rounded-[10px] px-2 py-1 text-[11px] font-black ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-[10px] px-2 py-1 text-[11px] font-black ${
                       canClaim
-                        ? 'animate-bounce bg-amber-200 text-amber-950'
+                        ? 'animate-bounce border border-[#F59E0B] bg-[#FDE047] text-[#78350F]'
                         : isClaimed
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-900'
+                          ? 'bg-[#DCFCE7] text-[#16A34A]'
+                          : 'bg-[#FEF3C7] text-[#92400E]'
                     }`}
                   >
-                    <Gift size={13} aria-hidden="true" />
+                    <Gift size={13} color={canClaim ? '#78350F' : isClaimed ? '#16A34A' : '#D97706'} aria-hidden="true" />
                     <span>{isClaiming ? 'Đang nhận...' : canClaim ? `Mở rương +${quest.rewardXp}` : isClaimed ? `Đã nhận +${quest.rewardXp}` : `+${quest.rewardXp}`}</span>
                   </span>
                 ) : null}

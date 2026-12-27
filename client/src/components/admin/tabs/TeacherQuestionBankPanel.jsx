@@ -15,6 +15,7 @@ import {
 } from '../../../utils/htmlContent';
 import api, { apiFetch, buildMediaDownloadUrl, resolveMediaUrl } from '../../../services/api';
 import { getExamSubjectMeta } from '../../../utils/examSubjects';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const DIFF_LABELS = { easy: 'Cơ bản', medium: 'TB', hard: 'Nâng cao' };
 
@@ -51,7 +52,7 @@ function QuestionRow({ q, index, onEdit, onDelete, showImage }) {
             {DIFF_LABELS[q.difficulty] || 'TB'}
           </span>
           {!isEssay && correctLetter && (
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+            <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
               Đáp án {correctLetter}
             </span>
           )}
@@ -69,7 +70,7 @@ function QuestionRow({ q, index, onEdit, onDelete, showImage }) {
             href={buildMediaDownloadUrl(essayFile.fileUrl, essayFile.fileName)}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 text-xs font-bold text-emerald-600 flex items-center gap-1 hover:underline"
+            className="mt-1 text-xs font-bold text-slate-700 flex items-center gap-1 hover:underline"
           >
             <FileText size={12} /> {essayFile.fileName}
           </a>
@@ -98,6 +99,7 @@ function EmptyState({ icon: Icon, title, hint }) {
 }
 
 export default function TeacherQuestionBankPanel() {
+  const { tr } = useLanguage();
   const {
     questions,
     teacherExamConfigLoaded,
@@ -480,11 +482,11 @@ export default function TeacherQuestionBankPanel() {
             </div>
           </div>
           <div>
-            <label className="text-[11px] font-bold tracking-wide text-violet-700 block mb-1.5">
+            <label className="text-[11px] font-bold tracking-wide text-slate-700 block mb-1.5">
               Phút TL
             </label>
-            <div className="h-[42px] flex items-center gap-1.5 border-2 border-violet-200 bg-violet-50/60 rounded-xl px-2.5">
-              <Clock size={14} className="text-violet-700 shrink-0" />
+            <div className="h-[42px] flex items-center gap-1.5 border-2 border-slate-200 bg-slate-100/60 rounded-xl px-2.5">
+              <Clock size={14} className="text-slate-700 shrink-0" />
               <input
                 type="number"
                 min={1}
@@ -533,7 +535,7 @@ export default function TeacherQuestionBankPanel() {
             <button
               type="button"
               onClick={() => persistExamMinutes(teacherExamMinutesRef.current, teacherEssayExamMinutesRef.current)}
-              className="h-9 px-3 rounded-xl border border-emerald-200 text-emerald-700 bg-emerald-50 text-xs font-bold hover:bg-emerald-100"
+              className="h-9 px-3 rounded-xl border border-slate-200 text-slate-700 bg-slate-100 text-xs font-bold hover:bg-slate-100"
             >
               Lưu thời gian
             </button>
@@ -561,18 +563,18 @@ export default function TeacherQuestionBankPanel() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* ── TRẮC NGHIỆM ── */}
         <section className="bg-white rounded-2xl border-2 border-blue-100 shadow-sm overflow-hidden flex flex-col min-h-[420px]">
-          <header className="px-4 py-3 bg-gradient-to-r from-emerald-600 to-emerald-600 text-white flex items-center justify-between gap-2">
+          <header className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-slate-900 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ListChecks size={18} />
               <h3 className="font-bold text-sm">Trắc nghiệm</h3>
-              <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full font-bold">{mcQuestions.length}</span>
+              <span className="text-xs bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded-full font-bold">{mcQuestions.length}</span>
             </div>
           </header>
           <div className="px-3 py-2.5 border-b border-blue-50 flex flex-col min-[480px]:flex-row flex-wrap gap-2 bg-blue-50/40">
             <button
               type="button"
               onClick={() => openAddForm('multiple')}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm w-full min-[480px]:w-auto"
+              className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs w-full min-[480px]:w-auto"
             >
               <Plus size={14} /> Thêm câu
             </button>
@@ -628,19 +630,19 @@ export default function TeacherQuestionBankPanel() {
         </section>
 
         {/* ── TỰ LUẬN / THỰC HÀNH ── */}
-        <section className="bg-white rounded-2xl border-2 border-violet-100 shadow-sm overflow-hidden flex flex-col min-h-[420px]">
-          <header className="px-4 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center justify-between gap-2">
+        <section className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[420px]">
+          <header className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-slate-900 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <PenLine size={18} />
               <h3 className="font-bold text-sm">Tự luận / Thực hành</h3>
-              <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full font-bold">{essayQuestions.length}</span>
+              <span className="text-xs bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded-full font-bold">{essayQuestions.length}</span>
             </div>
           </header>
-          <div className="px-3 py-2.5 border-b border-violet-50 flex flex-wrap items-center gap-2 bg-emerald-50/40">
+          <div className="px-3 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-2 bg-slate-100/40">
             <button
               type="button"
               onClick={() => openAddForm('essay')}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"
             >
               <Plus size={14} /> Thêm câu / đề TH
             </button>
@@ -653,7 +655,7 @@ export default function TeacherQuestionBankPanel() {
                 value={tlSearch}
                 onChange={(e) => setTlSearch(e.target.value)}
                 placeholder="Tìm câu tự luận..."
-                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-violet-400"
+                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-900"
               />
             </div>
           </div>
@@ -682,12 +684,12 @@ export default function TeacherQuestionBankPanel() {
       {qForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl">
-            <div className={`px-6 py-4 flex items-center justify-between text-white ${qForm.type === 'essay' ? 'bg-gradient-to-r from-emerald-600 to-emerald-700' : 'bg-gradient-to-r from-emerald-600 to-emerald-600'}`}>
+            <div className={`px-6 py-4 flex items-center justify-between text-white ${qForm.type === 'essay' ? 'bg-slate-900' : 'bg-slate-900'}`}>
               <h3 className="font-bold flex items-center gap-2">
                 <HelpCircle size={20} />
-                {qForm.id ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}
+                {tr(qForm.id ? 'Sửa câu hỏi' : 'Thêm câu hỏi')}
                 <span className="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-full">
-                  {qForm.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm'}
+                  {tr(qForm.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm')}
                 </span>
               </h3>
               <button type="button" onClick={() => setQForm(null)} className="p-2 hover:bg-white/10 rounded-full">
@@ -697,7 +699,7 @@ export default function TeacherQuestionBankPanel() {
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">Môn</label>
+                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Môn')}</label>
                   <CmsSelect
                     value={qForm.section || activeSectionId}
                     onChange={(e) => setQForm({ ...qForm, section: e.target.value })}
@@ -709,27 +711,27 @@ export default function TeacherQuestionBankPanel() {
                   </CmsSelect>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">Độ khó</label>
+                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Độ khó')}</label>
                   <CmsSelect
                     value={qForm.difficulty}
                     onChange={(e) => setQForm({ ...qForm, difficulty: e.target.value })}
                     className="w-full border-2 border-slate-200 rounded-xl p-2.5 text-sm font-bold outline-none focus:border-blue-400"
                   >
-                    <option value="easy">Cơ bản</option>
-                    <option value="medium">Trung bình</option>
-                    <option value="hard">Nâng cao</option>
+                    <option value="easy">{tr('Cơ bản')}</option>
+                    <option value="medium">{tr('Trung bình')}</option>
+                    <option value="hard">{tr('Nâng cao')}</option>
                   </CmsSelect>
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold  text-slate-500 block mb-1">Nội dung câu hỏi</label>
+                <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Nội dung câu hỏi')}</label>
                 <textarea
                   value={qForm.q}
                   onChange={(e) => setQForm({ ...qForm, q: e.target.value })}
                   rows={3}
                   className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 resize-none"
-                  placeholder="Nhập câu hỏi..."
+                  placeholder={tr('Nhập câu hỏi...')}
                 />
               </div>
 
@@ -737,7 +739,7 @@ export default function TeacherQuestionBankPanel() {
                 <>
                   <div>
                     <label className="text-[11px] font-bold  text-slate-500 block mb-2">
-                      Hình minh họa <span className="text-slate-400 font-normal normal-case">(tùy chọn)</span>
+                      {tr('Hình minh họa')} <span className="text-slate-400 font-normal normal-case">({tr('tùy chọn')})</span>
                     </label>
                     <div className="flex flex-wrap items-start gap-3">
                       {qForm.imageUrl ? (
@@ -762,7 +764,7 @@ export default function TeacherQuestionBankPanel() {
                           ) : (
                             <>
                               <ImageIcon size={24} className="text-blue-400 mb-1" />
-                              <span className="text-xs font-bold text-blue-600">Thêm hình ảnh</span>
+                              <span className="text-xs font-bold text-blue-600">{tr('Thêm hình ảnh')}</span>
                             </>
                           )}
                           <input type="file" className="hidden" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.jfif" onChange={handleQuestionImageUpload} />
@@ -772,18 +774,18 @@ export default function TeacherQuestionBankPanel() {
                   </div>
                   <div>
                     <label className="text-[11px] font-bold  text-slate-500 block mb-2">
-                      Đáp án - bấm chữ cái để chọn đúng
+                      {tr('Đáp án - bấm chữ cái để chọn đúng')}
                     </label>
                     <div className="space-y-2">
                       {(qForm.options || ['', '', '', '']).map((opt, i) => (
                         <div
                           key={i}
-                          className={`flex items-center gap-2 p-2.5 rounded-xl border-2 transition ${qForm.correct === i ? 'border-emerald-400 bg-emerald-50' : 'border-slate-100'}`}
+                          className={`flex items-center gap-2 p-2.5 rounded-xl border-2 transition ${qForm.correct === i ? 'border-slate-200 bg-slate-100' : 'border-slate-100'}`}
                         >
                           <button
                             type="button"
                             onClick={() => setQForm({ ...qForm, correct: i })}
-                            className={`w-7 h-7 rounded-lg shrink-0 text-xs font-black ${qForm.correct === i ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}`}
+                            className={`w-7 h-7 rounded-lg shrink-0 text-xs font-black ${qForm.correct === i ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-400'}`}
                           >
                             {['A', 'B', 'C', 'D'][i]}
                           </button>
@@ -795,7 +797,7 @@ export default function TeacherQuestionBankPanel() {
                               setQForm({ ...qForm, options: o });
                             }}
                             className="flex-1 bg-transparent outline-none text-sm"
-                            placeholder={`Đáp án ${['A', 'B', 'C', 'D'][i]}...`}
+                            placeholder={`${tr('Đáp án')} ${['A', 'B', 'C', 'D'][i]}...`}
                           />
                           {qForm.correct === i && <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />}
                         </div>
@@ -809,7 +811,7 @@ export default function TeacherQuestionBankPanel() {
                 <>
                   <div>
                     <label className="text-[11px] font-bold  text-slate-500 block mb-2">
-                      File đề riêng (PDF / Excel) <span className="text-slate-400 font-normal normal-case">- chỉ gắn với câu này</span>
+                      {tr('File đề riêng (PDF / Excel)')} <span className="text-slate-400 font-normal normal-case">- {tr('chỉ gắn với câu này')}</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
                       {qForm.attachedFileUrl ? (
@@ -821,13 +823,13 @@ export default function TeacherQuestionBankPanel() {
                             className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-100 border border-orange-200 text-orange-900 text-xs font-bold max-w-full"
                           >
                             <FileText size={15} className="shrink-0" />
-                            <span className="truncate">{qForm.attachedFileName || 'Đề thực hành'}</span>
+                            <span className="truncate">{qForm.attachedFileName || tr('Đề thực hành')}</span>
                           </a>
                           <button
                             type="button"
                             onClick={() => setQForm({ ...qForm, attachedFileUrl: '', attachedFileName: '' })}
                             className="p-2 rounded-lg border border-red-200 text-red-500 bg-red-50 hover:bg-red-100"
-                            title="Xóa file"
+                            title={tr('Xóa file')}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -835,7 +837,7 @@ export default function TeacherQuestionBankPanel() {
                       ) : (
                         <label className={`inline-flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-orange-300 bg-orange-50/60 text-orange-900 text-xs font-bold cursor-pointer hover:bg-orange-100 ${pdfUploading ? 'opacity-60 pointer-events-none' : ''}`}>
                           {pdfUploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-                          Chọn file PDF / Excel
+                          {tr('Chọn file PDF / Excel')}
                           <input
                             type="file"
                             className="hidden"
@@ -847,13 +849,13 @@ export default function TeacherQuestionBankPanel() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold  text-slate-500 block mb-1">Gợi ý chấm / đáp án mẫu</label>
+                    <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Gợi ý chấm / đáp án mẫu')}</label>
                     <textarea
                       value={qForm.sampleAnswer || ''}
                       onChange={(e) => setQForm({ ...qForm, sampleAnswer: e.target.value })}
                       rows={3}
-                      className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-violet-400 resize-none"
-                      placeholder="Nội dung gợi ý cho giáo viên chấm..."
+                      className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-slate-900 resize-none"
+                      placeholder={tr('Nội dung gợi ý cho giáo viên chấm...')}
                     />
                   </div>
                 </>
@@ -861,14 +863,14 @@ export default function TeacherQuestionBankPanel() {
             </div>
             <div className="px-6 pb-6 flex gap-3">
               <button type="button" onClick={() => setQForm(null)} className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600 text-sm">
-                Huỷ
+                {tr('Huỷ')}
               </button>
               <button
                 type="button"
                 onClick={handleSaveQuestion}
-                className={`flex-1 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 ${qForm.type === 'essay' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}
+                className={`flex-1 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 ${qForm.type === 'essay' ? 'bg-red-600 hover:bg-red-600' : 'bg-red-600 hover:bg-red-600'}`}
               >
-                <Save size={16} /> Lưu
+                <Save size={16} /> {tr('Lưu')}
               </button>
             </div>
           </div>

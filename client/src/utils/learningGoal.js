@@ -6,13 +6,13 @@ export const LEARNING_GOAL_PERIODS = [
 ];
 export const LEARNING_GOAL_HOURS = [1, 2, 3, 4, 5];
 
-/** Mức độ theo số giờ/ngày - màu chuyển dần từ xanh (nhẹ) sang đỏ (cao). */
+/** Mức độ theo số giờ/ngày - đồng bộ màu thương hiệu đỏ với Mobile. */
 export const LEARNING_GOAL_LEVELS = {
-  1: { label: 'Người mới bắt đầu', color: '#10B981', soft: '#ECFDF5' },
-  2: { label: 'Biết cơ bản', color: '#0EA5E9', soft: '#F0F9FF' },
-  3: { label: 'Tập trung', color: '#F59E0B', soft: '#FFFBEB' },
-  4: { label: 'Chuyên sâu', color: '#F97316', soft: '#FFF7ED' },
-  5: { label: 'Bứt phá', color: '#DC2626', soft: '#FEF2F2' },
+  1: { label: 'Người mới bắt đầu', color: '#16A34A', soft: '#F0FDF4' },
+  2: { label: 'Biết cơ bản', color: '#DC2626', soft: '#FEF2F2' },
+  3: { label: 'Tập trung', color: '#D97706', soft: '#FFFBEB' },
+  4: { label: 'Chuyên sâu', color: '#EA580C', soft: '#FFF7ED' },
+  5: { label: 'Bứt phá', color: '#B91C1C', soft: '#FEF2F2' },
 };
 
 const MOTIVATION = {

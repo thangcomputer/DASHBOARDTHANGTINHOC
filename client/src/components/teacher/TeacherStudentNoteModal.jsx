@@ -64,7 +64,7 @@ export default function TeacherStudentNoteModal({ open, payload, onClose }) {
         onClick={onClose}
       />
       <div className="relative z-10 w-full max-w-md overflow-hidden rounded-[28px] border border-white/20 bg-white shadow-[0_25px_80px_-12px_rgba(0,0,0,0.55)]">
-        <div className="relative px-6 pt-6 pb-5 text-white bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-600">
+        <div className="relative px-6 pt-6 pb-5 text-white bg-red-600">
           <button
             type="button"
             onClick={onClose}

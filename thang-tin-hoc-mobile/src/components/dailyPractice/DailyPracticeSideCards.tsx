@@ -46,7 +46,7 @@ export function SpacedReviewCard({ spaced, starting = false, dewdropStyle = true
   if (dewdropStyle && compact && totalQueued === 0) {
     return (
       <DewCard contentStyle={styles.compactRow}>
-        <View style={[styles.compactIconBadge, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
+        <View style={[styles.compactIconBadge, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
           <Brain size={16} color="#16A34A" />
         </View>
         <View style={styles.compactCopyCol}>
@@ -308,8 +308,8 @@ const styles = StyleSheet.create({
   spacedCard: {
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     ...(Platform.OS === 'web'
       ? {
         backgroundImage:
@@ -349,15 +349,15 @@ const styles = StyleSheet.create({
   title: { flexShrink: 1, fontSize: 14, fontWeight: '900', color: '#0F172A' },
   subtitle: { fontSize: 11, fontWeight: '600', color: '#64748B', lineHeight: 16 },
   badge: { flexShrink: 0, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  badgeDue: { backgroundColor: '#16A34A' },
+  badgeDue: { backgroundColor: '#F1F5F9' },
   badgeQueued: { backgroundColor: '#FEF3C7' },
   badgeClean: { backgroundColor: '#F1F5F9' },
-  dewBadgeClean: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
+  dewBadgeClean: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   badgeText: { fontSize: 11, fontWeight: '900' },
   badgeTextDue: { color: '#FFFFFF' },
   badgeTextQueued: { color: '#92400E' },
   badgeTextClean: { color: '#64748B' },
-  dewBadgeTextClean: { color: '#15803D' },
+  dewBadgeTextClean: { color: '#334155' },
   desc: { fontSize: 12, lineHeight: 18, fontWeight: '500', color: '#475569' },
   spacedBtn: {
     flexDirection: 'row',
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 7,
     borderRadius: 9999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
     paddingVertical: 11,
@@ -391,7 +391,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   recommendText: { fontSize: 12, fontWeight: '600', color: '#334155' },
-  recommendTopic: { fontWeight: '900', color: '#15803D' },
+  recommendTopic: { fontWeight: '900', color: '#334155' },
   placementBtn: {
     flexDirection: 'row',
     alignItems: 'center',

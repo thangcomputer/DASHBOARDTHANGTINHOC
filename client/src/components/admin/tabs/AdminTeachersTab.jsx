@@ -147,7 +147,7 @@ function TeacherActionMenu({
       >
       {canManageTeacherActions && active && (
         <button type="button" role="menuitem" onClick={() => { handlePayTeacher(t); close(); }}
-          className={`${itemCls} text-emerald-700 hover:bg-emerald-50`}>
+          className={`${itemCls} text-slate-700 hover:bg-slate-100`}>
           <DollarSign size={15} className="shrink-0" />
           <span>Thanh toán lương</span>
         </button>
@@ -160,7 +160,7 @@ function TeacherActionMenu({
       )}
       {canManageTeacherActions && String(t.status).toLowerCase() === 'suspended' && (
         <button type="button" role="menuitem" onClick={() => { setAccessModal({ id: t.id, name: t.name || t.email || t.phone, type: 'reactivate' }); close(); }}
-          className={`${itemCls} text-emerald-700 hover:bg-emerald-50`}>
+          className={`${itemCls} text-slate-700 hover:bg-slate-100`}>
           <span className="shrink-0">▶</span><span>Khôi phục quyền giảng dạy</span>
         </button>
       )}
@@ -175,7 +175,7 @@ function TeacherActionMenu({
       {canManageTeacherActions && !active && !pending && String(t.status).toLowerCase() !== 'suspended' && (
         <button type="button" role="menuitem"
           onClick={() => { setAccessModal({ id: t.id, name: t.name || t.email || t.phone, type: 'manual' }); close(); }}
-          className={`${itemCls} text-violet-700 hover:bg-violet-50`}>
+          className={`${itemCls} text-slate-700 hover:bg-slate-100`}>
           <Unlock size={15} className="shrink-0" />
           <span>Cấp quyền thủ công</span>
         </button>
@@ -187,7 +187,7 @@ function TeacherActionMenu({
             else setAccessModal({ id: t.id, name: t.name || t.email || t.phone, type: 'manual' });
             close();
           }}
-          className={`${itemCls} ${canApprove ? 'text-emerald-700 hover:bg-emerald-50' : 'text-violet-700 hover:bg-violet-50'}`}>
+          className={`${itemCls} ${canApprove ? 'text-slate-700 hover:bg-slate-100' : 'text-slate-700 hover:bg-slate-100'}`}>
           <UserCheck size={15} className="shrink-0" />
           <span>{canApprove ? 'Cấp quyền giảng dạy' : 'Cấp quyền thủ công'}</span>
         </button>
@@ -204,7 +204,7 @@ function TeacherActionMenu({
           type="button"
           role="menuitem"
           onClick={() => { setEditTeacher({ ...t, _tab: 'history' }); close(); }}
-          className={`${itemCls} text-indigo-700 hover:bg-indigo-50`}
+          className={`${itemCls} text-slate-700 hover:bg-slate-100`}
         >
           <CalendarCheck size={15} className="shrink-0" />
           <span>Lịch sử sắp lịch</span>
@@ -289,7 +289,7 @@ export default function AdminTeachersTab() {
   }, [filteredTeachers, filterStatus]);
 
   const selectFilterClass =
-    'h-11 w-full bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 outline-none transition-all';
+    'h-11 w-full bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-900/15 outline-none transition-all';
 
   const menuProps = {
     openId: menuId,
@@ -310,7 +310,7 @@ export default function AdminTeachersTab() {
         <div className="px-3 pt-3 pb-2 sm:px-4 lg:px-6 lg:pt-4 space-y-3 shrink-0">
           <div className="flex flex-col gap-2 xl:flex-row xl:items-center xl:justify-between">
             <h2 className="text-base font-semibold text-slate-900 flex items-start gap-2 min-w-0">
-              <span className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+              <span className="w-9 h-9 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center flex-shrink-0">
                 <GraduationCap size={18} aria-hidden="true" />
               </span>
               <span className="min-w-0 break-words leading-snug">Quản lý Giảng viên</span>
@@ -353,7 +353,7 @@ export default function AdminTeachersTab() {
                 placeholder="Tìm tên / SĐT giảng viên..."
                 value={teacherSearch}
                 onChange={(e) => setTeacherSearch(e.target.value)}
-                className="pl-10 pr-3 h-11 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 outline-none w-full transition-all"
+                className="pl-10 pr-3 h-11 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-900/15 outline-none w-full transition-all"
                 aria-label="Tìm giảng viên"
               />
             </div>
@@ -584,7 +584,7 @@ export default function AdminTeachersTab() {
                           type="button"
                           onClick={() => setReviewModal(t)}
                           className={`text-left text-[12px] font-semibold rounded-lg px-2 py-1 border ${t.practicalStatus === 'reviewed'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+                              ? 'bg-slate-100 text-slate-700 border-slate-200'
                               : 'bg-amber-50 text-amber-700 border-amber-100'
                             }`}
                         >
@@ -594,7 +594,7 @@ export default function AdminTeachersTab() {
                         <span className="text-xs text-slate-400 font-medium">Chưa nộp</span>
                       )}
                       {t.approvedAt && (
-                        <p className="text-[11px] text-emerald-600 mt-1 flex items-center gap-0.5">
+                        <p className="text-[11px] text-slate-700 mt-1 flex items-center gap-0.5">
                           <CheckCircle2 size={10} /> {new Date(t.approvedAt).toLocaleDateString('vi-VN')}
                         </p>
                       )}
@@ -691,7 +691,7 @@ export default function AdminTeachersTab() {
           <div className="cms-sheet w-full md:max-w-md" role="dialog" aria-modal="true">
             <div className="cms-sheet-handle md:hidden" aria-hidden="true" />
             <div className="cms-sheet-header">
-              <span className="cms-sheet-header__side bg-emerald-50 text-emerald-600" aria-hidden="true">
+              <span className="cms-sheet-header__side bg-slate-100 text-slate-700" aria-hidden="true">
                 <Unlock size={18} />
               </span>
               <h3 className="cms-sheet-header__title">Cấp quyền giảng viên</h3>
@@ -701,10 +701,10 @@ export default function AdminTeachersTab() {
             </div>
             <div className="cms-sheet-body space-y-4">
               <div className="rounded-xl bg-slate-50 border border-slate-100 p-4 flex items-center gap-3">
-                <Avatar initials={approveModal.name?.substring(0, 2).toUpperCase() || 'GV'} name={approveModal.name} role="teacher" src={approveModal.avatar} gender={approveModal.gender} color="bg-emerald-500" size="card" />
+                <Avatar initials={approveModal.name?.substring(0, 2).toUpperCase() || 'GV'} name={approveModal.name} role="teacher" src={approveModal.avatar} gender={approveModal.gender} color="bg-slate-900" size="card" />
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900 truncate">{approveModal.name}</p>
-                  <p className="text-[13px] text-slate-500 mt-0.5">Điểm test: <span className="text-emerald-700 font-semibold">{approveModal.testScore}/100</span></p>
+                  <p className="text-[13px] text-slate-500 mt-0.5">Điểm test: <span className="text-slate-700 font-semibold">{approveModal.testScore}/100</span></p>
                 </div>
               </div>
               <div className="space-y-2">
@@ -716,7 +716,7 @@ export default function AdminTeachersTab() {
                   { icon: FileSpreadsheet, label: 'Cập nhật tài liệu' },
                 ].map(({ icon: Icon, label }) => (
                   <div key={label} className="flex items-center gap-2 text-[13px] text-slate-600">
-                    <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                    <span className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
                       <Icon size={13} />
                     </span>
                     {label}

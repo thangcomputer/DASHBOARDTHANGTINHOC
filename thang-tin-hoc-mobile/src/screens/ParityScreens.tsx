@@ -1880,7 +1880,7 @@ export function NewsScreen() {
         <ChevronDown size={14} color={colors.muted} />
       </Pressable>
       {openNewsFilter === filter ? (
-        <View style={[styles.newsDropdown, filter === 'period' && styles.newsDropdownAlignRight]}>
+        <View style={[styles.newsDropdown, filter === 'period' ? styles.newsDropdownAlignRight : styles.newsDropdownAlignLeft]}>
           {options.map((option) => (
             <Pressable
               key={option.label}
@@ -3179,7 +3179,7 @@ export function TeacherTrainingScreen() {
             const plainText = guide.description.replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
             const showToggle = plainText.length > 120 || hasHtml;
             return <Card key={guide.id} style={styles.trainingGuide}>
-              <View style={styles.trainingGuideIcon}><Text style={styles.trainingGuideIconText}>{guide.icon || '📄'}</Text></View>
+              <View style={styles.trainingGuideIcon}><Text style={styles.trainingGuideIconText}>{guide.icon || 'TL'}</Text></View>
               <View style={styles.flex}>
                 <Text style={styles.cardTitle}>{guide.title}</Text>
                 {!guide.description.trim() ? (
@@ -3506,7 +3506,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   feedComposerLocked: { padding: spacing.md, backgroundColor: '#F8FAFC', borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
   feedLockRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   feedLockIconWrap: { width: 38, height: 38, borderRadius: radius.md, backgroundColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  feedLockBadge: { position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
+  feedLockBadge: { position: 'absolute', bottom: -2, right: -2, width: 16, height: 16, borderRadius: 8, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#FFFFFF' },
   feedLockTitle: { color: colors.ink, fontSize: typography.caption, fontWeight: '800' },
   feedLockText: { color: colors.muted, fontSize: typography.micro, lineHeight: 16, marginTop: 2 },
   feedComposer: { gap: spacing.md, padding: spacing.md, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOpacity: 0.04, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
@@ -3692,9 +3692,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   newsControl: { minWidth: 0, minHeight: 38, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, backgroundColor: colors.surface },
   newsControlOpen: { borderColor: colors.brand },
   newsControlText: { flexShrink: 1, color: colors.ink, fontSize: 10, fontWeight: '600' },
-  newsDropdown: { position: 'absolute', top: 42, left: 0, minWidth: 170, zIndex: 60, padding: 3, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, backgroundColor: colors.surface, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 32 },
-  newsDropdownAlignRight: { left: undefined, right: 0 },
-  newsDropdownOption: { minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: 4 },
+  newsDropdown: { position: 'absolute', top: 42, minWidth: 176, zIndex: 60, padding: 4, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: colors.surface, shadowColor: '#0F172A', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.14, shadowRadius: 12, elevation: 32 },
+  newsDropdownAlignLeft: { left: 0 },
+  newsDropdownAlignRight: { right: 0 },
+  newsDropdownOption: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: 8 },
   newsDropdownOptionSelected: { backgroundColor: colors.brand },
   newsDropdownOptionText: { flex: 1, color: colors.ink, fontSize: typography.caption, fontWeight: '500' },
   newsDropdownOptionTextSelected: { color: '#FFFFFF', fontWeight: '700' },
@@ -3719,12 +3720,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   newsViews: { color: colors.muted, fontSize: 11 },
   centerPickerWrap: { position: 'relative', zIndex: 1, elevation: 1, marginBottom: spacing.sm },
   centerPickerWrapOpen: { zIndex: 50, elevation: 30 },
-  centerDropdown: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: radius.sm, backgroundColor: '#FFFFFF' },
-  centerDropdownOpen: { borderColor: colors.brand },
+  centerDropdown: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: '#FFFFFF', outlineStyle: 'none' as never },
+  centerDropdownOpen: { borderColor: '#DC2626' },
   centerDropdownText: { color: colors.ink, fontSize: typography.small, fontWeight: '700' },
-  centerDropdownMenu: { position: 'absolute', top: 48, left: 0, right: 0, zIndex: 60, padding: 3, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md, backgroundColor: '#FFFFFF', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 8, elevation: 32 },
-  centerDropdownOption: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm, borderRadius: 4 },
-  centerDropdownOptionSelected: { backgroundColor: '#1D65D1' },
+  centerDropdownMenu: { position: 'absolute', top: 48, left: 0, right: 0, zIndex: 60, padding: 4, borderWidth: 1, borderColor: colors.line, borderRadius: 12, backgroundColor: '#FFFFFF', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.14, shadowRadius: 12, elevation: 32 },
+  centerDropdownOption: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.sm, borderRadius: 8 },
+  centerDropdownOptionSelected: { backgroundColor: '#DC2626' },
   centerDropdownOptionText: { color: colors.ink, fontSize: typography.caption, fontWeight: '500' },
   centerDropdownOptionTextSelected: { color: '#FFFFFF', fontWeight: '700' },
   centerBannerImage: { width: '100%', aspectRatio: 2.3, borderRadius: radius.md, backgroundColor: colors.canvas },
@@ -3876,7 +3877,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quizAiHint: { color: colors.muted, fontSize: typography.micro, lineHeight: 16 },
   quizQuestionSectionHeader: { minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderWidth: 1, borderColor: '#EEF0F4', borderRadius: radius.lg, backgroundColor: '#F8FAFC' },
   quizQuestionSectionTitle: { flex: 1, color: colors.ink, fontSize: typography.small, fontWeight: '900' },
-  quizAddQuestionButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: '#0F172A' },
+  quizAddQuestionButton: { minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.sm, borderRadius: radius.md, backgroundColor: '#DC2626' },
   quizAddQuestionText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '900' },
   quizEmptyQuestions: { alignItems: 'center', justifyContent: 'center', gap: 4, padding: spacing.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.line, borderRadius: radius.lg, backgroundColor: '#F8FAFC' },
   quizEmptyQuestionsTitle: { color: colors.ink, fontSize: typography.caption, fontWeight: '800' },
@@ -3903,7 +3904,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   trainingTabText: { maxWidth: '100%', color: colors.ink, fontSize: typography.micro, fontWeight: '700' },
   trainingTabTextActive: { color: colors.ink },
   trainingTabCount: { position: 'absolute', top: 3, right: 3, minWidth: 18, height: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, borderRadius: radius.pill, backgroundColor: '#EEF2F7' },
-  trainingTabCountActive: { backgroundColor: '#0F172A' },
+  trainingTabCountActive: { backgroundColor: '#DC2626' },
   trainingTabCountText: { color: '#64748B', fontSize: typography.micro, lineHeight: 16, fontWeight: '800' },
   trainingTabCountTextActive: { color: '#FFFFFF' },
   trainingCard: { overflow: 'hidden' },

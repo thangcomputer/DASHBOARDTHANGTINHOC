@@ -177,14 +177,14 @@ test('Daily Practice DewSkill sync parity components and screen wiring exist', (
 
   assert.match(screenSrc, /dewUnitHeaderFooter/, 'DailyPracticeScreen UnitStageHeader must stack CTA cleanly on footer to avoid clipping');
   assert.match(screenSrc, /dewMobileTopBar/, 'DailyPracticeScreen must render compact 1-row DewSkill mobile top bar');
-  assert.match(screenSrc, /dewMobileStageHeroCard/, 'DailyPracticeScreen must render glossy active stage hero on narrow mobile');
-  assert.match(screenSrc, /dewMobileLockedAccordionCard/, 'DailyPracticeScreen must collapse locked units into accordion preview cards on narrow mobile');
+  assert.match(screenSrc, /dewMobileStageHeroCard/, 'DailyPracticeScreen must render unified stage hero for unlocked and locked units');
+  assert.match(screenSrc, /dewStagePreviewBtn/, 'DailyPracticeScreen must render Xem trước preview button inside locked stage banner footer');
 
   const webPathView = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/components/student/dailyPractice/PathView.jsx'),
     'utf8',
   );
-  assert.match(webPathView, /expandedLockedIds/, 'Web PathView must collapse locked units into mobile accordions');
+  assert.match(webPathView, /expandedLockedIds/, 'Web PathView must collapse locked units under unified stage banner preview');
 
   const webStageHeader = fs.readFileSync(
     path.resolve(__dirname, '../../client/src/components/student/dailyPractice/PathUnitStageHeader.jsx'),
@@ -400,7 +400,7 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
 
   const msgSrc = readMobile('screens/MessageScreens.tsx');
   assert.match(msgSrc, /Tìm giảng viên, nhóm lớp\.\.\./, 'MessagesScreen must shorten search placeholder for DewSkill');
-  assert.match(msgSrc, /Trợ lý AI GiaSuTinHoc24h/, 'MessagesScreen must pin Trợ lý AI GiaSuTinHoc24h channel for DewSkill');
+  assert.match(msgSrc, /AI Tin Học/, 'MessagesScreen must pin AI Tin Học channel for DewSkill');
   assert.match(msgSrc, /Trực tuyến 24\/7/, 'MessagesScreen pinned AI row must show Trực tuyến 24/7');
 
   const coursesSrc = readMobile('screens/StudentCoursesScreen.tsx');
@@ -417,7 +417,7 @@ test('All 10 Mobile DewSkill screens & shell upgrades preserve parity and isolat
   assert.match(webFeed, /renderFeedMarkdownBody/, 'Web FeedBoard must render Markdown headings and bold text cleanly');
 
   const supportSrc = readMobile('screens/SupportEntryScreen.tsx');
-  assert.match(supportSrc, /Trợ lý AI GiaSuTinHoc24h/, 'SupportEntryScreen must show Trợ lý AI GiaSuTinHoc24h directly on main screen for DewSkill');
+  assert.match(supportSrc, /AI Tin Học/, 'SupportEntryScreen must show AI Tin Học directly on main screen for DewSkill');
   assert.match(supportSrc, /Nhân viên hỗ trợ trực tiếp/, 'SupportEntryScreen must show Nhân viên hỗ trợ trực tiếp directly on main screen');
   assert.match(supportSrc, /0984 623 486/, 'SupportEntryScreen must show Hotline & Zalo card directly for DewSkill');
 

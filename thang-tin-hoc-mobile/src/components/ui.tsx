@@ -340,16 +340,13 @@ const BrandingTopBar = React.memo(function BrandingTopBar({ floating = false }: 
         isStudent && styles.brandingTopBarStudent,
         isDark ? styles.brandingTopBarDark : styles.brandingTopBarDew,
         Platform.OS === 'web' && ({
-          backgroundColor: 'transparent',
-          borderBottomColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.92)',
-          backgroundImage: isDark
-            ? 'radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 56%), linear-gradient(180deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.78) 54%, rgba(15, 23, 42, 0.88) 100%)'
-            : 'radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 58%), linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(248, 255, 251, 0.80) 52%, rgba(255, 255, 255, 0.86) 100%)',
-          backdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
-          WebkitBackdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.94)',
+          borderBottomColor: isDark ? 'rgba(148, 163, 184, 0.2)' : '#E2E8F0',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           boxShadow: isDark
-            ? '0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1.5px 1px rgba(255, 255, 255, 0.22), inset 0 -2px 6px rgba(74, 222, 128, 0.10)'
-            : '0 12px 32px rgba(21, 128, 61, 0.12), 0 3px 10px rgba(15, 23, 42, 0.05), inset 0 2px 2px rgba(255, 255, 255, 0.96), inset 0 -2px 6px rgba(167, 243, 208, 0.30), inset 0 0 0 1px rgba(255, 255, 255, 0.42)',
+            ? '0 4px 16px rgba(0, 0, 0, 0.35)'
+            : '0 2px 10px rgba(15, 23, 42, 0.05)',
         } as never),
         floating
           ? {
@@ -766,10 +763,9 @@ export function FormField({
 
 export function EmptyState({ title, message }: { title: string; message: string }) {
   const { isDark } = useAppTheme();
-  const isBrandStudent = useIsBrandStudent();
   return (
     <Card style={styles.stateCard}>
-      <View style={[styles.stateIcon, isBrandStudent && !isDark && { backgroundColor: '#F0FDF4' }]}><Inbox size={22} color={isDark ? darkColors.brand : (isBrandStudent ? '#16A34A' : theme.brand)} /></View>
+      <View style={[styles.stateIcon, { backgroundColor: isDark ? '#1E293B' : '#F1F5F9' }]}><Inbox size={22} color={isDark ? '#94A3B8' : '#475569'} /></View>
       <Text style={styles.stateTitle}>{title}</Text>
       <Text style={styles.stateMessage}>{message}</Text>
     </Card>
@@ -782,7 +778,7 @@ export function ErrorState({ onRetry, message }: { onRetry: () => void; message?
     <Card style={styles.stateCard}>
       <View style={[styles.stateIcon, { backgroundColor: isDark ? 'rgba(220, 38, 38, 0.18)' : colors.redSoft }]}><CircleAlert size={22} color={colors.red} /></View>
       <Text style={styles.stateTitle}>Chưa thể tải nội dung</Text>
-      <Text style={styles.stateMessage}>{message || 'Đây là trạng thái lỗi minh họa trong bản demo.'}</Text>
+      <Text style={styles.stateMessage}>{message || 'Không thể kết nối máy chủ. Vui lòng thử lại.'}</Text>
       <PrimaryButton title="Thử lại" variant="secondary" onPress={onRetry} />
     </Card>
   );
@@ -806,8 +802,8 @@ export function LoadingSkeleton({ rows = 3 }: { rows?: number }) {
 }
 
 export function ProgressBar({ value }: { value: number }) {
-  useAppTheme();
-  const isBrandStudent = useIsBrandStudent();
+  const pct = Math.max(0, Math.min(100, value));
+  const fillColor = pct >= 100 ? '#16A34A' : '#DC2626';
   return (
     <View
       style={styles.progressTrack}
@@ -816,7 +812,7 @@ export function ProgressBar({ value }: { value: number }) {
       accessibilityValue={{ min: 0, max: 100, now: value }}
       accessibilityLabel={`Tiến độ ${value}%`}
     >
-      <View style={[styles.progressFill, { width: `${Math.max(0, Math.min(100, value))}%` }, isBrandStudent && { backgroundColor: '#22C55E' }]} />
+      <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: fillColor }]} />
     </View>
   );
 }
@@ -993,13 +989,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   badgeTextCompact: { fontSize: 9, lineHeight: 12, fontWeight: '700' },
   avatar: { alignItems: 'center', justifyContent: 'center' },
   avatarText: { color: colors.brandDark, fontWeight: '800' },
-  button: { minHeight: 50, borderRadius: 9999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)' },
-  buttonBrand: { backgroundColor: '#DC2626', borderColor: 'rgba(255, 255, 255, 0.34)' },
+  button: { minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#DC2626' },
+  buttonBrand: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
   buttonSecondary: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1' },
   buttonQuiet: { backgroundColor: 'transparent', borderWidth: 0 },
   buttonDisabled: { opacity: 0.55 },
-  buttonText: { color: '#FFFFFF', fontWeight: '700', fontSize: typography.body, letterSpacing: 0.2 },
-  buttonTextSecondary: { color: '#334155', fontWeight: '700' },
+  buttonText: { color: '#FFFFFF', fontWeight: '600', fontSize: typography.body, letterSpacing: 0 },
+  buttonTextSecondary: { color: '#334155', fontWeight: '600' },
   pressed: { transform: [{ translateY: 1 }] },
   searchWrap: {
     flexDirection: 'row',
@@ -1038,7 +1034,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   inputDew: {
     borderRadius: 18,
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
   },
   inputDark: {
     borderRadius: 18,

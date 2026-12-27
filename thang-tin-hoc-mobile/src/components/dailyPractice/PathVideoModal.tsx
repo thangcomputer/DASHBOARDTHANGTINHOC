@@ -1127,7 +1127,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(22, 163, 74, 0.18)',
   },
   embeddedEyebrow: {
-    color: '#16A34A',
+    color: '#334155',
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 0.6,
@@ -1261,15 +1261,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   itemActive: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#16A34A',
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
   itemIndex: { width: 30, height: 30, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  itemIndexActive: { backgroundColor: '#22C55E' },
+  itemIndexActive: { backgroundColor: '#F1F5F9' },
   itemIndexIdle: { backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#FDE68A' },
   itemIndexText: { color: '#92400E', fontSize: 12, fontWeight: '900' },
   itemTitle: { color: '#0F172A', fontSize: 14, fontWeight: '800' },
-  itemTitleActive: { color: '#166534', fontWeight: '900' },
+  itemTitleActive: { color: '#334155', fontWeight: '900' },
   itemMeta: { color: '#64748B', fontSize: 11, fontWeight: '700', marginTop: 2 },
   footer: {
     flexDirection: 'row',
@@ -1293,7 +1293,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
   },
   markWatchedText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900' },
   watchLockedPill: {
@@ -1316,10 +1316,10 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1.5,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
   },
-  watchedText: { color: '#15803D', fontSize: 12, fontWeight: '900' },
+  watchedText: { color: '#334155', fontSize: 12, fontWeight: '900' },
   accordionsWrap: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
@@ -1346,7 +1346,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15,23,42,0.88)',
   },
   studyToolPillActive: {
-    borderColor: '#4ADE80',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(15,23,42,0.96)',
   },
   accordionCard: {
@@ -1374,9 +1374,9 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     padding: 12,
     borderRadius: 16,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1.5,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     gap: 8,
   },
   rememberedHeaderRow: {
@@ -1393,7 +1393,7 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   rememberedTitle: {
-    color: '#166534',
+    color: '#334155',
     fontSize: 12,
     fontWeight: '900',
     flexShrink: 1,
@@ -1402,7 +1402,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
   },
   rememberedReadyText: {
     color: '#FFFFFF',
@@ -1414,7 +1414,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#F1F5F9',
     gap: 6,
   },
   rememberedItemTop: {
@@ -1441,10 +1441,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
   },
   rememberedPassedText: {
-    color: '#15803D',
+    color: '#334155',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -1457,10 +1457,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
   },
   rememberedAnswerLabel: {
-    color: '#15803D',
+    color: '#334155',
     fontWeight: '900',
   },
   rememberedAnswerText: {

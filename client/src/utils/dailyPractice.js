@@ -38,7 +38,19 @@ export function vnTodayKey(date = new Date()) {
   }).format(date);
 }
 
-export const topicColor = (key) => TOPIC_COLORS[key] || TOPIC_COLORS.green;
+export const topicColor = (key, subjectName = '') => {
+  const name = String(subjectName || '').toLowerCase();
+  if (/\bword\b|soạn thảo/.test(name)) {
+    return { from: '#38BDF8', to: '#0284C7', soft: '#F0F9FF', text: '#0369A1' };
+  }
+  if (/\bexcel\b|bảng tính/.test(name)) {
+    return { from: '#EF4444', to: '#DC2626', soft: '#FEF2F2', text: '#B91C1C' };
+  }
+  if (/powerpoint|\bppt\b|trình chiếu/.test(name)) {
+    return { from: '#FB923C', to: '#EA580C', soft: '#FFF7ED', text: '#C2410C' };
+  }
+  return TOPIC_COLORS[key] || TOPIC_COLORS.green;
+};
 
 /** Mỗi chặng lộ trình một màu (xoay vòng) - giống các "phần" của Duolingo. */
 export const UNIT_COLORS = [

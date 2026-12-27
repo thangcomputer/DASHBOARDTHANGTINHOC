@@ -36,6 +36,8 @@ export const SOCKET_EVENTS = {
   CALL_ICE: 'socket:call:ice',
   CALL_ENDED: 'socket:call:ended',
   CALL_TIMEOUT: 'socket:call:timeout',
+  CALL_MISSED: 'socket:call:missed',
+  CALL_SEEN: 'socket:call:seen',
   CALL_ERROR: 'socket:call:error',
   CALL_HISTORY_UPDATED: 'socket:call:history-updated',
   ATTENDANCE_AWAITING_CONFIRM: 'socket:attendance:awaiting-confirm',
@@ -325,6 +327,8 @@ function bindSocketEvents(instance: Socket, token: string) {
     ['call:ice', SOCKET_EVENTS.CALL_ICE],
     ['call:ended', SOCKET_EVENTS.CALL_ENDED],
     ['call:timeout', SOCKET_EVENTS.CALL_TIMEOUT],
+    ['call:missed', SOCKET_EVENTS.CALL_MISSED],
+    ['call:seen', SOCKET_EVENTS.CALL_SEEN],
     ['call:error', SOCKET_EVENTS.CALL_ERROR],
   ] as const;
   const historyChangingEvents = new Set<string>([
@@ -335,6 +339,8 @@ function bindSocketEvents(instance: Socket, token: string) {
     SOCKET_EVENTS.CALL_REJECTED,
     SOCKET_EVENTS.CALL_ENDED,
     SOCKET_EVENTS.CALL_TIMEOUT,
+    SOCKET_EVENTS.CALL_MISSED,
+    SOCKET_EVENTS.CALL_SEEN,
     SOCKET_EVENTS.CALL_ERROR,
   ]);
   for (const [socketEvent, deviceEvent] of callEvents) {

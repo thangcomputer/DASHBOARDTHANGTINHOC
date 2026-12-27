@@ -5,7 +5,7 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View,
+  Alert, Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View,
   type ImageStyle,
 } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
@@ -321,8 +321,9 @@ export function CertPrepLevelScreen() {
           <Switch
             value={immediateFeedback}
             onValueChange={setImmediateFeedback}
-            trackColor={{ false: '#CBD5E1', true: '#22C55E' }}
-            thumbColor="#FFFFFF"
+            trackColor={{ false: '#CBD5E1', true: '#FCA5A5' }}
+            thumbColor={immediateFeedback ? '#DC2626' : '#FFFFFF'}
+            {...(Platform.OS === 'web' ? ({ activeThumbColor: '#DC2626' } as Record<string, string>) : {})}
           />
         </View>
       </Card>
@@ -1125,7 +1126,7 @@ export function CertPrepResultScreen() {
               >
                 <Text style={styles.attemptCell}>{`Lần ${row.attempt}`}</Text>
                 <Text style={[styles.attemptCell, styles.attemptDate]}>{row.submittedAt ? new Date(row.submittedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' }) : '--'}</Text>
-                <Text style={styles.attemptCell}>{row.score}</Text>
+                <Text style={styles.attemptCell}>{`${row.score}%`}</Text>
                 <Text style={[styles.attemptCell, { color: row.passed ? colors.green : colors.red }]}>{row.passed ? 'Đạt' : 'Chưa đạt'}</Text>
               </Pressable>
             ))}

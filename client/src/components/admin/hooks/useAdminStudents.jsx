@@ -14,6 +14,7 @@ import { studentToExcelRow } from '../../../utils/studentImportExportColumns';
 import api from '../../../services/api';
 import { questionMatchesExamSubject } from '../../../utils/htmlContent';
 import { EXAM_RESULTS_STUDENTS_FETCH_CAP } from './adminConstants';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const PAGE_SIZE = 10;
 
@@ -21,6 +22,7 @@ const PAGE_SIZE = 10;
  * Student list filters, pagination, CRUD, export, and student-tab UI state.
  */
 export function useAdminStudents({ activeTab, setDeleteModal, sqSectionRef }) {
+  const { tr } = useLanguage();
   const {
     students,
     addStudent: ctxAddStudent,
@@ -242,14 +244,14 @@ export function useAdminStudents({ activeTab, setDeleteModal, sqSectionRef }) {
                 <button
                   type="button"
                   onClick={() => printInvoice()}
-                  className="flex-1 min-w-[120px] py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 min-w-[120px] py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                 >
                   <Printer size={18} />  In (print)
                 </button>
                 <button
                   type="button"
                   onClick={() => exportPDF({ studentName: student.name })}
-                  className="flex-1 min-w-[120px] py-3.5 bg-emerald-600 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
+                  className="flex-1 min-w-[120px] py-3.5 bg-red-600 text-white font-bold rounded-xl shadow-lg hover:bg-red-700 transform hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
                 >
                   <Download size={18} />    Tải PDF
                 </button>
@@ -379,7 +381,7 @@ export function useAdminStudents({ activeTab, setDeleteModal, sqSectionRef }) {
       XLSX.utils.book_append_sheet(wb, ws, 'HocVien');
       XLSX.writeFile(wb, `DanhSachHocVien_${Date.now()}.xlsx`);
       toast.dismiss(tid);
-      toast.success('Xuất Excel thành công!');
+      toast.success(tr('Xuất Excel thành công!'));
     } catch (e) {
       toast.dismiss(tid);
       toast.error('Xuất Excel thất bại: ' + (e.message || 'Lỗi không xác định'));

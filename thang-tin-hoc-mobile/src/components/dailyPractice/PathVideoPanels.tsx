@@ -719,7 +719,7 @@ export function VideoTimelineNotesPanel({
           accessibilityRole="button"
           accessibilityLabel="Cập nhật mốc thời gian video hiện tại"
         >
-          <Clock3 size={12} color="#4ADE80" />
+          <Clock3 size={12} color="#F87171" />
           <Text style={styles.timePillText}>{formatVideoTimestamp(currentSec)}</Text>
         </Pressable>
         <TextInput
@@ -823,7 +823,7 @@ export function VideoTimelineNotesPanel({
                   style={styles.timePill}
                   accessibilityRole="button"
                 >
-                  <Clock3 size={11} color="#4ADE80" />
+                  <Clock3 size={11} color="#F87171" />
                   <Text style={styles.timePillText}>{formatVideoTimestamp(note.atSec)}</Text>
                 </Pressable>
                 {filter === 'all' && note.lessonTitle ? (
@@ -1198,7 +1198,7 @@ export function PathLessonAiAssistantPanel({
       {tab === 'tips' ? (
         <View style={styles.summaryBox}>
           <View style={styles.summaryTitleRow}>
-            <Sparkles size={13} color="#86EFAC" />
+            <Sparkles size={13} color="#E2E8F0" />
             <Text style={styles.summaryTitleText}>
               {`Trọng tâm: ${lessonTitle || unitTitle || courseTitle || 'Bài học'}`}
             </Text>
@@ -1242,7 +1242,7 @@ export function PathLessonAiAssistantPanel({
                     accessibilityState={{ checked: done }}
                   >
                     {done ? (
-                      <CheckSquare size={15} color="#4ADE80" />
+                      <CheckSquare size={15} color="#DC2626" />
                     ) : (
                       <Square size={15} color="#64748B" />
                     )}
@@ -1274,7 +1274,7 @@ export function PathLessonAiAssistantPanel({
               >
                 {m.role === 'assistant' && m.title ? (
                   <View style={styles.chatAiHeaderRow}>
-                    <Bot size={14} color="#86EFAC" />
+                    <Bot size={14} color="#E2E8F0" />
                     <Text style={styles.chatAiHeaderTitle}>{m.title}</Text>
                   </View>
                 ) : null}
@@ -1307,7 +1307,7 @@ export function PathLessonAiAssistantPanel({
             ) : null}
             {asking ? (
               <View style={styles.chatLoadingPill}>
-                <ActivityIndicator size="small" color="#86EFAC" />
+                <ActivityIndicator size="small" color="#E2E8F0" />
                 <Text style={styles.chatLoadingText}>AI đang trả lời...</Text>
               </View>
             ) : null}
@@ -1436,7 +1436,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addCircleBtnActive: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
   },
   chipRow: {
     flexDirection: 'row',
@@ -1584,8 +1584,8 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   aiTabBtnActive: {
-    backgroundColor: '#22C55E',
-    borderColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
   },
   aiTabText: {
     color: '#E2E8F0',
@@ -1683,7 +1683,7 @@ const styles = StyleSheet.create({
   },
   summaryTitleText: {
     flex: 1,
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1720,7 +1720,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   checklistHeading: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1745,7 +1745,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   checkRowTextDone: {
-    color: '#BBF7D0',
+    color: '#E2E8F0',
   },
   chatContainer: {
     gap: 8,
@@ -1787,7 +1787,7 @@ const styles = StyleSheet.create({
   },
   chatAiHeaderTitle: {
     flex: 1,
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -1810,7 +1810,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
   chatLoadingText: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 11.5,
     fontWeight: '600',
   },
@@ -1848,13 +1848,13 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(74, 222, 128,0.2)',
   },
   mdHeadingMajor: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 13,
     fontWeight: '900',
     lineHeight: 19,
   },
   mdHeading3: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 12.5,
     fontWeight: '800',
     lineHeight: 18,
@@ -1903,7 +1903,7 @@ const styles = StyleSheet.create({
     borderLeftColor: 'rgba(255,255,255,0.08)',
   },
   mdTableHeaderText: {
-    color: '#BBF7D0',
+    color: '#E2E8F0',
     fontSize: 11.5,
     fontWeight: '800',
     lineHeight: 16,
@@ -1922,7 +1922,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   mdCalloutTip: {
-    borderLeftColor: '#4ADE80',
+    borderLeftColor: '#DC2626',
     backgroundColor: 'rgba(34, 197, 94,0.1)',
   },
   mdCalloutWarn: {
@@ -1930,7 +1930,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245,158,11,0.1)',
   },
   mdCalloutTextTip: {
-    color: '#DCFCE7',
+    color: '#F1F5F9',
     fontSize: 11.5,
     lineHeight: 17,
   },
@@ -1952,7 +1952,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#4ADE80',
+    backgroundColor: '#DC2626',
     marginTop: 6,
   },
   mdNumBadge: {
@@ -1965,7 +1965,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   mdNumBadgeText: {
-    color: '#86EFAC',
+    color: '#E2E8F0',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -2018,8 +2018,8 @@ const styles = StyleSheet.create({
     borderColor: '#334155',
   },
   askBtnActive: {
-    backgroundColor: '#15803D',
-    borderColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
   },
   askBtnText: {
     color: '#94A3B8',

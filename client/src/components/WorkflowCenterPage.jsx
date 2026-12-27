@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { workflowsAPI } from '../services/api';
 import { useToast } from '../utils/useToast';
+import { useLanguage } from '../context/LanguageContext';
 
 function formatTime(t) {
   if (!t) return '';
@@ -20,6 +21,7 @@ const STATUS_CLS = {
 };
 
 export default function WorkflowCenterPage() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [items, setItems] = useState([]);
   const [openCount, setOpenCount] = useState(0);
@@ -77,7 +79,7 @@ export default function WorkflowCenterPage() {
             <GitBranch className="text-teal-600" size={22} /> Workflow
           </h1>
           <p className="text-xs text-gray-500 font-medium mt-1">
-            {openCount} đang mở · duyệt GV / mở khóa thi / chi lương
+            {tr(`${openCount} đang mở · duyệt GV / mở khóa thi / chi lương`)}
           </p>
         </div>
         <button type="button" onClick={load} className="p-2.5 rounded-xl bg-gray-50 text-gray-500">
@@ -88,13 +90,13 @@ export default function WorkflowCenterPage() {
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         <Filter size={14} className="text-gray-400" />
         <CmsSelect value={status} onChange={(e) => setStatus(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
-          <option value="open">Đang mở</option>
-          <option value="completed">Hoàn thành</option>
-          <option value="rejected">Từ chối</option>
-          <option value="all">Tất cả</option>
+          <option value="open">{tr('Đang mở')}</option>
+          <option value="completed">{tr('Hoàn thành')}</option>
+          <option value="rejected">{tr('Từ chối')}</option>
+          <option value="all">{tr('Tất cả')}</option>
         </CmsSelect>
         <CmsSelect value={definitionKey} onChange={(e) => setDefinitionKey(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold bg-white">
-          <option value="">Mọi loại</option>
+          <option value="">{tr('Mọi loại')}</option>
           {definitions.map((d) => (
             <option key={d.key} value={d.key}>{d.name}</option>
           ))}
@@ -103,11 +105,11 @@ export default function WorkflowCenterPage() {
 
       {status === 'open' && (
         <div className="bg-white border border-gray-100 rounded-xl p-3 shrink-0">
-          <label className="text-[10px] font-black text-gray-400 ">Ghi chú khi duyệt / từ chối</label>
+          <label className="text-[10px] font-black text-gray-400 ">{tr('Ghi chú khi duyệt / từ chối')}</label>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Tùy chọn..."
+            placeholder={tr('Tùy chọn...')}
             className="mt-1 w-full border border-gray-200 rounded-xl px-3 py-2 text-sm"
           />
         </div>
@@ -117,7 +119,7 @@ export default function WorkflowCenterPage() {
         {loading ? (
           <div className="p-12 flex justify-center text-gray-400"><Loader2 className="animate-spin" size={28} /></div>
         ) : items.length === 0 ? (
-          <div className="p-12 text-center text-sm font-bold text-gray-400">Không có workflow</div>
+          <div className="p-12 text-center text-sm font-bold text-gray-400">{tr('Không có workflow')}</div>
         ) : (
           <ul className="divide-y divide-gray-50">
             {items.map((w) => (

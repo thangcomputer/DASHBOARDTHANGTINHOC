@@ -442,7 +442,7 @@ export default function TeacherWeeklySlotGrid({
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm sm:rounded-3xl">
       <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-3 sm:px-4">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
           <Table2 size={18} />
         </div>
         <h3 className="text-sm font-black tracking-tight text-slate-900 sm:text-base">
@@ -453,10 +453,10 @@ export default function TeacherWeeklySlotGrid({
       <div className="m-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:m-4 sm:p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Users size={14} className="shrink-0 text-emerald-600" />
+            <Users size={14} className="shrink-0 text-slate-700" />
             <span className="text-xs font-black tracking-wide text-slate-600">Lọc học viên</span>
           </div>
-          <span className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-extrabold text-emerald-700">
+          <span className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-700">
             {rows.length} học viên
           </span>
         </div>
@@ -468,8 +468,8 @@ export default function TeacherWeeklySlotGrid({
                 if (searchOpen) setNameQuery('');
                 setSearchOpen((open) => !open);
               }}
-              className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg border ${searchOpen ? 'border-emerald-300 bg-emerald-50' : 'border-emerald-100 bg-emerald-50/70 hover:bg-emerald-50'
-                } text-emerald-600`}
+              className={`flex h-[36px] w-[36px] shrink-0 items-center justify-center rounded-lg border ${searchOpen ? 'border-slate-200 bg-slate-100' : 'border-slate-200 bg-slate-100/70 hover:bg-slate-100'
+                } text-slate-700`}
               aria-label={searchOpen ? 'Đóng tìm kiếm học viên' : 'Tìm học viên'}
               aria-expanded={searchOpen}
             >
@@ -485,8 +485,8 @@ export default function TeacherWeeklySlotGrid({
                 type="button"
                 onClick={() => setRosterFilter(opt.id)}
                 className={`flex min-h-[36px] min-w-0 flex-1 items-center justify-center gap-1 rounded-lg border px-2 text-xs font-extrabold transition ${rosterFilter === opt.id
-                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-500 hover:text-emerald-700'
+                    ? 'border-slate-200 bg-red-50 border border-red-200 text-red-700 shadow-sm'
+                    : 'border-slate-200 bg-white text-slate-500 hover:text-slate-700'
                   }`}
                 aria-pressed={rosterFilter === opt.id}
               >
@@ -503,13 +503,13 @@ export default function TeacherWeeklySlotGrid({
             aria-label={`Chọn khóa học, hiện tại ${courseFilter || 'Tất cả khóa học'}`}
             aria-haspopup="dialog"
             aria-expanded={coursePickerOpen}
-            className="flex min-h-[36px] w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left lg:w-[280px] xl:w-[320px] lg:shrink-0 hover:border-emerald-300 transition"
+            className="flex min-h-[36px] w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left lg:w-[280px] xl:w-[320px] lg:shrink-0 hover:border-slate-200 transition"
           >
             <span className="shrink-0 text-xs font-bold text-slate-500">Khóa học</span>
-            <span className="min-w-0 flex-1 truncate text-center text-xs font-extrabold text-emerald-700">
+            <span className="min-w-0 flex-1 truncate text-center text-xs font-extrabold text-slate-700">
               {courseFilter || 'Tất cả khóa học'}
             </span>
-            <ChevronDown size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <ChevronDown size={16} className="shrink-0 text-slate-700" aria-hidden="true" />
           </button>
         </div>
         {searchOpen ? (
@@ -520,16 +520,16 @@ export default function TeacherWeeklySlotGrid({
             placeholder="Lọc tên học viên"
             aria-label="Lọc theo tên học viên"
             autoFocus
-            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 outline-none focus:border-emerald-300"
+            className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 outline-none focus:border-slate-900"
           />
         ) : null}
       </div>
 
-      <div className="mx-3 flex min-h-9 items-center justify-between border border-b-0 border-slate-200 bg-emerald-50/70 px-1 sm:mx-4">
+      <div className="mx-3 flex min-h-9 items-center justify-between border border-b-0 border-slate-200 bg-slate-100/70 px-1 sm:mx-4">
         <button
           type="button"
           onClick={goPrev}
-          className="flex h-8 w-8 items-center justify-center text-emerald-600"
+          className="flex h-8 w-8 items-center justify-center text-slate-700"
           aria-label="Tuần trước"
         >
           <ChevronLeft size={16} />
@@ -537,7 +537,7 @@ export default function TeacherWeeklySlotGrid({
         <button
           type="button"
           onClick={goThisWeek}
-          className="px-2 text-xs font-extrabold text-emerald-700"
+          className="px-2 text-xs font-extrabold text-slate-700"
           aria-label="Về tuần hiện tại"
         >
           {formatWeekRangeLabel(weekStart)}
@@ -545,7 +545,7 @@ export default function TeacherWeeklySlotGrid({
         <button
           type="button"
           onClick={goNext}
-          className="flex h-8 w-8 items-center justify-center text-emerald-600"
+          className="flex h-8 w-8 items-center justify-center text-slate-700"
           aria-label="Tuần sau"
         >
           <ChevronRight size={16} />
@@ -568,7 +568,7 @@ export default function TeacherWeeklySlotGrid({
                   aria-label="Sắp xếp theo tên"
                   title="Sắp xếp theo tên A–Z hoặc Z–A"
                   wrapperClassName="mt-1 w-full"
-                  className={`!h-7 w-full !rounded-md border !bg-white !px-1.5 !py-0.5 text-xs font-semibold text-slate-600 ${sort.kind === 'name' ? '!border-emerald-300 !text-emerald-700' : '!border-slate-200'
+                  className={`!h-7 w-full !rounded-md border !bg-white !px-1.5 !py-0.5 text-xs font-semibold text-slate-600 ${sort.kind === 'name' ? '!border-slate-200 !text-slate-700' : '!border-slate-200'
                     }`}
                 >
                   {sort.kind !== 'name' && <option value="">Tên</option>}
@@ -583,14 +583,14 @@ export default function TeacherWeeklySlotGrid({
                 return (
                   <th
                     key={key}
-                    className={`w-[5rem] min-w-[5rem] border-b border-r border-slate-200 px-0.5 py-1.5 text-center align-bottom ${isToday ? 'bg-emerald-50/80' : ''
+                    className={`w-[5rem] min-w-[5rem] border-b border-r border-slate-200 px-0.5 py-1.5 text-center align-bottom ${isToday ? 'bg-[#FEF2F2]' : ''
                       }`}
                   >
                     <div className={`${past ? 'opacity-70' : ''}`}>
-                      <div className={`text-xs font-black ${isToday ? 'text-emerald-700' : 'text-slate-700'}`}>
+                      <div className={`text-xs font-black ${isToday ? 'text-[#DC2626]' : 'text-slate-700'}`}>
                         {WEEKDAY_LABELS[i]}
                       </div>
-                      <div className={`text-xs font-semibold ${isToday ? 'text-emerald-500' : 'text-slate-400'}`}>
+                      <div className={`text-xs ${isToday ? 'font-extrabold text-[#DC2626]' : 'font-semibold text-slate-400'}`}>
                         {key.slice(8, 10)}/{key.slice(5, 7)}
                       </div>
                     </div>
@@ -599,7 +599,7 @@ export default function TeacherWeeklySlotGrid({
                       onClick={() => setSortMenuDayIndex(i)}
                       aria-label={`Chọn sắp xếp lịch theo giờ ${WEEKDAY_LABELS[i]}`}
                       aria-haspopup="dialog"
-                      className={`mt-0.5 flex h-6 w-full items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-semibold ${dayActive ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-transparent text-slate-500 hover:bg-white'
+                      className={`mt-0.5 flex h-6 w-full items-center justify-center gap-0.5 rounded-md border px-1 text-xs font-semibold ${dayActive ? 'border-red-200 bg-[#FEF2F2] text-[#DC2626]' : 'border-transparent text-slate-500 hover:bg-white'
                         }`}
                     >
                       <span>{dayActive ? (sort.dir === 'asc' ? '↑' : '↓') : 'Giờ'}</span>
@@ -669,7 +669,7 @@ export default function TeacherWeeklySlotGrid({
                   <button
                     type="button"
                     onClick={() => setRosterExpanded((v) => !v)}
-                    className="text-xs font-black text-emerald-600 hover:text-emerald-700 hover:underline  tracking-wide"
+                    className="text-xs font-black text-slate-700 hover:text-slate-700 hover:underline  tracking-wide"
                   >
                     {rosterExpanded
                       ? 'Thu gọn'
@@ -698,7 +698,7 @@ export default function TeacherWeeklySlotGrid({
             className="flex max-h-[min(80vh,36rem)] w-full max-w-md flex-col gap-1 rounded-2xl bg-white p-3 shadow-2xl sm:p-4"
           >
             <header className="mb-1 flex items-center gap-2.5 border-b border-slate-200 pb-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
                 <BookOpen size={17} />
               </span>
               <span className="min-w-0 flex-1">
@@ -726,11 +726,11 @@ export default function TeacherWeeklySlotGrid({
                       setCourseFilter(course);
                       setCoursePickerOpen(false);
                     }}
-                    className={`flex min-h-[46px] w-full items-center justify-between gap-3 rounded-xl px-2 text-left text-xs font-bold transition ${selected ? 'bg-emerald-50 text-emerald-700' : 'text-slate-900 hover:bg-slate-50'
+                    className={`flex min-h-[46px] w-full items-center justify-between gap-3 rounded-xl px-2 text-left text-xs font-bold transition ${selected ? 'bg-slate-100 text-slate-700' : 'text-slate-900 hover:bg-slate-50'
                       }`}
                   >
                     <span>{course || 'Tất cả khóa học'}</span>
-                    {selected ? <Check size={17} className="shrink-0 text-emerald-600" /> : null}
+                    {selected ? <Check size={17} className="shrink-0 text-slate-700" /> : null}
                   </button>
                 );
               })}
@@ -753,7 +753,7 @@ export default function TeacherWeeklySlotGrid({
             className="w-full max-w-md rounded-2xl bg-white p-3 shadow-2xl sm:p-4"
           >
             <header className="mb-1 flex items-center gap-2.5 border-b border-slate-200 pb-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
                 <Table2 size={17} />
               </span>
               <span className="min-w-0 flex-1">
@@ -789,11 +789,11 @@ export default function TeacherWeeklySlotGrid({
                     else setSort({ kind: 'day', dir: option.value, dayIndex: sortMenuDayIndex });
                     setSortMenuDayIndex(null);
                   }}
-                  className={`flex min-h-[46px] w-full items-center justify-between gap-3 rounded-xl px-2 text-left text-xs font-bold transition ${selected ? 'bg-emerald-50 text-emerald-700' : 'text-slate-900 hover:bg-slate-50'
+                  className={`flex min-h-[46px] w-full items-center justify-between gap-3 rounded-xl px-2 text-left text-xs font-bold transition ${selected ? 'bg-slate-100 text-slate-700' : 'text-slate-900 hover:bg-slate-50'
                     }`}
                 >
                   <span>{option.label}</span>
-                  {selected ? <Check size={17} className="shrink-0 text-emerald-600" /> : null}
+                  {selected ? <Check size={17} className="shrink-0 text-slate-700" /> : null}
                 </button>
               );
             })}
@@ -875,7 +875,7 @@ function SlotCell({
   const gate = getStudentScheduleGate(student, studentSchedules || schedules, dateKey, existingId || null);
 
   const options = extra ? [extra, ...WEEK_SLOT_OPTIONS] : WEEK_SLOT_OPTIONS;
-  const dayTd = `h-[4.5rem] min-w-0 border-b border-r border-slate-200 px-1 py-1 ${isToday ? 'bg-emerald-50/50' : ''}`;
+  const dayTd = `h-[4.5rem] min-w-0 border-b border-r border-slate-200 px-1 py-1 ${isToday ? 'bg-slate-100/50' : ''}`;
 
   if (otherCourse) {
     const otherRangeLabel = formatSlotRangeLabel(dayOccupying?.startTime, dayOccupying?.endTime);
@@ -896,7 +896,7 @@ function SlotCell({
       ? (extra?.label || WEEK_SLOT_OPTIONS.find((o) => o.value === slotValue)?.label || formatSlotRangeLabel(own.startTime, own.endTime) || slotValue)
       : '-';
     const tone = String(own?.status) === 'completed'
-      ? 'bg-emerald-50 border-emerald-100 text-emerald-700'
+      ? 'bg-slate-100 border-slate-200 text-slate-700'
       : own
         ? 'bg-slate-50 border-slate-100 text-slate-500'
         : 'bg-transparent border-transparent text-slate-300';
@@ -925,7 +925,7 @@ function SlotCell({
         onChange={(e) => {
           onChange(student, dateKey, e.target.value);
         }}
-        className={`!min-h-11 w-full min-w-0 max-w-full justify-center rounded-md border border-transparent bg-transparent px-0 text-center text-xs font-semibold hover:!bg-white/70 focus-visible:!border-emerald-300 focus-visible:!bg-white ${own
+        className={`!min-h-11 w-full min-w-0 max-w-full justify-center rounded-md border border-transparent bg-transparent px-0 text-center text-xs font-semibold hover:!bg-white/70 focus-visible:!border-slate-200 focus-visible:!bg-white ${own
             ? '!text-amber-700'
             : '!text-slate-600'
           } ${busy ? 'opacity-60' : ''} ${disabledAll ? '!cursor-not-allowed' : 'cursor-pointer'}`}

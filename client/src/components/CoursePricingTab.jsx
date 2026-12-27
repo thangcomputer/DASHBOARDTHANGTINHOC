@@ -16,6 +16,7 @@ import { useToast } from '../utils/useToast';
 import { cmsConfirmAction } from '../utils/cmsDialog';
 import { useModal } from '../utils/Modal.jsx';
 import { useData } from '../context/DataContext';
+import { useLanguage } from '../context/LanguageContext';
 import { apiFetch, resolveMediaUrl } from '../services/api';
 import lessonPracticeApi from '../services/lessonPracticeApi';
 import { calculateDiscountPrice, isCourseDiscountActive } from '../utils/coursePricing';
@@ -192,6 +193,7 @@ function CourseModal({
   onClose,
   onSaved,
 }) {
+  const { tr } = useLanguage();
   const toast = useToast();
   const isEdit = !!course?._id;
 
@@ -424,7 +426,7 @@ function CourseModal({
       }).then((r) => r.json());
 
       if (res.success) {
-        toast.success(isEdit ? `✅ Đã cập nhật "${form.name}"` : `✅ Đã thêm "${form.name}"`);
+        toast.success(isEdit ? `Đã cập nhật "${form.name}"` : `Đã thêm "${form.name}"`);
         onSaved(res.data);
         onClose();
       } else {
@@ -444,7 +446,7 @@ function CourseModal({
     >
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[min(92vh,920px)]">
         {/* Header lớn - cùng kiểu modal học viên */}
-        <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-8 py-6 flex items-center justify-between flex-shrink-0">
+        <div className="bg-red-600 px-8 py-6 flex items-center justify-between flex-shrink-0">
           <h3 className="text-white font-black text-xl sm:text-2xl flex items-center gap-4">
             <div className="p-2 bg-white/20 rounded-2xl backdrop-blur-md">
               <BookOpen size={28} />
@@ -465,7 +467,7 @@ function CourseModal({
             {/* Cột trái: Thông tin & học phí */}
             <div className="space-y-5 md:border-r border-gray-100 md:pr-10">
               <h4 className="font-black text-gray-400 text-xs mb-2 flex items-center gap-2  tracking-[0.2em]">
-                <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs shadow-lg shadow-emerald-200">1</span>
+                <span className="w-6 h-6 rounded-lg bg-red-600 text-white flex items-center justify-center text-xs shadow-lg shadow-slate-900/10">1</span>
                 Thông tin khóa học
               </h4>
 
@@ -495,8 +497,8 @@ function CourseModal({
                 </div>
                 <div>
                   <label className="text-xs font-black text-gray-500  tracking-widest block mb-2">Giảm giá (%)</label>
-                  <div className="flex items-center bg-gray-50 border-2 border-transparent focus-within:border-emerald-500 focus-within:bg-white rounded-[20px] px-4 py-4 transition-all shadow-sm gap-1">
-                    <Percent size={14} className="text-emerald-500 flex-shrink-0" />
+                  <div className="flex items-center bg-gray-50 border-2 border-transparent focus-within:border-slate-200 focus-within:bg-white rounded-[20px] px-4 py-4 transition-all shadow-sm gap-1">
+                    <Percent size={14} className="text-slate-700 flex-shrink-0" />
                     <input
                       type="number"
                       value={form.discountPercent}
@@ -512,11 +514,11 @@ function CourseModal({
 
               <div className="rounded-2xl border border-amber-100 bg-amber-50/60 p-4">
                 <p className="mb-3 text-xs font-black  tracking-wider text-amber-800">
-                  Thời gian khuyến mãi
+                  {tr('Thời gian khuyến mãi')}
                 </p>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="block text-xs font-bold text-gray-600">
-                    Bắt đầu
+                    {tr('Bắt đầu')}
                     <input
                       type="datetime-local"
                       value={form.discountStartsAt}
@@ -525,7 +527,7 @@ function CourseModal({
                     />
                   </label>
                   <label className="block text-xs font-bold text-gray-600">
-                    Kết thúc
+                    {tr('Kết thúc')}
                     <input
                       type="datetime-local"
                       value={form.discountEndsAt}
@@ -536,7 +538,7 @@ function CourseModal({
                   </label>
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-gray-500">
-                  Để trống cả hai nếu muốn giữ mức giảm không thời hạn. Khi đặt lịch, giá giảm chỉ áp dụng trong khoảng thời gian này.
+                  {tr('Để trống cả hai nếu muốn giữ mức giảm không thời hạn. Khi đặt lịch, giá giảm chỉ áp dụng trong khoảng thời gian này.')}
                 </p>
               </div>
 
@@ -560,17 +562,17 @@ function CourseModal({
                 </div>
                 <div>
                   <label className="text-xs font-black text-gray-500  tracking-widest block mb-2">Giá thu thực tế</label>
-                  <div className={`rounded-[20px] px-4 py-3 border-2 min-h-[56px] flex flex-col justify-center shadow-sm transition ${hasDiscount ? 'border-emerald-200 bg-emerald-50' : 'border-transparent bg-gray-50'
+                  <div className={`rounded-[20px] px-4 py-3 border-2 min-h-[56px] flex flex-col justify-center shadow-sm transition ${hasDiscount ? 'border-slate-200 bg-slate-100' : 'border-transparent bg-gray-50'
                     }`}>
                     {hasDiscount ? (
                       <>
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="line-through text-gray-400 text-[11px]">{fmt(form.price)}đ</span>
-                          <span className="bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
+                          <span className="bg-red-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
                             -{form.discountPercent}%
                           </span>
                         </div>
-                        <span className="text-base font-black text-emerald-600 leading-tight">{fmt(effective)}đ</span>
+                        <span className="text-base font-black text-slate-700 leading-tight">{fmt(effective)}đ</span>
                       </>
                     ) : (
                       <span className="text-base font-black text-blue-700 leading-tight">
@@ -607,7 +609,7 @@ function CourseModal({
                       type="button"
                       onClick={() => setForm((f) => ({ ...f, thumbnail: '' }))}
                       className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80"
-                      title="Xóa ảnh"
+                      title={tr('Xóa ảnh')}
                     >
                       <X size={14} aria-hidden="true" />
                     </button>
@@ -615,7 +617,7 @@ function CourseModal({
                 ) : (
                   <label className="flex h-28 cursor-pointer flex-col items-center justify-center gap-1 rounded-[20px] border-2 border-dashed border-gray-200 bg-gray-50 text-xs font-bold text-gray-400 transition hover:border-blue-400 hover:text-blue-600">
                     {uploadingImage ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
-                    {uploadingImage ? 'Đang tải ảnh...' : 'Chọn ảnh banner (tối đa 5MB)'}
+                    {uploadingImage ? tr('Đang tải ảnh...') : tr('Chọn ảnh banner (tối đa 5MB)')}
                     <input
                       type="file"
                       accept="image/*"
@@ -646,9 +648,9 @@ function CourseModal({
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div>
                     <label className="block text-xs font-black  tracking-widest text-gray-500">
-                      Tinh chỉnh màu banner khóa học
+                      {tr('Tinh chỉnh màu banner khóa học')}
                     </label>
-                    <p className="mt-1 text-xs text-gray-400">Để trống để dùng màu mặc định.</p>
+                    <p className="mt-1 text-xs text-gray-400">{tr('Để trống để dùng màu mặc định.')}</p>
                   </div>
                   {(form.bannerColorStart || form.bannerColorEnd) && (
                     <button
@@ -656,7 +658,7 @@ function CourseModal({
                       onClick={() => setForm((f) => ({ ...f, bannerColorStart: '', bannerColorEnd: '' }))}
                       className="shrink-0 text-xs font-bold text-blue-600 hover:text-blue-800"
                     >
-                      Mặc định
+                      {tr('Mặc định')}
                     </button>
                   )}
                 </div>
@@ -667,7 +669,7 @@ function CourseModal({
                       ? `linear-gradient(135deg, ${form.bannerColorStart || '#DC2626'}, ${form.bannerColorEnd || '#7F1D1D'})`
                       : 'linear-gradient(135deg, #DC2626, #7F1D1D)',
                   }}
-                  aria-label="Xem trước màu banner"
+                  aria-label={tr('Xem trước màu banner')}
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white p-2.5">
@@ -697,7 +699,7 @@ function CourseModal({
             {/* Cột phải: Môn thi */}
             <div className="space-y-5 md:pl-2">
               <h4 className="font-black text-gray-400 text-xs mb-2 flex items-center gap-2  tracking-[0.2em]">
-                <span className="w-6 h-6 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs shadow-lg shadow-emerald-200">2</span>
+                <span className="w-6 h-6 rounded-lg bg-red-600 text-white flex items-center justify-center text-xs shadow-lg shadow-slate-900/10">2</span>
                 Môn thi trong Phòng Thi ({selectedCount})
               </h4>
 
@@ -711,7 +713,7 @@ function CourseModal({
                           value={groupLabelDraft}
                           onChange={(e) => setGroupLabelDraft(e.target.value)}
                           maxLength={60}
-                          className="flex-1 min-w-0 bg-white border-2 border-purple-300 rounded-xl px-3 py-1.5 text-xs font-black text-gray-700  tracking-widest outline-none focus:border-purple-500"
+                          className="flex-1 min-w-0 bg-white border-2 border-slate-300 rounded-xl px-3 py-1.5 text-xs font-black text-gray-700  tracking-widest outline-none focus:border-red-500"
                           aria-label="Tên nhóm môn Admin tạo"
                           autoFocus
                           onKeyDown={(e) => {
@@ -729,7 +731,7 @@ function CourseModal({
                           type="button"
                           disabled={savingGroupLabel}
                           onClick={saveAdminGroupLabel}
-                          className="w-8 h-8 inline-flex items-center justify-center rounded-xl bg-purple-600 text-white hover:bg-purple-700 disabled:opacity-50"
+                          className="w-8 h-8 inline-flex items-center justify-center rounded-xl bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
                           title="Lưu tên nhóm"
                         >
                           {savingGroupLabel ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -757,7 +759,7 @@ function CourseModal({
                             type="button"
                             title="Sửa tên nhóm"
                             onClick={openEditAdminGroupLabel}
-                            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-purple-600 hover:bg-purple-50 transition"
+                            className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition"
                           >
                             <Edit2 size={12} aria-hidden="true" />
                             <span className="sr-only">Sửa tên nhóm</span>
@@ -793,7 +795,7 @@ function CourseModal({
                             <span className="text-sm font-semibold text-gray-700 min-w-0 flex-1 truncate">{label}</span>
                             {isCustom && (
                               <>
-                                <span className="text-[9px] font-black  text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded group-hover:opacity-0 transition-opacity">Mới</span>
+                                <span className="text-[9px] font-black  text-red-700 bg-red-50 px-1.5 py-0.5 rounded group-hover:opacity-0 transition-opacity">Mới</span>
                                 <div className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-center gap-0.5">
                                   <button
                                     type="button"
@@ -861,7 +863,7 @@ function CourseModal({
                         const src = otherCourses.find((c) => String(c._id) === String(importCourseId));
                         mergeExamSubjectsFromCourse(src);
                       }}
-                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-2xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                      className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-2xl bg-red-600 text-white hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed transition"
                       title="Thêm môn thi từ khóa đã chọn"
                     >
                       <Plus size={18} />
@@ -889,13 +891,13 @@ function CourseModal({
                   <button
                     type="button"
                     onClick={() => setShowNewSubject(true)}
-                    className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-3 rounded-2xl hover:bg-emerald-100 transition"
+                    className="w-full inline-flex items-center justify-center gap-1.5 text-xs font-bold text-slate-700 bg-slate-100 border border-slate-200 px-3 py-3 rounded-2xl hover:bg-slate-100 transition"
                   >
                     <Plus size={14} /> Thêm môn thi mới vào hệ thống
                   </button>
                 ) : (
-                  <div className="space-y-2 bg-emerald-50/60 border border-emerald-100 rounded-2xl p-3">
-                    <p className="text-[11px] font-bold text-emerald-800 ">Tạo môn thi mới</p>
+                  <div className="space-y-2 bg-slate-100/60 border border-slate-200 rounded-2xl p-3">
+                    <p className="text-[11px] font-bold text-slate-700 ">Tạo môn thi mới</p>
                     <input
                       type="text"
                       value={newSubjectLabel}
@@ -904,18 +906,18 @@ function CourseModal({
                         setNewSubjectLabel(v);
                         setNewSubjectId(slugifyExamSubjectId(v));
                       }}
-                      className="w-full border-2 border-emerald-100 rounded-xl px-3 py-2 text-sm focus:border-emerald-400 outline-none bg-white"
+                      className="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-sm focus:border-red-600 outline-none bg-white"
                       placeholder="VD: Adobe Photoshop, AutoCAD..."
                     />
                     <input
                       type="text"
                       value={newSubjectId}
                       onChange={(e) => setNewSubjectId(slugifyExamSubjectId(e.target.value))}
-                      className="w-full border-2 border-emerald-100 rounded-xl px-3 py-2 text-xs font-mono focus:border-emerald-400 outline-none bg-white"
+                      className="w-full border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-mono focus:border-red-600 outline-none bg-white"
                       placeholder="Mã môn (tự động): adobe-photoshop"
                     />
                     {newSubjectLabel.trim() && (
-                      <p className="text-[10px] text-emerald-700">
+                      <p className="text-[10px] text-slate-700">
                         Mã sẽ lưu: <strong>{resolveExamSubjectId(newSubjectId.trim(), newSubjectLabel.trim()) || '-'}</strong>
                       </p>
                     )}
@@ -931,7 +933,7 @@ function CourseModal({
                         type="button"
                         disabled={addingSubject}
                         onClick={handleAddNewExamSubject}
-                        className="flex-1 py-2 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center justify-center gap-1"
+                        className="flex-1 py-2 text-xs font-bold text-white bg-red-600 rounded-xl hover:bg-red-600 disabled:opacity-50 inline-flex items-center justify-center gap-1"
                       >
                         {addingSubject ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
                         Lưu & chọn
@@ -960,7 +962,7 @@ function CourseModal({
               type="button"
               onClick={handleSubmit}
               disabled={saving}
-              className="px-12 py-4 bg-gradient-to-r from-emerald-600 to-emerald-600 text-white rounded-[22px] text-xs font-black tracking-widest shadow-xl shadow-emerald-200 hover:shadow-emerald-500/30 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-3  active:scale-95 disabled:opacity-50"
+              className="px-12 py-4 bg-red-600 text-white rounded-[22px] text-xs font-black tracking-widest shadow-xl shadow-slate-900/10 hover:shadow-slate-900/10 hover:-translate-y-0.5 transition-all flex items-center justify-center gap-3  active:scale-95 disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
               {saving ? 'Đang lưu...' : (isEdit ? 'Cập nhật' : 'Thêm khóa học')}
@@ -1011,7 +1013,7 @@ function CourseModal({
                   type="button"
                   disabled={savingSubject}
                   onClick={confirmDeleteSubject}
-                  className="min-h-10 px-4 rounded-xl text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-2"
+                  className="min-h-10 px-4 rounded-xl text-sm font-bold text-white bg-red-600 hover:bg-red-600 disabled:opacity-50 inline-flex items-center gap-2"
                 >
                   {savingSubject ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
                   Xóa môn
@@ -1037,6 +1039,7 @@ function CourseModal({
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function CoursePricingTab() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const { showModal } = useModal();
   const {
@@ -1375,7 +1378,7 @@ export default function CoursePricingTab() {
             <span>Quản lý Học phí Khóa học</span>
           </h3>
           <p className="text-[13px] text-slate-500 mt-1 leading-relaxed">
-            Thay đổi giá chỉ ảnh hưởng học viên đăng ký <strong className="font-semibold text-slate-700">mới</strong>
+            {tr('Thay đổi giá chỉ ảnh hưởng học viên đăng ký mới')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1421,7 +1424,7 @@ export default function CoursePricingTab() {
           <button
             type="button"
             onClick={() => setModalCourse(null)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 transition shadow-sm shrink-0 w-full sm:w-auto"
+            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-semibold hover:bg-red-600 transition shadow-sm shrink-0 w-full sm:w-auto"
           >
             <Plus size={15} /> Thêm khóa học
           </button>
@@ -1437,8 +1440,8 @@ export default function CoursePricingTab() {
       <div className="bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-3 text-[13px] text-amber-900 flex items-start gap-2.5 leading-relaxed">
         <AlertCircle size={15} className="flex-shrink-0 mt-0.5 text-amber-600" />
         <span>
-          <strong className="font-semibold">Lưu ý giá cũ:</strong> Học viên đã đăng ký trước giữ nguyên giá cũ.
-          Điều chỉnh từng học viên › Quản lý Học viên.
+          <strong className="font-semibold">{tr('Lưu ý giá cũ:')}</strong> {tr('Học viên đã đăng ký trước giữ nguyên giá cũ.')}
+          {' '}{tr('Điều chỉnh từng học viên › Quản lý Học viên.')}
         </span>
       </div>
 
@@ -1515,7 +1518,7 @@ export default function CoursePricingTab() {
                     <div className="min-w-0 text-center">
                       <p className="text-[11px] text-slate-500 mb-0.5">Giảm giá</p>
                       {hasDiscount ? (
-                        <span className="inline-flex text-[12px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
+                        <span className="inline-flex text-[12px] font-semibold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
                           -{course.discountPercent}%
                         </span>
                       ) : (
@@ -1524,7 +1527,7 @@ export default function CoursePricingTab() {
                     </div>
                     <div className="min-w-0 text-right">
                       <p className="text-[11px] text-slate-500 mb-0.5">Giá áp dụng</p>
-                      <p className={`text-[13px] font-semibold tabular-nums leading-tight ${hasDiscount ? 'text-emerald-600' : 'text-blue-700'}`}>
+                      <p className={`text-[13px] font-semibold tabular-nums leading-tight ${hasDiscount ? 'text-slate-700' : 'text-blue-700'}`}>
                         {fmt(ep)}đ
                       </p>
                     </div>
@@ -1537,10 +1540,10 @@ export default function CoursePricingTab() {
                       ({Array.isArray(course.examSubjects) && course.examSubjects.length ? course.examSubjects.length : 0} môn)
                     </span>
                     <span className="text-slate-300">·</span>
-                    <span>{course.totalSessions} buổi</span>
+                    <span>{course.totalSessions} {tr('buổi')}</span>
                   </div>
                   {publishedWithoutOutline(course) ? (
-                    <p className="text-[12px] text-amber-700">Đã xuất bản, chưa có dàn ý chương.</p>
+                    <p className="text-[12px] text-amber-700">{tr('Đã xuất bản, chưa có dàn ý chương.')}</p>
                   ) : null}
                 </article>
               );
@@ -1579,7 +1582,7 @@ export default function CoursePricingTab() {
                           <p className="text-[12px] text-slate-500 mt-0.5 line-clamp-1">{course.description}</p>
                         )}
                         {publishedWithoutOutline(course) ? (
-                          <p className="text-[12px] text-amber-700 mt-1">Đã xuất bản, chưa có dàn ý chương.</p>
+                          <p className="text-[12px] text-amber-700 mt-1">{tr('Đã xuất bản, chưa có dàn ý chương.')}</p>
                         ) : null}
                       </td>
                       <td className="px-4 py-3.5 text-right">
@@ -1589,7 +1592,7 @@ export default function CoursePricingTab() {
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         {hasDiscount ? (
-                          <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-600 font-semibold text-[12px] px-2.5 py-1 rounded-full">
+                          <span className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 font-semibold text-[12px] px-2.5 py-1 rounded-full">
                             -{course.discountPercent}%
                           </span>
                         ) : (
@@ -1597,7 +1600,7 @@ export default function CoursePricingTab() {
                         )}
                       </td>
                       <td className="px-4 py-3.5 text-right">
-                        <span className={`font-mono font-semibold text-sm tabular-nums ${hasDiscount ? 'text-emerald-600' : 'text-blue-700'}`}>
+                        <span className={`font-mono font-semibold text-sm tabular-nums ${hasDiscount ? 'text-slate-700' : 'text-blue-700'}`}>
                           {fmt(ep)}đ
                         </span>
                       </td>

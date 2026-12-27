@@ -29,13 +29,13 @@ export default function StudentAssignedTeacherModal({ open, teacher, loading = f
       label: 'Tuổi',
       value: age != null ? `${age} tuổi` : 'Chưa cập nhật',
       Icon: User,
-      badgeCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+      badgeCls: 'bg-slate-100 text-slate-700 dark:bg-emerald-950/50 dark:text-emerald-400',
     },
     {
       label: 'Chuyên môn',
       value: specialty || 'Chưa cập nhật',
       Icon: Award,
-      badgeCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+      badgeCls: 'bg-slate-100 text-slate-700 dark:bg-emerald-950/50 dark:text-emerald-400',
       wrapValue: true,
     },
     {
@@ -48,7 +48,7 @@ export default function StudentAssignedTeacherModal({ open, teacher, loading = f
       label: 'Giọng',
       value: region,
       Icon: Mic2,
-      badgeCls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400',
+      badgeCls: 'bg-slate-100 text-slate-700 dark:bg-emerald-950/50 dark:text-emerald-400',
     },
   ];
 
@@ -62,19 +62,19 @@ export default function StudentAssignedTeacherModal({ open, teacher, loading = f
       data-account-theme={accountTheme}
     >
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-xs" onClick={onClose} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-[24px] border border-emerald-100/90 bg-white shadow-2xl dark:border-emerald-900/60 dark:bg-slate-900">
-        <div className="flex items-start gap-3 px-5 py-4 border-b border-emerald-100/80 bg-gradient-to-r from-emerald-50/95 via-teal-50/60 to-white dark:border-slate-800 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900">
-          <div className="w-12 h-12 rounded-2xl overflow-hidden bg-emerald-100/80 shrink-0 border border-emerald-200/80 shadow-xs dark:bg-emerald-950/60 dark:border-emerald-800/70">
+      <div className="relative z-10 w-full max-w-sm overflow-hidden rounded-[24px] border border-slate-200/90 bg-white shadow-2xl dark:border-emerald-900/60 dark:bg-slate-900">
+        <div className="flex items-start gap-3 px-5 py-4 border-b border-slate-200/80 bg-gradient-to-r from-slate-50 via-white to-white dark:border-slate-800 dark:from-slate-50 dark:via-slate-900 dark:to-slate-900">
+          <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-100/80 shrink-0 border border-slate-200/80 shadow-xs dark:bg-emerald-950/60 dark:border-emerald-800/70">
             {avatarSrc ? (
               <img src={avatarSrc} alt="" className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+              <div className="w-full h-full flex items-center justify-center text-slate-700 dark:text-emerald-400">
                 <User size={22} />
               </div>
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-extrabold tracking-wide text-emerald-700 dark:text-emerald-400">Giảng viên phụ trách</p>
+            <p className="text-[11px] font-extrabold tracking-wide text-slate-700 dark:text-emerald-400">Giảng viên phụ trách</p>
             <h2 id="assigned-teacher-title" className="font-extrabold text-slate-900 dark:text-slate-100 text-base truncate">
               {loading ? 'Đang tải…' : name}
             </h2>
@@ -82,7 +82,7 @@ export default function StudentAssignedTeacherModal({ open, teacher, loading = f
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-emerald-100/80 text-slate-500 hover:text-emerald-700 transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
+            className="p-2 rounded-xl hover:bg-slate-100/80 text-slate-500 hover:text-slate-700 transition-colors cursor-pointer dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
             aria-label="Đóng"
           >
             <X size={16} />

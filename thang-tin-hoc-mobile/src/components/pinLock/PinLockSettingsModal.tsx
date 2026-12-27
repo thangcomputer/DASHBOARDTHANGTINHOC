@@ -109,8 +109,8 @@ export function PinLockSettingsModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTitle}>
-              <KeyRound size={20} color={isBrandStudent ? '#16A34A' : colors.brand} />
-              <Text style={[styles.title, isBrandStudent && { color: '#16A34A' }]}>Khóa mã PIN</Text>
+              <KeyRound size={20} color="#DC2626" strokeWidth={2.2} />
+              <Text style={styles.title}>Khóa mã PIN</Text>
             </View>
             <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng">
               <X size={18} color={colors.muted} />
@@ -136,7 +136,7 @@ export function PinLockSettingsModal({
                       <Pressable
                         key={option.minutes}
                         onPress={() => { void changeTimeout(option.minutes); }}
-                        style={[styles.option, selected && (isBrandStudent ? styles.optionActiveBrand : styles.optionActive)]}
+                        style={[styles.option, selected && styles.optionActive]}
                         accessibilityRole="button"
                         accessibilityState={{ selected }}
                       >
@@ -159,7 +159,7 @@ export function PinLockSettingsModal({
                       size="md"
                       fullWidth
                       text="Khóa ngay"
-                      icon={<Lock size={15} color="#FFFFFF" />}
+                      icon={<Lock size={15} color="#334155" />}
                       onPress={() => { onClose(); DeviceEventEmitter.emit(PIN_LOCK_NOW_EVENT); }}
                     />
                     <DuoButton
@@ -221,12 +221,15 @@ const styles = StyleSheet.create({
   headerTitle: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { color: colors.ink, fontSize: 18, fontWeight: '800' },
   close: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    outlineStyle: 'none' as never,
   },
   body: { paddingHorizontal: 18, paddingBottom: 20, gap: 14 },
   intro: { color: '#475569', fontSize: 14, lineHeight: 20, fontWeight: '500' },
@@ -243,24 +246,25 @@ const styles = StyleSheet.create({
   },
   noticeText: { color: '#15803D', fontSize: 14, fontWeight: '700' },
   label: { color: colors.ink, fontSize: 14, fontWeight: '800' },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  options: { flexDirection: 'row', gap: 6 },
   option: {
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 14,
+    flex: 1,
+    minWidth: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 4,
     paddingVertical: 8,
+    outlineStyle: 'none' as never,
   },
   optionActive: {
-    borderColor: '#22C55E',
-    backgroundColor: '#22C55E',
+    borderColor: '#DC2626',
+    backgroundColor: '#DC2626',
   },
-  optionActiveBrand: {
-    borderColor: '#16A34A',
-    backgroundColor: '#22C55E',
-  },
-  optionText: { color: '#334155', fontSize: 13, fontWeight: '700' },
+  optionText: { color: '#334155', fontSize: 12, fontWeight: '700' },
   optionTextActive: { color: '#FFFFFF', fontWeight: '800' },
   actions: { gap: 10 },
   pinStep: { alignItems: 'center', gap: 12, paddingTop: 4 },

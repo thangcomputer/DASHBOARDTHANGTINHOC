@@ -64,6 +64,12 @@ const dewskillClassSchema = new mongoose.Schema(
       trim: true,
       maxlength: 320,
     },
+    thumbnail: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: 500,
+    },
     description: {
       type: String,
       default: '',

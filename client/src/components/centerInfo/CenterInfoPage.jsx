@@ -99,7 +99,7 @@ function OverviewView({ overview }) {
 
       <div className="rounded-2xl border border-slate-100 bg-white p-4 sm:p-5 space-y-2 text-sm text-slate-700">
         <p className="text-[11px] font-black  tracking-wide text-slate-400">Liên hệ</p>
-        {overview.headquartersAddress ? <p>📍 {overview.headquartersAddress}</p> : null}
+        {overview.headquartersAddress ? <p className="flex items-center gap-2"><MapPin size={14} className="shrink-0 text-slate-500" /> {overview.headquartersAddress}</p> : null}
         {overview.contactPhone ? (
           <p className="flex items-center gap-2"><Phone size={14} /> {overview.contactPhone}</p>
         ) : null}
@@ -186,9 +186,9 @@ function ItemCard({ item, section }) {
         {item.department ? <span>Bộ phận: {item.department}</span> : null}
         {item.expertise ? <span>Chuyên môn: {item.expertise}</span> : null}
         {item.experience ? <span>Kinh nghiệm: {item.experience}</span> : null}
-        {item.address ? <span>📍 {item.address}{item.city ? `, ${item.city}` : ''}</span> : null}
-        {item.phone ? <span>☎ {item.phone}</span> : null}
-        {item.showEmail && item.email ? <span>✉ {item.email}</span> : null}
+        {item.address ? <span className="inline-flex items-center gap-1"><MapPin size={12} className="shrink-0 text-slate-500" /> {item.address}{item.city ? `, ${item.city}` : ''}</span> : null}
+        {item.phone ? <span className="inline-flex items-center gap-1"><Phone size={12} className="shrink-0 text-slate-500" /> {item.phone}</span> : null}
+        {item.showEmail && item.email ? <span className="inline-flex items-center gap-1"><Mail size={12} className="shrink-0 text-slate-500" /> {item.email}</span> : null}
         {item.managerName ? <span>Phụ trách: {item.managerName}</span> : null}
         {item.hours ? <span>Giờ: {item.hours}</span> : null}
         {item.duration ? <span>Thời lượng: {item.duration}</span> : null}
@@ -205,7 +205,7 @@ function ItemCard({ item, section }) {
             href={safeExternalHref(item.url)}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+            className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold"
           >
             {section === 'social' ? 'Mở trang' : 'Mở link'}
             <ExternalLink size={12} />
@@ -275,7 +275,7 @@ export default function CenterInfoPage({ session, role = 'student' }) {
         <div className="flex justify-end mb-4">
           <Link
             to={managePath}
-            className="inline-flex items-center justify-center min-h-11 px-4 rounded-2xl bg-slate-900 hover:bg-black text-white text-sm font-bold"
+            className="inline-flex items-center justify-center min-h-11 px-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold"
           >
             Quản trị nội dung
           </Link>
@@ -309,7 +309,7 @@ export default function CenterInfoPage({ session, role = 'student' }) {
                   type="button"
                   onClick={() => setSection(s.key)}
                   className={`w-full flex items-center gap-2.5 px-3 min-h-11 rounded-xl text-sm font-bold transition-colors text-left ${active
-                    ? 'bg-emerald-600 text-white shadow-sm'
+                    ? 'bg-red-600 text-white shadow-sm'
                     : 'text-slate-600 hover:bg-slate-50'
                     }`}
                 >
@@ -328,7 +328,7 @@ export default function CenterInfoPage({ session, role = 'student' }) {
               key={s.key}
               type="button"
               onClick={() => setSection(s.key)}
-              className={`shrink-0 min-h-10 px-3 rounded-xl text-xs font-bold ${section === s.key ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              className={`shrink-0 min-h-10 px-3 rounded-xl text-xs font-bold ${section === s.key ? 'bg-red-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
                 }`}
             >
               {s.label}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BookOpen, Check, ChevronDown, X } from 'lucide-react-native';
 import { colors, spacing } from '../theme/tokens';
+import { useLanguage } from '../i18n/LanguageContext';
 
 export type CoursePickerItem = {
   key: string;
@@ -25,6 +26,7 @@ export function CompactCoursePicker({
   onChange: (name: string) => void;
   showProgress?: boolean;
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const active = items.find((item) => item.name === activeName) || items[0];
   if (items.length <= 1 || !active) return null;
@@ -39,7 +41,7 @@ export function CompactCoursePicker({
       >
         <View style={styles.barIcon}><BookOpen size={18} color="#2563EB" /></View>
         <View style={styles.flex}>
-          <Text style={styles.caption}>{`Khóa học đang xem · ${items.length} khóa`}</Text>
+          <Text style={styles.caption}>{t(`Khóa học đang xem · ${items.length} khóa`, `Selected course · ${items.length} courses`)}</Text>
           <Text numberOfLines={1} style={styles.barName}>{active.name}</Text>
           {showProgress ? (
             <View style={styles.barProgressRow}>
@@ -55,7 +57,7 @@ export function CompactCoursePicker({
         <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Đóng">
           <Pressable style={styles.sheet} onPress={() => { }}>
             <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Chọn khóa học</Text>
+              <Text style={styles.sheetTitle}>{t('Chọn khóa học', 'Choose course')}</Text>
               <Pressable onPress={() => setOpen(false)} style={styles.close} accessibilityRole="button" accessibilityLabel="Đóng">
                 <X size={18} color={colors.muted} />
               </Pressable>

@@ -1055,7 +1055,7 @@ export default function FeedBoard({ session, role }) {
             <div className="flex items-center gap-3 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-3.5 shadow-2xs">
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-600">
                 <Send size={18} />
-                <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-900 text-white ring-2 ring-white">
+                <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-600 text-white ring-2 ring-white">
                   <Lock size={9} strokeWidth={2.5} />
                 </span>
               </span>
@@ -1202,7 +1202,7 @@ export default function FeedBoard({ session, role }) {
               type="button"
               onClick={() => setFeedCourseFilter('all')}
               className={`px-3 py-1 text-xs font-bold cursor-pointer ${
-                feedCourseFilter === 'all' ? 'rounded-full bg-slate-900 border border-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-700'
+                feedCourseFilter === 'all' ? 'rounded-full bg-red-600 border border-red-600 text-white shadow-xs' : 'dew-btn-white text-slate-700'
               }`}
             >
               Tất cả khóa
@@ -1213,7 +1213,7 @@ export default function FeedBoard({ session, role }) {
                 type="button"
                 onClick={() => setFeedCourseFilter(course.id)}
                 className={`px-3 py-1 text-xs font-bold cursor-pointer ${
-                  feedCourseFilter === course.id ? 'rounded-full bg-slate-900 border border-slate-900 text-white shadow-xs' : 'dew-btn-white text-slate-700'
+                  feedCourseFilter === course.id ? 'rounded-full bg-red-600 border border-red-600 text-white shadow-xs' : 'dew-btn-white text-slate-700'
                 }`}
               >
                 {course.shortTitle}

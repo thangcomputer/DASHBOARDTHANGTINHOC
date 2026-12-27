@@ -5,6 +5,7 @@ import { colors, spacing } from '../theme/tokens';
 import { DewGradientFill } from './dewskill/DewGradientFill';
 import { SeasonalBannerDecor } from './SeasonalBannerDecor';
 import { useSeasonalBannerTheme } from '../utils/seasonalBannerTheme';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const HERO_HEIGHT = 168;
 const HERO_WIDTH = Math.round(HERO_HEIGHT * (238 / 542));
@@ -50,6 +51,7 @@ const VARIANTS = {
 export type WelcomeChip = { icon?: LucideIcon; label?: string; live?: boolean };
 
 const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+const WEEKDAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** Giờ Việt Nam tính thủ công - Hermes không phải lúc nào cũng có đủ dữ liệu múi giờ cho Intl. */
 function vnNow() {
@@ -91,9 +93,13 @@ export function WelcomeHero({
   showJoin?: boolean;
   accent?: 'brand' | 'emerald';
 }) {
+  const { language, t } = useLanguage();
   const variant = VARIANTS[role];
   const EyebrowIcon = variant.eyebrowIcon;
   const { hour, date, dayIndex } = vnNow();
+  const displayDate = language === 'en'
+    ? date.replace(/^(Chủ nhật|Thứ Hai|Thứ Ba|Thứ Tư|Thứ Năm|Thứ Sáu|Thứ Bảy)/, (weekday) => WEEKDAYS_EN[WEEKDAYS.indexOf(weekday)] || weekday)
+    : date;
   const pulse = useRef(new Animated.Value(0)).current;
   const isBrand = accent === 'brand';
   const isStudent = role === 'student';
@@ -102,7 +108,7 @@ export function WelcomeHero({
     role,
   });
   const eyebrowLabel = isStudent
-    ? 'GiaSuTinHoc24h'
+    ? (accent === 'emerald' ? 'GiaSuTinHoc24h' : 'Thắng Tin Học')
     : variant.eyebrow;
   const heroQuote = seasonalTheme.isHoliday || isStudent
     ? seasonalTheme.greetingQuote
@@ -150,7 +156,11 @@ export function WelcomeHero({
             </Text>
           </View>
           <Text style={styles.greeting}>
-            {seasonalTheme.isHoliday && seasonalTheme.greetingPrefix ? seasonalTheme.greetingPrefix : greetingFor(hour)}
+            {seasonalTheme.isHoliday && seasonalTheme.greetingPrefix
+              ? t(seasonalTheme.greetingPrefix)
+              : language === 'en'
+                ? (hour < 11 ? 'Good morning' : hour < 13 ? 'Good afternoon' : hour < 18 ? 'Good afternoon' : 'Good evening')
+                : greetingFor(hour)}
           </Text>
           <Text style={[styles.name, isBrand && styles.nameBrand, { color: seasonalTheme.textColor }]}>
             {name || variant.fallbackName}
@@ -161,7 +171,7 @@ export function WelcomeHero({
           <View style={styles.chips}>
             <View style={[styles.chip, { backgroundColor: seasonalTheme.chipBg, borderColor: seasonalTheme.chipBorder }]}>
               <CalendarDays size={12} color={seasonalTheme.accentColor} />
-              <Text style={[styles.chipText, { color: seasonalTheme.chipText }]}>{date}</Text>
+              <Text style={[styles.chipText, { color: seasonalTheme.chipText }]}>{displayDate}</Text>
             </View>
             {seasonalTheme.isHoliday && seasonalTheme.holidayPillText ? (
               <View

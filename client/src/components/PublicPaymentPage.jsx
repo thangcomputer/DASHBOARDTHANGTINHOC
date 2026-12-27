@@ -117,7 +117,7 @@ const PublicPaymentPage = () => {
         <div className="bg-white p-10 rounded-[40px] shadow-2xl max-w-sm w-full space-y-6 animate-in zoom-in duration-500">
           <div className="relative w-24 h-24 mx-auto">
             <div className="absolute inset-0 bg-emerald-100 rounded-full animate-ping opacity-20" />
-            <div className="relative w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-xl shadow-emerald-200">
+            <div className="relative w-24 h-24 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-xl shadow-slate-900/10">
               <CheckCircle2 size={56} />
             </div>
           </div>

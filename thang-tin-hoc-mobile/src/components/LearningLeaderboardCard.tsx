@@ -16,6 +16,7 @@ import {
 import { formatWeeklyLeagueCountdown, getLeagueZoneDividers } from '../../../shared/dailyPractice/weeklyLeague.mjs';
 import { RankBadgeIcon } from './dewskill/RankBadgeIcon';
 import { DewButton } from './dewskill/DewButton';
+import { useLanguage } from '../i18n/LanguageContext';
 
 const LEAGUE_TIERS = [
   { key: 'bronze', name: 'Đồng', minMinutes: 0 },
@@ -128,6 +129,7 @@ export function LearningLeaderboardCard({
   dewdropStyle?: boolean;
   compact?: boolean;
 }) {
+  const { t, tr } = useLanguage();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const [data, setData] = useState<LearningLeaderboard | null>(null);
   const [error, setError] = useState('');
@@ -173,12 +175,13 @@ export function LearningLeaderboardCard({
     : Math.min(100, Math.round((myMinutes / Math.max(1, nextTargetMinutes)) * 100));
 
   const subtitle = data
-    ? `${formatWeekDay(data.weekStart)} – ${formatWeekDay(data.weekEnd)} · ${data.participants > 0 ? `${data.participants} học viên` : 'Tuần mới'}`
-    : 'Đang tải…';
+    ? t(`${formatWeekDay(data.weekStart)} – ${formatWeekDay(data.weekEnd)} · ${data.participants > 0 ? `${data.participants} học viên` : 'Tuần mới'}`,
+      `${formatWeekDay(data.weekStart)} – ${formatWeekDay(data.weekEnd)} · ${data.participants > 0 ? `${data.participants} students` : 'New week'}`)
+    : t('Đang tải…', 'Loading…');
 
   const progressLabel = myLeague.key === 'diamond'
-    ? 'Hạng tối đa'
-    : `Lên ${nextLeague.name}: ${myMinutes}/${nextTargetMinutes}p`;
+    ? t('Hạng tối đa', 'Maximum rank')
+    : t(`Lên ${nextLeague.name}: ${myMinutes}/${nextTargetMinutes}p`, `To ${tr(nextLeague.name)}: ${myMinutes}/${nextTargetMinutes}m`);
 
   const footerNotice = (() => {
     if (!data || !top.length || !me) return '';
@@ -201,13 +204,13 @@ export function LearningLeaderboardCard({
             <Trophy size={19} color="#FFFFFF" />
           </View>
           <View style={styles.flex}>
-            <Text numberOfLines={1} style={styles.title}>Bảng xếp hạng tuần</Text>
+            <Text numberOfLines={1} style={styles.title}>{t('Bảng xếp hạng tuần', 'Weekly Leaderboard')}</Text>
             <View style={styles.metaCountdownRow}>
               <Text numberOfLines={1} style={styles.meta}>{subtitle}</Text>
               <View style={[styles.countdownPill, countdown.urgent && styles.countdownPillUrgent]}>
                 <Clock size={10} color={countdown.urgent ? '#BE123C' : '#475569'} />
                 <Text style={[styles.countdownText, countdown.urgent && styles.countdownTextUrgent]}>
-                  {countdown.label}
+                  {tr(countdown.label)}
                 </Text>
               </View>
             </View>
@@ -215,7 +218,15 @@ export function LearningLeaderboardCard({
         </View>
         <View style={styles.leagueBadge}>
           <RankBadgeIcon tier={myLeague.key} size={16} active />
-          <Text style={styles.leagueBadgeText}>{`Hạng ${myLeague.name}`}</Text>
+          <Text style={styles.leagueBadgeText}>
+            {t(`Hạng ${myLeague.name}`, `${({
+              Đồng: 'Bronze',
+              Bạc: 'Silver',
+              Vàng: 'Gold',
+              'Bạch kim': 'Platinum',
+              'Kim cương': 'Diamond',
+            } as Record<string, string>)[myLeague.name] || myLeague.name} League`)}
+          </Text>
         </View>
       </View>
 
@@ -250,7 +261,7 @@ export function LearningLeaderboardCard({
                           : styles.dewTierLabelLocked,
                     ]}
                   >
-                    {tier.name}
+                    {t(tier.name, ({ Đồng: 'Bronze', Bạc: 'Silver', Vàng: 'Gold', 'Bạch kim': 'Platinum', 'Kim cương': 'Diamond' } as Record<string, string>)[tier.name] || tier.name)}
                   </Text>
                 </View>
                 {idx < LEAGUE_TIERS.length - 1 ? (
@@ -284,7 +295,7 @@ export function LearningLeaderboardCard({
             <View
               style={[
                 styles.progressFill,
-                { backgroundColor: '#0F172A', width: `${progressPct}%` },
+                { backgroundColor: '#DC2626', width: `${progressPct}%` },
               ]}
             />
           </View>
@@ -354,7 +365,7 @@ export function LearningLeaderboardCard({
 
       {footerNotice ? (
         <View style={styles.footer}>
-          <Text style={styles.footerText}>{footerNotice}</Text>
+          <Text style={styles.footerText}>{tr(footerNotice)}</Text>
         </View>
       ) : null}
     </View>
@@ -551,7 +562,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
   },
   error: {
     marginTop: 10,
@@ -565,7 +576,7 @@ const styles = StyleSheet.create({
   emptyBox: {
     marginTop: 14,
     borderRadius: 12,
-    backgroundColor: 'rgba(240, 253, 244, 0.85)',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: '#E2E8F0',
     paddingHorizontal: 16,
@@ -592,9 +603,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 16,
-    paddingVertical: 9,
-    borderRadius: 9999,
-    backgroundColor: '#0F172A',
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
   },
   emptyCtaText: {
     color: '#FFFFFF',
@@ -673,7 +684,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   meBadge: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
     borderRadius: 999,
     paddingHorizontal: 6,
     paddingVertical: 2,

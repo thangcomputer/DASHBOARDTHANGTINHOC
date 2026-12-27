@@ -221,14 +221,13 @@ const styles = StyleSheet.create({
   primary: {
     flex: 1,
     minHeight: 46,
-    borderRadius: radius.md,
+    borderRadius: 12,
     flexDirection: 'row',
     gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.brand,
-    backgroundImage: 'linear-gradient(180deg, #22C55E 0%, #16A34A 55%, #15803D 100%)',
-    boxShadow: '0px 8px 18px rgba(21, 128, 61, 0.3), inset 0px 2px 3px rgba(255, 255, 255, 0.35), inset 0px -3px 6px rgba(21, 128, 61, 0.45)',
+    backgroundColor: '#DC2626',
+    boxShadow: '0px 1px 2px rgba(15, 23, 42, 0.08)',
   } as never,
   primaryText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
 });

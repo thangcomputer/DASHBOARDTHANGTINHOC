@@ -162,6 +162,16 @@ test('computeAtRiskStudentsServer uses latest session activity and real schedule
   const autos = buildAutomationsForStudents(students, atRisk.items, now);
   assert.equal(autos.total, 1);
   assert.equal(autos.items[0].kind, 'nudge');
+  assert.equal(autos.items[0].daysInactive, atRisk.items[0].daysInactive);
+});
+
+test('buildAutomationsForStudents exposes fields needed to localize reminders', () => {
+  const autos = buildAutomationsForStudents([
+    { _id: 'student-renewal', name: 'Student Name', course: 'Excel', remainingSessions: 2 },
+  ]);
+  assert.equal(autos.items[0].kind, 'renewal');
+  assert.equal(autos.items[0].remainingSessions, 2);
+  assert.equal(autos.items[0].courseName, 'Excel');
 });
 
 test('summarizeExamProgress aggregates across full list', () => {

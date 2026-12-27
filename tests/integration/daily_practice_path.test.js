@@ -13,8 +13,12 @@ const pathService = require('../../services/dailyPracticePathService');
 const TEST_DB = process.env.TEST_DATABASE_URI || '';
 const dbSkip = /test/i.test(TEST_DB) ? false : 'TEST_DATABASE_URI (test DB) chưa cấu hình';
 
-test('computeUnits: chặng sau mở khi chặng trước xong; bước sau mở khi bước trước xong', () => {
-  const units = [{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }];
+test('computeUnits: chặng sau mở khi chặng trước xong (sequential); bước sau mở khi bước trước xong', () => {
+  const units = [
+    { id: 'a', title: 'A', lockMode: 'sequential' },
+    { id: 'b', title: 'B', lockMode: 'sequential' },
+    { id: 'c', title: 'C', lockMode: 'sequential' },
+  ];
   let computed = pathService.computeUnits(units, new Map());
   assert.deepEqual(computed.map((u) => u.state), ['active', 'locked', 'locked']);
   assert.equal(computed[0].pathNodes[0].kind, 'study');
@@ -32,6 +36,46 @@ test('computeUnits: chặng sau mở khi chặng trước xong; bước sau mở
   assert.deepEqual(bPractice.levels.map((s) => s.state), ['completed', 'active', 'locked']);
   assert.equal(computed[0].canTestOut, false);
   assert.equal(firstQuiz.levels.find((s) => s.key === 'challenge').passPercent, 60);
+});
+
+test('computeUnits: đã đăng ký gói/mua khóa mở sẵn các chặng (unlocked) và hỗ trợ Admin khóa hoặc mở theo lộ trình', () => {
+  const defaultUnits = [{ id: 'u1', title: 'Chặng 1' }, { id: 'u2', title: 'Chặng 2' }, { id: 'u3', title: 'Chặng 3' }];
+  const paidDefault = pathService.computeUnits(defaultUnits, new Map(), { hasFullPathAccess: true });
+  assert.deepEqual(paidDefault.map((u) => u.state), ['active', 'active', 'active']);
+  assert.deepEqual(paidDefault.map((u) => u.requiresSubscription), [false, false, false]);
+  assert.deepEqual(paidDefault.map((u) => u.adminLocked), [false, false, false]);
+
+  // Tài khoản miễn phí chưa mua gói/khóa vẫn bị khóa từ Chặng 2 trở đi dù lockMode='unlocked'
+  const freeDefault = pathService.computeUnits(defaultUnits, new Map(), { hasFullPathAccess: false });
+  assert.deepEqual(freeDefault.map((u) => u.state), ['active', 'locked', 'locked']);
+  assert.deepEqual(freeDefault.map((u) => u.requiresSubscription), [false, true, true]);
+
+  // Admin cấu hình kết hợp: Chặng 1 mở, Chặng 2 theo lộ trình, Chặng 3 Admin khóa
+  const adminMixed = [
+    { id: 'u1', title: 'Chặng 1', lockMode: 'unlocked' },
+    { id: 'u2', title: 'Chặng 2', lockMode: 'sequential' },
+    { id: 'u3', title: 'Chặng 3', lockMode: 'locked' },
+  ];
+  const beforeU1Done = pathService.computeUnits(adminMixed, new Map(), { hasFullPathAccess: true });
+  assert.deepEqual(beforeU1Done.map((u) => u.state), ['active', 'locked', 'locked']);
+  assert.equal(beforeU1Done[1].adminLocked, false);
+  assert.equal(beforeU1Done[2].adminLocked, true);
+
+  const afterU1Done = pathService.computeUnits(adminMixed, new Map([
+    ['u1', { completedSteps: ['learn', 'practice', 'challenge'], completedAt: new Date() }],
+  ]), { hasFullPathAccess: true });
+  assert.deepEqual(afterU1Done.map((u) => u.state), ['completed', 'active', 'locked']);
+  assert.equal(afterU1Done[2].adminLocked, true);
+
+  // Kiểm tra trạng thái nhãn Web & Mobile dùng 'Chưa học', 'Đã khóa', 'Chưa mở', 'Cần đăng ký gói'
+  const webHeader = read('client/src/components/student/dailyPractice/PathUnitStageHeader.jsx');
+  const mobileScreen = read('thang-tin-hoc-mobile/src/screens/DailyPracticeScreen.tsx');
+  assert.ok(webHeader.includes("'Chưa học'") && webHeader.includes("'Đã khóa'"));
+  assert.ok(mobileScreen.includes("'Chưa học'") && mobileScreen.includes("'Đã khóa'"));
+  const adminTab = read('client/src/components/admin/tabs/AdminDailyPracticeTab.jsx');
+  assert.ok(adminTab.includes('dp-unit-lock-mode') && adminTab.includes('Theo lộ trình') && adminTab.includes('Khóa chặng'));
+  const pathSvc = read('services/dailyPracticePathService.js');
+  assert.ok(pathSvc.includes('unlocksAllTopics = true'), 'Khóa trọn gói chưa giới hạn chủ đề phải mở toàn bộ chủ đề lộ trình');
 });
 
 test('quyền kiểm tra vượt lấy theo trạng thái gói đang hiệu lực, không theo cờ freePortal', () => {
@@ -333,10 +377,13 @@ test('giao diện lộ trình: web + mobile có màn lộ trình, luyện tự d
   assert.ok(webVideo.includes('appearance="window"'), 'web: trình phát kiểu cửa sổ video (nút đỏ lớn)');
   assert.ok(webVideo.includes('dp-video-backdrop'), 'web: nền blur popup video');
   assert.ok(!webVideo.includes('THẮNG TIN HỌC'), 'đầu popup không còn chữ THẮNG TIN HỌC');
-  assert.ok(admin.includes('<UnitVideosPanel'), 'admin quản lý video chung chặng');
+  assert.ok(!admin.includes('<UnitTestOutPanel'), 'admin đã bỏ mục câu hỏi kiểm tra vượt chặng nhảy cóc');
+  assert.ok(!admin.includes('<UnitVideosPanel'), 'admin đã bỏ mục video danh sách cũ');
   assert.ok(admin.includes('<UnitPathNodesPanel'), 'admin quản lý nút lộ trình từng chặng');
-  assert.ok(admin.includes('UnitStepVideosPanel'), 'admin quản lý video theo cấp trong từng nút');
-  assert.ok(admin.includes('Lưu danh sách video'));
+  assert.ok(
+    read('services/dailyPracticePathService.js').includes('Chức năng thi nhảy cóc (Kiểm tra vượt chặng) đã tắt'),
+    'backend chặn thi nhảy cóc (testOut)',
+  );
   const pathView = read('client/src/components/student/dailyPractice/PathView.jsx');
   assert.ok(!pathView.includes('useNavigate'), 'nút Video trên chặng mở popup tại chỗ, không chuyển trang');
   assert.ok(!webVideo.includes('Mở trang bài giảng'), 'popup video không còn nút Mở trang bài giảng');

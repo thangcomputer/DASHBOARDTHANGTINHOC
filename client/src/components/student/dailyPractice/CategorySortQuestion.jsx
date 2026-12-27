@@ -34,12 +34,12 @@ const GROUP_THEMES = {
   },
   emerald: {
     pill: 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#059669] shadow-[0_8px_18px_-4px_rgba(16,185,129,0.45),inset_0_2px_0_rgba(255,255,255,0.5)]',
-    zoneIdle: 'border-2 border-dashed border-emerald-300/80 bg-white/80 shadow-[inset_0_2px_0_#fff,0_8px_20px_-10px_rgba(15,23,42,0.08)]',
+    zoneIdle: 'border-2 border-dashed border-slate-200/80 bg-white/80 shadow-[inset_0_2px_0_#fff,0_8px_20px_-10px_rgba(15,23,42,0.08)]',
     zoneActive: 'border-2 border-solid border-emerald-400 bg-emerald-50/90 ring-4 ring-emerald-200/70 scale-[1.02] shadow-[0_16px_30px_-10px_rgba(16,185,129,0.28)]',
-    placedChip: 'bg-emerald-50/95 border-emerald-300 text-emerald-900 hover:border-emerald-400',
-    removeBtn: 'text-emerald-600 hover:bg-emerald-200/70 hover:text-emerald-900',
-    ghostSlot: 'border-2 border-dashed border-emerald-400 bg-white/90 text-emerald-700',
-    emptyHint: 'text-emerald-700/70',
+    placedChip: 'bg-slate-100/95 border-slate-200 text-slate-700 hover:border-slate-200',
+    removeBtn: 'text-slate-700 hover:bg-slate-100/70 hover:text-slate-700',
+    ghostSlot: 'border-2 border-dashed border-slate-200 bg-white/90 text-slate-700',
+    emptyHint: 'text-slate-700/70',
   },
 };
 
@@ -335,7 +335,7 @@ export default function CategorySortQuestion({
                           ? 'opacity-35 border-2 border-dashed border-slate-300 bg-slate-100/60 text-slate-400 shadow-none pointer-events-none'
                           : locked
                             ? ok
-                              ? 'dew-animate-pop border-emerald-400 bg-emerald-50/90 ring-2 ring-emerald-200/70 text-emerald-800'
+                              ? 'dew-animate-pop border-slate-200 bg-slate-100/90 ring-2 ring-emerald-200/70 text-slate-700'
                               : 'dew-animate-shake border-rose-400 bg-rose-50/90 ring-2 ring-rose-100 text-rose-800'
                             : isLockedHint
                               ? 'border-amber-300 bg-amber-50 text-amber-900'
@@ -355,7 +355,7 @@ export default function CategorySortQuestion({
                       {locked ? (
                         <span className="inline-flex items-center gap-1 ml-0.5">
                           {ok ? (
-                            <Check size={14} strokeWidth={3} className="text-emerald-600" aria-hidden="true" />
+                            <Check size={14} strokeWidth={3} className="text-slate-700" aria-hidden="true" />
                           ) : (
                             <>
                               <X size={14} strokeWidth={3} className="text-rose-500" aria-hidden="true" />
@@ -419,7 +419,7 @@ export default function CategorySortQuestion({
           }}
           className={`rounded-[24px] backdrop-blur-md p-3.5 min-h-[68px] flex flex-wrap items-center gap-2.5 transition-all ${
             showTrayActive
-              ? 'border-2 border-emerald-400 bg-emerald-50/75 ring-4 ring-emerald-200/60'
+              ? 'border-2 border-slate-200 bg-slate-100/75 ring-4 ring-emerald-200/60'
               : 'border border-white/90 bg-white/75 shadow-[inset_0_2px_6px_rgba(15,23,42,0.04)]'
           }`}
         >
@@ -441,17 +441,17 @@ export default function CategorySortQuestion({
                     isBeingDragged
                       ? 'opacity-35 !border-2 !border-dashed !border-slate-300 !from-slate-100 !to-slate-100 !text-slate-400 !shadow-none pointer-events-none'
                       : isSelected
-                        ? '!border-emerald-400 !from-[#ECFDF5] !to-[#D1FAE5] text-emerald-950 ring-2 ring-emerald-300/80 -translate-y-0.5'
-                        : 'border-white hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_12px_22px_-6px_rgba(16,185,129,0.25)]'
+                        ? '!border-slate-200 !from-[#ECFDF5] !to-[#D1FAE5] text-emerald-950 ring-2 ring-emerald-300/80 -translate-y-0.5'
+                        : 'border-white hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-[0_12px_22px_-6px_rgba(16,185,129,0.25)]'
                   }`}
                 >
-                  <GripVertical size={14} className={isBeingDragged ? 'shrink-0 text-slate-400' : 'shrink-0 text-emerald-600/65'} aria-hidden="true" />
+                  <GripVertical size={14} className={isBeingDragged ? 'shrink-0 text-slate-400' : 'shrink-0 text-slate-700/65'} aria-hidden="true" />
                   <span>{item}</span>
                 </button>
               );
             })
           ) : (
-            <span className="px-2 py-1.5 text-xs font-semibold text-emerald-700/75">
+            <span className="px-2 py-1.5 text-xs font-semibold text-slate-700/75">
               Đã phân loại hết thẻ - bấm Kiểm tra nhé!
             </span>
           )}
@@ -462,7 +462,7 @@ export default function CategorySortQuestion({
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
-            className="scale-105 rotate-[2deg] rounded-full bg-gradient-to-b from-white to-[#ECFDF5] border-2 border-emerald-400 ring-2 ring-emerald-400/80 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_#fff] inline-flex items-center gap-2 whitespace-nowrap"
+            className="scale-105 rotate-[2deg] rounded-full bg-gradient-to-b from-white to-[#ECFDF5] border-2 border-slate-200 ring-2 ring-emerald-400/80 px-5 py-2.5 text-sm font-extrabold text-slate-900 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.4),inset_0_2px_0_#fff] inline-flex items-center gap-2 whitespace-nowrap"
             style={{
               position: 'fixed',
               left: dragState.x,
@@ -472,7 +472,7 @@ export default function CategorySortQuestion({
               pointerEvents: 'none',
             }}
           >
-            <GripVertical size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <GripVertical size={14} className="shrink-0 text-slate-700" aria-hidden="true" />
             <span>{dragState.item}</span>
           </div>,
           portalHost,

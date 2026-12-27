@@ -22,6 +22,10 @@ const {
   splitPracticeSequence,
 } = require('../shared/dailyPractice/practiceSequence.cjs');
 const { getCompletedRegisteredSubjects } = require('../shared/dailyPractice/completedSubjects.cjs');
+const {
+  normalizeStageBannerColor,
+  normalizeStageBannerMascot,
+} = require('../shared/dailyPractice/stageBannerTheme.cjs');
 const { gradeExerciseSubmission } = require('./dailyPracticeExerciseGrader');
 
 const { httpError } = rules;
@@ -88,9 +92,19 @@ async function loadFullAccessTopicIds(studentId, now = new Date()) {
     .select('dailyPracticeTopicIds')
     .lean();
   const topicIds = new Set();
+  let unlocksAllTopics = false;
   for (const cls of classes) {
-    for (const tid of cls.dailyPracticeTopicIds || []) {
-      if (tid) topicIds.add(String(tid));
+    const linked = Array.isArray(cls.dailyPracticeTopicIds) ? cls.dailyPracticeTopicIds.filter(Boolean) : [];
+    if (linked.length === 0) {
+      unlocksAllTopics = true;
+    } else {
+      for (const tid of linked) topicIds.add(String(tid));
+    }
+  }
+  if (unlocksAllTopics) {
+    const activeTopics = await DailyPracticeTopic.find({ active: true }).select('_id').lean();
+    for (const topic of activeTopics) {
+      if (topic?._id) topicIds.add(String(topic._id));
     }
   }
   return topicIds;
@@ -742,6 +756,22 @@ function normalizeImageUrl(raw) {
   return url;
 }
 
+const UNIT_LOCK_MODES = ['unlocked', 'sequential', 'locked'];
+
+function normalizeUnitLockMode(raw) {
+  return UNIT_LOCK_MODES.includes(raw) ? raw : 'unlocked';
+}
+
+function unitLockedErrorMessage(view) {
+  if (view?.requiresSubscription) {
+    return 'Tài khoản miễn phí chỉ mở Chặng 1. Vui lòng đăng ký gói để mở khóa từ Chặng 2 trở đi.';
+  }
+  if (view?.adminLocked) {
+    return 'Chặng này đang được quản trị viên khóa.';
+  }
+  return 'Chặng này chưa mở';
+}
+
 function unitView(unit, counts) {
   const { byNode = {}, ...plainCounts } = counts || { easy: 0, medium: 0, hard: 0, testOut: 0, draft: 0, total: 0 };
   return {
@@ -750,8 +780,11 @@ function unitView(unit, counts) {
     title: unit.title,
     description: unit.description || '',
     imageUrl: unit.imageUrl || '',
+    bannerColor: unit.bannerColor || '',
+    bannerMascot: unit.bannerMascot || '',
     sortOrder: unit.sortOrder || 0,
     active: unit.active !== false,
+    lockMode: normalizeUnitLockMode(unit.lockMode),
     lessonUnitId: unit.lessonUnitId ? String(unit.lessonUnitId) : '',
     videos: mapVideos(unit.videos, { admin: true }),
     stepVideos: mapStepVideos(unit, { admin: true }),
@@ -985,7 +1018,23 @@ async function unitInput(body = {}) {
   if (Object.prototype.hasOwnProperty.call(body, 'imageUrl')) {
     input.imageUrl = normalizeImageUrl(body.imageUrl);
   }
+  if (Object.prototype.hasOwnProperty.call(body, 'bannerColor')) {
+    const color = normalizeStageBannerColor(body.bannerColor);
+    if (color === null) throw httpError(400, 'Mã màu nền banner chặng không hợp lệ (dùng #RRGGBB)');
+    input.bannerColor = color;
+  }
+  if (Object.prototype.hasOwnProperty.call(body, 'bannerMascot')) {
+    const mascot = normalizeStageBannerMascot(body.bannerMascot);
+    if (mascot === null) throw httpError(400, 'Mẫu linh vật banner chặng không hợp lệ');
+    input.bannerMascot = mascot;
+  }
   if (body.sortOrder !== undefined && Number.isFinite(Number(body.sortOrder))) input.sortOrder = Number(body.sortOrder);
+  if (Object.prototype.hasOwnProperty.call(body, 'lockMode')) {
+    if (!UNIT_LOCK_MODES.includes(body.lockMode)) {
+      throw httpError(400, 'Chế độ khóa chặng không hợp lệ (unlocked, sequential, locked)');
+    }
+    input.lockMode = body.lockMode;
+  }
   if (Array.isArray(body.videos)) input.videos = videosInput(body.videos);
   if (body.stepVideos && typeof body.stepVideos === 'object') {
     input.stepVideos = {};
@@ -1245,7 +1294,11 @@ function buildNodeLevels(
   };
 }
 
-/** Trạng thái các chặng (đã sắp xếp) theo tiến độ: chặng sau mở khi chặng trước xong; tài khoản miễn phí/hết hạn chỉ mở Chặng 1 của môn đầu (trừ môn đã hoàn thành). */
+/**
+ * Trạng thái các chặng (đã sắp xếp):
+ * - Tài khoản miễn phí/hết hạn (!hasFullPathAccess): mặc định mở thử Chặng 1, khóa từ Chặng 2 (requiresSubscription), hoặc khóa toàn bộ môn nếu requireSubscription=true.
+ * - Khi đã đăng ký gói / mua khóa (!unitRequiresSub): theo cấu hình admin của từng chặng (lockMode: 'unlocked' = mở sẵn [mặc định], 'sequential' = xong chặng trước mới mở, 'locked' = admin khóa).
+ */
 function computeUnits(units, progressByUnit, { hasFullPathAccess = true, requireSubscription = false } = {}) {
   const allCompleted = units.length > 0 && units.every((unit) => {
     const progress = progressByUnit.get(String(unit.id)) || null;
@@ -1257,11 +1310,18 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
     const progress = progressByUnit.get(String(unit.id)) || null;
     const done = new Set(progress?.completedSteps || []);
     const completed = unitIsCompleted(progress, done, unit);
-    // Khi hết hạn gói Meet (!hasFullPathAccess) và môn học chưa hoàn thành toàn bộ (!allCompleted):
+    const lockMode = normalizeUnitLockMode(unit.lockMode);
+    const adminLocked = lockMode === 'locked';
+    // Khi hết hạn gói Meet / chưa mua khóa (!hasFullPathAccess) và môn học chưa hoàn thành toàn bộ (!allCompleted):
     // - Nếu admin bật khóa cả môn (requireSubscription === true): khóa toàn bộ các chặng (kể cả Chặng 1).
     // - Mặc định: giữ Chặng 1 (index === 0) làm học thử, khóa từ Chặng 2 trở đi (index > 0).
     const unitRequiresSub = !hasFullPathAccess && !allCompleted && (requireSubscription || index > 0);
-    const unlocked = !unitRequiresSub && (completed || index === 0 || previousCompleted);
+    const unlocked = !unitRequiresSub && !adminLocked && (
+      completed
+      || lockMode === 'unlocked'
+      || index === 0
+      || previousCompleted
+    );
     const watched = new Set(progress?.watchedVideoIds || []);
     const completedSections = new Set(progress?.completedSections || []);
     const passedExercises = new Set(progress?.passedExercises || []);
@@ -1286,15 +1346,15 @@ function computeUnits(units, progressByUnit, { hasFullPathAccess = true, require
     })));
     previousCompleted = completed;
     const state = !unlocked ? 'locked' : (completed ? 'completed' : 'active');
-    const prereqNodes = pathNodes.length >= 2 ? pathNodes.slice(0, pathNodes.length - 1) : [];
-    const allPrereqDone = prereqNodes.every((n) => n.state === 'completed');
     return {
       ...unit,
       index: index + 1,
       state,
+      lockMode,
+      adminLocked,
       requiresSubscription: unitRequiresSub,
       testedOut: Boolean(progress?.testedOut),
-      canTestOut: unlocked && !completed && allPrereqDone,
+      canTestOut: false,
       chestClaimed: Boolean(progress?.chestClaimedAt),
       chestRewardXp: rules.UNIT_CHEST_REWARD_XP,
       watchedVideoIds: progress?.watchedVideoIds || [],
@@ -1518,6 +1578,9 @@ async function preparePathSession(studentId, { unitId, step, nodeKey, testOut = 
     err.code = 'SUBSCRIPTION_REQUIRED';
     throw err;
   }
+  if (view.state === 'locked') {
+    throw httpError(403, unitLockedErrorMessage(view));
+  }
   let nk = String(nodeKey || '').trim();
   if (!nk && !testOut) {
     const activeQuiz = (view.pathNodes || []).find((node) => node.kind !== 'study' && node.state === 'active');
@@ -1533,17 +1596,7 @@ async function preparePathSession(studentId, { unitId, step, nodeKey, testOut = 
   let studyDiff = '';
   let studyProg = null;
   if (testOut) {
-    if (view.state === 'locked') {
-      throw httpError(403, 'Chặng này chưa mở khóa. Hãy hoàn thành đủ các chặng trước đó.');
-    }
-    const nodes = view.pathNodes || [];
-    const prereqNodes = nodes.length >= 2 ? nodes.slice(0, nodes.length - 1) : [];
-    const allPrereqDone = prereqNodes.every((n) => n.state === 'completed');
-    if (!allPrereqDone) {
-      throw httpError(403, 'Hãy hoàn thành đủ tất cả các phần trước trong chặng để mở khóa bài Vượt chặng.');
-    }
-    if (step !== 'challenge' && step !== LEGACY_CHECKPOINT) throw httpError(400, 'Kiểm tra vượt chặng chỉ dùng cấp Khó');
-    if (view.state === 'completed') throw httpError(409, 'Chặng này đã hoàn thành');
+    throw httpError(403, 'Chức năng thi nhảy cóc (Kiểm tra vượt chặng) đã tắt. Học viên phải học đầy đủ các bước theo lộ trình.');
   } else if (pathNode?.kind === 'study') {
     if (pathNode.state === 'locked') {
       throw httpError(403, 'Bài học này chưa mở');
@@ -1760,6 +1813,9 @@ async function unitVideos(studentId, unitId) {
     const err = httpError(403, 'Tài khoản miễn phí chỉ mở Chặng 1. Vui lòng đăng ký gói để mở khóa từ Chặng 2 trở đi.');
     err.code = 'SUBSCRIPTION_REQUIRED';
     throw err;
+  }
+  if (view.state === 'locked') {
+    throw httpError(403, unitLockedErrorMessage(view));
   }
   let lesson = null;
   if (unit.lessonUnitId) {
@@ -2331,6 +2387,9 @@ async function claimUnitChest(studentId, unitId) {
     err.code = 'SUBSCRIPTION_REQUIRED';
     throw err;
   }
+  if (view.state === 'locked') {
+    throw httpError(403, unitLockedErrorMessage(view));
+  }
   if (view.state !== 'completed') {
     throw httpError(403, 'Hoàn thành toàn bộ chặng trước khi mở rương phần thưởng');
   }
@@ -2467,12 +2526,7 @@ async function markVideoWatched(studentId, { unitId, videoId, watchRatio } = {})
   const { path } = await topicPathForUnit(sid, unit);
   const view = path.units.find((item) => item.id === String(unit._id));
   if (!view || view.state === 'locked') {
-    throw httpError(
-      403,
-      view?.requiresSubscription
-        ? 'Tài khoản miễn phí chỉ mở Chặng 1. Vui lòng đăng ký gói để mở khóa từ Chặng 2 trở đi.'
-        : 'Chặng này chưa mở',
-    );
+    throw httpError(403, unitLockedErrorMessage(view));
   }
   if (levelParsed || parsed) {
     const targetKey = levelParsed ? levelParsed.nodeKey : parsed.nodeKey;
@@ -2544,12 +2598,7 @@ async function toggleSectionProgress(studentId, { unitId, nodeKey, difficulty, s
   const { path } = await topicPathForUnit(sid, unit);
   const view = path.units.find((item) => item.id === String(unit._id));
   if (!view || view.state === 'locked') {
-    throw httpError(
-      403,
-      view?.requiresSubscription
-        ? 'Tài khoản miễn phí chỉ mở Chặng 1. Vui lòng đăng ký gói để mở khóa từ Chặng 2 trở đi.'
-        : 'Chặng này chưa mở',
-    );
+    throw httpError(403, unitLockedErrorMessage(view));
   }
 
   const targetNode = (view.pathNodes || []).find((n) => n.key === cleanNodeKey);
@@ -2714,12 +2763,7 @@ async function submitNodeExercise(studentId, { unitId, nodeKey, exerciseId, answ
   const { path } = await topicPathForUnit(sid, unit);
   const view = path.units.find((item) => item.id === String(unit._id));
   if (!view || view.state === 'locked') {
-    throw httpError(
-      403,
-      view?.requiresSubscription
-        ? 'Tài khoản miễn phí chỉ mở Chặng 1. Vui lòng đăng ký gói để mở khóa từ Chặng 2 trở đi.'
-        : 'Chặng này chưa mở',
-    );
+    throw httpError(403, unitLockedErrorMessage(view));
   }
   const cleanNodeKey = String(nodeKey || '').trim();
   const nodeView = (view.pathNodes || []).find((n) => n.key === cleanNodeKey);
@@ -2802,7 +2846,7 @@ async function getNodeExerciseHint(studentId, { unitId, nodeKey, exerciseId } = 
   const { path } = await topicPathForUnit(sid, unit);
   const view = path.units.find((item) => item.id === String(unit._id));
   if (!view || view.state === 'locked') {
-    throw httpError(403, 'Chặng này chưa mở');
+    throw httpError(403, unitLockedErrorMessage(view));
   }
   const cleanNodeKey = String(nodeKey || '').trim();
   const nodeView = (view.pathNodes || []).find((n) => n.key === cleanNodeKey);
@@ -2826,7 +2870,7 @@ async function skipNodeExercisesForStage(studentId, { unitId, nodeKey } = {}) {
   const { path } = await topicPathForUnit(sid, unit);
   const view = path.units.find((item) => item.id === String(unit._id));
   if (!view || view.state === 'locked') {
-    throw httpError(403, 'Chặng này chưa mở');
+    throw httpError(403, unitLockedErrorMessage(view));
   }
   const cleanNodeKey = String(nodeKey || '').trim();
   const nodeView = (view.pathNodes || []).find((n) => n.key === cleanNodeKey);

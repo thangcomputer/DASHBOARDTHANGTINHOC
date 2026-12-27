@@ -65,6 +65,8 @@ export function emitDailyPracticeStats(payload: unknown) {
     'streak',
     'bestStreak',
     'playedToday',
+    'microGoalMinutes',
+    'streakReminderEnabled',
   ] as const) {
     if (obj[key] !== undefined && stats[key] === undefined) {
       stats[key] = obj[key];
@@ -223,6 +225,8 @@ export type DpStats = {
   equippedMascotId?: string;
   ownedMascotAccessories?: string[];
   equippedMascotAccessory?: string;
+  microGoalMinutes?: number | null;
+  streakReminderEnabled?: boolean | null;
 };
 
 export type DpShopResponse = {
@@ -436,6 +440,7 @@ export type DpPathNode = {
   icon: string;
   kind?: 'study' | 'quiz';
   sortOrder: number;
+  lockMode?: 'sequential' | 'unlocked' | 'locked';
   state: DpNodeState;
   progress?: number;
   hasStudyContent?: boolean;
@@ -454,11 +459,15 @@ export type DpPathUnit = {
   title: string;
   description: string;
   imageUrl?: string;
+  bannerColor?: string;
+  bannerMascot?: string;
   index: number;
   state: DpNodeState;
   testedOut: boolean;
   canTestOut: boolean;
   requiresSubscription?: boolean;
+  lockMode?: 'unlocked' | 'sequential' | 'locked';
+  adminLocked?: boolean;
   chestClaimed?: boolean;
   chestRewardXp?: number;
   completedSections?: string[];
@@ -685,6 +694,15 @@ export const dailyPracticeApi = {
       return data;
     }),
   ),
+  updatePreferences: (payload: { microGoalMinutes?: number; streakReminderEnabled?: boolean }) => call<{
+    microGoalMinutes?: number | null;
+    streakReminderEnabled?: boolean | null;
+    stats?: DpStats;
+  }>('/preferences', payload, 'PUT').then((data) => {
+    invalidateCache('daily-practice:');
+    emitDailyPracticeStats(data);
+    return data;
+  }),
   start: (topicId: string, difficulty: DpDifficulty) => call<DpSession>('/sessions', { topicId, difficulty }).then((data) => {
     invalidateCache('daily-practice:');
     emitDailyPracticeStats(data);

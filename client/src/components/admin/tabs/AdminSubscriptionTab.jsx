@@ -10,10 +10,11 @@ import AdminAiModelPolicyPanel from '../subscription/AdminAiModelPolicyPanel';
 import AdminReferralConfigPanel from '../subscription/AdminReferralConfigPanel';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
 import CmsSelect from '../../ui/CmsSelect';
+import { useLanguage } from '../../../context/LanguageContext';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200';
 const STATUS_META = {
-  unused: { label: 'Chưa dùng', tone: 'bg-emerald-50 text-emerald-700' },
+  unused: { label: 'Chưa dùng', tone: 'bg-slate-100 text-slate-700' },
   used: { label: 'Đã dùng', tone: 'bg-slate-100 text-slate-600' },
   revoked: { label: 'Đã thu hồi', tone: 'bg-red-50 text-red-600' },
 };
@@ -22,7 +23,7 @@ function Card({ icon: Icon, title, children, right }) {
   return (
     <section className="rounded-2xl bg-white p-4 ring-1 ring-slate-200">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="flex items-center gap-2 text-sm font-black text-slate-900"><Icon size={16} className="text-emerald-600" /> {title}</h3>
+        <h3 className="flex items-center gap-2 text-sm font-black text-slate-900"><Icon size={16} className="text-slate-700" /> {title}</h3>
         {right}
       </div>
       {children}
@@ -169,13 +170,13 @@ function XpConfigCard() {
                     onClick={() => setConfig((prev) => ({ ...prev, resetCycle: item.id }))}
                     className={`text-left p-2.5 rounded-xl border transition cursor-pointer ${
                       active
-                        ? 'border-emerald-500 bg-emerald-50/70 text-emerald-950 ring-2 ring-emerald-200'
+                        ? 'border-slate-200 bg-slate-100/70 text-emerald-950 ring-2 ring-slate-200'
                         : 'border-slate-200 bg-slate-50/50 hover:bg-slate-100/70 text-slate-700'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-extrabold">{item.label}</span>
-                      <span className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${active ? 'border-emerald-600 bg-emerald-600' : 'border-slate-300'}`}>
+                      <span className={`w-3.5 h-3.5 rounded-full border-2 flex items-center justify-center ${active ? 'border-red-200 bg-red-600' : 'border-slate-300'}`}>
                         {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                       </span>
                     </div>
@@ -270,6 +271,7 @@ function XpConfigCard() {
 }
 
 function GenerateCard({ onCreated }) {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [plan, setPlan] = useState('1m');
   const [quantity, setQuantity] = useState(10);
@@ -282,10 +284,10 @@ function GenerateCard({ onCreated }) {
     try {
       const batch = await subscriptionApi.admin.generate({ plan, quantity, note });
       setLastBatch(batch);
-      toast.success(`Đã tạo ${batch.codes.length} mã gói ${PLAN_LABELS[plan]}`);
+      toast.success(`${tr('Đã tạo')} ${batch.codes.length} ${tr('mã gói')} ${tr(PLAN_LABELS[plan])}`);
       onCreated?.();
     } catch (err) {
-      toast.error(err.message || 'Không tạo được mã');
+      toast.error(err.message || tr('Không tạo được mã'));
     } finally {
       setBusy(false);
     }
@@ -295,42 +297,42 @@ function GenerateCard({ onCreated }) {
     const text = (lastBatch?.codes || []).map((row) => row.code).join('\n');
     try {
       await navigator.clipboard.writeText(text);
-      toast.success('Đã sao chép danh sách mã');
+      toast.success(tr('Đã sao chép danh sách mã'));
     } catch {
-      toast.error('Không sao chép được');
+      toast.error(tr('Không sao chép được'));
     }
   };
 
   return (
-    <Card icon={Plus} title="Tạo mã kích hoạt">
+    <Card icon={Plus} title={tr('Tạo mã kích hoạt')}>
       <div className="grid gap-2 sm:grid-cols-[1fr_120px_2fr_auto] sm:items-end">
         <label className="block text-xs font-bold text-slate-600">
-          Gói
+          {tr('Gói')}
           <CmsSelect className={INPUT} wrapperClassName="mt-1" value={plan} onChange={(e) => setPlan(e.target.value)}>
-            {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{tr(label)}</option>)}
           </CmsSelect>
         </label>
         <label className="block text-xs font-bold text-slate-600">
-          Số lượng
+          {tr('Số lượng')}
           <input type="number" min="1" max="500" className={`${INPUT} mt-1`} value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         </label>
         <label className="block text-xs font-bold text-slate-600">
-          Ghi chú lô
-          <input className={`${INPUT} mt-1`} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Ví dụ: Khuyến mãi tháng 11" />
+          {tr('Ghi chú lô')}
+          <input className={`${INPUT} mt-1`} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder={tr('Ví dụ: Khuyến mãi tháng 11')} />
         </label>
         <button type="button" onClick={generate} disabled={busy} className="cms-btn cms-btn-primary !py-2">
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <Ticket size={16} />} Tạo mã
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Ticket size={16} />} {tr('Tạo mã')}
         </button>
       </div>
       {lastBatch?.codes?.length > 0 && (
-        <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+        <div className="mt-3 rounded-xl border border-slate-200 bg-slate-100/60 p-3">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-emerald-800">Lô {lastBatch.batchId} · {lastBatch.codes.length} mã {PLAN_LABELS[lastBatch.plan]}</p>
-            <button type="button" onClick={copyBatch} className="cms-btn cms-btn-outline !py-1 text-xs"><Copy size={13} /> Sao chép tất cả</button>
+            <p className="text-xs font-bold text-slate-700">{tr('Lô')} {lastBatch.batchId} · {lastBatch.codes.length} {tr('mã')} {tr(PLAN_LABELS[lastBatch.plan])}</p>
+            <button type="button" onClick={copyBatch} className="cms-btn cms-btn-outline !py-1 text-xs"><Copy size={13} /> {tr('Sao chép tất cả')}</button>
           </div>
           <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
             {lastBatch.codes.map((row) => (
-              <span key={row.id} className="rounded-lg bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800 ring-1 ring-emerald-200">{row.code}</span>
+              <span key={row.id} className="rounded-lg bg-white px-2 py-1 font-mono text-xs font-bold text-slate-800 ring-1 ring-slate-200">{row.code}</span>
             ))}
           </div>
         </div>
@@ -340,6 +342,7 @@ function GenerateCard({ onCreated }) {
 }
 
 function CodesCard({ reloadKey }) {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [filters, setFilters] = useState({ status: '', plan: '', q: '' });
   const [data, setData] = useState(null);
@@ -359,10 +362,10 @@ function CodesCard({ reloadKey }) {
   }, [load, reloadKey]);
 
   const revoke = async (row) => {
-    if (!(await cmsConfirmAction(`Thu hồi mã ${row.code}? Mã sẽ không dùng được nữa.`))) return;
+    if (!(await cmsConfirmAction(`${tr('Thu hồi mã')} ${row.code}? ${tr('Mã sẽ không dùng được nữa.')}`))) return;
     try {
       await subscriptionApi.admin.revoke(row.id);
-      toast.success('Đã thu hồi mã');
+      toast.success(tr('Đã thu hồi mã'));
       load();
     } catch (err) {
       toast.error(err.message);
@@ -372,9 +375,9 @@ function CodesCard({ reloadKey }) {
   const copy = async (code) => {
     try {
       await navigator.clipboard.writeText(code);
-      toast.success(`Đã sao chép ${code}`);
+      toast.success(`${tr('Đã sao chép')} ${code}`);
     } catch {
-      toast.error('Không sao chép được');
+      toast.error(tr('Không sao chép được'));
     }
   };
 
@@ -388,7 +391,7 @@ function CodesCard({ reloadKey }) {
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     } catch (err) {
-      toast.error(err.message || 'Không xuất được CSV');
+      toast.error(err.message || tr('Không xuất được CSV'));
     }
   };
 
@@ -396,23 +399,23 @@ function CodesCard({ reloadKey }) {
   return (
     <Card
       icon={Ticket}
-      title="Danh sách mã"
-      right={<button type="button" onClick={exportCsv} className="cms-btn cms-btn-outline !py-1.5 text-xs"><Download size={14} /> Xuất CSV</button>}
+      title={tr('Danh sách mã')}
+      right={<button type="button" onClick={exportCsv} className="cms-btn cms-btn-outline !py-1.5 text-xs"><Download size={14} /> {tr('Xuất CSV')}</button>}
     >
       <div className="mb-3 grid gap-2 sm:grid-cols-[2fr_1fr_1fr]">
         <label className="relative">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input className={`${INPUT} pl-9`} value={filters.q} onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))} placeholder="Tìm mã, lô, ghi chú, người dùng…" />
+          <input className={`${INPUT} pl-9`} value={filters.q} onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))} placeholder={tr('Tìm mã, lô, ghi chú, người dùng…')} />
         </label>
         <CmsSelect className={INPUT} value={filters.status} onChange={(e) => setFilters((prev) => ({ ...prev, status: e.target.value }))}>
-          <option value="">Mọi trạng thái</option>
-          <option value="unused">Chưa dùng ({counts.unused || 0})</option>
-          <option value="used">Đã dùng ({counts.used || 0})</option>
-          <option value="revoked">Đã thu hồi ({counts.revoked || 0})</option>
+          <option value="">{tr('Mọi trạng thái')}</option>
+          <option value="unused">{tr('Chưa dùng')} ({counts.unused || 0})</option>
+          <option value="used">{tr('Đã dùng')} ({counts.used || 0})</option>
+          <option value="revoked">{tr('Đã thu hồi')} ({counts.revoked || 0})</option>
         </CmsSelect>
         <CmsSelect className={INPUT} value={filters.plan} onChange={(e) => setFilters((prev) => ({ ...prev, plan: e.target.value }))}>
-          <option value="">Mọi gói</option>
-          {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          <option value="">{tr('Mọi gói')}</option>
+          {Object.entries(PLAN_LABELS).map(([id, label]) => <option key={id} value={id}>{tr(label)}</option>)}
         </CmsSelect>
       </div>
       {loading && !data ? <Loader2 size={18} className="animate-spin text-slate-400" /> : (
@@ -420,21 +423,21 @@ function CodesCard({ reloadKey }) {
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 text-xs font-bold text-slate-500">
-                <th className="py-2 pr-2">Mã</th>
-                <th className="py-2 pr-2">Gói</th>
-                <th className="py-2 pr-2">Trạng thái</th>
-                <th className="py-2 pr-2">Người dùng</th>
-                <th className="py-2 pr-2">Lô / ghi chú</th>
-                <th className="py-2 text-right">Thao tác</th>
+                <th className="py-2 pr-2">{tr('Mã')}</th>
+                <th className="py-2 pr-2">{tr('Gói')}</th>
+                <th className="py-2 pr-2">{tr('Trạng thái')}</th>
+                <th className="py-2 pr-2">{tr('Người dùng')}</th>
+                <th className="py-2 pr-2">{tr('Lô / ghi chú')}</th>
+                <th className="py-2 text-right">{tr('Thao tác')}</th>
               </tr>
             </thead>
             <tbody>
               {(data?.codes || []).map((row) => (
                 <tr key={row.id} className="border-b border-slate-50">
                   <td className="py-2 pr-2 font-mono text-xs font-bold text-slate-800">{row.code}</td>
-                  <td className="py-2 pr-2 text-xs font-semibold">{row.planLabel}</td>
+                  <td className="py-2 pr-2 text-xs font-semibold">{tr(row.planLabel)}</td>
                   <td className="py-2 pr-2">
-                    <span className={`rounded-md px-2 py-0.5 text-[11px] font-black ${STATUS_META[row.status]?.tone || ''}`}>{STATUS_META[row.status]?.label || row.status}</span>
+                    <span className={`rounded-md px-2 py-0.5 text-[11px] font-black ${STATUS_META[row.status]?.tone || ''}`}>{tr(STATUS_META[row.status]?.label || row.status)}</span>
                   </td>
                   <td className="py-2 pr-2 text-xs text-slate-600">
                     {row.usedByName ? `${row.usedByName} · ${formatExpiryDate(row.usedAt)}` : '-'}
@@ -442,9 +445,9 @@ function CodesCard({ reloadKey }) {
                   <td className="py-2 pr-2 text-xs text-slate-500">{[row.batchId, row.note].filter(Boolean).join(' · ') || '-'}</td>
                   <td className="py-2 text-right">
                     <div className="inline-flex gap-1">
-                      <button type="button" onClick={() => copy(row.code)} aria-label="Sao chép mã" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 !shadow-none"><Copy size={14} /></button>
+                      <button type="button" onClick={() => copy(row.code)} aria-label={tr('Sao chép mã')} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 !shadow-none"><Copy size={14} /></button>
                       {row.status === 'unused' && (
-                        <button type="button" onClick={() => revoke(row)} aria-label="Thu hồi mã" className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 !shadow-none"><Ban size={14} /></button>
+                        <button type="button" onClick={() => revoke(row)} aria-label={tr('Thu hồi mã')} className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 !shadow-none"><Ban size={14} /></button>
                       )}
                     </div>
                   </td>
@@ -452,7 +455,7 @@ function CodesCard({ reloadKey }) {
               ))}
             </tbody>
           </table>
-          {data && !data.codes.length && <p className="py-6 text-center text-sm text-slate-500">Chưa có mã nào khớp bộ lọc.</p>}
+          {data && !data.codes.length && <p className="py-6 text-center text-sm text-slate-500">{tr('Chưa có mã nào khớp bộ lọc.')}</p>}
         </div>
       )}
     </Card>
@@ -494,12 +497,12 @@ function StudentRenewCard() {
     <Card icon={UserCog} title="Gia hạn tay cho học viên">
       {selectedId ? (
         <div className="space-y-3">
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-sm font-black text-white">
+          <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-100/50 p-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-red-600 text-sm font-black text-white">
               {String(selected?.name || 'H').trim().charAt(0).toUpperCase()}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-emerald-600">Học viên</p>
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-700">Học viên</p>
               <p className="truncate text-sm font-black text-slate-900">{selected?.name || 'Học viên'}</p>
               {studentMeta(selected) && <p className="truncate text-xs text-slate-500">{studentMeta(selected)}</p>}
             </div>
@@ -526,7 +529,7 @@ function StudentRenewCard() {
                   <button
                     type="button"
                     onClick={() => setSelected(student)}
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-emerald-50/60 !shadow-none"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-slate-100/60 !shadow-none"
                   >
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-slate-800">{student.name}</span>
@@ -561,27 +564,28 @@ function StudentRenewCard() {
 
 /** Admin: giá gói, phát hành mã kích hoạt theo lô, danh sách mã, gia hạn tay cho HV. */
 export default function AdminSubscriptionTab() {
+  const { tr } = useLanguage();
   const [reloadKey, setReloadKey] = useState(0);
   const [activeTab, setActiveTab] = useState('pricing'); // pricing | codes | students
 
   const TABS = [
-    { key: 'pricing', icon: CreditCard, label: 'Bảng giá & Cấu hình XP' },
-    { key: 'ai_models', icon: Cpu, label: 'Phân tầng Model AI' },
-    { key: 'referral', icon: Gift, label: 'Ưu đãi giới thiệu' },
-    { key: 'codes', icon: Ticket, label: 'Mã kích hoạt' },
-    { key: 'students', icon: UserCog, label: 'Gia hạn học viên' },
+    { key: 'pricing', icon: CreditCard, label: tr('Bảng giá & Cấu hình XP') },
+    { key: 'ai_models', icon: Cpu, label: tr('Phân tầng Model AI') },
+    { key: 'referral', icon: Gift, label: tr('Ưu đãi giới thiệu') },
+    { key: 'codes', icon: Ticket, label: tr('Mã kích hoạt') },
+    { key: 'students', icon: UserCog, label: tr('Gia hạn học viên') },
   ];
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-emerald-50 to-amber-50 p-4 ring-1 ring-emerald-100">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-slate-50 to-amber-50 p-4 ring-1 ring-slate-200">
         <div>
-          <h2 className="text-base font-black text-slate-900">Mã kích hoạt &amp; gói tài khoản</h2>
+          <h2 className="text-base font-black text-slate-900">{tr('Mã kích hoạt & gói tài khoản')}</h2>
           <p className="mt-0.5 text-xs text-slate-600">
-            Quản lý giá gói Meet (SePay), mức XP luyện tập theo tài khoản, mã kích hoạt và gia hạn thủ công.
+            {tr('Quản lý giá gói Meet (SePay), mức XP luyện tập theo tài khoản, mã kích hoạt và gia hạn thủ công.')}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 rounded-xl bg-white p-1 ring-1 ring-emerald-100 shadow-xs">
+        <div className="flex flex-wrap gap-1.5 rounded-xl bg-white p-1 ring-1 ring-slate-200 shadow-xs">
           {TABS.map((tab) => (
             <button
               key={tab.key}
@@ -589,7 +593,7 @@ export default function AdminSubscriptionTab() {
               onClick={() => setActiveTab(tab.key)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
                 activeTab === tab.key
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >

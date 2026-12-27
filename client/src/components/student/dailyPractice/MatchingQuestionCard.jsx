@@ -270,7 +270,7 @@ export default function MatchingQuestionCard({
           const isCardSelectedInSlot = Boolean(selected && value === selected);
 
           let dropZoneClass =
-            'rounded-full border-2 border-dashed border-emerald-200 bg-emerald-50/40 px-5 py-3.5 text-slate-400 hover:border-emerald-300';
+            'rounded-full border-2 border-dashed border-slate-200 bg-slate-100/40 px-5 py-3.5 text-slate-400 hover:border-slate-200';
           if (locked) {
             dropZoneClass = ok
               ? 'dew-animate-pop rounded-full border-[1.5px] border-[#6EE7B7] bg-gradient-to-b from-[#F0FDF9] to-[#DDF7EC] px-5 py-3.5 text-emerald-950 font-semibold shadow-[0_6px_14px_-6px_rgba(16,185,129,0.25),inset_0_1.5px_0_#fff]'
@@ -280,17 +280,17 @@ export default function MatchingQuestionCard({
               'rounded-full border-2 border-amber-300 bg-amber-50/90 px-5 py-3.5 text-amber-900 font-semibold';
           } else if (isHoveredDrop) {
             dropZoneClass =
-              'rounded-full border-2 border-solid border-emerald-500 bg-emerald-100/85 px-5 py-3.5 text-emerald-900 ring-4 ring-emerald-200/80 scale-[1.02] transition-all shadow-[0_12px_26px_-8px_rgba(16,185,129,0.3)]';
+              'rounded-full border-2 border-solid border-slate-200 bg-slate-100/85 px-5 py-3.5 text-slate-700 ring-4 ring-emerald-200/80 scale-[1.02] transition-all shadow-[0_12px_26px_-8px_rgba(16,185,129,0.3)]';
           } else if (isDraggingSource) {
             dropZoneClass =
               'rounded-full border-2 border-dashed border-slate-300 bg-slate-50/70 px-5 py-3.5 text-slate-400 opacity-60';
           } else if (value) {
             dropZoneClass = isCardSelectedInSlot
-              ? 'rounded-full border-2 border-emerald-400 bg-emerald-50/95 px-5 py-3.5 text-emerald-950 font-semibold ring-2 ring-emerald-300/80 shadow-[0_8px_18px_-6px_rgba(16,185,129,0.3)]'
-              : 'rounded-full border-2 border-emerald-300 bg-white/95 px-5 py-3.5 text-slate-800 font-semibold shadow-[0_6px_16px_-8px_rgba(16,185,129,0.28)] hover:border-emerald-400';
+              ? 'rounded-full border-2 border-slate-200 bg-slate-100/95 px-5 py-3.5 text-emerald-950 font-semibold ring-2 ring-emerald-300/80 shadow-[0_8px_18px_-6px_rgba(16,185,129,0.3)]'
+              : 'rounded-full border-2 border-slate-200 bg-white/95 px-5 py-3.5 text-slate-800 font-semibold shadow-[0_6px_16px_-8px_rgba(16,185,129,0.28)] hover:border-slate-200';
           } else if (isDragging) {
             dropZoneClass =
-              'rounded-full border-2 border-dashed border-emerald-300 bg-emerald-50/35 px-5 py-3.5 text-emerald-700/80 transition-all';
+              'rounded-full border-2 border-dashed border-slate-200 bg-slate-100/35 px-5 py-3.5 text-slate-700/80 transition-all';
           } else if (selected) {
             dropZoneClass =
               'rounded-full border-2 border-dashed border-emerald-400 bg-emerald-50/75 px-5 py-3.5 text-emerald-700 animate-pulse';
@@ -304,7 +304,7 @@ export default function MatchingQuestionCard({
             slotDisplayText = isReplacingOther && !isSameSource
               ? `Thay bằng "${draggingCard.label}"`
               : `Thả "${draggingCard.label}" vào đây`;
-            slotTextClass = 'truncate font-bold text-emerald-800';
+            slotTextClass = 'truncate font-bold text-slate-700';
           } else if (isDraggingSource) {
             slotDisplayText = 'Đang nhấc thẻ...';
             slotTextClass = 'truncate italic text-slate-400';
@@ -405,13 +405,13 @@ export default function MatchingQuestionCard({
                   {isRevealLocked ? (
                     <Lock size={14} className="shrink-0 text-amber-500" aria-hidden="true" />
                   ) : hasMovableValue && !isHoveredDrop && !isDraggingSource ? (
-                    <GripVertical size={14} className="shrink-0 text-emerald-600/60" aria-hidden="true" />
+                    <GripVertical size={14} className="shrink-0 text-slate-700/60" aria-hidden="true" />
                   ) : null}
 
                   <span className={slotTextClass}>{slotDisplayText}</span>
 
                   {locked && !ok && expected ? (
-                    <span className="ml-1 shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                    <span className="ml-1 shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
                       Đúng: {expected}
                     </span>
                   ) : null}
@@ -419,7 +419,7 @@ export default function MatchingQuestionCard({
 
                 {locked ? (
                   ok ? (
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100/90 text-[#059669]">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100/90 text-[#059669]">
                       <Check size={15} strokeWidth={2.8} aria-label="Đúng" />
                     </span>
                   ) : (
@@ -465,7 +465,7 @@ export default function MatchingQuestionCard({
           }}
           className={`flex min-h-[58px] flex-wrap items-center gap-2.5 rounded-2xl border p-3 transition-all ${
             hoveredTray && draggingCard?.fromSlot !== null
-              ? 'border-2 border-emerald-400 bg-emerald-50/75 ring-4 ring-emerald-200/60'
+              ? 'border-2 border-slate-200 bg-slate-100/75 ring-4 ring-emerald-200/60'
               : 'border-white/80 bg-slate-50/70 shadow-inner'
           }`}
         >
@@ -489,17 +489,17 @@ export default function MatchingQuestionCard({
                     isBeingDragged
                       ? 'opacity-35 !border-2 !border-dashed !border-slate-300 !bg-slate-100/60 !text-slate-400 !shadow-none pointer-events-none'
                       : selected === right
-                        ? '!border-emerald-400 ring-2 ring-emerald-400 !text-emerald-900 -translate-y-0.5'
+                        ? '!border-slate-200 ring-2 ring-emerald-400 !text-slate-700 -translate-y-0.5'
                         : ''
                   }`}
                 >
-                  <GripVertical size={14} className={isBeingDragged ? 'shrink-0 text-slate-400' : 'shrink-0 text-emerald-600/60'} aria-hidden="true" />
+                  <GripVertical size={14} className={isBeingDragged ? 'shrink-0 text-slate-400' : 'shrink-0 text-slate-700/60'} aria-hidden="true" />
                   <span>{right}</span>
                 </button>
               );
             })
           ) : (
-            <span className="px-2 py-1.5 text-xs font-semibold text-emerald-700">
+            <span className="px-2 py-1.5 text-xs font-semibold text-slate-700">
               {draggingCard?.fromSlot !== null
                 ? 'Thả vào đây để trả thẻ về khay'
                 : 'Đã ghép đủ các cặp. Bấm Kiểm tra để chấm điểm nhé!'}
@@ -512,7 +512,7 @@ export default function MatchingQuestionCard({
         ? createPortal(
           <div
             data-theme={getDewSkillThemeAttr()}
-            className="rounded-full border-2 border-emerald-400 bg-gradient-to-b from-white to-[#ECFDF5] px-5 py-2.5 text-sm font-bold text-emerald-950 ring-2 ring-emerald-400/80 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.42)] inline-flex items-center gap-1.5 whitespace-nowrap scale-105 rotate-[1.5deg]"
+            className="rounded-full border-2 border-slate-200 bg-gradient-to-b from-white to-[#ECFDF5] px-5 py-2.5 text-sm font-bold text-emerald-950 ring-2 ring-emerald-400/80 shadow-[0_18px_35px_-6px_rgba(16,185,129,0.42)] inline-flex items-center gap-1.5 whitespace-nowrap scale-105 rotate-[1.5deg]"
             style={{
               position: 'fixed',
               left: draggingCard.x,
@@ -522,7 +522,7 @@ export default function MatchingQuestionCard({
               pointerEvents: 'none',
             }}
           >
-            <GripVertical size={14} className="shrink-0 text-emerald-600" aria-hidden="true" />
+            <GripVertical size={14} className="shrink-0 text-slate-700" aria-hidden="true" />
             <span>{draggingCard.label}</span>
           </div>,
           portalHost,

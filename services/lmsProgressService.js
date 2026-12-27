@@ -232,7 +232,7 @@ async function grantXp({
   try {
     await LmsXpGrant.create({ studentId, amount: xp, reason: reason || 'activity', sourceKey: key });
   } catch (err) {
-    if (err?.code === 11000) return summary(studentId);
+    if (err?.code === 11000) return { ...(await summary(studentId)), granted: false };
     throw err;
   }
   const today = vnDayKey();
@@ -284,9 +284,9 @@ async function grantXp({
       ? shiftDayKey(today, -(effectiveStreak - 1))
       : progress.streakStartedOn;
     await grantStreakBonuses(studentId, effectiveStreak, bonusAnchor);
-    return summary(studentId);
+    return { ...(await summary(studentId)), granted: true };
   }
-  return present(updated);
+  return { ...present(updated), granted: true };
 }
 
 async function grantStreakBonuses(studentId, streak, streakStartedOn) {

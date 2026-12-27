@@ -1,5 +1,5 @@
-import { useState, useCallback, useEffect } from 'react';
-import api from '../services/api';
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import api, { callHistoryAPI } from '../services/api';
 import { buildConversationId } from '../utils/chatConversationId';
 import { useSocket } from './SocketContext';
 import { loadState } from './dataStorage';
@@ -7,6 +7,11 @@ import { resolveMessagingActor, normalizeMessage } from '../lib/messagingIdentit
 import { sortConversationsByLastMessageAt } from '../lib/conversationList';
 import { isAiSupportConversationId } from '../utils/aiSupport';
 import { isFreePortalLocked } from '../utils/freePortalSession';
+import {
+  isUnseenMissedCall,
+  summarizeCallsByConversation,
+  mergeCallSummaryIntoConversation,
+} from '../utils/callStatus';
 
 /** Tin người thật chưa đọc - bỏ hệ thống / AI / thu hồi (khớp badge “cần xử lý”). */
 function countsAsHumanUnread(msg, viewerId) {
@@ -28,9 +33,12 @@ function countsAsHumanUnread(msg, viewerId) {
 export function useDataMessaging({ currentUser, students, teachers, staffs }) {
   const [messages, setMessages] = useState(() => loadState('thvp_messages', []));
   const [groups, setGroups] = useState(() => loadState('thvp_groups', []));
+  const [recentCalls, setRecentCalls] = useState([]);
 
   const {
+    socket,
     onGroupNew, onGroupDelete, onRecallReceive, onMessageDeleted, onReactionReceive, onMessageReceive, onMessageSent, onReadAck, onMessagePinned, onContactListUpdated,
+    onCallMissed, onCallSeen,
     emitMessageRead,
   } = useSocket();
 
@@ -567,6 +575,125 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
     return res;
   }, []);
 
+  const canTrackVoiceCalls = Boolean(
+    (currentUser?.id || currentUser?._id)
+    && ['student', 'teacher'].includes(String(currentUser?.role || '').toLowerCase())
+    && !(String(currentUser?.role || '').toLowerCase() === 'student' && isFreePortalLocked(currentUser)),
+  );
+
+  const syncCallHistory = useCallback(async () => {
+    if (!canTrackVoiceCalls) {
+      setRecentCalls([]);
+      return [];
+    }
+    try {
+      const list = await callHistoryAPI.getRecent(100);
+      setRecentCalls(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }, [canTrackVoiceCalls]);
+
+  useEffect(() => {
+    void syncCallHistory();
+  }, [syncCallHistory]);
+
+  useEffect(() => {
+    if (!canTrackVoiceCalls) return undefined;
+    let reloadTimer = null;
+    const scheduleReload = () => {
+      if (reloadTimer) window.clearTimeout(reloadTimer);
+      reloadTimer = window.setTimeout(() => {
+        reloadTimer = null;
+        void syncCallHistory();
+      }, 220);
+    };
+
+    const unsubMissed = onCallMissed ? onCallMissed((payload) => {
+      if (payload?.callId && payload?.conversationId && payload?.caller?.id) {
+        setRecentCalls((prev) => {
+          const exists = prev.some((item) => item.callId === payload.callId);
+          if (exists) {
+            return prev.map((item) => (
+              item.callId === payload.callId
+                ? { ...item, status: payload.status || 'missed', missedSeenAt: null, isUnseenMissed: true }
+                : item
+            ));
+          }
+          const synthetic = {
+            callId: payload.callId,
+            conversationId: payload.conversationId,
+            direction: 'incoming',
+            participantId: String(payload.caller.id),
+            participantRole: String(payload.caller.role || 'teacher'),
+            participantName: String(payload.caller.name || ''),
+            status: payload.status || 'missed',
+            startedAt: payload.startedAt || new Date().toISOString(),
+            durationSeconds: 0,
+            reason: payload.reason || '',
+            missedSeenAt: null,
+            isUnseenMissed: true,
+          };
+          return [synthetic, ...prev];
+        });
+      }
+      scheduleReload();
+    }) : undefined;
+
+    const unsubSeen = onCallSeen ? onCallSeen(({ conversationId, callIds, seenAt }) => {
+      const seenIso = seenAt || new Date().toISOString();
+      const callIdSet = new Set(Array.isArray(callIds) ? callIds.map(String) : []);
+      setRecentCalls((prev) => prev.map((item) => {
+        if (!isUnseenMissedCall(item)) return item;
+        const matchConv = conversationId && String(item.conversationId) === String(conversationId);
+        const matchCall = callIdSet.size > 0 && callIdSet.has(String(item.callId));
+        if (!matchConv && !matchCall && (conversationId || callIdSet.size > 0)) return item;
+        return { ...item, missedSeenAt: seenIso, isUnseenMissed: false };
+      }));
+    }) : undefined;
+
+    const refreshEvents = ['call:incoming', 'call:accepted', 'call:rejected', 'call:timeout', 'call:ended'];
+    refreshEvents.forEach((ev) => socket?.on(ev, scheduleReload));
+
+    return () => {
+      if (reloadTimer) window.clearTimeout(reloadTimer);
+      if (unsubMissed) unsubMissed();
+      if (unsubSeen) unsubSeen();
+      refreshEvents.forEach((ev) => socket?.off(ev, scheduleReload));
+    };
+  }, [canTrackVoiceCalls, onCallMissed, onCallSeen, socket, syncCallHistory]);
+
+  const markCallsSeen = useCallback(async ({ conversationId = '', callIds = [], markAll = false } = {}) => {
+    if (!canTrackVoiceCalls) return;
+    if (!conversationId && (!Array.isArray(callIds) || callIds.length === 0) && !markAll) return;
+    const seenAt = new Date().toISOString();
+    const callIdSet = new Set(Array.isArray(callIds) ? callIds.map(String) : []);
+    let hadUnseen = false;
+
+    setRecentCalls((prev) => prev.map((item) => {
+      if (!isUnseenMissedCall(item)) return item;
+      const matches = markAll
+        || (conversationId && String(item.conversationId) === String(conversationId))
+        || (callIdSet.size > 0 && callIdSet.has(String(item.callId)));
+      if (!matches) return item;
+      hadUnseen = true;
+      return { ...item, missedSeenAt: seenAt, isUnseenMissed: false };
+    }));
+
+    if (!hadUnseen && !markAll) return;
+    try {
+      await callHistoryAPI.markSeen({ conversationId, callIds, markAll });
+    } catch {
+      /* ignore transient seen error */
+    }
+  }, [canTrackVoiceCalls]);
+
+  const callSummaries = useMemo(
+    () => summarizeCallsByConversation(recentCalls),
+    [recentCalls],
+  );
+
   // ── Đánh dấu đã đọc hội thoại (trực tiếp + socket) ──
   const markMessagesRead = useCallback((convId, userId, extraUserIds = []) => {
     if (!convId || !userId) return;
@@ -673,7 +800,42 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
 
     // Phase 6: contact discovery is server-authoritative via GET /api/messages/contacts.
     // Do NOT seed unauthorized peers from local students/teachers/staffs arrays.
-    // Conversation list here = message activity (+ groups below) only.
+    // Conversation list here = message activity (+ call history & groups below) only.
+    if (callSummaries.byConversation.size > 0) {
+      callSummaries.byConversation.forEach((summary, convId) => {
+        if (!convId || convId.startsWith('group_') || isAiSupportConversationId(convId)) return;
+        const latestCall = summary.latestCall;
+        if (!latestCall?.participantId) return;
+        if (!convMap[convId]) {
+          const actor = resolveMessagingActor(
+            {
+              id: latestCall.participantId,
+              role: latestCall.participantRole,
+              name: latestCall.participantName,
+            },
+            { teachers: safeTeachers, students: safeStudents, staffs: safeStaffs },
+          );
+          convMap[convId] = mergeCallSummaryIntoConversation({
+            id: convId,
+            isGroup: false,
+            user: {
+              id: latestCall.participantId,
+              name: actor.displayName,
+              role: actor.role || latestCall.participantRole,
+              displayRole: actor.displayRole,
+              adminRole: actor.adminRole,
+              avatar: actor.avatar,
+              online: false,
+            },
+            lastMessage: '',
+            lastTime: latestCall.startedAt,
+            unread: 0,
+          }, summary);
+          return;
+        }
+        convMap[convId] = mergeCallSummaryIntoConversation(convMap[convId], summary);
+      });
+    }
 
     // 3. Add Groups
     if (groups && Array.isArray(groups)) {
@@ -732,7 +894,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
     }
 
     return sortConversationsByLastMessageAt(Object.values(convMap));
-  }, [messages, students, teachers, staffs, groups, currentUser]);
+  }, [messages, students, teachers, staffs, groups, currentUser, callSummaries]);
 
   const getMessages = useCallback((convId) => {
     const id = String(convId || '');
@@ -748,6 +910,7 @@ export function useDataMessaging({ currentUser, students, teachers, staffs }) {
 
   return {
     messages, setMessages, groups, setGroups,
+    recentCalls, callSummaries, syncCallHistory, markCallsSeen,
     sendMessage, syncMessages, toggleMessageReaction, recallMessage,
     softDeleteMessage, createChatGroup, deleteChatGroup, leaveChatGroup, addGroupMembers,
     markMessagesRead, getConversations, getMessages,

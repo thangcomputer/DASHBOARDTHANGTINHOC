@@ -957,15 +957,29 @@ export const apiFetch = async (endpoint, options = {}) => {
 export const callHistoryAPI = {
   getForConversation: async (conversationId, limit = 100) => {
     const query = new URLSearchParams({
-      conversationId: String(conversationId || ''),
       limit: String(limit),
     });
+    if (conversationId) query.set('conversationId', String(conversationId));
     const res = await apiFetch(`/calls/history?${query.toString()}`);
     const body = await res.json();
     if (!res.ok || body?.success === false || !Array.isArray(body?.data)) {
       throw new Error(body?.message || `Không tải được lịch sử cuộc gọi (HTTP ${res.status})`);
     }
     return body.data;
+  },
+  getRecent: async (limit = 100) => {
+    return callHistoryAPI.getForConversation('', limit);
+  },
+  markSeen: async ({ conversationId = '', callIds = [], markAll = false } = {}) => {
+    const res = await apiFetch('/calls/seen', {
+      method: 'POST',
+      body: JSON.stringify({ conversationId, callIds, markAll }),
+    });
+    const body = await res.json();
+    if (!res.ok || body?.success === false) {
+      throw new Error(body?.message || `Không cập nhật được trạng thái cuộc gọi (HTTP ${res.status})`);
+    }
+    return body;
   },
 };
 
@@ -1136,6 +1150,20 @@ export const authAPI = {
       body: JSON.stringify({ oldPassword, newPassword }),
     });
     return res.json();
+  },
+
+  deleteAccount: async ({ password = '', confirmText = '', reason = '' } = {}) => {
+    const res = await apiFetch('/auth/delete-account', {
+      method: 'POST',
+      body: JSON.stringify({ password, confirmText, reason }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      const err = new Error(data.message || `Lỗi ${res.status}`);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
   },
 
   saveFreeSurvey: async (answers) => {

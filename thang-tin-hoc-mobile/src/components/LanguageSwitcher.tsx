@@ -4,8 +4,6 @@ import { Globe } from 'lucide-react-native';
 import { RawText } from '../i18n/reactNativeTranslated';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useAppTheme } from '../theme/ThemeContext';
-import { dewGradients } from '../theme/dewskillTokens';
-import { DewGradientFill } from './dewskill/DewGradientFill';
 
 interface LanguageSwitcherProps {
   variant?: 'pill' | 'card';
@@ -95,11 +93,6 @@ export default function LanguageSwitcher({
             onPress={() => setLanguage(code)}
             style={[styles.pillBtn, active && styles.pillBtnActive]}
           >
-            {active ? (
-              <>
-                <View pointerEvents="none" style={styles.pillGloss} />
-              </>
-            ) : null}
             <RawText
               style={[
                 styles.pillText,
@@ -120,51 +113,36 @@ const styles = StyleSheet.create({
   pillWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 999,
+    height: 32,
+    borderRadius: 9,
     borderWidth: 1,
     padding: 2,
     gap: 2,
   },
   pillWrapLight: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFFFF',
     borderColor: '#E2E8F0',
   },
   pillWrapDark: {
     backgroundColor: 'rgba(15, 23, 42, 0.72)',
-    borderColor: 'rgba(255, 255, 255, 0.22)',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
   },
   pillBtn: {
-    position: 'relative',
-    overflow: 'hidden',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
+    minWidth: 32,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    borderRadius: 7,
+    outlineStyle: 'none' as never,
   },
   pillBtnActive: {
-    backgroundColor: '#0F172A',
-    borderWidth: 1,
-    borderColor: '#0F172A',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.14,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
-  },
-  pillGloss: {
-    position: 'absolute',
-    top: 2,
-    left: 5,
-    right: 5,
-    height: '42%',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.34)',
+    backgroundColor: '#DC2626',
   },
   pillText: {
-    position: 'relative',
-    zIndex: 1,
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 0.4,
+    letterSpacing: 0.3,
   },
   pillTextLight: {
     color: '#475569',
@@ -240,12 +218,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#182234',
   },
   cardOptionActive: {
-    borderColor: '#0F172A',
-    backgroundColor: '#F1F5F9',
+    borderColor: '#DC2626',
+    backgroundColor: '#FEF2F2',
   },
   cardOptionActiveDark: {
-    borderColor: '#E2E8F0',
-    backgroundColor: 'rgba(226, 232, 240, 0.12)',
+    borderColor: '#F87171',
+    backgroundColor: 'rgba(220, 38, 38, 0.16)',
   },
   flagPill: {
     width: 32,
@@ -256,7 +234,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   flagPillActive: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
   },
   flag: {
     fontSize: 12,
@@ -280,10 +258,10 @@ const styles = StyleSheet.create({
     color: '#E2E8F0',
   },
   optionLabelActive: {
-    color: '#0F172A',
+    color: '#B91C1C',
   },
   optionLabelActiveDark: {
-    color: '#F8FAFC',
+    color: '#FCA5A5',
   },
   optionSub: {
     fontSize: 11,

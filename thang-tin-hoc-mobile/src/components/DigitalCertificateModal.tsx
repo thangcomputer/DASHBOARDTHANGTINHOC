@@ -265,12 +265,12 @@ export function DigitalCertificateModal({
       .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
       .brand { font-size: 11px; font-weight: 800; letter-spacing: 2px; color: #15803D; text-transform: uppercase; }
       .sub { font-size: 11px; color: #64748B; margin-top: 2px; }
-      .badge { font-size: 11px; font-weight: 800; color: #166534; background: #DCFCE7; padding: 5px 10px; border-radius: 999px; }
+      .badge { font-size: 11px; font-weight: 800; color: #166534; background: #F1F5F9; padding: 5px 10px; border-radius: 999px; }
       .center { text-align: center; }
       .eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 2.5px; color: #D97706; text-transform: uppercase; }
       h1 { margin: 8px 0 6px; font-size: 22px; color: #0F172A; }
       .name { margin: 10px 0 8px; font-size: 28px; font-weight: 900; color: #15803D; text-transform: uppercase; }
-      .courseBox { margin: 14px auto; max-width: 520px; border: 1px solid #BBF7D0; background: #FFFFFF; border-radius: 12px; padding: 12px 16px; }
+      .courseBox { margin: 14px auto; max-width: 520px; border: 1px solid #E2E8F0; background: #FFFFFF; border-radius: 12px; padding: 12px 16px; }
       .courseTitle { font-size: 17px; font-weight: 800; color: #0F172A; margin: 0 0 6px; }
       .meta { font-size: 12px; font-weight: 700; color: #475569; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
       .footer { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(21, 128, 61, 0.14); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
@@ -491,9 +491,9 @@ const styles = StyleSheet.create({
   },
   certSheet: {
     borderWidth: 4,
-    borderColor: '#15803D',
+    borderColor: '#E2E8F0',
     borderRadius: 18,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     padding: 6,
   },
   certInnerBorder: {
@@ -521,13 +521,13 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
   flex: { flex: 1, minWidth: 0 },
   brandEyebrow: {
-    color: '#15803D',
+    color: '#334155',
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 1.4,
@@ -546,11 +546,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   verifiedText: {
-    color: '#166534',
+    color: '#334155',
     fontSize: 10,
     fontWeight: '900',
   },
@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   studentName: {
-    color: '#15803D',
+    color: '#334155',
     fontSize: typography.title,
     fontWeight: '900',
     textAlign: 'center',
@@ -600,8 +600,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     gap: 5,
   },
@@ -617,7 +617,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  metaGreen: { color: '#15803D', fontSize: typography.micro, fontWeight: '800' },
+  metaGreen: { color: '#334155', fontSize: typography.micro, fontWeight: '800' },
   metaAmber: { color: '#B45309', fontSize: typography.micro, fontWeight: '800' },
   metaNeutral: { color: '#475569', fontSize: typography.micro, fontWeight: '700' },
   certFooter: {
@@ -647,7 +647,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   codeLabel: {
-    color: '#15803D',
+    color: '#334155',
     fontSize: 11,
     fontWeight: '800',
   },
@@ -671,7 +671,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   qrTitle: {
-    color: '#15803D',
+    color: '#334155',
     fontSize: 9,
     fontWeight: '900',
     letterSpacing: 0.7,
@@ -711,7 +711,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: spacing.md,
     borderRadius: 11,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
   },
   printButtonText: {
     color: '#FFFFFF',

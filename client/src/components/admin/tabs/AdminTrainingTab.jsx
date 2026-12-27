@@ -15,6 +15,7 @@ import { trainingUploadDisplayName } from '../utils/trainingUpload';
 import ExamSubjectCheckboxGrid from '../shared/ExamSubjectCheckboxGrid';
 import { BUILTIN_EXAM_SUBJECTS, getExamSubjectOptions, mapCourseToExamSubjectIds } from '../../../utils/examSubjects';
 import { useData } from '../../../context/DataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 
 function stripTransientVideoFields(item) {
   if (!item || typeof item !== 'object') return {};
@@ -118,6 +119,7 @@ export default function AdminTrainingTab({ section }) {
     handleTrainingDocUpload, addTrainingItem, setDeleteConfirm,
     examSubjectsCatalog,
   } = useAdminTab();
+  const { tr } = useLanguage();
 
   const { examAdminGroupLabel, replaceTrainingCategory } = useData();
 
@@ -320,7 +322,7 @@ export default function AdminTrainingTab({ section }) {
       {!section && (
         <div className="cms-toolbar">
           <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2 min-w-0">
-            <BookOpen size={20} className="text-emerald-600" /> Quản lý Đào tạo Giảng viên
+            <BookOpen size={20} className="text-slate-700" /> Quản lý Đào tạo Giảng viên
           </h2>
         </div>
       )}
@@ -364,7 +366,7 @@ export default function AdminTrainingTab({ section }) {
                       aria-label={`${t.label} (${t.count})`}
                       onClick={() => { setTrainingTab(t.key); setTrainingForm(null); }}
                       className={`cms-hscroll-tab ${trainingTab === t.key
-                          ? t.key === 'exam-results-gv' ? 'bg-amber-600 text-white shadow-md' : 'bg-emerald-600 text-white shadow-md'
+                          ? t.key === 'exam-results-gv' ? 'bg-amber-600 text-white shadow-sm' : 'bg-red-600 text-white shadow-sm'
                           : 'text-gray-500 hover:bg-gray-100'
                         }`}
                     >
@@ -387,17 +389,32 @@ export default function AdminTrainingTab({ section }) {
                       key={tab.key}
                       type="button"
                       onClick={() => { setTrainingTab(tab.key); setTrainingForm(null); }}
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${trainingTab === tab.key ? 'bg-emerald-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}
+                      className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${trainingTab === tab.key ? 'bg-red-50 border border-red-200 text-red-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}
                     >
                       <tab.icon size={15} aria-hidden="true" />
-                      <span>{tab.label}</span>
+                      <span>{tr(tab.label)}</span>
                       <span className="text-xs opacity-80">({tab.count})</span>
                     </button>
                   ))}
                 </div>
                 <button type="button" onClick={() => setTrainingForm(trainingTab === 'softwareLinks' ? { title: '', linkUrl: '', description: '', installGuide: '' } : { examSubjects: [], courseId: '' })}
-                  className="inline-flex min-h-10 justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition items-center gap-1.5">
-                  <Plus size={15} /> {trainingTab === 'softwareLinks' ? 'Thêm link phần mềm' : 'Thêm tài liệu'}
+                  className="inline-flex min-h-10 justify-center bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition items-center gap-1.5">
+                  <Plus size={15} /> {tr(trainingTab === 'softwareLinks' ? 'Thêm link phần mềm' : 'Thêm tài liệu')}
+                </button>
+              </div>
+            )}
+            {section === 'guides' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-slate-800">Quy trình đào tạo giảng viên</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">Tạo và quản lý hướng dẫn, quy trình chuẩn cho đội ngũ giảng viên.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTrainingForm({ examSubjects: [], courseId: '' })}
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-xs transition hover:bg-red-700"
+                >
+                  <Plus size={15} /> Thêm quy trình
                 </button>
               </div>
             )}
@@ -412,10 +429,10 @@ export default function AdminTrainingTab({ section }) {
                       key={tab.key}
                       type="button"
                       onClick={() => { setTrainingTab(tab.key); setTrainingForm(null); }}
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${trainingTab === tab.key ? 'bg-emerald-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}
+                      className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${trainingTab === tab.key ? 'bg-red-50 border border-red-200 text-red-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'}`}
                     >
                       <tab.icon size={15} aria-hidden="true" />
-                      <span>{tab.label}</span>
+                      <span>{tr(tab.label)}</span>
                       <span className="text-xs opacity-80">({tab.count})</span>
                     </button>
                   ))}
@@ -431,8 +448,8 @@ export default function AdminTrainingTab({ section }) {
 
             {!section && trainingTab !== 'questions' && trainingTab !== 'exam-results-gv' && trainingTab !== 'videos' && (
               <button type="button" onClick={() => setTrainingForm(trainingTab === 'softwareLinks' ? { title: '', linkUrl: '', description: '', installGuide: '' } : { examSubjects: [], courseId: '' })}
-                className="inline-flex w-full sm:w-auto self-stretch sm:self-center lg:self-start min-h-11 justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2.5 rounded-2xl text-sm font-bold shadow-md transition items-center gap-2">
-                <Plus size={15} /> {trainingTab === 'guides' ? 'Thêm quy trình' : trainingTab === 'softwareLinks' ? 'Thêm link phần mềm' : 'Thêm tài liệu'}
+                className="inline-flex w-full sm:w-auto self-stretch sm:self-center lg:self-start min-h-11 justify-center bg-red-600 hover:bg-red-700 text-white px-5 py-2.5 rounded-2xl text-sm font-bold shadow-sm transition items-center gap-2">
+                <Plus size={15} /> {tr(trainingTab === 'guides' ? 'Thêm quy trình' : trainingTab === 'softwareLinks' ? 'Thêm link phần mềm' : 'Thêm tài liệu')}
               </button>
             )}
             {!section && trainingTab === 'exam-results-gv' && (
@@ -445,15 +462,15 @@ export default function AdminTrainingTab({ section }) {
               <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between rounded-2xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-bold text-slate-800">Video đào tạo giảng viên</h3>
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
-                      {teacherVideoItems.length} khóa học
+                    <h3 className="text-base font-bold text-slate-800">{tr('Video đào tạo giảng viên')}</h3>
+                    <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-700 border border-slate-200">
+                      {teacherVideoItems.length} {tr('khóa học')}
                     </span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
                     {courseCatalogLoading
-                      ? 'Đang tải danh mục khóa học Admin…'
-                      : `Danh mục Admin hiện có ${courseCatalog.length} khóa${unaddedCatalogCourses.length > 0 ? ` · ${unaddedCatalogCourses.length} chưa thêm` : ''}`}
+                      ? tr('Đang tải danh mục khóa học Admin…')
+                      : `${tr('Danh mục Admin hiện có')} ${courseCatalog.length} ${courseCatalog.length === 1 ? tr('khóa học') : tr('khóa')}${unaddedCatalogCourses.length > 0 ? ` · ${unaddedCatalogCourses.length} ${tr('chưa thêm')}` : ''}`}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -464,7 +481,7 @@ export default function AdminTrainingTab({ section }) {
                     className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs sm:text-sm font-bold text-sky-700 hover:bg-sky-100 transition disabled:opacity-60"
                   >
                     <RefreshCw size={15} className={syncingCatalog ? 'animate-spin' : ''} />
-                    <span>Đồng bộ khóa Admin</span>
+                    <span>{tr('Đồng bộ khóa Admin')}</span>
                   </button>
                   <button
                     type="button"
@@ -474,12 +491,12 @@ export default function AdminTrainingTab({ section }) {
                     }}
                     className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-bold transition ${
                       catalogPickerOpen
-                        ? 'border-emerald-500 bg-emerald-50 text-emerald-700'
+                        ? 'border-slate-200 bg-slate-100 text-slate-700'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                     }`}
                   >
                     <BookOpen size={15} />
-                    <span>Chọn khóa Admin</span>
+                    <span>{tr('Chọn khóa Admin')}</span>
                   </button>
                   <button
                     type="button"
@@ -494,10 +511,10 @@ export default function AdminTrainingTab({ section }) {
                         chapters: [],
                       });
                     }}
-                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs sm:text-sm font-bold shadow-sm transition"
+                    className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-600 text-white px-4 py-2 text-xs sm:text-sm font-bold shadow-sm transition"
                   >
                     <Plus size={15} />
-                    <span>Tạo khóa video mới</span>
+                    <span>{tr('Tạo khóa video mới')}</span>
                   </button>
                 </div>
               </div>
@@ -509,10 +526,10 @@ export default function AdminTrainingTab({ section }) {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-                    <BookOpen size={16} className="text-sky-600" /> Chọn từng khóa học từ danh mục Admin
+                    <BookOpen size={16} className="text-sky-600" /> {tr('Chọn từng khóa học từ danh mục Admin')}
                   </h4>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Thêm từng khóa Admin có sẵn vào danh sách đào tạo giảng viên hoặc cập nhật thông tin khóa đã liên kết.
+                    {tr('Thêm từng khóa Admin có sẵn vào danh sách đào tạo giảng viên hoặc cập nhật thông tin khóa đã liên kết.')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -521,16 +538,16 @@ export default function AdminTrainingTab({ section }) {
                       type="button"
                       disabled={syncingCatalog}
                       onClick={handleAddMissingCatalogCourses}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold transition disabled:opacity-60"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-600 text-white px-3 py-1.5 text-xs font-bold transition disabled:opacity-60"
                     >
-                      <Plus size={14} /> Thêm tất cả chưa có ({unaddedCatalogCourses.length})
+                      <Plus size={14} /> {tr('Thêm tất cả chưa có')} ({unaddedCatalogCourses.length})
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setCatalogPickerOpen(false)}
                     className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
-                    aria-label="Đóng danh sách khóa Admin"
+                    aria-label={tr('Đóng danh sách khóa Admin')}
                   >
                     <X size={17} />
                   </button>
@@ -538,12 +555,12 @@ export default function AdminTrainingTab({ section }) {
               </div>
 
               {courseCatalogLoading ? (
-                <div className="py-6 text-center text-xs text-slate-500">Đang tải danh mục khóa học Admin…</div>
+                <div className="py-6 text-center text-xs text-slate-500">{tr('Đang tải danh mục khóa học Admin…')}</div>
               ) : courseCatalogError ? (
                 <div className="py-4 text-center text-xs text-red-600">{courseCatalogError}</div>
               ) : courseCatalog.length === 0 ? (
                 <div className="py-6 text-center text-xs text-slate-500">
-                  Danh mục khóa học Admin hiện chưa có khóa nào. Anh vẫn có thể bấm &quot;Tạo khóa video mới&quot; để tự tạo riêng.
+                  {tr('Danh mục khóa học Admin hiện chưa có khóa nào. Anh vẫn có thể bấm "Tạo khóa video mới" để tự tạo riêng.')}
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1">
@@ -557,7 +574,7 @@ export default function AdminTrainingTab({ section }) {
                         className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 overflow-hidden flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 overflow-hidden flex items-center justify-center shrink-0">
                             {course.thumbnail ? (
                               <img src={resolveMediaUrl(course.thumbnail)} alt="" className="w-full h-full object-cover" />
                             ) : (
@@ -567,31 +584,31 @@ export default function AdminTrainingTab({ section }) {
                           <div className="min-w-0">
                             <p className="text-sm font-bold text-slate-800 truncate">{course.name}</p>
                             <p className="text-[11px] text-slate-500 truncate">
-                              {subjectCount > 0 ? `${subjectCount} môn học` : 'Chưa gắn môn'}
+                              {subjectCount > 0 ? `${subjectCount} ${tr('môn học')}` : tr('Chưa gắn môn')}
                               {course.status && course.status !== 'published' ? ` · ${course.status}` : ''}
                             </p>
                           </div>
                         </div>
                         {matched ? (
                           <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1 text-[11px] font-bold text-emerald-700">
-                              <CheckCircle2 size={12} /> Đã có
+                            <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 border border-slate-200 px-2 py-1 text-[11px] font-bold text-slate-700">
+                              <CheckCircle2 size={12} /> {tr('Đã có')}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleAddSingleCatalogCourse(course)}
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-100 transition"
                             >
-                              Cập nhật
+                              {tr('Cập nhật')}
                             </button>
                           </div>
                         ) : (
                           <button
                             type="button"
                             onClick={() => handleAddSingleCatalogCourse(course)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold shrink-0 transition"
+                            className="inline-flex items-center gap-1 rounded-lg bg-red-600 hover:bg-red-600 text-white px-3 py-1.5 text-xs font-bold shrink-0 transition"
                           >
-                            <Plus size={13} /> Thêm
+                            <Plus size={13} /> {tr('Thêm')}
                           </button>
                         )}
                       </div>
@@ -604,10 +621,10 @@ export default function AdminTrainingTab({ section }) {
 
           {/* Add/Edit Form */}
           {trainingForm && (
-            <div className="bg-white rounded-2xl shadow-sm border border-emerald-200 p-4 sm:p-6 space-y-4">
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-3">
-                <h3 className="text-lg font-bold text-emerald-700 flex items-center gap-2 min-w-0">
-                  <Edit3 size={16} /> {trainingForm.id ? 'Chỉnh sửa' : 'Thêm mới'}
+                <h3 className="text-lg font-bold text-slate-700 flex items-center gap-2 min-w-0">
+                  <Edit3 size={16} /> {tr(trainingForm.id ? 'Chỉnh sửa' : 'Thêm mới')}
                 </h3>
                 <button type="button" onClick={() => setTrainingForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-11 min-h-11 rounded-2xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition"><X size={18} /></button>
               </div>
@@ -615,33 +632,33 @@ export default function AdminTrainingTab({ section }) {
                 {trainingTab === 'softwareLinks' && (
                   <>
                     <div className="sm:col-span-2">
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Tên phần mềm</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tên phần mềm')}</label>
                       <input value={trainingForm.title || ''} onChange={e => setTrainingForm({ ...trainingForm, title: e.target.value })}
-                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none" placeholder="VD: Microsoft Office 365" />
+                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none" placeholder={tr('VD: Microsoft Office 365')} />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Link tải / mở</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Link tải / mở')}</label>
                       <input value={trainingForm.linkUrl || ''} onChange={e => setTrainingForm({ ...trainingForm, linkUrl: e.target.value })}
-                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none" placeholder="HTTPS://..." />
+                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none" placeholder="HTTPS://..." />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Mô tả</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Mô tả')}</label>
                       <textarea value={trainingForm.description || ''} onChange={e => setTrainingForm({ ...trainingForm, description: e.target.value })}
-                        rows={3} className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none resize-y" placeholder="Mô tả ngắn..." />
+                        rows={3} className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none resize-y" placeholder={tr('Mô tả ngắn...')} />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Hướng dẫn cài đặt</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Hướng dẫn cài đặt')}</label>
                       <RichTextEditor
                         value={trainingForm.installGuide || ''}
                         onChange={(val) => setTrainingForm((prev) => ({ ...prev, installGuide: val }))}
-                        placeholder="Các bước cài đặt (định dạng chữ, danh sách, chèn hình...)"
+                        placeholder={tr('Các bước cài đặt (định dạng chữ, danh sách, chèn hình...)')}
                       />
                     </div>
                   </>
                 )}
                 {trainingTab === 'videos' && (
                   <div className="sm:col-span-2">
-                    <label className="text-xs font-bold text-gray-500 block mb-1">Liên kết khóa học Admin (tùy chọn)</label>
+                    <label className="text-xs font-bold text-gray-500 block mb-1">{tr('Liên kết khóa học Admin (tùy chọn)')}</label>
                     <CmsSelect
                       value={trainingForm.courseId || ''}
                       onChange={(e) => {
@@ -664,9 +681,9 @@ export default function AdminTrainingTab({ section }) {
                           examSubjects: mappedSubjects.length ? mappedSubjects : (prev.examSubjects || []),
                         }));
                       }}
-                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none bg-white"
+                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none bg-white"
                     >
-                      <option value="">— Tự tạo khóa học video riêng (không liên kết) —</option>
+                      <option value="">{tr('— Tự tạo khóa học video riêng (không liên kết) —')}</option>
                       {courseCatalog.map((course) => (
                         <option key={course._id || course.id} value={String(course._id || course.id)}>
                           {course.name}{course.status && course.status !== 'published' ? ` (${course.status})` : ''}
@@ -674,49 +691,49 @@ export default function AdminTrainingTab({ section }) {
                       ))}
                     </CmsSelect>
                     <p className="text-[11px] text-slate-500 mt-1">
-                      Chọn khóa Admin có sẵn để điền nhanh thông tin &amp; môn học, hoặc để trống để tự tạo khóa video riêng.
+                      {tr('Chọn khóa Admin có sẵn để điền nhanh thông tin & môn học, hoặc để trống để tự tạo khóa video riêng.')}
                     </p>
                   </div>
                 )}
                 {trainingTab !== 'softwareLinks' && trainingTab !== 'files' && (
                   <div>
-                    <label className="text-xs font-bold text-gray-500  block mb-1">Tiêu đề</label>
+                    <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tiêu đề')}</label>
                     <input value={trainingForm.title || ''} onChange={e => setTrainingForm({ ...trainingForm, title: e.target.value })}
-                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none" placeholder="Nhập tiêu đề..." />
+                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none" placeholder={tr('Nhập tiêu đề...')} />
                   </div>
                 )}
                 {trainingTab === 'videos' && (
                   <div className="sm:col-span-2">
-                    <label className="text-xs font-bold text-gray-500  block mb-1">Mô tả Khóa học (Tóm tắt)</label>
+                    <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Mô tả Khóa học (Tóm tắt)')}</label>
                     <input value={trainingForm.desc || ''} onChange={e => setTrainingForm({ ...trainingForm, desc: e.target.value })}
-                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none" placeholder="Nhập mô tả tóm tắt..." />
+                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none" placeholder={tr('Nhập mô tả tóm tắt...')} />
                   </div>
                 )}
                 {trainingTab === 'videos' && (
                   <div className="sm:col-span-2">
-                    <label className="text-xs font-bold text-gray-500  block mb-1">Ảnh bìa khóa học</label>
-                    <p className="text-[11px] text-slate-500 mb-2">Khuyến nghị <strong>1280×720px</strong> (16:9). Tối thiểu 640×360. JPG/PNG/WEBP, tối đa ~5MB cho ảnh rõ.</p>
+                    <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Ảnh bìa khóa học')}</label>
+                    <p className="text-[11px] text-slate-500 mb-2">{tr('Khuyến nghị')} <strong>1280×720px</strong> (16:9). {tr('Tối thiểu')} 640×360. JPG/PNG/WEBP, {tr('tối đa')} ~5MB {tr('cho ảnh rõ')}.</p>
                     <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-start">
                       <div className="w-full sm:w-48 aspect-video rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
                         {trainingForm.coverImage ? (
                           <img src={resolveMediaUrl(trainingForm.coverImage)} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          <span className="text-xs text-slate-400 font-semibold">Chưa có ảnh</span>
+                          <span className="text-xs text-slate-400 font-semibold">{tr('Chưa có ảnh')}</span>
                         )}
                       </div>
                       <div className="flex flex-wrap gap-2 items-center">
-                        <label className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl border-2 border-dashed border-purple-300 bg-purple-50/50 text-purple-800 text-xs font-black  tracking-wide cursor-pointer hover:bg-purple-100 transition-colors ${coverUploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                        <label className={`inline-flex items-center justify-center gap-2 min-h-11 px-4 rounded-xl border-2 border-dashed border-slate-200 bg-slate-100/50 text-slate-700 text-xs font-black  tracking-wide cursor-pointer hover:bg-slate-100 transition-colors ${coverUploading ? 'opacity-60 pointer-events-none' : ''}`}>
                           {coverUploading ? <Loader2 className="animate-spin" size={16} /> : <ImagePlus size={16} />}
-                          {coverUploading ? 'Đang tải...' : (trainingForm.coverImage ? 'Đổi ảnh' : 'Chọn ảnh')}
+                          {tr(coverUploading ? 'Đang tải...' : (trainingForm.coverImage ? 'Đổi ảnh' : 'Chọn ảnh'))}
                           <input type="file" className="hidden" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleCoverUpload} />
                         </label>
                         {trainingForm.coverImage ? (
                           <button
                             type="button"
                             onClick={() => setTrainingForm((prev) => ({ ...prev, coverImage: '' }))}
-                            className="min-h-11 px-3 rounded-xl text-sm font-bold text-emerald-600 hover:bg-emerald-50"
+                            className="min-h-11 px-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100"
                           >
-                            Xóa ảnh
+                            {tr('Xóa ảnh')}
                           </button>
                         ) : null}
                       </div>
@@ -727,13 +744,13 @@ export default function AdminTrainingTab({ section }) {
                   <div>
                     <label className="text-xs font-bold text-gray-500  block mb-1">Biểu tượng</label>
                     <input value={trainingForm.icon || ''} onChange={e => setTrainingForm({ ...trainingForm, icon: e.target.value })}
-                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none" placeholder="📋" />
+                      className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none" placeholder="Tên tài liệu" />
                   </div>
                 )}
                 {trainingTab === 'files' && (
                   <>
                     <div className="sm:col-span-2">
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Khóa học trong danh mục admin *</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Khóa học trong danh mục admin *')}</label>
                       <CmsSelect
                         value={trainingForm.courseId || ''}
                         onChange={(event) => {
@@ -746,35 +763,35 @@ export default function AdminTrainingTab({ section }) {
                             examSubjects: Array.isArray(course?.examSubjects) ? course.examSubjects : [],
                           }));
                         }}
-                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none bg-white"
+                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none bg-white"
                       >
-                        <option value="">- Chọn khóa học đã tạo -</option>
+                        <option value="">{tr('- Chọn khóa học đã tạo -')}</option>
                         {courseCatalog.map((course) => (
                           <option key={course._id || course.id} value={course._id || course.id}>
                             {course.name}{course.status && course.status !== 'published' ? ` (${course.status})` : ''}
                           </option>
                         ))}
                       </CmsSelect>
-                      {courseCatalogLoading && <p className="mt-1 text-xs text-slate-500">Đang tải danh mục khóa học…</p>}
+                      {courseCatalogLoading && <p className="mt-1 text-xs text-slate-500">{tr('Đang tải danh mục khóa học…')}</p>}
                       {courseCatalogError && <p className="mt-1 text-xs font-medium text-red-600">{courseCatalogError}</p>}
                       {!courseCatalogLoading && !courseCatalogError && courseCatalog.length === 0 && (
-                        <p className="mt-1 text-xs text-amber-600">Chưa có khóa trong danh mục admin. Hãy tạo khóa học trước.</p>
+                        <p className="mt-1 text-xs text-amber-600">{tr('Chưa có khóa trong danh mục admin. Hãy tạo khóa học trước.')}</p>
                       )}
                       {!courseCatalogLoading && !courseCatalogError && courseCatalog.length > 0 && (
-                        <p className="mt-1 text-xs text-slate-500">Môn học sẽ tự đồng bộ theo khóa đã chọn.</p>
+                        <p className="mt-1 text-xs text-slate-500">{tr('Môn học sẽ tự đồng bộ theo khóa đã chọn.')}</p>
                       )}
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Tiêu đề</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tiêu đề')}</label>
                       <input value={trainingForm.title || ''} onChange={e => setTrainingForm({ ...trainingForm, title: e.target.value })}
-                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none" placeholder="Nhập tiêu đề..." />
+                        className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none" placeholder={tr('Nhập tiêu đề...')} />
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Tải tệp</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tải tệp')}</label>
                       <div className="flex flex-wrap items-center gap-2 min-h-[46px]">
-                        <label className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/50 text-emerald-800 text-xs font-black  tracking-wide cursor-pointer hover:bg-emerald-100 transition-colors shrink-0 ${trainingFileUploading ? 'opacity-60 pointer-events-none' : ''}`}>
+                        <label className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-slate-200 bg-slate-100/50 text-slate-700 text-xs font-black  tracking-wide cursor-pointer hover:bg-slate-100 transition-colors shrink-0 ${trainingFileUploading ? 'opacity-60 pointer-events-none' : ''}`}>
                           {trainingFileUploading ? <Loader2 className="animate-spin" size={18} /> : <Upload size={18} />}
-                          {trainingFileUploading ? 'Đang tải...' : 'Tải tệp'}
+                          {trainingFileUploading ? tr('Đang tải...') : tr('Tải tệp')}
                           <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar" onChange={(e) => handleTrainingDocUpload(e, 'teacher')} />
                         </label>
                         {trainingForm.fileUrl && String(trainingForm.fileType || '').toUpperCase() !== 'LINK' && (
@@ -782,17 +799,17 @@ export default function AdminTrainingTab({ section }) {
                             href={buildMediaDownloadUrl(trainingForm.fileUrl, trainingForm.fileOriginalName)}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-2 max-w-[min(100%,14rem)] px-3 py-2 rounded-xl bg-emerald-100/80 border border-emerald-200 text-emerald-900 text-xs font-bold hover:bg-emerald-200/80 transition-colors truncate"
+                            className="inline-flex items-center gap-2 max-w-[min(100%,14rem)] px-3 py-2 rounded-xl bg-slate-100/80 border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-100/80 transition-colors truncate"
                             title={trainingUploadDisplayName(trainingForm.fileUrl, trainingForm.fileOriginalName)}
                           >
-                            <FileText size={16} className="shrink-0 text-emerald-600" />
+                            <FileText size={16} className="shrink-0 text-slate-700" />
                             <span className="truncate">{trainingUploadDisplayName(trainingForm.fileUrl, trainingForm.fileOriginalName)}</span>
                           </a>
                         )}
                       </div>
                     </div>
                     <div>
-                      <label className="text-xs font-bold text-gray-500  block mb-1">Hoặc link (Drive / URL)</label>
+                      <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Hoặc link (Drive / URL)')}</label>
                       <div className="flex items-center gap-2">
                         <Link2 size={16} className="text-slate-400 shrink-0" />
                         <input
@@ -814,11 +831,11 @@ export default function AdminTrainingTab({ section }) {
                                   : {})),
                             });
                           }}
-                          className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-purple-400 outline-none"
+                          className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-slate-900 outline-none"
                           placeholder="HTTPS://drive.google.com/..."
                         />
                       </div>
-                      <p className="text-[11px] text-slate-400 mt-1">Nếu điền link, học viên/GV sẽ thấy nút &quot;Mở link&quot; thay vì tải file.</p>
+                      <p className="text-[11px] text-slate-400 mt-1">{tr('Nếu điền link, học viên/GV sẽ thấy nút "Mở link" thay vì tải file.')}</p>
                     </div>
                   </>
                 )}
@@ -841,7 +858,7 @@ export default function AdminTrainingTab({ section }) {
                 <p className="text-xs text-slate-500">Đang tải môn học từ khóa học admin…</p>
               )}
               {trainingTab === 'guides' && courseCatalogError && (
-                <p className="text-xs text-emerald-600">{courseCatalogError}</p>
+                <p className="text-xs text-slate-700">{courseCatalogError}</p>
               )}
               {trainingTab === 'guides' && !courseCatalogLoading && !courseCatalogError && courseCatalog.length === 0 && (
                 <p className="text-xs text-amber-600">Chưa có khóa học trong danh mục admin để lấy môn.</p>
@@ -852,11 +869,11 @@ export default function AdminTrainingTab({ section }) {
               {/* Mô tả - Rich Text Editor (ẩn với khóa học) */}
               {trainingTab !== 'videos' && trainingTab !== 'softwareLinks' && (
                 <div>
-                  <label className="text-xs font-bold text-gray-500  block mb-1">Nội dung mô tả (có định dạng)</label>
+                  <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Nội dung mô tả (có định dạng)')}</label>
                   <RichTextEditor
                     value={trainingForm.desc || ''}
                     onChange={(val) => setTrainingForm(prev => ({ ...prev, desc: val }))}
-                    placeholder="Nhập nội dung mô tả chi tiết..."
+                    placeholder={tr('Nhập nội dung mô tả chi tiết...')}
                   />
                 </div>
               )}
@@ -966,8 +983,8 @@ export default function AdminTrainingTab({ section }) {
                   addTrainingItem(trainingTab, { ...trainingPayload, createdAt: new Date().toISOString().split('T')[0] });
                 }
                 setTrainingForm(null);
-              }} className="w-full sm:w-auto min-h-11 justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-bold text-[15px] shadow-md transition flex items-center gap-2">
-                <Save size={15} /> {trainingForm.id ? 'Cập nhật' : 'Thêm mới'}
+              }} className="w-full sm:w-auto min-h-11 justify-center bg-red-600 hover:bg-red-600 text-white px-6 py-3 rounded-2xl font-bold text-[15px] shadow-md transition flex items-center gap-2">
+                <Save size={15} /> {tr(trainingForm.id ? 'Cập nhật' : 'Thêm mới')}
               </button>
             </div>
           )}
@@ -1005,14 +1022,14 @@ export default function AdminTrainingTab({ section }) {
                         const examDate = resolveTeacherExamDate(t);
                         const statusLabel = t.status === 'active' ? 'CHÍNH THỨC' : t.status === 'Locked' ? 'BỊ KHÓA' : 'ĐANG CHỜ';
                         const statusCls = t.status === 'active'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          ? 'bg-slate-100 text-slate-700 border-slate-200'
                           : t.status === 'Locked'
                             ? 'bg-red-50 text-red-600 border-red-200'
                             : 'bg-amber-50 text-amber-600 border-amber-200';
                         return (
                           <div key={t.id || t._id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-3.5 space-y-3 min-w-0">
                             <div className="flex items-center gap-2 min-w-0">
-                              <div className="w-9 h-9 rounded-xl bg-emerald-500 flex items-center justify-center text-white text-xs font-black shrink-0">
+                              <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-black shrink-0">
                                 {(t.name || '?')[0]}
                               </div>
                               <div className="min-w-0 flex-1">
@@ -1033,7 +1050,7 @@ export default function AdminTrainingTab({ section }) {
                                   <button
                                     type="button"
                                     onClick={() => setGvReviewModal(t)}
-                                    className="text-[10px] font-bold text-emerald-700 underline truncate max-w-full"
+                                    className="text-[10px] font-bold text-slate-700 underline truncate max-w-full"
                                     title={practicalFileDisplayName(t.practicalFile)}
                                   >
                                     Xem file
@@ -1114,7 +1131,7 @@ export default function AdminTrainingTab({ section }) {
                                 <tr key={t.id || t._id} className="hover:bg-blue-50/20 transition-colors">
                                   <td className="px-3 py-3">
                                     <div className="flex items-center gap-2 min-w-0">
-                                      <div className="w-8 h-8 rounded-xl bg-emerald-500 flex items-center justify-center text-white text-xs font-black shrink-0">
+                                      <div className="w-8 h-8 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 text-xs font-black shrink-0">
                                         {(t.name || '?')[0]}
                                       </div>
                                       <div className="min-w-0">
@@ -1134,7 +1151,7 @@ export default function AdminTrainingTab({ section }) {
                                       <button
                                         type="button"
                                         onClick={() => setGvReviewModal(t)}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl text-xs font-bold transition-all border border-emerald-200 max-w-[200px] truncate"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 text-slate-700 hover:bg-slate-100 rounded-xl text-xs font-bold transition-all border border-slate-200 max-w-[200px] truncate"
                                         title={practicalFileDisplayName(t.practicalFile)}
                                       >
                                         <Download size={12} className="shrink-0" />
@@ -1251,7 +1268,7 @@ export default function AdminTrainingTab({ section }) {
                                 </td>
                                 <td className="px-4 py-3">
                                   {trainingTab === 'files' ? (
-                                    <span className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-black text-white shadow-xs ${item.fileType === 'PDF' ? 'bg-emerald-500' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'}`}>
+                                    <span className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-black text-white shadow-xs ${item.fileType === 'PDF' ? 'bg-red-600' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'}`}>
                                       {item.fileType || 'File'}
                                     </span>
                                   ) : (
@@ -1338,17 +1355,17 @@ export default function AdminTrainingTab({ section }) {
                   <div key={item.id} className="px-4 sm:px-6 lg:px-8 py-4 lg:py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between hover:bg-gray-50/50 transition">
                     <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 w-full">
                       {trainingTab === 'videos' && (
-                        <button type="button" aria-label={`Mở giáo trình ${item.title}`} className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center flex-shrink-0 cursor-pointer hover:scale-105 transition" onClick={() => setCourseBuilderMode(item)}>
+                        <button type="button" aria-label={`${tr('Mở giáo trình')} ${item.title}`} className="w-12 h-12 rounded-xl bg-slate-900 flex items-center justify-center flex-shrink-0 cursor-pointer hover:scale-105 transition" onClick={() => setCourseBuilderMode(item)}>
                           <BookOpen size={20} className="text-white" />
                         </button>
                       )}
                       {trainingTab === 'guides' && (
                         <div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-2xl flex-shrink-0">
-                          {item.icon || '📄'}
+                          {item.icon || 'Tài liệu'}
                         </div>
                       )}
                       {trainingTab === 'files' && (
-                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xs font-black text-white flex-shrink-0 shadow-sm ${item.fileType === 'PDF' ? 'bg-emerald-500' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'
+                        <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xs font-black text-slate-700 flex-shrink-0 shadow-sm ${item.fileType === 'PDF' ? 'bg-slate-100' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'
                           }`}>
                           {item.fileType || 'File'}
                         </div>
@@ -1364,17 +1381,17 @@ export default function AdminTrainingTab({ section }) {
                           {trainingTab === 'videos' && (
                             item.linkedCatalogCourse ? (
                               <span className="inline-flex items-center rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-[11px] font-bold text-sky-700">
-                                Đồng bộ từ khóa Admin
+                                {tr('Đồng bộ từ khóa Admin')}
                               </span>
                             ) : item.courseId ? (
                               !courseCatalogLoading && !courseCatalogError ? (
                                 <span className="inline-flex items-center rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 text-[11px] font-bold text-amber-700">
-                                  Khóa Admin đã gỡ khỏi danh mục
+                                  {tr('Khóa Admin đã gỡ khỏi danh mục')}
                                 </span>
                               ) : null
                             ) : (
-                              <span className="inline-flex items-center rounded-md bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
-                                Khóa video tự tạo
+                              <span className="inline-flex items-center rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700">
+                                {tr('Khóa video tự tạo')}
                               </span>
                             )
                           )}
@@ -1384,8 +1401,8 @@ export default function AdminTrainingTab({ section }) {
                           return (
                             <p className="text-xs text-slate-500 mt-0.5">
                               {chaptersCount > 0 || lessonsCount > 0
-                                ? `${chaptersCount} chương · ${lessonsCount} video`
-                                : 'Chưa có bài giảng'}
+                                ? `${chaptersCount} ${tr('chương')} · ${lessonsCount} video`
+                                : tr('Chưa có bài giảng')}
                             </p>
                           );
                         })()}
@@ -1403,20 +1420,20 @@ export default function AdminTrainingTab({ section }) {
                             ? (item.description || (item.installGuide || '').replace(/<[^>]*>/g, '') || '').slice(0, 80)
                             : (item.desc?.replace(/<[^>]*>/g, '') || '').slice(0, 80)}
                         </p>
-                        {item.duration && <p className="text-xs text-purple-500 mt-0.5">⏱ {item.duration}</p>}
+                        {item.duration && <p className="text-xs text-slate-700 mt-0.5">⏱ {item.duration}</p>}
                         {item.fileSize && <p className="text-xs text-gray-400 mt-0.5">{item.fileSize}</p>}
                       </div>
                     </div>
                     <div className="cms-card-actions w-full sm:w-auto sm:ml-3 self-stretch sm:self-auto">
                       {trainingTab === 'videos' && (
                         <button type="button" onClick={() => setCourseBuilderMode(item)} className="cms-btn cms-btn-outline cms-btn-sm text-sky-700 border-sky-100 bg-sky-50 hover:bg-sky-100">
-                          <Layers size={13} /> Giáo trình
+                          <Layers size={13} /> {tr('Giáo trình')}
                         </button>
                       )}
                       <button type="button" onClick={() => setTrainingForm(trainingTab === 'videos' ? stripTransientVideoFields(item) : { ...item })}
-                        className="cms-btn cms-btn-outline cms-btn-icon text-sky-600" aria-label="Chỉnh sửa" title="Chỉnh sửa"><Edit3 size={16} /></button>
+                        className="cms-btn cms-btn-outline cms-btn-icon text-sky-600" aria-label={tr('Chỉnh sửa')} title={tr('Chỉnh sửa')}><Edit3 size={16} /></button>
                       <button type="button" onClick={() => setDeleteConfirm({ category: trainingTab, id: item.id, title: item.title })}
-                        className="cms-btn cms-btn-outline cms-btn-icon text-red-600" aria-label="Xóa" title="Xóa"><Trash2 size={16} /></button>
+                        className="cms-btn cms-btn-outline cms-btn-icon text-red-600" aria-label={tr('Xóa')} title={tr('Xóa')}><Trash2 size={16} /></button>
                     </div>
                   </div>
                 ))
@@ -1429,9 +1446,9 @@ export default function AdminTrainingTab({ section }) {
                 {trainingTab === 'videos' && trainingItems.length === 0 && (
                   <div className="p-10 sm:p-12 text-center text-gray-500">
                     <BookOpen size={40} className="mx-auto mb-3 text-gray-300" />
-                    <p className="text-sm font-bold text-slate-700">Chưa có khóa học video đào tạo nào</p>
+                    <p className="text-sm font-bold text-slate-700">{tr('Chưa có khóa học video đào tạo nào')}</p>
                     <p className="text-xs text-slate-400 mt-1">
-                      Bấm &quot;Đồng bộ khóa Admin&quot; để lấy tất cả khóa hiện có từ danh mục Admin hoặc tự tạo khóa video mới.
+                      {tr('Bấm "Đồng bộ khóa Admin" để lấy tất cả khóa hiện có từ danh mục Admin hoặc tự tạo khóa video mới.')}
                     </p>
                     <div className="mt-4 flex flex-wrap justify-center gap-2">
                       <button
@@ -1440,7 +1457,7 @@ export default function AdminTrainingTab({ section }) {
                         onClick={handleSyncAllCatalogCourses}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-sky-50 px-4 py-2 text-xs font-bold text-sky-700 hover:bg-sky-100 transition disabled:opacity-60"
                       >
-                        <RefreshCw size={14} className={syncingCatalog ? 'animate-spin' : ''} /> Đồng bộ khóa học Admin
+                        <RefreshCw size={14} className={syncingCatalog ? 'animate-spin' : ''} /> {tr('Đồng bộ khóa học Admin')}
                       </button>
                       <button
                         type="button"
@@ -1455,9 +1472,9 @@ export default function AdminTrainingTab({ section }) {
                             chapters: [],
                           });
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-600 text-white px-4 py-2 text-xs font-bold transition"
                       >
-                        <Plus size={14} /> Tạo khóa video mới
+                        <Plus size={14} /> {tr('Tạo khóa video mới')}
                       </button>
                     </div>
                   </div>
@@ -1479,11 +1496,11 @@ export default function AdminTrainingTab({ section }) {
       {erGvForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
           <div className="bg-white rounded-[32px] w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in duration-300">
-            <div className="bg-gradient-to-r from-emerald-700 to-emerald-500 px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between gap-3 text-white">
+            <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-8 py-4 sm:py-5 flex items-center justify-between gap-3 text-slate-900">
               <h3 className="font-bold text-lg sm:text-xl flex items-center gap-2 sm:gap-3 min-w-0">
-                <GraduationCap size={22} className="shrink-0" /> {erGvForm.id ? 'Chỉnh sửa kết quả' : 'Thêm kết quả thi Giảng viên'}
+                <GraduationCap size={22} className="shrink-0 text-slate-600" /> {erGvForm.id ? 'Chỉnh sửa kết quả' : 'Thêm kết quả thi Giảng viên'}
               </h3>
-              <button type="button" onClick={() => setErGvForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-11 min-h-11 hover:bg-white/10 rounded-full transition"><X size={20} /></button>
+              <button type="button" onClick={() => setErGvForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-10 min-h-10 text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 rounded-full transition"><X size={20} /></button>
             </div>
             <div className="p-4 sm:p-8 space-y-5 max-h-[75vh] overflow-y-auto">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1507,23 +1524,23 @@ export default function AdminTrainingTab({ section }) {
                 </div>
               </div>
               <div className="bg-blue-50 rounded-2xl p-4 space-y-3 border border-blue-100">
-                <p className="text-xs font-black text-blue-700  tracking-widest">📝 Phần Trắc nghiệm</p>
+                <p className="text-xs font-black text-blue-700  tracking-widest">Phần trắc nghiệm</p>
                 <div className="grid grid-cols-2 gap-4">
                   <div><label className="text-xs font-bold text-gray-500  block mb-1">Điểm Trắc nghiệm (0-100)</label><input type="number" min="0" max="100" value={erGvForm.testScore || ''} onChange={e => setErGvForm({ ...erGvForm, testScore: e.target.value })} className="w-full border-2 border-blue-200 rounded-xl p-3 focus:border-blue-500 outline-none text-sm font-bold text-blue-800" placeholder="Chấm theo thang điểm 100" /></div>
                   <div><label className="text-xs font-bold text-gray-500  block mb-1">Ngày thi</label><input type="datetime-local" value={erGvForm.testDate ? new Date(erGvForm.testDate).toISOString().slice(0, 16) : ''} onChange={e => setErGvForm({ ...erGvForm, testDate: new Date(e.target.value).toISOString() })} className="w-full border-2 border-gray-200 rounded-xl p-3 focus:border-blue-500 outline-none text-sm" /></div>
                 </div>
               </div>
-              <div className="bg-emerald-50 rounded-2xl p-4 space-y-3 border border-emerald-100">
-                <p className="text-xs font-black text-emerald-700  tracking-widest">                    ✍️ Bài tự luận & ghi chú</p>
-                <div><label className="text-xs font-bold text-gray-500  block mb-1">Đánh giá chung (Ghi chú)</label><textarea value={erGvForm.testNotes || ''} onChange={e => setErGvForm({ ...erGvForm, testNotes: e.target.value })} rows={2} className="w-full border-2 border-emerald-100 rounded-xl p-3 focus:border-emerald-500 outline-none text-sm resize-none" placeholder="Đánh giá kết quả của giảng viên..." /></div>
+              <div className="bg-slate-100 rounded-2xl p-4 space-y-3 border border-slate-200">
+                <p className="text-xs font-black text-slate-700  tracking-widest">Bài tự luận & ghi chú</p>
+                <div><label className="text-xs font-bold text-gray-500  block mb-1">Đánh giá chung (Ghi chú)</label><textarea value={erGvForm.testNotes || ''} onChange={e => setErGvForm({ ...erGvForm, testNotes: e.target.value })} rows={2} className="w-full border-2 border-slate-200 rounded-xl p-3 focus:border-slate-900 outline-none text-sm resize-none" placeholder="Đánh giá kết quả của giảng viên..." /></div>
               </div>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center bg-gray-50 rounded-2xl p-4 border border-gray-100">
                 <p className="text-[15px] font-black text-gray-700 flex-1">Kết quả: Xét duyệt Giảng dạy?</p>
                 <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                   <button onClick={() => setErGvForm({ ...erGvForm, status: 'active' })}
                     className={`flex-1 px-5 py-3 rounded-2xl text-[12px] font-black transition-all duration-300 border-2 ${erGvForm.status === 'active'
-                        ? 'bg-emerald-600 border-transparent text-white shadow-md scale-[1.02]'
-                        : 'bg-white border-gray-200 text-gray-400 hover:border-emerald-200 hover:text-emerald-500 hover:bg-emerald-50/50 hover:scale-[1.02]'
+                        ? 'bg-red-50 border border-red-200 border-transparent text-red-700 shadow-md scale-[1.02]'
+                        : 'bg-white border-gray-200 text-gray-400 hover:border-slate-200 hover:text-slate-700 hover:bg-slate-100/50 hover:scale-[1.02]'
                       }`}>Đạt (cấp quyền)</button>
                   <button onClick={() => setErGvForm({ ...erGvForm, status: 'Locked' })}
                     className={`flex-1 px-5 py-3 rounded-2xl text-[12px] font-black transition-all duration-300 border-2 ${erGvForm.status === 'Locked'
@@ -1551,7 +1568,7 @@ export default function AdminTrainingTab({ section }) {
                 } catch (err) {
                   toast.error('Lỗi cập nhật: ' + (err.message || 'Không xác định'));
                 }
-              }} className="flex-1 min-h-11 py-3 bg-gradient-to-r from-emerald-700 to-emerald-500 text-white rounded-2xl font-bold flex items-center justify-center gap-2">
+              }} className="flex-1 min-h-11 py-3 bg-red-600 text-white rounded-2xl font-bold flex items-center justify-center gap-2">
                 <Save size={16} /> Lưu & Áp dụng
               </button>
             </div>
@@ -1563,9 +1580,9 @@ export default function AdminTrainingTab({ section }) {
       {gvReviewModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4">
           <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90dvh] flex flex-col overflow-hidden">
-            <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 px-4 sm:px-6 py-4 rounded-t-2xl shrink-0">
-              <h3 className="text-white font-bold text-lg sm:text-xl flex items-center gap-2">
-                <FileSpreadsheet size={20} /> Kiểm Tra Bài Thực Hành
+            <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-4 rounded-t-2xl shrink-0">
+              <h3 className="text-slate-900 font-bold text-lg sm:text-xl flex items-center gap-2">
+                <FileSpreadsheet size={20} className="text-slate-600" /> Kiểm Tra Bài Thực Hành
               </h3>
             </div>
             <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
@@ -1608,7 +1625,7 @@ export default function AdminTrainingTab({ section }) {
                       toast.error(e?.message || 'Không cập nhật được.');
                     }
                   }}
-                  className="flex-1 min-h-11 py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 text-[15px]"
+                  className="flex-1 min-h-11 py-3 bg-red-600 text-white rounded-2xl font-bold hover:bg-red-600 flex items-center justify-center gap-2 text-[15px]"
                 >
                   <CheckCircle2 size={16} /> Chấm đạt
                 </button>

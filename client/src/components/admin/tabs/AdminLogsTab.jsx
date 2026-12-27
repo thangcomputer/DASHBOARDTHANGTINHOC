@@ -5,6 +5,7 @@ import { Download, Lock, RefreshCw, MoreVertical, Search, Trash2, X } from 'luci
 import api from '../../../services/api';
 import { loadXlsx } from '../../../utils/loadXlsx';
 import CmsSelect from '../../ui/CmsSelect';
+import { useLanguage } from '../../../context/LanguageContext';
 
 function vnDateKey(value) {
   if (!value) return '';
@@ -13,11 +14,11 @@ function vnDateKey(value) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
 }
 
-function formatDate(value) {
+function formatDate(value, language = 'vi') {
   if (!value) return '-';
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return '-';
-  return d.toLocaleString('vi-VN', {
+  return d.toLocaleString(language === 'en' ? 'en-US' : 'vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -27,14 +28,17 @@ function formatDate(value) {
   });
 }
 
-function formatMoney(amount) {
+function formatMoney(amount, language = 'vi') {
   const n = Number(amount);
   if (!Number.isFinite(n) || n === 0) return '-';
-  const abs = Math.abs(n).toLocaleString('vi-VN') + 'đ';
+  const locale = language === 'en' ? 'en-US' : 'vi-VN';
+  const formattedAmount = Math.abs(n).toLocaleString(locale);
+  const abs = language === 'en' ? `${formattedAmount} ₫` : `${formattedAmount}đ`;
   return n < 0 ? `−${abs}` : abs;
 }
 
 function RowMenu({ logId, onDeleted, toast }) {
+  const { tr } = useLanguage();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
@@ -50,16 +54,16 @@ function RowMenu({ logId, onDeleted, toast }) {
 
   const handleDelete = async () => {
     if (busy) return;
-    if (!(await window.cmsConfirm('Xóa dòng nhật ký này?'))) return;
+    if (!(await window.cmsConfirm(tr('Xóa dòng nhật ký này?')))) return;
     setBusy(true);
     try {
       const res = await api.systemLogs.remove(logId);
       if (!res?.success) throw new Error(res?.message || 'Xóa thất bại');
-      toast?.success?.('Đã xóa nhật ký');
+      toast?.success?.(tr('Đã xóa nhật ký'));
       setOpen(false);
       onDeleted?.(logId);
     } catch (err) {
-      toast?.error?.(err.message || 'Không xóa được nhật ký');
+      toast?.error?.(tr(err.message || 'Không xóa được nhật ký'));
     } finally {
       setBusy(false);
     }
@@ -71,7 +75,7 @@ function RowMenu({ logId, onDeleted, toast }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-        aria-label="Tùy chọn"
+        aria-label={tr('Tùy chọn')}
       >
         <MoreVertical size={16} />
       </button>
@@ -84,7 +88,7 @@ function RowMenu({ logId, onDeleted, toast }) {
             className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
             <Trash2 size={14} />
-            {busy ? 'Đang xóa…' : 'Xóa nhật ký'}
+            {busy ? tr('Đang xóa…') : tr('Xóa nhật ký')}
           </button>
         </div>
       )}
@@ -94,13 +98,14 @@ function RowMenu({ logId, onDeleted, toast }) {
 
 export default function AdminLogsTab() {
   const { toast } = useAdminTab();
+  const { language, tr } = useLanguage();
   const {
     isLoadingLogs, dbLogs, setDbLogs, refreshLogs,
   } = useAdminLogs();
 
   const refresh = () => {
     refreshLogs()
-      .catch(() => toast?.error?.('Không tải được nhật ký'));
+      .catch(() => toast?.error?.(tr('Không tải được nhật ký')));
   };
 
   const onDeleted = (id) => {
@@ -150,20 +155,21 @@ export default function AdminLogsTab() {
     try {
       const XLSX = await loadXlsx();
       const exportData = filteredRows.map((log, idx) => ({
-        STT: idx + 1,
-        'Thời gian': formatDate(log.createdAt),
-        'Nội dung': log.message || log.action || '-',
-        'Hành động': log.action || '',
-        'Ai thực hiện': log.name || 'Hệ thống',
-        'Số tiền (VNĐ)': Number(log.amount) || 0,
+        [tr('STT')]: idx + 1,
+        [tr('Ngày tháng')]: formatDate(log.createdAt, language),
+        [tr('Nội dung')]: tr(log.message || log.action || '-'),
+        [tr('Hành động')]: tr(log.action || ''),
+        [tr('Ai thực hiện')]: log.name || tr('Hệ thống'),
+        [tr('Số tiền (VNĐ)')]: Number(log.amount) || 0,
       }));
       const ws = XLSX.utils.json_to_sheet(exportData);
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'NhatKyHeThong');
-      XLSX.writeFile(wb, `Nhat-ky-he-thong-${vnDateKey(new Date()) || 'export'}.xlsx`);
-      toast?.success?.(`Đã xuất ${filteredRows.length} dòng nhật ký ra Excel`);
+      XLSX.utils.book_append_sheet(wb, ws, language === 'en' ? 'SystemLogs' : 'NhatKyHeThong');
+      const fileName = language === 'en' ? 'system-logs' : 'Nhat-ky-he-thong';
+      XLSX.writeFile(wb, `${fileName}-${vnDateKey(new Date()) || 'export'}.xlsx`);
+      toast?.success?.(tr(`Đã xuất ${filteredRows.length} dòng nhật ký ra Excel`));
     } catch (err) {
-      toast?.error?.(err.message || 'Không thể xuất file Excel');
+      toast?.error?.(tr(err.message || 'Không thể xuất file Excel'));
     } finally {
       setExporting(false);
     }
@@ -175,10 +181,10 @@ export default function AdminLogsTab() {
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-bold text-gray-800 flex items-center gap-2">
             <Lock size={20} className="text-slate-600" />
-            Nhật Ký Hệ Thống
+            {tr('Nhật Ký Hệ Thống')}
           </h2>
           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-bold text-slate-600 tabular-nums">
-            {filteredRows.length}/{rows.length} dòng
+            {filteredRows.length}/{rows.length} {tr('dòng')}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -186,17 +192,17 @@ export default function AdminLogsTab() {
             type="button"
             disabled={exporting || !filteredRows.length}
             onClick={handleExportExcel}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Download size={14} aria-hidden="true" />
-            {exporting ? 'Đang xuất…' : 'Xuất Excel (.xlsx)'}
+            {exporting ? tr('Đang xuất…') : tr('Xuất Excel (.xlsx)')}
           </button>
           <button
             type="button"
             onClick={refresh}
             className="text-xs font-bold text-blue-600 flex items-center gap-1.5 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-1.5 hover:bg-blue-100/80 transition"
           >
-            <RefreshCw size={14} className={isLoadingLogs ? 'animate-spin' : ''} /> Làm mới
+            <RefreshCw size={14} className={isLoadingLogs ? 'animate-spin' : ''} /> {tr('Làm mới')}
           </button>
         </div>
       </div>
@@ -209,36 +215,36 @@ export default function AdminLogsTab() {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Tìm nội dung, hành động, người làm…"
+            placeholder={tr('Tìm nội dung, hành động, người làm…')}
             className="w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none"
           />
         </div>
         <CmsSelect
           value={moneyFilter}
           onChange={(e) => setMoneyFilter(e.target.value)}
-          aria-label="Lọc theo giao dịch tiền"
+          aria-label={tr('Lọc theo giao dịch tiền')}
           className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-semibold text-slate-700"
         >
-          <option value="all">Tất cả hoạt động</option>
-          <option value="money">Có phát sinh tiền</option>
-          <option value="income">Khoản thu (+)</option>
-          <option value="expense">Khoản chi (−)</option>
+          <option value="all">{tr('Tất cả hoạt động')}</option>
+          <option value="money">{tr('Có phát sinh tiền')}</option>
+          <option value="income">{tr('Khoản thu (+)')}</option>
+          <option value="expense">{tr('Khoản chi (−)')}</option>
         </CmsSelect>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-          <span className="font-semibold">Từ:</span>
+          <span className="font-semibold">{tr('Từ')}:</span>
           <input
             type="date"
             value={fromDate}
             onChange={(e) => setFromDate(e.target.value)}
-            aria-label="Từ ngày"
+            aria-label={tr('Từ ngày')}
             className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-emerald-500 focus:outline-none"
           />
-          <span className="font-semibold">Đến:</span>
+          <span className="font-semibold">{tr('Đến')}:</span>
           <input
             type="date"
             value={toDate}
             onChange={(e) => setToDate(e.target.value)}
-            aria-label="Đến ngày"
+            aria-label={tr('Đến ngày')}
             className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:border-emerald-500 focus:outline-none"
           />
         </div>
@@ -248,7 +254,7 @@ export default function AdminLogsTab() {
             onClick={clearFilters}
             className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
           >
-            <X size={13} aria-hidden="true" /> Xóa lọc
+            <X size={13} aria-hidden="true" /> {tr('Xóa lọc')}
           </button>
         )}
       </div>
@@ -257,18 +263,18 @@ export default function AdminLogsTab() {
         {isLoadingLogs ? (
           <div className="p-12 text-center text-gray-400">
             <RefreshCw size={40} className="mx-auto mb-3 text-gray-300 animate-spin" />
-            <p className="text-sm">Đang tải nhật ký...</p>
+            <p className="text-sm">{tr('Đang tải nhật ký...')}</p>
           </div>
         ) : filteredRows.length > 0 ? (
-          <table className="w-full text-sm min-w-[720px]">
+          <table className="w-full text-sm min-w-[780px] table-auto">
             <thead>
-              <tr className="bg-slate-50 border-b border-slate-100 text-left text-[11px] font-black  tracking-wider text-slate-500">
-                <th className="px-4 py-3 w-14">STT</th>
-                <th className="px-4 py-3 w-44">Ngày tháng</th>
-                <th className="px-4 py-3">Nội dung</th>
-                <th className="px-4 py-3 w-44">Ai làm</th>
-                <th className="px-4 py-3 w-36 text-right">Tiền</th>
-                <th className="px-4 py-3 w-12" aria-label="Thao tác" />
+              <tr className="bg-slate-50 border-b border-slate-100 text-left text-[11px] font-black tracking-wider text-slate-500">
+                <th className="px-3 py-3 w-12">{tr('STT')}</th>
+                <th className="px-3 py-3 w-36 whitespace-nowrap">{tr('Ngày tháng')}</th>
+                <th className="px-4 py-3 min-w-[280px]">{tr('Nội dung')}</th>
+                <th className="px-3 py-3 w-36 whitespace-nowrap">{tr('Ai làm')}</th>
+                <th className="px-3 py-3 w-28 text-right whitespace-nowrap">{tr('Tiền')}</th>
+                <th className="px-2 py-3 w-10" aria-label={tr('Thao tác')} />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-50">
@@ -278,20 +284,20 @@ export default function AdminLogsTab() {
                 return (
                   <tr key={id || idx} className="hover:bg-slate-50/70 transition-colors">
                     <td className="px-4 py-3 text-slate-400 font-semibold tabular-nums">{idx + 1}</td>
-                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDate(log.createdAt)}</td>
+                    <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDate(log.createdAt, language)}</td>
                     <td className="px-4 py-3 text-slate-800">
-                      <div className="font-medium leading-snug">{log.message || log.action || '-'}</div>
+                      <div className="font-medium leading-snug">{tr(log.message || log.action || '-')}</div>
                       {log.action && log.message && log.message !== log.action && (
                         <div className="text-[11px] text-slate-400 mt-0.5 font-semibold  tracking-wide">
-                          {log.action}
+                          {tr(log.action)}
                         </div>
                       )}
                     </td>
                     <td className="px-4 py-3 text-slate-700 font-semibold whitespace-nowrap">
-                      {log.name || 'Hệ thống'}
+                      {log.name || tr('Hệ thống')}
                     </td>
                     <td className={`px-4 py-3 text-right font-bold tabular-nums whitespace-nowrap ${amount < 0 ? 'text-red-600' : amount > 0 ? 'text-emerald-700' : 'text-slate-400'}`}>
-                      {formatMoney(amount)}
+                      {formatMoney(amount, language)}
                     </td>
                     <td className="px-2 py-3">
                       <RowMenu logId={id} onDeleted={onDeleted} toast={toast} />
@@ -305,7 +311,7 @@ export default function AdminLogsTab() {
           <div className="p-12 text-center text-gray-400">
             <Lock size={40} className="mx-auto mb-3 text-gray-300" />
             <p className="text-sm">
-              {hasFilter ? 'Không có dòng nhật ký nào khớp bộ lọc hiện tại' : 'Chưa có hoạt động nào được ghi nhận'}
+              {hasFilter ? tr('Không có dòng nhật ký nào khớp bộ lọc hiện tại') : tr('Chưa có hoạt động nào được ghi nhận')}
             </p>
           </div>
         )}

@@ -352,10 +352,10 @@ const TeacherFinanceAndTraining = () => {
             <div className="grid grid-cols-2 gap-3 sm:gap-4">
               <div className="col-span-2 bg-white shadow-sm border border-emerald-100 rounded-2xl p-4">
                 <div className="flex items-center gap-2 mb-1">
-                  <TrendingUp size={16} className="text-emerald-600 shrink-0" aria-hidden="true" />
+                  <TrendingUp size={16} className="text-red-700 shrink-0" aria-hidden="true" />
                   <p className="text-slate-500 text-[10px]  tracking-wider font-semibold">Tổng đã nhận</p>
                 </div>
-                <p className="text-2xl sm:text-3xl font-black mt-1 text-emerald-600 tabular-nums">{totalEarned.toLocaleString('vi-VN')}đ</p>
+                <p className="text-2xl sm:text-3xl font-black mt-1 text-red-700 tabular-nums">{totalEarned.toLocaleString('vi-VN')}đ</p>
                 <div className="flex items-center gap-1.5 mt-2 text-slate-400">
                   <TrendingUp size={12} aria-hidden="true" />
                   <span className="text-[11px] sm:text-xs">Tổng các giao dịch đã xác nhận</span>
@@ -379,7 +379,7 @@ const TeacherFinanceAndTraining = () => {
               <div className="bg-white shadow-sm border border-slate-100 rounded-2xl p-4">
                 <div className="flex items-center justify-between gap-2 mb-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <CalendarIcon size={16} className="text-emerald-600 shrink-0" aria-hidden="true" />
+                    <CalendarIcon size={16} className="text-red-700 shrink-0" aria-hidden="true" />
                     <p className="text-slate-500 text-[10px] tracking-wider font-semibold">Tổng buổi đã dạy</p>
                   </div>
                   <button
@@ -388,14 +388,14 @@ const TeacherFinanceAndTraining = () => {
                     disabled={exportingMonthlyExcel || isLoadingFinance || Boolean(financeErrorMessage)}
                     aria-label="Tải bảng kê Excel tháng này"
                     title="Tải bảng kê Excel tháng này"
-                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 disabled:cursor-wait disabled:opacity-60"
+                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition hover:bg-red-100 disabled:cursor-wait disabled:opacity-60"
                   >
                     {exportingMonthlyExcel
-                      ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" aria-hidden="true" />
+                      ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-600 border-t-transparent" aria-hidden="true" />
                       : <FileSpreadsheet size={16} aria-hidden="true" />}
                   </button>
                 </div>
-                <p className="text-xl sm:text-3xl font-black mt-1 text-emerald-600 tabular-nums">{totalSessions}</p>
+                <p className="text-xl sm:text-3xl font-black mt-1 text-red-700 tabular-nums">{totalSessions}</p>
                 <div className="flex items-center gap-1.5 mt-2 text-slate-400">
                   <CalendarIcon size={12} aria-hidden="true" />
                   <span className="text-[11px] sm:text-xs">{exportingMonthlyExcel ? 'Đang tạo file Excel…' : 'Tất cả các tháng · Excel tháng này'}</span>
@@ -438,7 +438,7 @@ const TeacherFinanceAndTraining = () => {
             <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
               <div className="px-3 py-3 border-b border-slate-100 space-y-3">
                 <h3 className="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-                  <CreditCard size={16} className="text-emerald-600 shrink-0" aria-hidden="true" /> Lịch sử chuyển tiền hoa hồng
+                  <CreditCard size={16} className="text-red-700 shrink-0" aria-hidden="true" /> Lịch sử chuyển tiền hoa hồng
                 </h3>
                 <div className="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-0.5">
                   {[
@@ -496,7 +496,7 @@ const TeacherFinanceAndTraining = () => {
                                   ? 'border-slate-200 bg-slate-50'
                                   : isPendingTxStatus(p.status)
                                     ? 'border-amber-200 bg-amber-50/40'
-                                    : 'border-emerald-200 bg-emerald-50'
+                                    : 'border-red-200 bg-red-50'
                                 }`}
                             >
                               <div className="px-2.5 py-2.5">
@@ -509,7 +509,7 @@ const TeacherFinanceAndTraining = () => {
                                           <Clock size={11} /> Tạm tính
                                         </span>
                                       ) : isPaidTxStatus(p.status) ? (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-100 text-emerald-700 px-2 py-1 rounded-full">
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold bg-red-100 text-red-700 px-2 py-1 rounded-full">
                                           <CheckCircle2 size={11} /> Đã nhận
                                         </span>
                                       ) : isCancelledTxStatus(p.status) ? (
@@ -612,7 +612,7 @@ const TeacherFinanceAndTraining = () => {
               <div className="px-3 py-3 border-t border-dashed border-slate-200">
                 <div className="flex justify-between items-center gap-3">
                   <span className="text-xs sm:text-sm text-slate-500">Tổng đã nhận:</span>
-                  <span className="text-base sm:text-lg font-black text-emerald-700 tabular-nums">{totalEarned.toLocaleString('vi-VN')}đ</span>
+                  <span className="text-base sm:text-lg font-black text-red-700 tabular-nums">{totalEarned.toLocaleString('vi-VN')}đ</span>
                 </div>
                 {totalPending > 0 && (
                   <div className="flex justify-between items-center mt-1.5 gap-3">

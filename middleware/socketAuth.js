@@ -230,6 +230,9 @@ async function socketAuthMiddleware(socket, next) {
     next();
   } catch (err) {
     releaseIpSlot();
+    if (err?.name === 'TokenExpiredError') {
+      return next(new Error('Authentication error: Token expired'));
+    }
     logger.warn({ err: err.message, socketId: socket.id }, 'Socket auth failed');
     next(new Error('Authentication error: Invalid token'));
   }

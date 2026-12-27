@@ -12,6 +12,7 @@ import { aiSupportAPI } from '../../services/api';
 import CourseEnrollmentModal from '../student/courses/CourseEnrollmentModal';
 import { getDewSkillThemeAttr, isDewSkillAccount } from '../../utils/dewskillTheme';
 import { useData } from '../../context/DataContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 const PLAN_RANK = {
   '1d': 1,
@@ -33,7 +34,7 @@ const ACCENT_STYLES = {
   emerald: {
     topBar: 'bg-gradient-to-r from-[#F87171] via-[#DC2626] to-[#991B1B]',
     badge: 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-[0_6px_16px_-4px_rgba(185,28,28,0.32)]',
-    card: 'border-slate-900 ring-2 ring-slate-900/10 bg-white shadow-lg',
+    card: 'border-red-500 ring-2 ring-red-500/15 bg-white shadow-lg',
     checkBg: 'bg-gradient-to-b from-[#F87171] to-[#B91C1C] text-white shadow-xs',
     pillActive: 'bg-gradient-to-r from-[#DC2626] to-[#991B1B] text-white shadow-sm',
     ctaDew: 'dew-btn-primary text-white',
@@ -60,6 +61,7 @@ export default function AIPackagesView({
   onClose = null,
   user = null,
 }) {
+  const { language, tr } = useLanguage();
   const { currentUser } = useData() || {};
   const effectiveUser = user || currentUser || null;
   const isDewSkill = isDewSkillAccount(effectiveUser);
@@ -114,6 +116,11 @@ export default function AIPackagesView({
   }, [initialGroup, currentPlanId]);
 
   const expiryText = useMemo(() => formatAiPlanExpiry(aiPlan?.expiresAt), [aiPlan?.expiresAt]);
+  const formatPrice = (value) => (
+    language === 'en'
+      ? `${Math.round(Number(value) || 0).toLocaleString('en-US')} VND`
+      : formatAiPackagePrice(value)
+  );
 
   const statusBadgeClass = aiQuotaPercent <= 0
     ? 'bg-gradient-to-r from-[#EF4444] to-[#F97316] text-white shadow-sm'
@@ -158,7 +165,7 @@ export default function AIPackagesView({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng bảng gói Hỏi AI Không Giới Hạn"
+          aria-label={tr('Đóng bảng gói Hỏi AI Không Giới Hạn')}
           className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200/90 bg-white/90 text-slate-600 shadow-sm transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
         >
           <X size={16} />
@@ -169,13 +176,13 @@ export default function AIPackagesView({
       <div className={`relative z-10 mx-auto max-w-3xl text-center ${inModal ? 'space-y-2' : 'space-y-3.5'}`}>
         <div className={`inline-flex items-center gap-1.5 rounded-full border border-white bg-white/90 font-extrabold text-slate-700 shadow-[0_6px_18px_-6px_rgba(15,23,42,0.12),inset_0_1px_0_#fff] backdrop-blur-md ${inModal ? 'px-3 py-1 text-[11px]' : 'px-4 py-1.5 text-xs'}`}>
           <Sparkles size={inModal ? 12 : 13} className="text-slate-700" />
-          <span>Áp dụng cho tất cả tài khoản GiaSuTinHoc24h</span>
+          <span>{tr('Áp dụng cho tất cả tài khoản GiaSuTinHoc24h')}</span>
         </div>
 
         <h1 className={`font-black tracking-tight text-slate-900 ${inModal ? 'text-xl sm:text-2xl lg:text-[26px]' : 'text-2xl sm:text-4xl'}`}>
-          Nâng cấp gói{' '}
+          {tr('Nâng cấp gói')}{' '}
           <span className="relative inline-block text-slate-900">
-            Hỏi AI Không Giới Hạn
+            {tr('Hỏi AI Không Giới Hạn')}
             <svg
               aria-hidden="true"
               viewBox="0 0 260 14"
@@ -197,33 +204,33 @@ export default function AIPackagesView({
           {isPaidUnlimited ? (
             <>
               <span className={`font-bold text-slate-700 ${inModal ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
-                Trạng thái Hỏi AI:
+                {tr('Trạng thái Hỏi AI:')}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#D97706] px-3 py-0.5 text-xs font-extrabold text-white shadow-xs">
                 <InfinityIcon size={13} />
-                Không giới hạn{expiryText ? ` · Hạn đến ${expiryText}` : ''}
+                {tr('Không giới hạn')}{expiryText ? ` · ${language === 'en' ? 'Expires' : tr('Hạn đến')} ${expiryText}` : ''}
               </span>
             </>
           ) : (
             <>
               <span className={`font-bold text-slate-700 ${inModal ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
-                Dung lượng hỏi AI hiện tại:
+                {tr('Dung lượng hỏi AI hiện tại:')}
               </span>
               <span className={`inline-flex items-center rounded-full px-3 py-0.5 text-xs font-extrabold tabular-nums ${statusBadgeClass}`}>
-                {aiQuotaPercent}% còn lại
+                {tr(`${aiQuotaPercent}% còn lại`)}
               </span>
             </>
           )}
         </div>
 
         <p className={`font-medium text-slate-600 ${inModal ? 'text-[11.5px] sm:text-xs' : 'text-xs sm:text-sm'}`}>
-          {isPaidUnlimited
+          {tr(isPaidUnlimited
             ? (currentPlanId === '12m' || !currentPlanId
               ? `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Hỏi AI Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}.`
               : `Bạn đang sử dụng ${currentPlanObj?.name || 'Gói Không Giới Hạn'}${expiryText ? ` (hạn đến ${expiryText})` : ''}. Bạn có thể nâng cấp lên gói dài hạn hơn bất kỳ lúc nào.`)
             : aiQuotaPercent <= 0
               ? 'Hết dung lượng miễn phí - chọn gói bên dưới để hỏi AI không giới hạn.'
-              : 'Chọn gói bên dưới để hỏi AI không giới hạn mỗi ngày trên cả Web & Mobile.'}
+              : 'Chọn gói bên dưới để hỏi AI không giới hạn mỗi ngày trên cả Web & Mobile.')}
         </p>
       </div>
 
@@ -260,14 +267,14 @@ export default function AIPackagesView({
               {/* Pill nhãn gói nổi ở top giữa */}
               <div className={`flex justify-center ${inModal ? 'pt-3' : 'pt-4'}`}>
                 <span className={`inline-flex items-center rounded-full font-black tracking-wide ${inModal ? 'px-3.5 py-0.5 text-[10.5px]' : 'px-4 py-1 text-[11px]'} ${style.badge}`}>
-                  {card.badge}
+                  {tr(card.badge)}
                 </span>
               </div>
 
               <div className={`flex flex-1 flex-col justify-between text-center ${inModal ? 'p-4 pt-3 sm:p-4.5 space-y-3.5' : 'p-6 pt-4 space-y-5'}`}>
                 <div className={inModal ? 'space-y-2.5' : 'space-y-3.5'}>
                   <h2 className={`font-black text-slate-900 ${inModal ? 'text-base sm:text-lg' : 'text-xl sm:text-2xl'}`}>
-                    {card.title}
+                    {tr(card.title)}
                   </h2>
 
                   {/* Toggle 2 pill ngay trong thẻ (cho Tiêu Chuẩn 1/3 tháng và Dài Hạn 6/12 tháng) */}
@@ -293,7 +300,7 @@ export default function AIPackagesView({
                             }`}
                           >
                             {isPaidUnlimited && optId === currentPlanId ? <Check size={11} strokeWidth={3} /> : null}
-                            <span>{opt.shortLabel}</span>
+                            <span>{tr(opt.shortLabel)}</span>
                           </button>
                         );
                       })}
@@ -304,28 +311,28 @@ export default function AIPackagesView({
                   <div className="space-y-1">
                     <div className="flex flex-nowrap items-baseline justify-center gap-1.5 whitespace-nowrap">
                       <span className={`font-black text-slate-900 tabular-nums ${inModal ? 'text-xl sm:text-[22px]' : 'text-2xl sm:text-[26px]'}`}>
-                        {formatAiPackagePrice(activePlan.price)}
+                        {formatPrice(activePlan.price)}
                       </span>
                       <span className="text-xs font-bold text-slate-500">
-                        / {activePlan.durationLabel}
+                        / {tr(activePlan.durationLabel)}
                       </span>
                     </div>
                     <div className={`flex items-center justify-center gap-2 ${inModal ? 'min-h-[18px]' : 'min-h-[22px]'}`}>
                       {hasDiscount ? (
                         <span className="text-xs font-semibold text-slate-400 line-through tabular-nums">
-                          {formatAiPackagePrice(activePlan.originalPrice)}
+                          {formatPrice(activePlan.originalPrice)}
                         </span>
                       ) : null}
                       {activePlan.savingsLabel ? (
                         <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10.5px] font-extrabold text-amber-800">
-                          {activePlan.savingsLabel}
+                          {tr(activePlan.savingsLabel)}
                         </span>
                       ) : null}
                     </div>
                   </div>
 
                   <p className={`font-semibold leading-relaxed text-slate-600 ${inModal ? 'text-[11.5px]' : 'text-xs'}`}>
-                    {activePlan.subtitle || card.subtitle}
+                    {tr(activePlan.subtitle || card.subtitle)}
                   </p>
 
                   {/* Quyền lợi */}
@@ -349,7 +356,7 @@ export default function AIPackagesView({
                         <span className={`mt-0.5 flex shrink-0 items-center justify-center rounded-full ${inModal ? 'h-4 w-4' : 'h-5 w-5'} ${style.checkBg}`}>
                           <Check size={inModal ? 10 : 12} strokeWidth={3} />
                         </span>
-                        <span>{benefit}</span>
+                        <span>{tr(benefit)}</span>
                       </li>
                     ))}
                   </ul>
@@ -373,16 +380,16 @@ export default function AIPackagesView({
                   {isCurrentPlan ? (
                     <>
                       <Check size={15} strokeWidth={3} />
-                      <span>Đang sử dụng</span>
+                      <span>{tr('Đang sử dụng')}</span>
                     </>
                   ) : isLowerThanCurrent ? (
-                    <span>Đã gồm trong gói hiện tại</span>
+                    <span>{tr('Đã gồm trong gói hiện tại')}</span>
                   ) : (
                     <>
                       <span>
                         {isPaidUnlimited
-                          ? `Nâng cấp gói ${activePlan.shortLabel}`
-                          : activePlan.ctaLabel.replace(/\s*→$/, '')}
+                          ? tr(`Nâng cấp gói ${activePlan.shortLabel}`)
+                          : tr(activePlan.ctaLabel.replace(/\s*→$/, ''))}
                       </span>
                       <CtaArrowBadge size="sm" tone="solid" />
                     </>
@@ -397,10 +404,10 @@ export default function AIPackagesView({
       {/* Footer note */}
       <div className={`relative z-10 text-center ${inModal ? 'mt-4 space-y-1' : 'mt-6 space-y-1.5'}`}>
         <p className={`font-medium text-slate-500 ${inModal ? 'text-[10.5px] sm:text-[11px]' : 'text-[11.5px]'}`}>
-          Lưu ý sử dụng: Khi dùng hết lượt giải chuyên sâu trong ngày, Trợ lý AI vẫn tiếp tục hỗ trợ hỏi đáp văn bản không gián đoạn và làm mới hạn mức vào 00:00 mỗi ngày.
+          {tr('Lưu ý sử dụng: Khi dùng hết lượt giải chuyên sâu trong ngày, Trợ lý AI vẫn tiếp tục hỗ trợ hỏi đáp văn bản không gián đoạn và làm mới hạn mức vào 00:00 mỗi ngày.')}
         </p>
         <p className={`font-semibold text-slate-500 ${inModal ? 'text-[11px] sm:text-xs' : 'text-xs'}`}>
-          Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web &amp; Mobile · Hỗ trợ:{' '}
+          {tr('Kích hoạt tự động qua VietQR trong 1–3 phút · Dùng chung trên Web & Mobile · Hỗ trợ:')}{' '}
           <a href="tel:0984623486" className="font-extrabold text-slate-900 hover:underline">
             0984 623 486
           </a>

@@ -5,6 +5,8 @@ import AppSidebar from './AppSidebar';
 import BranchFilterDropdown from './BranchFilterDropdown';
 
 const FloatingMessenger = lazy(() => import('./FloatingMessenger'));
+import IncomingMessageToast from './IncomingMessageToast';
+import WebCallManager from './WebCallManager';
 const StudentQuizInviteHost = lazy(() => import('./student/StudentQuizInviteHost'));
 const MeetStartAlert = lazy(() => import('./student/MeetStartAlert'));
 const StudentAttendanceConfirmModal = lazy(() => import('./student/StudentAttendanceConfirmModal'));
@@ -86,7 +88,7 @@ const PAGE_TITLES = {
   'lesson-practice': 'Luyện tập tự do',
   'dewskill-students': 'Học viên GiaSuTinHoc24h',
   'dewskill-classes': 'Quản lý lớp học',
-  'daily-practice': 'Luyện tập hằng ngày',
+  'daily-practice': 'Luyện tập',
   'lms-xp-settings': 'Điểm XP học bài',
   'subscription-codes': 'Mã kích hoạt & gói',
   'meet-classes': 'Lịch Meet',
@@ -244,7 +246,7 @@ function resolvePageTitle(role, pathname, hash) {
   if (pathname.includes('/courses')) return 'Danh mục khóa học';
   if (pathname.includes('/lesson-practice')) return 'Bài học';
   if (pathname.includes('/xp-shop')) return 'Cửa hàng XP';
-  if (pathname.includes('/daily-practice')) return 'Luyện tập hằng ngày';
+  if (pathname.includes('/daily-practice')) return 'Luyện tập';
   if (pathname.includes('/test')) return 'Bài test';
   if (pathname.includes('/finance')) return 'Tài chính';
   if (role === 'admin') return 'Quản trị';
@@ -337,7 +339,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
     } else {
       root.removeAttribute('data-free-portal-student');
     }
-    document.body.setAttribute('data-theme', 'dewskill');
+    document.body.setAttribute('data-theme', isFreePortalStudent ? 'dewskill' : 'center');
     return () => {
       root.removeAttribute('data-free-portal-student');
       document.body.removeAttribute('data-theme');
@@ -368,7 +370,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
   const [adminQuickPopup, setAdminQuickPopup] = useState(null);
   const [lmsPlayerOpen, setLmsPlayerOpen] = useState(() => isLmsPlayerOpen());
   const [lmsPlayerOpenedAt, setLmsPlayerOpenedAt] = useState(null);
-  const { socket } = useSocket() || {};
+  const { socket, unreadNotificationCount } = useSocket() || {};
   useEffect(() => {
     if (!socket?.on) return undefined;
     const onWebSettingsUpdated = (data) => {
@@ -1754,7 +1756,8 @@ const DashboardLayout = ({ role, session, onLogout }) => {
 
 
   const lmsUnreadMessageBaselineRef = React.useRef(new Map());
-  const unreadCount = myNotifications.filter((notification) => !notification.read).length;
+  const localUnreadCount = myNotifications.filter((notification) => !notification.read).length;
+  const unreadCount = typeof unreadNotificationCount === 'number' ? unreadNotificationCount : localUnreadCount;
   const unreadMessageCount = React.useMemo(() => {
     if (!myId || typeof getConversations !== 'function') return 0;
     return (getConversations(myId) || []).reduce((sum, conversation) => (
@@ -2049,8 +2052,8 @@ const DashboardLayout = ({ role, session, onLogout }) => {
       getConversations={getConversations}
     >
       <div
-        data-theme="dewskill"
-        className="flex h-[100dvh] max-h-[100dvh] lms-canvas dew-page-bg dark:bg-[#0b1018] relative font-sans overflow-hidden"
+        data-theme={isFreePortalStudent ? 'dewskill' : 'center'}
+        className="flex w-full max-w-full min-w-0 h-[100dvh] max-h-[100dvh] lms-canvas dew-page-bg dark:bg-[#0b1018] relative font-sans overflow-hidden"
       >
         <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 dark:hidden" aria-hidden="true">
           <span className="dew-water-orb absolute -top-10 left-[220px] h-28 w-28 opacity-55" />
@@ -2081,7 +2084,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
           onBrandLogoChange={handleBrandLogoChange}
         />
 
-        <main id="main-content" className="relative z-10 flex-1 min-w-0 flex flex-col h-[100dvh] max-h-[100dvh] max-w-full overflow-hidden" tabIndex={-1}>
+        <main id="main-content" className="relative flex-1 min-w-0 flex flex-col h-[100dvh] max-h-[100dvh] max-w-full overflow-hidden" tabIndex={-1}>
           {(() => {
             const isTopbarHidden = (role === 'teacher' && location.pathname === '/teacher/test') || practiceSessionActive;
             const isFloatingTopbar = !isImmersivePage && !isTopbarHidden;
@@ -2219,7 +2222,13 @@ const DashboardLayout = ({ role, session, onLogout }) => {
                       ? `cms-page min-w-0 w-full lg:max-w-5xl lg:mx-auto lg:px-8 lg:py-6${role === 'student' ? ' student-canvas' : ''}`
                       : `cms-page min-w-0 w-full lg:max-w-[1180px] lg:mx-auto lg:px-8 lg:py-6${role === 'student' ? ' student-canvas' : ''}`
               }
-              {...(role === 'student' ? { 'data-student-shell': true, ...(isFreePortalStudent ? { 'data-free-portal-student': true } : {}) } : (role === 'teacher' ? { 'data-teacher-shell': true } : {}))}
+              {...(role === 'student'
+                ? { 'data-student-shell': true, ...(isFreePortalStudent ? { 'data-free-portal-student': true } : {}) }
+                : role === 'teacher'
+                  ? { 'data-teacher-shell': true }
+                  : role === 'admin' || role === 'staff'
+                    ? { 'data-admin-shell': true }
+                    : {})}
             >
               <Outlet context={{ session, role }} />
                   </div>
@@ -3045,6 +3054,10 @@ const DashboardLayout = ({ role, session, onLogout }) => {
         )}
 
 
+        {/* Thông báo tin nhắn mới & cuộc gọi nhỡ trượt từ phải & tự ẩn sau 10s */}
+        <IncomingMessageToast session={session} role={role} />
+        <WebCallManager session={session} role={role} />
+
         {/* Chat nổi toàn site + Command Palette (Ctrl+K) tải nền sau initial paint */}
         <IdleMount>
           <FloatingMessenger session={session} role={role} hidden={practiceSessionActive} />
@@ -3052,6 +3065,7 @@ const DashboardLayout = ({ role, session, onLogout }) => {
             role={role}
             userId={String(session?.id || session?._id || '')}
             isFreeTierStudent={isFreeTierAiStudent}
+            isDewStudent={isFreePortalStudent}
           />
         </IdleMount>
         {lmsPlayerOpen && lmsAttentionVisible && (newUnreadNotificationCount > 0 || newUnreadMessageCount > 0) ? (
@@ -3214,7 +3228,7 @@ const ChangePasswordModal = ({ session, role, onLogout }) => {
       <div className={`bg-white rounded-2xl sm:rounded-3xl w-full max-w-[420px] max-h-[min(92dvh,900px)] overflow-y-auto overflow-x-hidden shadow-2xl${isDewPw ? ' dew-modal' : ''}`}>
         <div className={isDewPw
           ? 'bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#EF4444] px-6 py-5 flex items-center justify-between'
-          : 'bg-slate-900 px-6 py-5 flex items-center justify-between'}
+          : 'bg-red-600 px-6 py-5 flex items-center justify-between'}
         >
           <h3 id="change-password-title" className="text-white font-black text-lg flex items-center gap-2">
             <Lock size={20} aria-hidden="true" />

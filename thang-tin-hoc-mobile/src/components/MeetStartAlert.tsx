@@ -514,18 +514,18 @@ export const MeetStartAlert = React.memo(function MeetStartAlert({ user }: { use
 
           {item.personInfo ? (
             <View style={styles.personBadge}>
-              <User size={14} color="#16A34A" />
+              <User size={14} color="#DC2626" />
               <Text style={styles.personText}>{item.personInfo}</Text>
             </View>
           ) : null}
 
           <View style={styles.metaRow}>
-            <Clock size={15} color="#16A34A" />
+            <Clock size={15} color="#DC2626" />
             <Text style={styles.meta}>{item.startTime} – {item.endTime}</Text>
           </View>
 
           <View style={styles.metaRow}>
-            <Calendar size={15} color="#16A34A" />
+            <Calendar size={15} color="#DC2626" />
             <Text style={styles.meta}>{dayLabel(item.day)}</Text>
           </View>
 
@@ -565,17 +565,17 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 380,
     alignItems: 'center',
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: '#BBF7D0',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 22,
     paddingTop: 28,
     paddingBottom: 20,
-    shadowColor: '#16A34A',
-    shadowOpacity: 0.35,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.2,
     shadowRadius: 20,
-    shadowOffset: { width: 0, height: 4 },
+    shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
   close: {
@@ -586,11 +586,13 @@ const styles = StyleSheet.create({
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
-    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   kicker: {
-    color: '#16A34A',
+    color: '#DC2626',
     fontSize: 12,
     fontWeight: '900',
     letterSpacing: 0.5,
@@ -611,16 +613,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#FEF2F2',
     paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 12,
+    borderRadius: 10,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#FECACA',
   },
   personText: {
-    color: '#166534',
+    color: '#B91C1C',
     fontSize: 13,
     fontWeight: '700',
   },

@@ -5,24 +5,28 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Phone, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing } from 'lucide-react-native';
 import { AppHeader, AppScreen, EmptyState, ErrorState, LoadingSkeleton } from '../components/ui';
 import { SOCKET_EVENTS } from '../services/socketService';
-import { getCallHistory, type CallHistoryEntry } from '../services/callHistoryApi';
+import {
+  formatCallStatusText as formatSharedCallStatusText,
+  getCallHistory,
+  isMissedCallEntry,
+  isRedCallEvent,
+  markCallsSeen,
+  type CallHistoryEntry,
+} from '../services/callHistoryApi';
 import { colors, radius, spacing, typography, theme, createThemedStyles } from '../theme/tokens';
 import type { AppStackParamList } from '../navigation/types';
 
 type Navigation = NativeStackNavigationProp<AppStackParamList>;
 
 function getCallStatusLabel(call: CallHistoryEntry) {
-  if (call.status === 'missed') return call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Không có người trả lời';
   if (call.status === 'rejected') return call.direction === 'incoming' ? 'Bạn đã từ chối' : 'Bị từ chối';
-  if (call.status === 'busy') return 'Máy bận';
-  if (call.status === 'cancelled') return call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Đã hủy';
+  if (call.status === 'cancelled' && call.direction !== 'incoming') return 'Đã hủy';
   if (call.status === 'completed') return 'Đã kết thúc';
-  if (call.status === 'failed') return 'Không kết nối được';
-  return call.status === 'active' ? 'Đang trong cuộc gọi' : 'Đang gọi';
+  return formatSharedCallStatusText(call);
 }
 
 function getCallIcon(call: CallHistoryEntry) {
-  if (call.status === 'missed' || call.status === 'busy') return PhoneMissed;
+  if (isMissedCallEntry(call) || call.status === 'busy') return PhoneMissed;
   if (call.status === 'rejected' || call.status === 'cancelled' || call.status === 'failed') return PhoneOff;
   return call.direction === 'incoming' ? PhoneIncoming : PhoneOutgoing;
 }
@@ -87,20 +91,36 @@ export function CallHistoryScreen() {
         <View style={styles.list}>
           {calls.map((call) => {
             const Icon = getCallIcon(call);
-            const isMissed = call.status === 'missed' || call.status === 'busy';
+            const isMissed = isRedCallEvent(call);
             const name = call.participantName || (call.participantRole === 'teacher' ? 'Giảng viên' : 'Học viên');
             const details = [formatCallDate(call.startedAt), call.status === 'completed' ? formatDuration(call.durationSeconds) : '']
               .filter(Boolean)
               .join(' · ');
+            const startCallback = () => {
+              void markCallsSeen({ conversationId: call.conversationId }).catch(() => {});
+              const nextCallId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+              navigation.navigate('Call', {
+                callId: nextCallId,
+                conversationId: call.conversationId,
+                conversationName: name,
+                participantId: call.participantId,
+                participantRole: call.participantRole,
+                participantName: name,
+                direction: 'outgoing',
+              });
+            };
             return (
               <Pressable
                 key={call.callId}
-                onPress={() => navigation.navigate('Conversation', {
-                  conversationId: call.conversationId,
-                  conversationName: name,
-                  participantId: call.participantId,
-                  participantRole: call.participantRole,
-                })}
+                onPress={() => {
+                  void markCallsSeen({ conversationId: call.conversationId }).catch(() => {});
+                  navigation.navigate('Conversation', {
+                    conversationId: call.conversationId,
+                    conversationName: name,
+                    participantId: call.participantId,
+                    participantRole: call.participantRole,
+                  });
+                }}
                 style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                 accessibilityRole="button"
                 accessibilityLabel={`${getCallStatusLabel(call)} với ${name}, ${details}`}
@@ -115,6 +135,15 @@ export function CallHistoryScreen() {
                   </Text>
                   <Text numberOfLines={1} style={styles.details}>{details}</Text>
                 </View>
+                <Pressable
+                  onPress={startCallback}
+                  style={({ pressed }) => [styles.callbackBtn, pressed && styles.callbackBtnPressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Gọi lại ${name}`}
+                >
+                  <Phone size={14} color="#FFFFFF" />
+                  <Text style={styles.callbackBtnText}>Gọi lại</Text>
+                </Pressable>
               </Pressable>
             );
           })}
@@ -152,4 +181,15 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   status: { color: colors.muted, fontSize: typography.caption, fontWeight: '600' },
   statusMissed: { color: colors.red },
   details: { color: colors.muted, fontSize: typography.caption },
+  callbackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#DC2626',
+  },
+  callbackBtnPressed: { backgroundColor: '#B91C1C' },
+  callbackBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
 }));

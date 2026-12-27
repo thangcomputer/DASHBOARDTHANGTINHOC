@@ -10,8 +10,10 @@ import {
   STUDENT_EXCEL_TEMPLATE_ROWS,
   excelRowToStudentPayload,
 } from '../utils/studentImportExportColumns';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function StudentImportModal({ onClose, branchId }) {
+  const { tr } = useLanguage();
   const [step, setStep] = useState('upload'); // 'upload' | 'preview' | 'importing' | 'success'
   const [data, setData] = useState([]);
   const [error, setError] = useState(null);
@@ -92,7 +94,7 @@ export default function StudentImportModal({ onClose, branchId }) {
               <FileSpreadsheet size={24} />
             </div>
             <div>
-              <h3 className="font-black  tracking-widest text-sm">Nhập Học Viên Từ Excel</h3>
+              <h3 className="font-black  tracking-widest text-sm">{tr('Nhập Học Viên Từ Excel')}</h3>
               <p className="text-[10px] opacity-70 font-bold  tracking-widest">Bulk Import Module</p>
             </div>
           </div>
@@ -113,8 +115,8 @@ export default function StudentImportModal({ onClose, branchId }) {
                   <Upload size={32} />
                 </div>
                 <div>
-                  <p className="text-sm font-black text-slate-700">Kéo thả file hoặc Click để tải lên</p>
-                  <p className="text-xs text-slate-400 font-bold">Hỗ trợ .XLSX / .XLS - cột giống form Thêm học viên</p>
+                  <p className="text-sm font-black text-slate-700">{tr('Kéo thả file hoặc Click để tải lên')}</p>
+                  <p className="text-xs text-slate-400 font-bold">{tr('Hỗ trợ .XLSX / .XLS - cột giống form Thêm học viên')}</p>
                 </div>
                 <input ref={fileInputRef} type="file" accept=".xlsx, .xls" className="hidden" onChange={handleFileUpload} />
               </div>
@@ -130,10 +132,10 @@ export default function StudentImportModal({ onClose, branchId }) {
                   onClick={downloadTemplate}
                   className="w-full py-4 bg-slate-50 border border-slate-200 text-slate-600 rounded-2xl text-[11px] font-black  tracking-widest flex items-center justify-center gap-2 hover:bg-slate-100 transition"
                 >
-                  <Download size={14} /> Tải file mẫu chuẩn
+                  <Download size={14} /> {tr('Tải file mẫu chuẩn')}
                 </button>
                 <div className="flex items-center gap-2 text-[10px] text-slate-400 font-bold justify-center  tracking-tighter italic">
-                  <Info size={12} /> Dữ liệu trùng SĐT sẽ được bỏ qua tự động
+                  <Info size={12} /> {tr('Dữ liệu trùng SĐT sẽ được bỏ qua tự động')}
                 </div>
               </div>
             </div>
@@ -144,8 +146,8 @@ export default function StudentImportModal({ onClose, branchId }) {
               <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-center gap-3">
                 <Table size={20} className="text-amber-600" />
                 <div>
-                  <p className="text-xs font-black text-amber-900">Xem trước dữ liệu</p>
-                  <p className="text-[10px] font-bold text-amber-600">Tìm thấy {data.length} bản ghi sẵn sàng nhập</p>
+                  <p className="text-xs font-black text-amber-900">{tr('Xem trước dữ liệu')}</p>
+                  <p className="text-[10px] font-bold text-amber-600">{tr('Tìm thấy')} {data.length} {tr('bản ghi sẵn sàng nhập')}</p>
                 </div>
               </div>
 
@@ -154,9 +156,9 @@ export default function StudentImportModal({ onClose, branchId }) {
                   <table className="w-full text-left text-xs min-w-[500px]">
                     <thead className="sticky top-0 bg-slate-50 border-b border-slate-100">
                       <tr>
-                        <th className="p-3 font-black text-slate-400 ">Họ tên</th>
-                        <th className="p-3 font-black text-slate-400 ">SĐT/Zalo</th>
-                        <th className="p-3 font-black text-slate-400 ">Khóa học</th>
+                        <th className="p-3 font-black text-slate-400 ">{tr('Họ tên')}</th>
+                        <th className="p-3 font-black text-slate-400 ">{tr('SĐT/Zalo')}</th>
+                        <th className="p-3 font-black text-slate-400 ">{tr('Khóa học')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-50">
@@ -176,9 +178,9 @@ export default function StudentImportModal({ onClose, branchId }) {
               </div>
 
               <div className="flex gap-3">
-                <button onClick={() => setStep('upload')} className="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl text-[11px] font-black  tracking-widest hover:bg-slate-200 transition">Quay lại</button>
-                <button onClick={startImport} className="flex-[2] py-4 bg-emerald-600 text-white rounded-2xl text-[11px] font-black  tracking-widest shadow-lg shadow-emerald-200 hover:bg-emerald-700 transition flex items-center justify-center gap-2">
-                  Bắt đầu nhập dữ liệu <ChevronRight size={14} />
+                <button onClick={() => setStep('upload')} className="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl text-[11px] font-black  tracking-widest hover:bg-slate-200 transition">{tr('Quay lại')}</button>
+                <button onClick={startImport} className="flex-[2] py-4 bg-emerald-600 text-white rounded-2xl text-[11px] font-black  tracking-widest shadow-lg shadow-slate-900/10 hover:bg-emerald-700 transition flex items-center justify-center gap-2">
+                  {tr('Bắt đầu nhập dữ liệu')} <ChevronRight size={14} />
                 </button>
               </div>
             </div>
@@ -193,8 +195,8 @@ export default function StudentImportModal({ onClose, branchId }) {
                 </div>
               </div>
               <div className="text-center">
-                <h4 className="text-sm font-black text-slate-700  tracking-widest">Đang xử lý dữ liệu</h4>
-                <p className="text-xs text-slate-400 font-bold mt-1">Đang mã hóa và đẩy {data.length} bản ghi lên máy chủ...</p>
+                <h4 className="text-sm font-black text-slate-700  tracking-widest">{tr('Đang xử lý dữ liệu')}</h4>
+                <p className="text-xs text-slate-400 font-bold mt-1">{tr('Đang mã hóa và đẩy')} {data.length} {tr('bản ghi lên máy chủ...')}</p>
               </div>
             </div>
           )}
@@ -205,9 +207,9 @@ export default function StudentImportModal({ onClose, branchId }) {
                 <CheckCircle2 size={48} className="animate-bounce" />
               </div>
               <div className="text-center space-y-2">
-                <h4 className="text-2xl font-black text-slate-900 tracking-tight">Thành Công!</h4>
+                <h4 className="text-2xl font-black text-slate-900 tracking-tight">{tr('Thành Công!')}</h4>
                 <p className="text-sm font-bold text-slate-500">
-                  Đã hoàn tất nhập <span className="text-emerald-600">{stats.success}</span>/{stats.total} học viên.
+                  {tr('Đã hoàn tất nhập')} <span className="text-emerald-600">{stats.success}</span>/{stats.total} {tr('học viên')}.
                 </p>
                 {stats.total > stats.success && (
                   <p className="text-[10px] text-amber-500 font-bold ">{stats.total - stats.success} bản ghi trùng lặp đã bị loại bỏ.</p>
@@ -215,9 +217,9 @@ export default function StudentImportModal({ onClose, branchId }) {
               </div>
               <button
                 onClick={onClose}
-                className="w-full py-4 bg-slate-900 text-white rounded-[24px] text-[11px] font-black  tracking-widest hover:opacity-90 transition shadow-xl"
+                className="w-full py-4 bg-red-600 hover:bg-red-700 text-white rounded-xl text-[11px] font-black  tracking-widest hover:opacity-90 transition shadow-xl"
               >
-                Về danh sách
+                {tr('Về danh sách')}
               </button>
             </div>
           )}

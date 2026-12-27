@@ -55,7 +55,7 @@ export default function MeetScheduleEmptyState({
         <DuoButton
           variant="primary"
           size="md"
-          className="mt-3 !from-emerald-500 !to-emerald-700"
+          className="mt-3 !bg-red-600 hover:!bg-red-700"
           icon={<BookOpen size={16} color="#FFFFFF" aria-hidden="true" />}
           label="Đăng ký khóa học"
           onClick={onPurchaseMeet}

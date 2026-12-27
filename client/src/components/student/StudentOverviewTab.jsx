@@ -31,7 +31,7 @@ import { isFreePortalCourseName, isFreePortalSelfRegistrationStudent } from '../
 import { isMeetEnded, isMeetLiveNow, meetLessonName, vnScheduleClock } from '../../utils/meetJoin';
 import { isFreePortalLocked, useFreePortalLock } from './dailyPractice/FreeFeatureLock';
 import meetClassApi from '../../services/meetClassApi';
-import { DuoButton, DuoDailyQuestsCard } from '../duo';
+import { DuoButton } from '../duo';
 import { pickActivePathTopic } from './dailyPractice/PathView';
 import { pathTopicNextLinePrefix } from '../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { resolveSavedPathTopicId, syncLastPathTopicFromServer } from '../../utils/lastPathTopic';
@@ -192,7 +192,7 @@ function TaskRow({ icon: Icon, tone, title, sub, cta, onClick, freePortalUi = fa
         className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/85 backdrop-blur-md border border-slate-200/80 px-4 py-3 shadow-[0_6px_18px_-8px_rgba(15,23,42,0.08)] hover:bg-white transition cursor-pointer"
       >
         <div className="flex min-w-[170px] flex-1 items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-800 text-white shadow-sm">
+          <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-sm ${tone || 'bg-red-600'}`}>
             <Icon size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
@@ -733,12 +733,6 @@ export default function StudentOverviewTab({
   const heroProgress = activeUnitPct > 0
     ? activeUnitPct
     : (pathTopic?.totalUnits ? topicUnitPct : (practiceStats?.playedToday ? 100 : 0));
-  const todayAnswers = Math.max(
-    Number(practiceStats?.todayQuestions) || 0,
-    (Number(practiceStats?.todaySessions) || 0) * 10,
-  );
-  const todayVideos = Number(practiceStats?.todayVideos) || 0;
-  const todayXp = practiceStats?.todayXp ?? studentData?.lms?.dailyXpToday ?? 0;
   const avgCourseProgress = enrolledCourses.length
     ? Math.round(enrolledCourses.reduce((sum, c) => sum + (Number(c.progress) || 0), 0) / enrolledCourses.length)
     : 0;
@@ -841,8 +835,8 @@ export default function StudentOverviewTab({
         ? 'bg-slate-600'
         : 'bg-orange-500',
       title: freePortalUi
-        ? (atRisk ? `Duy trì chuỗi ${practiceStats.streak} ngày` : lost ? 'Luyện tập để lấy lại chuỗi' : 'Luyện tập hằng ngày')
-        : (atRisk ? `Giữ chuỗi ${practiceStats.streak} ngày` : lost ? 'Lấy lại chuỗi luyện tập' : 'Luyện tập hằng ngày'),
+        ? (atRisk ? `Duy trì chuỗi ${practiceStats.streak} ngày` : lost ? 'Luyện tập để lấy lại chuỗi' : 'Luyện tập')
+        : (atRisk ? `Giữ chuỗi ${practiceStats.streak} ngày` : lost ? 'Lấy lại chuỗi luyện tập' : 'Luyện tập'),
       sub: freePortalUi
         ? (atRisk ? 'Luyện tập hôm nay để giữ vững chuỗi học' : 'Khoảng 5 phút mỗi ngày để củng cố kiến thức')
         : (atRisk ? 'Chuỗi về 0 lúc nửa đêm nếu chưa luyện' : '10 câu · khoảng 5 phút'),
@@ -1049,7 +1043,7 @@ export default function StudentOverviewTab({
         </div>
         <div className="h-3 overflow-hidden rounded-full bg-slate-100">
           <div
-            className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-red-500 to-orange-400"
+            className={`h-full rounded-full transition-all duration-500 ${pct >= 100 ? 'bg-emerald-600' : 'bg-red-600'}`}
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -1156,8 +1150,8 @@ export default function StudentOverviewTab({
       label: 'Tiến độ',
       value: `${avgCourseProgress}%`,
       icon: TrendingUp,
-      iconWrapClass: 'bg-sky-50 text-sky-600',
-      valueClass: 'text-sky-700',
+      iconWrapClass: 'bg-slate-100 text-slate-700',
+      valueClass: 'text-slate-900',
       title: 'Tiến độ trung bình các khóa học',
     },
     {
@@ -1194,8 +1188,8 @@ export default function StudentOverviewTab({
       label: 'Buổi học',
       value: `${done}/${total || 0}`,
       icon: Calendar,
-      iconWrapClass: 'bg-sky-50 text-sky-600',
-      valueClass: 'text-sky-700',
+      iconWrapClass: 'bg-slate-100 text-slate-700',
+      valueClass: 'text-slate-900',
       title: `Tiến độ buổi học khóa đang xem (${pct}%)`,
     },
     {
@@ -1266,8 +1260,8 @@ export default function StudentOverviewTab({
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/90 border border-slate-200/70 px-3.5 py-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch min-w-0">
+        <div className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-white/90 border border-slate-200/70 px-3.5 py-2.5">
           <p className="min-w-0 truncate text-xs text-slate-500 font-semibold">
             MÃ CỦA BẠN:{' '}
             <span className="font-mono text-sm font-bold tracking-wide text-slate-900">{referralInfo.code}</span>
@@ -1283,26 +1277,26 @@ export default function StudentOverviewTab({
         </div>
 
         {referralInfo.redeemed ? (
-          <p className="flex items-center rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700">
+          <p className="flex min-w-0 items-center rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700">
             ✓ Đã áp dụng mã giới thiệu {referralInfo.referredByCode || ''}
             {referralAvailableVnd > 0
               ? ` · Còn ưu đãi giảm ${referralAvailableVnd.toLocaleString('vi-VN')}đ.`
               : '.'}
           </p>
         ) : (
-          <form onSubmit={handleRedeemReferral} className="flex items-center gap-2">
+          <form onSubmit={handleRedeemReferral} className="flex min-w-0 items-center gap-2">
             <input
               type="text"
               value={referralInput}
               onChange={(e) => setReferralInput(e.target.value.toUpperCase())}
               placeholder="Nhập mã bạn bè..."
               maxLength={32}
-              className="min-w-0 flex-1 rounded-full border border-slate-200/80 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-800 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+              className="min-w-0 flex-1 rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-800 placeholder:normal-case placeholder:font-medium placeholder:text-slate-400 focus:border-red-500 focus:ring-2 focus:ring-red-500/15"
             />
             <button
               type="submit"
               disabled={referralBusy || !referralInput.trim()}
-              className="rounded-full bg-slate-900 hover:bg-slate-800 text-white shrink-0 px-3.5 py-2 text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
+              className="dew-btn-primary shrink-0 px-3.5 py-2 text-xs font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
             >
               {referralBusy
                 ? 'Đang gửi...'
@@ -1342,15 +1336,25 @@ export default function StudentOverviewTab({
         <DashboardAdBannerCarousel role="student" isDewSkill={freePortalUi} />
       </header>
 
-      <div className="lg:hidden px-3 pt-2 space-y-3.5">
-        {/* 1. Banner Chào mừng Mobile (tự động nhận diện ngày thường & ngày lễ cho cả Trung tâm & DewSkill) */}
+      <div className="lg:hidden pt-1 space-y-3.5 min-w-0">
+        {/* 1. Banner Chào mừng Mobile (đồng bộ nền trắng sạch như Desktop cho cả Trung tâm & GiaSuTinHoc24h) */}
         <section
           data-seasonal-holiday={seasonalTheme.id}
-          style={{ background: seasonalTheme.mobileBgGradient }}
-          className="relative !overflow-visible rounded-[24px] p-4 shadow-[0_12px_28px_-10px_rgba(15,23,42,0.24)] border border-white/25 text-white"
+          style={{
+            background: seasonalTheme.isHoliday
+              ? seasonalTheme.bgGradient
+              : 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+            borderColor: seasonalTheme.isHoliday ? seasonalTheme.borderColor : 'rgba(226, 232, 240, 0.92)',
+          }}
+          className="relative !overflow-visible rounded-[22px] p-4 shadow-[0_8px_22px_-12px_rgba(15,23,42,0.12)] border text-slate-900"
         >
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]" aria-hidden="true">
-            <SeasonalBannerDecor patternType={seasonalTheme.patternType} compact />
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[22px]" aria-hidden="true">
+            <SeasonalBannerDecor
+              patternType={seasonalTheme.patternType}
+              ringColor={seasonalTheme.ringColor}
+              ringFill={seasonalTheme.ringFill}
+              compact
+            />
           </div>
 
           <div className="relative z-20 flex items-start justify-between gap-2.5">
@@ -1358,17 +1362,19 @@ export default function StudentOverviewTab({
               {seasonalTheme.isHoliday ? (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    style={{
-                      background: seasonalTheme.holidayPillBg || seasonalTheme.badgeBg,
-                      color: seasonalTheme.holidayPillTextColor || seasonalTheme.badgeTextColor,
-                      borderColor: seasonalTheme.holidayPillBorder || seasonalTheme.badgeBorder,
-                    }}
+                    style={seasonalTheme.id === 'noel'
+                      ? { backgroundColor: '#DC2626', color: '#FFFFFF', borderColor: '#DC2626' }
+                      : {
+                        background: seasonalTheme.holidayPillBg || seasonalTheme.badgeBg,
+                        color: seasonalTheme.holidayPillTextColor || seasonalTheme.badgeTextColor,
+                        borderColor: seasonalTheme.holidayPillBorder || seasonalTheme.badgeBorder,
+                      }}
                     className="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10.5px] font-extrabold truncate"
                   >
                     {seasonalTheme.holidayPillEmoji ? <span aria-hidden="true">{seasonalTheme.holidayPillEmoji}</span> : null}
                     <span>{seasonalTheme.holidayPillText || seasonalTheme.badgeText}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-200 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-amber-900">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-amber-800">
                     <Flame size={11} className="text-amber-500 fill-amber-400" aria-hidden="true" />
                     <span>{practiceStats?.streak ?? 0} ngày</span>
                   </span>
@@ -1376,24 +1382,27 @@ export default function StudentOverviewTab({
                     type="button"
                     onClick={() => navigate('/student/xp-shop')}
                     title="Mở Cửa hàng Đổi XP"
-                    className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/30 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-white hover:bg-white/30 active:translate-y-px cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-50/90 border border-amber-200/80 px-2 py-0.5 text-[10.5px] font-extrabold tabular-nums text-red-700 hover:bg-amber-100/70 active:translate-y-px cursor-pointer"
                   >
-                    <Zap size={11} className="text-yellow-300 fill-yellow-300" aria-hidden="true" />
+                    <Zap size={11} className="text-amber-500 fill-amber-400" aria-hidden="true" />
                     <span>{dewStudyXp.toLocaleString('vi-VN')} XP</span>
                   </button>
                 </div>
               ) : null}
 
-              <p className="text-xs font-bold text-white/85 truncate">
+              <p className="text-xs font-bold text-slate-600 truncate">
                 {vnGreeting.greeting} · {vnGreeting.dateText}
               </p>
-              <h1 className="text-[17px] sm:text-lg font-extrabold leading-tight break-words line-clamp-2 tracking-tight text-white">
+              <h1 className="text-[17px] sm:text-lg font-extrabold leading-tight break-words line-clamp-2 tracking-tight text-slate-900">
                 {studentData?.name || viewStudent?.name || 'Học viên'}
               </h1>
 
               {!seasonalTheme.isHoliday ? (
                 <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-100/95 border border-amber-200 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-amber-900">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-50 border border-slate-200 px-2.5 py-0.5 text-[10.5px] font-extrabold text-slate-900">
+                    <span>{freePortalUi ? 'GiaSuTinHoc24h' : 'Thắng Tin Học'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-amber-800">
                     <Flame size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
                     <span>{practiceStats?.streak ?? 0} ngày</span>
                   </span>
@@ -1401,9 +1410,9 @@ export default function StudentOverviewTab({
                     type="button"
                     onClick={() => navigate('/student/xp-shop')}
                     title="Mở Cửa hàng Đổi XP"
-                    className="inline-flex items-center gap-1 rounded-full bg-white/20 border border-white/30 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-white hover:bg-white/30 active:translate-y-px cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-full bg-amber-50/90 border border-amber-200/80 px-2.5 py-0.5 text-[11px] font-extrabold tabular-nums text-red-700 hover:bg-amber-100/70 active:translate-y-px cursor-pointer"
                   >
-                    <Zap size={12} className="text-yellow-300 fill-yellow-300" aria-hidden="true" />
+                    <Zap size={12} className="text-amber-500 fill-amber-400" aria-hidden="true" />
                     <span>{dewStudyXp.toLocaleString('vi-VN')} XP</span>
                   </button>
                 </div>
@@ -1419,22 +1428,22 @@ export default function StudentOverviewTab({
                     e.currentTarget.onerror = null;
                     e.currentTarget.src = '/assets/mascots/mascot-graduation.png';
                   }}
-                  className="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.22)] pointer-events-none"
+                  className="w-12 h-12 sm:w-16 sm:h-16 object-contain drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)] pointer-events-none"
                 />
               ) : (
                 <DewSkillMascotAvatar
                   size={56}
                   blendOnLight
-                  className="pointer-events-none w-14 h-14 drop-shadow-[0_6px_10px_rgba(0,0,0,0.2)]"
+                  className="pointer-events-none w-14 h-14 drop-shadow-[0_6px_10px_rgba(15,23,42,0.12)]"
                 />
               )}
             </div>
           </div>
 
-          <div className="relative z-10 mt-3 rounded-2xl bg-black/22 backdrop-blur-sm border border-white/20 px-3 py-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0 text-xs font-extrabold tabular-nums text-white">
-                <Target size={14} className="shrink-0 text-amber-300" aria-hidden="true" />
+          <div className="relative z-10 mt-3 rounded-2xl bg-slate-50 border border-slate-200/90 px-3 py-2.5 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1 text-xs font-extrabold tabular-nums text-slate-900">
+                <Target size={14} className="shrink-0 text-amber-600" aria-hidden="true" />
                 <span className="truncate">
                   {goalObj
                     ? `Mục tiêu ngày · ${formatStudyMinutes(todayGoalMin)} / ${goalObj.hoursPerDay} giờ`
@@ -1444,22 +1453,22 @@ export default function StudentOverviewTab({
               <button
                 type="button"
                 onClick={openLearningGoal}
-                className="shrink-0 rounded-full bg-white px-2.5 py-0.5 text-[11px] font-extrabold text-slate-900 shadow-xs active:translate-y-px cursor-pointer"
+                className="shrink-0 rounded-full bg-white border border-slate-300 px-2.5 py-0.5 text-[11px] font-extrabold text-slate-800 hover:bg-slate-100 active:translate-y-px cursor-pointer"
               >
                 {goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}
               </button>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-black/30">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${todayGoalPct >= 100
-                  ? 'bg-emerald-500'
-                  : 'bg-gradient-to-r from-[#FACC15] via-[#F59E0B] to-[#D97706]'
+                  ? 'bg-emerald-600'
+                  : 'bg-red-600'
                   }`}
                 style={{ width: `${Math.max(todayGoalPct, todayGoalMin > 0 ? 6 : 0)}%` }}
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="font-semibold text-white/85 truncate">
+              <span className="font-semibold text-slate-600 truncate">
                 {goalObj
                   ? (goalObj.expired
                     ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
@@ -1471,7 +1480,7 @@ export default function StudentOverviewTab({
                   className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${
                     nextChip.tone === 'live'
                       ? 'bg-red-600 text-white'
-                      : 'bg-white/15 text-white'
+                      : 'bg-white border border-slate-200 text-slate-700'
                   }`}
                 >
                   {nextChip.tone === 'live' ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-yellow-300" /> : null}
@@ -1488,7 +1497,7 @@ export default function StudentOverviewTab({
         {freePortalUi && effectiveLastStudy ? (
           <section className="rounded-[24px] bg-white border border-slate-200/90 p-4 text-slate-900 shadow-sm relative overflow-hidden space-y-3">
             <div className="relative z-10 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase text-white">
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-black tracking-wide uppercase text-white">
                 <Zap size={10} aria-hidden="true" />
                 HỌC TIẾP 1 CHẠM
               </span>
@@ -1519,7 +1528,7 @@ export default function StudentOverviewTab({
             <div className="relative z-10 flex items-center gap-2.5">
               <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
                 <div
-                  className="h-full rounded-full bg-slate-900 transition-all duration-500"
+                  className={`h-full rounded-full transition-all duration-500 ${(effectiveLastStudy.progressPct ?? 0) >= 100 ? 'bg-emerald-600' : 'bg-red-600'}`}
                   style={{ width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` }}
                 />
               </div>
@@ -1541,8 +1550,8 @@ export default function StudentOverviewTab({
       </div>
 
       <div className={freePortalUi ? 'cms-sd-page !py-0 cms-sd-stack mt-3.5 md:mt-5 lg:mt-0 lg:!gap-6' : 'cms-overview-shell cms-sd-page !py-0 cms-sd-stack mt-3.5 lg:mt-0 lg:!gap-6'}>
-        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:gap-5 xl:grid-cols-12' : 'cms-overview-grid cms-overview-split grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
-          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:gap-6 xl:col-span-7' : 'cms-overview-main flex min-w-0 flex-col gap-4 lg:gap-6'}>
+        <div className={freePortalUi ? 'cms-overview-grid grid min-w-0 grid-cols-1 items-start gap-4 md:gap-5 lg:grid-cols-12 lg:gap-5' : 'cms-overview-grid cms-overview-split grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-5'}>
+          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-4 md:gap-5 lg:col-span-7 lg:gap-6' : 'cms-overview-main flex min-w-0 flex-col gap-4 lg:gap-6'}>
             {freePortalUi ? (
               <section className="dew-app-card dew-app-card--emerald flex min-w-0 flex-col gap-3.5 md:gap-4 p-4 md:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1591,6 +1600,14 @@ export default function StudentOverviewTab({
                               >
                                 <span className="pointer-events-none absolute top-0.5 left-1.5 right-1.5 h-3 rounded-full bg-white/35" aria-hidden="true" />
                                 <SubjectIcon size={19} strokeWidth={2.2} className="relative z-10" aria-hidden="true" />
+                                {course.thumbnail ? (
+                                  <img
+                                    src={resolveMediaUrl(course.thumbnail)}
+                                    alt=""
+                                    className="absolute inset-0 z-20 h-full w-full object-cover"
+                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                  />
+                                ) : null}
                               </span>
                               <div className="min-w-0 flex-1 space-y-1">
                                 <h3 className="line-clamp-2 text-[14px] font-black leading-snug text-slate-900">
@@ -1608,7 +1625,7 @@ export default function StudentOverviewTab({
                             </p>
                             <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/75 shadow-inner">
                               <div
-                                className="h-full rounded-full bg-slate-900 transition-all duration-500"
+                                className={`h-full rounded-full transition-all duration-500 ${course.progress >= 100 ? 'bg-emerald-600' : 'bg-red-600'}`}
                                 style={{ width: `${course.progress}%` }}
                               />
                             </div>
@@ -1671,20 +1688,9 @@ export default function StudentOverviewTab({
 
           </div>
 
-          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 lg:gap-6 xl:col-span-5' : 'cms-overview-side flex min-w-0 flex-col gap-4 lg:gap-6'}>
+          <div className={freePortalUi ? 'flex min-w-0 flex-col gap-5 lg:col-span-5 lg:gap-6' : 'cms-overview-side flex min-w-0 flex-col gap-4 lg:gap-6'}>
             {todayTasksSection}
             <LearningLeaderboardCard dewdropStyle={freePortalUi} />
-            {!practiceLocked ? (
-              <DuoDailyQuestsCard
-                todayAnswers={todayAnswers}
-                todayVideos={todayVideos}
-                todayXp={todayXp}
-                claimedQuestIds={practiceStats?.claimedDailyQuestIds}
-                onOpenPractice={() => navigate('/student/daily-practice')}
-                dewdropStyle={freePortalUi}
-                compact
-              />
-            ) : null}
           </div>
         </div>
       </div>

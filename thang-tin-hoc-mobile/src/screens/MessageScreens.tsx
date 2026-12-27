@@ -26,7 +26,7 @@ import { useFocusEffect, useIsFocused, useNavigation, useRoute } from '@react-na
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   Ban, Bot, CalendarDays, Camera, Check, CheckCircle2, ChevronLeft, Clock, Copy, Download, EyeOff, FileText, Flag, Headphones, ImagePlus, Info, Lock, LogOut, MessageCircle, MessageSquare,
-  MoreHorizontal, Paperclip, Phone, Pin, PinOff, Plus, Reply, RotateCcw, Search, Send, Smile, Sparkles, ThumbsUp, Trash2, UserPlus, UserRound, Users, Video, X,
+  MoreHorizontal, Paperclip, Phone, PhoneIncoming, PhoneMissed, PhoneOff, PhoneOutgoing, Pin, PinOff, Plus, Reply, RotateCcw, Search, Send, Smile, Sparkles, ThumbsUp, Trash2, UserPlus, UserRound, Users, Video, X,
 } from 'lucide-react-native';
 import { AppHeader, AppScreen, Avatar, Card, ChromeScrollView, EmptyState, ErrorState, LoadingSkeleton, PrimaryButton, SearchField } from '../components/ui';
 import { useAuth } from '../app/AuthContext';
@@ -53,6 +53,7 @@ import {
   type AiSupportStatus,
 } from '../services/aiSupportApi';
 import { MessageRichText } from '../components/MessageRichText';
+import { AiRobotAvatar } from '../components/ai/AiRobotAvatar';
 import { TypingDots } from '../components/TypingDots';
 import { downloadChatAttachment, openChatAttachment } from '../services/chatFileAccess';
 import {
@@ -82,7 +83,14 @@ import {
 } from '../services/socketService';
 
 const MOBILE_OPEN_FREE_LOCK_MODAL_EVENT = 'mobile:open-free-lock-modal';
-import { getCallHistory, type CallHistoryEntry } from '../services/callHistoryApi';
+import {
+  formatCallStatusText,
+  getCallHistory,
+  isMissedCallEntry,
+  isRedCallEvent,
+  markCallsSeen,
+  type CallHistoryEntry,
+} from '../services/callHistoryApi';
 import { CommunicationPreferencesCard } from '../components/CommunicationPreferencesCard';
 import { getTeacherPublicCard } from '../services/teacherApi';
 import { getStudentChatCard, getStudentDetail } from '../services/studentApi';
@@ -384,11 +392,11 @@ function groupMemberRoleLabel(role: string, adminRole?: string | null) {
 function groupSenderRoleBadge(role?: string, adminRole?: string | null) {
   const ar = String(adminRole || '').toUpperCase();
   const r = String(role || '').toLowerCase();
-  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#0F172A' };
-  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#0F172A' };
+  if (ar === 'SUPER_ADMIN') return { label: 'Super Admin', bg: '#E11D48' };
+  if (ar === 'HIGH_ADMIN') return { label: 'Admin cấp cao', bg: '#E11D48' };
   if (ar === 'SUPPORT' || r === 'support') return { label: 'Hỗ trợ', bg: '#2563EB' };
   if (ar === 'STAFF' || r === 'staff') return { label: 'Nhân viên', bg: '#D97706' };
-  if (r === 'admin') return { label: 'Admin', bg: '#0F172A' };
+  if (r === 'admin') return { label: 'Admin', bg: '#E11D48' };
   if (r === 'teacher') return { label: 'Giảng viên', bg: '#334155' };
   return { label: 'Học viên', bg: '#475569' };
 }
@@ -405,6 +413,8 @@ type InboxConversationRowProps = {
   onOpenConversation: (conversation: Conversation, isOnline: boolean) => void;
   onOpenOptions: (conversation: Conversation, pageY?: number) => void;
   onSetOptionBtnRef: (conversationId: string, node: React.ElementRef<typeof View> | null) => void;
+  onCallback?: (conversation: Conversation) => void;
+  canCallback?: boolean;
 };
 
 const InboxConversationRow = React.memo(function InboxConversationRow({
@@ -419,6 +429,8 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
   onOpenConversation,
   onOpenOptions,
   onSetOptionBtnRef,
+  onCallback,
+  canCallback = false,
 }: InboxConversationRowProps) {
   const badge = getRoleBadgeConfig(
     conversation.participantRole || conversation.role,
@@ -429,7 +441,7 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
     conversation.adminRole,
     conversation.avatarUri,
   );
-  const isFirst = index === 0 && !showPinnedAi;
+  const isFirst = index === 0;
   const isLast = index === totalCount - 1;
 
   return (
@@ -515,19 +527,42 @@ const InboxConversationRow = React.memo(function InboxConversationRow({
           </View>
 
           <View style={styles.contactMessageRow}>
+            {(conversation.lastActivityType === 'call' || Number(conversation.unseenMissedCount) > 0) ? (
+              conversation.lastActivityIsMissed || Number(conversation.unseenMissedCount) > 0
+                ? <PhoneMissed size={13} color="#DC2626" />
+                : conversation.lastActivityIsRedCall
+                  ? <PhoneOff size={13} color="#DC2626" />
+                  : <Phone size={13} color="#16A34A" />
+            ) : null}
             <Text
               numberOfLines={1}
               style={[
                 styles.contactMessageText,
                 conversation.unread > 0 && styles.contactMessageTextUnread,
+                (conversation.lastActivityIsRedCall || Number(conversation.unseenMissedCount) > 0) && styles.contactMessageTextMissed,
               ]}
             >
-              {conversation.lastMessage || 'Bắt đầu cuộc trò chuyện'}
+              {Number(conversation.unseenMissedCount) > 0 && conversation.lastActivityType !== 'call'
+                ? `Cuộc gọi nhỡ · ${conversation.lastMessage || 'Bắt đầu cuộc trò chuyện'}`
+                : (conversation.lastMessage || 'Bắt đầu cuộc trò chuyện')}
             </Text>
+            {canCallback && (Number(conversation.unseenMissedCount) > 0 || conversation.lastActivityIsMissed) ? (
+              <Pressable
+                onPress={() => onCallback?.(conversation)}
+                style={({ pressed }) => [styles.rowCallbackBtn, pressed && styles.rowCallbackBtnPressed]}
+                accessibilityRole="button"
+                accessibilityLabel={`Gọi lại cho ${conversation.name}`}
+              >
+                <Phone size={10} color="#DC2626" />
+                <Text style={styles.rowCallbackBtnText}>Gọi lại</Text>
+              </Pressable>
+            ) : null}
             {conversation.unread > 0 ? (
               <View style={styles.unreadCountBadge}>
                 <Text style={styles.unreadCountText}>
-                  {conversation.unread > 99 ? '99+' : conversation.unread}
+                  {Number(conversation.unseenMissedCount) > 0
+                    ? (conversation.unread > 1 ? `Nhỡ · ${conversation.unread}` : 'Nhỡ')
+                    : (conversation.unread > 99 ? '99+' : conversation.unread)}
                 </Text>
               </View>
             ) : null}
@@ -590,14 +625,14 @@ export function MessagesScreen() {
       const support = await openAiSupportConversation();
       navigation.navigate('Conversation', {
         conversationId: support.conversationId,
-        conversationName: 'Trợ lý AI GiaSuTinHoc24h',
+        conversationName: 'AI Tin Học',
         participantId: 'ai_support',
         participantRole: 'system',
         participantOnline: true,
         supportStatus: support.status,
       });
     } catch (err) {
-      Alert.alert('Trợ lý AI GiaSuTinHoc24h', err instanceof Error ? err.message : 'Không thể mở Trợ lý AI ngay lúc này.');
+      Alert.alert('AI Tin Học', err instanceof Error ? err.message : 'Không thể mở AI Tin Học ngay lúc này.');
     } finally {
       setOpeningAiChannel(false);
     }
@@ -656,6 +691,9 @@ export function MessagesScreen() {
       }),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.GROUP_DELETE, scheduleInboxSilentReload),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.CONTACT_UPDATED, scheduleInboxSilentReload),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.CALL_HISTORY_UPDATED, scheduleInboxSilentReload),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.CALL_MISSED, scheduleInboxSilentReload),
+      DeviceEventEmitter.addListener(SOCKET_EVENTS.CALL_SEEN, scheduleInboxSilentReload),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.CONNECTED, () => setSocketStatus('')),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.DISCONNECTED, () => setSocketStatus('Đang kết nối lại để đồng bộ tin nhắn…')),
       DeviceEventEmitter.addListener(SOCKET_EVENTS.ERROR, (error: { message?: string }) => {
@@ -730,7 +768,7 @@ export function MessagesScreen() {
             lastMessage: '',
             time: '',
             unread: 0,
-            color: '#22C55E',
+            color: '#334155',
           });
         }
       });
@@ -918,11 +956,39 @@ export function MessagesScreen() {
     );
   }
 
-  const showPinnedAiRow = isDewStudent
+  const showPinnedAiRow = (isDewStudent || user?.role === 'student')
     && category === 'all'
-    && (!query.trim() || /ai|trợ lý|tro ly|dewskill|hỗ trợ|ho tro/i.test(query.trim()));
+    && (!query.trim() || /ai|trợ lý|tro ly|dewskill|giasutinhoc|tin học|tin hoc|hỗ trợ|ho tro/i.test(query.trim()));
+  const canCallbackConversation = useCallback((conversation: Conversation) => {
+    if (!user || conversation.readOnly || conversation.category === 'group' || !conversation.participantId) return false;
+    const peerRole = String(conversation.participantRole || conversation.category || '').toLowerCase();
+    return (user.role === 'student' && peerRole === 'teacher')
+      || (user.role === 'teacher' && peerRole === 'student');
+  }, [user]);
+
+  const handleCallbackConversation = useCallback((conversation: Conversation) => {
+    if (!canCallbackConversation(conversation) || !conversation.participantId) return;
+    const peerRole = (conversation.participantRole || conversation.category) as 'student' | 'teacher';
+    void markCallsSeen({ conversationId: conversation.id }).then(() => {
+      resource.silentReload();
+    }).catch(() => { });
+    const callId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+    navigation.navigate('Call', {
+      callId,
+      conversationId: conversation.id,
+      conversationName: conversation.name,
+      participantId: conversation.participantId,
+      participantRole: peerRole,
+      participantName: conversation.name,
+      direction: 'outgoing',
+    });
+  }, [canCallbackConversation, navigation, resource.silentReload]);
+
   const handleOpenConversationRow = useCallback((conversation: Conversation, isOnline: boolean) => {
     setOptionsMenuTarget(null);
+    if (Number(conversation.unseenMissedCount) > 0) {
+      void markCallsSeen({ conversationId: conversation.id }).catch(() => { });
+    }
     navigation.navigate('Conversation', {
       conversationId: conversation.id,
       conversationName: conversation.name,
@@ -953,9 +1019,13 @@ export function MessagesScreen() {
         onOpenConversation={handleOpenConversationRow}
         onOpenOptions={openConversationOptions}
         onSetOptionBtnRef={handleSetOptionBtnRef}
+        onCallback={handleCallbackConversation}
+        canCallback={canCallbackConversation(conversation)}
       />
     );
   }, [
+    canCallbackConversation,
+    handleCallbackConversation,
     handleOpenConversationRow,
     handleSetOptionBtnRef,
     isDark,
@@ -967,26 +1037,23 @@ export function MessagesScreen() {
     sortedConversations.length,
   ]);
   const pinnedAiHeaderNode = showPinnedAiRow ? (
-    <View style={[styles.contactListCard, { marginBottom: 0, borderBottomLeftRadius: sortedConversations.length ? 0 : 18, borderBottomRightRadius: sortedConversations.length ? 0 : 18, borderBottomWidth: sortedConversations.length ? 0 : 1.5 }]}>
+    <View style={[styles.contactListCard, { marginBottom: sortedConversations.length ? 8 : 0 }]}>
       <Pressable
         onPress={() => { void handleOpenPinnedDewAi(); }}
         disabled={openingAiChannel}
         style={[
           styles.contactRow,
           styles.contactRowFirst,
-          sortedConversations.length > 0 && styles.contactRowDivider,
+          styles.contactRowLast,
           styles.dewPinnedAiRow,
         ]}
         accessibilityRole="button"
-        accessibilityLabel="Mở Trợ lý AI GiaSuTinHoc24h Trực tuyến 24/7"
+        accessibilityLabel="Mở AI Tin Học Trực tuyến 24/7"
       >
         <View style={styles.contactRowMain}>
           <View style={styles.avatarContainer}>
             <View style={styles.dewPinnedAiAvatar}>
-              <DewGradientFill colors={dewGradients.primary} direction="diagonal" borderRadius={22} />
-              <View pointerEvents="none" style={{ zIndex: 2 }}>
-                <Bot size={22} color="#FFFFFF" strokeWidth={2.3} />
-              </View>
+              <AiRobotAvatar size={44} borderRadius={22} />
             </View>
             <View style={[styles.roleBadgePill, { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0', paddingHorizontal: 5 }]}>
               <Text numberOfLines={1} style={[styles.roleBadgePillText, { color: '#0F172A' }]}>AI</Text>
@@ -997,7 +1064,7 @@ export function MessagesScreen() {
             <View style={styles.contactHeaderRow}>
               <View style={styles.contactNameStatusRow}>
                 <Text numberOfLines={1} style={styles.contactNameText}>
-                  Trợ lý AI GiaSuTinHoc24h
+                  AI Tin Học
                 </Text>
                 <View style={styles.dewPinnedAiOnlinePill}>
                   <View style={styles.dewSoftOnlineDot} />
@@ -1043,24 +1110,40 @@ export function MessagesScreen() {
           {categoryFilters.map((filter) => {
             const active = category === filter.id;
             return (
-              <DewButton
+              <Pressable
                 key={filter.id}
-                variant={active ? 'primary' : 'white'}
-                size="sm"
-                label={filter.label}
                 onPress={() => {
                   setCategory(filter.id);
                   if (filter.id !== 'group') setClassGroupFilter('all');
                 }}
-                style={styles.filterChipDew}
-              />
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.filterChipDew,
+                  Platform.OS === 'web' && ({ outlineStyle: 'none', outlineWidth: 0 } as never),
+                  {
+                    paddingHorizontal: 14,
+                    paddingVertical: 7,
+                    borderRadius: 999,
+                    borderWidth: 1,
+                    borderColor: active ? '#DC2626' : '#E2E8F0',
+                    backgroundColor: active ? '#DC2626' : '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  },
+                ]}
+              >
+                <Text style={{ fontSize: 12.5, fontWeight: '800', color: active ? '#FFFFFF' : '#334155' }}>
+                  {filter.label}
+                </Text>
+              </Pressable>
             );
           })}
         </ScrollView>
       </View>
       {resource.loading ? <LoadingSkeleton /> : null}
       {resource.error ? <ErrorState onRetry={resource.reload} /> : null}
-      {!resource.loading && !resource.error && !sortedConversations.length && !(isDewStudent && category === 'all') ? (
+      {!resource.loading && !resource.error && !sortedConversations.length && !showPinnedAiRow ? (
         <EmptyState
           title={isDewStudent && category === 'group' ? 'Chưa có nhóm theo lớp' : 'Chưa có liên hệ'}
           message={isDewStudent && category === 'group'
@@ -1796,7 +1879,7 @@ export function ConversationScreen() {
               lastMessage: '',
               time: '',
               unread: 0,
-              color: '#22C55E',
+              color: '#334155',
             });
           }
         });
@@ -2102,19 +2185,7 @@ export function ConversationScreen() {
       const time = Number.isNaN(callDate.getTime())
         ? ''
         : callDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-      const statusText = call.status === 'missed'
-        ? call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Không có người trả lời'
-        : call.status === 'rejected'
-          ? call.direction === 'incoming' ? 'Bạn đã từ chối cuộc gọi' : 'Cuộc gọi bị từ chối'
-          : call.status === 'busy'
-            ? 'Máy bận'
-            : call.status === 'cancelled'
-              ? call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Đã hủy cuộc gọi'
-              : call.status === 'completed'
-                ? 'Cuộc gọi đã kết thúc'
-                : call.status === 'failed'
-                  ? 'Cuộc gọi không kết nối được'
-                  : call.status === 'active' ? 'Cuộc gọi thoại' : 'Đang gọi';
+      const statusText = formatCallStatusText(call);
       return {
         id: `call-${call.callId}`,
         text: statusText,
@@ -2382,7 +2453,7 @@ export function ConversationScreen() {
         schedule,
         scheduleNow,
         resolveEnrollmentLink(schedule.courseName || schedule.subject)
-          || (user.role === 'teacher' && !(studentCard.data?.enrollments?.length) ? normalizeMeetingUrl(studentCard.data?.meetingUrl) : ''),
+        || (user.role === 'teacher' && !(studentCard.data?.enrollments?.length) ? normalizeMeetingUrl(studentCard.data?.meetingUrl) : ''),
       ))
       .filter((schedule): schedule is NonNullable<typeof schedule> => Boolean(schedule))
       .sort((left, right) => (
@@ -2744,6 +2815,9 @@ export function ConversationScreen() {
       void getCallHistory(route.params.conversationId)
         .then((calls) => {
           if (active) setCallHistory(calls);
+          if (calls.some((call) => call.isUnseenMissed)) {
+            void markCallsSeen({ conversationId: route.params.conversationId }).catch(() => { });
+          }
         })
         .catch((error: unknown) => {
           if (active) console.error('Không thể tải lịch sử cuộc gọi trong cuộc trò chuyện.', error);
@@ -3622,9 +3696,12 @@ export function ConversationScreen() {
               const headerBadge = getRoleBadgeConfig(route.params.participantRole, route.params.participantAdminRole);
               if (isAiSupportConversation) {
                 return (
-                  <View style={styles.aiChatbotAvatar}>
-                    <Bot size={22} color="#FFFFFF" strokeWidth={2.4} />
-                  </View>
+                  <AiRobotAvatar
+                    size={38}
+                    borderRadius={19}
+                    borderWidth={1}
+                    borderColor="#E2E8F0"
+                  />
                 );
               }
               if (isGroupConversation && !headerAvatarSource) {
@@ -3815,7 +3892,7 @@ export function ConversationScreen() {
             {!conversationReadOnly ? (
               <Pressable
                 onPress={() => { void handleTogglePin(pinnedMessage.id); }}
-                style={styles.pinnedBannerUnpinBtn}
+                hitSlop={8} style={styles.pinnedBannerUnpinBtn}
                 accessibilityRole="button"
                 accessibilityLabel="Bỏ ghim tin nhắn"
               >
@@ -3896,14 +3973,31 @@ export function ConversationScreen() {
               }
               if (message.callEvent) {
                 const call = message.callEvent;
-                const callColor = ['missed', 'rejected', 'busy', 'failed'].includes(call.status) ? '#DC2626' : '#16A34A';
+                const missed = isMissedCallEntry(call);
+                const isRed = isRedCallEvent(call);
+                const callColor = isRed ? '#DC2626' : '#16A34A';
+                const CallIcon = missed || call.status === 'busy'
+                  ? PhoneMissed
+                  : ['rejected', 'cancelled', 'failed'].includes(call.status)
+                    ? PhoneOff
+                    : call.direction === 'incoming'
+                      ? PhoneIncoming
+                      : PhoneOutgoing;
                 const duration = call.durationSeconds > 0
                   ? ` · ${Math.floor(call.durationSeconds / 60)}:${String(call.durationSeconds % 60).padStart(2, '0')}`
                   : '';
+                const canCallbackCard = Boolean(
+                  isRed
+                  && !conversationReadOnly
+                  && user
+                  && user.role !== route.params.participantRole
+                  && (route.params.participantRole === 'student' || route.params.participantRole === 'teacher')
+                  && route.params.participantId,
+                );
                 return (
                   <View key={message.id} style={styles.callEventRow}>
-                    <View style={styles.callEventCard}>
-                      <Phone size={15} color={callColor} />
+                    <View style={[styles.callEventCard, isRed && styles.callEventCardMissed]}>
+                      <CallIcon size={15} color={callColor} />
                       <View style={styles.callEventCopy}>
                         <Text style={[styles.callEventTitle, { color: callColor }]}>{message.text}{duration}</Text>
                         <Text style={styles.callEventSubtitle}>
@@ -3911,6 +4005,29 @@ export function ConversationScreen() {
                           {message.time ? ` · ${message.time}` : ''}
                         </Text>
                       </View>
+                      {canCallbackCard ? (
+                        <Pressable
+                          onPress={() => {
+                            void markCallsSeen({ conversationId: route.params.conversationId }).catch(() => { });
+                            const callId = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`;
+                            navigation.navigate('Call', {
+                              callId,
+                              conversationId: route.params.conversationId,
+                              conversationName,
+                              participantId: route.params.participantId!,
+                              participantRole: route.params.participantRole!,
+                              participantName: conversationName,
+                              direction: 'outgoing',
+                            });
+                          }}
+                          style={({ pressed }) => [styles.callEventCallbackBtn, pressed && styles.callEventCallbackBtnPressed]}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Gọi lại ${conversationName}`}
+                        >
+                          <Phone size={11} color="#FFFFFF" />
+                          <Text style={styles.callEventCallbackText}>Gọi lại</Text>
+                        </Pressable>
+                      ) : null}
                     </View>
                   </View>
                 );
@@ -3996,10 +4113,7 @@ export function ConversationScreen() {
                   style={[styles.bubbleWrap, !isMine && styles.bubbleWrapOther]}
                   onLayout={(event) => { bubbleWidthsRef.current[message.id] = event.nativeEvent.layout.width; }}
                 >
-                  <Pressable
-                    onPress={() => setHoverMsgId((cur) => (cur === message.id ? null : message.id))}
-                    onLongPress={() => handleMessageMenu(message)}
-                    delayLongPress={350}
+                  <View
                     style={[
                       styles.bubble,
                       isMine ? styles.bubbleMine : styles.bubbleOther,
@@ -4010,61 +4124,69 @@ export function ConversationScreen() {
                       message.stickerId && !message.text && !message.attachmentName && !message.gifLabel ? styles.stickerBubble : null,
                       pinnedId === message.id && styles.pinnedBubble,
                     ]}
-                    accessibilityRole="button"
-                    accessibilityLabel={isMine ? 'Tin nhắn của tôi' : 'Tin nhắn'}
                   >
-                    {message.replyToText && !isAiSupportConversation ? (
-                      <View style={isMine ? styles.replyPreviewMine : styles.replyPreviewOther}>
-                        <Text numberOfLines={1} style={isMine ? styles.replyPreviewTextMine : styles.replyPreviewTextOther}>↪ {message.replyToText}</Text>
-                      </View>
-                    ) : null}
-                    {message.recalled ? (
-                      <View style={styles.recalledMessageContent}>
-                        <RotateCcw size={12} color="#9CA3AF" />
-                        <Text style={styles.recalledMessageText}>Tin nhắn đã được thu hồi</Text>
-                      </View>
-                    ) : message.stickerId ? (
-                      <Image
-                        source={getChatStickerImage(message.stickerId)}
-                        style={styles.chatSticker}
-                        resizeMode="contain"
-                        accessibilityLabel={CHAT_STICKERS.find((sticker) => sticker.id === message.stickerId)?.name || 'Sticker'}
-                      />
-                    ) : message.sticker ? (
-                      <Text style={styles.sticker}>{message.sticker}</Text>
-                    ) : null}
-                    {pinnedId === message.id ? (
-                      <View style={styles.messagePinnedLabel}>
-                        <Pin size={10} color="#1D4ED8" />
-                        <Text style={styles.messagePinnedLabelText}>Đã ghim</Text>
-                      </View>
-                    ) : null}
-                    {message.gifLabel ? (
-                      <View style={styles.chatGif}>
-                        <Text style={styles.chatGifText}>GIF</Text>
-                        <Text style={isMine ? styles.messageTextMine : styles.messageTextOther}>{message.gifLabel}</Text>
-                      </View>
-                    ) : null}
-                    {isAiAutoReplyMsg ? (
-                      <View style={styles.aiAutoReplyIdentityRow}>
-                        <Text style={styles.aiAutoReplySenderName}>GiaSuTinHoc24h AI</Text>
-                        <View style={styles.aiAutoReplyBadgePill}>
-                          <Text style={styles.aiAutoReplyBadgeText}>Trợ lý AI</Text>
+                    <Pressable
+                      onPress={() => setHoverMsgId((cur) => (cur === message.id ? null : message.id))}
+                      onLongPress={() => handleMessageMenu(message)}
+                      delayLongPress={350}
+                      accessibilityRole="button"
+                      accessibilityLabel={isMine ? 'Tin nhắn của tôi' : 'Tin nhắn'}
+                    >
+                      {message.replyToText && !isAiSupportConversation ? (
+                        <View style={isMine ? styles.replyPreviewMine : styles.replyPreviewOther}>
+                          <Text numberOfLines={1} style={isMine ? styles.replyPreviewTextMine : styles.replyPreviewTextOther}>↪ {message.replyToText}</Text>
                         </View>
-                      </View>
-                    ) : null}
-                    {message.text && !message.recalled && message.attachmentType !== 'file' ? (
-                      message.attachmentType === 'image' ? (
-                        <View style={[styles.imageCaption, isMine ? styles.imageCaptionMine : styles.imageCaptionOther]}>
+                      ) : null}
+                      {message.recalled ? (
+                        <View style={styles.recalledMessageContent}>
+                          <RotateCcw size={12} color="#9CA3AF" />
+                          <Text style={styles.recalledMessageText}>Tin nhắn đã được thu hồi</Text>
+                        </View>
+                      ) : message.stickerId ? (
+                        <Image
+                          source={getChatStickerImage(message.stickerId)}
+                          style={styles.chatSticker}
+                          resizeMode="contain"
+                          accessibilityLabel={CHAT_STICKERS.find((sticker) => sticker.id === message.stickerId)?.name || 'Sticker'}
+                        />
+                      ) : message.sticker ? (
+                        <Text style={styles.sticker}>{message.sticker}</Text>
+                      ) : null}
+                      {pinnedId === message.id ? (
+                        <View style={styles.messagePinnedLabel}>
+                          <Pin size={10} color="#1D4ED8" />
+                          <Text style={styles.messagePinnedLabelText}>Đã ghim</Text>
+                        </View>
+                      ) : null}
+                      {message.gifLabel ? (
+                        <View style={styles.chatGif}>
+                          <Text style={styles.chatGifText}>GIF</Text>
+                          <Text style={isMine ? styles.messageTextMine : styles.messageTextOther}>{message.gifLabel}</Text>
+                        </View>
+                      ) : null}
+                      {isAiAutoReplyMsg ? (
+                        <View style={styles.aiAutoReplyIdentityRow}>
+                          <Text style={styles.aiAutoReplySenderName}>GiaSuTinHoc24h AI</Text>
+                          <View style={styles.aiAutoReplyBadgePill}>
+                            <Text style={styles.aiAutoReplyBadgeText}>Trợ lý AI</Text>
+                          </View>
+                        </View>
+                      ) : null}
+                      {message.text && !message.recalled && message.attachmentType !== 'file' ? (
+                        message.attachmentType === 'image' ? (
+                          <View style={[styles.imageCaption, isMine ? styles.imageCaptionMine : styles.imageCaptionOther]}>
+                            <MessageRichText text={aiReplyPresentation.content} mine={isMine} />
+                          </View>
+                        ) : (
                           <MessageRichText text={aiReplyPresentation.content} mine={isMine} />
-                        </View>
-                      ) : (
-                        <MessageRichText text={aiReplyPresentation.content} mine={isMine} />
-                      )
-                    ) : null}
+                        )
+                      ) : null}
+                    </Pressable>
                     {message.attachmentName && !message.recalled ? (
                       <Pressable
                         onPress={() => { void openAttachment(message.attachmentUrl); }}
+                        onLongPress={() => handleMessageMenu(message)}
+                        delayLongPress={350}
                         accessibilityRole="button"
                         accessibilityLabel={message.attachmentType === 'image' ? `Xem ảnh ${message.attachmentName}` : `Mở tệp ${message.attachmentName}`}
                       >
@@ -4094,7 +4216,7 @@ export function ConversationScreen() {
                         {message.aiMetadata?.caption || 'AI tự động phản hồi vì giảng viên chưa trả lời trong thời gian chờ.'}
                       </Text>
                     ) : null}
-                  </Pressable>
+                  </View>
 
                   {/* Bottom-right Corner: Reactions Badge + Like Button */}
                   {!isAiSupportConversation && !message.recalled && (reactionCounts.length > 0 || showReactionControls) ? (
@@ -4384,9 +4506,12 @@ export function ConversationScreen() {
                     {(() => {
                       if (message.senderId === 'ai_support' || isAiSupportConversation) {
                         return (
-                          <View style={styles.aiMessageAvatar}>
-                            <Bot size={16} color="#FFFFFF" strokeWidth={2.3} />
-                          </View>
+                          <AiRobotAvatar
+                            size={32}
+                            borderRadius={16}
+                            borderWidth={1}
+                            borderColor="#E2E8F0"
+                          />
                         );
                       }
                       const senderRole = isGroupConversation || isAiSupportConversation
@@ -5449,7 +5574,7 @@ export function ConversationScreen() {
                       paddingHorizontal: 10,
                       paddingVertical: 2,
                       borderRadius: 999,
-                      backgroundColor: isDark ? 'rgba(34, 197, 94, 0.16)' : '#F0FDF4',
+                      backgroundColor: isDark ? 'rgba(34, 197, 94, 0.16)' : '#F8FAFC',
                       borderWidth: 1,
                       borderColor: 'rgba(34, 197, 94, 0.5)',
                     }}
@@ -5458,7 +5583,7 @@ export function ConversationScreen() {
                       style={{
                         fontSize: 12,
                         fontWeight: '600',
-                        color: isDark ? '#86EFAC' : '#15803D',
+                        color: isDark ? '#E2E8F0' : '#15803D',
                       }}
                     >
                       {contactRole}
@@ -5780,7 +5905,7 @@ export function ConversationScreen() {
                           height: 40,
                           borderRadius: 999,
                           backgroundColor: isPeerBlocked
-                            ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#F0FDF4')
+                            ? (isDark ? 'rgba(34, 197, 94, 0.2)' : '#F8FAFC')
                             : (isDark ? '#1E293B' : '#F1F5F9'),
                           flexDirection: 'row',
                           alignItems: 'center',
@@ -5794,7 +5919,7 @@ export function ConversationScreen() {
                         <Ban
                           size={14}
                           color={isPeerBlocked
-                            ? (isDark ? '#86EFAC' : '#15803D')
+                            ? (isDark ? '#E2E8F0' : '#15803D')
                             : (isDark ? '#E2E8F0' : '#334155')}
                         />
                         <Text
@@ -5802,7 +5927,7 @@ export function ConversationScreen() {
                             fontSize: 13,
                             fontWeight: '600',
                             color: isPeerBlocked
-                              ? (isDark ? '#86EFAC' : '#15803D')
+                              ? (isDark ? '#E2E8F0' : '#15803D')
                               : (isDark ? '#E2E8F0' : '#334155'),
                           }}
                         >
@@ -5828,7 +5953,7 @@ export function ConversationScreen() {
                 </View>
                 <Pressable
                   onPress={() => { if (!reportBusy) setReportTarget(null); }}
-                  style={({ pressed }) => [styles.dewReportCloseBtn, pressed && { opacity: 0.7 }]}
+                  hitSlop={8} style={({ pressed }) => [styles.dewReportCloseBtn, pressed && { opacity: 0.7 }]}
                   accessibilityRole="button"
                   accessibilityLabel="Đóng báo cáo vi phạm"
                 >
@@ -6095,31 +6220,31 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiSupportActionDisabled: { opacity: 0.6 },
   aiSupportActionText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '800' },
   aiSupportPromptList: { alignSelf: 'stretch', flexDirection: 'column', gap: 6, paddingTop: spacing.xs },
-  aiSupportPromptButton: { alignSelf: 'stretch', width: '100%', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#D4EDDA', alignItems: 'flex-start', justifyContent: 'center' },
+  aiSupportPromptButton: { alignSelf: 'stretch', width: '100%', paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', alignItems: 'flex-start', justifyContent: 'center' },
   aiSupportPromptButtonDisabled: { opacity: 0.55 },
-  aiSupportPromptText: { color: '#166534', fontSize: 12.5, fontWeight: '700', textAlign: 'left', lineHeight: 18 },
+  aiSupportPromptText: { color: '#334155', fontSize: 12.5, fontWeight: '700', textAlign: 'left', lineHeight: 18 },
   chatHeaderAction: { width: 34, height: 40, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   groupAddHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#EFF6FF' },
   groupDeleteHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FEF2F2' },
   groupLeaveHeaderAction: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#FFF7ED' },
   groupActionDisabled: { opacity: 0.5 },
   meetHeaderAction: { minWidth: 44, height: 34, paddingHorizontal: 10, borderRadius: 9999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
-  meetHeaderActionLive: { backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  meetHeaderActionLive: { backgroundColor: '#DC2626', borderWidth: 1, borderColor: '#DC2626' },
   meetHeaderActionUpcoming: { backgroundColor: '#F1F5F9', opacity: 0.55 },
   meetHeaderLiveDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: '#FFFFFF' },
-  attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
+  attendanceHeaderAction: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   teacherAttendanceModal: { width: '100%', maxWidth: 440, maxHeight: '90%', overflow: 'hidden', borderRadius: 28, backgroundColor: '#FFFFFF' },
   teacherAttendanceModalHeader: { minHeight: 92, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: '#0DA76B' },
   teacherAttendanceModalIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)' },
   teacherAttendanceModalHeading: { flex: 1, minWidth: 0, gap: 3 },
   teacherAttendanceModalTitle: { color: '#FFFFFF', fontSize: typography.body, fontWeight: '900' },
-  teacherAttendanceModalSubtitle: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '800' },
+  teacherAttendanceModalSubtitle: { color: '#F1F5F9', fontSize: typography.micro, fontWeight: '800' },
   teacherAttendanceModalClose: { width: 34, height: 38, alignItems: 'center', justifyContent: 'center' },
   teacherAttendanceModalBody: { gap: spacing.md, padding: spacing.lg, paddingBottom: spacing.lg },
-  teacherAttendanceStudentBox: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#F0FDF4' },
-  teacherAttendanceFieldCaption: { color: '#166534', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
-  teacherAttendanceStudentName: { color: '#16A34A', fontSize: typography.heading, fontWeight: '900' },
-  teacherAttendanceProgress: { color: '#22C55E', fontSize: typography.caption, fontWeight: '700' },
+  teacherAttendanceStudentBox: { gap: 3, padding: spacing.md, borderWidth: 1, borderColor: '#C9F5E0', borderRadius: 22, backgroundColor: '#F8FAFC' },
+  teacherAttendanceFieldCaption: { color: '#334155', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.6 },
+  teacherAttendanceStudentName: { color: '#334155', fontSize: typography.heading, fontWeight: '900' },
+  teacherAttendanceProgress: { color: '#334155', fontSize: typography.caption, fontWeight: '700' },
   teacherAttendanceFieldLabel: { marginBottom: spacing.xs, color: '#94A3B8', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.5 },
   teacherAttendanceGradeRow: { minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, borderWidth: 1, borderColor: '#E5EDF5', borderRadius: 18, backgroundColor: '#F8FAFC' },
   teacherAttendanceGradeStepper: { gap: 2 },
@@ -6156,10 +6281,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
     borderRadius: 9999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
-    shadowColor: '#16A34A',
+    shadowColor: '#334155',
     shadowOpacity: 0.24,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 8,
@@ -6172,10 +6297,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   teacherAttendanceConfirmText: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '900', textAlign: 'center' },
   attendancePromptCard: { width: '100%', maxWidth: 400, overflow: 'hidden', borderRadius: 24, backgroundColor: colors.surface },
   attendancePromptHeader: { minHeight: 184, alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: spacing.md, paddingVertical: spacing.lg, backgroundColor: '#D7192D' },
-  attendancePromptEyebrow: { color: '#DCFCE7', fontSize: typography.micro, fontWeight: '900', letterSpacing: 2 },
+  attendancePromptEyebrow: { color: '#F1F5F9', fontSize: typography.micro, fontWeight: '900', letterSpacing: 2 },
   attendancePromptSessionLabel: { color: '#FFFFFF', fontSize: typography.caption, fontWeight: '800' },
   attendancePromptSessionNumber: { color: '#FFFFFF', fontSize: 48, lineHeight: 54, fontWeight: '900' },
-  attendancePromptSessionTotal: { color: '#BBF7D0', fontSize: typography.title, fontWeight: '800' },
+  attendancePromptSessionTotal: { color: '#E2E8F0', fontSize: typography.title, fontWeight: '800' },
   attendancePromptCourse: { color: '#FFFFFF', fontSize: typography.caption, lineHeight: 18, fontWeight: '800', textAlign: 'center' },
   attendancePromptDetails: { marginHorizontal: spacing.md, marginTop: spacing.md, padding: spacing.md, gap: 5, borderWidth: 1, borderColor: '#E8EEF5', borderRadius: 16, backgroundColor: '#F8FAFC' },
   attendancePromptDetailLabel: { color: '#94A3B8', fontSize: typography.micro, fontWeight: '900' },
@@ -6199,9 +6324,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     opacity: 0.92,
   },
   attendancePromptAccept: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     borderColor: 'rgba(255,255,255,0.34)',
-    shadowColor: '#16A34A',
+    shadowColor: '#334155',
     shadowOpacity: 0.24,
     shadowOffset: { width: 0, height: 4 },
     shadowRadius: 8,
@@ -6228,13 +6353,17 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   systemMessageCard: { maxWidth: '94%', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
   systemMessageText: { flexShrink: 1, color: colors.ink, fontSize: typography.caption, lineHeight: 18, textAlign: 'center' },
   systemMessageTime: { color: colors.muted, fontSize: typography.micro },
-  callEventCard: { maxWidth: '90%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  callEventCard: { maxWidth: '92%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 14, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  callEventCardMissed: { borderColor: '#FECACA', backgroundColor: '#FEF2F2' },
   callEventCopy: { flexShrink: 1, gap: 2 },
   callEventTitle: { fontSize: typography.micro, fontWeight: '700' },
   callEventSubtitle: { color: '#64748B', fontSize: typography.micro },
+  callEventCallbackBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#DC2626', marginLeft: 4 },
+  callEventCallbackBtnPressed: { backgroundColor: '#B91C1C' },
+  callEventCallbackText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   inboxFilterRow: { width: '100%', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginVertical: spacing.xs },
   inboxFilterRowStudent: { gap: 0 },
-  createGroupButton: { width: 42, height: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: radius.sm, backgroundColor: colors.brandSoft },
+  createGroupButton: { width: 42, height: 42, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: radius.sm, backgroundColor: colors.brandSoft },
   createGroupText: { color: colors.brand, fontSize: 11, fontWeight: '700' },
   groupModalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
   groupModal: { maxHeight: '88%', gap: spacing.md, padding: spacing.lg, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, backgroundColor: colors.surface },
@@ -6264,22 +6393,22 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     elevation: 2,
   },
   filterChipActive: {
-    backgroundColor: '#16A34A',
-    borderColor: 'rgba(255,255,255,0.34)',
-    shadowColor: '#16A34A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 1,
   },
   filterChipActiveBrand: {
-    backgroundColor: '#16A34A',
-    borderColor: 'rgba(255,255,255,0.34)',
-    shadowColor: '#16A34A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 3,
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    elevation: 1,
   },
   filterText: { color: '#64748B', fontSize: 13, fontWeight: '800' },
   filterTextActive: { color: '#FFFFFF', fontWeight: '900' },
@@ -6308,7 +6437,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(236, 253, 245, 0.85)',
     paddingHorizontal: 10,
     paddingVertical: 4,
@@ -6316,20 +6445,20 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewClassGroupEmptyText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#15803D',
+    color: '#334155',
   },
   dewClassGroupTag: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 6,
     paddingVertical: 1.5,
   },
   dewClassGroupTagText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   dewGroupModeRow: {
     flexDirection: 'row',
@@ -6349,7 +6478,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   dewGroupModeBtnActiveGreen: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
   },
   dewGroupModeText: {
     fontSize: 12,
@@ -6373,8 +6502,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 6,
   },
   dewGroupClassChipActive: {
-    borderColor: '#16A34A',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   dewGroupClassChipText: {
     fontSize: 11.5,
@@ -6382,12 +6511,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: '#475569',
   },
   dewGroupClassChipTextActive: {
-    color: '#15803D',
+    color: '#334155',
   },
   dewSelectAllClassBtn: {
     alignSelf: 'flex-start',
     borderRadius: 8,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
@@ -6482,7 +6611,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   avatarContainer: { width: 48, height: 48, position: 'relative', alignItems: 'center', justifyContent: 'center' },
   avatarRing: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, overflow: 'hidden', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  groupAvatarCircle: { backgroundColor: '#22C55E' },
+  groupAvatarCircle: { backgroundColor: '#F1F5F9' },
   avatarImg: { width: 44, height: 44, borderRadius: 22 },
   avatarInitialsCircle: { alignItems: 'center', justifyContent: 'center' },
   avatarInitialsText: { fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
@@ -6495,21 +6624,25 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   contactHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   contactNameStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
   contactNameText: { fontSize: typography.body, fontWeight: '700', color: '#1E293B', flexShrink: 1 },
-  statusPillOnline: { backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
+  statusPillOnline: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
   statusPillOnlineText: { fontSize: typography.micro, fontWeight: '600', color: '#16A34A' },
   statusPillOffline: { backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
   statusPillOfflineText: { fontSize: typography.micro, fontWeight: '600', color: '#94A3B8' },
   contactTimeText: { fontSize: typography.micro, fontWeight: '500', color: '#94A3B8' },
-  contactMessageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  contactMessageRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
   contactMessageText: { fontSize: typography.caption, color: '#64748B', flex: 1 },
   contactMessageTextUnread: { color: '#1E293B', fontWeight: '600' },
-  unreadCountBadge: { minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
+  contactMessageTextMissed: { color: '#DC2626', fontWeight: '700' },
+  rowCallbackBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, borderWidth: 1, borderColor: '#FECACA', backgroundColor: '#FEF2F2' },
+  rowCallbackBtnPressed: { backgroundColor: '#FEE2E2' },
+  rowCallbackBtnText: { color: '#DC2626', fontSize: 10.5, fontWeight: '800' },
+  unreadCountBadge: { minWidth: 20, height: 18, paddingHorizontal: 6, borderRadius: 9, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' },
   unreadCountText: { color: '#FFFFFF', fontSize: typography.micro, fontWeight: '800' },
   chatHeaderAvatarWrap: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   chatHeaderAvatarImg: { width: 38, height: 38, borderRadius: 19 },
-  groupHeaderAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
-  groupInfoAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' },
-  aiChatbotAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
+  groupHeaderAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+  groupInfoAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
+  aiChatbotAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   conversationCopy: { flex: 1, gap: 3 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   title: { color: colors.ink, fontSize: typography.body, fontWeight: '700', flexShrink: 1 },
@@ -6602,7 +6735,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   pinnedBannerContent: { flex: 1, minWidth: 0 },
   pinnedBannerTitle: { fontSize: typography.micro, fontWeight: '800', letterSpacing: 0.6, color: '#1D4ED8', marginBottom: 1 },
   pinnedBannerText: { fontSize: typography.caption, fontWeight: '500', color: '#334155' },
-  pinnedBannerUnpinBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center', borderRadius: 6, marginLeft: 8 },
+  pinnedBannerUnpinBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 6, marginLeft: 8 },
   messageTextMine: { color: '#1E293B', fontSize: typography.small, lineHeight: 20 },
   messageTextOther: { color: '#1E293B', fontSize: typography.small, lineHeight: 20 },
   messageBubbleTime: { alignSelf: 'flex-start', marginTop: 4, color: '#64748B', fontSize: 11, lineHeight: 14, fontWeight: '500' },
@@ -6619,7 +6752,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   messageRowOther: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 14 },
   otherAvatarWrap: { width: 34, height: 34, borderRadius: 17, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   otherAvatarImg: { width: 32, height: 32, borderRadius: 16 },
-  aiMessageAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
+  aiMessageAvatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   messageOtherContainer: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   groupSenderHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4, marginLeft: 2, maxWidth: '100%' },
   groupSenderName: { color: '#475569', fontSize: 11.5, fontWeight: '700', flexShrink: 1 },
@@ -6633,8 +6766,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiFeedbackSection: { alignSelf: 'stretch', alignItems: 'center', gap: 8 },
   aiFeedbackTitle: { fontSize: 11, fontWeight: '700', color: '#64748B', textAlign: 'center' },
   aiFeedbackRow: { alignSelf: 'stretch', flexDirection: 'row', gap: 10 },
-  aiFeedbackBtnAgree: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
-  aiFeedbackBtnAgreeText: { fontSize: 12, fontWeight: '800', color: '#166534' },
+  aiFeedbackBtnAgree: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  aiFeedbackBtnAgreeText: { fontSize: 12, fontWeight: '800', color: '#334155' },
   aiFeedbackBtnDisagree: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 9, borderRadius: 12, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
   aiFeedbackBtnDisagreeText: { fontSize: 12, fontWeight: '800', color: '#475569' },
   aiReasonCol: { alignSelf: 'stretch', flexDirection: 'column', gap: 6 },
@@ -6652,13 +6785,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiEndedTitle: { fontSize: 12.5, fontWeight: '800', color: '#0F172A', textAlign: 'center' },
   aiEndedText: { fontSize: 12, fontWeight: '600', color: '#64748B', textAlign: 'center' },
   aiEndedActionsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4 },
-  aiRestartSessionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4' },
-  aiRestartSessionBtnText: { fontSize: 12, fontWeight: '800', color: '#15803D' },
+  aiRestartSessionBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
+  aiRestartSessionBtnText: { fontSize: 12, fontWeight: '800', color: '#334155' },
   aiCloseSessionBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', backgroundColor: '#FFFFFF' },
   aiCloseSessionBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
   aiEndSessionChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   aiEndSessionChipText: { fontSize: 11, fontWeight: '700', color: '#64748B' },
-  aiRestartFooterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#16A34A' },
+  aiRestartFooterBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: '#DC2626' },
   aiRestartFooterBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   sticker: { fontSize: 38, lineHeight: 46 },
   composerBar: { alignSelf: 'stretch', marginHorizontal: -spacing.xl, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 8, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0' },
@@ -6670,51 +6803,51 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   composerTextInput: { flex: 1, minWidth: 0, height: 40, color: '#1E293B', fontSize: typography.small, lineHeight: 20, paddingTop: Platform.OS === 'web' ? 10 : 0, paddingBottom: 0, paddingHorizontal: 0, textAlignVertical: 'center', ...(Platform.OS === 'web' ? ({ outlineStyle: 'none', outlineWidth: 0 } as never) : {}) },
   composerEmoji: { width: 26, height: 38, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   composerAiBtn: { height: 38, flexShrink: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 19, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
-  composerAiBtnActive: { borderColor: '#86EFAC', backgroundColor: '#F0FDF4' },
+  composerAiBtnActive: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   composerAiBtnCompact: { paddingHorizontal: 8 },
   composerAiBtnText: { fontSize: 12, fontWeight: '700', color: '#475569' },
-  composerAiBtnTextActive: { color: '#166534' },
-  composerAiOnBadge: { borderRadius: 999, backgroundColor: '#16A34A', paddingHorizontal: 6, paddingVertical: 2 },
+  composerAiBtnTextActive: { color: '#334155' },
+  composerAiOnBadge: { borderRadius: 999, backgroundColor: '#DC2626', paddingHorizontal: 6, paddingVertical: 2 },
   composerAiOnBadgeText: { color: '#FFFFFF', fontSize: 9.5, fontWeight: '800' },
-  composerSendBtn: { width: 40, height: 40, flexShrink: 0, borderRadius: 20, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', shadowColor: '#16A34A', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 2 },
-  bubbleAiAutoReply: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  composerSendBtn: { width: 38, height: 38, flexShrink: 0, borderRadius: 19, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', shadowColor: '#DC2626', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.16, shadowRadius: 3, elevation: 1 },
+  bubbleAiAutoReply: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   aiAutoReplyIdentityRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  aiAutoReplySenderName: { color: '#166534', fontSize: 11.5, fontWeight: '800' },
-  aiAutoReplyBadgePill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, backgroundColor: '#DCFCE7', borderWidth: 1, borderColor: '#BBF7D0' },
-  aiAutoReplyBadgeText: { color: '#15803D', fontSize: 9.5, fontWeight: '800' },
-  aiAutoReplyFooterCaption: { marginTop: 6, paddingTop: 5, borderTopWidth: 1, borderTopColor: '#DCFCE7', color: '#15803D', fontSize: 10.5, fontStyle: 'italic', lineHeight: 14 },
-  aiAutoReplyStatusBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: -spacing.sm, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
+  aiAutoReplySenderName: { color: '#334155', fontSize: 11.5, fontWeight: '800' },
+  aiAutoReplyBadgePill: { paddingHorizontal: 6, paddingVertical: 1.5, borderRadius: 999, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
+  aiAutoReplyBadgeText: { color: '#334155', fontSize: 9.5, fontWeight: '800' },
+  aiAutoReplyFooterCaption: { marginTop: 6, paddingTop: 5, borderTopWidth: 1, borderTopColor: '#F1F5F9', color: '#334155', fontSize: 10.5, fontStyle: 'italic', lineHeight: 14 },
+  aiAutoReplyStatusBar: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: -spacing.sm, marginBottom: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 12, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   aiAutoReplyStatusBarAmber: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   aiAutoReplyStatusBarSlate: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
-  aiAutoReplyStatusText: { flex: 1, color: '#166534', fontSize: 11.5, fontWeight: '700' },
+  aiAutoReplyStatusText: { flex: 1, color: '#334155', fontSize: 11.5, fontWeight: '700' },
   aiAutoReplyStatusTextAmber: { color: '#92400E' },
   aiAutoReplyStatusTextSlate: { color: '#475569' },
   aiAutoReplySheet: { width: '100%', paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.xl, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: '#FFFFFF', gap: 14 },
   aiAutoReplyHandle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 999, backgroundColor: '#E2E8F0', marginBottom: 2 },
   aiAutoReplySheetHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
   aiAutoReplySheetTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
-  aiAutoReplyIconBadge: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  aiAutoReplyIconBadge: { width: 34, height: 34, borderRadius: 11, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   aiAutoReplyTitleMeta: { flex: 1, minWidth: 0 },
   aiAutoReplySheetTitle: { fontSize: 14.5, fontWeight: '800', color: '#0F172A' },
   aiAutoReplySheetSub: { fontSize: 11.5, fontWeight: '500', color: '#64748B', marginTop: 1 },
   aiAutoReplyStateChip: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: '#F1F5F9' },
-  aiAutoReplyStateChipOn: { backgroundColor: '#DCFCE7' },
+  aiAutoReplyStateChipOn: { backgroundColor: '#F1F5F9' },
   aiAutoReplyStateDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#94A3B8' },
-  aiAutoReplyStateDotOn: { backgroundColor: '#22C55E' },
+  aiAutoReplyStateDotOn: { backgroundColor: '#F1F5F9' },
   aiAutoReplyStateChipText: { fontSize: 11, fontWeight: '700', color: '#475569' },
-  aiAutoReplyStateChipTextOn: { color: '#15803D' },
+  aiAutoReplyStateChipTextOn: { color: '#334155' },
   aiAutoReplySwitchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
-  aiAutoReplySwitchRowOn: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  aiAutoReplySwitchRowOn: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   aiAutoReplySwitchCopy: { flex: 1, minWidth: 0, gap: 3 },
   aiAutoReplySwitchLabel: { fontSize: 13, fontWeight: '700', color: '#1E293B' },
   aiAutoReplySwitchSub: { fontSize: 11.5, color: '#64748B', lineHeight: 16 },
   aiAutoReplyDelayHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   aiAutoReplyDelayHeading: { fontSize: 12.5, fontWeight: '700', color: '#334155' },
-  aiAutoReplyDelaySummaryChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#F0FDF4', borderWidth: 1, borderColor: '#BBF7D0' },
-  aiAutoReplyDelaySummaryText: { fontSize: 11, fontWeight: '700', color: '#15803D' },
+  aiAutoReplyDelaySummaryChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
+  aiAutoReplyDelaySummaryText: { fontSize: 11, fontWeight: '700', color: '#334155' },
   aiAutoReplyDelayGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   aiAutoReplyDelayChip: { flexBasis: '31%', flexGrow: 1, height: 38, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E8F0', alignItems: 'center', justifyContent: 'center' },
-  aiAutoReplyDelayChipActive: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
+  aiAutoReplyDelayChipActive: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
   aiAutoReplyDelayChipText: { fontSize: 12, fontWeight: '700', color: '#475569' },
   aiAutoReplyDelayChipTextActive: { color: '#FFFFFF' },
   aiAutoReplyDescCard: { padding: 12, borderRadius: 14, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#F1F5F9' },
@@ -6722,10 +6855,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   aiAutoReplyLockBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 11, borderRadius: 12, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   aiAutoReplyLockText: { flex: 1, fontSize: 11.5, fontWeight: '600', color: '#92400E' },
   aiAutoReplyDisabled: { opacity: 0.45 },
-  aiAutoReplyCloseBtn: { marginTop: 2, minHeight: 44, borderRadius: 14, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
+  aiAutoReplyCloseBtn: { marginTop: 2, minHeight: 40, borderRadius: 12, backgroundColor: '#DC2626', alignItems: 'center', justifyContent: 'center' },
   aiAutoReplyCloseBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   messageInput: { minHeight: 42, paddingHorizontal: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.canvas, color: colors.ink, fontSize: typography.small },
-  composerSendBtnDisabled: { opacity: 0.45, shadowOpacity: 0 },
+  composerSendBtnDisabled: { backgroundColor: '#FCA5A5', opacity: 0.72, shadowOpacity: 0 },
   replyBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.brandSoft, borderTopLeftRadius: radius.md, borderTopRightRadius: radius.md },
   replyBarText: { flex: 1, color: colors.brandDark, fontSize: typography.caption, fontWeight: '600' },
   cancelReply: { color: colors.brandDark, fontSize: typography.title, paddingHorizontal: spacing.sm },
@@ -6778,7 +6911,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#FFFFFF',
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    shadowColor: '#15803D',
+    shadowColor: '#334155',
     shadowOpacity: 0.22,
     shadowRadius: 26,
     shadowOffset: { width: 0, height: 12 },
@@ -6787,7 +6920,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewModalTopBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 4, zIndex: 2 },
   dewReportTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   dewReportIconBadge: { width: 42, height: 42, borderRadius: 15, backgroundColor: '#FFF1F2', borderWidth: 1, borderColor: '#FECDD3', alignItems: 'center', justifyContent: 'center' },
-  dewReportCloseBtn: { width: 32, height: 32, borderRadius: 999, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', outlineStyle: 'none' as never },
+  dewReportCloseBtn: { width: 36, height: 36, borderRadius: 999, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center', outlineStyle: 'none' as never },
   dewReportTextarea: { borderRadius: 18, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', padding: 12, minHeight: 82 },
   infoName: { color: colors.ink, fontSize: typography.heading, fontWeight: '800', textAlign: 'center' },
   infoRole: { color: colors.brand, fontSize: typography.small, fontWeight: '700', textTransform: 'capitalize' },
@@ -6918,12 +7051,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   inboxLockedDesc: { fontSize: 13, lineHeight: 20, color: '#64748B', textAlign: 'center', marginBottom: 20 },
   inboxLockedBenefits: { width: '100%', gap: 10, paddingVertical: 12, borderTopWidth: 1, borderBottomWidth: 1, borderColor: '#F1F5F9', marginBottom: 20 },
   inboxBenefitRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  inboxBenefitDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#DCFCE7', alignItems: 'center', justifyContent: 'center' },
+  inboxBenefitDot: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   inboxBenefitText: { flex: 1, fontSize: 13, fontWeight: '600', color: '#1E293B' },
-  inboxLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#16A34A', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
+  inboxLockedCtaBtn: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, borderRadius: 9999, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.34)' },
   inboxLockedCtaText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
   dewPinnedAiRow: {
-    backgroundColor: 'rgba(236, 253, 245, 0.72)',
+    backgroundColor: '#FFFFFF',
   },
   dewPinnedAiAvatar: {
     position: 'relative',
@@ -6943,9 +7076,9 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   dewSoftOnlineDot: {
     width: 6,
@@ -6956,7 +7089,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   dewPinnedAiOnlineText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   dewContactDot: {
     width: 8,
@@ -6964,7 +7097,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 4,
   },
   dewContactDotOnline: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
   },
   dewContactDotOffline: {
     backgroundColor: '#CBD5E1',

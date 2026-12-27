@@ -285,7 +285,7 @@ export default function PracticeCompletionModal({
           ) : null}
 
           {/* 3 thẻ Bento thông số hài hòa, đúng ngữ nghĩa Đạt / Chưa đạt */}
-          <div className="mt-4 grid grid-cols-3 gap-2.5 px-6">
+          <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2.5 px-3 sm:px-6">
             <div className="flex flex-col items-center rounded-2xl border border-slate-200/80 bg-slate-50/85 px-2 py-3">
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-slate-200/75 text-slate-600">
                 <Timer size={14} strokeWidth={2.4} aria-hidden="true" />
@@ -527,7 +527,7 @@ export default function PracticeCompletionModal({
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-3 px-6">
+        <div className="mt-5 grid grid-cols-3 gap-1.5 sm:gap-3 px-3 sm:px-6">
           <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
             <div className="flex items-center justify-center gap-1 bg-gradient-to-r from-[#10B981] to-[#059669] py-1.5 text-[11px] font-bold text-white">
               <Timer size={12} strokeWidth={2.4} aria-hidden="true" />

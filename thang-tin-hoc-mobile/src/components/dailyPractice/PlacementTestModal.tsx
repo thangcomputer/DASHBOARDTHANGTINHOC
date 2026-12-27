@@ -368,9 +368,9 @@ export function PlacementTestModal({
                 </View>
 
                 <View style={styles.introPills}>
-                  <View style={[styles.introPill, { backgroundColor: '#F0FDF4' }]}>
+                  <View style={[styles.introPill, { backgroundColor: '#F8FAFC' }]}>
                     <Clock size={13} color="#15803D" />
-                    <Text style={[styles.introPillText, { color: '#15803D' }]}>~3 phút</Text>
+                    <Text style={[styles.introPillText, { color: '#334155' }]}>~3 phút</Text>
                   </View>
                   <View style={[styles.introPill, { backgroundColor: '#F0F9FF' }]}>
                     <FileText size={13} color="#0284C7" />
@@ -702,14 +702,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
   },
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, minWidth: 0 },
   headerIcon: {
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -732,7 +732,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionEyebrow: { fontSize: 11, fontWeight: '900', color: '#64748B', letterSpacing: 0.5 },
-  selectAllText: { fontSize: 12, fontWeight: '800', color: '#16A34A' },
+  selectAllText: { fontSize: 12, fontWeight: '800', color: '#334155' },
   subjectList: { gap: 8 },
   subjectCard: {
     flexDirection: 'row',
@@ -758,8 +758,8 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   subjectCardSelected: {
-    borderColor: '#22C55E',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   subjectIconWrap: {
     width: 32,
@@ -770,10 +770,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   subjectIconWrapSelected: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
   },
   subjectName: { fontSize: 13.5, fontWeight: '800', color: '#0F172A' },
-  subjectMeta: { fontSize: 11.5, fontWeight: '600', color: '#15803D', marginTop: 1 },
+  subjectMeta: { fontSize: 11.5, fontWeight: '600', color: '#334155', marginTop: 1 },
   checkboxCircle: {
     width: 22,
     height: 22,
@@ -785,8 +785,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxCircleSelected: {
-    borderColor: '#16A34A',
-    backgroundColor: '#16A34A',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
   },
   introPills: { flexDirection: 'row', gap: 8 },
   introPill: {
@@ -830,14 +830,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
   primaryBtnText: { fontSize: 12.5, fontWeight: '900', color: '#FFFFFF' },
   darkBtn: {
     borderRadius: 999,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
@@ -849,15 +849,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     borderRadius: 999,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 10,
     paddingVertical: 5,
     maxWidth: '72%',
   },
-  skillChipText: { fontSize: 11.5, fontWeight: '800', color: '#15803D' },
+  skillChipText: { fontSize: 11.5, fontWeight: '800', color: '#334155' },
   stepCounter: { fontSize: 12, fontWeight: '800', color: '#64748B' },
   progressTrack: { height: 6, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
   questionText: { fontSize: 15.5, fontWeight: '900', color: '#0F172A', lineHeight: 22 },
   optionsList: { gap: 9 },
   optionBtn: {
@@ -872,7 +872,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  optionBtnSelected: { borderColor: '#22C55E', backgroundColor: '#F0FDF4' },
+  optionBtnSelected: { borderColor: '#E2E8F0', backgroundColor: '#F8FAFC' },
   optionText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: '#334155', lineHeight: 19 },
   optionTextSelected: { color: '#14532D', fontWeight: '800' },
   quizFooter: {
@@ -887,18 +887,18 @@ const styles = StyleSheet.create({
   scoreBox: {
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     padding: 14,
     gap: 8,
   },
   scoreTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' },
-  scoreEyebrow: { fontSize: 11, fontWeight: '900', color: '#15803D', letterSpacing: 0.5 },
+  scoreEyebrow: { fontSize: 11, fontWeight: '900', color: '#334155', letterSpacing: 0.5 },
   scoreValue: { fontSize: 20, fontWeight: '900', color: '#0F172A', marginTop: 3 },
-  levelBadge: { borderRadius: 999, backgroundColor: '#16A34A', paddingHorizontal: 11, paddingVertical: 5 },
+  levelBadge: { borderRadius: 999, backgroundColor: '#DC2626', paddingHorizontal: 11, paddingVertical: 5 },
   levelBadgeText: { fontSize: 11.5, fontWeight: '900', color: '#FFFFFF' },
   recommendLine: { fontSize: 13, fontWeight: '600', color: '#334155', lineHeight: 19 },
-  recommendTopic: { fontWeight: '900', color: '#15803D' },
+  recommendTopic: { fontWeight: '900', color: '#334155' },
   aiLoadingBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -927,12 +927,12 @@ const styles = StyleSheet.create({
   aiSubBoxGreen: {
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     padding: 10,
     gap: 6,
   },
-  aiSubTitleGreen: { fontSize: 10.5, fontWeight: '900', color: '#15803D', letterSpacing: 0.4 },
+  aiSubTitleGreen: { fontSize: 10.5, fontWeight: '900', color: '#334155', letterSpacing: 0.4 },
   aiSubBoxAmber: {
     borderRadius: 12,
     borderWidth: 1,
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -998,9 +998,9 @@ const styles = StyleSheet.create({
   },
   skillRowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   skillName: { flex: 1, fontSize: 12.5, fontWeight: '800', color: '#0F172A' },
-  skillPct: { fontSize: 12, fontWeight: '800', color: '#15803D' },
+  skillPct: { fontSize: 12, fontWeight: '800', color: '#334155' },
   skillBarTrack: { height: 7, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  skillBarFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
+  skillBarFill: { height: '100%', borderRadius: 999, backgroundColor: '#F1F5F9' },
   reviewCard: {
     borderRadius: 14,
     borderWidth: 1,
@@ -1029,9 +1029,9 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 18,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -27,11 +27,11 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
   };
 
   const tabs = [
-    { key: 'quizzes', label: 'Trắc nghiệm GV', icon: Trophy, color: 'text-slate-700', bgActive: 'bg-slate-900 text-white' },
+    { key: 'quizzes', label: 'Trắc nghiệm GV', icon: Trophy, color: 'text-red-600', bgActive: 'bg-red-600 text-white' },
     { key: 'videos', label: 'Video học', icon: Video, color: 'text-purple-600', bgActive: 'bg-purple-100 text-purple-700' },
     { key: 'files', label: 'Tài liệu', icon: FileText, color: 'text-blue-600', bgActive: 'bg-blue-100 text-blue-700' },
     { key: 'guides', label: 'Bài tập', icon: ClipboardList, color: 'text-orange-600', bgActive: 'bg-orange-100 text-orange-700' },
-    { key: 'questions', label: 'Ôn tập', icon: HelpCircle, color: 'text-slate-700', bgActive: 'bg-slate-900 text-white' },
+    { key: 'questions', label: 'Ôn tập', icon: HelpCircle, color: 'text-red-600', bgActive: 'bg-red-600 text-white' },
   ];
 
   const currentList = trainingData?.[activeTab] || [];
@@ -64,16 +64,14 @@ export const MaterialsView = ({ trainingData, studentQuestions, onSelectAssignme
             {tabs.map(tab => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
-              const activeCls = isDewSkill
-                ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                : `border-black bg-purple-50 ${tab.color} shadow-sm`;
+              const activeCls = 'border-red-600 bg-red-600 text-white shadow-xs';
               const iconCls = isActive ? 'text-white' : 'text-slate-400';
               const badgeCls = isActive
                 ? ('bg-white/20 text-white')
                 : 'bg-slate-100 text-slate-400';
               return (
                 <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                  className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[13px] font-bold transition-all border-2 ${isActive ? activeCls : 'border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50'
+                  className={`flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-[13px] font-bold transition-all border cursor-pointer ${isActive ? activeCls : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
                     }`}>
                   <Icon size={16} className={iconCls} />
                   {tab.label}

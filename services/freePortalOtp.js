@@ -110,7 +110,7 @@ async function dispatchRegistrationOtp({ contactType, email, phone, name, otp })
     const res = await sendSms({
       phone,
       code: otp,
-      message: `[Thang Tin Hoc] Ma xac thuc dang ky tai khoan cua ban la: ${otp} (hieu luc 5 phut).`,
+      message: `[GiaSuTinHoc24h] Ma xac thuc dang ky tai khoan cua ban la: ${otp} (hieu luc 5 phut).`,
     });
     sent = Boolean(res?.ok);
     if (!sent) {

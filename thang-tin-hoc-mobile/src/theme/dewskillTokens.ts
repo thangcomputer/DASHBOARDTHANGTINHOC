@@ -146,15 +146,15 @@ export const dewBadges = {
 } as const;
 
 export const dewGradients = {
-  primary: ['#DC2626', '#B91C1C', '#991B1B'] as const,
+  primary: ['#DC2626', '#DC2626'] as const,
   banner: ['#0F172A', '#1E293B', '#334155'] as const,
-  white: ['#FFFFFF', '#F8FAFC', '#F1F5F9'] as const,
-  blue: ['#38BDF8', '#0EA5E9', '#0284C7'] as const,
-  amber: ['#FACC15', '#F59E0B', '#D97706'] as const,
-  orange: ['#FACC15', '#F59E0B', '#D97706'] as const,
-  danger: ['#F87171', '#EF4444', '#DC2626'] as const,
-  red: ['#F87171', '#EF4444', '#DC2626'] as const,
-  gold: ['#FACC15', '#F59E0B', '#D97706'] as const,
+  white: ['#FFFFFF', '#FFFFFF'] as const,
+  blue: ['#0284C7', '#0284C7'] as const,
+  amber: ['#D97706', '#D97706'] as const,
+  orange: ['#D97706', '#D97706'] as const,
+  danger: ['#DC2626', '#DC2626'] as const,
+  red: ['#DC2626', '#DC2626'] as const,
+  gold: ['#D97706', '#D97706'] as const,
   accentEmerald: ['#22C55E', '#22C55E'] as const,
   accentBlue: ['#0EA5E9', '#0EA5E9'] as const,
   accentAmber: ['#F59E0B', '#F59E0B'] as const,
@@ -162,11 +162,11 @@ export const dewGradients = {
   accentRose: ['#EF4444', '#EF4444'] as const,
   heroMintSky: ['#FFFFFF', '#F8FAFC', '#F8FAFC'] as const,
   canvasSpace: ['#F8FAFC', '#F8FAFC', '#FFFFFF'] as const,
-  sidebarActive: ['#DC2626', '#B91C1C', '#991B1B'] as const,
-  aiCardHigh: ['#22C55E', '#16A34A', '#15803D'] as const,
-  aiCardLow: ['#FACC15', '#F59E0B', '#D97706'] as const,
-  aiCardEmpty: ['#F87171', '#EF4444', '#DC2626'] as const,
-  aiCardGold: ['#FEF9C3', '#FACC15', '#F59E0B'] as const,
+  sidebarActive: ['#DC2626', '#DC2626'] as const,
+  aiCardHigh: ['#DC2626', '#DC2626'] as const,
+  aiCardLow: ['#D97706', '#D97706'] as const,
+  aiCardEmpty: ['#DC2626', '#DC2626'] as const,
+  aiCardGold: ['#F59E0B', '#D97706'] as const,
 };
 
 export const dewShadows: Record<
@@ -175,13 +175,13 @@ export const dewShadows: Record<
 > = {
   card: {
     shadowColor: '#0F172A',
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
     ...(Platform.OS === 'web'
       ? {
-        boxShadow: '0 10px 26px rgba(15, 23, 42, 0.05), inset 0 1.5px 0 rgba(255, 255, 255, 0.96)',
+        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04)',
       }
       : {}),
   } as ViewStyle,
@@ -198,85 +198,83 @@ export const dewShadows: Record<
       : {}),
   } as ViewStyle,
   btnPrimary: {
-    shadowColor: '#991B1B',
-    shadowOpacity: 0.20,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? {
-        boxShadow: '0 4px 12px rgba(153, 27, 27, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.32)',
-      }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
   btnWhite: {
     shadowColor: '#0F172A',
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08), inset 0 1.5px 0 #FFFFFF' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)' }
       : {}),
   } as ViewStyle,
   btnBlue: {
-    shadowColor: '#0284C7',
-    shadowOpacity: 0.26,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 5px 14px rgba(2, 132, 199, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
   btnAmber: {
-    shadowColor: '#D97706',
-    shadowOpacity: 0.26,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 6px 16px rgba(217, 119, 6, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
   btnOrange: {
-    shadowColor: '#D97706',
-    shadowOpacity: 0.26,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 6px 16px rgba(217, 119, 6, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
   btnDanger: {
-    shadowColor: '#DC2626',
-    shadowOpacity: 0.24,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 6px 16px rgba(220, 38, 38, 0.26), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
   btnRed: {
-    shadowColor: '#DC2626',
-    shadowOpacity: 0.24,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 6px 16px rgba(220, 38, 38, 0.26), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
   btnGold: {
-    shadowColor: '#D97706',
-    shadowOpacity: 0.26,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     ...(Platform.OS === 'web'
-      ? { boxShadow: '0 6px 16px rgba(217, 119, 6, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.45)' }
+      ? { boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)' }
       : {}),
   } as ViewStyle,
 };

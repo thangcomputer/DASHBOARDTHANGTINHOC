@@ -86,4 +86,28 @@ function validateUploadedFileMagic(filePath, originalNameOrExt) {
   }
 }
 
-module.exports = { bufferMatchesExt, validateUploadedFileMagic };
+function detectImageExtFromBuffer(buf) {
+  if (!buf || buf.length < 3) return null;
+  if (startsWith(buf, IMAGE_JPEG)) return '.jpg';
+  if (startsWith(buf, IMAGE_PNG)) return '.png';
+  if (startsWith(buf, IMAGE_GIF)) return '.gif';
+  if (startsWith(buf, IMAGE_WEBP_RIFF) && buf.length >= 12 && buf.slice(8, 12).toString('ascii') === 'WEBP') {
+    return '.webp';
+  }
+  return null;
+}
+
+function detectUploadedImageExt(filePath) {
+  try {
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.alloc(64);
+    const n = fs.readSync(fd, buf, 0, 64, 0);
+    fs.closeSync(fd);
+    if (n <= 0) return null;
+    return detectImageExtFromBuffer(buf.slice(0, n));
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { bufferMatchesExt, validateUploadedFileMagic, detectImageExtFromBuffer, detectUploadedImageExt };

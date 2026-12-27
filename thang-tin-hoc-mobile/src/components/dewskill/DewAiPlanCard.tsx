@@ -8,6 +8,7 @@ import { useAiQuota } from '../../hooks/useAiQuota';
 import { openAiPackagesModal } from '../../services/aiSupportApi';
 import { isNativeCompanionMode } from '../../services/nativeIapService';
 import { dewGradients } from '../../theme/dewskillTokens';
+import { useAppTheme } from '../../theme/ThemeContext';
 import { DewButton } from './DewButton';
 import { DewCard } from './DewCard';
 import { DewGradientFill } from './DewGradientFill';
@@ -21,7 +22,7 @@ const VARIANT_GRADIENTS = {
 
 const BAR_GRADIENTS = {
   subscribed: ['#FEF9C3', '#FDE68A', '#FACC15'] as const,
-  free_high: ['#0F172A', '#1E293B', '#334155'] as const,
+  free_high: ['#EF4444', '#DC2626', '#B91C1C'] as const,
   free_low: ['#FFEDD5', '#FDBA74', '#FB923C'] as const,
   free_empty: ['#FEE2E2', '#FCA5A5', '#F87171'] as const,
 };
@@ -57,6 +58,7 @@ function DewAiRobotSvg() {
  * Khớp 4 biến thể của client/src/components/ai/SidebarAIPlanCard.jsx.
  */
 export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCardProps) {
+  const { isDark } = useAppTheme();
   const { aiQuotaPercent, aiPlan, isPaidUnlimited } = useAiQuota({ autoFetch: true });
   const nativeCompanion = isNativeCompanionMode();
 
@@ -79,22 +81,27 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
     : `Còn ${plan.remainingHours} giờ`;
 
   if (variant === 'drawer') {
-    const grad = VARIANT_GRADIENTS[plan.variant];
-    const barGrad = BAR_GRADIENTS[plan.variant];
+    const isLightDrawer = plan.variant === 'free_high';
+    const isDarkFreeDrawer = isLightDrawer && isDark;
+    const grad = isDarkFreeDrawer
+      ? (['#1E293B', '#0F172A', '#0F172A'] as const)
+      : VARIANT_GRADIENTS[plan.variant];
+    const barGrad = isDarkFreeDrawer
+      ? (['#EF4444', '#DC2626', '#B91C1C'] as const)
+      : BAR_GRADIENTS[plan.variant];
     const barPct = plan.variant === 'subscribed'
       ? Math.max(4, plan.timeRemainingPercent)
       : plan.variant === 'free_low'
         ? Math.max(8, plan.quotaPercent)
         : plan.quotaPercent;
 
-    const isLightDrawer = plan.variant === 'free_high';
     return (
       <Pressable
         disabled={nativeCompanion}
         onPress={nativeCompanion ? undefined : () => handleOpen(null)}
         style={({ pressed }) => [
           styles.drawerCard,
-          isLightDrawer && { borderColor: '#E2E8F0' },
+          isLightDrawer && { borderColor: isDark ? 'rgba(148, 163, 184, 0.28)' : '#E2E8F0' },
           !nativeCompanion && pressed && styles.pressed,
         ]}
         accessibilityRole={nativeCompanion ? undefined : 'button'}
@@ -105,12 +112,12 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
 
         <View style={styles.drawerTopRow}>
           <View style={styles.drawerTitleGroup}>
-            <View style={[styles.drawerIconBadge, isLightDrawer && { backgroundColor: '#F1F5F9' }]}>
+            <View style={[styles.drawerIconBadge, isLightDrawer && { backgroundColor: isDark ? 'rgba(220, 38, 38, 0.2)' : '#F1F5F9' }]}>
               {plan.variant === 'subscribed'
                 ? <Crown size={11} color="#FFFFFF" strokeWidth={2.5} />
-                : <Zap size={11} color={isLightDrawer ? '#0F172A' : '#FFFFFF'} strokeWidth={2.5} />}
+                : <Zap size={11} color={isDarkFreeDrawer ? '#FCA5A5' : (isLightDrawer ? '#DC2626' : '#FFFFFF')} strokeWidth={2.5} />}
             </View>
-            <Text numberOfLines={1} style={[styles.drawerTitleText, isLightDrawer && { color: '#0F172A' }]}>
+            <Text numberOfLines={1} style={[styles.drawerTitleText, isLightDrawer && { color: isDark ? '#F8FAFC' : '#0F172A' }]}>
               {plan.variant === 'subscribed'
                 ? plan.planName
                 : plan.variant === 'free_empty'
@@ -119,7 +126,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
             </Text>
           </View>
 
-          <View style={[styles.drawerPillBadge, isLightDrawer && { backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' }]}>
+          <View style={[styles.drawerPillBadge, isLightDrawer && { backgroundColor: isDark ? 'rgba(15, 23, 42, 0.65)' : '#F1F5F9', borderWidth: 1, borderColor: isDark ? 'rgba(148, 163, 184, 0.28)' : '#E2E8F0' }]}>
             <Text
               style={[
                 styles.drawerPillText,
@@ -129,7 +136,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
                     ? { color: '#B91C1C' }
                     : plan.variant === 'free_low'
                       ? { color: '#C2410C' }
-                      : { color: '#0F172A' },
+                      : { color: isDark ? '#F8FAFC' : '#0F172A' },
               ]}
             >
               {plan.variant === 'subscribed' ? 'Không giới hạn' : `${plan.quotaPercent}%`}
@@ -137,7 +144,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
           </View>
         </View>
 
-        <View style={[styles.drawerTrack, isLightDrawer && { backgroundColor: '#E2E8F0' }]}>
+        <View style={[styles.drawerTrack, isLightDrawer && { backgroundColor: isDark ? 'rgba(148, 163, 184, 0.24)' : '#E2E8F0' }]}>
           {barPct > 0 ? (
             <View style={[styles.drawerFillWrap, { width: `${barPct}%` }]}>
               <DewGradientFill colors={barGrad} direction="horizontal" borderRadius={999} />
@@ -160,7 +167,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
           )
         ) : (
           <View style={styles.drawerFootRow}>
-            <Text numberOfLines={1} style={[styles.drawerFootSub, isLightDrawer && { color: '#475569' }]}>
+            <Text numberOfLines={1} style={[styles.drawerFootSub, isLightDrawer && { color: isDark ? '#CBD5E1' : '#475569' }]}>
               {plan.variant === 'subscribed'
                 ? subscribedDurationText
                 : plan.variant === 'free_low'
@@ -168,7 +175,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
                   : `Còn ${plan.quotaPercent}% hôm nay`}
             </Text>
             {!nativeCompanion ? (
-              <Text style={[styles.drawerFootAction, isLightDrawer && { color: '#0F172A' }]}>
+              <Text style={[styles.drawerFootAction, isLightDrawer && { color: isDark ? '#FCA5A5' : '#0F172A' }]}>
                 {plan.variant === 'subscribed' ? 'Gia hạn ›' : plan.variant === 'free_low' ? 'Mua gói ›' : 'Nâng cấp ›'}
               </Text>
             ) : null}
@@ -184,7 +191,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
         <View style={styles.cardHeadLeft}>
           <View style={styles.cardIconWrap}>
             <DewGradientFill
-              colors={plan.variant === 'subscribed' ? dewGradients.gold : (['#1E293B', '#0F172A'] as const)}
+              colors={plan.variant === 'subscribed' ? dewGradients.gold : (['#DC2626', '#B91C1B'] as const)}
               direction="diagonal"
               borderRadius={16}
             />
@@ -241,7 +248,7 @@ export function DewAiPlanCard({ variant = 'card', onOpenPackages }: DewAiPlanCar
                     ? dewGradients.red
                     : plan.variant === 'free_low'
                       ? dewGradients.orange
-                      : (['#0F172A', '#334155'] as const)
+                      : (['#EF4444', '#DC2626'] as const)
                 }
                 direction="horizontal"
                 borderRadius={999}

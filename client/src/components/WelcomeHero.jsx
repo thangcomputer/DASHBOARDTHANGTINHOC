@@ -12,7 +12,7 @@ import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../util
 const VARIANTS = {
   student: {
     image: studentHero,
-    eyebrow: 'GiaSuTinHoc24h',
+    eyebrow: 'Thắng Tin Học',
     eyebrowFree: 'GIASUTINHOC24H',
     eyebrowIcon: GraduationCap,
     fallbackName: 'Học viên',
@@ -105,7 +105,7 @@ export default function WelcomeHero({
     ? seasonalTheme.greetingPrefix
     : greetingFor(hour);
   const heroEyebrowLabel = isStudentHero
-    ? (isDewSkillAccount() ? 'GiaSuTinHoc24h' : variant.eyebrow)
+    ? ((isFreePortal || accent === 'emerald' || isDewSkillAccount()) ? 'GiaSuTinHoc24h' : variant.eyebrow)
     : variant.eyebrow;
   const heroQuote = seasonalTheme.isHoliday || isStudentHero
     ? seasonalTheme.greetingQuote
@@ -284,9 +284,7 @@ export default function WelcomeHero({
               <button
                 type="button"
                 onClick={quickAction.onClick}
-                className={(isFreePortal || accent === 'emerald' || isDewSkillAccount())
-                  ? 'dew-btn-primary inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-extrabold cursor-pointer'
-                  : 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-gradient-to-b from-[#F87171] via-[#DC2626] to-[#991B1B] px-4 py-2 text-xs font-black text-white shadow-[0_3px_0_#7F1D1D,0_8px_16px_-8px_rgba(153,27,27,0.45)] transition hover:brightness-105 active:translate-y-px cursor-pointer'}
+                className="dew-btn-primary inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-4 py-2 text-xs font-extrabold cursor-pointer"
               >
                 <Play size={13} fill="currentColor" aria-hidden="true" />
                 <span>{quickAction.label || 'Học tiếp ngay'}</span>

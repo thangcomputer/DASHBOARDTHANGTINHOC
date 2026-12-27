@@ -201,11 +201,11 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
               style={[
                 styles.drawerSubIconBox,
                 isLifetime
-                  ? (isBrandStudent ? { backgroundColor: '#DCFCE7' } : styles.drawerSubIconLifetime)
+                  ? (isBrandStudent ? { backgroundColor: '#F1F5F9' } : styles.drawerSubIconLifetime)
                   : expiring
                     ? styles.drawerSubIconExpiring
                     : isBrandStudent
-                      ? { backgroundColor: '#DCFCE7' }
+                      ? { backgroundColor: '#F1F5F9' }
                       : styles.drawerSubIconActive,
               ]}
             >
@@ -232,7 +232,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
                   style={[
                     styles.drawerSubDays,
                     styles.drawerSubDaysFlex,
-                    isBrandStudent ? { color: '#15803D' } : null,
+                    isBrandStudent ? { color: '#334155' } : null,
                   ]}
                 >
                   {daysLine}
@@ -291,7 +291,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
           </View>
           <View style={styles.flex}>
             <Text numberOfLines={1} style={styles.statusTitle}>{planTitle}</Text>
-            <Text numberOfLines={1} style={[styles.statusDaysGreen, isBrandStudent && { color: '#16A34A' }]}>{daysLine}</Text>
+            <Text numberOfLines={1} style={[styles.statusDaysGreen, isBrandStudent && { color: '#334155' }]}>{daysLine}</Text>
           </View>
           {!isLifetime && !isBrandStudent && !nativeCompanion ? (
             <DuoButton variant="primary" size="sm" text={actionLabel} onPress={() => setOpen(true)} accessibilityLabel={actionLabel} />
@@ -312,7 +312,7 @@ export const SubscriptionStatusCard = React.memo(function SubscriptionStatusCard
             </View>
             <View style={styles.flex}>
               <Text numberOfLines={1} style={styles.statusTitle}>{planTitle}</Text>
-              <Text numberOfLines={1} style={[styles.statusDaysGreen, isBrandStudent && { color: '#16A34A' }]}>{daysLine}</Text>
+              <Text numberOfLines={1} style={[styles.statusDaysGreen, isBrandStudent && { color: '#334155' }]}>{daysLine}</Text>
             </View>
             {(!isLifetime || isFree) && !isBrandStudent && !nativeCompanion ? (
               <DuoButton variant="primary" size="sm" text={actionLabel} onPress={() => setOpen(true)} accessibilityLabel={actionLabel} />
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
   codeButton: { minWidth: 108 },
   screen: { flex: 1, backgroundColor: '#F8FAFC' },
   screenContent: { padding: spacing.lg, paddingTop: spacing.xxl, gap: spacing.lg },
-  hero: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#BBF7D0' },
+  hero: { alignItems: 'center', gap: spacing.sm, padding: spacing.lg, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1, borderColor: '#E2E8F0' },
   heroIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },
   heroTitle: { color: colors.ink, fontSize: 20, fontWeight: '800', textAlign: 'center' },
   heroText: { color: '#475569', fontSize: 13, lineHeight: 19, textAlign: 'center' },
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   historyToggleText: {
-    color: '#16A34A',
+    color: '#334155',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -537,11 +537,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#4ADE80',
+    borderColor: '#E2E8F0',
     borderBottomWidth: 2,
-    borderBottomColor: '#16A34A',
+    borderBottomColor: '#334155',
   },
   drawerSubCtaText: {
     color: '#FFFFFF',
@@ -558,8 +558,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(249, 115, 22, 0.35)',
   },
   drawerSubCardBrand: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
   drawerSubCardActive: {
     backgroundColor: 'rgba(255, 255, 255, 0.08)',

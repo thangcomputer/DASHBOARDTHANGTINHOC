@@ -853,8 +853,7 @@ export function DewdropStageStepper({
           ];
         const tierDotColors = ['#22C55E', '#F59E0B', '#EF4444'];
         const dotColor = (t: { key: string; done: boolean }, i: number) => {
-          if (!t.done && !(isCurrent && i === 0)) {
-            if (i === 1 && isCurrent && pct > 0) return tierDotColors[1];
+          if (!t.done) {
             return '#CBD5E1';
           }
           if (t.key === 'easy' || i === 0) return tierDotColors[0];
@@ -962,9 +961,11 @@ export function DewdropStageStepper({
                       ))}
                     </View>
                     <View style={styles.mobileProgressTrack}>
-                      <View style={[styles.mobileProgressFillWrap, { width: `${Math.max(12, pct)}%` }]}>
-                        <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
-                      </View>
+                      {pct > 0 ? (
+                        <View style={[styles.mobileProgressFillWrap, { width: `${Math.max(8, pct)}%` }]}>
+                          <DewGradientFill colors={dewGradients.primary} direction="horizontal" borderRadius={999} />
+                        </View>
+                      ) : null}
                     </View>
                   </View>
                   <View style={styles.mobileCardRight}>
@@ -1294,7 +1295,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     height: 6,
     borderRadius: 999,
-    backgroundColor: dewColors.blueSoft,
+    backgroundColor: '#E2E8F0',
     overflow: 'hidden',
   },
   mobileProgressFillWrap: {

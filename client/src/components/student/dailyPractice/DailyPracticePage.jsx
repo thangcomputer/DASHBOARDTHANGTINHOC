@@ -139,7 +139,7 @@ function CourseMenuPopover({
   onAddCourse,
 }) {
   return (
-    <div className="absolute left-0 top-full mt-1.5 z-50 w-64 rounded-2xl border border-[var(--dew-border)] bg-white/95 p-2 shadow-2xl backdrop-blur-xl">
+    <div className="absolute left-0 top-full mt-1.5 z-50 w-full max-w-full sm:w-72 rounded-2xl border border-[var(--dew-border)] bg-white/95 p-2 shadow-2xl backdrop-blur-xl">
       {enrolledCourses.length > 0 && (
         <div className="space-y-1">
           <p className="px-2 pt-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Lớp đang học</p>
@@ -200,6 +200,7 @@ function HomeScreen({
   continueVideo = false, onContinueVideoOpened, requestedLesson = null, onRequestedLessonOpened,
 }) {
   const navigate = useNavigate();
+  const { t, tr } = useLanguage();
   const [topicId, setTopicId] = useState('');
   const [activePathTopicId, setActivePathTopicId] = useState(initialTopicId);
   const [buyXpOpen, setBuyXpOpen] = useState(false);
@@ -398,7 +399,8 @@ function HomeScreen({
     );
   }
 
-  const activeCourseLabel = activeCourse?.shortTitle || activeTopicForHome?.topic?.name || 'Chọn lớp';
+  const hasActiveCourse = Boolean(activeCourse?.shortTitle || activeTopicForHome?.topic?.name);
+  const activeCourseLabel = activeCourse?.shortTitle || activeTopicForHome?.topic?.name || 'Chọn khóa học';
 
   const handleSelectCourse = (course) => {
     if (!course) return;
@@ -434,13 +436,13 @@ function HomeScreen({
   );
 
   return (
-    <div className={`dp-shell mx-auto w-full max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6 ${freePortal ? 'pb-24 md:pb-6 lg:pb-0' : ''}`} data-lms-ui>
+    <div className={`dp-shell mx-auto w-full min-w-0 max-w-6xl lg:max-w-none space-y-4 md:space-y-5 lg:space-y-6 ${freePortal ? 'pb-24 md:pb-6 lg:pb-0' : ''}`} data-lms-ui>
       {freePortal && (
         <div
           ref={mobileCourseMenuRef}
-          className="md:hidden relative z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
+          className="md:hidden relative z-20 flex w-full min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200 bg-white/95 px-3 py-2 shadow-[0_4px_14px_-10px_rgba(15,23,42,0.12)]"
         >
-          <div className="relative min-w-0 max-w-[54%] sm:max-w-xs flex items-center gap-2">
+          <div className="relative w-full min-w-0 sm:w-auto sm:max-w-xs flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -448,10 +450,18 @@ function HomeScreen({
                 setMobileCourseMenuOpen((v) => !v);
               }}
               aria-expanded={mobileCourseMenuOpen}
-              className="dew-btn-white inline-flex w-full items-center justify-between gap-1.5 px-3 py-1.5 text-xs font-extrabold !text-[var(--dew-text-1)] cursor-pointer"
+              aria-label={hasActiveCourse ? `Chọn khóa học: ${activeCourseLabel}` : 'Chọn khóa học'}
+              className="dew-btn-white flex w-full sm:w-auto min-w-0 max-w-full overflow-hidden items-center justify-between gap-2 px-3 py-1.5 text-xs font-extrabold !text-[var(--dew-text-1)] cursor-pointer"
             >
-              <span className="truncate">{activeCourseLabel}</span>
-              <ChevronDown size={13} className={`shrink-0 text-[var(--dew-text-3)] transition-transform ${mobileCourseMenuOpen ? 'rotate-180' : ''}`} />
+              <span className="min-w-0 truncate">
+                {hasActiveCourse ? (
+                  <>
+                    <span className="text-[var(--dew-primary-600)]">Chọn khóa: </span>
+                    {activeCourseLabel}
+                  </>
+                ) : activeCourseLabel}
+              </span>
+              <ChevronDown size={14} className={`shrink-0 text-[var(--dew-primary-600)] transition-transform ${mobileCourseMenuOpen ? 'rotate-180' : ''}`} />
             </button>
             {effectiveTopicPathDone && (
               <button
@@ -463,13 +473,13 @@ function HomeScreen({
                 className="dew-btn-white hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs font-extrabold cursor-pointer"
               >
                 <Trophy size={12} aria-hidden="true" />
-                <span>Chứng chỉ</span>
+                <span>{t('Chứng chỉ', 'Certificate')}</span>
               </button>
             )}
             {mobileCourseMenuOpen && courseMenuPopover}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex w-full sm:w-auto shrink-0 flex-wrap items-center justify-between sm:justify-end gap-1.5">
             <span className="dew-badge-amber px-2.5 py-1 text-[11px] sm:text-xs font-extrabold">
               <Flame size={12} className="text-[var(--dew-amber-500)] fill-[var(--dew-amber-500)]" aria-hidden="true" />
               <span>{stats?.streak || 0} ngày</span>
@@ -578,7 +588,7 @@ function HomeScreen({
                 <BookOpen size={14} aria-hidden="true" />
               </span>
               <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600">
-                Lớp học đã đăng ký
+                {t('Lớp học đã đăng ký', 'Enrolled classes')}
               </span>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">
                 {enrolledCourses.length}
@@ -596,7 +606,7 @@ function HomeScreen({
                   className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/80 px-2.5 py-1 text-xs font-bold text-amber-800 transition hover:bg-amber-100 cursor-pointer"
                 >
                   <Trophy size={13} aria-hidden="true" />
-                  <span>Chứng chỉ</span>
+                  <span>{t('Chứng chỉ', 'Certificate')}</span>
                 </button>
               )}
               <button
@@ -608,18 +618,18 @@ function HomeScreen({
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-slate-700 transition hover:border-slate-300 hover:bg-slate-100 cursor-pointer"
               >
                 <Plus size={13} aria-hidden="true" />
-                <span>Đăng ký thêm lớp</span>
+                <span>{t('Đăng ký thêm lớp', 'Add a class')}</span>
               </button>
             </div>
           </div>
 
           {enrolledCourses.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Danh sách lớp học đã đăng ký">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label={t('Danh sách lớp học đã đăng ký', 'Enrolled classes')}>
               {enrolledCourses.map((course) => {
                 const isSelected = course.id === activeCourseId;
                 const badgeText = course.progress > 0
                   ? `${course.progress}%`
-                  : (course.status === 'trial' ? 'Học thử' : '0%');
+                  : (course.status === 'trial' ? t('Học thử', 'Trial') : '0%');
                 return (
                   <button
                     key={course.id}
@@ -629,14 +639,14 @@ function HomeScreen({
                     onClick={() => handleSelectCourse(course)}
                     className={`inline-flex max-w-full items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-xs font-bold transition cursor-pointer ${
                       isSelected
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
+                        ? 'border-red-600 bg-red-600 text-white shadow-sm'
                         : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
                     }`}
                   >
                     {isSelected ? (
                       <Check size={13} strokeWidth={3} className="shrink-0 text-white" aria-hidden="true" />
                     ) : null}
-                    <span className="max-w-[240px] truncate sm:max-w-[280px]">{course.shortTitle}</span>
+                    <span className="max-w-[240px] truncate sm:max-w-[280px]">{tr(course.shortTitle)}</span>
                     <span
                       className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-extrabold tabular-nums ${
                         isSelected
@@ -654,7 +664,7 @@ function HomeScreen({
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-500">
-              <span>Bạn chưa đăng ký lớp học nào. Chọn lớp để bắt đầu lộ trình học.</span>
+              <span>{t('Bạn chưa đăng ký lớp học nào. Chọn lớp để bắt đầu lộ trình học.', 'You have not enrolled in any classes yet. Choose a class to start learning.')}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -663,7 +673,7 @@ function HomeScreen({
                 }}
                 className="font-bold text-red-700 hover:underline cursor-pointer"
               >
-                Chọn lớp ngay
+                {t('Chọn lớp ngay', 'Choose a class')}
               </button>
             </div>
           )}
@@ -696,13 +706,16 @@ function HomeScreen({
                 <div className="flex items-start gap-2.5 min-w-0">
                   <Info size={15} className="mt-0.5 shrink-0 text-sky-600" aria-hidden="true" />
                   <p className="leading-relaxed">
-                    Đang học Chặng mở đầu dùng chung ({activeTopicForHome?.topic?.name || 'Windows cơ bản'}) cho lộ trình «{activeCourse.shortTitle}» trong lúc các chặng chuyên sâu đang được bổ sung.{' '}
+                    {t(
+                      `Đang học Chặng mở đầu dùng chung (${tr(activeTopicForHome?.topic?.name || 'Windows cơ bản')}) cho lộ trình «${tr(activeCourse.shortTitle)}» trong lúc các chặng chuyên sâu đang được bổ sung.`,
+                      `Studying a shared starter unit (${tr(activeTopicForHome?.topic?.name || 'Windows cơ bản')}) for «${tr(activeCourse.shortTitle)}» while the advanced units are being added.`,
+                    )}{' '}
                     <button
                       type="button"
-                      onClick={() => openAddCourse(activeCourse?.tier || '')}
+                      onClick={() => openAddCourse()}
                       className="inline font-extrabold text-sky-700 underline underline-offset-2 hover:text-sky-900 cursor-pointer"
                     >
-                      Xem danh mục khóa học
+                      {t('Xem danh mục khóa học', 'Browse courses')}
                     </button>
                   </p>
                 </div>
@@ -766,6 +779,7 @@ function HomeScreen({
             <>
               <DewMicroGoalCard
                 todayXp={Number(stats?.todayXp) || 0}
+                microGoalMinutes={stats?.microGoalMinutes ?? null}
                 dewdropStyle
                 footer={<DewStreakReminderCard stats={stats} compact />}
               />
@@ -788,8 +802,8 @@ function HomeScreen({
               return (
                 <section className="dew-card flex items-center justify-between gap-2.5 px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600">
-                      <Brain size={16} aria-hidden="true" />
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-[#16A34A]">
+                      <Brain size={16} className="shrink-0 text-[#16A34A]" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
                       <h3 className="truncate text-sm font-black text-slate-900">Ôn tập ngắt quãng</h3>
@@ -812,7 +826,7 @@ function HomeScreen({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="flex items-center gap-1.5 text-sm font-black text-slate-900">
-                      <Brain size={15} className="shrink-0 text-slate-600" aria-hidden="true" />
+                      <Brain size={16} className="shrink-0 text-[#16A34A]" aria-hidden="true" />
                       <span>Ôn tập ngắt quãng</span>
                     </h3>
                     <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
@@ -821,7 +835,7 @@ function HomeScreen({
                   </div>
                   <span
                     className={`shrink-0 px-2.5 py-0.5 text-[11px] font-black ${dueCount > 0
-                      ? 'inline-flex items-center rounded-full border border-slate-900 bg-slate-900 text-white px-2.5 py-0.5 text-[11px] font-black'
+                      ? 'inline-flex items-center rounded-full border border-red-600 bg-red-600 text-white px-2.5 py-0.5 text-[11px] font-black'
                       : totalQueued > 0
                         ? (freePortal ? 'dew-badge-amber' : 'rounded-full bg-amber-100 text-amber-800')
                         : freePortal
@@ -1035,7 +1049,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     return () => window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsChanged);
   }, []);
   const { currentUser, students } = useData() || {};
-  const { language } = useLanguage();
+  const { language, t, tr } = useLanguage();
   const learnerProfile = useMemo(() => {
     const uid = String(currentUser?.id || currentUser?._id || '').trim();
     const matchedStudent = uid && Array.isArray(students)
@@ -1931,7 +1945,7 @@ function RelatedLessonCard({ lesson }) {
       <button
         type="button"
         onClick={() => navigate(lessonResumeUrl(lesson))}
-        className="cms-btn !bg-red-600 hover:!bg-red-700 !border-b-[#B91C1C] shrink-0 !py-2.5 text-white"
+        className="dew-btn-primary shrink-0 px-4 py-2.5 text-sm font-bold cursor-pointer"
       >
         <PlayCircle size={17} aria-hidden="true" /> Xem video liên quan
       </button>

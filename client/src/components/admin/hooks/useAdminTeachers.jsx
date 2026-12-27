@@ -3,6 +3,7 @@ import { mutate } from 'swr';
 import { useSearchParams, useLocation, useNavigate } from 'react-router-dom';
 import api from '../../../services/api';
 import { useSocket } from '../../../context/SocketContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { parseQuestionBankExcel } from '../../../utils/studentQuestionsExcel';
 import {
   buildTeacherPayoutTransferNote,
@@ -10,13 +11,14 @@ import {
 } from '../../../utils/teacherPayoutNote';
 import { matchesPersonSearch } from '../../../utils/personSearch';
 
-function monthLabelNow(d = new Date()) {
-  return `tháng ${d.getMonth() + 1}/${d.getFullYear()}`;
+function monthLabelNow(d = new Date(), language = 'vi') {
+  const month = `${d.getMonth() + 1}/${d.getFullYear()}`;
+  return language === 'en' ? `Month ${month}` : `tháng ${month}`;
 }
 
-function buildNoteFromPending(pendingSessions, sessionsCount) {
+function buildNoteFromPending(pendingSessions, sessionsCount, language) {
   const picked = pickFifoPendingSessions(pendingSessions, sessionsCount);
-  return buildTeacherPayoutTransferNote(picked, { monthLabel: monthLabelNow() });
+  return buildTeacherPayoutTransferNote(picked, { monthLabel: monthLabelNow(new Date(), language), language });
 }
 /**
  * Teacher list, payout, approve/review, and teacher-tab UI state.
@@ -35,6 +37,7 @@ export function useAdminTeachers({
   getTeacherRating,
 }) {
   const { onDataRefresh } = useSocket();
+  const { language } = useLanguage();
   const [teachers, setLocalTeachers] = useState([]);
   const [showTeacherModal, setShowTeacherModal] = useState(false);
   const [teacherForm, setTeacherForm] = useState({
@@ -176,7 +179,7 @@ export function useAdminTeachers({
         const bonusTotal = Number(starBonus?.unpaidBonusTotal) || 0;
         const includeBonus = bonusTotal > 0;
         const autoAmount = pendingSessionsCount * rate + (includeBonus ? bonusTotal : 0);
-        const note = buildNoteFromPending(pendingSessions, pendingSessionsCount);
+        const note = buildNoteFromPending(pendingSessions, pendingSessionsCount, language);
         setPayoutModal((prev) => (prev ? {
           ...prev,
           isLoading: false,

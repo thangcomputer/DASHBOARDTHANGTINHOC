@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Flame, Gamepad2, PlayCircle, Target } from 'lucide-react';
+import { Flame, Gamepad2, PlayCircle, Target } from 'lucide-react';
 import lessonPracticeApi from '../../services/lessonPracticeApi';
 import {
   LEARNING_GOAL_CHANGED_EVENT,
@@ -176,9 +176,9 @@ export default function LearningGoalCard() {
               : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
               }`}
           >
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${questionsDone ? 'bg-emerald-500 text-white' : 'bg-sky-100 text-sky-600'
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${questionsDone ? 'border border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]' : 'bg-sky-100 text-sky-600'
               }`}>
-              {questionsDone ? <Check size={14} strokeWidth={3} /> : <Gamepad2 size={15} />}
+              <Gamepad2 size={15} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-black text-slate-900 truncate">Luyện tập</p>
@@ -198,9 +198,9 @@ export default function LearningGoalCard() {
               : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
               }`}
           >
-            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${videosDone ? 'bg-emerald-500 text-white' : 'bg-purple-100 text-purple-600'
+            <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${videosDone ? 'border border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]' : 'bg-purple-100 text-purple-600'
               }`}>
-              {videosDone ? <Check size={14} strokeWidth={3} /> : <PlayCircle size={15} />}
+              <PlayCircle size={15} />
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-black text-slate-900 truncate">Xem video</p>

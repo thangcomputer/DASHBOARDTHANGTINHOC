@@ -12,6 +12,7 @@ import { Copy, Gift } from 'lucide-react-native';
 import { dailyPracticeApi, type DpReferralInfo } from '../services/dailyPracticeApi';
 import { DewButton } from './dewskill/DewButton';
 import { DewCard } from './dewskill/DewCard';
+import { useLanguage } from '../i18n/LanguageContext';
 
 type ReferralRewardCardProps = {
   referral: DpReferralInfo;
@@ -28,6 +29,7 @@ function formatShortVnd(amount: number) {
 
 /** Thẻ giới thiệu bạn bè giảm học phí trên Tổng quan học viên - đồng bộ Web StudentOverviewTab. */
 export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false }: ReferralRewardCardProps) {
+  const { language, t } = useLanguage();
   const [referralInput, setReferralInput] = useState('');
   const [referralBusy, setReferralBusy] = useState(false);
   const [referralCopied, setReferralCopied] = useState(false);
@@ -49,7 +51,12 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
   const referrerVnd = Math.max(0, Math.round(Number(referral.referrerRewardVnd ?? 50000)));
   const availableVnd = Math.max(0, Math.round(Number(referral.availableDiscountVnd || 0)));
   const shortDiscount = formatShortVnd(discountVnd);
-  const shortReferrer = formatShortVnd(referrerVnd);
+  const formatVnd = (amount: number) =>
+    language === 'en'
+      ? `${Math.round(amount).toLocaleString('en-US')} VND`
+      : `${Math.round(amount).toLocaleString('vi-VN')}đ`;
+  const formatShortReward = (amount: number) =>
+    language === 'en' ? `${formatShortVnd(amount)} VND` : formatShortVnd(amount);
 
   const markCopied = () => {
     setReferralCopied(true);
@@ -115,22 +122,29 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
           <View style={styles.titleRow}>
             <Gift size={17} color="#F59E0B" />
             <Text style={styles.title}>
-              {discountVnd > 0 ? `Giới thiệu bạn bè · Giảm ${shortDiscount}` : 'Giới thiệu bạn bè'}
+              {discountVnd > 0
+                ? t(`Giới thiệu bạn bè · Giảm ${shortDiscount}`, `Refer Friends · Save ${shortDiscount}`)
+                : t('Giới thiệu bạn bè', 'Refer Friends')}
             </Text>
           </View>
           <Text style={styles.subtitle}>
             {discountVnd > 0 ? (
               <>
-                Giảm ngay{' '}
-                <Text style={styles.rewardStrong}>{`${discountVnd.toLocaleString('vi-VN')}đ`}</Text>
-                {' khi được giới thiệu'}
-                {referrerVnd > 0 ? ` · Người giới thiệu nhận giảm ${shortReferrer}` : ''}
+                {t('Giảm ngay', 'Save immediately')}{' '}
+                <Text style={styles.rewardStrong}>{formatVnd(discountVnd)}</Text>
+                {t(' khi được giới thiệu', ' when referred')}
+                {referrerVnd > 0
+                  ? ` · ${t(`Người giới thiệu nhận giảm ${formatShortVnd(referrerVnd)}`, `Referrer receives ${formatShortReward(referrerVnd)} off`)}`
+                  : ''}
                 {Number(referral.minOrderAmountVnd) > 0
-                  ? ` (khóa từ ${formatShortVnd(Number(referral.minOrderAmountVnd))})`
+                  ? t(
+                    ` (áp dụng cho khóa học từ ${formatShortVnd(Number(referral.minOrderAmountVnd))})`,
+                    ` (on courses of ${formatShortReward(Number(referral.minOrderAmountVnd))} or more)`
+                  )
                   : ''}.
               </>
             ) : (
-              'Chia sẻ mã để giới thiệu bạn bè cùng học tại GiaSuTinHoc24h.'
+              t('Chia sẻ mã để giới thiệu bạn bè cùng học tại GiaSuTinHoc24h.', 'Share your code to invite friends to learn at GiaSuTinHoc24h.')
             )}
           </Text>
         </View>
@@ -147,16 +161,16 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
 
       <View style={[styles.codeBox, styles.dewCodeBox]}>
         <View style={styles.codeCol}>
-          <Text style={styles.codeLabel}>MÃ CỦA BẠN</Text>
+          <Text style={styles.codeLabel}>{t('MÃ CỦA BẠN', 'YOUR CODE')}</Text>
           <Text selectable style={styles.codeValue} numberOfLines={1}>
             {referral.code}
           </Text>
         </View>
         <DewButton
-          variant="primary"
+          variant="white"
           size="xs"
-          icon={<Copy size={13} color="#FFFFFF" />}
-          label={referralCopied ? 'Đã sao chép' : 'Sao chép'}
+          icon={<Copy size={13} color="#334155" />}
+          label={referralCopied ? t('Đã sao chép', 'Copied') : t('Sao chép', 'Copy')}
           onPress={() => { void handleCopy(); }}
           accessibilityLabel="Sao chép mã giới thiệu"
         />
@@ -175,7 +189,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
           <TextInput
             value={referralInput}
             onChangeText={(value) => setReferralInput(value.toUpperCase())}
-            placeholder="Nhập mã bạn bè (VD: DEW-XXXXXX)"
+            placeholder={t('Nhập mã bạn bè...', 'Enter friend code...')}
             placeholderTextColor="#94A3B8"
             autoCapitalize="characters"
             autoCorrect={false}
@@ -186,7 +200,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
             accessibilityLabel="Nhập mã giới thiệu bạn bè"
           />
           <DewButton
-            variant="gold"
+            variant="primary"
             size="sm"
             disabled={referralBusy || !referralInput.trim()}
             label={referralBusy ? 'Đang gửi...' : discountVnd > 0 ? `Nhận giảm ${shortDiscount}` : 'Áp dụng'}
@@ -216,7 +230,7 @@ export function ReferralRewardCard({ referral, onRedeemed, dewdropStyle = false 
     </>
   );
 
-  return <DewCard accent="amber">{body}</DewCard>;
+  return <DewCard accent="none">{body}</DewCard>;
 }
 
 const styles = StyleSheet.create({
@@ -269,7 +283,7 @@ const styles = StyleSheet.create({
   },
   rewardStrong: {
     fontWeight: '900',
-    color: '#15803D',
+    color: '#0F172A',
   },
   statsPill: {
     flexShrink: 0,
@@ -403,15 +417,15 @@ const styles = StyleSheet.create({
     color: '#BE123C',
   },
   dewCodeBox: {
-    borderRadius: 18,
+    borderRadius: 14,
     borderColor: '#E2E8F0',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: '#FFFFFF',
   },
   dewInput: {
-    borderRadius: 999,
-    borderColor: '#DCFCE7',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
   },
 });
 

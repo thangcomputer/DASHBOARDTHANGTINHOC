@@ -19,6 +19,7 @@ import {
   Loader2,
   Lock,
   NotebookPen,
+  Pause,
   Play,
   PlayCircle,
   RotateCcw,
@@ -30,10 +31,12 @@ import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT, emitDailyPracticeStats } 
 import { GameSoundManager } from '../../../utils/sound';
 import { resolveMediaUrl } from '../../../services/api';
 import { useData } from '../../../context/DataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { resolveRichHtmlMedia, sanitizeRichHtml } from '../../../utils/htmlContent';
 import { DEFAULT_LEARNING_GUIDE_HTML, getLearningGuideVideoEmbedUrl } from '../../../utils/learningGuide';
 import DailyPracticeSubjectBar from '../dailyPractice/DailyPracticeSubjectBar';
 import Mascot from '../dailyPractice/Mascot';
+import { CrystalPadlockSvg } from '../dailyPractice/VideoLessonWorkspace';
 import { VideoPane, NotePane, ExercisePane } from './LessonPracticeContentPanes';
 import { LessonPracticeMatchInput, LessonPracticeSortInput } from './LessonPracticeInteractiveInputs';
 import '../dailyPractice/dailyPracticeDew.css';
@@ -60,10 +63,25 @@ function unitMetaLabel(unit) {
   return parts.length ? parts.join(' · ') : 'Đang cập nhật';
 }
 
+function unitFooterLabel(target, dir) {
+  if (!target) return dir === 'prev' ? 'Bài trước' : 'Về danh sách bài';
+  const title = String(target.title || '').trim();
+  const hasVideo = (target.videos?.filter((row) => String(row?.url || '').trim()).length || 0) > 0;
+  const hasPracticeOrQuiz = (Number(target.questionCount ?? target.items?.length) || 0) > 0
+    || (target.exercises?.length || 0) > 0;
+  if (/kiểm tra|thi|test/i.test(title)) {
+    return dir === 'prev' ? 'Kiểm tra trước' : 'Tiếp tục kiểm tra';
+  }
+  if (/luyện tập|thực hành|bài tập|ôn tập/i.test(title) || (!hasVideo && hasPracticeOrQuiz)) {
+    return dir === 'prev' ? 'Luyện tập trước' : 'Tiếp tục luyện tập';
+  }
+  return dir === 'prev' ? 'Bài trước' : 'Tiếp tục bài học';
+}
+
 function StatusPill({ status }) {
   if (status === 'completed') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200">
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-extrabold text-red-700 ring-1 ring-red-200">
         <CheckCircle2 size={14} /> Hoàn thành
       </span>
     );
@@ -107,26 +125,41 @@ function UnitList({ subject, units, loading, onOpen }) {
           {units.map((unit, idx) => {
             const done = unit.status === 'completed';
             const inProgress = unit.status === 'in_progress';
+            const locked = Boolean(unit.locked);
             return (
               <li key={unit.id}>
                 <div
                   role="button"
-                  tabIndex={0}
-                  onClick={() => onOpen(unit.id)}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(unit.id); } }}
-                  className="group flex cursor-pointer flex-col gap-2 px-4 py-3.5 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  tabIndex={locked ? -1 : 0}
+                  aria-disabled={locked}
+                  onClick={() => { if (!locked) onOpen(unit.id); }}
+                  onKeyDown={(e) => {
+                    if (locked) return;
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(unit.id); }
+                  }}
+                  className={`group flex flex-col gap-2 px-4 py-3.5 transition sm:flex-row sm:items-center sm:justify-between sm:px-5 ${locked
+                    ? 'cursor-not-allowed bg-slate-50/70 opacity-60'
+                    : 'cursor-pointer hover:bg-slate-50'}`}
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-slate-900 group-hover:text-slate-950 sm:text-base">
-                      Bài {idx + 1}: {unit.title}
+                      {/^bài\s+\d+\s*[:.\-]/i.test(String(unit.title || '').trim()) ? unit.title : `Bài ${idx + 1}: ${unit.title}`}
                     </p>
                     <span className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
                       {unitMetaLabel(unit)}
                     </span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <StatusPill status={unit.status} />
-                    {done ? (
+                    {!locked ? <StatusPill status={unit.status} /> : null}
+                    {locked ? (
+                      <button
+                        type="button"
+                        disabled
+                        className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-1.5 text-xs font-extrabold text-slate-500"
+                      >
+                        <Lock size={13} /> Đã khóa
+                      </button>
+                    ) : done ? (
                       <button
                         type="button"
                         onClick={(e) => { e.stopPropagation(); onOpen(unit.id); }}
@@ -310,7 +343,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
     };
   };
   const actionDisabledBase = busy || waiting || (retryMode && !dirtySinceWrong);
-  const submitBtnClass = `inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition ${actionDisabledBase ? 'cursor-not-allowed opacity-45' : 'hover:bg-emerald-700'}`;
+  const submitBtnClass = `inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white shadow-sm transition ${actionDisabledBase ? 'cursor-not-allowed opacity-45' : 'hover:bg-red-600'}`;
   const submitBtnLabel = busy
     ? 'Đang kiểm tra...'
     : retryMode
@@ -334,13 +367,13 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                   setChoiceIds((cur) => (cur.includes(opt.id) ? cur.filter((x) => x !== opt.id) : [...cur, opt.id]));
                 }}
                 className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${checked
-                  ? 'border-slate-900 bg-slate-100 text-slate-900'
-                  : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-200'}`}
+                  ? 'border-red-600 bg-red-50/70 text-red-900'
+                  : 'border-slate-200 bg-white text-slate-800 hover:border-red-200'}`}
               >
                 <span className="shrink-0 font-black text-slate-600">{String.fromCharCode(65 + idx)}.</span>
                 <span className="min-w-0 flex-1">{opt.text}</span>
                 {checked && (
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
                     <Check size={12} strokeWidth={3} />
                   </span>
                 )}
@@ -376,7 +409,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
             setText(e.target.value);
           }}
           placeholder="Nhập câu trả lời của bạn..."
-          className={`w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100 ${waiting ? 'opacity-50' : ''}`}
+          className={`w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-red-200 focus:ring-2 focus:ring-emerald-100 ${waiting ? 'opacity-50' : ''}`}
         />
         {!confirmed && (
           <button
@@ -422,12 +455,12 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-bold text-slate-800 select-none transition ${dragDisabled ? '' : 'cursor-grab active:cursor-grabbing'} ${isBeingDragged
                   ? 'opacity-35 border-dashed border-slate-300 bg-slate-100/70'
                   : isDropHovered
-                    ? 'border-emerald-400 bg-emerald-50/85 ring-2 ring-emerald-200 scale-[1.01]'
-                    : 'border-slate-200 bg-slate-50 hover:border-emerald-300'}`}
+                    ? 'border-red-200 bg-red-50/85 ring-2 ring-red-200 scale-[1.01]'
+                    : 'border-slate-200 bg-slate-50 hover:border-red-200'}`}
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-white">{idx + 1}</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-black text-white">{idx + 1}</span>
                 {!confirmed && (
-                  <GripVertical size={16} className="shrink-0 text-emerald-600/65" aria-hidden="true" />
+                  <GripVertical size={16} className="shrink-0 text-red-700/65" aria-hidden="true" />
                 )}
                 <span className="min-w-0 flex-1">{rowText}</span>
                 {!confirmed && (
@@ -472,7 +505,7 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
         {draggingItem && portalHost
           ? createPortal(
             <div
-              className="flex items-center gap-2 rounded-xl border-2 border-emerald-400 bg-white px-3 py-2 text-sm font-extrabold text-emerald-950 ring-2 ring-emerald-300 shadow-[0_16px_32px_-8px_rgba(16,185,129,0.45)]"
+              className="flex items-center gap-2 rounded-xl border-2 border-red-200 bg-white px-3 py-2 text-sm font-extrabold text-emerald-950 ring-2 ring-red-200 shadow-[0_16px_32px_-8px_rgba(16,185,129,0.45)]"
               style={{
                 position: 'fixed',
                 left: draggingItem.x,
@@ -482,8 +515,8 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
                 pointerEvents: 'none',
               }}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-black text-white">{draggingItem.idx + 1}</span>
-              <GripVertical size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-black text-white">{draggingItem.idx + 1}</span>
+              <GripVertical size={16} className="shrink-0 text-red-700" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{draggingItem.text}</span>
             </div>,
             portalHost,
@@ -570,13 +603,13 @@ function InlineNonMcqInput({ question, busy, onSubmit, retryMode = false, retryW
               <img src={resolveMediaUrl(question.imageUrl)} alt="" className="pointer-events-none block h-auto max-h-64 w-auto max-w-full" />
               {confirmed && question.region && (
                 <span
-                  className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/20"
+                  className="pointer-events-none absolute border-2 border-red-600 bg-red-500/20"
                   style={{ left: `${question.region.x}%`, top: `${question.region.y}%`, width: `${question.region.w}%`, height: `${question.region.h}%` }}
                 />
               )}
               {shownPoint && (
                 <span
-                  className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-600 shadow"
+                  className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-red-600 shadow"
                   style={{ left: `${shownPoint.x}%`, top: `${shownPoint.y}%` }}
                 />
               )}
@@ -647,6 +680,7 @@ function LessonView({
   const [videoDuration, setVideoDuration] = useState(Number(unit.videoDurationSeconds) || 0);
   const [currentTime, setCurrentTime] = useState(0);
   const [maxWatchedSec, setMaxWatchedSec] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [gatedQuestionId, setGatedQuestionId] = useState('');
   const [justAnsweredId, setJustAnsweredId] = useState('');
   const playerControlRef = useRef(null);
@@ -742,6 +776,7 @@ function LessonView({
     setRetryDraftChoiceId('');
     setMaxWatchedSec(0);
     setCurrentTime(0);
+    setIsVideoPlaying(false);
     setGatedQuestionId('');
     setJustAnsweredId('');
     setContentExpanded(false);
@@ -811,6 +846,7 @@ function LessonView({
     return sorted.map((q) => {
       const qVideoKey = resolveQuestionVideoKey(q, videos);
       const immediate = !selectedVideoHasUrl || qVideoKey === 'none';
+      const timingPending = !immediate && !(Number(q.checkpointSec) > 0) && dur <= 0;
       let atSec = 0;
       if (!immediate) {
         if (Number(q.checkpointSec) > 0) {
@@ -823,7 +859,7 @@ function LessonView({
         }
         timedIdx += 1;
       }
-      return { ...q, atSec, immediate };
+      return { ...q, atSec, immediate, timingPending };
     });
   }, [rawQuestions, selectedVideoHasUrl, videos, videoDuration]);
 
@@ -870,8 +906,9 @@ function LessonView({
       return false;
     }
     if (q.immediate) return true;
+    if (q.timingPending && !videoAlreadyDone) return false;
     return maxWatchedSec >= q.atSec - 0.15 || gatedQuestionId === q.id;
-  }, [questionsWithCheckpoints, maxWatchedSec, gatedQuestionId]);
+  }, [questionsWithCheckpoints, maxWatchedSec, gatedQuestionId, videoAlreadyDone]);
 
   useEffect(() => {
     if (!questionsWithCheckpoints.length) {
@@ -907,12 +944,15 @@ function LessonView({
   const firstUnansweredRef = useRef(null);
   firstUnansweredRef.current = firstUnanswered;
 
-  const handlePlaybackUpdate = useCallback(({ currentTime: t, duration: d, maxReachedTime }) => {
+  const handlePlaybackUpdate = useCallback(({ currentTime: t, duration: d, maxReachedTime, playing }) => {
     const nextDur = Number(d) || 0;
     const curT = Number(t) || 0;
     const gate = firstUnansweredRef.current;
     const maxCap = gate ? gate.atSec : Number.POSITIVE_INFINITY;
     const clampedMax = Math.min(Math.max(curT, Number(maxReachedTime) || 0), maxCap);
+    if (typeof playing === 'boolean') {
+      setIsVideoPlaying((prev) => (prev === playing ? prev : playing));
+    }
     if (nextDur > 0) setVideoDuration((prev) => (prev === nextDur ? prev : nextDur));
     if (curT >= 0) setCurrentTime(Math.min(curT, maxCap));
     setMaxWatchedSec((prev) => (clampedMax > prev ? clampedMax : prev));
@@ -920,6 +960,7 @@ function LessonView({
     // Dừng video tại mốc trắc nghiệm chưa trả lời để học viên trả lời trước khi xem tiếp.
     if (gate && gate.atSec > 0 && curT >= gate.atSec - 0.15) {
       playerControlRef.current?.pause?.();
+      setIsVideoPlaying(false);
       if (curT > gate.atSec + 0.6) {
         playerControlRef.current?.seekTo?.(gate.atSec, { allowAdvance: true });
       }
@@ -941,15 +982,18 @@ function LessonView({
   };
 
   const checkpointPins = useMemo(() => questionsWithCheckpoints
-    .filter((q) => !q.immediate && q.atSec > 0)
-    .map((q, idx) => ({
-      id: q.id,
-      atSec: q.atSec,
-      label: String(idx + 1),
-      unlocked: isQuestionUnlocked(q),
-      completed: q.confirmed === true,
-      active: activeQuestion?.id === q.id || gatedQuestionId === q.id,
-    })), [questionsWithCheckpoints, isQuestionUnlocked, activeQuestion?.id, gatedQuestionId]);
+    .filter((q) => !q.immediate && !q.timingPending && q.atSec > 0)
+    .map((q, idx) => {
+      const unlocked = isQuestionUnlocked(q);
+      return {
+        id: q.id,
+        atSec: q.atSec,
+        label: String(idx + 1),
+        unlocked,
+        completed: q.confirmed === true,
+        active: unlocked && (activeQuestion?.id === q.id || gatedQuestionId === q.id),
+      };
+    }), [questionsWithCheckpoints, isQuestionUnlocked, activeQuestion?.id, gatedQuestionId]);
 
   const submitAnswer = async (itemId, body, clickedChoiceId = '') => {
     if (!itemId || submittingId) return;
@@ -1073,7 +1117,7 @@ function LessonView({
             if (document.fullscreenElement) document.exitFullscreen?.().catch?.(() => {});
             onBack();
           }}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-emerald-700"
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-red-600"
         >
           <RotateCcw size={15} /> Ôn bài cũ
         </button>
@@ -1111,10 +1155,10 @@ function LessonView({
         onMouseDown={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <div className="my-auto w-full max-w-lg space-y-3.5 rounded-[24px] border border-emerald-200 bg-white p-4 text-slate-900 shadow-2xl sm:p-5">
+        <div className="my-auto w-full max-w-lg space-y-3.5 rounded-[24px] border border-red-200 bg-white p-4 text-slate-900 shadow-2xl sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <span className="inline-flex items-center gap-1.5 text-sm font-black text-slate-900">
-              <Gamepad2 size={17} className="text-emerald-600" />
+              <Gamepad2 size={17} className="text-red-700" />
               Câu {popupIdx + 1}/{questionsWithCheckpoints.length} · Kiểm tra nhanh
             </span>
             <div className="flex items-center gap-1.5">
@@ -1168,17 +1212,17 @@ function LessonView({
                               submitAnswer(popupQuestion.id, { choiceId: opt.id }, opt.id);
                             }}
                             className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left text-sm font-bold transition !shadow-none ${isCorrectOption || isDraftPicked
-                              ? 'border-emerald-500 bg-emerald-50 text-emerald-950 shadow-sm'
+                              ? 'border-red-600 bg-red-50 text-emerald-950 shadow-sm'
                               : isWrongClicked
                                 ? 'border-rose-400 bg-rose-50 text-rose-900'
-                                : 'border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'}`}
+                                : 'border-slate-200 bg-white text-slate-800 hover:border-red-200 hover:bg-red-50/70'}`}
                           >
                             <span className={`shrink-0 font-black ${isCorrectOption || isDraftPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
                               {String.fromCharCode(65 + idx)}.
                             </span>
                             <span className="min-w-0 flex-1 leading-snug">{opt.text}</span>
                             {isCorrectOption && (
-                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
                                 <Check size={14} strokeWidth={3} />
                               </span>
                             )}
@@ -1191,7 +1235,7 @@ function LessonView({
                         type="button"
                         disabled={!canRetryMcq || busy}
                         onClick={() => canRetryMcq && submitAnswer(popupQuestion.id, { choiceId: retryDraftChoiceId }, retryDraftChoiceId)}
-                        className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-sm font-black text-white shadow-sm transition ${(!canRetryMcq || busy) ? 'cursor-not-allowed opacity-45' : 'hover:bg-emerald-700'}`}
+                        className={`inline-flex w-full items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-sm font-black text-white shadow-sm transition ${(!canRetryMcq || busy) ? 'cursor-not-allowed opacity-45' : 'hover:bg-red-600'}`}
                       >
                         <RotateCcw size={15} />
                         <span>{busy ? 'Đang kiểm tra...' : isWaiting ? `Thử lại (${retryWaitSec}s)` : 'Thử lại'}</span>
@@ -1213,7 +1257,7 @@ function LessonView({
           )}
 
           {popupQuestion.confirmed && (
-            <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5">
+            <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/90 px-3.5 py-2.5">
               <Mascot mood="happy" size={40} className="shrink-0" />
               <p className="text-xs font-bold leading-relaxed text-emerald-950">
                 {popupQuestion.explanation || 'Chính xác! Đang tiếp tục phát video...'}
@@ -1254,7 +1298,7 @@ function LessonView({
           <ArrowLeft size={18} />
         </button>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-emerald-700">{subject.name}</p>
+          <p className="truncate text-[11px] font-bold uppercase tracking-wide text-red-700">{subject.name}</p>
           <h2 className="truncate text-sm font-black text-slate-900 sm:text-base">
             {/^\s*bài\s+\d+/i.test(String(unit.title || '')) ? unit.title : `Bài ${unitIndex + 1}: ${unit.title}`}
           </h2>
@@ -1262,18 +1306,18 @@ function LessonView({
         {totalUnitQuestions > 0 && (
           <div className="flex w-full items-center gap-2 sm:w-auto">
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 sm:w-44">
-              <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${Math.max(progressPct, totalUnitConfirmed ? 8 : 0)}%` }} />
+              <div className="h-full rounded-full bg-red-600 transition-all" style={{ width: `${Math.max(progressPct, totalUnitConfirmed ? 8 : 0)}%` }} />
             </div>
             <span className="shrink-0 text-xs font-black tabular-nums text-slate-600">{totalUnitConfirmed}/{totalUnitQuestions} câu hỏi</span>
           </div>
         )}
         <div className="flex shrink-0 items-center gap-1.5">
           {lastXpDelta !== 0 && !isReviewUnit && (
-            <span className={`rounded-full px-2.5 py-1 text-xs font-black ${lastXpDelta > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`}>
+            <span className={`rounded-full px-2.5 py-1 text-xs font-black ${lastXpDelta > 0 ? 'bg-red-100 text-red-700' : 'bg-rose-100 text-rose-800'}`}>
               {lastXpDelta > 0 ? `+${lastXpDelta} XP` : `${lastXpDelta} XP`}
             </span>
           )}
-          <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white ${isReviewUnit ? 'bg-sky-600' : (typeof walletXp === 'number' && walletXp <= 0) ? 'bg-rose-600' : 'bg-emerald-600'}`}>
+          <span className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-black text-white ${isReviewUnit ? 'bg-sky-600' : (typeof walletXp === 'number' && walletXp <= 0) ? 'bg-rose-600' : 'bg-red-600'}`}>
             <Zap size={12} className="fill-current" />
             {isReviewUnit ? 'Ôn lại · 0 XP' : `${displayXp ?? '-'} XP`}
           </span>
@@ -1299,12 +1343,12 @@ function LessonView({
                       type="button"
                       onClick={() => setVideoId(v.id)}
                       className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-black transition ${isSel
-                        ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-emerald-300 hover:bg-emerald-50'}`}
+                        ? 'border-red-600 bg-red-600 text-white shadow-sm'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-red-200 hover:bg-red-50'}`}
                     >
                       <span>{v.title || `Video ${vIdx + 1}`}</span>
                       {vQuestions.length > 0 && (
-                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${isSel ? 'bg-white/20 text-white' : 'bg-white text-emerald-700'}`}>
+                        <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${isSel ? 'bg-white/20 text-white' : 'bg-white text-red-700'}`}>
                           {vDone}/{vQuestions.length}
                         </span>
                       )}
@@ -1338,7 +1382,7 @@ function LessonView({
                 maxCheckpointSec={firstUnanswered ? firstUnanswered.atSec : null}
               />
             ) : (
-              <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/40 p-5 text-sm font-semibold text-emerald-900">
+              <div className="rounded-2xl border border-dashed border-red-200 bg-red-50/70 p-5 text-sm font-semibold text-emerald-900">
                 Video này chưa gắn link - toàn bộ câu hỏi trắc nghiệm bên dưới đã được mở để bạn làm ngay.
               </div>
             )}
@@ -1348,11 +1392,11 @@ function LessonView({
         <section className="space-y-4 rounded-[22px] border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-black text-slate-900">
-              <Gamepad2 size={18} className="text-emerald-600" /> Câu hỏi kiểm tra nhanh
+              <Gamepad2 size={18} className="text-red-700" /> {tr('Câu hỏi kiểm tra nhanh')}
             </h3>
             {totalCount > 0 && (
-              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-black tabular-nums text-emerald-700">
-                {confirmedCount}/{totalCount} câu đã xong
+              <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-black tabular-nums text-red-700">
+                {tr(`${confirmedCount}/${totalCount} câu đã xong`)}
               </span>
             )}
           </div>
@@ -1368,7 +1412,7 @@ function LessonView({
           ) : (
             <div className="space-y-4">
               {questionsWithCheckpoints.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+                <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-3">
                   {questionsWithCheckpoints.map((q, idx) => {
                     const unlocked = isQuestionUnlocked(q, idx);
                     const selected = activeQuestion.id === q.id;
@@ -1376,58 +1420,84 @@ function LessonView({
                       <button
                         key={q.id}
                         type="button"
-                        disabled={!unlocked}
                         onClick={() => {
-                          if (!unlocked) return;
                           setActiveQuestionId(q.id);
                           setWrongState(null);
                           setRetryWaitSec(0);
                           setRetryDraftChoiceId('');
                         }}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-extrabold transition ${selected
-                          ? 'border-emerald-500 bg-emerald-600 text-white shadow-[0_4px_12px_rgba(16,185,129,0.32)]'
+                        className={`inline-flex items-center gap-1 rounded-[10px] border px-2.5 py-1.5 text-[11.5px] font-extrabold transition cursor-pointer ${selected
+                          ? 'border-red-600 bg-red-600 text-white'
                           : q.confirmed
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:border-emerald-300 cursor-pointer'
+                            ? 'border-green-200 bg-green-50 text-green-700 hover:border-green-300'
                             : unlocked
-                              ? 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300 cursor-pointer'
-                              : 'cursor-not-allowed border-slate-200/80 bg-slate-50 text-slate-400 opacity-80'}`}
+                              ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              : 'border-slate-200 bg-slate-50 text-slate-400 hover:bg-slate-100'}`}
                       >
                         {q.confirmed ? <CheckCircle2 size={12} /> : !unlocked ? <Lock size={11} /> : null}
-                        <span>Câu {idx + 1}</span>
+                        <span>{tr(`Câu ${idx + 1}`)}</span>
                       </button>
                     );
                   })}
                 </div>
               )}
 
-              {!activeUnlocked ? (
-                <div className="space-y-3 rounded-2xl border border-emerald-100 bg-emerald-50/45 p-5 text-center">
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm ring-1 ring-emerald-200">
-                    <Lock size={20} />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-sm font-black text-slate-900">
-                      {activeQuestion.atSec > 0
-                        ? `Xem video đến mốc ${formatClock(activeQuestion.atSec)} để mở Câu ${activeQuestionIndex + 1}`
-                        : `Hoàn thành Câu ${activeQuestionIndex} để mở Câu ${activeQuestionIndex + 1}`}
-                    </p>
-                    {activeQuestion.atSec > 0 && (
-                      <p className="text-xs font-semibold tabular-nums text-slate-500">
-                        Đã xem {formatClock(Math.max(maxWatchedSec, currentTime))} / {formatClock(activeQuestion.atSec)} — xem tới đâu câu trắc nghiệm mở tới đó.
+              {!activeUnlocked ? (() => {
+                const watchedForGate = Math.max(maxWatchedSec, currentTime);
+                const gateTargetSec = Math.max(0, Number(activeQuestion.atSec) || 0);
+                const lockedProgressPct = gateTargetSec > 0
+                  ? Math.min(100, Math.max(4, Math.round((watchedForGate / gateTargetSec) * 100)))
+                  : 0;
+                return (
+                  <div className="space-y-2.5 rounded-[14px] border border-slate-200 bg-slate-50 p-5 text-center">
+                    <CrystalPadlockSvg />
+                    <div className="space-y-1">
+                      <p className="text-[15px] font-extrabold text-slate-900">
+                        {tr(activeQuestion.timingPending
+                          ? `Phát video để xác định mốc mở Câu ${activeQuestionIndex + 1}`
+                          : activeQuestion.atSec > 0
+                            ? `Xem video đến mốc ${formatClock(activeQuestion.atSec)} để mở Câu ${activeQuestionIndex + 1}`
+                            : `Hoàn thành Câu ${activeQuestionIndex} để mở Câu ${activeQuestionIndex + 1}`)}
                       </p>
+                      {activeQuestion.timingPending ? (
+                        <p className="text-xs font-medium text-slate-500">
+                          Mốc câu hỏi sẽ hiển thị ngay khi video tải xong thời lượng.
+                        </p>
+                      ) : activeQuestion.atSec > 0 && (
+                        <p className="text-xs font-medium tabular-nums text-slate-500">
+                          {tr(`Đã xem ${formatClock(watchedForGate)} / ${formatClock(activeQuestion.atSec)} - xem tới đâu câu trắc nghiệm mở tới đó.`)}
+                        </p>
+                      )}
+                    </div>
+                    <div className="mx-auto h-2 w-full max-w-sm overflow-hidden rounded-full border border-slate-200 bg-white p-0.5">
+                      <div
+                        className="h-full rounded-full bg-red-600 transition-all duration-200"
+                        style={{ width: `${lockedProgressPct}%` }}
+                      />
+                    </div>
+                    {selectedVideoHasUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isVideoPlaying) {
+                            playerControlRef.current?.pause?.();
+                            setIsVideoPlaying(false);
+                          } else {
+                            playerControlRef.current?.play?.();
+                            setIsVideoPlaying(true);
+                          }
+                        }}
+                        className="inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-full bg-red-600 hover:bg-red-700 px-5 py-2.5 text-sm font-extrabold text-white transition cursor-pointer"
+                      >
+                        {isVideoPlaying
+                          ? <Pause size={15} fill="currentColor" />
+                          : <Play size={15} fill="currentColor" className="ml-0.5" />}
+                        <span>{tr(isVideoPlaying ? 'Đang phát video' : (watchedForGate > 0.5 ? 'Tạm dừng' : 'Bắt đầu xem video'))}</span>
+                      </button>
                     )}
                   </div>
-                  {selectedVideoHasUrl && (
-                    <button
-                      type="button"
-                      onClick={() => playerControlRef.current?.play?.()}
-                      className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2 text-xs font-black text-white shadow-sm hover:bg-emerald-700 cursor-pointer"
-                    >
-                      <Play size={14} fill="currentColor" /> Chờ câu hỏi tiếp theo
-                    </button>
-                  )}
-                </div>
-              ) : (() => {
+                );
+              })() : (() => {
                 const inWrongMode = wrongState?.itemId === activeQuestion.id && !activeQuestion.confirmed;
                 const isWaiting = inWrongMode && retryWaitSec > 0;
                 const busy = submittingId === activeQuestion.id;
@@ -1468,17 +1538,17 @@ function LessonView({
                                 submitAnswer(activeQuestion.id, { choiceId: opt.id }, opt.id);
                               }}
                               className={`flex w-full items-center gap-2.5 rounded-full border px-4 py-2.5 text-left text-sm font-semibold transition !shadow-none ${isCorrectOption || isDraftPicked
-                                ? 'border-slate-900 bg-slate-100 text-slate-900'
+                                ? 'border-red-600 bg-red-50/70 text-red-900'
                                 : isWrongClicked
                                   ? 'border-rose-400 bg-rose-50 text-rose-900'
-                                  : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/40'}`}
+                                  : 'cursor-pointer border-slate-200 bg-white text-slate-800 hover:border-red-200 hover:bg-red-50/70'}`}
                             >
                               <span className={`shrink-0 font-black ${isCorrectOption || isDraftPicked ? 'text-emerald-700' : 'text-slate-700'}`}>
                                 {String.fromCharCode(65 + optIdx)}.
                               </span>
                               <span className="min-w-0 flex-1 leading-snug">{opt.text}</span>
                               {isCorrectOption && (
-                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
+                                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
                                   <Check size={12} strokeWidth={3} />
                                 </span>
                               )}
@@ -1498,7 +1568,7 @@ function LessonView({
                     )}
 
                     {activeQuestion.confirmed && (
-                      <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 px-3.5 py-2.5">
+                      <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-red-50/90 px-3.5 py-2.5">
                         <Mascot mood="happy" size={40} className="shrink-0" />
                         <p className="text-xs font-bold leading-relaxed text-emerald-950 sm:text-[13px]">
                           {activeQuestion.explanation || 'Chính xác! Bạn đã trả lời đúng câu hỏi ở mốc này.'}
@@ -1524,7 +1594,7 @@ function LessonView({
                             type="button"
                             disabled={!canRetryMcq || busy}
                             onClick={() => canRetryMcq && submitAnswer(activeQuestion.id, { choiceId: retryDraftChoiceId }, retryDraftChoiceId)}
-                            className={`inline-flex items-center justify-center gap-2 rounded-full bg-emerald-600 px-5 py-2.5 text-xs font-black text-white shadow-sm transition ${(!canRetryMcq || busy) ? 'cursor-not-allowed opacity-45' : 'hover:bg-emerald-700 cursor-pointer'}`}
+                            className={`inline-flex items-center justify-center gap-2 rounded-full bg-red-600 px-5 py-2.5 text-xs font-black text-white shadow-sm transition ${(!canRetryMcq || busy) ? 'cursor-not-allowed opacity-45' : 'hover:bg-red-600 cursor-pointer'}`}
                           >
                             <RotateCcw size={14} />
                             <span>{busy ? 'Đang kiểm tra...' : isWaiting ? `Thử lại (${retryWaitSec}s)` : 'Thử lại'}</span>
@@ -1554,8 +1624,8 @@ function LessonView({
                 aria-expanded={contentExpanded}
                 className="group flex items-center gap-2 text-left text-slate-900 cursor-pointer"
               >
-                <NotebookPen size={17} className="text-emerald-600" />
-                <h3 className="text-sm font-black tracking-tight text-slate-900 transition-colors group-hover:text-emerald-700 sm:text-base">
+                <NotebookPen size={17} className="text-red-700" />
+                <h3 className="text-sm font-black tracking-tight text-slate-900 transition-colors group-hover:text-red-700 sm:text-base">
                   {selectedVideoHasUrl ? 'Tóm tắt nội dung bài học' : 'Nội dung bài học'}
                 </h3>
               </button>
@@ -1564,7 +1634,7 @@ function LessonView({
                 type="button"
                 onClick={() => setContentExpanded((prev) => !prev)}
                 aria-expanded={contentExpanded}
-                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100/80 cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-red-50/80 px-3.5 py-1.5 text-xs font-bold text-red-700 transition hover:bg-red-100/80 cursor-pointer"
               >
                 <span>{contentExpanded ? 'Thu gọn' : 'Xem nội dung'}</span>
                 {contentExpanded ? <ChevronUp size={14} strokeWidth={2.2} /> : <ChevronDown size={14} strokeWidth={2.2} />}
@@ -1580,7 +1650,7 @@ function LessonView({
                         key={c.id}
                         type="button"
                         onClick={() => setContentId(c.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${selectedContent.id === c.id ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-extrabold ${selectedContent.id === c.id ? 'border-red-600 bg-red-600 text-white' : 'border-slate-200 bg-white text-slate-700'}`}
                       >
                         <span>{c.title || `Nội dung ${idx + 1}`}</span>
                         {activeUnitData.noteDoneIds?.includes(c.id) && <CheckCircle2 size={13} />}
@@ -1604,28 +1674,40 @@ function LessonView({
         )}
       </div>
 
-      <footer
-        data-lesson-fixed-footer
-        className="sticky bottom-0 z-30 mt-6 -mx-2 flex items-center justify-between gap-3 rounded-t-2xl border-t border-emerald-100/90 bg-white/92 px-3 py-3 shadow-[0_-10px_28px_-14px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:-mx-4 sm:px-5 lg:-mx-8 lg:px-8"
-        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
-      >
-        <button
-          type="button"
-          disabled={!prevUnit}
-          onClick={() => prevUnit && onOpenUnit(prevUnit.id)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
-        >
-          <ArrowLeft size={16} /> Bài trước
-        </button>
-        <button
-          type="button"
-          onClick={() => (nextUnit ? onOpenUnit(nextUnit.id) : onBack())}
-          className="dew-btn-primary inline-flex items-center gap-1.5 rounded-full px-5 py-2.5 text-sm font-black text-white shadow-md transition cursor-pointer"
-        >
-          <span>{nextUnit ? 'Tiếp tục bài học' : 'Về danh sách bài'}</span>
-          <ArrowRight size={16} />
-        </button>
-      </footer>
+      {(() => {
+        const canGoPrev = Boolean(prevUnit && !prevUnit.locked);
+        const canGoNext = !nextUnit || !nextUnit.locked;
+        return (
+          <footer
+            data-lesson-fixed-footer
+            className="sticky bottom-0 z-30 mt-6 -mx-2 flex items-center justify-between gap-3 rounded-t-2xl border-t border-slate-200 bg-white/95 px-3 py-3 shadow-[0_-10px_28px_-14px_rgba(15,23,42,0.16)] backdrop-blur-xl sm:-mx-4 sm:px-5 lg:-mx-8 lg:px-8"
+            style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))' }}
+          >
+            <button
+              type="button"
+              disabled={!canGoPrev}
+              onClick={() => canGoPrev && prevUnit && onOpenUnit(prevUnit.id)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-extrabold text-slate-700 shadow-sm transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+            >
+              <ArrowLeft size={16} /> {tr(unitFooterLabel(prevUnit, 'prev'))}
+            </button>
+            <button
+              type="button"
+              disabled={!canGoNext}
+              title={!canGoNext ? 'Hoàn thành bài hiện tại để mở bài tiếp theo' : undefined}
+              onClick={() => {
+                if (!canGoNext) return;
+                if (nextUnit) onOpenUnit(nextUnit.id);
+                else onBack();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:hover:bg-red-600 px-5 py-2.5 text-sm font-extrabold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
+            >
+              <span>{tr(unitFooterLabel(nextUnit, 'next'))}</span>
+              {canGoNext ? <ArrowRight size={16} /> : <Lock size={14} />}
+            </button>
+          </footer>
+        );
+      })()}
 
       {outOfXpModalOpen && !document.fullscreenElement && (
         <div
@@ -1642,6 +1724,7 @@ function LessonView({
 export default function LessonPracticeCatalogPage({ embedded = false, onSummaryChange = null } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { studentTrainingData } = useData();
+  const { tr } = useLanguage();
   const requestedSubjectId = searchParams.get('subjectId') || '';
   const lessonUnitId = searchParams.get('lesson') || searchParams.get('unitId') || '';
   const sectionParam = searchParams.get('section') || '';
@@ -1800,14 +1883,17 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
         noteDoneIds: res.data.noteDoneIds || u.noteDoneIds || [],
         practiceDone: res.data.practiceDone,
       } : u)));
+      if (res.data.status === 'completed' && activeSubjectId) {
+        loadUnits(activeSubjectId).catch(() => {});
+      }
       return true;
     } catch {
       return false;
     }
-  }, []);
+  }, [activeSubjectId, loadUnits]);
 
   const guideSection = guideOpen && (
-    <section className="rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-red-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-base font-black text-slate-900">Hướng dẫn học</h2>
         <button type="button" onClick={() => setGuideOpen(false)} aria-label="Đóng hướng dẫn" className="rounded-lg p-1 text-slate-400 hover:bg-slate-100">
@@ -1892,12 +1978,12 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
         ) : (
           <header className="dp-dew-welcome flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-600 text-white shadow-sm">
                 <BookOpen size={22} />
               </span>
               <div className="min-w-0">
                 <h1 className="text-lg font-black text-slate-900 sm:text-xl">Luyện tập theo môn</h1>
-                <p className="text-xs font-semibold text-emerald-800 sm:text-sm">
+                <p className="text-xs font-semibold text-red-700 sm:text-sm">
                   Chọn môn học để xem video, làm trắc nghiệm theo mốc và nhận XP mỗi ngày (đúng +5 XP · sai −5 XP).
                 </p>
               </div>
@@ -1905,7 +1991,7 @@ export default function LessonPracticeCatalogPage({ embedded = false, onSummaryC
             <button
               type="button"
               onClick={() => setGuideOpen((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white/95 px-3.5 py-2 text-xs font-extrabold text-emerald-700 shadow-sm transition hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 bg-white/95 px-3.5 py-2 text-xs font-extrabold text-red-700 shadow-sm transition hover:bg-white"
             >
               <CircleHelp size={15} /> {guideOpen ? 'Ẩn hướng dẫn' : 'Hướng dẫn học'}
             </button>

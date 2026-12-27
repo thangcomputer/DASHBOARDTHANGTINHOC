@@ -45,7 +45,6 @@ import { getMobileImageSource, resolveMobilePublicUrl } from '../services/apiCli
 import { messageService, notificationService, scheduleService, teacherFinanceService } from '../services/mockService';
 import { LoginScreen } from '../screens/LoginScreen';
 import { EditableMobileAvatar } from '../components/EditableMobileAvatar';
-import { hasCustomAvatarUri } from '../utils/contactAvatars';
 import { SubscriptionExpiredScreen } from '../components/subscription/SubscriptionRenew';
 import { hasFeedPostAccess, hasMeetAccessClient, hasOwnedCourseAccess } from '../services/subscriptionApi';
 import { HomeScreen } from '../screens/HomeScreen';
@@ -1287,9 +1286,6 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
   );
   const barHeight = 62;
   const bottomOffset = Math.max(insets.bottom, 10);
-  const avatarSource = user?.avatar && hasCustomAvatarUri(user.avatar)
-    ? getMobileImageSource(user.avatar)
-    : undefined;
 
   return (
     <Animated.View
@@ -1298,17 +1294,13 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
         styles.studentCapsuleBar,
         isDark ? styles.studentCapsuleBarDark : styles.studentCapsuleBarDew,
         Platform.OS === 'web' && ({
-          backgroundColor: 'transparent',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.18)' : 'rgba(255, 255, 255, 0.86)',
-          borderTopColor: isDark ? 'rgba(255, 255, 255, 0.24)' : 'rgba(255, 255, 255, 0.98)',
-          backgroundImage: isDark
-            ? 'radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 56%), linear-gradient(180deg, rgba(30, 41, 59, 0.84) 0%, rgba(15, 23, 42, 0.78) 54%, rgba(15, 23, 42, 0.88) 100%)'
-            : 'radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0) 58%), linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 252, 0.86) 52%, rgba(255, 255, 255, 0.92) 100%)',
-          backdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
-          WebkitBackdropFilter: 'blur(24px) saturate(200%) brightness(1.06)',
+          backgroundColor: isDark ? 'rgba(15, 23, 42, 0.94)' : 'rgba(255, 255, 255, 0.96)',
+          borderColor: isDark ? 'rgba(148, 163, 184, 0.22)' : '#E2E8F0',
+          backdropFilter: 'blur(16px)',
+          WebkitBackdropFilter: 'blur(16px)',
           boxShadow: isDark
-            ? '0 12px 30px rgba(0, 0, 0, 0.48), inset 0 1.5px 1px rgba(255, 255, 255, 0.22), inset 0 -2px 6px rgba(148, 163, 184, 0.12)'
-            : '0 12px 32px rgba(15, 23, 42, 0.08), 0 3px 10px rgba(15, 23, 42, 0.05), inset 0 2px 2px rgba(255, 255, 255, 0.96), inset 0 -2px 6px rgba(226, 232, 240, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.42)',
+            ? '0 8px 24px rgba(0, 0, 0, 0.42)'
+            : '0 8px 24px rgba(15, 23, 42, 0.08)',
         } as never),
         {
           left: barSideInset,
@@ -1350,7 +1342,6 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
             : name === 'Finance'
               ? newFinanceTransactionCount
               : 0;
-        const isProfile = name === 'Profile';
         return (
           <Pressable
             key={name}
@@ -1372,25 +1363,19 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
                   styles.studentDewDroplet,
                   isDark && styles.studentDewDropletDark,
                   Platform.OS === 'web' && ({
-                    backgroundImage: isDark
-                      ? 'radial-gradient(circle at 30% 24%, rgba(248, 113, 113, 0.26) 0%, rgba(239, 68, 68, 0.18) 60%, rgba(127, 29, 29, 0.28) 100%)'
-                      : 'radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.98) 0%, rgba(254, 242, 242, 0.92) 56%, rgba(254, 226, 226, 0.72) 100%)',
-                    boxShadow: isDark
-                      ? '0 6px 16px rgba(220, 38, 38, 0.25), inset 0 1px 2px rgba(254, 202, 202, 0.25)'
-                      : '0 6px 16px rgba(220, 38, 38, 0.18), inset 0 2px 4px rgba(255, 255, 255, 0.98), inset 0 -3px 6px rgba(220, 38, 38, 0.14)',
+                    backgroundColor: isDark ? 'rgba(220, 38, 38, 0.18)' : '#FEF2F2',
+                    borderColor: isDark ? 'rgba(248, 113, 113, 0.35)' : '#FECACA',
+                    borderWidth: 1,
+                    boxShadow: 'none',
                   } as never),
                 ]}
               >
-                {!isDark ? <View style={styles.studentDewDropletGleam} pointerEvents="none" /> : null}
-                <Icon size={22} color={isDark ? '#F87171' : dewColors.primary600} strokeWidth={2.3} />
+                <Icon size={22} color={isDark ? '#F87171' : '#DC2626'} strokeWidth={2.3} />
                 <View
                   pointerEvents="none"
                   style={[
                     styles.studentDewDropletDot,
-                    Platform.OS === 'web' && ({
-                      backgroundImage: 'radial-gradient(circle at 32% 30%, #FCA5A5 0%, #EF4444 55%, #991B1B 100%)',
-                      boxShadow: '0 2px 5px rgba(220, 38, 38, 0.30)',
-                    } as never),
+                    { backgroundColor: '#DC2626' },
                   ]}
                 />
                 {badgeCount > 0 ? (
@@ -1401,22 +1386,11 @@ const StudentFiveTabBar = React.memo(function StudentFiveTabBar({
               </View>
             ) : (
               <View style={styles.studentCapsuleIconWrap}>
-                {!freeMenu && isProfile && avatarSource ? (
-                  <Image
-                    source={avatarSource}
-                    style={[
-                      styles.studentCapsuleAvatar,
-                      { borderColor: '#CBD5E1' },
-                    ]}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Icon
-                    size={22}
-                    color={isDark ? '#94A3B8' : '#64748B'}
-                    strokeWidth={1.95}
-                  />
-                )}
+                <Icon
+                  size={22}
+                  color={isDark ? '#94A3B8' : '#64748B'}
+                  strokeWidth={1.95}
+                />
                 {badgeCount > 0 ? (
                   <View style={styles.studentCapsuleBadge}>
                     <Text style={styles.studentCapsuleBadgeText}>{badgeCount > 9 ? '9+' : badgeCount}</Text>
@@ -1555,6 +1529,7 @@ const DrawerMenuRow = React.memo(function DrawerMenuRow({
 
 const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSignOut }: { onSignOut: () => void }) {
   const { user, subscription } = useAuth();
+  const { t } = useLanguage();
   const { isDark } = useAppTheme();
   const { width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -1614,7 +1589,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
           items: [
             { label: 'Tổng quan', destination: 'Home', icon: House },
             ...(freeMenu ? [{ label: 'Danh mục khóa học', destination: 'StudentCourses' as const, icon: Layers }] : []),
-            ...(!freeMenu ? [{ label: 'Luyện tập', destination: 'DailyPractice' as const, icon: Gamepad2 }] : []),
+            { label: 'Luyện tập', destination: 'DailyPractice' as const, icon: Gamepad2 },
             { label: 'Hộp thư', destination: 'Messages', icon: MessageCircle },
             { label: 'Lịch học', destination: 'Schedule', icon: CalendarDays },
             { label: 'Bài tập và tài nguyên', destination: 'Assignments', icon: FileBox },
@@ -1853,7 +1828,7 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
           <ScrollView style={styles.drawerScroll} contentContainerStyle={styles.drawerItems} showsVerticalScrollIndicator={false}>
             {menuSections.map((section) => (
               <View key={section.label} style={styles.drawerSection}>
-                <Text style={[styles.drawerSectionLabel, dewdropStyle && styles.drawerSectionLabelDew]}>{section.label}</Text>
+                <Text style={[styles.drawerSectionLabel, dewdropStyle && styles.drawerSectionLabelDew]}>{t(section.label)}</Text>
                 <View style={styles.drawerSectionItems}>
                   {section.items.map(({ label, destination, icon }) => {
                     const selected = activeDestination === destination;
@@ -1877,96 +1852,79 @@ const FloatingNavigationMenu = React.memo(function FloatingNavigationMenu({ onSi
             ))}
           </ScrollView>
           <View style={[styles.drawerFooter, dewdropStyle && styles.drawerFooterDew]}>
-            <View style={styles.drawerFooterUtilityRow}>
-              <View style={styles.drawerFooterSwitchGroup}>
-                <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} />
-                <ThemeSwitcherCard variant="pill" />
-              </View>
-              <View style={styles.drawerFooterIconGroup}>
-                <Pressable
-                  onPress={toggleSound}
+            <View style={[styles.drawerFooterUtilityBar, dewdropStyle ? styles.drawerFooterUtilityBarDew : styles.drawerFooterUtilityBarDark]}>
+              <LanguageSwitcher variant="pill" theme={isDark ? 'dark' : 'light'} />
+              <ThemeSwitcherCard variant="pill" />
+              <Pressable
+                onPress={toggleSound}
+                style={({ pressed }) => [
+                  styles.drawerFooterSoundBtn,
+                  dewdropStyle ? styles.drawerFooterSoundBtnDew : styles.drawerFooterSoundBtnDark,
+                  pressed && { opacity: 0.85 },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
+                accessibilityState={{ checked: soundEnabled }}
+              >
+                {soundEnabled
+                  ? <Volume2 size={14} color={dewdropStyle ? '#DC2626' : '#F87171'} strokeWidth={2.2} />
+                  : <VolumeX size={14} color={dewdropStyle ? '#64748B' : '#94A3B8'} strokeWidth={2.2} />}
+                <Text
+                  numberOfLines={1}
                   style={[
-                    styles.drawerFooterIconBtn,
-                    dewdropStyle ? styles.drawerFooterIconBtnDew : styles.drawerFooterIconBtnDark,
+                    styles.drawerFooterSoundText,
+                    dewdropStyle ? styles.drawerFooterSoundTextDew : styles.drawerFooterSoundTextDark,
+                    !soundEnabled && styles.drawerFooterSoundTextMuted,
                   ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-                  accessibilityState={{ checked: soundEnabled }}
                 >
-                  {soundEnabled
-                    ? <Volume2 size={15} color={dewdropStyle ? '#334155' : '#CBD5E1'} />
-                    : <VolumeX size={15} color={dewdropStyle ? '#334155' : '#CBD5E1'} />}
-                </Pressable>
-              </View>
+                  {soundEnabled ? 'Bật âm' : 'Tắt âm'}
+                </Text>
+              </Pressable>
             </View>
             <View style={styles.drawerFooterActionRow}>
               <Pressable
                 onPress={() => openDestination('Profile')}
-                style={[
+                style={({ pressed }) => [
                   styles.drawerFooterActionBtn,
-                  styles.drawerFooterProfileBtn,
-                  activeDestination === 'Profile' && (dewdropStyle
-                    ? styles.drawerItemActiveDew
-                    : isBrandStudent ? styles.drawerItemActiveBrand : styles.drawerItemActive),
+                  dewdropStyle ? styles.drawerFooterProfileBtnDew : styles.drawerFooterProfileBtnDark,
+                  activeDestination === 'Profile' && styles.drawerFooterProfileBtnActive,
+                  pressed && { opacity: 0.9 },
                 ]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: activeDestination === 'Profile' }}
               >
-                {activeDestination === 'Profile' && dewdropStyle ? (
-                  <DewGradientFill colors={dewGradients.sidebarActive} borderRadius={9999} />
-                ) : null}
-                <View
-                  style={[
-                    styles.drawerFooterActionIcon,
-                    dewdropStyle ? styles.drawerFooterActionIconDew : styles.drawerFooterActionIconDark,
-                    activeDestination === 'Profile' && styles.drawerItemIconActiveDew,
-                  ]}
-                >
-                  <UserRound
-                    size={15}
-                    color={activeDestination === 'Profile' ? '#FFFFFF' : (dewdropStyle ? '#334155' : '#CBD5E1')}
-                  />
-                </View>
+                <UserRound
+                  size={15}
+                  strokeWidth={2.2}
+                  color={activeDestination === 'Profile' ? '#FFFFFF' : (dewdropStyle ? '#334155' : '#CBD5E1')}
+                />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.drawerFooterActionText,
-                    dewdropStyle && styles.drawerItemTextDew,
-                    activeDestination === 'Profile' && styles.drawerItemTextActive,
+                    dewdropStyle ? styles.drawerFooterProfileTextDew : styles.drawerFooterProfileTextDark,
+                    activeDestination === 'Profile' && styles.drawerFooterProfileTextActive,
                   ]}
                 >
                   Hồ sơ
                 </Text>
-                {activeDestination === 'Profile' ? (
-                  <View
-                    style={[
-                      styles.drawerItemSelectedMark,
-                      isBrandStudent && styles.drawerItemSelectedMarkBrand,
-                      dewdropStyle && styles.drawerItemSelectedMarkDew,
-                    ]}
-                  />
-                ) : null}
               </Pressable>
               <Pressable
                 onPress={() => { closeMenuImmediate(); onSignOut(); }}
-                style={[styles.drawerFooterActionBtn, styles.drawerFooterLogoutBtn]}
+                style={({ pressed }) => [
+                  styles.drawerFooterActionBtn,
+                  dewdropStyle ? styles.drawerFooterLogoutBtnDew : styles.drawerFooterLogoutBtnDark,
+                  pressed && { opacity: 0.9 },
+                ]}
                 accessibilityRole="button"
                 accessibilityLabel="Đăng xuất"
               >
-                <View
-                  style={[
-                    styles.drawerFooterActionIcon,
-                    dewdropStyle ? styles.drawerFooterLogoutIconDew : styles.drawerFooterLogoutIconDark,
-                  ]}
-                >
-                  <LogOut size={15} color={dewdropStyle ? '#DC2626' : '#FCA5A5'} />
-                </View>
+                <LogOut size={15} strokeWidth={2.2} color={dewdropStyle ? '#DC2626' : '#FCA5A5'} />
                 <Text
                   numberOfLines={1}
                   style={[
                     styles.drawerFooterActionText,
-                    styles.drawerFooterLogoutText,
-                    dewdropStyle && styles.drawerLogoutTextDew,
+                    dewdropStyle ? styles.drawerFooterLogoutTextDew : styles.drawerFooterLogoutTextDark,
                   ]}
                 >
                   Đăng xuất
@@ -2477,7 +2435,7 @@ const styles = StyleSheet.create({
     height: 30,
     borderRadius: 15,
     borderWidth: 2,
-    borderColor: '#0F172A',
+    borderColor: '#CBD5E1',
   },
   studentCapsuleAvatarActive: {
     borderColor: dewColors.primary600,
@@ -2509,7 +2467,7 @@ const styles = StyleSheet.create({
     width: 15,
     height: 15,
     borderRadius: 8,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#64748B',
     borderWidth: 1,
     borderColor: '#FFFFFF',
     alignItems: 'center',
@@ -2562,7 +2520,7 @@ const styles = StyleSheet.create({
   navLabelActiveBrand: { color: '#DC2626', fontWeight: '900' },
   persistentTabBadge: { position: 'absolute', top: -7, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, overflow: 'hidden', borderRadius: 9, backgroundColor: colors.brand, color: '#FFFFFF', fontSize: 10, lineHeight: 18, fontWeight: '700', textAlign: 'center', textAlignVertical: 'center' },
   persistentTabBadgeBrand: { backgroundColor: '#DC2626' },
-  navLockBadge: { position: 'absolute', top: -6, right: -6, width: 17, height: 17, borderRadius: 9, backgroundColor: '#0F172A', alignItems: 'center', justifyContent: 'center' },
+  navLockBadge: { position: 'absolute', top: -6, right: -6, width: 17, height: 17, borderRadius: 9, backgroundColor: '#64748B', alignItems: 'center', justifyContent: 'center' },
   floatingSupportHandle: { position: 'absolute', right: 0, zIndex: 19 },
   floatingSupportButton: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 3, paddingLeft: 4, paddingRight: 14, borderWidth: 2, borderRightWidth: 0, borderColor: '#F59E0B', borderTopLeftRadius: 999, borderBottomLeftRadius: 999, backgroundColor: '#FFF8EB', backgroundImage: 'linear-gradient(145deg, #FFF8EB 0%, #FFFFFF 100%)', boxShadow: 'inset 2px 2px 5px rgba(120, 53, 15, 0.16), inset -2px -2px 5px rgba(255, 255, 255, 0.98), 0px 2px 5px rgba(15, 23, 42, 0.08)' },
   floatingSupportButtonGreen: { borderColor: '#FCA5A5', backgroundColor: '#FFFFFF', backgroundImage: 'none' },
@@ -2620,7 +2578,7 @@ const styles = StyleSheet.create({
   drawerRoleTeacher: { color: '#FCD34D' },
   drawerRoleDew: { color: '#334155' },
   drawerScroll: { flex: 1 },
-  drawerItems: { paddingTop: spacing.xs, paddingBottom: spacing.md, gap: spacing.md },
+  drawerItems: { paddingTop: spacing.xs, paddingBottom: 32, gap: spacing.md },
   drawerSection: { gap: spacing.xs },
   drawerSectionLabel: { paddingHorizontal: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.xs, color: '#94A3B8', fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
   drawerSectionLabelDew: { color: '#475569' },
@@ -2629,7 +2587,7 @@ const styles = StyleSheet.create({
   drawerItemDew: { borderRadius: 9999, overflow: 'hidden' },
   drawerItemActive: { borderColor: 'rgba(220, 38, 38, 0.28)', borderWidth: 1, backgroundColor: '#DC2626' },
   drawerItemActiveBrand: { borderColor: 'rgba(220, 38, 38, 0.28)', borderWidth: 1, backgroundColor: '#DC2626' },
-  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(255, 255, 255, 0.34)', borderBottomColor: 'rgba(153, 27, 27, 0.45)', backgroundColor: '#DC2626', ...dewShadows.btnPrimary },
+  drawerItemActiveDew: { borderWidth: 1, borderColor: 'rgba(220, 38, 38, 0.28)', backgroundColor: '#DC2626' },
   drawerItemPressed: { backgroundColor: 'rgba(255,255,255,0.12)' },
   drawerItemPressedDew: { backgroundColor: '#F1F5F9' },
   drawerItemIcon: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.06)' },
@@ -2646,27 +2604,31 @@ const styles = StyleSheet.create({
   drawerItemSelectedMark: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F87171' },
   drawerItemSelectedMarkBrand: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F87171' },
   drawerItemSelectedMarkDew: { backgroundColor: '#FFFFFF' },
-  drawerFooter: { paddingTop: 8, marginTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.2)', gap: 6 },
+  drawerFooter: { paddingTop: 10, marginTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(148, 163, 184, 0.2)', gap: 8 },
   drawerFooterDew: { borderTopColor: '#E2E8F0' },
-  drawerFooterUtilityRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, paddingHorizontal: 2 },
-  drawerFooterSwitchGroup: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
-  drawerFooterIconGroup: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  drawerFooterIconBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  drawerFooterIconBtnCompact: { width: 30, height: 30, borderRadius: 15 },
-  drawerFooterIconBtnDew: { backgroundColor: '#F1F5F9' },
-  drawerFooterIconBtnDark: { backgroundColor: 'rgba(239, 68, 68, 0.16)' },
-  drawerFooterIconBtnActive: { backgroundColor: '#DC2626' },
-  drawerFooterActionRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  drawerFooterActionBtn: { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 9999, overflow: 'hidden' },
-  drawerFooterProfileBtn: { flex: 1, minWidth: 0 },
-  drawerFooterLogoutBtn: { flexShrink: 0 },
-  drawerFooterActionIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  drawerFooterActionIconDew: { backgroundColor: '#F1F5F9' },
-  drawerFooterActionIconDark: { backgroundColor: 'rgba(239, 68, 68, 0.16)' },
-  drawerFooterLogoutIconDew: { backgroundColor: '#FEF2F2' },
-  drawerFooterLogoutIconDark: { backgroundColor: 'rgba(244, 63, 94, 0.16)' },
-  drawerFooterActionText: { color: '#D5DCE7', fontSize: 13, fontWeight: '700', flexShrink: 1 },
-  drawerFooterLogoutText: { color: '#FCA5A5', fontWeight: '700' },
+  drawerFooterUtilityBar: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 4, borderRadius: 12, borderWidth: 1 },
+  drawerFooterUtilityBarDew: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
+  drawerFooterUtilityBarDark: { backgroundColor: 'rgba(255, 255, 255, 0.05)', borderColor: 'rgba(255, 255, 255, 0.1)' },
+  drawerFooterSoundBtn: { flex: 1, minWidth: 0, height: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: 8, borderRadius: 9, borderWidth: 1 },
+  drawerFooterSoundBtnDew: { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' },
+  drawerFooterSoundBtnDark: { backgroundColor: 'rgba(15, 23, 42, 0.72)', borderColor: 'rgba(255, 255, 255, 0.16)' },
+  drawerFooterSoundText: { fontSize: 11.5, fontWeight: '700' },
+  drawerFooterSoundTextDew: { color: '#334155' },
+  drawerFooterSoundTextDark: { color: '#E2E8F0' },
+  drawerFooterSoundTextMuted: { color: '#64748B' },
+  drawerFooterActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  drawerFooterActionBtn: { flex: 1, minWidth: 0, height: 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1 },
+  drawerFooterProfileBtnDew: { backgroundColor: '#FFFFFF', borderColor: '#E2E8F0' },
+  drawerFooterProfileBtnDark: { backgroundColor: 'rgba(255, 255, 255, 0.06)', borderColor: 'rgba(255, 255, 255, 0.12)' },
+  drawerFooterProfileBtnActive: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
+  drawerFooterLogoutBtnDew: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  drawerFooterLogoutBtnDark: { backgroundColor: 'rgba(239, 68, 68, 0.14)', borderColor: 'rgba(248, 113, 113, 0.3)' },
+  drawerFooterActionText: { fontSize: 13, fontWeight: '700', flexShrink: 1 },
+  drawerFooterProfileTextDew: { color: '#0F172A' },
+  drawerFooterProfileTextDark: { color: '#E2E8F0' },
+  drawerFooterProfileTextActive: { color: '#FFFFFF', fontWeight: '800' },
+  drawerFooterLogoutTextDew: { color: '#DC2626' },
+  drawerFooterLogoutTextDark: { color: '#FCA5A5' },
   homeArcButton: {
     width: 58,
     height: 58,

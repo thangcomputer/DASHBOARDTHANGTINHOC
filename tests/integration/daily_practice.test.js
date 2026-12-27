@@ -326,7 +326,7 @@ test('lối vào 1 từ Tổng quan (web + mobile)', () => {
   const web = read('client/src/components/student/StudentOverviewTab.jsx');
   assert.ok(web.includes("navigate('/student/daily-practice')"));
   assert.ok((web.includes('<DuoHeroCard') || web.includes('<WelcomeHero')) && web.includes('<DuoDailyQuestsCard'));
-  assert.ok(web.includes('Luyện tập hằng ngày') || web.includes('Làm ngay'));
+  assert.ok(web.includes('Luyện tập'));
   assert.ok(!read('client/src/components/student/LearningGoalCard.jsx').includes('DailyStreakCta'), 'không lặp ở thẻ Mục tiêu');
 
   const mobile = read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx');
@@ -360,10 +360,14 @@ test('gắn đủ: route server, menu + trang web, admin, màn mobile, đếm gi
   assert.ok(!/router\.(get|post|put|delete)\('\/(topics|questions|starter)[^']*', (?!\.\.\.requireAdmin)/.test(routes), 'mọi route admin đều cần quyền');
 
   const sidebar = read('client/src/components/AppSidebar.jsx');
-  assert.ok(
-    sidebar.includes("{ key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập hằng ngày', path: '/student/daily-practice'")
-    || sidebar.includes("{ key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập', path: '/student/daily-practice'"),
-  );
+  assert.ok(sidebar.includes("{ key: 'daily-practice', icon: Gamepad2, label: 'Luyện tập', mobileLabel: 'Luyện tập', path: '/student/daily-practice'"));
+  const dashboardLayout = read('client/src/components/DashboardLayout.jsx');
+  assert.ok(dashboardLayout.includes("'daily-practice': 'Luyện tập'"));
+  assert.ok(dashboardLayout.includes("pathname.includes('/daily-practice')) return 'Luyện tập'"));
+  const commandPalette = read('client/src/components/ui/CommandPalette.jsx');
+  assert.ok(commandPalette.includes("{ id: 'adm-dp', label: 'Luyện tập'"));
+  assert.ok(commandPalette.includes("{ id: 'stu-dp', label: 'Luyện tập'"));
+  assert.ok(read('client/src/components/student/StudentOverviewTab.jsx').includes("'Luyện tập')"));
   assert.ok(sidebar.includes("hash: 'daily-practice'") && sidebar.includes('PERMISSIONS.MANAGE_STUDENT_TRAINING'));
   assert.ok(read('client/src/App.jsx').includes('<Route path="/student/daily-practice"'));
   assert.ok(read('client/src/components/AdminDashboard.jsx').includes("activeTab === 'daily-practice' && <AdminLazyDailyPracticeTab />"));
@@ -375,11 +379,9 @@ test('gắn đủ: route server, menu + trang web, admin, màn mobile, đếm gi
     navigator.includes('<Stack.Screen name="DailyPractice" component={DailyPracticeScreen} />')
     || navigator.includes('<Stack.Screen name="DailyPractice" component={SyncedDailyPracticeScreen} />'),
   );
-  assert.ok(
-    navigator.includes("{ label: 'Luyện tập hằng ngày', destination: 'DailyPractice', icon: Gamepad2 }")
-    || navigator.includes("{ label: 'Luyện tập', destination: 'DailyPractice', icon: Gamepad2 }")
-    || navigator.includes("destination: 'DailyPractice' as const, icon: Gamepad2"),
-  );
+  assert.ok(navigator.includes("{ label: 'Luyện tập', destination: 'DailyPractice' as const, icon: Gamepad2 }"));
+  assert.ok(read('thang-tin-hoc-mobile/src/components/QuickAiPopupModal.tsx').includes("{ id: 'nav-dp', label: 'Luyện tập'"));
+  assert.ok(read('thang-tin-hoc-mobile/src/screens/HomeScreen.tsx').includes("t('Luyện tập', 'Practice')"));
   assert.ok(read('thang-tin-hoc-mobile/src/components/LearningGoalModal.tsx').includes("'DailyPractice',"));
   for (const sound of ['tap', 'pick', 'drop', 'correct', 'wrong', 'hint', 'win', 'sad']) {
     assert.ok(fs.existsSync(path.join(ROOT, `thang-tin-hoc-mobile/src/assets/audio/game-${sound}.wav`)), `thiếu âm thanh ${sound}`);

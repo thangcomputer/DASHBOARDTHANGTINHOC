@@ -4,7 +4,7 @@ Ngày đọc mã: 2026-12-05. Phạm vi: mã đang có trong repo. Không ghi da
 
 ## Hệ thống thực tế
 
-Một backend Express (`server.js`) phục vụ một web Vite/React (`client/`) và một app Expo (`thang-tin-hoc-mobile/`). Landing DewSkill nằm ở `landingpage-dewskill/`.
+Một backend Express (`server.js`) phục vụ một web Vite/React (`client/`) và một app Expo (`thang-tin-hoc-mobile/`). Landing GiaSuTinHoc24h nằm ở `giasutinhoc24h/`.
 
 Không có ba codebase Admin. Cùng một đăng nhập nội bộ (`POST /api/auth/login/internal`) mở sidebar Admin, trong đó các mục được nhóm **Học viên TT**, **DewSkill**, **Giảng viên**, **Nhân sự**, **Tài chính**, **Hệ thống** (`client/src/components/AppSidebar.jsx`).
 

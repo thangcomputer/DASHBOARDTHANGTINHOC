@@ -5,7 +5,7 @@ import {
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 import {
-  Maximize2, Minimize2, Pause, Play, Volume1, Volume2, VolumeX,
+  Maximize2, Minimize2, Pause, Play, ShieldAlert, Volume1, Volume2, VolumeX,
 } from 'lucide-react-native';
 import { BrandPlayOrb } from '../BrandPlayOrb';
 import { DewGradientFill } from '../dewskill/DewGradientFill';
@@ -141,6 +141,7 @@ export function MobileLmsPlayerChrome({
   const lastFlashRef = useRef<{ kind: 'play' | 'pause'; at: number }>({ kind: 'play', at: 0 });
   const prevPlayingRef = useRef(isPlaying);
   const blockedDragNotifiedRef = useRef(false);
+  const blockedDragAtRef = useRef(0);
 
   const wakeChromeTemporarily = useCallback(() => {
     setChromeTapped(true);
@@ -228,11 +229,15 @@ export function MobileLmsPlayerChrome({
     const requestedSec = clampedRatio * safeDur;
     if (!Number.isFinite(requestedSec)) return;
     if (lockSeek && requestedSec > seekCap + 0.5) {
-      if (!isDrag || !blockedDragNotifiedRef.current) {
-        if (isDrag) blockedDragNotifiedRef.current = true;
+      const now = Date.now();
+      if (!isDrag || !blockedDragNotifiedRef.current || now - blockedDragAtRef.current >= 900) {
+        if (isDrag) {
+          blockedDragNotifiedRef.current = true;
+          blockedDragAtRef.current = now;
+        }
         onBlockedSeek?.();
       }
-      if (isDrag) {
+      if (isDrag && displayTime > seekCap + 0.25) {
         onSeek(seekCap);
       }
       return;
@@ -444,7 +449,7 @@ export function MobileLmsPlayerChrome({
         pausedCheckpointSec !== null && pausedCheckpointSec !== undefined ? (
           <View pointerEvents="none" style={styles.checkpointPausedWrap}>
             <View style={styles.checkpointPausedPill}>
-              <Pause size={13} color="#4ADE80" />
+              <Pause size={13} color="#F87171" />
               <Text style={styles.checkpointPausedText}>
                 {`Tạm dừng mốc ${pausedCheckpointSec}s · Trả lời câu hỏi bên dưới`}
               </Text>
@@ -486,7 +491,7 @@ export function MobileLmsPlayerChrome({
         <View pointerEvents="none" style={styles.antiSeekHudWrap}>
           <View style={styles.antiSeekHudPill}>
             <View style={styles.antiSeekHudIcon}>
-              <Text style={styles.antiSeekHudIconText}>!</Text>
+              <ShieldAlert size={13} color="#FFFFFF" />
             </View>
             <Text style={styles.antiSeekHudText}>Chống tua video</Text>
           </View>
@@ -562,6 +567,7 @@ export function MobileLmsPlayerChrome({
                   onPress={(e) => {
                     e.stopPropagation?.();
                     if (unlocked) onSelectCheckpoint?.(cp);
+                    else if (lockSeek) onBlockedSeek?.();
                   }}
                   hitSlop={6}
                   style={[
@@ -576,7 +582,7 @@ export function MobileLmsPlayerChrome({
                   accessibilityRole="button"
                   accessibilityLabel={`Mốc ${idx + 1} (${formatClock(cp.atSec)})`}
                 >
-                  <Text style={[styles.checkpointDotText, active && !completed && { color: '#0F172A' }]}>
+                  <Text style={styles.checkpointDotText}>
                     {completed ? '✓' : (cp.label || String(idx + 1))}
                   </Text>
                 </Pressable>
@@ -602,7 +608,6 @@ export function MobileLmsPlayerChrome({
               accessibilityRole="button"
               accessibilityLabel={isPlaying ? 'Tạm dừng' : 'Phát'}
             >
-              <DewGradientFill colors={['#4ADE80', '#22C55E', '#16A34A']} direction="vertical" borderRadius={17} />
               <View style={styles.playBtnIcon} pointerEvents="none">
                 {isPlaying ? (
                   <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
@@ -753,32 +758,32 @@ const styles = StyleSheet.create({
   antiSeekHudPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.88)',
+    backgroundColor: 'rgba(0, 0, 0, 0.85)',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: '#22C55E',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(239, 68, 68, 0.5)',
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    elevation: 10,
   },
   antiSeekHudIcon: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
-  },
-  antiSeekHudIconText: {
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '900',
   },
   antiSeekHudText: {
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '900',
-    letterSpacing: 0.4,
+    letterSpacing: 0.2,
   },
   tapLayer: {
     ...StyleSheet.absoluteFill,
@@ -814,10 +819,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(8,15,28,0.9)',
     borderWidth: 1.5,
-    borderColor: '#4ADE80',
+    borderColor: '#EF4444',
   },
   checkpointPausedText: {
-    color: '#F0FDF4',
+    color: '#FEF2F2',
     fontSize: 12,
     fontWeight: '800',
   },
@@ -848,14 +853,14 @@ const styles = StyleSheet.create({
     borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.45)',
-    shadowColor: '#16A34A',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 16,
-    elevation: 8,
+    borderColor: 'rgba(255,255,255,0.75)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 6,
   },
   centerPlayWindow: {
     width: 88,
@@ -897,7 +902,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 5,
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   checkpointDot: {
     position: 'absolute',
@@ -914,15 +919,15 @@ const styles = StyleSheet.create({
   },
   checkpointDotDone: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#22C55E',
+    backgroundColor: '#16A34A',
   },
   checkpointDotOpen: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   checkpointDotActive: {
     borderColor: '#FFFFFF',
-    backgroundColor: '#4ADE80',
+    backgroundColor: '#EF4444',
   },
   checkpointDotLocked: {
     borderColor: 'rgba(255,255,255,0.65)',
@@ -941,7 +946,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
-    borderColor: '#BBF7D0',
+    borderColor: '#DC2626',
     top: 4,
     transform: [{ translateX: -7 }],
     zIndex: 12,
@@ -958,9 +963,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#22C55E',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.44)',
+    backgroundColor: '#DC2626',
   },
   playBtnIcon: {
     position: 'relative',
@@ -1023,8 +1026,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderWidth: 1.5,
-    borderColor: 'rgba(110,231,183,0.4)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
     zIndex: 30,
   },
   volMuteQuickBtn: {
@@ -1033,13 +1036,13 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(34, 197, 94,0.22)',
+    backgroundColor: 'rgba(220,38,38,0.22)',
     borderWidth: 1,
-    borderColor: 'rgba(74, 222, 128,0.45)',
+    borderColor: 'rgba(248,113,113,0.45)',
   },
   volPctText: {
     minWidth: 30,
-    color: '#BBF7D0',
+    color: '#E2E8F0',
     fontSize: 10,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
@@ -1060,7 +1063,7 @@ const styles = StyleSheet.create({
     left: 0,
     height: 4,
     borderRadius: 999,
-    backgroundColor: '#4ADE80',
+    backgroundColor: '#DC2626',
   },
   volumeThumb: {
     position: 'absolute',
@@ -1097,7 +1100,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   qualityRowSelected: {
-    backgroundColor: 'rgba(34, 197, 94,0.15)',
+    backgroundColor: 'rgba(220, 38, 38, 0.18)',
   },
   qualityRowText: {
     color: '#CBD5E1',
@@ -1105,7 +1108,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   qualityRowTextSelected: {
-    color: '#4ADE80',
+    color: '#F87171',
     fontWeight: '900',
   },
 });

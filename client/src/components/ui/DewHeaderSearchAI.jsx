@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 function detectMacPlatform() {
   if (typeof navigator === 'undefined') return false;
@@ -20,6 +21,7 @@ export default function DewHeaderSearchAI({
   compact = false,
   className = '',
 }) {
+  const { tr } = useLanguage();
   const isMac = useMemo(() => detectMacPlatform(), []);
   const shortcutLabel = isMac ? '⌘K' : 'Ctrl K';
 
@@ -57,8 +59,8 @@ export default function DewHeaderSearchAI({
         <button
           type="button"
           onClick={handleOpenSearch}
-          aria-label="Tìm kiếm"
-          title={`Tìm kiếm (${shortcutLabel})`}
+          aria-label={tr('Tìm kiếm')}
+          title={`${tr('Tìm kiếm')} (${shortcutLabel})`}
           className="w-8 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/70 hover:text-slate-900 dark:hover:text-white active:scale-95 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
         >
           <Search size={17} strokeWidth={2.2} aria-hidden="true" />
@@ -69,8 +71,8 @@ export default function DewHeaderSearchAI({
         <button
           type="button"
           onClick={handleOpenAI}
-          aria-label="Mở Trợ lý AI GiaSuTinHoc24h"
-          title="Mở Trợ lý AI"
+          aria-label={tr('Mở Trợ lý AI GiaSuTinHoc24h')}
+          title={tr('Mở Trợ lý AI')}
           className="h-7 px-3 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white text-xs font-bold tracking-tight inline-flex items-center justify-center whitespace-nowrap transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40 cursor-pointer"
         >
           AI
@@ -82,13 +84,13 @@ export default function DewHeaderSearchAI({
         <button
           type="button"
           onClick={handleOpenSearch}
-          aria-label="Tìm bài học, khóa học hoặc hỏi AI"
-          title={`Tìm bài học, khóa học hoặc hỏi AI (${shortcutLabel})`}
+          aria-label={tr('Tìm bài học, khóa học hoặc hỏi AI')}
+          title={`${tr('Tìm bài học, khóa học hoặc hỏi AI')} (${shortcutLabel})`}
           className="flex items-center gap-2.5 flex-1 min-w-0 h-full text-left cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
         >
           <Search size={17} strokeWidth={2.2} className="text-slate-400 shrink-0" aria-hidden="true" />
           <span className="text-sm text-slate-400 dark:text-slate-400 truncate">
-            Tìm bài học hoặc hỏi AI...
+            {tr('Tìm bài học hoặc hỏi AI...')}
           </span>
         </button>
 
@@ -97,7 +99,7 @@ export default function DewHeaderSearchAI({
             type="button"
             onClick={handleOpenAI}
             aria-label="Hỏi AI"
-            className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-900 dark:text-slate-100 border border-slate-200/80 dark:border-slate-600 text-xs font-semibold whitespace-nowrap transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400/40"
+            className="px-2.5 py-1 rounded-full bg-red-600 hover:bg-red-700 active:scale-95 text-white border border-red-600 text-xs font-bold whitespace-nowrap transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
           >
             Hỏi AI
           </button>

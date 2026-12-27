@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
+import { FileUp, XCircle } from 'lucide-react';
 import ClassReminder from './ClassReminder';
 import { useData } from '../context/DataContext';
 import { useScheduleContext } from '../context/ScheduleContext';
@@ -800,7 +801,7 @@ const StudentDashboard = () => {
                         window.cmsAlert?.('Lỗi kết nối khi nộp bài. Vui lòng thử lại.', 'error');
                       });
                   }}
-                  className={`w-full ${isFreeStudent ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-200'} disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl shadow-lg transition-all active:scale-[0.98] mt-4`}
+                  className={`w-full ${isFreeStudent ? 'bg-emerald-600 hover:bg-emerald-700 shadow-slate-900/10' : 'bg-emerald-600 hover:bg-emerald-700 shadow-slate-900/10'} disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl shadow-lg transition-all active:scale-[0.98] mt-4`}
                 >
                   {isSubmitting ? 'Đang nộp...' : 'Xác nhận Nộp bài'}
                 </button>

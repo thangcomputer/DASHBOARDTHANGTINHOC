@@ -6,6 +6,7 @@ import {
 import { BankSelect } from '../../BankSelect';
 import TeacherScheduleHistoryPanel from '../../TeacherScheduleHistoryPanel';
 import { useData } from '../../../context/DataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch } from '../../../services/api';
 import { toBranchId } from '../../../utils/branchIds';
 import CourseSubjectSelector from './CourseSubjectSelector';
@@ -25,6 +26,7 @@ export default function EditTeacherModal({
   getTeacherRating,
 }) {
   const { examSubjectsCatalog } = useData() || {};
+  const { tr } = useLanguage();
   const [loadedBranches, setLoadedBranches] = useState(null);
   const [branchesLoading, setBranchesLoading] = useState(false);
   const [branchesError, setBranchesError] = useState('');
@@ -108,7 +110,7 @@ export default function EditTeacherModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Hồ sơ giảng viên"
+        aria-label={tr('Hồ sơ giảng viên')}
         className="cms-sheet cms-sheet--wide cms-sheet--compact cms-sheet--teacher-form w-full"
         onClick={(e) => e.stopPropagation()}
       >
@@ -119,7 +121,7 @@ export default function EditTeacherModal({
           </span>
           <div className="min-w-0 px-1 text-center">
             <h3 className="cms-sheet-header__title">
-              {isHistory ? 'Lịch sử sắp lịch' : 'Hồ sơ giảng viên'}
+              {tr(isHistory ? 'Lịch sử sắp lịch' : 'Hồ sơ giảng viên')}
             </h3>
             {editTeacher.name && (
               <p className="text-xs text-slate-500 mt-0.5 truncate">{editTeacher.name}</p>
@@ -144,12 +146,12 @@ export default function EditTeacherModal({
               <section>
                 <div className="cms-step">
                   <span className="cms-step__num">1</span>
-                  <span className="cms-step__label">Thông tin cá nhân</span>
+                  <span className="cms-step__label">{tr('Thông tin cá nhân')}</span>
                 </div>
                 <div className="cms-form space-y-2.5">
                   <div className="cms-form-row">
                     <div>
-                      <label className="cms-label">Họ tên</label>
+                      <label className="cms-label">{tr('Họ tên')}</label>
                       <input
                         type="text"
                         value={editTeacher.name || ''}
@@ -158,7 +160,7 @@ export default function EditTeacherModal({
                       />
                     </div>
                     <div>
-                      <label className="cms-label">SĐT / Zalo</label>
+                      <label className="cms-label">{tr('SĐT / Zalo')}</label>
                       <input
                         type="text"
                         value={editTeacher.phone || ''}
@@ -179,7 +181,7 @@ export default function EditTeacherModal({
                       />
                     </div>
                     <div>
-                      <label className="cms-label">Tuổi</label>
+                      <label className="cms-label">{tr('Tuổi')}</label>
                       <input
                         type="number"
                         min="18"
@@ -187,11 +189,11 @@ export default function EditTeacherModal({
                         value={editTeacher.age ?? ''}
                         onChange={(e) => setEditTeacher((p) => ({ ...p, age: e.target.value }))}
                         className="cms-input"
-                        placeholder="Ví dụ: 30"
+                        placeholder={tr('Ví dụ: 30')}
                       />
                     </div>
                     <div>
-                      <label className="cms-label">Ngày vào làm</label>
+                      <label className="cms-label">{tr('Ngày vào làm')}</label>
                       <input
                         type="date"
                         value={editTeacher.startDate ? new Date(editTeacher.startDate).toISOString().split('T')[0] : ''}
@@ -202,23 +204,23 @@ export default function EditTeacherModal({
                   </div>
                   <div className="cms-form-row">
                     <div>
-                      <label className="cms-label">Địa chỉ</label>
+                      <label className="cms-label">{tr('Địa chỉ')}</label>
                       <input
                         type="text"
                         value={editTeacher.address || ''}
                         onChange={(e) => setEditTeacher((p) => ({ ...p, address: e.target.value }))}
                         className="cms-input"
-                        placeholder="Nhập địa chỉ..."
+                        placeholder={tr('Nhập địa chỉ...')}
                       />
                     </div>
                     <div>
-                      <label className="cms-label">Giọng (vùng miền)</label>
+                      <label className="cms-label">{tr('Giọng (vùng miền)')}</label>
                       <CmsSelect
                         value={editTeacher.voiceRegion || ''}
                         onChange={(e) => setEditTeacher((p) => ({ ...p, voiceRegion: e.target.value }))}
                         className="cms-input cursor-pointer"
                       >
-                        <option value="">- Chưa chọn -</option>
+                        <option value="">- {tr('Chưa chọn')} -</option>
                         {VOICE_REGION_OPTIONS.map((o) => (
                           <option key={o.value} value={o.value}>{o.label}</option>
                         ))}
@@ -226,13 +228,13 @@ export default function EditTeacherModal({
                     </div>
                   </div>
                   <div>
-                    <label className="cms-label">Giới thiệu (Bio)</label>
+                    <label className="cms-label">{tr('Giới thiệu (Bio)')}</label>
                     <input
                       type="text"
                       value={editTeacher.bio || ''}
                       onChange={(e) => setEditTeacher((p) => ({ ...p, bio: e.target.value }))}
                       className="cms-input"
-                      placeholder="Kinh nghiệm, bằng cấp..."
+                      placeholder={tr('Kinh nghiệm, bằng cấp...')}
                     />
                   </div>
                 </div>
@@ -242,7 +244,7 @@ export default function EditTeacherModal({
               <section>
                 <div className="cms-step">
                   <span className="cms-step__num cms-step__num--muted">2</span>
-                  <span className="cms-step__label">Chuyên môn &amp; trạng thái</span>
+                  <span className="cms-step__label">{tr('Chuyên môn & trạng thái')}</span>
                 </div>
                 <div className="cms-form space-y-2.5">
                   <CourseSubjectSelector
@@ -258,25 +260,25 @@ export default function EditTeacherModal({
 
                   <div className="cms-form-row">
                     <div>
-                      <label className="cms-label">Trạng thái duyệt</label>
+                      <label className="cms-label">{tr('Trạng thái duyệt')}</label>
                       <CmsSelect
                         value={String(editTeacher.status || 'inactive').toLowerCase()}
                         className="cms-input"
                         disabled
                       >
-                        <option value="inactive">Chưa cấp quyền</option>
-                        <option value="pending">Cấp quyền thi (chờ làm bài)</option>
-                        <option value="active">Đã cấp quyền (Active)</option>
-                        <option value="locked">Đã khóa</option>
-                        <option value="suspended">Tạm ngưng quyền giảng dạy</option>
+                        <option value="inactive">{tr('Chưa cấp quyền')}</option>
+                        <option value="pending">{tr('Cấp quyền thi (chờ làm bài)')}</option>
+                        <option value="active">{tr('Đã cấp quyền (Active)')}</option>
+                        <option value="locked">{tr('Đã khóa')}</option>
+                        <option value="suspended">{tr('Tạm ngưng quyền giảng dạy')}</option>
                       </CmsSelect>
                       <p className="mt-1 text-[11px] text-slate-400">
-                        Dùng menu thao tác để cấp, tạm ngưng hoặc khôi phục quyền giảng dạy.
+                        {tr('Dùng menu thao tác để cấp, tạm ngưng hoặc khôi phục quyền giảng dạy.')}
                       </p>
                     </div>
                     <div>
                       <label className="cms-label flex items-center gap-1">
-                        <MapPin size={12} /> Chi nhánh
+                        <MapPin size={12} /> {tr('Chi nhánh')}
                       </label>
                       {isSuperAdmin ? (
                         <>
@@ -293,7 +295,7 @@ export default function EditTeacherModal({
                             }}
                             className="cms-input"
                           >
-                            <option value="">- Chưa phân chi nhánh -</option>
+                            <option value="">- {tr('Chưa phân chi nhánh')} -</option>
                             {currentBranchId && !hasCurrentBranchOption && (
                               <option value={currentBranchId}>
                                 {currentBranchObject?.name || editTeacher.branchCode || `Chi nhánh ${currentBranchId}`}
@@ -306,11 +308,11 @@ export default function EditTeacherModal({
                             ))}
                           </CmsSelect>
                           {branchesLoading && branches.length === 0 && (
-                            <p className="mt-1 text-xs text-slate-500">Đang tải danh sách chi nhánh…</p>
+                            <p className="mt-1 text-xs text-slate-500">{tr('Đang tải danh sách chi nhánh…')}</p>
                           )}
                           {!branchesLoading && branches.length === 0 && (
                             <p className="mt-1 text-xs text-amber-600">
-                              {branchesError || 'Chưa có chi nhánh.'}
+                              {branchesError || tr('Chưa có chi nhánh.')}
                             </p>
                           )}
                           {branchesError && branches.length > 0 && (
@@ -321,7 +323,7 @@ export default function EditTeacherModal({
                         <input
                           type="text"
                           readOnly
-                          value={editTeacher.branchCode || 'Chi nhánh hiện tại'}
+                          value={editTeacher.branchCode || tr('Chi nhánh hiện tại')}
                           className="cms-input opacity-70 cursor-not-allowed"
                         />
                       )}
@@ -334,13 +336,13 @@ export default function EditTeacherModal({
               <section>
                 <div className="cms-step">
                   <span className="cms-step__num cms-step__num--muted">3</span>
-                  <span className="cms-step__label">Lương cứng &amp; thưởng sao</span>
+                  <span className="cms-step__label">{tr('Lương cứng & thưởng sao')}</span>
                 </div>
                 <div className="cms-form space-y-2.5">
                   <div className="cms-form-row">
                     <div>
                       <label className="cms-label flex items-center gap-1.5">
-                        <DollarSign size={12} /> Lương cứng / buổi
+                        <DollarSign size={12} /> {tr('Lương cứng / buổi')}
                       </label>
                       <input
                         type="text"
@@ -371,7 +373,7 @@ export default function EditTeacherModal({
                     </div>
                     <div>
                       <label className="cms-label flex items-center gap-1.5">
-                        <Star size={12} className="text-amber-500 fill-amber-500" /> Thưởng sao / tháng (VNĐ)
+                        <Star size={12} className="text-amber-500 fill-amber-500" /> {tr('Thưởng sao / tháng (VNĐ)')}
                       </label>
                       <input
                         type="text"
@@ -401,8 +403,8 @@ export default function EditTeacherModal({
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1">
                         {count > 0
-                          ? <>Đánh giá HV: <strong className="text-amber-700">{avg}/5★</strong> ({count} đánh giá)</>
-                          : 'Chưa có đánh giá từ HV'}
+                          ? <>{tr('Đánh giá HV:')} <strong className="text-amber-700">{avg}/5★</strong> ({count} {tr('đánh giá')})</>
+                          : tr('Chưa có đánh giá từ HV')}
                       </p>
                     </div>
 
@@ -414,12 +416,12 @@ export default function EditTeacherModal({
               <section>
                 <div className="cms-step">
                   <span className="cms-step__num cms-step__num--muted">4</span>
-                  <span className="cms-step__label">Ngân hàng nhận lương</span>
+                  <span className="cms-step__label">{tr('Ngân hàng nhận lương')}</span>
                 </div>
                 <div className="cms-form space-y-2.5 rounded-xl border border-slate-200 bg-white p-3">
                   <div>
                     <label className="cms-label flex items-center gap-1.5">
-                      <CreditCard size={12} /> Ngân hàng
+                      <CreditCard size={12} /> {tr('Ngân hàng')}
                     </label>
                     <BankSelect
                       value={editTeacher.bankAccount?.bankCode || ''}
@@ -435,7 +437,7 @@ export default function EditTeacherModal({
                   </div>
                   <div className="cms-form-row">
                     <div>
-                      <label className="cms-label">Số tài khoản</label>
+                      <label className="cms-label">{tr('Số tài khoản')}</label>
                       <input
                         type="text"
                         value={editTeacher.bankAccount?.accountNumber || ''}
@@ -451,7 +453,7 @@ export default function EditTeacherModal({
                       />
                     </div>
                     <div>
-                      <label className="cms-label">Chủ tài khoản</label>
+                      <label className="cms-label">{tr('Chủ tài khoản')}</label>
                       <input
                         type="text"
                         value={editTeacher.bankAccount?.accountHolder || editTeacher.bankAccount?.accountName || ''}
@@ -476,7 +478,7 @@ export default function EditTeacherModal({
 
         <div className={`cms-sheet-footer ${!isHistory ? 'cms-sheet-footer--triple' : ''}`}>
           <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">
-            {isHistory ? 'Đóng' : 'Huỷ'}
+            {tr(isHistory ? 'Đóng' : 'Huỷ')}
           </button>
           {!isHistory && (
             <>
@@ -485,7 +487,7 @@ export default function EditTeacherModal({
                 onClick={() => onResetPassword?.(editTeacher.id || editTeacher._id, editTeacher.name)}
                 className="cms-btn cms-btn-outline"
               >
-                <KeyRound size={15} /> Cấp MK
+                <KeyRound size={15} /> {tr('Cấp MK')}
               </button>
               <button
                 type="button"
@@ -493,7 +495,7 @@ export default function EditTeacherModal({
                 disabled={!(Array.isArray(editTeacher.subjectIds) && editTeacher.subjectIds.filter(Boolean).length)}
                 className="cms-btn cms-btn-primary"
               >
-                <Save size={16} /> Lưu
+                <Save size={16} /> {tr('Lưu')}
               </button>
             </>
           )}

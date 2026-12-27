@@ -5,8 +5,10 @@ import {
 } from 'lucide-react';
 import { tenantsAPI } from '../services/api';
 import { useToast } from '../utils/useToast';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function TenantManagementPage() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [tenants, setTenants] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -25,7 +27,7 @@ export default function TenantManagementPage() {
       if (t.success) setTenants(t.data || []);
       if (b.success) setBranches(b.data || []);
     } catch {
-      toast.error('Không tải được tenants');
+      toast.error(tr('Không tải được tenants'));
     } finally {
       setLoading(false);
     }
@@ -44,11 +46,11 @@ export default function TenantManagementPage() {
     try {
       const res = await tenantsAPI.create(form);
       if (res.success) {
-        toast.success('Đã tạo tenant');
+        toast.success(tr('Đã tạo tenant'));
         setShowCreate(false);
         setForm({ name: '', code: '', contactEmail: '', contactPhone: '' });
         await load();
-      } else toast.error(res.message || 'Lỗi');
+      } else toast.error(tr(res.message || 'Lỗi'));
     } finally {
       setSaving(false);
     }
@@ -58,21 +60,21 @@ export default function TenantManagementPage() {
     if (!selected || !assignBranchId) return;
     const res = await tenantsAPI.assignBranch(selected._id, assignBranchId);
     if (res.success) {
-      toast.success('Đã gán chi nhánh');
+      toast.success(tr('Đã gán chi nhánh'));
       setAssignBranchId('');
       openTenant(selected);
       load();
-    } else toast.error(res.message || 'Lỗi');
+    } else toast.error(tr(res.message || 'Lỗi'));
   };
 
   const toggleStatus = async (t) => {
     const next = t.status === 'active' ? 'suspended' : 'active';
     const res = await tenantsAPI.update(t._id, { status: next });
     if (res.success) {
-      toast.success(next === 'active' ? 'Đã kích hoạt' : 'Đã tạm dừng');
+      toast.success(tr(next === 'active' ? 'Đã kích hoạt' : 'Đã tạm dừng'));
       load();
       if (selected?._id === t._id) setSelected(res.data);
-    } else toast.error(res.message || 'Lỗi');
+    } else toast.error(tr(res.message || 'Lỗi'));
   };
 
   if (loading) {
@@ -87,28 +89,28 @@ export default function TenantManagementPage() {
             <Building2 className="text-emerald-600" size={22} /> Multi-tenant
           </h1>
           <p className="text-xs text-gray-500 font-medium mt-1">
-            Tổ chức · chi nhánh · chuyển ngữ cảnh bằng dropdown trên topbar
+            {tr('Tổ chức · chi nhánh · chuyển ngữ cảnh bằng dropdown trên topbar')}
           </p>
         </div>
         <div className="flex gap-2">
           <button type="button" onClick={load} className="p-2.5 rounded-xl bg-gray-50 text-gray-500"><RefreshCw size={16} /></button>
           <button type="button" onClick={() => setShowCreate(true)} className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
-            <Plus size={14} /> Tenant mới
+            <Plus size={14} /> {tr('Tenant mới')}
           </button>
         </div>
       </div>
 
       {showCreate && (
         <div className="bg-white border border-violet-100 rounded-2xl p-4 space-y-2 shadow-sm shrink-0">
-          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Tên tổ chức" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold" />
-          <input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="Mã (vd: ACME)" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono font-bold" maxLength={16} />
+          <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={tr('Tên tổ chức')} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold" />
+          <input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder={tr('Mã (vd: ACME)')} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-mono font-bold" maxLength={16} />
           <div className="grid grid-cols-2 gap-2">
             <input value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} placeholder="Email" className="border border-gray-200 rounded-xl px-3 py-2 text-sm" />
             <input value={form.contactPhone} onChange={(e) => setForm({ ...form, contactPhone: e.target.value })} placeholder="SĐT" className="border border-gray-200 rounded-xl px-3 py-2 text-sm" />
           </div>
           <div className="flex gap-2">
-            <button type="button" onClick={create} disabled={saving} className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-40">Tạo</button>
-            <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold">Hủy</button>
+            <button type="button" onClick={create} disabled={saving} className="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold disabled:opacity-40">{tr('Tạo')}</button>
+            <button type="button" onClick={() => setShowCreate(false)} className="px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold">{tr('Hủy')}</button>
           </div>
         </div>
       )}
@@ -122,11 +124,11 @@ export default function TenantManagementPage() {
                   {t.code} - {t.name}
                   {t.isDefault && <span className="ml-1 text-[10px] text-emerald-600">Default</span>}
                 </p>
-                <p className="text-[10px] text-gray-400 font-bold ">{t.status} · {t.branchCount ?? 0} chi nhánh</p>
+                <p className="text-[10px] text-gray-400 font-bold ">{tr(`${t.status} · ${t.branchCount ?? 0} chi nhánh`)}</p>
               </div>
               {!t.isDefault && (
                 <button type="button" onClick={(e) => { e.stopPropagation(); toggleStatus(t); }} className="text-[10px] font-bold text-gray-500 px-2 py-1 border border-gray-200 rounded-lg">
-                  {t.status === 'active' ? 'Tạm dừng' : 'Kích hoạt'}
+                  {tr(t.status === 'active' ? 'Tạm dừng' : 'Kích hoạt')}
                 </button>
               )}
             </li>
@@ -135,7 +137,7 @@ export default function TenantManagementPage() {
 
         <div className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3 shadow-sm overflow-y-auto min-h-0 max-lg:min-h-[200px] h-full">
           {!selected ? (
-            <p className="text-sm text-gray-400 font-bold text-center py-10">Chọn tenant để xem chi tiết</p>
+            <p className="text-sm text-gray-400 font-bold text-center py-10">{tr('Chọn tenant để xem chi tiết')}</p>
           ) : (
             <>
               <p className="text-sm font-black text-gray-900">{selected.name}</p>

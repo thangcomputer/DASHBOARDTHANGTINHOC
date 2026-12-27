@@ -192,7 +192,7 @@ export default function StudentQuizList() {
                   disabled={!hasSubmitted && (isExpired || notYetOpen)}
                   className={`mt-4 w-full py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 transition ${
                     hasSubmitted
-                      ? 'rounded-full bg-slate-800 hover:bg-slate-900 text-white shadow-sm'
+                      ? 'rounded-full border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 shadow-xs'
                       : isExpired || notYetOpen
                       ? 'rounded-full bg-slate-300 text-slate-500 cursor-not-allowed'
                       : 'dew-btn-primary text-white cursor-pointer'

@@ -7,12 +7,12 @@ export const TIER_META = {
   'cap-2': {
     label: 'THCS (Lớp 6–9)',
     shortLabel: 'THCS',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
   },
   'cap-3': {
     label: 'THPT (Lớp 10–12)',
     shortLabel: 'THPT',
-    badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
   },
   mos: {
     label: 'MOS (Chứng chỉ Office)',
@@ -22,12 +22,12 @@ export const TIER_META = {
   'hs-sv': {
     label: 'Sinh viên',
     shortLabel: 'Sinh viên',
-    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
   },
   'nguoi-di-lam': {
     label: 'Người đi làm',
     shortLabel: 'Người đi làm',
-    badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
   },
   'chung-chi': {
     label: 'Chứng chỉ khác (IC3 / TT03)',
@@ -49,8 +49,8 @@ export const LEVEL_META = {
   },
   advanced: {
     label: 'Nâng cao',
-    badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
-    dotClass: 'bg-violet-500',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    dotClass: 'bg-rose-500',
   },
 };
 
@@ -83,7 +83,7 @@ export const VISIBILITY_META = {
   all: {
     label: 'Tất cả học viên',
     shortLabel: 'Toàn hệ thống',
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
     description: 'Hiển thị cho mọi học viên (trừ HV bị tắt thủ công).',
   },
 };

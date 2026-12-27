@@ -632,7 +632,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
   },
   headerTitle: {
     fontSize: 15,
@@ -714,7 +714,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
   },
   pillGradientText: {
     fontSize: 10,
@@ -843,8 +843,6 @@ const styles = StyleSheet.create({
   },
   primaryCta3d: {
     minHeight: 50,
-    borderBottomWidth: 4,
-    borderBottomColor: '#991B1B',
   },
   noticeBox: {
     borderRadius: 12,

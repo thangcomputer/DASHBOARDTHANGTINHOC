@@ -27,6 +27,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [lastSeenUsers, setLastSeenUsers] = useState({});
   const [notifications, setNotifications] = useState([]);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(null);
   const socketRef = useRef(null);
   const messageCallbacksRef = useRef(new Set());
   const messageSentCallbacksRef = useRef(new Set());
@@ -41,6 +42,18 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
   const readAckCallbackRef = useRef(new Set());
   const typingCallbacksRef = useRef(new Set());
   const aiAutoReplyStatusCallbacksRef = useRef(new Set());
+  const callMissedCallbacksRef = useRef(new Set());
+  const callSeenCallbacksRef = useRef(new Set());
+
+  const onCallMissed = useCallback((callback) => {
+    callMissedCallbacksRef.current.add(callback);
+    return () => callMissedCallbacksRef.current.delete(callback);
+  }, []);
+
+  const onCallSeen = useCallback((callback) => {
+    callSeenCallbacksRef.current.add(callback);
+    return () => callSeenCallbacksRef.current.delete(callback);
+  }, []);
 
   const onAiAutoReplyStatus = useCallback((callback) => {
     aiAutoReplyStatusCallbacksRef.current.add(callback);
@@ -414,12 +427,20 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       setNotifications((prev) => {
         return mergeNotifications(prev, [{ ...data, read: false }]);
       });
+      setUnreadNotificationCount((prev) => (typeof prev === 'number' ? prev + 1 : prev));
+    };
+
+    const onNotificationReadSync = (data) => {
+      if (typeof data?.unread === 'number') {
+        setUnreadNotificationCount(Math.max(0, data.unread));
+      }
     };
 
     const onNewNotification = (notif) => {
       if (notif && typeof notif === 'object' && (notif._id || notif.id || notif.message || notif.content)) {
         playNotifySoundOnce();
         setNotifications((prev) => mergeNotifications(prev, [{ ...notif, read: false }]));
+        setUnreadNotificationCount((prev) => (typeof prev === 'number' ? prev + 1 : prev));
       } else if (userId) {
         apiFetch('/notifications/unread')
           .then((res) => res.json())
@@ -430,6 +451,9 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
                 read: Array.isArray(n.read_by) && n.read_by.includes(String(userId)),
               }));
               setNotifications((prev) => mergeNotifications(prev, incoming));
+              if (typeof data.count === 'number') {
+                setUnreadNotificationCount(Math.max(0, data.count));
+              }
             }
           })
           .catch((error) => {
@@ -494,6 +518,15 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       triggerRefresh({ type: 'payment:confirmed', ...data });
     };
 
+    const onCallMissedEvt = (data) => {
+      playNotifySoundOnce();
+      callMissedCallbacksRef.current.forEach((cb) => cb(data));
+    };
+
+    const onCallSeenEvt = (data) => {
+      callSeenCallbacksRef.current.forEach((cb) => cb(data));
+    };
+
     newSocket.on('connect', onConnect);
     newSocket.on('connect_error', onConnectError);
     newSocket.on('disconnect', onDisconnect);
@@ -518,12 +551,15 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
     newSocket.onAny(onAnyEvent);
     newSocket.on('RECEIVE_NOTIFICATION', onReceiveNotification);
     newSocket.on('new-notification', onNewNotification);
+    newSocket.on('notification:read-sync', onNotificationReadSync);
     newSocket.on('notification:removed', onNotificationRemoved);
     newSocket.on('class:reminder', onClassReminder);
     newSocket.on('SYSTEM_RESET', onSystemReset);
     newSocket.on('CONTACT_LIST_UPDATED', onContactListUpdated);
     newSocket.on('payment:confirmed', onPaymentConfirmed);
     newSocket.on('ai-auto-reply:status', onAiAutoReplyStatusEvt);
+    newSocket.on('call:missed', onCallMissedEvt);
+    newSocket.on('call:seen', onCallSeenEvt);
 
     if (userId) {
       apiFetch('/notifications/unread')
@@ -537,6 +573,9 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
               message: n.content || n.message || '',
               time: n.createdAt || n.time || new Date(),
             })));
+            if (typeof data.count === 'number') {
+              setUnreadNotificationCount(Math.max(0, data.count));
+            }
           }
         })
         .catch(() => {});
@@ -577,12 +616,15 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
       newSocket.offAny(onAnyEvent);
       newSocket.off('RECEIVE_NOTIFICATION', onReceiveNotification);
       newSocket.off('new-notification', onNewNotification);
+      newSocket.off('notification:read-sync', onNotificationReadSync);
       newSocket.off('notification:removed', onNotificationRemoved);
       newSocket.off('class:reminder', onClassReminder);
       newSocket.off('SYSTEM_RESET', onSystemReset);
       newSocket.off('CONTACT_LIST_UPDATED', onContactListUpdated);
       newSocket.off('payment:confirmed', onPaymentConfirmed);
       newSocket.off('ai-auto-reply:status', onAiAutoReplyStatusEvt);
+      newSocket.off('call:missed', onCallMissedEvt);
+      newSocket.off('call:seen', onCallSeenEvt);
 
       if (socketRef.current === newSocket) socketRef.current = null;
       try { newSocket.io.opts.reconnection = false; } catch { /* ignore */ }
@@ -622,6 +664,7 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
     onlineUsers,
     lastSeenUsers,
     notifications,
+    unreadNotificationCount,
     sendMessage,
     markRead,
     clearNotification,
@@ -639,6 +682,8 @@ export const SocketProvider = ({ userId, role, name, token, adminRole, children 
     onReadAck,
     onTypingChange,
     onAiAutoReplyStatus,
+    onCallMissed,
+    onCallSeen,
     emitTypingStart,
     emitTypingStop,
     emitMessageRead,
@@ -674,6 +719,8 @@ export const useSocket = () => {
       onGroupDelete: () => () => {},
       onDataRefresh: () => () => {},
       onContactListUpdated: () => () => {},
+      onCallMissed: () => () => {},
+      onCallSeen: () => () => {},
       emitMessageRead: () => {},
     };
   }

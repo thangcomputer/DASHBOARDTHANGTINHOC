@@ -29,6 +29,9 @@ const dailyPracticeProfileSchema = new mongoose.Schema({
   sessionsCount: { type: Number, default: 0 },
   /** Chủ đề lộ trình học viên chọn gần nhất (đồng bộ web + mobile). */
   lastPathTopicId: { type: String, default: '' },
+  /** Nhịp học mỗi ngày (5 | 10 | 15 | 20 phút) và trạng thái nhắc giữ chuỗi (đồng bộ web + mobile). */
+  microGoalMinutes: { type: Number, default: null },
+  streakReminderEnabled: { type: Boolean, default: null },
   spacedBackfilled: { type: Boolean, default: false },
   /** Hàng đợi câu làm sai cho Ôn tập ngắt quãng (Spaced Repetition 1-3-7 ngày). */
   spacedQueue: [{

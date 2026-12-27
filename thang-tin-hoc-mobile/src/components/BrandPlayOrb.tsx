@@ -20,7 +20,7 @@ type BrandPlayOrbProps = {
 };
 
 /**
- * Nút phát/tạm dừng video bóng 3D đồng bộ Web `.lms-play-orb` (tông xanh lá DewDrop + vòng sóng lan tỏa).
+ * Nút phát/tạm dừng video phẳng đỏ thương hiệu đồng bộ Web `.lms-play-orb` (kèm vòng sóng lan tỏa nhẹ).
  */
 export function BrandPlayOrb({
   size = 72,
@@ -168,20 +168,6 @@ export function BrandPlayOrb({
           },
         ]}
       >
-        <DewGradientFill colors={ORB_GRADIENT} direction="vertical" borderRadius={radius} />
-        <View
-          pointerEvents="none"
-          style={[
-            styles.specularArc,
-            {
-              top: 4,
-              left: size * 0.16,
-              right: size * 0.16,
-              height: size * 0.4,
-              borderRadius: radius,
-            },
-          ]}
-        />
         <View style={styles.iconWrap} pointerEvents="none">
           {icon === 'pause' ? (
             <Pause
@@ -264,30 +250,24 @@ const styles = StyleSheet.create({
   rippleRing: {
     position: 'absolute',
     borderWidth: 2,
-    borderColor: 'rgba(74, 222, 128, 0.65)',
-    backgroundColor: 'rgba(34, 197, 94, 0.16)',
+    borderColor: 'rgba(248, 113, 113, 0.55)',
+    backgroundColor: 'rgba(220, 38, 38, 0.14)',
   },
   orbShadowWrap: {
-    shadowColor: '#22C55E',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.52,
-    shadowRadius: 18,
-    elevation: 10,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.28,
+    shadowRadius: 12,
+    elevation: 6,
   },
   orbCircle: {
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#22C55E',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.5)',
-    borderBottomWidth: 3,
-    borderBottomColor: '#15803D',
+    backgroundColor: '#DC2626',
   },
   specularArc: {
-    position: 'absolute',
-    zIndex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.34)',
+    display: 'none',
   },
   iconWrap: {
     position: 'relative',
@@ -304,14 +284,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(74, 222, 128, 0.38)',
-    backgroundColor: 'rgba(7, 14, 24, 0.72)',
+    borderColor: 'rgba(248, 113, 113, 0.42)',
+    backgroundColor: 'rgba(7, 14, 24, 0.78)',
   },
   labelDot: {
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: '#4ADE80',
+    backgroundColor: '#EF4444',
   },
   labelText: {
     color: '#FFFFFF',

@@ -26,8 +26,8 @@ test('Web & Mobile Language/Theme switchers and Header AI pill apply DewDrop sty
   const webAi = read('client/src/components/ui/AiSearchPillButton.jsx');
   const webSidebar = read('client/src/components/AppSidebar.jsx');
 
-  assert.match(webLang, /bg-slate-900 text-white/);
-  assert.match(webTheme, /bg-slate-900 text-white/);
+  assert.match(webLang, /bg-\[#DC2626\] text-white/);
+  assert.match(webTheme, /bg-\[#DC2626\] text-white/);
   assert.match(webAi, /ai-search-pill-btn__badge dew-btn-primary/);
   assert.ok(webSidebar.includes('AppSidebar') || webSidebar.includes('data-theme'));
 

@@ -84,8 +84,10 @@ test('Single Source of Truth dewskill-tokens.css defines all CSS variables & sha
   }
 });
 
-test('Web dewskill-tokens.css and Mobile dewskillTokens.ts share 100% identical hex values', () => {
+test('Web and mobile DewSkill palettes share colors and resolve brand red from the common web token', () => {
   const tokensCss = read('client/src/styles/dewskill-tokens.css').toUpperCase();
+  const indexCss = read('client/src/index.css').toUpperCase();
+  const darkModeCss = read('client/src/styles/darkMode.css').toUpperCase();
   const mobileTokens = read('thang-tin-hoc-mobile/src/theme/dewskillTokens.ts').toUpperCase();
   const backdropSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewScreenBackdrop.tsx');
   const cardSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewCard.tsx');
@@ -99,9 +101,18 @@ test('Web dewskill-tokens.css and Mobile dewskillTokens.ts share 100% identical 
     '#EF4444', '#DC2626', '#FEF2F2',
     '#0F172A', '#475569', '#64748B',
   ]) {
-    assert.ok(tokensCss.includes(hex), `Web tokens missing ${hex}`);
+    if (hex !== '#DC2626') {
+      assert.ok(tokensCss.includes(hex), `Web tokens missing ${hex}`);
+    }
     assert.ok(mobileTokens.includes(hex), `Mobile tokens missing ${hex}`);
   }
+
+  assert.ok(indexCss.includes('--BRAND-PRIMARY: #DC2626;'), 'Both web themes must inherit the same primary red');
+  assert.ok(indexCss.includes('--BRAND-600: VAR(--BRAND-PRIMARY);'), 'Center brand palette must resolve its primary shade from the shared red');
+  assert.ok(indexCss.includes('--CMS-PRIMARY: VAR(--BRAND-PRIMARY);'), 'Center primary UI must use the shared red');
+  assert.ok(tokensCss.includes('--BRAND-600: VAR(--BRAND-PRIMARY);'), 'DewSkill brand palette must resolve its primary shade from the shared red');
+  assert.ok(tokensCss.includes('--DEW-PRIMARY-600: VAR(--BRAND-PRIMARY);'), 'DewSkill primary UI must use the shared red');
+  assert.ok(darkModeCss.includes('--CMS-PRIMARY: VAR(--BRAND-PRIMARY);'), 'Dark mode must preserve the shared red');
 
   assert.match(backdropSrc, /direction="vertical"/);
   assert.ok(backdropSrc.includes('#F8FAFC') && backdropSrc.includes('#FFFFFF'), 'DewScreenBackdrop must use clean neutral canvas gradient');
@@ -132,13 +143,15 @@ test('Trang Hoc tap (Web & Mobile) unifies 3 status badges, 5-teardrop path, bri
   assert.doesNotMatch(webPage, /hidden md:block dew-app-card dew-app-card--emerald/, 'Placement card must use unified blue card on Web Desktop');
 
   assert.match(mobilePage, /dewBadges\.amber/);
-  assert.match(mobilePage, /dewBadges\.emerald/);
+  assert.match(mobilePage, /dewBadges\.(?:emerald|amber|blue)/);
   assert.match(mobilePage, /dewBadges\.blue/);
   assert.match(mobileSideCards, /<DewCard accent="blue">/, 'Mobile wide Placement card must use blue top accent');
 
-  // Locked stage card bright glass on all widths (no dark slate Desktop override)
-  assert.doesNotMatch(webPath, /dew-card p-5 mb-3 md:hidden/);
-  assert.match(mobilePage, /const isLockedAccordion = Boolean\(freePortal && locked\)/);
+  // Locked stage banners use the unified UnitStageHeader layout with Xem trước / Thu gọn toggle (no white accordion box)
+  assert.doesNotMatch(webPath, /dew-card p-5 mb-3/);
+  assert.doesNotMatch(mobilePage, /const isLockedAccordion = Boolean\(freePortal && locked\)/);
+  assert.match(webStageHeader, /onTogglePreview/);
+  assert.match(mobilePage, /onTogglePreview/);
   assert.match(webStageHeader, /(?:primary|CTA|Cta)/);
 
   // 5-teardrop path rail & 3-dot tier colors (#22C55E, #F59E0B, #EF4444)
@@ -245,7 +258,7 @@ test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro fo
   assert.ok(!dpApi.includes('🔥 '), 'dailyPracticeApi.ts reminderCopy must not contain 🔥 chrome emoji');
 
   // Restrained red primary buttons synced between Web & Mobile.
-  assert.ok(tokensCss.includes('#DC2626'), 'Web tokens must use restrained brand red on primary buttons');
+  assert.ok(tokensCss.includes('--dew-primary-600: var(--brand-primary)'), 'Web primary buttons must use the shared brand red');
   assert.ok(!tokensCss.includes('0 5px 14px rgba(220, 38, 38'), 'Web tokens must avoid oversized red shadows');
   assert.ok(mobileTokens.includes("'#DC2626'") || mobileTokens.includes('#DC2626'), 'Mobile dewGradients.primary must use brand red');
   const dewBtnSrc = read('thang-tin-hoc-mobile/src/components/dewskill/DewButton.tsx');

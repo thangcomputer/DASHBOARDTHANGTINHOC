@@ -92,7 +92,7 @@ export default function CatalogFilterBar({
               onClick={() => onSelectCategory?.(cat.id)}
               className={`h-10 px-4 rounded-full inline-flex items-center gap-2 text-sm font-semibold transition cursor-pointer ${
                 active
-                  ? 'bg-slate-900 border border-slate-900 text-white shadow-xs'
+                  ? 'bg-red-600 border border-red-600 text-white shadow-xs'
                   : 'bg-white/95 border border-slate-200 text-slate-700 shadow-2xs hover:border-slate-300 hover:text-slate-900'
               }`}
             >
@@ -131,7 +131,7 @@ export default function CatalogFilterBar({
                   onClick={() => onSelectLevel?.(lvl.id)}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs sm:text-[13px] transition cursor-pointer ${
                     active
-                      ? 'bg-slate-900 text-white font-bold shadow-xs border border-slate-900'
+                      ? 'bg-red-600 text-white font-bold shadow-xs border border-red-600'
                       : 'border border-transparent font-semibold text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -173,7 +173,7 @@ export default function CatalogFilterBar({
             type="button"
             aria-label="Tìm kiếm"
             onClick={() => searchInputRef.current?.focus()}
-            className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center shrink-0 hover:bg-slate-800 transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 hover:bg-red-700 transition cursor-pointer"
           >
             <Search className="w-4 h-4" />
           </button>

@@ -1048,7 +1048,7 @@ export const StudentCard = ({
                     {isDroppedOut ? 'Thôi học' : isCompleted ? 'Hoàn thành' : 'Đang học'}
                   </span>
                   <span className={`inline-flex px-2 py-0.5 rounded-md text-[10px] font-bold tracking-wide  whitespace-nowrap border ${isStudentOnline
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      ? 'bg-slate-100 text-slate-700 border-slate-200'
                       : 'bg-slate-100 text-slate-500 border-slate-200'
                     }`}>
                     {isStudentOnline ? 'Trực tuyến' : 'Offline'}
@@ -1131,7 +1131,7 @@ export const StudentCard = ({
                 }`}
             >
               <span className={`relative flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-105 ${activePanel === key
-                  ? 'bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-200 ring-2 ring-blue-100'
+                  ? 'bg-red-50 border border-red-200 text-red-700 shadow-lg shadow-blue-200 ring-2 ring-blue-100'
                   : 'bg-slate-100 text-slate-500 shadow-sm group-hover:bg-blue-50 group-hover:text-blue-600'
                 }`}>
                 <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-white/70 blur-[3px]" aria-hidden="true" />
@@ -1167,16 +1167,16 @@ export const StudentCard = ({
                   <h4 className="text-lg sm:text-4xl font-extrabold leading-none tabular-nums text-amber-600">{remainingSessions}</h4>
                   <p className="text-[10px] sm:text-xs font-bold mt-1  text-amber-400">buổi</p>
                 </div>
-                <div className="group bg-purple-50/60 border border-purple-100 rounded-xl sm:rounded-2xl text-center flex flex-col items-center justify-center p-2.5 sm:p-6 min-w-0 overflow-hidden">
-                  <p className="text-[10px] sm:text-xs lg:text-sm font-bold text-purple-600  tracking-wide mb-1 truncate max-w-full">Điểm TB</p>
-                  <div className="relative mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500 text-white shadow-md shadow-purple-200 transition-transform group-hover:scale-105">
+                <div className="group bg-slate-100/60 border border-slate-200 rounded-xl sm:rounded-2xl text-center flex flex-col items-center justify-center p-2.5 sm:p-6 min-w-0 overflow-hidden">
+                  <p className="text-[10px] sm:text-xs lg:text-sm font-bold text-slate-700  tracking-wide mb-1 truncate max-w-full">Điểm TB</p>
+                  <div className="relative mb-1 flex h-9 w-9 items-center justify-center rounded-xl bg-red-600 text-white shadow-md shadow-slate-900/10 transition-transform group-hover:scale-105">
                     <Star size={18} strokeWidth={2.4} />
                   </div>
                   <div className="flex items-baseline justify-center gap-0.5 min-w-0">
-                    <h4 className="text-lg sm:text-4xl font-extrabold text-purple-600 leading-none tabular-nums">{student.lastGrade || 0}</h4>
-                    <span className="text-[10px] sm:text-lg font-bold text-purple-400">/10</span>
+                    <h4 className="text-lg sm:text-4xl font-extrabold text-slate-700 leading-none tabular-nums">{student.lastGrade || 0}</h4>
+                    <span className="text-[10px] sm:text-lg font-bold text-slate-700">/10</span>
                   </div>
-                  <p className="text-xs font-bold text-purple-400 mt-1  hidden sm:block">Đánh giá chung</p>
+                  <p className="text-xs font-bold text-slate-700 mt-1  hidden sm:block">Đánh giá chung</p>
                 </div>
               </div>
               {priorCredit > 0 ? (
@@ -1292,15 +1292,15 @@ export const StudentCard = ({
 
           {activePanel === 'link' && (
             <div className="space-y-6 animate-in slide-in-from-right-10 duration-500">
-              <div className="bg-indigo-50 border border-indigo-100 rounded-2xl sm:rounded-[40px] p-4 sm:p-6 md:p-10 relative overflow-hidden min-w-0">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-200/20 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl pointer-events-none" />
+              <div className="bg-slate-100 border border-slate-200 rounded-2xl sm:rounded-[40px] p-4 sm:p-6 md:p-10 relative overflow-hidden min-w-0">
+                <div className="absolute top-0 right-0 w-40 h-40 bg-slate-100/20 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl pointer-events-none" />
                 <div className="flex items-center gap-3 sm:gap-4 mb-4 sm:mb-6 min-w-0">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm shrink-0">
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white rounded-2xl flex items-center justify-center text-slate-700 shadow-sm shrink-0">
                     <Video size={22} />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="text-base sm:text-xl font-black text-indigo-900 truncate">Link học trực tuyến</h3>
-                    <p className="text-xs font-bold text-indigo-400 leading-snug">Tự động đồng bộ hóa với Dashboard của học viên</p>
+                    <h3 className="text-base sm:text-xl font-black text-slate-700 truncate">Link học trực tuyến</h3>
+                    <p className="text-xs font-bold text-slate-700 leading-snug">Tự động đồng bộ hóa với Dashboard của học viên</p>
                   </div>
                 </div>
 
@@ -1308,14 +1308,14 @@ export const StudentCard = ({
                   <div className="flex-1 relative min-w-0">
                     <input
                       type="text" value={linkInput} onChange={e => setLinkInput(e.target.value)}
-                      className="w-full bg-white border-2 border-indigo-100 rounded-2xl px-4 sm:px-6 py-3 sm:py-4 text-sm font-bold text-indigo-700 focus:border-indigo-500 outline-none transition-all shadow-sm min-w-0"
+                      className="w-full bg-white border-2 border-slate-200 rounded-2xl px-4 sm:px-6 py-3 sm:py-4 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none transition-all shadow-sm min-w-0"
                       placeholder="Nhập link Google Meet / Zoom..."
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleLinkSave}
-                    className={`shrink-0 w-full sm:w-auto min-h-11 px-6 sm:px-10 py-3 sm:py-4 rounded-2xl font-black text-xs  tracking-widest transition-all shadow-lg whitespace-nowrap ${linkSaved ? 'bg-emerald-500 text-white shadow-emerald-100' : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-emerald-100'
+                    className={`shrink-0 w-full sm:w-auto min-h-11 px-6 sm:px-10 py-3 sm:py-4 rounded-2xl font-black text-xs  tracking-widest transition-all shadow-lg whitespace-nowrap ${linkSaved ? 'bg-red-50 border border-red-200 text-red-700 shadow-slate-900/10' : 'bg-slate-900 text-white hover:bg-slate-900 shadow-slate-900/10'
                       }`}
                   >
                     {linkSaved ? 'Đã lưu ✓' : 'Cập nhật'}
@@ -1335,8 +1335,8 @@ export const StudentCard = ({
                   type="button"
                   onClick={() => setShowAddAssign(!showAddAssign)}
                   className={`shrink-0 text-xs px-3 min-h-9 rounded-lg font-medium transition-all inline-flex items-center gap-1 whitespace-nowrap ${showAddAssign
-                      ? 'bg-white text-emerald-600 border-2 border-emerald-600 hover:bg-emerald-50'
-                      : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      ? 'bg-white text-slate-700 border-2 border-slate-200 hover:bg-slate-100'
+                      : 'bg-red-600 hover:bg-red-600 text-white'
                     }`}
                 >
                   {showAddAssign ? <X size={14} /> : <Plus size={14} />}
@@ -1345,37 +1345,37 @@ export const StudentCard = ({
               </div>
 
               {showAddAssign && (
-                <div className="bg-indigo-50 border border-indigo-100 rounded-[32px] p-6 space-y-4 shadow-inner animate-in zoom-in-95">
+                <div className="bg-slate-100 border border-slate-200 rounded-[32px] p-6 space-y-4 shadow-inner animate-in zoom-in-95">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs cms-min-text-xs font-black text-indigo-400  mb-1 block">Tiêu đề bài tập</label>
+                      <label className="text-xs cms-min-text-xs font-black text-slate-700  mb-1 block">Tiêu đề bài tập</label>
                       <input type="text" value={newAssign.title} onChange={e => setNewAssign({ ...newAssign, title: e.target.value })}
-                        className="w-full bg-white border border-indigo-200 rounded-2xl px-4 py-3 text-sm font-bold text-indigo-900 focus:border-indigo-500 outline-none" placeholder="VD: Homework Buổi 1" />
+                        className="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none" placeholder="VD: Homework Buổi 1" />
                     </div>
                     <div>
-                      <label className="text-xs cms-min-text-xs font-black text-indigo-400  mb-1 block">Hạn nộp (Deadline)</label>
+                      <label className="text-xs cms-min-text-xs font-black text-slate-700  mb-1 block">Hạn nộp (Deadline)</label>
                       <input
                         type="datetime-local"
                         min={assignmentDeadlineMin()}
                         value={newAssign.deadline}
                         onChange={e => setNewAssign({ ...newAssign, deadline: e.target.value })}
-                        className="w-full max-w-full min-w-0 bg-white border border-indigo-200 rounded-2xl px-3 sm:px-4 py-3 text-sm font-bold text-indigo-900 focus:border-indigo-500 outline-none"
+                        className="w-full max-w-full min-w-0 bg-white border border-slate-200 rounded-2xl px-3 sm:px-4 py-3 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none"
                       />
                       <p className="text-[10px] text-indigo-300 font-medium mt-1">Chỉ chọn từ hiện tại trở đi.</p>
                     </div>
                     <div className="md:col-span-2">
-                      <label className="text-xs cms-min-text-xs font-black text-indigo-400  mb-1 block">Tài liệu đính kèm (Link Drive/File hoặc Tải lên)</label>
+                      <label className="text-xs cms-min-text-xs font-black text-slate-700  mb-1 block">Tài liệu đính kèm (Link Drive/File hoặc Tải lên)</label>
                       <div className="flex items-center gap-2 min-w-0">
                         <input type="text" value={newAssign.fileUrl} onChange={e => setNewAssign({ ...newAssign, fileUrl: e.target.value })}
-                          className="flex-1 min-w-0 bg-white border border-indigo-200 rounded-2xl px-3 sm:px-4 py-3 text-sm font-bold text-indigo-900 focus:border-indigo-500 outline-none" placeholder="Dán link Drive/File..." />
-                        <label className="shrink-0 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 w-11 h-11 rounded-2xl cursor-pointer transition inline-flex items-center justify-center" title="Tải file lên (Tối đa 3MB)">
+                          className="flex-1 min-w-0 bg-white border border-slate-200 rounded-2xl px-3 sm:px-4 py-3 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none" placeholder="Dán link Drive/File..." />
+                        <label className="shrink-0 bg-slate-100 hover:bg-slate-100 text-slate-700 w-11 h-11 rounded-2xl cursor-pointer transition inline-flex items-center justify-center" title="Tải file lên (Tối đa 3MB)">
                           <Upload size={18} />
                           <input type="file" className="hidden" onChange={(e) => handleAssignmentUpload(e, 'new')} accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar" />
                         </label>
                       </div>
                       <p className="text-xs cms-min-text-xs text-gray-400 font-medium italic mt-1.5 ml-1">* Cho phép: PDF, Word, Excel, ZIP, RAR. Tối đa 3MB.</p>
                     </div>
-                    <button onClick={handleCreateAssign} className="md:col-span-2 bg-emerald-600 text-white font-black py-4 rounded-2xl text-xs  tracking-widest hover:bg-emerald-700 transition shadow-lg shadow-emerald-100">Gửi bài tập cho học viên</button>
+                    <button onClick={handleCreateAssign} className="md:col-span-2 bg-red-600 text-white font-black py-4 rounded-2xl text-xs  tracking-widest hover:bg-red-600 transition shadow-lg shadow-slate-900/10">Gửi bài tập cho học viên</button>
                   </div>
                 </div>
               )}
@@ -1390,45 +1390,45 @@ export const StudentCard = ({
                     const isGraded = submission?.status === 'graded';
 
                     return editingAssignmentId === assign._id ? (
-                      <div key={`edit-${assign._id}`} className="bg-indigo-50 border border-indigo-200 rounded-[32px] p-6 space-y-4 shadow-inner animate-in zoom-in-95 relative z-10 transition-all">
+                      <div key={`edit-${assign._id}`} className="bg-slate-100 border border-slate-200 rounded-[32px] p-6 space-y-4 shadow-inner animate-in zoom-in-95 relative z-10 transition-all">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-xs font-black text-indigo-500  tracking-widest flex items-center gap-2">Chỉnh sửa Bài tập</h4>
+                          <h4 className="text-xs font-black text-slate-700  tracking-widest flex items-center gap-2">Chỉnh sửa Bài tập</h4>
                           <button onClick={() => setEditingAssignmentId(null)} className="text-slate-400 hover:text-slate-600 transition-colors"><X size={16} /></button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="text-xs cms-min-text-xs font-black text-indigo-400  mb-1 block">Tiêu đề bài tập</label>
+                            <label className="text-xs cms-min-text-xs font-black text-slate-700  mb-1 block">Tiêu đề bài tập</label>
                             <input type="text" value={editingAssign.title} onChange={e => setEditingAssign({ ...editingAssign, title: e.target.value })}
-                              className="w-full bg-white border border-indigo-200 rounded-2xl px-4 py-3 text-sm font-bold text-indigo-900 focus:border-indigo-500 outline-none" />
+                              className="w-full bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none" />
                           </div>
                           <div>
-                            <label className="text-xs cms-min-text-xs font-black text-indigo-400  mb-1 block">Hạn nộp (Deadline)</label>
+                            <label className="text-xs cms-min-text-xs font-black text-slate-700  mb-1 block">Hạn nộp (Deadline)</label>
                             <input
                               type="datetime-local"
                               min={assignmentDeadlineMin()}
                               value={editingAssign.deadline}
                               onChange={e => setEditingAssign({ ...editingAssign, deadline: e.target.value })}
-                              className="w-full max-w-full min-w-0 bg-white border border-indigo-200 rounded-2xl px-3 sm:px-4 py-3 text-sm font-bold text-indigo-900 focus:border-indigo-500 outline-none"
+                              className="w-full max-w-full min-w-0 bg-white border border-slate-200 rounded-2xl px-3 sm:px-4 py-3 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none"
                             />
                             <p className="text-[10px] text-indigo-300 font-medium mt-1">Chỉ chọn từ hiện tại trở đi.</p>
                           </div>
                           <div className="md:col-span-2">
-                            <label className="text-xs cms-min-text-xs font-black text-indigo-400  mb-1 block">Tài liệu đính kèm (Link Drive/File hoặc Tải lên)</label>
+                            <label className="text-xs cms-min-text-xs font-black text-slate-700  mb-1 block">Tài liệu đính kèm (Link Drive/File hoặc Tải lên)</label>
                             <div className="flex items-center gap-2">
                               <input type="text" value={editingAssign.fileUrl} onChange={e => setEditingAssign({ ...editingAssign, fileUrl: e.target.value })}
-                                className="flex-1 bg-white border border-indigo-200 rounded-2xl px-4 py-3 text-sm font-bold text-indigo-900 focus:border-indigo-500 outline-none" placeholder="Dán link Drive/File..." />
-                              <label className="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 px-4 py-3 rounded-2xl cursor-pointer transition flex items-center justify-center" title="Tải file lên (Tối đa 3MB)">
+                                className="flex-1 bg-white border border-slate-200 rounded-2xl px-4 py-3 text-sm font-bold text-slate-700 focus:border-slate-900 outline-none" placeholder="Dán link Drive/File..." />
+                              <label className="bg-slate-100 hover:bg-slate-100 text-slate-700 px-4 py-3 rounded-2xl cursor-pointer transition flex items-center justify-center" title="Tải file lên (Tối đa 3MB)">
                                 <Upload size={18} />
                                 <input type="file" className="hidden" onChange={(e) => handleAssignmentUpload(e, 'edit')} accept=".pdf,.doc,.docx,.xls,.xlsx,.zip,.rar" />
                               </label>
                             </div>
                             <p className="text-xs cms-min-text-xs text-gray-400 font-medium italic mt-1.5 ml-1">* Cho phép: PDF, Word, Excel, ZIP, RAR. Tối đa 3MB.</p>
                           </div>
-                          <button onClick={handleUpdateAssign} className="md:col-span-2 bg-emerald-600 text-white font-black py-4 rounded-2xl text-xs  tracking-widest hover:bg-emerald-700 transition shadow-lg shadow-emerald-100">Cập nhật bài tập</button>
+                          <button onClick={handleUpdateAssign} className="md:col-span-2 bg-red-600 text-white font-black py-4 rounded-2xl text-xs  tracking-widest hover:bg-red-600 transition shadow-lg shadow-slate-900/10">Cập nhật bài tập</button>
                         </div>
                       </div>
                     ) : (
-                      <div key={assign._id} className="bg-white rounded-2xl sm:rounded-[40px] p-4 sm:p-6 border border-slate-100 hover:border-indigo-200 hover:shadow-lg transition-all group relative overflow-hidden">
+                      <div key={assign._id} className="bg-white rounded-2xl sm:rounded-[40px] p-4 sm:p-6 border border-slate-100 hover:border-slate-200 hover:shadow-lg transition-all group relative overflow-hidden">
                         {isGraded && <div className="absolute top-0 right-0 w-24 h-24 bg-green-500/5 rounded-full translate-x-12 -translate-y-12 pointer-events-none" />}
 
                         {/* Dòng 1: tên + badge */}
@@ -1441,7 +1441,7 @@ export const StudentCard = ({
                               const label = isAdmin ? 'Admin giao' : 'Giáo viên';
                               return (
                                 <span className={`shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-black  tracking-wide border ${isAdmin
-                                    ? 'bg-violet-100 text-violet-700 border-violet-200'
+                                    ? 'bg-slate-100 text-slate-700 border-slate-200'
                                     : 'bg-sky-100 text-sky-700 border-sky-200'
                                   }`}>
                                   {label}
@@ -1472,7 +1472,7 @@ export const StudentCard = ({
                               href={buildMediaDownloadUrl(submission.submittedFileUrl, submission.submittedFileUrl.split('/').pop())}
                               target="_blank"
                               rel="noreferrer"
-                              className="text-[11px] sm:text-xs font-medium text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
+                              className="text-[11px] sm:text-xs font-medium text-slate-700 hover:text-slate-700 flex items-center gap-1"
                               title="Tải bài làm của học viên"
                             >
                               <Download size={12} /> Tải bài làm
@@ -1480,7 +1480,7 @@ export const StudentCard = ({
                           )}
                           {!isGraded && (
                             <div className="flex items-center gap-1 ml-auto">
-                              <button type="button" onClick={() => handleEditAssign(assign)} title="Sửa bài tập" className="text-slate-400 hover:text-indigo-600 p-1.5 rounded-lg hover:bg-indigo-50">
+                              <button type="button" onClick={() => handleEditAssign(assign)} title="Sửa bài tập" className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100">
                                 <Edit3 size={14} />
                               </button>
                               <button type="button" onClick={() => handleDeleteAssign(assign._id)} title="Xóa bài tập" className="text-slate-400 hover:text-red-500 p-1.5 rounded-lg hover:bg-red-50">
@@ -1549,7 +1549,7 @@ export const StudentCard = ({
 
           {activePanel === 'quiz' && (
             <div className="animate-in fade-in duration-300 py-8 sm:py-12 text-center space-y-4">
-              <div className="w-14 h-14 mx-auto rounded-2xl bg-violet-50 border border-violet-100 flex items-center justify-center text-violet-600">
+              <div className="w-14 h-14 mx-auto rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700">
                 <ListChecks size={28} />
               </div>
               <div>
@@ -1562,7 +1562,7 @@ export const StudentCard = ({
               <button
                 type="button"
                 onClick={openQuizCreate}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-red-600 hover:bg-red-600 text-white rounded-xl text-xs font-bold shadow-sm"
               >
                 <Plus size={14} /> Mở form tạo trắc nghiệm
               </button>
@@ -1614,7 +1614,7 @@ export const StudentCard = ({
             <div className="space-y-4 sm:space-y-6 animate-in slide-in-from-right-10 duration-500">
               <div className="flex items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 min-w-0">
                 <div className="flex items-start sm:items-center gap-2 min-w-0">
-                  <div className="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
                     <History size={18} />
                   </div>
                   <div className="min-w-0">
@@ -1682,7 +1682,7 @@ export const StudentCard = ({
                           ) : null}
                           {(log.type === 'quiz' && log.rawScore != null) ? (
                             <div className="bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs inline-flex items-baseline gap-0.5">
-                              <span className={`text-sm font-black tabular-nums ${log.rawScore >= 70 ? 'text-emerald-600' : 'text-rose-600'
+                              <span className={`text-sm font-black tabular-nums ${log.rawScore >= 70 ? 'text-slate-700' : 'text-rose-600'
                                 }`}>
                                 {log.rawScore}
                               </span>
@@ -1690,7 +1690,7 @@ export const StudentCard = ({
                             </div>
                           ) : log.grade != null && Number(log.grade) >= 0 ? (
                             <div className="bg-white px-2.5 py-1 rounded-xl border border-slate-200 shadow-2xs inline-flex items-baseline gap-0.5">
-                              <span className={`text-sm font-black tabular-nums ${log.grade >= 8 ? 'text-emerald-600' : log.grade >= 6.5 ? 'text-blue-600' : log.grade >= 5 ? 'text-amber-600' : 'text-rose-600'
+                              <span className={`text-sm font-black tabular-nums ${log.grade >= 8 ? 'text-slate-700' : log.grade >= 6.5 ? 'text-blue-600' : log.grade >= 5 ? 'text-amber-600' : 'text-rose-600'
                                 }`}>
                                 {log.grade}
                               </span>
@@ -1866,7 +1866,7 @@ export const StudentCard = ({
               <span className={`text-xs font-bold px-3 py-1.5 rounded-full ${isCompleted ? 'bg-green-500/20 text-green-400' : 'bg-emerald-500/20 text-blue-400'
                 }`}>{isDroppedOut ? 'Thôi học' : isCompleted ? '✓ Hoàn thành' : student.status}</span>
               <a href={`https://zalo.me/${student.zalo}`} target="_blank" rel="noreferrer"
-                className="inline-flex flex-1 min-[440px]:flex-initial justify-center items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all min-w-0 max-w-full">
+                className="inline-flex flex-1 min-[440px]:flex-initial justify-center items-center gap-1.5 bg-red-600 hover:bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-xl transition-all min-w-0 max-w-full">
                 <MessageSquare size={14} className="shrink-0" /> <span className="truncate">{maskPhone(student.zalo)}</span>
               </a>
               {onLockExam && (
@@ -1942,10 +1942,10 @@ export const StudentCard = ({
                   <p className={`text-3xl font-black ${isCompleted ? 'text-green-700' : 'text-orange-700'}`}>{remainingSessions}</p>
                   <p className={`text-xs ${isCompleted ? 'text-green-400' : 'text-orange-400'}`}>buổi</p>
                 </div>
-                <div className="bg-purple-50 rounded-2xl p-4 text-center border border-purple-100">
-                  <p className="text-xs text-purple-500 font-semibold  tracking-wide mb-1">Điểm TB</p>
-                  <p className="text-3xl font-black text-purple-700">{student.lastGrade}</p>
-                  <p className="text-xs text-purple-400">/ 10</p>
+                <div className="bg-slate-100 rounded-2xl p-4 text-center border border-slate-200">
+                  <p className="text-xs text-slate-700 font-semibold  tracking-wide mb-1">Điểm TB</p>
+                  <p className="text-3xl font-black text-slate-700">{student.lastGrade}</p>
+                  <p className="text-xs text-slate-700">/ 10</p>
                 </div>
               </div>
               {priorCredit > 0 ? (
@@ -2036,7 +2036,7 @@ export const StudentCard = ({
                 </div>
               ) : null}
               <div>
-                <label className="text-sm font-semibold text-gray-700 block mb-2 font-black  text-xs text-gray-400 tracking-widest">📝 Ghi chú học viên</label>
+                <label className="text-sm font-semibold text-gray-700 block mb-2 font-black  text-xs text-gray-400 tracking-widest">Ghi chú học viên</label>
                 <textarea value={notesInput} onChange={e => setNotesInput(e.target.value)}
                   onBlur={() => {
                     if (isDroppedOut) return;

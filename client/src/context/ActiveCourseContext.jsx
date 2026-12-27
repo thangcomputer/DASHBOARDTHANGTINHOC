@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import dewskillClassApi from '../services/dewskillClassApi';
 import dailyPracticeApi, { DAILY_PRACTICE_STATS_EVENT } from '../services/dailyPracticeApi';
 import { isFreePortalSelfRegistrationStudent } from '../utils/enrollments';
@@ -142,6 +142,7 @@ function computeCourseProgress(cls, pathTopics = []) {
 
 export function ActiveCourseProvider({ session, children }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const studentId = String(session?.id || session?._id || '').trim();
   const isDewskillStudent = Boolean(
     session?.role === 'student'
@@ -261,6 +262,7 @@ export function ActiveCourseProvider({ session, children }) {
           tier: cls.tier || '',
           level: cls.tier || '',
           badge: cls.badge || '',
+          thumbnail: cls.thumbnail || '',
           progress,
           currentStage,
           status,
@@ -390,10 +392,12 @@ export function ActiveCourseProvider({ session, children }) {
   );
   const blockedByStartupModal = waitingFreeSurvey || activeOverlayIds.some((id) => id !== 'course-onboarding');
 
+  const isExemptOnboardingPath = /^\/student\/(support|courses)(\/|$)/.test(location.pathname || '');
   const showOnboardingModal = Boolean(
     isDewskillStudent
     && !loading
     && !hasCompletedOnboarding
+    && !isExemptOnboardingPath
     && !blockedByStartupModal
     && enrolledCourses.length === 0
     && allVisibleClasses.length > 0,

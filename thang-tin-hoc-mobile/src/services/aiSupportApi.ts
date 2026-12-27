@@ -145,6 +145,14 @@ export async function endAiSupportConversation(conversationId: string) {
   return payload.data?.session?.status || AI_SUPPORT_STATUS.CLOSED;
 }
 
+export async function clearAiSupportHistory() {
+  return mobileApiRequest<{ success?: boolean }>('/ai-support/clear-history', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+}
+
 import type { AiPlanSummary } from '../data/aiPackagesData';
 
 export type AiQuestionQuota = {

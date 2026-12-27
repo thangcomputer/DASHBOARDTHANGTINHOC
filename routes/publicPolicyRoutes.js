@@ -34,7 +34,7 @@ function setHtmlCsp(res, nonce) {
   );
 }
 
-function renderPolicyPage({ title, updatedAt = '19/11/2026', bodyHtml, scriptHtml = '' }) {
+function renderPolicyPage({ title, updatedAt = '20/12/2026', bodyHtml, scriptHtml = '' }) {
   const nonce = crypto.randomBytes(16).toString('base64');
   return {
     nonce,
@@ -68,7 +68,7 @@ function renderPolicyPage({ title, updatedAt = '19/11/2026', bodyHtml, scriptHtm
 <body>
   <main class="wrap">
     <article class="card">
-      <div class="brand">GiaSuTinHoc24h LMS</div>
+      <div class="brand">GiaSuTinHoc24h</div>
       <h1>${escapeHtml(title)}</h1>
       <div class="meta">Cập nhật lần cuối: ${escapeHtml(updatedAt)}</div>
       ${bodyHtml}
@@ -89,7 +89,7 @@ router.get('/privacy-policy', (req, res) => {
   const { nonce, html } = renderPolicyPage({
     title: 'Chính sách quyền riêng tư',
     bodyHtml: `
-      <p>Ứng dụng <strong>GiaSuTinHoc24h</strong> (vận hành bởi Hệ thống giáo dục Thắng Tin Học) thu thập và xử lý dữ liệu cần thiết để cung cấp dịch vụ đào tạo trực tuyến và quản lý học tập.</p>
+      <p>Ứng dụng <strong>GiaSuTinHoc24h</strong> thu thập và xử lý dữ liệu cần thiết để cung cấp dịch vụ đào tạo trực tuyến và quản lý học tập.</p>
       <h2>1. Dữ liệu chúng tôi thu thập</h2>
       <ul>
         <li><strong>Thông tin tài khoản:</strong> họ tên, số điện thoại, email (nếu có), ảnh đại diện, vai trò (Học viên hoặc Giảng viên).</li>
@@ -107,7 +107,7 @@ router.get('/privacy-policy', (req, res) => {
       <h2>3. Lưu giữ và xóa dữ liệu</h2>
       <p>Bạn có thể xóa tài khoản ngay trong ứng dụng tại mục <strong>Hồ sơ → Xóa tài khoản vĩnh viễn</strong> hoặc gửi yêu cầu tại <a href="/delete-account">/delete-account</a>. Khi tài khoản bị xóa, hồ sơ cá nhân, tin nhắn trực tiếp, lịch học liên kết và token thiết bị sẽ bị xóa/vô hiệu hóa; chứng từ hóa đơn tài chính hợp pháp được lưu giữ tách biệt theo quy định kế toán hiện hành.</p>
       <h2>4. Liên hệ hỗ trợ bảo mật</h2>
-      <p>Mọi thắc mắc về quyền riêng tư vui lòng liên hệ quản trị viên GiaSuTinHoc24h (Hệ thống Thắng Tin Học) qua email <a href="mailto:support@giasutinhoc24h.com">support@giasutinhoc24h.com</a>.</p>
+      <p>Mọi thắc mắc về quyền riêng tư vui lòng liên hệ đội ngũ GiaSuTinHoc24h qua Hotline/Zalo <strong>0984 623 486</strong> hoặc email <a href="mailto:support@giasutinhoc24h.com">support@giasutinhoc24h.com</a>.</p>
     `,
   });
   setHtmlCsp(res, nonce);
@@ -130,7 +130,7 @@ router.get('/terms-of-service', (req, res) => {
         <li>Người dùng có thể báo cáo tin nhắn/bài đăng vi phạm hoặc chặn người dùng ngay trong ứng dụng; quản trị viên có quyền xử lý và khóa tài khoản vi phạm.</li>
       </ul>
       <h2>3. Thanh toán và hoàn tiền</h2>
-      <p>Các khóa học số, gói thuê bao hoặc dịch vụ đào tạo tuân thủ quy định thanh toán của Apple App Store, Google Play và quy chế học phí công khai của Trung tâm Thắng Tin Học.</p>
+      <p>Các khóa học số, gói thuê bao hoặc dịch vụ đào tạo tuân thủ quy định thanh toán của Apple App Store, Google Play và quy chế học phí công khai của GiaSuTinHoc24h.</p>
     `,
   });
   setHtmlCsp(res, nonce);

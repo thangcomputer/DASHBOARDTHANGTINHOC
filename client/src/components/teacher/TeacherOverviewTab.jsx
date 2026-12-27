@@ -276,7 +276,7 @@ export default function TeacherOverviewTab({
     todoItems.push({
       key: 'attendance',
       icon: UserCheck,
-      tone: 'bg-gradient-to-b from-emerald-400 to-emerald-600',
+      tone: 'bg-gradient-to-b from-slate-50 to-white',
       title: `Ca chưa điểm danh (${unmarkedToday.length})`,
       sub: `${first.studentName || 'Học viên'} · ${first.startTime || ''}${first.endTime ? `–${first.endTime}` : ''}`,
       cta: 'Điểm danh',
@@ -320,7 +320,7 @@ export default function TeacherOverviewTab({
               key={key}
               type="button"
               onClick={action}
-              className="group flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-emerald-200 hover:bg-emerald-50/40"
+              className="group flex w-full items-center gap-3 rounded-2xl border border-slate-100 bg-white px-3 py-2.5 text-left transition hover:border-slate-200 hover:bg-slate-100/40"
             >
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
                 <Icon size={19} aria-hidden="true" />
@@ -329,15 +329,15 @@ export default function TeacherOverviewTab({
                 <span className="block text-sm font-black text-slate-900">{title}</span>
                 {sub && <span className="block truncate text-xs text-slate-500">{sub}</span>}
               </span>
-              <span className="flex shrink-0 items-center gap-0.5 text-xs font-black text-emerald-600">
+              <span className="flex shrink-0 items-center gap-0.5 text-xs font-black text-slate-700">
                 {cta} <ChevronRight size={14} className="transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </span>
             </button>
           )) : (
-            <div className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl bg-emerald-50 px-4 py-6 text-center">
-              <UserCheck size={28} className="text-emerald-500" aria-hidden="true" />
-              <p className="text-sm font-black text-emerald-700">Không còn việc tồn đọng</p>
-              <p className="text-xs text-emerald-600">Các ca đã điểm danh và không có bài chờ chấm.</p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl bg-slate-100 px-4 py-6 text-center">
+              <UserCheck size={28} className="text-slate-700" aria-hidden="true" />
+              <p className="text-sm font-black text-slate-700">Không còn việc tồn đọng</p>
+              <p className="text-xs text-slate-700">Các ca đã điểm danh và không có bài chờ chấm.</p>
             </div>
           )}
         </section>
@@ -358,7 +358,7 @@ export default function TeacherOverviewTab({
               },
               {
                 icon: CalendarDays,
-                tint: 'bg-indigo-50 text-indigo-600',
+                tint: 'bg-slate-100 text-slate-700',
                 label: 'Buổi đã dạy',
                 value: taughtThisMonth,
                 onClick: () => navigate('/teacher#schedule'),
@@ -378,7 +378,7 @@ export default function TeacherOverviewTab({
                   type={onClick ? 'button' : undefined}
                   onClick={onClick}
                   title={title}
-                  className={`flex min-w-0 flex-row items-center gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-2.5 text-left !shadow-none transition sm:flex-col sm:items-start sm:gap-2 sm:p-3 ${onClick ? 'cursor-pointer hover:border-emerald-200 hover:bg-emerald-50/40' : ''}`}
+                  className={`flex min-w-0 flex-row items-center gap-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-2.5 text-left !shadow-none transition sm:flex-col sm:items-start sm:gap-2 sm:p-3 ${onClick ? 'cursor-pointer hover:border-slate-200 hover:bg-slate-100/40' : ''}`}
                 >
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${tint}`}>
                     <Icon size={20} strokeWidth={2.2} aria-hidden="true" />
@@ -401,7 +401,7 @@ export default function TeacherOverviewTab({
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full h-full">
           <div className="flex items-center justify-between gap-2 min-w-0 pb-2 border-b border-slate-100 shrink-0">
             <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-800 flex items-center gap-2 min-w-0">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white shadow-sm shrink-0">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm shrink-0">
                 <GraduationCap size={17} strokeWidth={2.4} aria-hidden="true" />
               </span>
               <span className="truncate">Học viên được phân công ({activeStudents.length})</span>
@@ -409,7 +409,7 @@ export default function TeacherOverviewTab({
             <button
               type="button"
               onClick={() => navigate('/teacher#students')}
-              className="text-[11px] font-bold text-indigo-600 hover:underline shrink-0 cursor-pointer inline-flex items-center gap-0.5"
+              className="text-[11px] font-bold text-slate-700 hover:underline shrink-0 cursor-pointer inline-flex items-center gap-0.5"
             >
               Xem chi tiết
               <ChevronRight size={12} aria-hidden="true" />
@@ -437,7 +437,7 @@ export default function TeacherOverviewTab({
                   type="button"
                   key={enrollmentKey}
                   onClick={openStudent}
-                  className="w-full text-left bg-[#F7F9FC] rounded-xl p-2.5 sm:p-3 border border-slate-100 flex items-center gap-2.5 sm:gap-3 hover:bg-indigo-50/60 hover:border-indigo-200 transition group cursor-pointer"
+                  className="w-full text-left bg-[#F7F9FC] rounded-xl p-2.5 sm:p-3 border border-slate-100 flex items-center gap-2.5 sm:gap-3 hover:bg-slate-100/60 hover:border-slate-200 transition group cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-full overflow-hidden flex-shrink-0 bg-white shadow-sm border border-slate-200">
                     <img
@@ -453,21 +453,21 @@ export default function TeacherOverviewTab({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs sm:text-sm font-bold text-slate-800 truncate uppercase group-hover:text-indigo-600 transition-colors">{s.name}</p>
+                      <p className="text-xs sm:text-sm font-bold text-slate-800 truncate uppercase group-hover:text-slate-700 transition-colors">{s.name}</p>
                       <p className="shrink-0 text-[11px] sm:text-xs font-black text-slate-800 tabular-nums">{pct}%</p>
                     </div>
                     <p className="text-[10px] sm:text-xs text-slate-400 truncate uppercase">{s.course}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <div className="h-1.5 min-w-0 flex-1 bg-slate-200/60 rounded-full overflow-hidden">
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${pct >= 70 ? 'bg-emerald-500' : pct >= 40 ? 'bg-amber-500' : 'bg-indigo-500'}`}
+                          className={`h-full rounded-full transition-all duration-500 ${pct >= 70 ? 'bg-red-600' : pct >= 40 ? 'bg-amber-500' : 'bg-red-600'}`}
                           style={{ width: `${pct}%` }}
                         />
                       </div>
                       <p className="shrink-0 text-[10px] text-slate-400 tabular-nums">{done}/{total} buổi</p>
                     </div>
                   </div>
-                  <ChevronRight size={15} className="text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition shrink-0" />
+                  <ChevronRight size={15} className="text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 transition shrink-0" />
                 </button>
               );
             })}
@@ -482,7 +482,7 @@ export default function TeacherOverviewTab({
         <div className="bg-white rounded-2xl border border-slate-100 p-3.5 sm:p-4 shadow-sm space-y-3 flex flex-col min-w-0 w-full h-full">
           <div className="flex items-center justify-between gap-2 min-w-0 pb-2 border-b border-slate-100 shrink-0">
             <h3 className="text-sm sm:text-base lg:text-lg font-bold text-slate-800 flex items-center gap-2 min-w-0">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-200 shrink-0">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-red-600 text-white shadow-md shadow-slate-900/10 shrink-0">
                 <Clock size={17} strokeWidth={2.4} aria-hidden="true" />
               </span>
               <span className="truncate">Lịch dạy hôm nay ({todaySessions.length})</span>
@@ -490,7 +490,7 @@ export default function TeacherOverviewTab({
             <button
               type="button"
               onClick={() => navigate('/teacher#schedule')}
-              className="text-[11px] font-bold text-emerald-600 hover:underline shrink-0 cursor-pointer inline-flex items-center gap-0.5"
+              className="text-[11px] font-bold text-slate-700 hover:underline shrink-0 cursor-pointer inline-flex items-center gap-0.5"
             >
               Cả tháng
               <ChevronRight size={12} aria-hidden="true" />
@@ -506,8 +506,8 @@ export default function TeacherOverviewTab({
                   key={rowKey}
                   onClick={() => openStudentAttendance(sch)}
                   className={`w-full text-left rounded-xl p-3 border transition cursor-pointer ${live
-                    ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white border-emerald-400/40 shadow-md shadow-emerald-500/20 animate-pulse'
-                    : 'bg-slate-50/80 border-slate-100 hover:border-emerald-200'
+                    ? 'bg-red-50 border border-red-200 text-red-700 border-emerald-400/40 shadow-md shadow-slate-900/10 animate-pulse'
+                    : 'bg-slate-50/80 border-slate-100 hover:border-slate-200'
                     }`}
                 >
                   <div className="flex items-start justify-between gap-2 min-w-0">
@@ -529,7 +529,7 @@ export default function TeacherOverviewTab({
                           {courseName}
                         </p>
                       )}
-                      <p className={`text-xs font-black tabular-nums mt-1 ${live ? 'text-yellow-200' : 'text-emerald-600'}`}>
+                      <p className={`text-xs font-black tabular-nums mt-1 ${live ? 'text-yellow-200' : 'text-slate-700'}`}>
                         {timeRange}
                       </p>
                       <p className={`text-[11px] font-semibold capitalize ${live ? 'text-emerald-100' : 'text-slate-500'}`}>
@@ -577,7 +577,7 @@ export default function TeacherOverviewTab({
             </div>
           </div>
           <span
-            className={`rounded-full px-3 py-1 text-xs font-black ${atRiskStudents.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'
+            className={`rounded-full px-3 py-1 text-xs font-black ${atRiskStudents.length > 0 ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-700'
               }`}
           >
             {atRiskStudents.length > 0 ? `${atRiskStudents.length} học viên cần quan tâm` : 'Tất cả ổn định'}
@@ -615,7 +615,7 @@ export default function TeacherOverviewTab({
                     </span>
                   ))}
                 </div>
-                <div className="flex items-center justify-between text-[11px] font-semibold text-emerald-700 pt-1 border-t border-slate-200/60">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 pt-1 border-t border-slate-200/60">
                   <span>Còn {item.remainingSessions} buổi</span>
                   <span className="inline-flex items-center gap-0.5">
                     Mở hồ sơ <ChevronRight size={13} aria-hidden="true" />

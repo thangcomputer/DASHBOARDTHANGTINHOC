@@ -19,6 +19,8 @@ const crypto = require('crypto');
 const zlib = require('zlib');
 const { pathToFileURL } = require('url');
 const XLSX = require('xlsx');
+const { createWorker } = require('tesseract.js');
+const { createCanvas } = require('@napi-rs/canvas');
 
 const ROOT = path.resolve(__dirname, '..');
 const AI_KNOWLEDGE_DIR = path.join(ROOT, 'ai-knowledge');
@@ -30,6 +32,7 @@ const QUARANTINE_DIR = path.join(AI_KNOWLEDGE_DIR, 'quarantine');
 
 const DEFAULT_INPUT_PATHS = [
   SOURCES_DIR,
+  'D:\\SÁCH TIN HỌC',
   'D:\\LỘ TRÌNH TIN HỌC',
   'D:\\MẪU TRẮC NGHIỆM',
   'D:\\web\\WEB TỔNG HỢP\\GIASUAI\\data\\knowledge',
@@ -233,6 +236,7 @@ function classifyDocumentPolicy(filePath) {
   // Tier 1: Giáo trình nội bộ Thắng Tin Học / DewSkill (Ưu tiên cao nhất)
   const isInternal = (
     lower.includes('/ai-knowledge/sources/')
+    || lower.includes('d:/sách tin học/')
     || lower.includes('d:/mẫu trắc nghiệm/')
     || /thắng tin học|thang tin hoc|giáo trình sách|giáo trình word mới 2026|giáo trình powerpoint|giáo trình sử dụng|lộ trình excel|giao_trinh_|lộ trình học máy vi tính|lộ trình tin học trẻ em|120 phím tắt|250 phím tắt|phím tắt|thủ thuật cơ bản máy tính|huong-dan-su-dung-zalo|bài tập thực hành file word chuẩn|đề thi thực hành kỹ năng microsoft|mục lục lộ trình ôn thi mos|lộ trình ôn thi mos word|thực hành animation|thực hành transition|file bài tập excel (cơ bản|nâng cao)/i.test(lower)
     || /^(word|excel|powerpoint)\s*365\.docx$/i.test(baseLower)
@@ -323,6 +327,8 @@ function inferMetadata(filePath, policy) {
     docType = 'quiz_bank';
   } else if (/phím tắt/i.test(baseLower)) {
     docType = 'cheatsheet';
+  } else if (lower.includes('d:/sách tin học/') || /^sgk tin học/i.test(base)) {
+    docType = 'curriculum';
   } else if (/giáo trình|lộ trình|sử dụng mt|giao_trinh|huong-dan|chuan-ky-nang/i.test(baseLower) || /^(word|excel|powerpoint)\s*365\.docx$/i.test(baseLower)) {
     docType = 'curriculum';
   } else if (policy.sourceOrigin === 'microsoft_official_spec') {
@@ -585,6 +591,32 @@ function extractXlsxSegments(filePath) {
   return { segments, unextractablePages: [], totalUnits: wb.SheetNames.length };
 }
 
+let cachedOcrWorker = null;
+async function getOcrWorker() {
+  if (!cachedOcrWorker) {
+    cachedOcrWorker = await createWorker('eng');
+  }
+  return cachedOcrWorker;
+}
+
+async function ocrPdfPage(page, pageNumber) {
+  try {
+    const viewport = page.getViewport({ scale: 1.25 });
+    const canvas = createCanvas(Math.ceil(viewport.width), Math.ceil(viewport.height));
+    const renderContext = {
+      canvasContext: canvas.getContext('2d'),
+      viewport,
+    };
+    await page.render(renderContext).promise;
+    const worker = await getOcrWorker();
+    const result = await worker.recognize(canvas.toBuffer('image/png'));
+    const text = String(result?.data?.text || '').trim();
+    return text.length >= 20 ? text : '';
+  } catch {
+    return '';
+  }
+}
+
 async function extractPdfSegments(filePath) {
   const pdfjsLib = await getPdfJs();
   const data = new Uint8Array(fs.readFileSync(filePath));
@@ -621,7 +653,15 @@ async function extractPdfSegments(filePath) {
     page.cleanup?.();
 
     if (pageText.replace(/\s+/g, '').length < 20) {
-      unextractablePages.push(p);
+      const ocrText = await ocrPdfPage(await doc.getPage(p), p);
+      if (!ocrText) {
+        unextractablePages.push(p);
+        continue;
+      }
+      segments.push({
+        text: ocrText,
+        location: { page: p, sectionTitle: `Trang ${p}` },
+      });
       continue;
     }
 
@@ -1184,6 +1224,11 @@ async function main() {
       : ['- Không có tài liệu lỗi.']),
   ];
   fs.writeFileSync(path.join(REPORTS_DIR, 'ingestion-report.md'), mdLines.join('\n'), 'utf8');
+
+  if (cachedOcrWorker) {
+    await cachedOcrWorker.terminate();
+    cachedOcrWorker = null;
+  }
 
   console.log('');
   console.log('=== HOAN TAT BUILD KHO TRI THUC ===');

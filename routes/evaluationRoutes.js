@@ -73,11 +73,37 @@ router.get('/admin', authMiddleware, branchFilter, ...evaluationsGuard('admin_li
       }
     }
 
-    const data = uniqueEvals.map(e => ({
-      ...e.toObject(),
-      id: e._id,
-      date: new Date(e.createdAt || e.updatedAt).toLocaleDateString('vi-VN')
-    }));
+    const teacherIdsToLookup = Array.from(new Set(
+      uniqueEvals
+        .filter((e) => {
+          const tn = String(e.teacherName || '').trim();
+          return (!tn || tn === 'Giảng viên') && e.targetTeacherId;
+        })
+        .map((e) => String(e.targetTeacherId)),
+    ));
+    const teacherNameMap = new Map();
+    if (teacherIdsToLookup.length > 0) {
+      const teachers = await Teacher.find({ _id: { $in: teacherIdsToLookup } })
+        .select('_id name')
+        .lean();
+      for (const t of teachers) {
+        if (t?.name) teacherNameMap.set(String(t._id), t.name);
+      }
+    }
+
+    const data = uniqueEvals.map((e) => {
+      const obj = e.toObject();
+      const rawName = String(obj.teacherName || '').trim();
+      const resolvedTeacherName = (!rawName || rawName === 'Giảng viên')
+        ? (teacherNameMap.get(String(obj.targetTeacherId || '')) || rawName || 'Chưa phân công GV')
+        : rawName;
+      return {
+        ...obj,
+        id: e._id,
+        teacherName: resolvedTeacherName,
+        date: new Date(e.createdAt || e.updatedAt).toLocaleDateString('vi-VN'),
+      };
+    });
     return res.json({ success: true, data });
   } catch (err) {
     return res.status(500).json({ success: false, message: 'Lỗi server' });

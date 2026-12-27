@@ -7,7 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import {
-  ArrowLeft, ArrowRight, Award, BookOpen, Bot, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Circle, Code2, Cpu, Crown, Dumbbell, FastForward, FileText, Flame, Gamepad2, Gift, Globe,
+  ArrowLeft, ArrowRight, Award, BookOpen, Bot, Calendar, Check, CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Circle, Code2, Cpu, Crown, Dumbbell, FileText, Flame, Gamepad2, Gift, Globe,
   HelpCircle, Image as ImageIcon, Info, Keyboard, Layers, Lightbulb, Lock, LogOut, Mail, Maximize2, Minimize2, Monitor, Play, PlayCircle, Plus, Presentation, RefreshCw, RotateCcw, Route, Sheet, ShieldCheck,
   Shuffle, Sparkles, Star, Store, Target, Trophy, Video as VideoIcon, Volume2, VolumeX, X, XCircle, Zap,
   type LucideIcon,
@@ -22,6 +22,7 @@ import { DewSkillMascotAvatar } from '../components/dailyPractice/DewSkillMascot
 import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
 import { DropletMark, PathITBackdrop } from '../components/dailyPractice/PathDecor';
 import { pathNodeMapLabel, pathNodeStartBubbleLabel } from '../../../shared/dailyPractice/pathNodeNudge.mjs';
+import { resolvePathNodeDisplay } from '../../../shared/dailyPractice/pathNodeDisplay.mjs';
 import { resolveNodeExerciseProgress } from '../../../shared/dailyPractice/nodeExerciseProgress.mjs';
 import {
   PATH_HUB_PROGRESS_RING,
@@ -31,6 +32,7 @@ import {
 } from '../../../shared/dailyPractice/pathHubProgressRing.mjs';
 import { PATH_HUB_DUO } from '../../../shared/dailyPractice/pathHubDuoVisual.mjs';
 import { pathNodeColor } from '../../../shared/dailyPractice/pathNodeColors.mjs';
+import { formatFriendlySubjectName } from '../../../shared/lms/formatFriendlySubjectName.mjs';
 import { DragProvider } from '../components/dailyPractice/DragKit';
 import { PracticeFinishOverlay } from '../components/dailyPractice/PracticeFinishOverlay';
 import { MobileComboCelebrationOverlay } from '../components/dailyPractice/MobileComboCelebrationOverlay';
@@ -104,6 +106,10 @@ import {
   syncLastPathTopicFromServer,
 } from '../utils/lastPathTopic';
 import { pathTopicPrimaryCtaLabel, unitStageCtaLabel } from '../../../shared/dailyPractice/lastPathTopic.mjs';
+import {
+  resolveStageBannerPalette,
+  resolveUnitBannerMascot,
+} from '../../../shared/dailyPractice/stageBannerTheme.mjs';
 import { getCompletedRegisteredSubjects } from '../../../shared/dailyPractice/completedSubjects.mjs';
 import { PLAY_QUESTION_CHROME } from '../../../shared/dailyPractice/playQuestionChrome.mjs';
 import { VietnamJourneyStage } from '../components/dailyPractice/VietnamJourneyStage';
@@ -215,7 +221,7 @@ function GoalMissionRow({
       style={[
         styles.missionRowCard,
         done
-          ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
+          ? { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }
           : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
       ]}
       accessibilityRole="button"
@@ -223,17 +229,17 @@ function GoalMissionRow({
       <View
         style={[
           styles.missionSquareIcon,
-          { backgroundColor: done ? '#22C55E' : '#FFFFFF', borderWidth: done ? 0 : 1, borderColor: '#E2E8F0' },
+          { backgroundColor: done ? '#DCFCE7' : '#FFFFFF', borderWidth: 1, borderColor: done ? '#86EFAC' : '#E2E8F0' },
         ]}
       >
-        {done ? <Check size={18} strokeWidth={3} color="#FFFFFF" /> : <Icon size={18} color="#334155" />}
+        <Icon size={18} color={done ? '#15803D' : '#334155'} />
       </View>
       <View style={styles.flex}>
         <Text style={[styles.missionRowTitle, { color: '#0F172A', fontWeight: '800' }]}>{title}</Text>
         <Text style={[styles.missionRowSub, { color: done ? '#15803D' : '#64748B', fontWeight: '700' }]}>{detail}</Text>
       </View>
       {done ? (
-        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#22C55E', alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' }}>
           <Check size={14} strokeWidth={3} color="#FFFFFF" />
         </View>
       ) : (
@@ -262,48 +268,29 @@ function buildUnitStages(unit: DpPathUnit, unitLocked = false, stats?: DpStats |
     const exercisesDoneCount = exProg.passedCount;
     const exercisesSkippedCount = exProg.skippedCount;
     const isSkippedIncomplete = !isLocked && exProg.hasSkippedIncomplete;
-    const easyDone = !isLocked && (node.state === 'completed' || levels[0]?.state === 'completed');
-    const mediumDone = !isLocked && (node.state === 'completed' || (easyDone && levels[1]?.state === 'completed'));
-    const hardDone = !isLocked && (node.state === 'completed' || (mediumDone && levels[2]?.state === 'completed'));
+    const displayMeta = resolvePathNodeDisplay(unit, node, index, nodes.length, {
+      lockedUnit: unitLocked,
+    });
+    const easyDone = !isLocked && (displayMeta.effectiveDone || levels[0]?.state === 'completed');
+    const mediumDone = !isLocked && (displayMeta.effectiveDone || (easyDone && levels[1]?.state === 'completed'));
+    const hardDone = !isLocked && (displayMeta.effectiveDone || (mediumDone && levels[2]?.state === 'completed'));
     const passedTier: DewPathStage['passedTier'] = hardDone ? 'hard' : mediumDone ? 'medium' : easyDone ? 'easy' : 'none';
     const tiers: DewPathStageTier[] = [
       { key: 'easy', label: 'Dễ', stepKey: levels[0]?.key || 'learn', passPercent: Number(levels[0]?.passPercent) || 60, passed: easyDone, unlocked: !isLocked },
       { key: 'medium', label: 'Vừa', stepKey: levels[1]?.key || 'practice', passPercent: Number(levels[1]?.passPercent) || 60, passed: mediumDone, unlocked: !isLocked && (easyDone || levels[1]?.state === 'active' || levels[1]?.state === 'completed') },
       { key: 'hard', label: 'Khó', stepKey: levels[2]?.key || 'challenge', passPercent: Number(levels[2]?.passPercent) || 60, passed: hardDone, unlocked: !isLocked && (mediumDone || levels[2]?.state === 'active' || levels[2]?.state === 'completed') },
     ];
-    let progress = 0;
-    if (isSkippedIncomplete) {
-      if (node.icon === 'clipboard' && !node.hasStudyContent) {
-        progress = exProg.percent;
-      } else if (levels.length > 0) {
-        progress = Math.min(99, Math.round(((doneLevels + exercisesDoneCount) / (levels.length + exercisesTotalCount)) * 100));
-      } else {
-        progress = exProg.percent;
-      }
-    } else if (!isLocked && exercisesTotalCount > 0 && node.icon === 'clipboard' && !node.hasStudyContent) {
-      progress = exProg.percent;
-    } else if (node.state === 'completed') {
-      progress = 100;
-    } else if (!isLocked) {
-      if (typeof node.progress === 'number' && Number.isFinite(node.progress)) {
-        progress = Math.max(0, Math.min(100, Math.round(node.progress)));
-      } else if (levels.length > 0) {
-        progress = Math.round((doneLevels / levels.length) * 100);
-      }
-    }
+    const progress = displayMeta.progress;
     const status: DewPathStage['status'] = isLocked
       ? 'locked'
       : isSkippedIncomplete
         ? 'incomplete'
-        : (progress >= 100 || node.state === 'completed')
+        : (progress >= 100 || displayMeta.effectiveDone)
           ? 'completed'
           : progress > 0
             ? 'in_progress'
             : 'ready';
-    const rawLabel = pathNodeMapLabel(node);
-    const title = isMilestone && (!rawLabel || rawLabel === 'Hoàn thành')
-      ? 'Vượt chặng'
-      : (rawLabel || (index === 0 ? 'Học bài' : index === 1 ? 'Luyện tập' : index === 2 ? 'Thử thách' : 'Vượt chặng'));
+    const title = displayMeta.displayLabel;
     const nextUnlockedLevel = levels.find((lv) => lv?.state !== 'completed' && lv?.state !== 'locked') || levels[0];
     const nextLevelKey = nextUnlockedLevel?.key || (isMilestone ? 'challenge' : 'learn');
     const firstLesson = levels[0] as (DpPathStep & { url?: string; checks?: Array<{ completed?: boolean }> }) | null;
@@ -576,7 +563,7 @@ function DailyPracticeGoalPanel({
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F8FAFC', borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 }}>
         <Gift size={14} color="#475569" />
-        <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#166534' }}>
+        <Text style={{ flex: 1, fontSize: 11.5, fontWeight: '700', color: '#0F172A' }}>
           Học liên tục 7 ngày để nhận thưởng đặc biệt!
         </Text>
       </View>
@@ -681,7 +668,7 @@ function PracticeSubjectStrip({
                   numberOfLines={1}
                   style={[styles.dewSubjectChipName, active && { color: '#FFFFFF' }]}
                 >
-                  {item.topic.name}
+                  {formatFriendlySubjectName(item.topic.name)}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 1 }}>
                   {locked ? <Lock size={10} color={active ? '#FEF3C7' : '#D97706'} /> : null}
@@ -734,7 +721,7 @@ function PracticeSubjectStrip({
                 <Icon size={16} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text numberOfLines={2} style={styles.subjectGridName}>{item.topic.name}</Text>
+                <Text numberOfLines={2} style={styles.subjectGridName}>{formatFriendlySubjectName(item.topic.name)}</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}>
                   {locked ? <Lock size={10} color="#D97706" /> : null}
                   <Text numberOfLines={1} style={[styles.subjectGridMeta, { color: metaColor, fontWeight: '700' }]}>
@@ -770,7 +757,7 @@ function PracticeSubjectStrip({
                 <Icon size={16} color="#FFFFFF" />
               </View>
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text numberOfLines={2} style={styles.subjectGridName}>{topic.name}</Text>
+                <Text numberOfLines={2} style={styles.subjectGridName}>{formatFriendlySubjectName(topic.name)}</Text>
                 <Text numberOfLines={1} style={styles.subjectGridMeta}>Đã sẵn sàng</Text>
               </View>
             </Pressable>
@@ -847,6 +834,7 @@ function HomeView({
   const { user } = useAuth();
   const { width: windowWidth } = useWindowDimensions();
   const isWide = windowWidth >= 1024;
+  const isCompactTopBar = windowWidth < 600;
   const freePortal = isFreePortalMenu(user);
   const aiQuota = useAiQuota({ autoFetch: freePortal });
   const [topicId, setTopicId] = useState('');
@@ -987,30 +975,42 @@ function HomeView({
     () => enrolledCourses.find((c) => String(c.id || c._id) === String(activeCourseId)) || enrolledCourses[0] || null,
     [enrolledCourses, activeCourseId],
   );
+  const hasActiveCourse = Boolean(activeCourseObj || activePathTopic?.topic?.name);
   const activeCourseLabel = activeCourseObj
     ? cleanCourseShortTitle(activeCourseObj.name)
-    : (activePathTopic?.topic?.name || 'Chọn lớp');
+    : (activePathTopic?.topic?.name || 'Chọn khóa học');
   const studyXpTotal = Math.max(0, Number(stats?.studyXpTotal ?? stats?.xpTotal ?? 0) || 0);
 
   return (
     <View style={styles.gapMd}>
       {freePortal ? (
         <>
-          <View style={styles.dewMobileTopBar}>
+          <View style={[styles.dewMobileTopBar, isCompactTopBar && styles.dewMobileTopBarCompact]}>
             <Pressable
               onPress={() => {
                 play('tap');
                 setMobileCoursePickerOpen(true);
               }}
               accessibilityRole="button"
-              accessibilityLabel="Chọn lớp học"
-              style={({ pressed }) => [styles.dewMobileClassBtn, pressed && { opacity: 0.85 }]}
+              accessibilityLabel={hasActiveCourse ? `Chọn khóa học: ${activeCourseLabel}` : 'Chọn khóa học'}
+              style={({ pressed }) => [
+                styles.dewMobileClassBtn,
+                isCompactTopBar && styles.dewMobileClassBtnCompact,
+                pressed && { opacity: 0.85 },
+              ]}
             >
-              <Text numberOfLines={1} style={styles.dewMobileClassBtnText}>{activeCourseLabel}</Text>
-              <ChevronDown size={13} color={dewColors.text2} strokeWidth={2.5} />
+              <Text numberOfLines={1} style={styles.dewMobileClassBtnText}>
+                {hasActiveCourse ? (
+                  <>
+                    <Text style={styles.dewMobileClassBtnPrefix}>Chọn khóa: </Text>
+                    {activeCourseLabel}
+                  </>
+                ) : activeCourseLabel}
+              </Text>
+              <ChevronDown size={14} color={dewColors.primary600} strokeWidth={2.5} />
             </Pressable>
 
-            <View style={styles.dewMobileStatsRow}>
+            <View style={[styles.dewMobileStatsRow, isCompactTopBar && styles.dewMobileStatsRowCompact]}>
               <View style={[styles.dewMobileStatPill, styles.dewMobileStatStreak]}>
                 <Flame size={11} color={dewBadges.amber.text} fill={dewColors.amber500} />
                 <Text style={styles.dewMobileStatStreakText}>{`${stats?.streak || 0} ngày`}</Text>
@@ -1028,7 +1028,7 @@ function HomeView({
                   pressed && { opacity: 0.85 },
                 ]}
               >
-                <Star size={11} color={dewBadges.emerald.text} fill={dewColors.primary500} />
+                <Star size={11} color="#D97706" fill="#FBBF24" />
                 <Text style={styles.dewMobileStatXpText}>{`${studyXpTotal.toLocaleString('vi-VN')} XP`}</Text>
               </Pressable>
               <Pressable
@@ -1103,7 +1103,7 @@ function HomeView({
                             style={[styles.dewMobilePickerOption, isTopicSelected && styles.dewMobilePickerOptionActive]}
                           >
                             <Text numberOfLines={1} style={[styles.dewMobilePickerOptionText, isTopicSelected && styles.dewMobilePickerOptionTextActive]}>
-                              {item.topic.name}
+                              {formatFriendlySubjectName(item.topic.name)}
                             </Text>
                             {isTopicSelected ? <Check size={15} color="#0F172A" strokeWidth={2.8} /> : null}
                           </Pressable>
@@ -1134,7 +1134,7 @@ function HomeView({
 
       {freePortal && isWide && enrolledCourses.length > 1 ? (
         <View style={styles.dewCourseSwitcherRow}>
-          <Text style={styles.dewCourseSwitcherLabel}>Đang học:</Text>
+          <Text style={styles.dewCourseSwitcherLabel}>Chọn khóa:</Text>
           <ScrollView horizontal style={{ flexGrow: 0, flexShrink: 0 }} showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, alignItems: 'center' }}>
             {enrolledCourses.map((c) => {
               const cId = String(c.id || c._id || '');
@@ -1266,6 +1266,8 @@ function HomeView({
                   todayXp={Number(stats?.todayXp) || 0}
                   playedToday={Boolean(stats?.playedToday)}
                   streak={Number(stats?.streak) || 0}
+                  serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
+                  serverReminderEnabled={stats?.streakReminderEnabled ?? null}
                 />
                 <DuoDailyQuestsCard
                   todayAnswers={Number(stats?.todayQuestions) || 0}
@@ -1362,6 +1364,8 @@ function HomeView({
                 todayXp={Number(stats?.todayXp) || 0}
                 playedToday={Boolean(stats?.playedToday)}
                 streak={Number(stats?.streak) || 0}
+                serverMicroGoalMinutes={stats?.microGoalMinutes ?? null}
+                serverReminderEnabled={stats?.streakReminderEnabled ?? null}
               />
               <DuoDailyQuestsCard
                 todayAnswers={Number(stats?.todayQuestions) || 0}
@@ -1639,13 +1643,6 @@ const NODE_ICONS: Record<string, LucideIcon> = { book: BookOpen, dumbbell: Dumbb
 const STEP_ICONS: Record<DpStepKey, LucideIcon> = { learn: BookOpen, practice: Dumbbell, challenge: Flame, checkpoint: Trophy };
 const NODE_LANE_WIDTH = 420;
 type PopoverState = { unitId: string; nodeKey?: string; stepKey?: DpStepKey; testOut: boolean };
-
-/** Màu tối hơn cho "đế" nút 3D. */
-function darken(hex: string, amount = 0.28) {
-  const value = String(hex || '#15803D').replace('#', '');
-  const channel = (start: number) => Math.max(0, Math.round(parseInt(value.slice(start, start + 2), 16) * (1 - amount)));
-  return `rgb(${channel(0)}, ${channel(2)}, ${channel(4)})`;
-}
 
 const maxXpFor = (step: DpPathStep) => 10 * (DP_DIFFICULTIES.find((d) => d.id === (step.difficulty || 'medium'))?.xp || 15);
 
@@ -2565,7 +2562,7 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
               <Text style={styles.lessonModalEyebrow}>{(step.label || 'Bài học').toUpperCase()}</Text>
               <Text numberOfLines={1} style={styles.lessonModalTitle}>{step.title || stepVideo?.title || step.label}</Text>
             </View>
-            <Pressable onPress={onClose} style={styles.lessonModalClose} accessibilityRole="button">
+            <Pressable onPress={onClose} hitSlop={8} style={styles.lessonModalClose} accessibilityRole="button">
               <X size={18} color="#FFFFFF" />
             </Pressable>
           </View>
@@ -2660,11 +2657,11 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
               });
               if (!stepVideo?.url || !passedList.length) return null;
               return (
-                <View style={{ padding: 12, borderRadius: 16, backgroundColor: '#F0FDF4', borderWidth: 1.5, borderColor: '#BBF7D0', gap: 8 }}>
+                <View style={{ padding: 12, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1.5, borderColor: '#E2E8F0', gap: 8 }}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 }}>
                       <CheckCircle2 size={14} color="#15803D" />
-                      <Text style={{ color: '#166534', fontSize: 12, fontWeight: '900', flexShrink: 1 }}>
+                      <Text style={{ color: '#0F172A', fontSize: 12, fontWeight: '900', flexShrink: 1 }}>
                         {`Câu hỏi đã qua · Đáp án đã ghi nhớ (${passedList.length}/${checks.length})`}
                       </Text>
                     </View>
@@ -2681,7 +2678,7 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
                     const ans = mem?.reviewAnswer || c.reviewAnswer || '';
                     const hint = mem?.reviewHint || c.reviewHint || '';
                     return (
-                      <View key={cid} style={{ padding: 10, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DCFCE7', gap: 6 }}>
+                      <View key={cid} style={{ padding: 10, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#F1F5F9', gap: 6 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                           <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: '#FEF3C7' }}>
                             <Text style={{ color: '#92400E', fontSize: 10, fontWeight: '900' }}>
@@ -2693,9 +2690,9 @@ function PathLessonModal({ unit, step, color, play, onClose, onCompleted, onOpen
                           </View>
                         </View>
                         <Text style={{ color: '#0F172A', fontSize: 12.5, fontWeight: '800' }}>{c.prompt}</Text>
-                        <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F0FDF4' }}>
+                        <View style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, backgroundColor: '#F8FAFC' }}>
                           <Text style={{ color: '#14532D', fontSize: 12, fontWeight: '700' }}>
-                            <Text style={{ color: '#15803D', fontWeight: '900' }}>Đáp án: </Text>
+                            <Text style={{ color: '#475569', fontWeight: '900' }}>Đáp án: </Text>
                             {ans || 'Đã hoàn thành'}
                           </Text>
                         </View>
@@ -2879,7 +2876,7 @@ function CourseTrophyCeremonyModal({ current, play, onClose }: {
           <Text style={styles.finaleDoneTitle}>
             {isCompleted ? 'CHÚC MỪNG HOÀN THÀNH KHÓA HỌC!' : 'CÚP VÀNG VINH DANH CUỐI KHÓA'}
           </Text>
-          <Text style={styles.finaleModalTopic}>{current.topic.name}</Text>
+          <Text style={styles.finaleModalTopic}>{formatFriendlySubjectName(current.topic.name)}</Text>
           <Text style={styles.finaleDoneSub}>
             {isCompleted
               ? `Bạn đã kiên trì vượt qua toàn bộ ${totalUnits}/${totalUnits} chặng học và thử thách. Chiếc Cúp Vàng này là minh chứng cho nỗ lực tuyệt vời của bạn!`
@@ -2932,14 +2929,14 @@ const PATH_LEVEL_LABELS: Record<string, string> = { learn: 'Dễ', practice: 'V�
 
 function pathNodeStatusLabel(state: DpNodeState) {
   if (state === 'locked') return { text: 'Đang khóa', bg: '#F1F5F9', color: '#475569' };
-  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#166534' };
+  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#047857' };
   return { text: 'Đang mở', bg: '#FEF3C7', color: '#92400E' };
 }
 
 /** Tổng quan mốc trong chặng - từ đầu đến cuối, mở / khóa. */
 function UnitStageRoadmapModal({
   unit,
-  tone,
+  tone: _tone,
   play,
   onClose,
   onPickNode,
@@ -2956,33 +2953,44 @@ function UnitStageRoadmapModal({
     () => [...(unit.pathNodes || [])].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
     [unit.pathNodes],
   );
-  const openCount = nodes.filter((n) => n.state !== 'locked').length;
+  const resolvedNodes = useMemo(
+    () =>
+      nodes.map((node, index) => ({
+        node,
+        index,
+        display: resolvePathNodeDisplay(unit, node, index, nodes.length, {
+          lockedUnit: unit.state === 'locked',
+        }),
+      })),
+    [nodes, unit],
+  );
+  const openCount = resolvedNodes.filter(({ display }) => display.effectiveState !== 'locked').length;
   const hasVideo = Boolean(unit.lesson) || collectUnitVideos(unit).length > 0;
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.roadmapBackdrop} onPress={onClose}>
         <Pressable style={styles.roadmapSheet} onPress={(e) => e.stopPropagation()}>
-          <View style={[styles.roadmapHeader, gradient(tone.from, tone.to)]}>
+          <View style={styles.roadmapHeader}>
             <View style={styles.roadmapHeaderIcon}>
-              <Route size={22} color="#FFFFFF" />
+              <Route size={20} color="#DC2626" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.roadmapEyebrow}>{`Chặng ${unit.index} · Lộ trình trong chặng`}</Text>
               <Text style={styles.roadmapTitle}>{unit.title}</Text>
-              <Text style={styles.roadmapSub}>{`${openCount}/${nodes.length} mốc đã mở`}</Text>
+              <Text style={styles.roadmapSub}>{`${openCount}/${nodes.length} mốc đã mở · từ đầu đến cuối chặng`}</Text>
             </View>
             <Pressable onPress={onClose} style={styles.roadmapClose} accessibilityRole="button" accessibilityLabel="Đóng">
-              <X size={20} color="#FFFFFF" />
+              <X size={20} color="#475569" />
             </Pressable>
           </View>
           <ScrollView style={styles.roadmapScroll} contentContainerStyle={styles.roadmapScrollInner}>
-            {nodes.map((node, index) => {
-              const locked = node.state === 'locked';
-              const done = node.state === 'completed';
-              const active = node.state === 'active';
+            {resolvedNodes.map(({ node, index, display }) => {
+              const locked = display.effectiveState === 'locked';
+              const done = display.effectiveDone;
+              const active = display.effectiveState === 'active';
               const Icon = PATH_NODE_ICONS[node.icon] || Dumbbell;
-              const badge = pathNodeStatusLabel(node.state);
+              const badge = pathNodeStatusLabel(display.effectiveState as DpNodeState);
               const levels = node.levels || [];
               const doneLv = levels.filter((l) => l.state === 'completed').length;
               const levelLine = levels.length
@@ -2999,13 +3007,13 @@ function UnitStageRoadmapModal({
                         active && styles.roadmapNodeActive,
                       ]}
                     >
-                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#B45309' : '#15803D'} />}
+                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#DC2626' : '#0F766E'} />}
                     </View>
                     <Text style={styles.roadmapNodeIndex}>{index + 1}</Text>
                   </View>
                   <View style={{ flex: 1, paddingTop: 2 }}>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-                      <Text style={styles.roadmapNodeTitle}>{node.label}</Text>
+                      <Text style={styles.roadmapNodeTitle}>{display.displayLabel}</Text>
                       <View style={[styles.roadmapStatusPill, { backgroundColor: badge.bg }]}>
                         <Text style={[styles.roadmapStatusText, { color: badge.color }]}>{badge.text}</Text>
                       </View>
@@ -3052,21 +3060,22 @@ function UnitStageRoadmapModal({
   );
 }
 
-/** Header chặng kiểu Duolingo đồng bộ Web UnitStageHeader. */
+/** Header chặng đồng bộ Web UnitStageHeader & giao diện tùy chỉnh Admin. */
 function UnitStageHeader({
   unit,
-  tone,
+  tone: _tone,
   locked,
   isNextUnit,
   doneSteps,
   totalSteps,
   progress,
   onOpenRoadmap,
-  onToggleTestOut,
   onStartUnit,
   onStageAction,
   onUpgrade,
   isStarted = false,
+  isLockedExpanded = false,
+  onTogglePreview,
   freePortal = false,
 }: {
   unit: DpPathUnit;
@@ -3077,227 +3086,230 @@ function UnitStageHeader({
   totalSteps: number;
   progress: number;
   onOpenRoadmap: () => void;
-  onToggleTestOut: () => void;
   onStartUnit?: () => void;
   onStageAction?: () => void;
   onUpgrade?: () => void;
   isStarted?: boolean;
+  isLockedExpanded?: boolean;
+  onTogglePreview?: () => void;
   freePortal?: boolean;
 }) {
   const { width: unitHeaderWidth } = useWindowDimensions();
   const { user: stageAuthUser } = useAuth();
-  const isNarrowMobileHeader = unitHeaderWidth < 720;
-  const isDesktopStageHeader = unitHeaderWidth >= 1024;
-  const hasRoadmap = (unit.pathNodes || []).length > 0;
+  const isWideStageHeader = unitHeaderWidth >= 640;
+  const hasRoadmap = !freePortal && (unit.pathNodes || []).length > 0;
   const done = unit.state === 'completed';
   const activeAndStarted = !locked && (doneSteps > 0 || Boolean(isStarted));
   const isColored = done || activeAndStarted;
   const statusLabel = done
-    ? 'Đã vượt'
+    ? 'Hoàn thành'
     : activeAndStarted
       ? 'Đang học'
       : locked && unit.requiresSubscription
         ? 'Cần đăng ký gói'
-        : locked
-          ? 'Chưa mở'
-          : 'Chưa bắt đầu';
+        : locked && unit.adminLocked
+          ? 'Đã khóa'
+          : locked
+            ? 'Chưa mở'
+            : 'Chưa học';
+  const subtitleText = unit.description || (locked
+    ? (unit.requiresSubscription
+      ? 'Đăng ký gói để mở khóa toàn bộ bài học & thực hành'
+      : 'Hoàn thành chặng trước để mở khóa chặng này')
+    : '');
 
-  const ctaLabel = unitStageCtaLabel(unit, { isNextUnit });
-  const bannerBody = freePortal && !locked ? (
-    <View style={[styles.dewMobileStageHeroCard, dewShadows.card]}>
-      <DewGradientFill
-        colors={dewGradients.primary}
-        direction="vertical"
-        borderRadius={24}
-      />
-      {isDesktopStageHeader ? (
-        <View style={styles.dewStageDesktopTopRow}>
-          <View style={styles.dewStageDesktopTextCol}>
-            <View style={styles.dewUnitHeaderTopRow}>
-              <View style={styles.dewUnitStatusBadge}>
-                <Text style={styles.dewUnitStatusText}>{`CHẶNG ${unit.index} · ${statusLabel}`}</Text>
-              </View>
-            </View>
-            <Text numberOfLines={2} style={styles.dewStageDesktopTitle}>{unit.title}</Text>
-            {unit.description ? (
-              <Text numberOfLines={1} style={styles.dewStageDesktopDesc}>{unit.description}</Text>
-            ) : null}
-          </View>
-          <View style={styles.dewStageDesktopCoachCol}>
-            <DewSkillMascotAvatar size={72} userId={stageAuthUser?.id} framed />
-          </View>
-        </View>
-      ) : (
-        <>
-          <View pointerEvents="none" style={styles.dewMobileMascotCorner}>
-            <DewSkillMascotAvatar size={68} userId={stageAuthUser?.id} framed />
-          </View>
+  const rawCtaLabel = unitStageCtaLabel(unit, { isNextUnit });
+  const ctaLabel = (!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học')
+    ? 'Bắt đầu học'
+    : rawCtaLabel;
+  const progressPct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : Math.round(progress * 100);
+  const palette = resolveStageBannerPalette(unit.bannerColor, { locked, done });
+  const mascotSpec = resolveUnitBannerMascot(unit);
+  const sparkleColor = palette.isLightBg ? '#D97706' : '#FACC15';
 
-          <View style={styles.dewUnitHeaderTopRow}>
-            <View style={styles.dewUnitStatusBadge}>
-              <Text style={styles.dewUnitStatusText}>{`CHẶNG ${unit.index} · ${statusLabel}`}</Text>
-            </View>
-          </View>
+  const statusPillBg = done
+    ? (palette.isLightBg ? '#DCFCE7' : 'rgba(34, 197, 94, 0.2)')
+    : activeAndStarted
+      ? (palette.isLightBg ? '#E0F2FE' : 'rgba(255, 255, 255, 0.13)')
+      : palette.pillBg;
+  const statusPillBorder = done
+    ? (palette.isLightBg ? '#86EFAC' : 'rgba(74, 222, 128, 0.45)')
+    : activeAndStarted
+      ? (palette.isLightBg ? '#7DD3FC' : palette.progressDot)
+      : palette.pillBorder;
+  const statusPillText = done
+    ? (palette.isLightBg ? '#166534' : '#86EFAC')
+    : activeAndStarted
+      ? (palette.isLightBg ? '#0369A1' : '#FFFFFF')
+      : palette.pillText;
 
-          <Text numberOfLines={2} style={styles.dewMobileStageHeroTitle}>{unit.title}</Text>
-          {unit.description ? (
-            <Text numberOfLines={1} style={styles.dewMobileStageHeroDesc}>{unit.description}</Text>
-          ) : null}
-        </>
-      )}
-
-      <View style={styles.dewUnitHeaderFooter}>
-        <View style={styles.dewUnitProgressGroup}>
-          <View style={styles.unitHeaderProgressTrack}>
-            <View style={[styles.unitHeaderProgressFill, { width: `${Math.round(progress * 100)}%` }]} />
-          </View>
-          <Text style={styles.unitHeaderProgressCount}>
-            {`${doneSteps}/${totalSteps} bài · ${Math.round(progress * 100)}%`}
-          </Text>
-        </View>
-        {ctaLabel && onStageAction ? (
-          <DewButton
-            variant="white"
-            size="xs"
-            label={ctaLabel}
-            icon={<Play size={12} color={dewColors.primary700} fill={dewColors.primary700} />}
-            onPress={onStageAction}
-          />
-        ) : null}
-      </View>
-    </View>
-  ) : freePortal ? (
-    <View style={[styles.dewUnitHeaderBanner, dewShadows.card]}>
-      <DewGradientFill
-        colors={!isColored ? ['#94A3B8', '#64748B', '#475569'] : dewGradients.banner}
-        direction="diagonal"
-        borderRadius={18}
-      />
-      <View style={styles.dewUnitHeaderTopRow}>
-        <View style={styles.dewUnitStatusBadge}>
-          <Text style={styles.dewUnitStatusText}>{`CHẶNG ${unit.index} · ${statusLabel}`}</Text>
-        </View>
-        {hasRoadmap ? (
-          <Pressable
-            onPress={onOpenRoadmap}
-            style={styles.dewUnitGuideBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Lộ trình mốc trong chặng"
-          >
-            <BookOpen size={16} color="#FFFFFF" strokeWidth={2.3} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {!locked && !isColored && onStartUnit ? (
-        <Pressable onPress={onStartUnit} accessibilityRole="button" accessibilityLabel={`Mở ${unit.title}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <DewSkillMascotAvatar size={48} framed />
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text numberOfLines={2} style={styles.unitHeaderTitle}>{unit.title}</Text>
-            {unit.description ? <Text numberOfLines={2} style={styles.dewUnitHeaderDesc}>{unit.description}</Text> : null}
-          </View>
-        </Pressable>
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {!locked ? <DewSkillMascotAvatar size={48} framed /> : null}
-          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-            <Text numberOfLines={2} style={styles.unitHeaderTitle}>{unit.title}</Text>
-            {unit.description ? <Text numberOfLines={2} style={styles.dewUnitHeaderDesc}>{unit.description}</Text> : null}
-          </View>
-        </View>
-      )}
-
-      <View style={styles.dewUnitHeaderFooter}>
-        <View style={styles.dewUnitProgressGroup}>
-          <View style={styles.unitHeaderProgressTrack}>
-            <View style={[styles.unitHeaderProgressFill, { width: `${Math.round(progress * 100)}%` }]} />
-          </View>
-          <Text style={styles.unitHeaderProgressCount}>{`${doneSteps}/${totalSteps}`}</Text>
-        </View>
-        {locked && unit.requiresSubscription && onUpgrade ? (
-          <DewButton
-            variant="gold"
-            size="xs"
-            label={`Mở khóa Chặng ${unit.index}`}
-            icon={<Crown size={12} color="#FFFFFF" />}
-            onPress={onUpgrade}
-          />
-        ) : ctaLabel && onStageAction ? (
-          <DewButton
-            variant="white"
-            size="xs"
-            label={ctaLabel}
-            icon={<Play size={12} color="#0F172A" fill="#0F172A" />}
-            onPress={onStageAction}
-          />
-        ) : null}
-      </View>
-    </View>
-  ) : (
+  const bannerBody = (
     <View
       style={[
-        styles.unitHeaderBanner,
-        !isColored
-          ? gradient('#94A3B8', '#64748B')
-          : gradient(tone.from, tone.to),
-        {
-          boxShadow: `0px 4px 0px ${!isColored ? '#475569' : darken(tone.to, 0.22)}`,
-        } as never,
+        styles.dewMobileStageHeroCard,
+        isWideStageHeader && styles.dewStageDesktopCard,
+        { borderColor: palette.borderColor },
+        dewShadows.card,
       ]}
     >
-      <View style={styles.unitHeaderLeft}>
-        {!locked && !isColored && onStartUnit ? (
-          <Pressable onPress={onStartUnit} accessibilityRole="button" accessibilityLabel={`Mở ${unit.title}`}>
-            <Text style={styles.unitHeaderEyebrow}>{`Chặng ${unit.index} · ${statusLabel}`}</Text>
-            <Text numberOfLines={2} style={styles.unitHeaderTitle}>{unit.title}</Text>
-            {unit.description ? <Text numberOfLines={2} style={styles.unitHeaderDesc}>{unit.description}</Text> : null}
-            <View style={styles.unitHeaderProgressWrap}>
-              <View style={styles.unitHeaderProgressTrack}>
-                <View style={[styles.unitHeaderProgressFill, { width: `${Math.round(progress * 100)}%` }]} />
-              </View>
-              <Text style={styles.unitHeaderProgressCount}>{`${doneSteps}/${totalSteps}`}</Text>
+      <DewGradientFill
+        colors={[palette.from, palette.mid, palette.to]}
+        direction="diagonal"
+        borderRadius={20}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.dewStageWavePrimary, { backgroundColor: palette.waveBg }]}
+      />
+      <View
+        pointerEvents="none"
+        style={[styles.dewStageWaveSecondary, { backgroundColor: palette.waveSecondaryBg }]}
+      />
+
+      <Pressable
+        disabled={locked ? !onTogglePreview : (isColored || !onStartUnit)}
+        onPress={locked && onTogglePreview ? onTogglePreview : (!locked && !isColored && onStartUnit ? onStartUnit : undefined)}
+        accessibilityState={locked && onTogglePreview ? { expanded: isLockedExpanded } : undefined}
+        style={styles.dewMobileHeroTopRow}
+      >
+        <View style={styles.dewStageMascotSlot}>
+          {!locked ? (
+            <View style={styles.dewStageSparklesRow}>
+              <View style={[styles.dewStageSparkleTick, { backgroundColor: sparkleColor, transform: [{ rotate: '-18deg' }] }]} />
+              <View style={[styles.dewStageSparkleTickTall, { backgroundColor: sparkleColor, transform: [{ rotate: '14deg' }] }]} />
             </View>
-          </Pressable>
-        ) : (
-          <>
-            <Text style={styles.unitHeaderEyebrow}>{`Chặng ${unit.index} · ${statusLabel}`}</Text>
-            <Text numberOfLines={2} style={styles.unitHeaderTitle}>{unit.title}</Text>
-            {unit.description ? <Text numberOfLines={2} style={styles.unitHeaderDesc}>{unit.description}</Text> : null}
-            <View style={styles.unitHeaderProgressWrap}>
-              <View style={styles.unitHeaderProgressTrack}>
-                <View style={[styles.unitHeaderProgressFill, { width: `${Math.round(progress * 100)}%` }]} />
+          ) : null}
+          <View
+            style={[
+              isWideStageHeader ? styles.dewStageMascotMedallion : styles.dewStageMascotMedallionSm,
+              { backgroundColor: palette.glassBg, borderColor: palette.glassBorder },
+            ]}
+          >
+            <DewSkillMascotAvatar
+              size={isWideStageHeader ? 40 : 36}
+              mascotId={mascotSpec.mascotId}
+              customUrl={mascotSpec.customUrl}
+              userId={stageAuthUser?.id}
+              framed
+              style={locked ? { opacity: 0.65 } : undefined}
+            />
+            {locked ? (
+              <View style={styles.dewStageLockBadge}>
+                <Lock size={10} color="#FFFFFF" strokeWidth={2.4} />
               </View>
-              <Text style={styles.unitHeaderProgressCount}>{`${doneSteps}/${totalSteps}`}</Text>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={[styles.dewStageDivider, { backgroundColor: palette.dividerColor }]} />
+
+        <View style={styles.dewMobileHeroTextCol}>
+          <View style={styles.dewStageHeaderTopMeta}>
+            <Text
+              numberOfLines={isWideStageHeader ? 1 : 2}
+              style={[
+                isWideStageHeader ? styles.dewStageDesktopTitle : styles.dewMobileStageHeroTitle,
+                { color: palette.textColor, flex: 1, minWidth: 80 },
+              ]}
+            >
+              {unit.title}
+            </Text>
+            <View
+              style={[
+                styles.dewUnitStatusBadge,
+                { backgroundColor: statusPillBg, borderColor: statusPillBorder, flexShrink: 0 },
+              ]}
+            >
+              <Text style={[styles.dewUnitStatusText, { color: statusPillText }]}>
+                {`CHẶNG ${unit.index} · ${statusLabel}`}
+              </Text>
             </View>
-          </>
-        )}
-      </View>
-      <View style={styles.unitHeaderRight}>
-        {ctaLabel && onStageAction ? (
-          <Pressable
-            onPress={() => {
-              onStageAction();
-            }}
-            style={styles.unitHeaderCtaBtn}
-            accessibilityRole="button"
-            accessibilityLabel={ctaLabel}
-          >
-            <Play size={14} color="#0F172A" fill="#0F172A" />
-            <Text style={styles.unitHeaderCtaText}>{ctaLabel}</Text>
-          </Pressable>
-        ) : null}
-        {hasRoadmap ? (
-          <Pressable
-            onPress={() => {
-              onOpenRoadmap();
-            }}
-            style={[styles.unitHeaderGuideBtn, styles.unitHeaderGuideBtnLit]}
-            accessibilityRole="button"
-            accessibilityLabel="Lộ trình mốc trong chặng"
-          >
-            <BookOpen size={20} color="#334155" strokeWidth={2.4} />
-          </Pressable>
-        ) : null}
+          </View>
+          {subtitleText ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                isWideStageHeader ? styles.dewStageDesktopDesc : styles.dewMobileStageHeroDesc,
+                { color: palette.subTextColor },
+              ]}
+            >
+              {subtitleText}
+            </Text>
+          ) : null}
+        </View>
+      </Pressable>
+
+      <View style={styles.dewUnitHeaderFooter}>
+        <View style={styles.dewUnitProgressGroup}>
+          <View style={[styles.unitHeaderProgressTrack, { backgroundColor: palette.trackBg }]}>
+            {progressPct > 0 ? (
+              <View
+                style={[
+                  styles.unitHeaderProgressFill,
+                  { backgroundColor: palette.progressFill, width: `${progressPct}%` },
+                ]}
+              />
+            ) : null}
+            <View
+              pointerEvents="none"
+              style={[
+                styles.dewStageProgressDot,
+                {
+                  left: `${Math.max(0, Math.min(progressPct, 95))}%`,
+                  backgroundColor: palette.progressDot,
+                },
+              ]}
+            />
+          </View>
+          <Text style={[styles.unitHeaderProgressCount, { color: palette.countTextColor }]}>
+            {`${doneSteps}/${totalSteps} bài · ${progressPct}%`}
+          </Text>
+        </View>
+
+        <View style={styles.dewStageActionGroup}>
+          {locked && onTogglePreview ? (
+            <Pressable
+              onPress={onTogglePreview}
+              style={[
+                styles.dewStagePreviewBtn,
+                { backgroundColor: palette.guideBtnBg, borderColor: palette.guideBtnBorder },
+              ]}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: isLockedExpanded }}
+              accessibilityLabel={isLockedExpanded ? 'Thu gọn xem trước chặng' : 'Xem trước nội dung chặng'}
+            >
+              <Text style={[styles.dewStagePreviewBtnText, { color: palette.guideIconColor }]}>
+                {isLockedExpanded ? 'Thu gọn' : 'Xem trước'}
+              </Text>
+              {isLockedExpanded ? (
+                <ChevronUp size={13} color={palette.guideIconColor} strokeWidth={2.4} />
+              ) : (
+                <ChevronDown size={13} color={palette.guideIconColor} strokeWidth={2.4} />
+              )}
+            </Pressable>
+          ) : ctaLabel && onStageAction ? (
+            <DewButton
+              variant="primary"
+              size="xs"
+              label={ctaLabel}
+              icon={<Play size={12} color="#FFFFFF" fill="#FFFFFF" />}
+              onPress={onStageAction}
+            />
+          ) : null}
+          {hasRoadmap ? (
+            <Pressable
+              onPress={onOpenRoadmap}
+              style={[
+                styles.dewUnitGuideBtn,
+                { backgroundColor: palette.guideBtnBg, borderColor: palette.guideBtnBorder },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Lộ trình mốc trong chặng"
+            >
+              <BookOpen size={15} color={palette.guideIconColor} strokeWidth={2.2} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -3306,23 +3318,15 @@ function UnitStageHeader({
     <View style={freePortal ? styles.dewUnitHeaderOuter : styles.unitHeaderOuter}>
       {/* Banner chặng đồng bộ Web */}
       {bannerBody}
-      {!freePortal && locked && unit.requiresSubscription && onUpgrade ? (
+      {locked && unit.requiresSubscription && onUpgrade && (!onTogglePreview || isLockedExpanded) ? (
         <View style={{ alignItems: 'center', marginTop: 8 }}>
-          <Pressable
+          <DewButton
+            variant="gold"
+            size="xs"
+            label={`Đăng ký gói để mở Chặng ${unit.index}`}
+            icon={<Crown size={13} color="#FFFFFF" />}
             onPress={onUpgrade}
-            style={[styles.unitStageTestOut, { backgroundColor: '#F59E0B' }]}
-            accessibilityRole="button"
-          >
-            <Crown size={13} color="#FFFFFF" />
-            <Text style={styles.unitStageTestOutText}>{`Đăng ký gói để mở Chặng ${unit.index}`}</Text>
-          </Pressable>
-        </View>
-      ) : locked && unit.canTestOut ? (
-        <View style={{ alignItems: 'center', marginTop: 8 }}>
-          <Pressable onPress={onToggleTestOut} style={styles.unitStageTestOut} accessibilityRole="button">
-            <FastForward size={13} color="#FFFFFF" />
-            <Text style={styles.unitStageTestOutText}>Kiểm tra vượt</Text>
-          </Pressable>
+          />
         </View>
       ) : null}
     </View>
@@ -3781,11 +3785,6 @@ function PathView({
     onOpenUpgrade?.();
   };
 
-  const toggleTestOut = (unit: DpPathUnit) => {
-    play('tap');
-    if (unit?.id) markUnitStarted(unit.id);
-    setPopover((prev) => (prev && prev.unitId === unit.id && prev.testOut ? null : { unitId: unit.id, testOut: true, stepKey: 'challenge' }));
-  };
   const isStudyFirstNode = (unit: DpPathUnit, nodeKey: string) => {
     const nodes = unit?.pathNodes || [];
     const idx = nodes.findIndex((n) => n.key === nodeKey);
@@ -3866,77 +3865,8 @@ function PathView({
               ));
               const unitVideos = collectUnitVideos(unit);
               const preferredVideoId = unitVideos.find((v) => v.state !== 'completed' && v.state !== 'locked')?.id || unitVideos[0]?.id || '';
-              const isLockedAccordion = Boolean(freePortal && locked);
               const isLockedExpanded = Boolean(expandedLockedIds[unit.id]);
-              if (isLockedAccordion) {
-                return (
-                  <DewCard key={unit.id} style={styles.dewMobileLockedAccordionCard}>
-                    <View style={styles.dewMobileLockedHeaderRow}>
-                      <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                        <View style={styles.dewMobileLockedPill}>
-                          <Text style={styles.dewMobileLockedPillText}>
-                            {`CHẶNG ${unit.index} · ${unit.requiresSubscription ? 'CẦN ĐĂNG KÝ GÓI' : 'CHƯA MỞ'}`}
-                          </Text>
-                        </View>
-                        <Text numberOfLines={2} style={styles.dewMobileLockedTitle}>
-                          {`${unit.title}${totalSteps > 0 ? ` (${doneSteps}/${totalSteps} bài)` : ''}`}
-                        </Text>
-                      </View>
-                      <View style={styles.dewMobileLockedTrophyBox}>
-                        <Trophy size={26} color="#CBD5E1" strokeWidth={2} />
-                        <View style={styles.dewMobileLockedLockBadge}>
-                          <Lock size={11} color="#94A3B8" strokeWidth={2.5} />
-                        </View>
-                      </View>
-                    </View>
-
-                    <DewButton
-                      variant="white"
-                      size="sm"
-                      fullWidth
-                      label={isLockedExpanded ? 'Thu gọn ▴' : 'Xem trước ▾'}
-                      onPress={() => {
-                        play('tap');
-                        setExpandedLockedIds((prev) => ({ ...prev, [unit.id]: !prev[unit.id] }));
-                      }}
-                    />
-
-                    {isLockedExpanded ? (
-                      <View style={styles.dewMobileLockedExpandBody}>
-                        <DewdropHorizontalJourney
-                          unit={unit}
-                          pathItems={pathItems}
-                          nextIdx={nextIdx}
-                          hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? (popover.nodeKey || '') : ''}
-                          locked={locked}
-                          onSelectNode={(nodeKey) => {
-                            if (unit.requiresSubscription) {
-                              play('tap');
-                              triggerCourseUpgrade();
-                              return;
-                            }
-                            toggleHub(unit, nodeKey);
-                          }}
-                        />
-                        {unit.requiresSubscription ? (
-                          <DewButton
-                            variant="gold"
-                            size="sm"
-                            fullWidth
-                            label={`Mở khóa Chặng ${unit.index}`}
-                            icon={<Crown size={14} color="#FFFFFF" />}
-                            rightIcon={<CtaArrowBadge size="sm" tone="amber" />}
-                            onPress={() => {
-                              play('tap');
-                              triggerCourseUpgrade();
-                            }}
-                          />
-                        ) : null}
-                      </View>
-                    ) : null}
-                  </DewCard>
-                );
-              }
+              const showMobileJourney = !freePortal || !locked || isLockedExpanded;
               return (
                 <View key={unit.id} style={freePortal ? styles.dewUnitCard : [styles.pathUnitRow, !isLast && styles.pathUnitRowBorder]}>
                   {!freePortal ? (
@@ -3961,6 +3891,11 @@ function PathView({
                     progress={progress}
                     freePortal={freePortal}
                     isStarted={startedUnitIds.includes(unit.id)}
+                    isLockedExpanded={isLockedExpanded}
+                    onTogglePreview={freePortal && locked ? () => {
+                      play('tap');
+                      setExpandedLockedIds((prev) => ({ ...prev, [unit.id]: !prev[unit.id] }));
+                    } : undefined}
                     onStartUnit={() => openUnitStageAction(unit, isNextUnit)}
                     onOpenRoadmap={() => {
                       play('tap');
@@ -3971,7 +3906,6 @@ function PathView({
                       }
                       setRoadmapOpen(unit);
                     }}
-                    onToggleTestOut={() => toggleTestOut(unit)}
                     onStageAction={() => openUnitStageAction(unit, isNextUnit)}
                     onUpgrade={() => {
                       play('tap');
@@ -3996,21 +3930,23 @@ function PathView({
                     />
                   ) : null}
                   {freePortal ? (
-                    <DewdropHorizontalJourney
-                      unit={unit}
-                      pathItems={pathItems}
-                      nextIdx={nextIdx}
-                      hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? (popover.nodeKey || '') : ''}
-                      locked={locked}
-                      onSelectNode={(nodeKey) => {
-                        if (locked && unit.requiresSubscription) {
-                          play('tap');
-                          triggerCourseUpgrade();
-                          return;
-                        }
-                        toggleHub(unit, nodeKey);
-                      }}
-                    />
+                    showMobileJourney ? (
+                      <DewdropHorizontalJourney
+                        unit={unit}
+                        pathItems={pathItems}
+                        nextIdx={nextIdx}
+                        hubSelectedKey={popover && !popover.testOut && popover.unitId === unit.id ? (popover.nodeKey || '') : ''}
+                        locked={locked}
+                        onSelectNode={(nodeKey) => {
+                          if (locked && unit.requiresSubscription) {
+                            play('tap');
+                            triggerCourseUpgrade();
+                            return;
+                          }
+                          toggleHub(unit, nodeKey);
+                        }}
+                      />
+                    ) : null
                   ) : (
                     <View style={styles.nodeSnakeWrap}>
                       <VietnamJourneyStage
@@ -4095,7 +4031,7 @@ function PathView({
                     activePopoverUnit.id,
                     st.nodeKey,
                     (st.nextLevelKey as DpStepKey) || 'challenge',
-                    Boolean(activePopoverUnit.state === 'locked'),
+                    false,
                     { review: st.status === 'completed' },
                   );
                 }}
@@ -4155,10 +4091,29 @@ function PathView({
           const mIdx = mNodes.findIndex((n) => n.key === milestoneOpen.nodeKey);
           const mNode = mIdx >= 0 ? mNodes[mIdx] : null;
           if (freePortal) {
+            const prevStageNode = mIdx > 0 ? mNodes[mIdx - 1] : null;
             const nextNodeInOrder = mIdx >= 0 && mIdx + 1 < mNodes.length ? mNodes[mIdx + 1] : null;
             const nextStageNode = nextNodeInOrder
-              || mNodes.find((n, idx) => idx > mIdx && n.state !== 'locked')
-              || mNodes.find((n) => n.kind !== 'study' && n.icon !== 'book');
+              || (mIdx >= 0 ? mNodes.find((n, idx) => idx > mIdx && n.state !== 'locked') || null : null);
+            const openStageNode = (target: DpPathNode | null) => {
+              if (!mUnit || !target || target.key === mNode?.key) {
+                setMilestoneOpen(null);
+                return;
+              }
+              const isWorkspaceNode = target.kind === 'study'
+                || target.icon === 'book'
+                || target.icon === 'clipboard';
+              if (isWorkspaceNode) {
+                setMilestoneOpen({
+                  unitId: mUnit.id,
+                  nodeKey: target.key,
+                  initialDifficulty: null,
+                });
+              } else {
+                setMilestoneOpen(null);
+                onStartStep(mUnit.id, target.key, 'learn', false);
+              }
+            };
             return (
               <VideoLessonWorkspace
                 key={`${mUnit?.id || ''}:${mNode?.key || ''}`}
@@ -4168,6 +4123,8 @@ function PathView({
                 userId={String(user?.id || '')}
                 unit={mUnit}
                 node={mNode}
+                prevNode={prevStageNode}
+                nextNode={nextStageNode}
                 initialDifficulty={milestoneOpen.initialDifficulty ?? null}
                 xpTotal={xpTotal}
                 play={play}
@@ -4177,25 +4134,13 @@ function PathView({
                   setMilestoneOpen(null);
                   onBuyXp();
                 } : undefined}
-                onStartNextStage={mUnit ? async () => {
+                onGoPrevStage={prevStageNode && mUnit ? async () => {
                   await onPathChanged?.();
-                  if (!nextStageNode || nextStageNode.key === mNode?.key) {
-                    setMilestoneOpen(null);
-                    return;
-                  }
-                  const isWorkspaceNode = nextStageNode.kind === 'study'
-                    || nextStageNode.icon === 'book'
-                    || nextStageNode.icon === 'clipboard';
-                  if (isWorkspaceNode) {
-                    setMilestoneOpen({
-                      unitId: mUnit.id,
-                      nodeKey: nextStageNode.key,
-                      initialDifficulty: null,
-                    });
-                  } else {
-                    setMilestoneOpen(null);
-                    onStartStep(mUnit.id, nextStageNode.key, 'learn', false);
-                  }
+                  openStageNode(prevStageNode);
+                } : undefined}
+                onStartNextStage={nextStageNode && mUnit ? async () => {
+                  await onPathChanged?.();
+                  openStageNode(nextStageNode);
                 } : undefined}
               />
             );
@@ -4249,7 +4194,7 @@ function PathView({
         })() : null
       }
       {
-        roadmapOpen ? (() => {
+        roadmapOpen && !freePortal ? (() => {
           const liveUnit = current?.units.find((u) => u.id === roadmapOpen.id) || roadmapOpen;
           return (
             <UnitStageRoadmapModal
@@ -4719,7 +4664,7 @@ function StakeSessionConfirm({
                       height: 96,
                       borderRadius: 48,
                       backgroundColor: '#FFFFFF',
-                      shadowColor: '#22C55E',
+                      shadowColor: '#334155',
                       shadowOffset: { width: 0, height: 6 },
                       shadowOpacity: 0.18,
                       shadowRadius: 16,
@@ -4769,10 +4714,10 @@ function StakeSessionConfirm({
                         paddingHorizontal: 11,
                         paddingVertical: 2.5,
                         borderRadius: 999,
-                        backgroundColor: '#16A34A',
+                        backgroundColor: '#DC2626',
                         borderWidth: 2.5,
                         borderColor: '#FFFFFF',
-                        shadowColor: '#15803D',
+                        shadowColor: '#334155',
                         shadowOffset: { width: 0, height: 3 },
                         shadowOpacity: 0.28,
                         shadowRadius: 6,
@@ -4816,9 +4761,9 @@ function StakeSessionConfirm({
                       style={{
                         flex: 1,
                         borderRadius: 16,
-                        backgroundColor: '#F0FDF4',
+                        backgroundColor: '#F8FAFC',
                         borderWidth: 1,
-                        borderColor: '#DCFCE7',
+                        borderColor: '#F1F5F9',
                         paddingVertical: 10,
                         paddingHorizontal: 6,
                         alignItems: 'center',
@@ -4829,15 +4774,15 @@ function StakeSessionConfirm({
                           width: 26,
                           height: 26,
                           borderRadius: 13,
-                          backgroundColor: '#DCFCE7',
+                          backgroundColor: '#F1F5F9',
                           alignItems: 'center',
                           justifyContent: 'center',
                           marginBottom: 5,
                         }}
                       >
-                        <Zap size={13} color="#15803D" fill="#86EFAC" />
+                        <Zap size={13} color="#15803D" fill="#E2E8F0" />
                       </View>
-                      <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                      <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#475569', fontVariant: ['tabular-nums'] }}>
                         {testOut ? `${stakeXp} XP` : `+${QUESTION_STAKE_XP} XP`}
                       </Text>
                       <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
@@ -4927,13 +4872,13 @@ function StakeSessionConfirm({
                             : `Tự động bắt đầu sau ${secLeft} giây...`}
                         </Text>
                       </View>
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#475569', fontVariant: ['tabular-nums'] }}>
                         {remainingMs <= 0 ? '0s' : `${secLeft}s`}
                       </Text>
                     </View>
                     <View style={{ height: 6, width: '100%', borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
                       <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, overflow: 'hidden' }}>
-                        <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
+                        <DewGradientFill colors={['#EF4444', '#DC2626']} direction="horizontal" borderRadius={999} />
                       </View>
                     </View>
                   </View>
@@ -4952,7 +4897,7 @@ function StakeSessionConfirm({
                       label={primaryCtaLabel}
                       rightIcon={<CtaArrowBadge size="md" />}
                       onPress={handleStartNow}
-                      style={{ marginTop: 16, minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                      style={{ marginTop: 16, minHeight: 52 }}
                       textStyle={{ fontSize: 15.5, fontWeight: '800', letterSpacing: -0.1 }}
                     />
                     <Pressable
@@ -4980,7 +4925,7 @@ function StakeSessionConfirm({
                     glossyHighlight={false}
                     label="Đã hiểu"
                     onPress={handleCancel}
-                    style={{ marginTop: 16, minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                    style={{ marginTop: 16, minHeight: 52 }}
                     textStyle={{ fontSize: 15.5, fontWeight: '800' }}
                   />
                 ) : (
@@ -4997,7 +4942,7 @@ function StakeSessionConfirm({
                         handleCancel();
                         onBuyXp();
                       }}
-                      style={{ marginTop: 16, minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                      style={{ marginTop: 16, minHeight: 52 }}
                       textStyle={{ fontSize: 15.5, fontWeight: '800' }}
                     />
                     <Pressable
@@ -5029,8 +4974,8 @@ function StakeSessionConfirm({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={handleCancel}>
       <View style={styles.quitBackdrop}>
-        <View style={[styles.quitCard, { maxWidth: 380, borderRadius: 26, borderWidth: 1, borderColor: '#DCFCE7' }]}>
-          <View style={[styles.quitHero, { backgroundColor: '#F0FDF4', paddingBottom: 14 }]}>
+        <View style={[styles.quitCard, { maxWidth: 380, borderRadius: 26, borderWidth: 1, borderColor: '#F1F5F9' }]}>
+          <View style={[styles.quitHero, { backgroundColor: '#F8FAFC', paddingBottom: 14 }]}>
             <Mascot mood={isBlockedFreeTestOut || notEnough ? 'thinking' : 'determined'} size={86} />
             <Text style={styles.quitTitle}>{title}</Text>
             <Text style={[styles.quitText, { marginTop: 4 }]}>{body}</Text>
@@ -5078,19 +5023,19 @@ function StakeSessionConfirm({
             </View>
           ) : (
             <View style={{ padding: spacing.lg, gap: 12 }}>
-              <View style={{ backgroundColor: '#F0FDF4', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#DCFCE7', gap: 8 }}>
+              <View style={{ backgroundColor: '#F8FAFC', borderRadius: 14, padding: 12, borderWidth: 1, borderColor: '#F1F5F9', gap: 8 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#166534' }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#0F172A' }}>
                     {busy || remainingMs <= 0 ? 'Đang vào bài luyện…' : 'Tự động vào luyện sau'}
                   </Text>
-                  <View style={{ backgroundColor: isBrandStudent ? '#22C55E' : '#16A34A', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                  <View style={{ backgroundColor: '#DC2626', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
                     <Text style={{ fontSize: 11, fontWeight: '900', color: '#FFFFFF' }}>
                       {remainingMs <= 0 ? '0s' : `${secLeft}s`}
                     </Text>
                   </View>
                 </View>
-                <View style={{ height: 10, borderRadius: 999, backgroundColor: '#DCFCE7', overflow: 'hidden' }}>
-                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, backgroundColor: '#22C55E' }} />
+                <View style={{ height: 10, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' }}>
+                  <View style={{ height: '100%', width: `${pct}%`, borderRadius: 999, backgroundColor: '#DC2626' }} />
                 </View>
               </View>
               <DuoButton
@@ -5447,7 +5392,7 @@ function QuitConfirm({
                 <View style={{ marginTop: 16, width: '100%', paddingHorizontal: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B' }}>Tiến độ bài học</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#475569', fontVariant: ['tabular-nums'] }}>
                       {`${safeAnswered}/${safeTotal} câu`}
                     </Text>
                   </View>
@@ -5460,7 +5405,7 @@ function QuitConfirm({
                         overflow: 'hidden',
                       }}
                     >
-                      <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
+                      <DewGradientFill colors={['#EF4444', '#DC2626']} direction="horizontal" borderRadius={999} />
                     </View>
                   </View>
                 </View>
@@ -5539,9 +5484,9 @@ function QuitConfirm({
                     style={{
                       flex: 1,
                       borderRadius: 16,
-                      backgroundColor: '#F0FDF4',
+                      backgroundColor: '#F8FAFC',
                       borderWidth: 1,
-                      borderColor: '#DCFCE7',
+                      borderColor: '#F1F5F9',
                       paddingVertical: 10,
                       paddingHorizontal: 8,
                       alignItems: 'center',
@@ -5552,7 +5497,7 @@ function QuitConfirm({
                         width: 26,
                         height: 26,
                         borderRadius: 13,
-                        backgroundColor: '#DCFCE7',
+                        backgroundColor: '#F1F5F9',
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginBottom: 5,
@@ -5560,7 +5505,7 @@ function QuitConfirm({
                     >
                       <ShieldCheck size={13} color="#15803D" />
                     </View>
-                    <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#15803D', fontVariant: ['tabular-nums'] }}>
+                    <Text numberOfLines={1} style={{ fontSize: 13.5, fontWeight: '800', color: '#475569', fontVariant: ['tabular-nums'] }}>
                       0 XP
                     </Text>
                     <Text numberOfLines={1} style={{ marginTop: 1.5, fontSize: 10.5, fontWeight: '600', color: '#475569' }}>
@@ -5581,7 +5526,7 @@ function QuitConfirm({
                   icon={<Play size={15} color="#FFFFFF" fill="#FFFFFF" />}
                   disabled={busy}
                   onPress={onStay}
-                  style={{ minHeight: 52, borderBottomWidth: 4, borderBottomColor: '#991B1B' }}
+                  style={{ minHeight: 52 }}
                   textStyle={{ fontSize: 15.5, fontWeight: '800' }}
                 />
                 <Pressable
@@ -6182,7 +6127,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                     height: '100%',
                     borderRadius: 999,
                     overflow: 'hidden',
-                    backgroundColor: '#22C55E',
+                    backgroundColor: '#16A34A',
                     width: progress.interpolate({ inputRange: [0, 1], outputRange: ['8%', '100%'] }),
                   }}
                 >
@@ -6279,7 +6224,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                 width: 32,
                 height: 32,
                 borderRadius: 16,
-                backgroundColor: isVoiceEnabled ? '#0F172A' : '#FFFFFF',
+                backgroundColor: isVoiceEnabled ? '#DC2626' : '#FFFFFF',
                 borderWidth: isVoiceEnabled ? 0 : 1,
                 borderColor: '#E2E8F0',
                 alignItems: 'center',
@@ -6299,8 +6244,8 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                     height: 32,
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: '#BBF7D0',
-                    backgroundColor: '#F0FDF4',
+                    borderColor: '#E2E8F0',
+                    backgroundColor: '#FFFFFF',
                     paddingHorizontal: 9,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -6308,7 +6253,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   accessibilityRole="button"
                   accessibilityLabel={voiceRegion === 'bac' ? 'Đổi sang giọng Miền Nam' : 'Đổi sang giọng Miền Bắc'}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
                     {voiceRegion === 'bac' ? 'M.Bắc' : 'M.Nam'}
                   </Text>
                 </Pressable>
@@ -6318,8 +6263,8 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                     height: 32,
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: '#BBF7D0',
-                    backgroundColor: '#F0FDF4',
+                    borderColor: '#E2E8F0',
+                    backgroundColor: '#FFFFFF',
                     paddingHorizontal: 9,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -6327,7 +6272,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   accessibilityRole="button"
                   accessibilityLabel={`Đổi sang giọng ${voiceGender === 'male' ? 'Nữ' : 'Nam'} ${voiceRegion === 'bac' ? 'miền Bắc' : 'miền Nam'}`}
                 >
-                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#166534' }}>
+                  <Text style={{ fontSize: 11, fontWeight: '800', color: '#0F172A' }}>
                     {voiceGender === 'male' ? 'Nam' : 'Nữ'}
                   </Text>
                 </Pressable>
@@ -6350,7 +6295,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   <Animated.View style={[styles.progressFill, { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
                 </View>
                 {remainingMsg ? (
-                  <Text numberOfLines={1} style={{ marginTop: 3, fontSize: 11, fontWeight: '700', color: '#15803D' }}>
+                  <Text numberOfLines={1} style={{ marginTop: 3, fontSize: 11, fontWeight: '700', color: '#475569' }}>
                     {remainingMsg}
                   </Text>
                 ) : null}
@@ -6366,7 +6311,7 @@ function PlayView({ session, stats, pathUnit, play, onQuit, onFinished, onDraggi
                   style={[
                     styles.xpPill,
                     session.spacedReview
-                      ? { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }
+                      ? { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }
                       : { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
                   ]}
                 >
@@ -7178,7 +7123,7 @@ export function DailyPracticeScreen() {
     void syncSmartStreakReminders({
       playedToday: Boolean(stats.playedToday),
       streak: Number(stats.streak) || 0,
-    }).catch(() => {});
+    }).catch(() => { });
   }, [isDewskillStudent, stats?.playedToday, stats?.streak]);
 
   useEffect(() => {
@@ -7850,7 +7795,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   errorInline: { color: '#DC2626', fontSize: 13, fontWeight: '600', marginTop: 8 },
   hero: {
     padding: spacing.lg, borderRadius: 26, borderWidth: 1, borderColor: colors.line, gap: spacing.md, backgroundColor: colors.brandSoft,
-    backgroundImage: 'linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 50%, #F0FDF4 100%)',
+    backgroundImage: 'linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 50%, #F8FAFC 100%)',
   } as never,
   heroRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   eyebrow: { color: colors.brand, fontSize: 12, fontWeight: '600' },
@@ -7920,7 +7865,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   quitProgressText: { color: '#B45309', fontSize: 12, fontWeight: '600' },
   quitActions: { gap: spacing.sm, padding: spacing.lg },
   progressTrack: { flex: 1, height: 14, borderRadius: 999, backgroundColor: '#E2E8F0', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#22C55E' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
   xpPill: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFFBEB', borderWidth: 1, borderColor: '#FDE68A' },
   xpText: { color: '#B45309', fontSize: 13, fontWeight: '600' },
   card: { padding: spacing.lg, borderRadius: 22, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, gap: 10 },
@@ -7951,7 +7896,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   hintRevealWrap: { marginTop: 12, gap: 6 },
   hintChargeLine: { color: '#B45309', fontSize: 12, fontWeight: '600', paddingHorizontal: 4 },
-  xpHintSpend: { color: '#16A34A', fontSize: 10, fontWeight: '800', marginTop: 2 },
+  xpHintSpend: { color: '#334155', fontSize: 10, fontWeight: '800', marginTop: 2 },
   answerArea: { marginTop: 2, width: '100%' },
   feedback: {
     padding: spacing.lg,
@@ -7961,11 +7906,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     marginTop: spacing.sm,
   },
   feedbackOk: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#86EFAC',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
   },
   feedbackBad: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     borderColor: '#FCA5A5',
   },
   feedbackRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
@@ -8064,7 +8009,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     gap: 3,
   },
   reviewPrompt: { color: colors.ink, fontSize: 14, fontWeight: '600', lineHeight: 19 },
-  reviewAnswer: { color: '#15803D', fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  reviewAnswer: { color: '#475569', fontSize: 13, fontWeight: '600', lineHeight: 18 },
   reviewExplain: { color: colors.muted, fontSize: 12, fontWeight: '400', lineHeight: 17 },
   modeTabs: {
     flexDirection: 'row',
@@ -8160,12 +8105,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   subjectStageBackText: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 12.5,
     fontWeight: '800',
   },
@@ -8181,7 +8126,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     fontWeight: '800',
   },
   subjectStageProgress: {
-    color: '#16A34A',
+    color: '#334155',
     fontSize: 11.5,
     fontWeight: '700',
   },
@@ -8282,16 +8227,6 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   unitStageActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, marginTop: 8 },
   unitStageBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 5, borderRadius: 999 },
   unitStageBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
-  unitStageTestOut: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: '#1E293B',
-  },
-  unitStageTestOutText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
   nodeRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, paddingVertical: 4, paddingRight: spacing.md },
   nodeRowItem: { flexDirection: 'row', alignItems: 'flex-end' },
   nodeRowDash: { width: 14, height: 3, borderRadius: 999, marginBottom: 28, marginHorizontal: 2 },
@@ -8413,7 +8348,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   pathNodeLabelLocked: { borderColor: '#E2E8F0' },
   pathNodeLabelText: { fontSize: 12, fontWeight: '700', color: '#334155', lineHeight: 16 },
   pathNodeLabelCurrent: {
-    shadowColor: '#22C55E',
+    shadowColor: '#334155',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.28,
     shadowRadius: 6,
@@ -8496,7 +8431,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   videoWatchedBadge: {
     position: 'absolute', top: -4, right: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#22C55E', borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: '#10B981', borderWidth: 2, borderColor: '#FFFFFF',
   },
   videoLabel: { maxWidth: 150, textAlign: 'center' },
   ring: { position: 'absolute', left: 0, top: 0 },
@@ -8640,7 +8575,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   pathResult: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderRadius: 22, borderWidth: 1 },
-  pathResultOk: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  pathResultOk: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   pathResultBad: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
   pathResultIcon: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pathResultTitle: { fontSize: 14, fontWeight: '600' },
@@ -8648,27 +8583,27 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   xpCapRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   xpCapLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   xpCapLabel: { color: '#B45309', fontSize: 12, fontWeight: '600' },
-  xpCapLabelFull: { color: '#16A34A' },
+  xpCapLabelFull: { color: '#334155' },
   xpCapPct: { color: '#B45309', fontSize: 12, fontWeight: '600' },
   xpCapTrack: { height: 8, borderRadius: 999, backgroundColor: '#FEF3C7', overflow: 'hidden' },
   xpCapFill: { height: '100%', borderRadius: 999 },
   xpCapHint: { color: colors.muted, fontSize: 12, lineHeight: 17 },
   xpCapHintBold: { color: '#B45309', fontWeight: '600' },
   xpCapBanner: {
-    padding: spacing.md, borderRadius: 20, borderWidth: 1.5, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4', gap: 10,
+    padding: spacing.md, borderRadius: 20, borderWidth: 1.5, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC', gap: 10,
   },
   xpCapBannerTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  xpCapBannerTitle: { color: '#166534', fontSize: 15, fontWeight: '700' },
+  xpCapBannerTitle: { color: '#0F172A', fontSize: 15, fontWeight: '700' },
   xpCapBannerDesc: { color: '#475569', fontSize: 13, lineHeight: 18 },
-  xpCapBannerBold: { color: '#166534', fontWeight: '600' },
+  xpCapBannerBold: { color: '#0F172A', fontWeight: '600' },
   xpCapBannerPlans: { gap: 6, paddingVertical: 4 },
   xpCapPlanRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   xpCapPlanText: { color: '#334155', fontSize: 13 },
   xpCapPlanBold: { color: '#0F172A', fontWeight: '600' },
-  xpCapPlanBadge: { color: '#16A34A', fontWeight: '600', fontSize: 12 },
+  xpCapPlanBadge: { color: '#334155', fontWeight: '600', fontSize: 12 },
   xpCapBannerBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44,
-    borderRadius: 12, backgroundColor: '#16A34A',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 40,
+    borderRadius: 12, backgroundColor: '#DC2626',
   },
   xpCapBannerBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
   resultCapBanner: {
@@ -8688,10 +8623,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   lessonModalHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: spacing.lg },
   lessonModalEyebrow: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '600' },
   lessonModalTitle: { color: '#FFFFFF', fontSize: 17, fontWeight: '700', marginTop: 2 },
-  lessonModalClose: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
+  lessonModalClose: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.2)' },
   lessonVideoCallout: {
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 16,
-    borderWidth: 1, borderColor: '#BBF7D0', backgroundColor: '#F0FDF4',
+    borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#F8FAFC',
   },
   lessonVideoCalloutTitle: { color: colors.ink, fontSize: 14, fontWeight: '600' },
   lessonFileCard: {
@@ -8821,7 +8756,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   lessonFootDoneBtnDone: {
     backgroundColor: '#4ADE80',
@@ -9102,12 +9037,12 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   xpBadgeText: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 12,
     fontWeight: '900',
   },
@@ -9121,8 +9056,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1.5,
-    borderColor: '#BBF7D0',
-    shadowColor: '#16A34A',
+    borderColor: '#E2E8F0',
+    shadowColor: '#334155',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -9134,7 +9069,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 16,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     flexShrink: 0,
   },
   mascotContent: {
@@ -9230,8 +9165,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   goalTargetBtnActive: {
-    backgroundColor: '#22C55E',
-    borderColor: '#0F172A',
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
   },
   goalTargetBtnText: { color: colors.ink, fontSize: 13, fontWeight: '700' },
   goalFooterBox: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 4 },
@@ -9255,27 +9190,27 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   freeModeNoticeBold: { color: dewColors.blue600, fontSize: 13, fontWeight: '600' },
   freeModeNoticeText: { color: '#1E3A8A', fontSize: 13, lineHeight: 18 },
-  unitHeaderOuter: { width: '100%', maxWidth: 440, alignSelf: 'center', marginBottom: 12 },
+  unitHeaderOuter: { width: '100%', alignSelf: 'stretch', marginBottom: 10 },
   unitHeaderBanner: {
-    flexDirection: 'row', alignItems: 'stretch', borderRadius: 18, overflow: 'hidden',
+    flexDirection: 'row', alignItems: 'stretch', borderRadius: 16, overflow: 'hidden',
   },
-  unitHeaderLeft: { flex: 1, padding: 14, gap: 3 },
-  unitHeaderEyebrow: { color: 'rgba(255,255,255,0.9)', fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
-  unitHeaderTitle: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  unitHeaderDesc: { color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 18 },
-  unitHeaderProgressWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  unitHeaderProgressTrack: { flex: 1, height: 6, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  unitHeaderProgressFill: { height: '100%', borderRadius: 999, backgroundColor: '#FFFFFF' },
-  unitHeaderProgressCount: { color: 'rgba(255,255,255,0.95)', fontSize: 12, fontWeight: '600' },
+  unitHeaderLeft: { flex: 1, paddingHorizontal: 13, paddingVertical: 11, gap: 2 },
+  unitHeaderEyebrow: { color: 'rgba(255,255,255,0.9)', fontSize: 10.5, fontWeight: '700', textTransform: 'uppercase' },
+  unitHeaderTitle: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800' },
+  unitHeaderDesc: { color: 'rgba(255,255,255,0.85)', fontSize: 12, lineHeight: 16 },
+  unitHeaderProgressWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 5 },
+  unitHeaderProgressTrack: { flex: 1, minWidth: 72, height: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.16)', position: 'relative' },
+  unitHeaderProgressFill: { height: '100%', borderRadius: 999, backgroundColor: '#2DD4BF' },
+  unitHeaderProgressCount: { color: 'rgba(226,232,240,0.95)', fontSize: 11.5, fontWeight: '800' },
   unitHeaderRight: {
-    width: 92,
+    width: 90,
     paddingVertical: 8,
     paddingHorizontal: 6,
     borderLeftWidth: 1,
     borderLeftColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     backgroundColor: 'rgba(255,255,255,0.1)',
   },
   unitHeaderCtaBtn: {
@@ -9284,13 +9219,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 8,
-    borderRadius: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
     width: '100%',
   },
-  unitHeaderCtaText: { color: '#15803D', fontSize: 10, fontWeight: '800', textAlign: 'center' },
-  unitHeaderGuideBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  unitHeaderCtaText: { color: '#0F172A', fontSize: 10, fontWeight: '800', textAlign: 'center' },
+  unitHeaderGuideBtn: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   unitHeaderGuideBtnLit: {
     backgroundColor: '#FDE047',
     borderWidth: 2,
@@ -9311,7 +9246,10 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     gap: 10,
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 12,
+    paddingBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
   },
   roadmapHeaderIcon: {
     width: 44,
@@ -9319,21 +9257,23 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
   },
-  roadmapEyebrow: { fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.88)', textTransform: 'uppercase' },
-  roadmapTitle: { fontSize: 18, fontWeight: '900', color: '#FFFFFF', marginTop: 2 },
-  roadmapSub: { fontSize: 12, fontWeight: '600', color: 'rgba(255,255,255,0.9)', marginTop: 4 },
+  roadmapEyebrow: { fontSize: 10, fontWeight: '800', color: '#DC2626', textTransform: 'uppercase', letterSpacing: 0.4 },
+  roadmapTitle: { fontSize: 18, fontWeight: '900', color: '#0F172A', marginTop: 2 },
+  roadmapSub: { fontSize: 12, fontWeight: '600', color: '#64748B', marginTop: 4 },
   roadmapClose: {
     width: 40,
     height: 40,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.15)',
+    backgroundColor: '#F1F5F9',
   },
   roadmapScroll: { maxHeight: 420 },
-  roadmapScrollInner: { paddingHorizontal: 16, paddingBottom: 12, gap: 12 },
+  roadmapScrollInner: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, gap: 12 },
   roadmapRow: { flexDirection: 'row', gap: 12, paddingVertical: 4 },
   roadmapNodeCol: { alignItems: 'center', width: 48 },
   roadmapNodeBadge: {
@@ -9347,14 +9287,16 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   roadmapNodeLocked: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
-  roadmapNodeDone: { backgroundColor: '#22C55E', borderColor: '#4ADE80' },
+  roadmapNodeDone: { backgroundColor: '#10B981', borderColor: '#10B981' },
   roadmapNodeActive: { borderColor: '#FCD34D', backgroundColor: '#FFFBEB', boxShadow: '0px 0px 12px rgba(251,191,36,0.55)' },
   roadmapNodeIndex: {
     marginTop: 4,
     fontSize: 10,
     fontWeight: '900',
-    backgroundColor: '#1E293B',
-    color: '#FFFFFF',
+    backgroundColor: '#F1F5F9',
+    color: '#475569',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     overflow: 'hidden',
     borderRadius: 10,
     paddingHorizontal: 6,
@@ -9453,11 +9395,11 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: 10,
   },
   videoGateNoticeDone: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   videoGateNoticeText: { fontSize: 11.5, fontWeight: '600', color: '#475569', lineHeight: 16 },
-  videoGateNoticeTextDone: { color: '#15803D', fontWeight: '700' },
+  videoGateNoticeTextDone: { color: '#475569', fontWeight: '700' },
   dewCourseSwitcherRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -9478,13 +9420,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#86EFAC',
+    borderColor: '#E2E8F0',
     backgroundColor: 'rgba(236, 253, 245, 0.8)',
   },
   dewAddCourseBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#15803D',
+    color: '#475569',
   },
   dewLowAiBanner: {
     flexDirection: 'row',
@@ -9595,19 +9537,34 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     gap: 8,
   },
   dewUnitStatusBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
     borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  dewUnitStatusBadgeDone: {
+    backgroundColor: 'rgba(34, 197, 94, 0.2)',
+    borderColor: 'rgba(34, 197, 94, 0.45)',
+  },
+  dewUnitStatusBadgeActive: {
+    backgroundColor: 'rgba(56, 189, 248, 0.2)',
+    borderColor: 'rgba(56, 189, 248, 0.4)',
   },
   dewUnitStatusText: {
-    color: '#FFFFFF',
-    fontSize: 10.5,
+    color: '#F1F5F9',
+    fontSize: 9.5,
     fontWeight: '800',
-    letterSpacing: 0.3,
+    letterSpacing: 0.4,
     textTransform: 'uppercase',
+  },
+  dewUnitStatusTextDone: {
+    color: '#86EFAC',
+  },
+  dewUnitStatusTextActive: {
+    color: '#BAE6FD',
   },
   dewUnitHeaderDesc: {
     color: 'rgba(255, 255, 255, 0.9)',
@@ -9618,25 +9575,38 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
-    marginTop: 2,
+    gap: 8,
   },
   dewUnitProgressGroup: {
     flex: 1,
     minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 7,
   },
   dewUnitGuideBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 999,
+    width: 32,
+    height: 32,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+  },
+  dewStagePreviewBtn: {
+    height: 32,
+    paddingHorizontal: 11,
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  dewStagePreviewBtnText: {
+    fontSize: 11.5,
+    fontWeight: '800',
   },
   screenDewPathMode: {
     paddingHorizontal: 14,
@@ -9673,29 +9643,52 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.88)',
     ...dewShadows.card,
   },
+  dewMobileTopBarCompact: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 7,
+  },
   dewMobileClassBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    justifyContent: 'space-between',
+    gap: 6,
     flexShrink: 1,
-    maxWidth: '42%',
-    borderRadius: 999,
+    minWidth: 0,
+    maxWidth: 340,
+    overflow: 'hidden',
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: dewColors.borderStrong,
     backgroundColor: dewColors.surfaceSolid,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  dewMobileClassBtnCompact: {
+    width: '100%',
+    maxWidth: '100%',
   },
   dewMobileClassBtnText: {
-    fontSize: 11.5,
+    flex: 1,
+    minWidth: 0,
+    fontSize: 12,
     fontWeight: '800',
     color: dewColors.text1,
+  },
+  dewMobileClassBtnPrefix: {
+    color: dewColors.primary600,
+    fontWeight: '800',
   },
   dewMobileStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     flexShrink: 0,
+  },
+  dewMobileStatsRowCompact: {
+    width: '100%',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
   },
   dewMobileStatPill: {
     flexDirection: 'row',
@@ -9716,13 +9709,13 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: dewBadges.amber.text,
   },
   dewMobileStatXp: {
-    backgroundColor: dewBadges.emerald.bg,
-    borderColor: dewBadges.emerald.border,
+    backgroundColor: '#FEFCE8',
+    borderColor: '#FDE68A',
   },
   dewMobileStatXpText: {
     fontSize: 10.5,
     fontWeight: '800',
-    color: dewBadges.emerald.text,
+    color: '#0F172A',
   },
   dewMobileStatAi: {
     backgroundColor: dewBadges.blue.bg,
@@ -9775,8 +9768,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   dewMobilePickerOptionActive: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
   dewMobilePickerOptionText: {
     flex: 1,
@@ -9785,66 +9778,175 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     color: '#334155',
   },
   dewMobilePickerOptionTextActive: {
-    color: '#15803D',
+    color: '#475569',
   },
   dewMobileStageHeroCard: {
     position: 'relative',
-    overflow: 'visible',
+    overflow: 'hidden',
     zIndex: 20,
-    borderRadius: 26,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    padding: 16,
+    borderColor: 'rgba(148, 163, 184, 0.28)',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     gap: 10,
   },
-  dewMobileMascotCorner: {
-    position: 'absolute',
-    right: 6,
-    top: 8,
-    opacity: 0.98,
-    zIndex: 4,
-  },
-  dewStageDesktopTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  dewStageDesktopCard: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     gap: 12,
+  },
+  dewStageWavePrimary: {
+    position: 'absolute',
+    right: -42,
+    top: -64,
+    width: 240,
+    height: 185,
+    borderRadius: 999,
+    transform: [{ rotate: '-14deg' }],
+  },
+  dewStageWaveSecondary: {
+    position: 'absolute',
+    right: 36,
+    bottom: -76,
+    width: 210,
+    height: 160,
+    borderRadius: 999,
+    transform: [{ rotate: '10deg' }],
+  },
+  dewStageMascotSlot: {
+    position: 'relative',
+    paddingTop: 4,
+    flexShrink: 0,
+  },
+  dewStageSparklesRow: {
+    position: 'absolute',
+    top: -2,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 4,
+    zIndex: 3,
+  },
+  dewStageSparkleTick: {
+    width: 2,
+    height: 7,
+    borderRadius: 1,
+  },
+  dewStageSparkleTickTall: {
+    width: 2,
+    height: 9,
+    borderRadius: 1,
+  },
+  dewStageMascotMedallion: {
+    position: 'relative',
+    width: 52,
+    height: 52,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(125, 211, 252, 0.28)',
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  dewStageMascotMedallionSm: {
+    position: 'relative',
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(125, 211, 252, 0.28)',
+    backgroundColor: 'rgba(255, 255, 255, 0.09)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  dewStageLockBadge: {
+    position: 'absolute',
+    right: -3,
+    bottom: -3,
+    width: 18,
+    height: 18,
+    borderRadius: 999,
+    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dewStageDivider: {
+    width: 1,
+    height: 40,
+    marginTop: 6,
+    flexShrink: 0,
+  },
+  dewStageHeaderTopMeta: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    columnGap: 8,
+  },
+  dewStageProgressDot: {
+    position: 'absolute',
+    top: -1.5,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   dewStageDesktopTextCol: {
     flex: 1,
     minWidth: 0,
-    gap: 6,
+    gap: 2,
   },
-  dewStageDesktopCoachCol: {
+  dewStageActionGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 6,
     flexShrink: 0,
   },
+  dewMobileHeroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 11,
+    zIndex: 2,
+  },
+  dewMobileHeroTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
   dewStageDesktopTitle: {
+    flexShrink: 1,
+    flexGrow: 1,
+    minWidth: 100,
     color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '900',
-    lineHeight: 24,
+    fontSize: 18,
+    fontWeight: '800',
+    lineHeight: 22,
   },
   dewStageDesktopDesc: {
-    color: 'rgba(255, 255, 255, 0.88)',
-    fontSize: 12.5,
-    fontWeight: '600',
-  },
-  dewMobileStageHeroTitle: {
-    color: '#FFFFFF',
-    fontSize: 18.5,
-    fontWeight: '900',
-    lineHeight: 24,
-    paddingRight: 78,
-  },
-  dewMobileStageHeroDesc: {
-    color: 'rgba(255, 255, 255, 0.88)',
+    color: 'rgba(226, 232, 240, 0.86)',
     fontSize: 12.5,
     fontWeight: '500',
     lineHeight: 17,
-    paddingRight: 78,
+  },
+  dewMobileStageHeroTitle: {
+    flexShrink: 1,
+    flexGrow: 1,
+    minWidth: 80,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '800',
+    lineHeight: 20,
+  },
+  dewMobileStageHeroDesc: {
+    color: 'rgba(226, 232, 240, 0.86)',
+    fontSize: 12,
+    fontWeight: '500',
+    lineHeight: 16,
   },
   dewMobileLockedAccordionCard: {
     padding: 16,
@@ -9914,8 +10016,8 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     gap: 10,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
@@ -9926,7 +10028,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     lineHeight: 18,
   },
   newLearnerDesc: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 11.5,
     fontWeight: '600',
     marginTop: 2,

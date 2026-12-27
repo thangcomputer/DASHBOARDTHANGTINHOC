@@ -63,7 +63,7 @@ export function DailyPracticeOverviewCard({
     <View style={styles.card}>
       {/* Hàng trên: Linh vật + Thông tin lộ trình */}
       <View style={styles.topRow}>
-        <View style={[styles.mascotStage, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
+        <View style={[styles.mascotStage, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' }]}>
           <Mascot mood={playedToday ? 'energy' : 'happy'} size={72} />
           {topicDone ? (
             <View style={[styles.mascotCornerBadge, { backgroundColor: '#16A34A' }]}>
@@ -78,9 +78,9 @@ export function DailyPracticeOverviewCard({
 
         <View style={styles.headlineCol}>
           <View style={styles.badgeRow}>
-            <View style={[styles.topicPill, isBrandStudent && { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-              <Sparkles size={11} color="#16A34A" />
-              <Text style={[styles.topicPillText, isBrandStudent && { color: '#15803D' }]} numberOfLines={1}>
+            <View style={[styles.topicPill, { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' }]}>
+              <Sparkles size={11} color="#475569" />
+              <Text style={[styles.topicPillText, { color: '#334155' }]} numberOfLines={1}>
                 {`LỘ TRÌNH · ${topicName}`}
               </Text>
             </View>
@@ -107,7 +107,7 @@ export function DailyPracticeOverviewCard({
             <Text style={styles.progressValue}>{`${completedUnits}/${totalUnits} chặng · ${pct}%`}</Text>
           </View>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${barWidth}%` }, isBrandStudent && { backgroundColor: '#22C55E' }]} />
+            <View style={[styles.progressFill, { width: `${barWidth}%`, backgroundColor: pct >= 100 ? '#DC2626' : '#DC2626' }]} />
           </View>
         </View>
       ) : null}
@@ -183,9 +183,9 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 22,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1.5,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -221,14 +221,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   topicPillText: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#15803D',
+    color: '#334155',
     letterSpacing: 0.4,
   },
   donePill: {
@@ -238,14 +238,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   donePillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#334155',
   },
   title: {
     fontSize: 16,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
   },
   metricsRow: {
     flexDirection: 'row',

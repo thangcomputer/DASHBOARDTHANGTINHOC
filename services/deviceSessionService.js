@@ -16,7 +16,7 @@ const lastTouchCache = new Map(); // sessionId -> touchedAtMs
 
 const REVOKED_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const TOUCH_INTERVAL_MS = 60 * 1000;
-const SESSION_TTL_DAYS = 30;
+const SESSION_TTL_DAYS = 3650;
 
 function isDbReady() {
   return mongoose.connection && mongoose.connection.readyState === 1;
@@ -192,7 +192,10 @@ function touchDeviceSession(sessionId, req = null) {
   }
 
   const ip = req ? normalizeIp(req.headers?.['x-forwarded-for'] || req.ip || req.socket?.remoteAddress || '') : '';
-  const update = { lastActiveAt: new Date(now) };
+  const update = {
+    lastActiveAt: new Date(now),
+    expiresAt: new Date(now + SESSION_TTL_DAYS * 24 * 60 * 60 * 1000),
+  };
   if (ip) update.ip = ip;
 
   UserDeviceSession.updateOne(

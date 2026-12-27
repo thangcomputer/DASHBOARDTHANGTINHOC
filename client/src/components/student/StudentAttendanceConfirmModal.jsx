@@ -81,7 +81,7 @@ export default function StudentAttendanceConfirmModal({
     onDismiss?.();
   };
 
-  let headerTone = 'bg-gradient-to-br from-emerald-700 via-emerald-600 to-emerald-700';
+  let headerTone = 'bg-red-600';
   let eyebrowTone = 'text-emerald-100/90';
   let titleTone = 'text-emerald-50';
   let fractionTone = 'text-emerald-100/90';
@@ -103,7 +103,7 @@ export default function StudentAttendanceConfirmModal({
       courseTone = 'text-slate-100/95';
       eyebrow = 'Buổi không được tính';
     } else {
-      headerTone = 'bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-700';
+      headerTone = 'bg-red-600';
       eyebrowTone = 'text-emerald-100/90';
       titleTone = 'text-emerald-50';
       fractionTone = 'text-emerald-100/90';
@@ -187,7 +187,7 @@ export default function StudentAttendanceConfirmModal({
               type="button"
               disabled={submitting || busy}
               onClick={dismiss}
-              className="w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-slate-800/20 transition"
+              className="w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-100 hover:bg-slate-200 disabled:opacity-60 text-slate-800 border border-slate-200 text-sm font-bold transition"
             >
               <Clock size={18} aria-hidden="true" />
               Đóng
@@ -197,7 +197,7 @@ export default function StudentAttendanceConfirmModal({
               type="button"
               disabled={submitting || busy}
               onClick={dismiss}
-              className="w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-slate-800/20 transition"
+              className="w-full min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition"
             >
               <Check size={18} aria-hidden="true" />
               Đã giải quyết
@@ -208,7 +208,7 @@ export default function StudentAttendanceConfirmModal({
                 type="button"
                 disabled={submitting || busy}
                 onClick={() => run(onAccept)}
-                className="min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition"
+                className="min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-slate-900/10 transition"
               >
                 <Check size={18} aria-hidden="true" />
                 Đồng ý
@@ -217,7 +217,7 @@ export default function StudentAttendanceConfirmModal({
                 type="button"
                 disabled={submitting || busy}
                 onClick={() => run(onDispute)}
-                className="min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-800 hover:bg-slate-900 disabled:opacity-60 text-white text-sm font-bold shadow-lg shadow-slate-800/20 transition"
+                className="min-h-12 inline-flex items-center justify-center gap-2 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-bold shadow-sm transition"
               >
                 <X size={18} aria-hidden="true" />
                 Không đồng ý

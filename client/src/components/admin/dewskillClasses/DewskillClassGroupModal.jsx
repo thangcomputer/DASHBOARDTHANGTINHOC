@@ -258,18 +258,18 @@ export default function DewskillClassGroupModal({
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
       <div className="bg-white w-full max-w-2xl max-h-[90vh] rounded-3xl overflow-hidden shadow-2xl flex flex-col">
-        <div className="px-5 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 text-slate-900 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <Users size={19} className="shrink-0 text-emerald-100" />
+            <Users size={19} className="shrink-0 text-slate-600" />
             <div className="min-w-0">
               <h3 className="font-extrabold text-base truncate">Nhóm theo lớp GiaSuTinHoc24h</h3>
-              <p className="text-xs text-emerald-100 truncate">{className}</p>
+              <p className="text-xs text-slate-500 truncate">{className}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-white/15 transition cursor-pointer"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition cursor-pointer"
             aria-label="Đóng"
           >
             <X size={18} />
@@ -293,12 +293,12 @@ export default function DewskillClassGroupModal({
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                     active
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                      ? 'bg-red-50 border border-red-200 text-red-700 shadow-xs'
+                      : 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
                   <span>{g.name}</span>
-                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-white/20' : 'bg-white text-emerald-700'}`}>
+                  <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? 'bg-white/20' : 'bg-white text-slate-700'}`}>
                     {(g.participants || []).length}
                   </span>
                 </button>
@@ -314,8 +314,8 @@ export default function DewskillClassGroupModal({
               }}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 creatingNew
-                  ? 'bg-slate-900 text-white'
-                  : 'border border-dashed border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:text-emerald-700'
+                  ? 'bg-red-50 border border-red-200 text-red-700'
+                  : 'border border-dashed border-slate-300 bg-white text-slate-700 hover:border-slate-200 hover:text-slate-700'
               }`}
             >
               <MessageSquarePlus size={13} />
@@ -325,7 +325,7 @@ export default function DewskillClassGroupModal({
 
           {loading ? (
             <div className="py-10 flex items-center justify-center gap-2 text-sm text-slate-500">
-              <Loader2 size={16} className="animate-spin text-emerald-600" />
+              <Loader2 size={16} className="animate-spin text-slate-700" />
               <span>Đang tải dữ liệu lớp và tài khoản GiaSuTinHoc24h...</span>
             </div>
           ) : (
@@ -338,7 +338,7 @@ export default function DewskillClassGroupModal({
                     value={groupName}
                     onChange={(e) => setGroupName(e.target.value)}
                     placeholder={`Ví dụ: Nhóm ${className}`}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-emerald-400 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none focus:border-slate-900 focus:bg-white"
                   />
                 </div>
               ) : activeGroup ? (
@@ -398,7 +398,7 @@ export default function DewskillClassGroupModal({
                     <button
                       type="button"
                       onClick={selectAllEnrolledStudents}
-                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-red-600 cursor-pointer"
                     >
                       <UserPlus size={12} />
                       <span>Chọn tất cả HV lớp này ({addableClassStudents.length})</span>
@@ -413,7 +413,7 @@ export default function DewskillClassGroupModal({
                     value={memberSearch}
                     onChange={(e) => setMemberSearch(e.target.value)}
                     placeholder="Tìm giảng viên hoặc tài khoản GiaSuTinHoc24h theo tên, SĐT..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-400 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-700 outline-none focus:border-slate-900 focus:bg-white"
                   />
                 </div>
 
@@ -433,8 +433,8 @@ export default function DewskillClassGroupModal({
                           alreadyIn
                             ? 'border-transparent bg-slate-50 opacity-60 cursor-default'
                             : selected
-                              ? 'border-emerald-400 bg-emerald-50 cursor-pointer'
-                              : 'border-slate-100 bg-white hover:border-emerald-200 cursor-pointer'
+                              ? 'border-slate-200 bg-slate-100 cursor-pointer'
+                              : 'border-slate-100 bg-white hover:border-slate-200 cursor-pointer'
                         }`}
                       >
                         <div className="min-w-0">
@@ -443,7 +443,7 @@ export default function DewskillClassGroupModal({
                             <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                               u.role === 'teacher'
                                 ? 'bg-amber-100 text-amber-800'
-                                : 'bg-emerald-100 text-emerald-700'
+                                : 'bg-slate-100 text-slate-700'
                             }`}>
                               {u.role === 'teacher' ? 'Giảng viên' : 'GiaSuTinHoc24h'}
                             </span>
@@ -461,7 +461,7 @@ export default function DewskillClassGroupModal({
                           </span>
                         ) : (
                           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-                            selected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-slate-300 bg-white'
+                            selected ? 'border-slate-200 bg-red-50 border border-red-200 text-red-700' : 'border-slate-300 bg-white'
                           }`}>
                             {selected ? <Check size={12} strokeWidth={3} /> : null}
                           </span>
@@ -493,7 +493,7 @@ export default function DewskillClassGroupModal({
               type="button"
               disabled={busy || !groupName.trim() || selectedMembers.length === 0}
               onClick={handleCreateGroup}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+              className="rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-600 disabled:opacity-50 cursor-pointer"
             >
               {busy ? 'Đang tạo...' : `Tạo nhóm lớp (${selectedMembers.length} thành viên)`}
             </button>
@@ -502,7 +502,7 @@ export default function DewskillClassGroupModal({
               type="button"
               disabled={busy || !activeGroup || selectedMembers.length === 0}
               onClick={handleAddMembers}
-              className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+              className="rounded-xl bg-red-600 px-4 py-2 text-xs font-extrabold text-white hover:bg-red-600 disabled:opacity-50 cursor-pointer"
             >
               {busy ? 'Đang thêm...' : `Thêm vào nhóm (${selectedMembers.length})`}
             </button>

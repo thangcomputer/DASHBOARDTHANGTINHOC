@@ -272,15 +272,23 @@ export function useDataTraining(currentUser) {
     return () => { cancelled = true; };
   }, [currentUser?.id, currentUser?.role, applyStudentExamConfigFromServer]);
 
+  const lastSavedTeacherCfgRef = useRef('');
+  const lastSavedStudentCfgRef = useRef('');
+
   useEffect(() => {
     if (currentUser?.role !== 'admin' && currentUser?.role !== 'staff') return;
     if (!teacherExamBankHydrated) return;
+    const payload = { questions, timeLimitMinutes: teacherExamTimeLimitMinutes };
+    const snap = JSON.stringify(payload);
+    if (!lastSavedTeacherCfgRef.current) {
+      lastSavedTeacherCfgRef.current = snap;
+      return;
+    }
+    if (lastSavedTeacherCfgRef.current === snap) return;
     const t = setTimeout(() => {
+      lastSavedTeacherCfgRef.current = snap;
       api.settings
-        .updateTeacherExamConfig({
-          questions,
-          timeLimitMinutes: teacherExamTimeLimitMinutes,
-        })
+        .updateTeacherExamConfig(payload)
         .catch(() => { });
     }, 2000);
     return () => clearTimeout(t);
@@ -289,15 +297,23 @@ export function useDataTraining(currentUser) {
   useEffect(() => {
     if (currentUser?.role !== 'admin' && currentUser?.role !== 'staff') return;
     if (!studentExamBankHydrated) return;
+    const payload = {
+      studentQuestions,
+      studentExamMinutes,
+      studentEssayExamMinutes,
+      studentEssayRequired,
+      examWarningSoundUrl,
+    };
+    const snap = JSON.stringify(payload);
+    if (!lastSavedStudentCfgRef.current) {
+      lastSavedStudentCfgRef.current = snap;
+      return;
+    }
+    if (lastSavedStudentCfgRef.current === snap) return;
     const t = setTimeout(() => {
+      lastSavedStudentCfgRef.current = snap;
       api.settings
-        .updateStudentExamConfig({
-          studentQuestions,
-          studentExamMinutes,
-          studentEssayExamMinutes,
-          studentEssayRequired,
-          examWarningSoundUrl,
-        })
+        .updateStudentExamConfig(payload)
         .catch((error) => {
           console.error('[student-exam-config] autosave failed:', error);
         });

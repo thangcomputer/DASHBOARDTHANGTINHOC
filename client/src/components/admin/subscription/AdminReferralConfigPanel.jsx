@@ -3,6 +3,7 @@ import { Gift, Loader2, RotateCcw, Save, ShieldCheck, Tag } from 'lucide-react';
 import subscriptionApi from '../../../services/subscriptionApi';
 import { useToast } from '../../../utils/useToast';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const INPUT =
   'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
@@ -22,6 +23,7 @@ function formatShortBadgeVnd(amount) {
 }
 
 export default function AdminReferralConfigPanel() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [config, setConfig] = useState(null);
   const [stats, setStats] = useState(null);
@@ -36,11 +38,11 @@ export default function AdminReferralConfigPanel() {
       setConfig(data?.config || null);
       setStats(data?.stats || null);
     } catch (err) {
-      toast.error(err?.message || 'Không tải được cấu hình ưu đãi giới thiệu');
+      toast.error(err?.message || tr('Không tải được cấu hình ưu đãi giới thiệu'));
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, tr]);
 
   useEffect(() => {
     loadConfig();
@@ -53,9 +55,9 @@ export default function AdminReferralConfigPanel() {
       const data = await subscriptionApi.admin.setReferralConfig(config);
       setConfig(data?.config || config);
       setStats(data?.stats || stats);
-      toast.success('Đã lưu cấu hình ưu đãi giới thiệu bạn bè');
+      toast.success(tr('Đã lưu cấu hình ưu đãi giới thiệu bạn bè'));
     } catch (err) {
-      toast.error(err?.message || 'Không lưu được cấu hình ưu đãi');
+      toast.error(err?.message || tr('Không lưu được cấu hình ưu đãi'));
     } finally {
       setSaving(false);
     }
@@ -63,11 +65,11 @@ export default function AdminReferralConfigPanel() {
 
   const handleReset = async () => {
     const ok = await cmsConfirmAction(
-      'Khôi phục cấu hình Giới thiệu bạn bè về mặc định (giảm 50.000đ khi được giới thiệu)?',
+      tr('Khôi phục cấu hình Giới thiệu bạn bè về mặc định (giảm 50.000đ khi được giới thiệu)?'),
       {
-        title: 'Khôi phục mặc định',
+        title: tr('Khôi phục mặc định'),
         type: 'info',
-        confirmText: 'Khôi phục 50K',
+        confirmText: tr('Khôi phục 50K'),
       },
     );
     if (!ok) return;
@@ -77,9 +79,9 @@ export default function AdminReferralConfigPanel() {
       const data = await subscriptionApi.admin.resetReferralConfig();
       setConfig(data?.config || null);
       setStats(data?.stats || stats);
-      toast.success('Đã khôi phục mặc định giảm 50.000đ');
+      toast.success(tr('Đã khôi phục mặc định giảm 50.000đ'));
     } catch (err) {
-      toast.error(err?.message || 'Không khôi phục được mặc định');
+      toast.error(err?.message || tr('Không khôi phục được mặc định'));
     } finally {
       setResetting(false);
     }
@@ -89,7 +91,7 @@ export default function AdminReferralConfigPanel() {
     return (
       <div className="cms-card flex items-center justify-center gap-2 py-12 text-xs text-slate-500">
         <Loader2 size={16} className="animate-spin" />
-        <span>Đang tải cấu hình ưu đãi giới thiệu...</span>
+        <span>{tr('Đang tải cấu hình ưu đãi giới thiệu...')}</span>
       </div>
     );
   }
@@ -108,10 +110,10 @@ export default function AdminReferralConfigPanel() {
             </span>
             <div>
               <h3 className="text-base font-black text-slate-900">
-                Ưu đãi Giới thiệu bạn bè (Giảm học phí)
+                {tr('Ưu đãi Giới thiệu bạn bè (Giảm học phí)')}
               </h3>
               <p className="mt-0.5 text-xs text-slate-500">
-                Học viên nhập mã giới thiệu sẽ được tự động trừ tiền ưu đãi trực tiếp khi thanh toán VietQR.
+                {tr('Học viên nhập mã giới thiệu sẽ được tự động trừ tiền ưu đãi trực tiếp khi thanh toán VietQR.')}
               </p>
             </div>
           </div>
@@ -124,7 +126,7 @@ export default function AdminReferralConfigPanel() {
                 onChange={(e) => setConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
                 className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
-              <span>{config.enabled ? 'Đang bật chương trình' : 'Đang tạm tắt'}</span>
+              <span>{tr(config.enabled ? 'Đang bật chương trình' : 'Đang tạm tắt')}</span>
             </label>
 
             <button
@@ -134,7 +136,7 @@ export default function AdminReferralConfigPanel() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
             >
               {resetting ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
-              <span>Khôi phục mặc định (50K)</span>
+              <span>{tr('Khôi phục mặc định (50K)')}</span>
             </button>
 
             <button
@@ -144,7 +146,7 @@ export default function AdminReferralConfigPanel() {
               className="cms-btn cms-btn-primary !py-1.5 text-xs inline-flex items-center gap-1.5"
             >
               {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-              <span>Lưu cấu hình</span>
+              <span>{tr('Lưu cấu hình')}</span>
             </button>
           </div>
         </div>
@@ -153,19 +155,19 @@ export default function AdminReferralConfigPanel() {
         {stats ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
-              <div className="text-[11px] font-bold text-slate-500">Lượt được giới thiệu</div>
+              <div className="text-[11px] font-bold text-slate-500">{tr('Lượt được giới thiệu')}</div>
               <div className="mt-0.5 text-lg font-black text-slate-900 tabular-nums">
-                {stats.totalReferredStudents} học viên
+                {stats.totalReferredStudents} {tr('học viên')}
               </div>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50/50 px-3.5 py-2.5">
-              <div className="text-[11px] font-bold text-amber-800">Ưu đãi đang chờ áp dụng</div>
+              <div className="text-[11px] font-bold text-amber-800">{tr('Ưu đãi đang chờ áp dụng')}</div>
               <div className="mt-0.5 text-lg font-black text-amber-900 tabular-nums">
                 {Number(stats.totalAvailableDiscountVnd || 0).toLocaleString('vi-VN')}đ
               </div>
             </div>
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 px-3.5 py-2.5">
-              <div className="text-[11px] font-bold text-emerald-800">Tổng tiền đã giảm cho HV</div>
+              <div className="text-[11px] font-bold text-emerald-800">{tr('Tổng tiền đã giảm cho HV')}</div>
               <div className="mt-0.5 text-lg font-black text-emerald-900 tabular-nums">
                 {Number(stats.totalUsedDiscountVnd || 0).toLocaleString('vi-VN')}đ
               </div>
@@ -178,13 +180,13 @@ export default function AdminReferralConfigPanel() {
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4 lg:col-span-7">
             <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
               <Tag size={14} className="text-emerald-600" />
-              <span>Mức giảm giá &amp; Điều kiện áp dụng</span>
+              <span>{tr('Mức giảm giá & Điều kiện áp dụng')}</span>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="block text-xs font-bold text-slate-700" htmlFor="ref-discount-vnd">
-                  Giảm cho người được giới thiệu (VNĐ)
+                  {tr('Giảm cho người được giới thiệu (VNĐ)')}
                 </label>
                 <div className="mt-1 flex flex-wrap items-center gap-2">
                   <input
@@ -224,7 +226,7 @@ export default function AdminReferralConfigPanel() {
               </div>
 
               <label className="block text-xs font-bold text-slate-700">
-                Thưởng giảm giá cho người giới thiệu (VNĐ)
+                {tr('Thưởng giảm giá cho người giới thiệu (VNĐ)')}
                 <input
                   type="number"
                   min={0}
@@ -240,12 +242,12 @@ export default function AdminReferralConfigPanel() {
                   }
                 />
                 <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                  Đặt 0 nếu chỉ giảm giá cho người được giới thiệu.
+                  {tr('Đặt 0 nếu chỉ giảm giá cho người được giới thiệu.')}
                 </span>
               </label>
 
               <label className="block text-xs font-bold text-slate-700">
-                Giá trị khóa học / đơn tối thiểu (VNĐ)
+                {tr('Giá trị khóa học / đơn tối thiểu (VNĐ)')}
                 <input
                   type="number"
                   min={0}
@@ -261,7 +263,7 @@ export default function AdminReferralConfigPanel() {
                   }
                 />
                 <span className="mt-1 block text-[11px] font-normal text-slate-500">
-                  Khóa học có giá từ mức này trở lên mới được tự động trừ giảm giá.
+                  {tr('Khóa học có giá từ mức này trở lên mới được tự động trừ giảm giá.')}
                 </span>
               </label>
             </div>
@@ -276,7 +278,7 @@ export default function AdminReferralConfigPanel() {
                   }
                   className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                 />
-                <span>Áp dụng khi mua Khóa học GiaSuTinHoc24h</span>
+                <span>{tr('Áp dụng khi mua Khóa học GiaSuTinHoc24h')}</span>
               </label>
 
               <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
@@ -288,7 +290,7 @@ export default function AdminReferralConfigPanel() {
                   }
                   className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                 />
-                <span>Áp dụng khi mua Gói Hỏi AI</span>
+                <span>{tr('Áp dụng khi mua Gói Hỏi AI')}</span>
               </label>
             </div>
           </div>
@@ -297,12 +299,12 @@ export default function AdminReferralConfigPanel() {
           <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 lg:col-span-5">
             <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-700">
               <ShieldCheck size={14} className="text-emerald-600" />
-              <span>Giới hạn &amp; Xem trước bên Học viên</span>
+              <span>{tr('Giới hạn & Xem trước bên Học viên')}</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <label className="block text-xs font-bold text-slate-700">
-                Giới hạn bạn / tài khoản
+                {tr('Giới hạn bạn / tài khoản')}
                 <input
                   type="number"
                   min={1}
@@ -319,7 +321,7 @@ export default function AdminReferralConfigPanel() {
               </label>
 
               <label className="block text-xs font-bold text-slate-700">
-                Giới hạn lượt / ngày
+                {tr('Giới hạn lượt / ngày')}
                 <input
                   type="number"
                   min={1}
@@ -345,26 +347,26 @@ export default function AdminReferralConfigPanel() {
                 }
                 className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
               />
-              <span>Yêu cầu làm xong 1 bài luyện mới được nhập mã</span>
+              <span>{tr('Yêu cầu làm xong 1 bài luyện mới được nhập mã')}</span>
             </label>
 
             <div className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 space-y-1.5">
               <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
-                Xem trước hiển thị trên Tổng quan học viên
+                {tr('Xem trước hiển thị trên Tổng quan học viên')}
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-slate-900">
-                  Giới thiệu bạn bè · Giảm {shortDiscount}
+                  {tr('Giới thiệu bạn bè · Giảm')} {shortDiscount}
                 </span>
                 <span className="rounded-full bg-amber-200/70 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
-                  Nhận giảm {shortDiscount}
+                  {tr('Nhận giảm')} {shortDiscount}
                 </span>
               </div>
               <p className="text-[11px] leading-snug text-slate-600">
-                Người được giới thiệu được giảm{' '}
+                {tr('Người được giới thiệu được giảm')}{' '}
                 <strong>{Number(config.discountAmountVnd || 0).toLocaleString('vi-VN')}đ</strong>
                 {Number(config.referrerRewardVnd) > 0
-                  ? ` · Người giới thiệu nhận thưởng giảm ${shortReferrer}`
+                  ? ` · ${tr('Người giới thiệu nhận thưởng giảm')} ${shortReferrer}`
                   : ''}
                 .
               </p>

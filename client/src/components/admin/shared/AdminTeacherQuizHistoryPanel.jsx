@@ -130,7 +130,7 @@ export default function AdminTeacherQuizHistoryPanel() {
                   <button
                     type="button"
                     onClick={() => setSelectedQuiz(quiz)}
-                    className="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-xl text-xs font-bold transition"
+                    className="flex items-center gap-1.5 bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-xl text-xs font-bold transition"
                   >
                     <Eye size={14} /> Chi tiết ({subCount})
                   </button>
@@ -145,18 +145,18 @@ export default function AdminTeacherQuizHistoryPanel() {
       {selectedQuiz && (
         <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="bg-slate-900 p-5 text-white flex items-center justify-between">
+            <div className="bg-slate-50 border-b border-slate-200 p-5 text-slate-900 flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-black  bg-emerald-600 text-white px-2 py-0.5 rounded">
+                <span className="text-[10px] font-black bg-red-50 text-red-700 border border-red-200/70 px-2 py-0.5 rounded">
                   {selectedQuiz.courseName || 'Trắc nghiệm'}
                 </span>
                 <h3 className="font-bold text-base mt-1">{selectedQuiz.title}</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Giảng viên: {selectedQuiz.teacherName}</p>
+                <p className="text-xs text-slate-500 mt-0.5">Giảng viên: {selectedQuiz.teacherName}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedQuiz(null)}
-                className="p-2 text-slate-400 hover:text-white rounded-full hover:bg-white/10"
+                className="p-2 text-slate-500 hover:text-slate-900 rounded-full hover:bg-slate-200/70"
               >
                 <X size={18} />
               </button>

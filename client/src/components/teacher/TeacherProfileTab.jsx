@@ -196,7 +196,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                 Trạng thái: {teacherStatus}
               </span>
               {teacherVoiceLabel ? (
-                <span className="inline-flex items-center rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-100 border border-emerald-300/25">
+                <span className="inline-flex items-center rounded-full bg-emerald-400/20 px-3 py-1 text-xs font-bold text-emerald-100 border border-slate-200/25">
                   Giọng: {teacherVoiceLabel}
                 </span>
               ) : null}
@@ -228,7 +228,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
               <button
                 type="button"
                 onClick={() => setShowEditModal(true)}
-                className="text-xs sm:text-sm font-bold text-emerald-600 hover:text-emerald-700 hover:underline transition-colors cursor-pointer"
+                className="text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-700 hover:underline transition-colors cursor-pointer"
               >
                 Chỉnh sửa
               </button>
@@ -236,20 +236,20 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
             <div className="space-y-2 border-t border-slate-100 pt-2.5 text-xs sm:text-[13px]">
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-                  <Phone size={13} className="text-emerald-600 shrink-0" /> Zalo
+                  <Phone size={13} className="text-slate-700 shrink-0" /> Zalo
                 </span>
                 <span className="font-bold text-slate-800 truncate">{currentTeacher?.zalo || currentTeacher?.phone || 'Chưa cập nhật'}</span>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-                  <Mail size={13} className="text-emerald-600 shrink-0" /> Email
+                  <Mail size={13} className="text-slate-700 shrink-0" /> Email
                 </span>
                 <span className="font-bold text-slate-800 truncate">{currentTeacher?.email || 'Chưa cập nhật'}</span>
               </div>
               {currentTeacher?.address ? (
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-                    <MapPin size={13} className="text-emerald-600 shrink-0" /> Địa chỉ
+                    <MapPin size={13} className="text-slate-700 shrink-0" /> Địa chỉ
                   </span>
                   <span className="font-bold text-slate-800 truncate max-w-[60%] text-right">{currentTeacher.address}</span>
                 </div>
@@ -257,7 +257,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
               {teacherBankLabel ? (
                 <div className="flex items-center justify-between gap-3">
                   <span className="inline-flex items-center gap-1.5 text-slate-500 font-medium">
-                    <Landmark size={13} className="text-emerald-600 shrink-0" /> Nhận lương
+                    <Landmark size={13} className="text-slate-700 shrink-0" /> Nhận lương
                   </span>
                   <span className="font-bold text-slate-800 truncate max-w-[60%] text-right">{teacherBankLabel}</span>
                 </div>
@@ -275,9 +275,9 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                 <p className="text-xs text-slate-500 font-semibold">Điểm test</p>
                 <p className="mt-1 text-lg sm:text-xl font-black text-slate-900 tabular-nums">{testScoreDisplay}</p>
               </div>
-              <div className="rounded-2xl bg-emerald-50/80 border border-emerald-100 p-3.5">
+              <div className="rounded-2xl bg-slate-100/80 border border-slate-200 p-3.5">
                 <p className="text-xs text-slate-500 font-semibold">Lương/buổi</p>
-                <p className="mt-1 text-lg sm:text-xl font-black text-emerald-700 tabular-nums">{formattedSalary}</p>
+                <p className="mt-1 text-lg sm:text-xl font-black text-slate-700 tabular-nums">{formattedSalary}</p>
               </div>
             </div>
           </div>
@@ -430,7 +430,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
             <form onSubmit={handleSave} className="space-y-4">
               {/* Nhóm Thông tin liên hệ */}
               <div>
-                <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 mb-2.5 flex items-center gap-1.5">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2.5 flex items-center gap-1.5">
                   <User size={14} />
                   <span>Thông tin cá nhân</span>
                 </p>
@@ -442,7 +442,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                       value={form.zalo}
                       onChange={(e) => setForm({ ...form, zalo: e.target.value })}
                       placeholder="VD: 0912345678"
-                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"
+                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50"
                     />
                   </div>
                   <div>
@@ -452,7 +452,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                       value={form.email}
                       onChange={(e) => setForm({ ...form, email: e.target.value })}
                       placeholder="email@example.com"
-                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"
+                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50"
                     />
                   </div>
                   <div>
@@ -464,7 +464,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                       value={form.age}
                       onChange={(e) => setForm({ ...form, age: e.target.value })}
                       placeholder="VD: 26"
-                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"
+                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50"
                     />
                   </div>
                   <div>
@@ -484,7 +484,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                       value={form.address}
                       onChange={(e) => setForm({ ...form, address: e.target.value })}
                       placeholder="Địa chỉ nơi cư trú..."
-                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"
+                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50"
                     />
                   </div>
                   <div className="sm:col-span-2">
@@ -494,7 +494,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                       value={form.bio}
                       onChange={(e) => setForm({ ...form, bio: e.target.value })}
                       placeholder="Kinh nghiệm, chuyên môn giảng dạy..."
-                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50 resize-none"
+                      className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50 resize-none"
                     />
                   </div>
                 </div>
@@ -502,7 +502,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
 
               {/* Nhóm Thông tin ngân hàng */}
               <div className="pt-2 border-t border-slate-100">
-                <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-700 mb-2.5 flex items-center gap-1.5">
+                <p className="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2.5 flex items-center gap-1.5">
                   <Landmark size={14} />
                   <span>Tài khoản ngân hàng (nhận thù lao)</span>
                 </p>
@@ -524,7 +524,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                         onChange={(e) => setForm({ ...form, accountNumber: e.target.value.replace(/\D/g, '') })}
                         placeholder="Nhập số tài khoản..."
                         maxLength={22}
-                        className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50 font-mono"
+                        className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50 font-mono"
                       />
                     </div>
                     <div>
@@ -534,7 +534,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                         value={form.accountName}
                         onChange={(e) => setForm({ ...form, accountName: e.target.value.toUpperCase() })}
                         placeholder="VD: NGUYEN VAN A"
-                        className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50 font-bold uppercase"
+                        className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50 font-bold uppercase"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -544,7 +544,7 @@ export const TeacherProfileSection = ({ teacherId, currentTeacher }) => {
                         value={form.bankBranch}
                         onChange={(e) => setForm({ ...form, bankBranch: e.target.value })}
                         placeholder="VD: Chi nhánh TP.HCM"
-                        className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 focus:outline-none bg-slate-50/50"
+                        className="w-full text-sm rounded-xl px-3.5 py-2.5 border border-slate-200 focus:border-slate-900 focus:ring-1 focus:ring-slate-900/15 focus:outline-none bg-slate-50/50"
                       />
                     </div>
                   </div>

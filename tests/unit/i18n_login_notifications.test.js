@@ -5,10 +5,197 @@ const path = require('node:path');
 
 const VI_DIACRITIC_RE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
 
+test('Admin log actions and export feedback translate to English', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const cases = [
+    ['Tùy chọn', 'Options'],
+    ['Đang xóa…', 'Deleting…'],
+    ['Không tải được nhật ký', 'Could not load system logs'],
+    ['Đã xuất 3 dòng nhật ký ra Excel', 'Exported 3 log entries to Excel'],
+    ['Lưu ý: Bạn vẫn có thể cấu hình Google Authenticator (TOTP) song song trong tab Cài đặt hệ thống.', 'Note: You can configure Google Authenticator (TOTP) in System Settings.'],
+  ];
+
+  for (const [source, expected] of cases) {
+    assert.equal(translateText(source, 'en'), expected, source);
+  }
+});
+
+test('Previously mixed Admin route labels translate completely to English', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const cases = [
+    ['Lưu giá', 'Save Pricing'],
+    ['Thêm bộ câu hỏi mẫu', 'Add Sample Question Set'],
+    ['Tài khoản & Phân quyền nội bộ', 'Internal Accounts & Permissions'],
+    ['Quản lý Nhân sự & Lương', 'HR & Payroll Management'],
+    ['KPI điều hành · so sánh kỳ trước · cache 90s', 'Management KPIs · vs previous period · 90s cache'],
+    ['Tỷ lệ TT 100%', 'Paid Rate 100%'],
+    ['Giám sát hệ thống, Lỗi (Sentry) & Web Vitals', 'System Monitoring, Errors (Sentry) & Web Vitals'],
+    ['Tạo: 21/11/2026', 'Created: 21/11/2026'],
+    ['2/2 thiết bị', '2/2 devices'],
+    ['Chọn tenant để xem chi tiết', 'Select a tenant to view details'],
+  ];
+
+  for (const [source, expected] of cases) {
+    assert.equal(translateText(source, 'en'), expected, source);
+  }
+});
+
+test('Admin monitoring and dynamic dashboard labels translate completely to English', async () => {
+  const { translateText } = await import('../../shared/i18n/translate.mjs');
+  const cases = [
+    ['3 đang mở · duyệt GV / mở khóa thi / chi lương', '3 open · teacher approvals / exam unlocks / payroll'],
+    ['Biểu đồ doanh thu - 3 tháng', 'Revenue Chart - 3 months'],
+    ['Core Web Vitals người dùng thực tế (24h)', 'Real-user Core Web Vitals (24h)'],
+    ['Tổng 12 mẫu đo thực tế từ trình duyệt học viên / giảng viên / admin (ngưỡng Google p75)', '12 real-user measurements from student / teacher / Admin browsers (Google p75 threshold)'],
+    ['5 issue chưa xử lý · Tổng 8 sự kiện lỗi trong 24h qua', '5 unresolved issues · 8 error events in the past 24h'],
+    ['2 lần · Cuối: 11/21/2026, 9:15:00 AM · Chrome · Windows · Role: admin', '2 occurrences · Last: 11/21/2026, 9:15:00 AM · Chrome · Windows · Role: admin'],
+    ['Ngày: 4/7-14 · Mục tiêu ≥ 200', 'Days: 4/7-14 · Target ≥ 200'],
+    ['5 mục', '5 items'],
+    ['Chưa xử lý', 'Unresolved'],
+    ['+3 quyền khác', '+3 more permissions'],
+    ['QR mẫu · 500.000đ', 'Sample QR · 500,000 VND'],
+    ['3/6 hạt nước · 14 questions', '3/6 drops · 14 questions'],
+    ['Thêm hạt nước (4/6)', 'Add Drop (4/6)'],
+    ['Đã đủ 6/6 hạt', '6/6 drops reached'],
+    ['Mở sẵn', 'Unlocked'],
+    ['Tự động (theo tài khoản)', 'Automatic (based on account)'],
+    ['Giám sát lỗi ứng dụng (Sentry Issue Tracker)', 'Application Error Monitoring (Sentry Issue Tracker)'],
+    ['Xem thêm bút toán (40/128)', 'Load more ledger entries (40/128)'],
+    ['Tổng phải trả (3 kỳ)', 'Total payable (3 periods)'],
+    ['5 buổi hợp lệ · 2 buổi chưa trả', '5 valid sessions · 2 unpaid sessions'],
+    ['2 bảng lương · 1 phiếu chi treo', '2 payroll statements · 1 pending payout slip'],
+    ['Bảng lương', 'Payroll'],
+    ['Tạo / Đồng bộ bảng lương', 'Create / Sync Payroll'],
+    ['Đã trả đủ', 'Paid in Full'],
+    ['Từ chối', 'Reject'],
+    ['Đã từ chối', 'Rejected'],
+    ['Điều chỉnh', 'Adjustment'],
+    ['Tháng lương', 'Payroll Month'],
+    ['Quản trị Lương GV, Đối soát 4 nguồn & Duyệt Điểm danh bù', 'Teacher Payroll, 4-Way Reconciliation & Makeup Attendance Review'],
+    ['Xuất báo cáo doanh thu', 'Export Revenue Report'],
+    ['Đã từ chối', 'Rejected'],
+    ['Đã tạo/cập nhật bảng lương tháng 2026-12', 'Payroll statement created/updated for 2026-12'],
+    ['Đang xác nhận thanh toán...', 'Confirming payment...'],
+    ['Thanh toán thất bại', 'Payment failed'],
+    ['3 đang mở', '3 open'],
+  ];
+
+  for (const [source, expected] of cases) {
+    assert.equal(translateText(source, 'en'), expected, source);
+  }
+});
+
 test('All reported login, free-portal, lockout, textarea, and notification strings translate cleanly to English', async () => {
   const { translateText } = await import('../../shared/i18n/translate.mjs');
 
   const cases = [
+    // Login portals shared by all account roles
+    ['Nền tảng Học Tin Học Văn Phòng Chuyên Nghiệp', 'Professional Office IT Learning Platform'],
+    ['VD: 0912345678', 'e.g. 0912345678'],
+    ['Trung tâm điều hành nền tảng Đào tạo Tin học văn phòng.', 'Center operations platform for professional Office IT training.'],
+    ['Kiểm soát dữ liệu, phân quyền giảng viên và theo dõi tăng trưởng doanh thu theo thời gian thực.', 'Control data, manage teacher permissions, and track revenue growth in real time.'],
+    ['Tìm tên / SĐT giảng viên...', 'Search teacher name / phone...'],
+    ['Thêm giảng viên', 'Add Teacher'],
+    ['Tất cả trạng thái', 'All Statuses'],
+    ['Thông tin cá nhân', 'Personal Information'],
+    ['SĐT / Zalo (đăng nhập)', 'Phone / Zalo (Login)'],
+    ['Chuyên môn & chi nhánh', 'Specialty & Branch'],
+    ['Thanh toán lương', 'Pay Salary'],
+    ['Tạm ngưng quyền giảng dạy', 'Suspend Teaching Access'],
+    ['Lịch sử sắp lịch', 'Scheduling History'],
+    ['Chỉnh sửa hồ sơ & mức lương', 'Edit Profile & Pay Rate'],
+    ['Xóa giảng viên', 'Delete Teacher'],
+    ['Tạo giảng viên', 'Create Teacher'],
+    ['Tổng học viên', 'Total Students'],
+    ['30 đã hoàn tất học phí', '30 tuition payments completed'],
+    ['4 đang trực tiếp giảng dạy', '4 actively teaching'],
+    ['0 chờ nộp · 0 chờ chấm', '0 pending submission · 0 pending review'],
+    ['VNĐ doanh thu thực tế', 'Actual revenue (VND)'],
+    ['Tỷ lệ đóng góp', 'Revenue Contribution'],
+    ['Chưa có doanh thu Ledger trong kỳ', 'No Ledger revenue for this period'],
+    ['Chi tiết từng chi nhánh', 'Branch Details'],
+    ['Tab này là ops đăng ký (HV mới theo createdAt + học phí trên enrollment). KPI doanh thu phía trên và tab chi nhánh dùng Ledger - hai nguồn không bắt buộc bằng nhau.', 'This tab reports enrollment operations (new students by createdAt + tuition on enrollment). The revenue KPIs above and the branch tab use Ledger; these two sources do not necessarily match.'],
+    ['HV có enrollment đã đóng', 'Students with paid enrollments'],
+    ['Học phí enrollment (ops)', 'Enrollment tuition (ops)'],
+    ['Đăng ký theo thời gian - 1 month', 'Enrollments over time - 1 month'],
+    ['Số liệu ops theo ngày đăng ký HV (không phải Ledger)', 'Enrollment operations by student registration date (not Ledger)'],
+    ['Lỗi kết nối server. Vui lòng thử lại.', 'Server connection error. Please try again.'],
+    ['Doanh thu thuần Ledger trong kỳ đã chọn (1 month)', 'Net Ledger revenue for the selected period (1 month)'],
+    ['30 giao dịch thu', '30 collection transactions'],
+    ['50% tổng kỳ', '50% of period total'],
+    ['0 lượt', '0 enrollments'],
+    ['Doanh thu 1 year', 'Revenue 1 year'],
+    ['Doanh thu thuần từ sổ cái (Ledger: thu − hoàn)', 'Net revenue from the ledger (Ledger: collections − refunds)'],
+    ['Học viên vừa đăng ký', 'Recently Registered Students'],
+    ['Hồ sơ mới', 'New Profiles'],
+    ['Đội ngũ Giảng viên', 'Teacher Team'],
+    ['Cảnh báo học viên có nguy cơ bỏ học', 'At-risk Student Alerts'],
+    ['Tự động hóa nhắc học · Gia hạn gói · Sinh nhật', 'Study Reminders · Renewals · Birthdays'],
+    ['Thiết bị & Bảo mật phiên', 'Device & Session Security'],
+    ['Giao diện Sáng', 'Light Appearance'],
+    ['Gói hiện tại', 'Current Plan'],
+    ['Gia hạn thêm theo gói', 'Renew by Plan'],
+    ['Cập nhật gói', 'Update Plan'],
+    ['Tổng quan', 'Overview'],
+    ['Lịch học', 'Schedule'],
+    ['Bài tập', 'Assignments'],
+    ['Điểm số', 'Score'],
+    ['Sửa thông tin', 'Edit Details'],
+    ['Học viên chưa tham gia kỳ thi nào', 'Student hasn’t taken any exams yet'],
+    ['Tiến độ bài tập & Điểm danh', 'Assignments & Attendance Progress'],
+    ['Khóa học MOS/IC3', 'MOS/IC3 Courses'],
+    ['Khóa học', 'Course'],
+    ['Liên kết khóa học', 'Course Links'],
+    ['Ngân hàng câu hỏi', 'Question Bank'],
+    ['Kết quả thi', 'Exam Results'],
+    ['Tài liệu & Phần mềm', 'Materials & Software'],
+    ['Chưa có nội dung nào', 'No content yet'],
+    ['Luyện tập tự do', 'Free Practice'],
+    ['Trắc nghiệm 1 đáp án', 'Single-answer Quiz'],
+    ['Chọn nhiều đáp án', 'Multiple-answer Quiz'],
+    ['Ghép cặp', 'Matching'],
+    ['Phân loại', 'Categorization'],
+    ['Kéo thả thứ tự', 'Drag to Sort'],
+    ['Tự ghi AI chấm', 'Self-written · AI Graded'],
+    ['Chọn vùng ảnh', 'Image Region Selection'],
+    ['Reset thiết bị', 'Reset Devices'],
+    ['Lock Login', 'Lock Login'],
+    ['Đã bật giám sát webcam khi thi', 'Exam webcam monitoring enabled'],
+    ['Đã tắt giám sát webcam khi thi', 'Exam webcam monitoring disabled'],
+    ['Bật webcam khi thi', 'Enable Exam Webcam'],
+    ['Tắt webcam khi thi', 'Disable Exam Webcam'],
+    ['Thêm khóa học', 'Add Course'],
+    ['Chưa phân công', 'Not Assigned'],
+    ['Quét QR & thêm khóa', 'Scan QR & Add Course'],
+    ['Nhập Học Viên Từ Excel', 'Import Students from Excel'],
+    ['Kéo thả file hoặc Click để tải lên', 'Drag & drop a file or click to upload'],
+    ['Tải file mẫu chuẩn', 'Download Standard Template'],
+    ['Xuất Excel thành công!', 'Excel export completed!'],
+    ['Chưa gắn vào khóa học nào', 'Not linked to any course'],
+    ['Khóa > Level > Đề > Câu hỏi', 'Course > Level > Exam > Question'],
+    ['Cấp quyền ôn thi', 'Grant Exam Access'],
+    ['Chưa cấp quyền cho học viên nào.', 'No students have been granted access.'],
+    ['Chọn khóa học', 'Choose Course'],
+    ['Chọn chương trình ôn thi', 'Choose Exam Preparation Program'],
+    ['Lưu mapping', 'Save Mapping'],
+    ['Đồng bộ quyền từ enrollment', 'Sync Access from Enrollment'],
+    ['Chưa có liên kết khóa học.', 'No Course Links.'],
+    ['Danh sách bài học trong môn', 'Lesson List for This Subject'],
+    ['Học viên TT', 'Center Students'],
+    ['Chưa có học viên nào vào luyện tập tự do.', 'No students have entered Free Practice.'],
+    ['Save giá', 'Save Prices'],
+    ['Save cấu hình XP', 'Save XP Configuration'],
+    ['Đang tải môn từ khóa học admin…', 'Loading subjects from Admin courses…'],
+    ['Mỗi việc chỉ cộng một lần. Video vẫn mở bài khi xem 70%; XP video chỉ cộng khi đạt ngưỡng bên dưới. Điểm XP học bài này được cộng trực tiếp vào điểm tích lũy và XP hôm nay trong Luyện tập (GiaSuTinHoc24h). Riêng chương trình Refer Friends đã chuyển sang ưu đãi giảm học phí (mặc định 50.000đ) - cấu hình tại Activation Codes & Plans → Referral Rewards.', 'Each activity awards XP only once. Videos still unlock lessons after 70% watched; video XP is awarded only when the threshold below is met. Lesson XP is added directly to total XP and today’s XP in Practice (GiaSuTinHoc24h). Refer Friends now provides a tuition discount (50,000 VND by default); configure it under Activation Codes & Plans → Referral Rewards.'],
+    ['Ngưỡng xem video để được XP', 'Video Watch Threshold for XP'],
+    ['Cancel schedule học: HV THẮNG PHÍ · THVP cơ bản (1 kèm 1)', 'Cancelled class schedule: Student THẮNG PHÍ · THVP cơ bản (1 kèm 1)'],
+    ['Cancel schedule HỌC', 'Cancel Class Schedule'],
+    ['Check in / xác nhận buổi học: HV THẮNG PHÍ · THVP cơ bản (1 kèm 1)', 'Checked in / confirmed session: Student THẮNG PHÍ · THVP cơ bản (1 kèm 1)'],
+    ['Add Student: ÁDFAS (Khóa: Khóa học Word (1 kèm 1)) (đã thu 1.199.000đ)', 'Added Student: ÁDFAS (Course: Khóa học Word (1 kèm 1)) (collected 1.199.000đ)'],
+    ['Bỏ phân công GV GV khóa nâng cao cho học viên HV TEST (Khóa "TIN HỌC VĂN PHÒNG NC (1 KÈM 1)")', 'Removed teacher GV khóa nâng cao assignment for student HV TEST (Course "TIN HỌC VĂN PHÒNG NC (1 KÈM 1)")'],
+    ['Hoàn tiền khi hủy khóa (Student: HOÀNG THỊ KIM TRỌNG)', 'Refunded after course cancellation (Student: HOÀNG THỊ KIM TRỌNG)'],
+    ['Student: Cập nhật: mode, plan, expiresAt, note, customXp', 'Student: Updated: mode, plan, expiresAt, note, customXp'],
+    ['#\tNgày tháng\tContent\tPerformed By\tAmount', '#\tDate\tContent\tPerformed By\tAmount'],
     // Screenshot 1 - Notification Center
     ['Trang 1 / 31', 'Page 1 / 31'],
     ['📚 Học viên mới được giao', '📚 New Student Assigned'],

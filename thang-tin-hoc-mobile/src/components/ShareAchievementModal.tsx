@@ -86,14 +86,14 @@ export function ShareTriggerButton({
       style={({ pressed }) => [
         styles.triggerBase,
         isSm ? styles.triggerSm : styles.triggerMd,
-        isWhite ? styles.triggerWhite : styles.triggerSky,
+        isWhite ? styles.triggerWhite : styles.triggerBrand,
         pressed && styles.triggerPressed,
         style,
       ]}
       accessibilityRole="button"
       accessibilityLabel="Chia sẻ thành tích lên nền tảng khác"
     >
-      <Share size={isSm ? 13 : 15} color="#0369A1" strokeWidth={2.6} />
+      <Share size={isSm ? 13 : 14} color="#DC2626" strokeWidth={2.4} />
       <Text style={[styles.triggerText, isSm && styles.triggerTextSm]}>{label}</Text>
     </Pressable>
   );
@@ -215,67 +215,80 @@ export function ShareAchievementModal({
     <View
       style={[
         styles.backdrop,
-        { paddingTop: Math.max(insets.top + 8, 16), paddingBottom: Math.max(insets.bottom + 12, 16) },
+        { paddingTop: Math.max(insets.top + 12, 16), paddingBottom: Math.max(insets.bottom + 12, 16) },
       ]}
     >
+      <Pressable style={styles.backdropDismiss} onPress={onClose} accessibilityLabel="Đóng chia sẻ" />
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.container}>
-          <Pressable
-            onPress={onClose}
-            style={styles.closeBtn}
-            accessibilityRole="button"
-            accessibilityLabel="Đóng cửa sổ chia sẻ"
-          >
-            <X size={18} color="#FFFFFF" strokeWidth={2.5} />
-          </Pressable>
-
-          <Text style={styles.topPrompt}>{data.topPrompt}</Text>
+        <View style={styles.sheet}>
+          <View style={styles.sheetHeader}>
+            <View style={styles.sheetHeaderTextWrap}>
+              <Text style={styles.sheetTitle}>Chia sẻ thành tích</Text>
+              <Text style={styles.sheetSubtitle} numberOfLines={1}>
+                Lan tỏa cảm hứng học tập
+              </Text>
+            </View>
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Đóng cửa sổ chia sẻ"
+            >
+              <X size={18} color="#475569" strokeWidth={2.4} />
+            </Pressable>
+          </View>
 
           <View style={styles.card}>
-            <View style={styles.cardGlowTop} pointerEvents="none" />
-            <View style={styles.cardHeader}>
-              <View style={styles.brandRow}>
-                <View style={styles.brandDot}>
-                  <Sparkles size={13} color="#FFFFFF" strokeWidth={2.5} />
+            <View style={styles.cardBanner}>
+              <View style={styles.cardHeader}>
+                <View style={styles.brandRow}>
+                  <View style={styles.brandDot}>
+                    <Sparkles size={12} color="#FFFFFF" strokeWidth={2.5} />
+                  </View>
+                  <Text style={styles.brandText}>GiaSuTinHoc24h</Text>
                 </View>
-                <Text style={styles.brandText}>GiaSuTinHoc24h</Text>
+                <View style={styles.eyebrowPill}>
+                  <Text style={styles.eyebrowText} numberOfLines={1}>{data.eyebrow}</Text>
+                </View>
               </View>
-              <Text style={styles.eyebrowText}>{data.eyebrow}</Text>
+
+              <View style={styles.mascotWrap}>
+                <Mascot mood={(data.mood as MascotMood) || 'graduate'} size={72} />
+              </View>
             </View>
 
-            <View style={styles.heroWrap}>
-              <Mascot mood={(data.mood as MascotMood) || 'graduate'} size={86} />
+            <View style={styles.cardBody}>
               <View style={styles.heroPill}>
                 <Text style={styles.heroPillText}>{data.heroLabel}</Text>
               </View>
-            </View>
 
-            <Text style={styles.headline}>{data.headline}</Text>
+              <Text style={styles.headline}>{translatedHeadline || data.headline}</Text>
 
-            <View style={styles.statsGrid}>
-              {(data.stats || []).map((item) => (
-                <View key={item.key} style={styles.statTile}>
-                  <View style={[styles.statIconBox, { backgroundColor: item.bg }]}>
-                    {renderStatIcon(item.icon, item.color)}
+              <View style={styles.statsGrid}>
+                {(data.stats || []).slice(0, 4).map((item) => (
+                  <View key={item.key} style={styles.statTile}>
+                    <View style={[styles.statIconBox, { backgroundColor: item.bg }]}>
+                      {renderStatIcon(item.icon, item.color)}
+                    </View>
+                    <View style={styles.statTextWrap}>
+                      <Text style={styles.statVal} numberOfLines={1}>
+                        {item.value}
+                      </Text>
+                      <Text style={styles.statLbl} numberOfLines={1}>
+                        {item.label}
+                      </Text>
+                    </View>
                   </View>
-                  <View style={styles.statTextWrap}>
-                    <Text style={styles.statVal}>
-                      {item.value}
-                    </Text>
-                    <Text style={styles.statLbl}>
-                      {item.label}
-                    </Text>
-                  </View>
-                </View>
-              ))}
+                ))}
+              </View>
+
+              <Text style={styles.footerNote}>{data.footerNote}</Text>
             </View>
           </View>
-
-          <Text style={styles.footerNote}>{data.footerNote}</Text>
 
           <Pressable
             onPress={() => { void handlePrimaryShare(); }}
@@ -283,27 +296,27 @@ export function ShareAchievementModal({
             accessibilityRole="button"
             accessibilityLabel="Chia sẻ thành tích"
           >
-            <Share size={18} color="#0EA5E9" strokeWidth={2.6} />
+            <Share size={16} color="#FFFFFF" strokeWidth={2.4} />
             <Text style={styles.shareBtnText}>Chia sẻ</Text>
           </Pressable>
 
           <View style={styles.platformRow}>
             <Pressable onPress={() => { void handleOpenPlatform('facebook'); }} style={styles.platformPill} accessibilityRole="button">
-              <ExternalLink size={12} color="#FFFFFF" />
+              <ExternalLink size={12} color="#334155" />
               <Text style={styles.platformPillText}>Facebook</Text>
             </Pressable>
             <Pressable onPress={() => { void handleOpenPlatform('zalo'); }} style={styles.platformPill} accessibilityRole="button">
-              <ExternalLink size={12} color="#FFFFFF" />
+              <ExternalLink size={12} color="#334155" />
               <Text style={styles.platformPillText}>Zalo</Text>
             </Pressable>
             <Pressable onPress={() => { void handleOpenPlatform('telegram'); }} style={styles.platformPill} accessibilityRole="button">
-              <ExternalLink size={12} color="#FFFFFF" />
+              <ExternalLink size={12} color="#334155" />
               <Text style={styles.platformPillText}>Telegram</Text>
             </Pressable>
             {Platform.OS === 'web' ? (
               <Pressable onPress={() => { void copyCaption(); }} style={styles.platformPill} accessibilityRole="button">
-                {copied ? <Check size={12} color="#86EFAC" /> : <Copy size={12} color="#FFFFFF" />}
-                <Text style={styles.platformPillText}>{copied ? 'Đã chép' : 'Sao chép'}</Text>
+                {copied ? <Check size={12} color="#16A34A" /> : <Copy size={12} color="#334155" />}
+                <Text style={[styles.platformPillText, copied && { color: '#15803D' }]}>{copied ? 'Đã chép' : 'Sao chép'}</Text>
               </Pressable>
             ) : null}
           </View>
@@ -341,9 +354,12 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     flex: 1,
-    backgroundColor: '#0A3977',
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
     justifyContent: 'center',
     paddingHorizontal: 14,
+  },
+  backdropDismiss: {
+    ...StyleSheet.absoluteFill,
   },
   scrollContent: {
     flexGrow: 1,
@@ -351,57 +367,69 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
   },
-  container: {
+  sheet: {
     width: '100%',
-    maxWidth: 380,
-    alignItems: 'center',
+    maxWidth: 368,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 14,
     gap: 12,
-    position: 'relative',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.2,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingHorizontal: 2,
+  },
+  sheetHeaderTextWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  sheetTitle: {
+    color: '#0F172A',
+    fontSize: 16,
+    fontWeight: '800',
+    lineHeight: 21,
+  },
+  sheetSubtitle: {
+    color: '#64748B',
+    fontSize: 12,
+    fontWeight: '500',
+    marginTop: 1,
   },
   closeBtn: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    zIndex: 20,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  topPrompt: {
-    color: '#FFFFFF',
-    fontSize: 19,
-    fontWeight: '900',
-    textAlign: 'center',
-    lineHeight: 25,
-    paddingHorizontal: 38,
+    flexShrink: 0,
   },
   card: {
     width: '100%',
-    borderRadius: 24,
-    padding: 16,
-    paddingBottom: 18,
-    backgroundColor: '#BFE8FE',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
-    alignItems: 'center',
-    shadowColor: '#020C22',
-    shadowOpacity: 0.4,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 14 },
-    elevation: 10,
   },
-  cardGlowTop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: '48%',
-    backgroundColor: '#66C4FB',
-    opacity: 0.9,
+  cardBanner: {
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 24,
+    alignItems: 'center',
   },
   cardHeader: {
     width: '100%',
@@ -409,7 +437,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    zIndex: 2,
   },
   brandRow: {
     flexDirection: 'row',
@@ -417,64 +444,64 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   brandDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.28)',
+    width: 22,
+    height: 22,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   brandText: {
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: -0.2,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  eyebrowPill: {
+    flexShrink: 1,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 9,
+    paddingVertical: 3,
   },
   eyebrowText: {
-    flex: 1,
-    textAlign: 'right',
-    color: 'rgba(255, 255, 255, 0.95)',
-    fontSize: 10.5,
-    lineHeight: 15,
-    fontWeight: '900',
-    letterSpacing: 1.0,
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
   },
-  heroWrap: {
+  mascotWrap: {
+    marginTop: 10,
     alignItems: 'center',
-    marginTop: 4,
-    zIndex: 2,
+  },
+  cardBody: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    alignItems: 'center',
   },
   heroPill: {
-    marginTop: 4,
+    marginTop: -17,
     paddingHorizontal: 16,
-    paddingVertical: 6,
-    borderRadius: 14,
-    backgroundColor: '#FFFDF4',
-    borderWidth: 2,
-    borderColor: '#FFFFFF',
-    shadowColor: '#0284C7',
-    shadowOpacity: 0.18,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1.5,
+    borderColor: '#FECACA',
   },
   heroPillText: {
-    color: '#1E3A8A',
-    fontSize: 18,
-    lineHeight: 24,
+    color: '#B91C1C',
+    fontSize: 16,
+    lineHeight: 21,
     fontWeight: '900',
-    letterSpacing: 0.3,
     textAlign: 'center',
   },
   headline: {
-    marginTop: 10,
+    marginTop: 8,
     color: '#0F172A',
-    fontSize: 17,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '800',
     textAlign: 'center',
-    lineHeight: 23,
+    lineHeight: 20,
     paddingHorizontal: 4,
-    zIndex: 2,
   },
   statsGrid: {
     marginTop: 12,
@@ -482,7 +509,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    zIndex: 2,
   },
   statTile: {
     width: '48.5%',
@@ -490,17 +516,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
     paddingHorizontal: 9,
-    paddingVertical: 10,
-    borderBottomWidth: 2,
-    borderBottomColor: 'rgba(14, 165, 233, 0.16)',
+    paddingVertical: 8,
   },
   statIconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -511,79 +537,79 @@ const styles = StyleSheet.create({
   },
   statVal: {
     color: '#0F172A',
-    fontSize: 13.5,
-    fontWeight: '900',
-    lineHeight: 19,
+    fontSize: 13,
+    fontWeight: '800',
+    lineHeight: 17,
   },
   statLbl: {
     color: '#64748B',
     fontSize: 10.5,
-    fontWeight: '600',
-    lineHeight: 15,
-    marginTop: 1,
+    fontWeight: '500',
+    lineHeight: 14,
   },
   footerNote: {
-    color: 'rgba(186, 230, 253, 0.9)',
-    fontSize: 11,
-    fontWeight: '600',
+    marginTop: 10,
+    color: '#94A3B8',
+    fontSize: 10.5,
+    fontWeight: '500',
     textAlign: 'center',
   },
   shareBtn: {
     width: '100%',
-    minHeight: 50,
-    borderRadius: 9999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.24)',
+    minHeight: 40,
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 7,
   },
   shareBtnPressed: {
-    transform: [{ translateY: 1 }],
-    opacity: 0.92,
+    backgroundColor: '#B91C1C',
+    transform: [{ scale: 0.99 }],
   },
   shareBtnText: {
-    color: '#0EA5E9',
-    fontSize: 15,
-    fontWeight: '900',
-    letterSpacing: 1.5,
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
   platformRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 6,
+    gap: 8,
   },
   platformPill: {
+    flexGrow: 1,
+    minWidth: '47%',
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
+    gap: 5,
     paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.24)',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    borderColor: '#CBD5E1',
+    backgroundColor: '#FFFFFF',
   },
   platformPillText: {
-    color: '#FFFFFF',
-    fontSize: 11,
+    color: '#334155',
+    fontSize: 11.5,
     fontWeight: '700',
   },
   noticePill: {
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(134, 239, 172, 0.45)',
-    backgroundColor: 'rgba(34, 197, 94, 0.22)',
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   noticeText: {
-    color: '#F0FDF4',
-    fontSize: 11,
-    fontWeight: '700',
+    color: '#15803D',
+    fontSize: 11.5,
+    fontWeight: '600',
     textAlign: 'center',
   },
   triggerBase: {
@@ -591,42 +617,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 9999,
+    borderRadius: 12,
   },
   triggerSm: {
-    paddingHorizontal: 11,
+    paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 12,
+    borderRadius: 10,
     gap: 5,
   },
   triggerMd: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 14,
-    gap: 7,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 12,
+    gap: 6,
   },
-  triggerSky: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#BAE6FD',
-    borderBottomColor: '#7DD3FC',
+  triggerBrand: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
   triggerWhite: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#BAE6FD',
-    borderBottomColor: '#7DD3FC',
+    borderColor: '#CBD5E1',
   },
   triggerPressed: {
-    transform: [{ translateY: 1 }],
-    opacity: 0.9,
+    opacity: 0.88,
   },
   triggerText: {
-    color: '#0369A1',
+    color: '#DC2626',
     fontSize: 12,
-    fontWeight: '900',
-    letterSpacing: 0.9,
+    fontWeight: '800',
   },
   triggerTextSm: {
     fontSize: 11,
-    letterSpacing: 0.6,
   },
 });

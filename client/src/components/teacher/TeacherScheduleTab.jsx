@@ -584,7 +584,7 @@ export default function TeacherScheduleTab({
                               {formatWeekdayVi(dateKey)}
                             </span>
                             {dateKey === todayKey && (
-                              <span className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">
+                              <span className="shrink-0 rounded-full border border-red-200 bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-extrabold text-[#DC2626]">
                                 Hôm nay
                               </span>
                             )}

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Key, Loader2, RefreshCw, Users, DollarSign, Calendar, MessageSquare, ShieldAlert, FileText, CheckSquare, Square } from 'lucide-react';
+import { useLanguage } from '../context/LanguageContext';
 
 export default function SystemResetModal({ onClose, onSubmit }) {
+  const { tr } = useLanguage();
   const [phrase, setPhrase] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -39,12 +41,12 @@ export default function SystemResetModal({ onClose, onSubmit }) {
   };
 
   const categories = [
-    { key: 'students', label: 'Học viên & Thi', icon: Users, color: 'text-blue-600' },
-    { key: 'finance', label: 'Doanh thu & Lương', icon: DollarSign, color: 'text-emerald-600' },
-    { key: 'schedules', label: 'Lịch dạy', icon: Calendar, color: 'text-amber-600' },
-    { key: 'communication', label: 'Tin nhắn', icon: MessageSquare, color: 'text-purple-600' },
-    { key: 'hr', label: 'Nhân sự', icon: ShieldAlert, color: 'text-rose-600' },
-    { key: 'logs', label: 'Nhật ký', icon: FileText, color: 'text-slate-600' },
+    { key: 'students', label: tr('Học viên & Thi'), icon: Users, color: 'text-blue-600' },
+    { key: 'finance', label: tr('Doanh thu & Lương'), icon: DollarSign, color: 'text-emerald-600' },
+    { key: 'schedules', label: tr('Lịch dạy'), icon: Calendar, color: 'text-amber-600' },
+    { key: 'communication', label: tr('Tin nhắn'), icon: MessageSquare, color: 'text-purple-600' },
+    { key: 'hr', label: tr('Nhân sự'), icon: ShieldAlert, color: 'text-rose-600' },
+    { key: 'logs', label: tr('Nhật ký'), icon: FileText, color: 'text-slate-600' },
   ];
 
   return (
@@ -52,14 +54,14 @@ export default function SystemResetModal({ onClose, onSubmit }) {
       <div className="bg-white rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in duration-200 border border-white/20 max-h-[min(92dvh,640px)] flex flex-col">
 
         {/* Header gọn ngang */}
-        <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 flex items-center gap-3 shrink-0">
+        <div className="bg-red-600 px-4 py-3 flex items-center gap-3 shrink-0">
           <AlertTriangle size={22} className="text-white shrink-0" />
           <div className="min-w-0 text-left">
             <h2 className="text-sm font-black text-white  tracking-wider leading-tight">
-              Trung tâm kiểm soát
+              {tr('Trung tâm kiểm soát')}
             </h2>
             <p className="text-red-100/90 text-[10px] font-bold  tracking-wide truncate">
-              Nguy hiểm cấp 1 · Không hoàn tác
+              {tr('Nguy hiểm cấp 1 · Không hoàn tác')}
             </p>
           </div>
         </div>
@@ -68,7 +70,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
           {/* Bước 1 */}
           <div className="space-y-2">
             <p className="text-[10px] font-black text-slate-400  tracking-wider">
-              1. Chọn dữ liệu làm mới
+              {tr('1. Chọn dữ liệu làm mới')}
             </p>
 
             <button
@@ -83,10 +85,10 @@ export default function SystemResetModal({ onClose, onSubmit }) {
               <RefreshCw className={options.all ? 'text-red-600 shrink-0' : 'text-slate-400 shrink-0'} size={16} />
               <div className="text-left min-w-0 flex-1">
                 <p className={`font-black text-xs ${options.all ? 'text-red-700' : 'text-slate-600'}`}>
-                  Làm mới tất cả
+                  {tr('Làm mới tất cả')}
                 </p>
                 <p className="text-[10px] text-slate-400 font-semibold leading-tight">
-                  Xóa toàn bộ · hệ thống sạch
+                  {tr('Xóa toàn bộ · hệ thống sạch')}
                 </p>
               </div>
               {options.all
@@ -125,7 +127,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
           {/* Bước 2 */}
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <p className="text-[10px] font-black text-slate-400  tracking-wider">
-              2. Xác thực Super Admin
+              {tr('2. Xác thực Super Admin')}
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <input
@@ -141,7 +143,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Mật khẩu Super Admin"
+                  placeholder={tr('Mật khẩu Super Admin')}
                   className="w-full border-2 border-slate-100 rounded-xl pl-9 pr-3 py-2 text-xs font-black outline-none focus:border-red-500 transition focus:bg-red-50 text-slate-700 placeholder:text-slate-300"
                 />
               </div>
@@ -157,7 +159,7 @@ export default function SystemResetModal({ onClose, onSubmit }) {
             disabled={submitting}
             className="flex-1 py-2.5 rounded-xl font-black text-slate-500 hover:bg-slate-200 transition text-[10px]  tracking-wider"
           >
-            Hủy bỏ
+            {tr('Hủy bỏ')}
           </button>
           <button
             type="button"
@@ -165,12 +167,12 @@ export default function SystemResetModal({ onClose, onSubmit }) {
             disabled={!isValid || submitting}
             className={`flex-[1.6] py-2.5 rounded-xl font-black  tracking-wider text-[10px] flex justify-center items-center gap-1.5 transition-all ${
               isValid
-                ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-emerald-200 cursor-pointer'
+                ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-md shadow-slate-900/10 cursor-pointer'
                 : 'bg-slate-200 text-slate-400 cursor-not-allowed'
             }`}
           >
             {submitting ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
-            {submitting ? 'Đang xử lý...' : 'Xác nhận xóa'}
+            {submitting ? tr('Đang xử lý...') : tr('Xác nhận xóa')}
           </button>
         </div>
       </div>

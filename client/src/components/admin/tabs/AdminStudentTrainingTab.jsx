@@ -21,6 +21,7 @@ import api, { apiFetch, buildMediaDownloadUrl, resolveMediaUrl } from '../../../
 import { useData } from '../../../context/DataContext';
 import StudentQuestionBankPanel from './StudentQuestionBankPanel';
 import { getExamProgressDisplayStatus, summarizeExamProgress } from '../../../utils/examProgressStats';
+import { useLanguage } from '../../../context/LanguageContext';
 
 function mergeDocumentCourseOptions(dbCourses) {
   return (dbCourses || [])
@@ -72,6 +73,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
     sTrainingTab: storedSTrainingTab, setSTrainingTab,
     fetchStudentsPaginated, selectedBranchId,
   } = useAdminTab();
+  const { tr } = useLanguage();
   const { socket } = useSocket() || {};
 
   React.useEffect(() => {
@@ -263,7 +265,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
             {!videoCoursesOnly && !resourceOnly && !examRoomOnly && !learningGuideOnly && (
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <h2 className="text-lg sm:text-xl font-bold text-gray-800 flex items-center gap-2 min-w-0">
-                  <BookOpen size={20} className="text-sky-700 shrink-0" /> Quản lý Đào tạo Học viên
+                  <BookOpen size={20} className="text-sky-700 shrink-0" /> {tr('Quản lý Đào tạo Học viên')}
                 </h2>
               </div>
             )}
@@ -281,8 +283,8 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                       <button
                         key={t.key}
                         type="button"
-                        title={t.count === undefined ? t.label : `${t.label} (${t.count})`}
-                        aria-label={t.count === undefined ? t.label : `${t.label} (${t.count})`}
+                        title={t.count === undefined ? tr(t.label) : `${tr(t.label)} (${t.count})`}
+                        aria-label={t.count === undefined ? tr(t.label) : `${tr(t.label)} (${t.count})`}
                         onClick={() => {
                           setSTrainingTab(t.key === 'exam-room' ? (sTrainingTab === 'exam-results' ? 'exam-results' : 'questions') : t.key);
                           setSTrainingForm(null);
@@ -293,12 +295,12 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                             : t.key === 'exam-room'
                               ? ['questions', 'exam-results'].includes(sTrainingTab)
                               : sTrainingTab === 'learning-guide')
-                            ? 'bg-emerald-600 text-white shadow-md'
+                            ? 'bg-red-50 border border-red-200 text-red-700 shadow-md'
                             : 'text-gray-500 hover:bg-gray-100'
                           }`}
                       >
                         <t.icon size={16} className="shrink-0" aria-hidden="true" />
-                        <span className="cms-hscroll-tab__label">{t.label}</span>
+                        <span className="cms-hscroll-tab__label">{tr(t.label)}</span>
                         {t.count !== undefined && <span className="cms-hscroll-tab__count">({t.count})</span>}
                       </button>
                     ))}
@@ -317,21 +319,21 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                         key={tab.key}
                         type="button"
                         onClick={() => { setSTrainingTab(tab.key); setSTrainingForm(null); }}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${sTrainingTab === tab.key ? 'bg-emerald-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${sTrainingTab === tab.key ? 'bg-red-50 border border-red-200 text-red-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'
                           }`}
                       >
                         <tab.icon size={15} aria-hidden="true" />
-                        <span>{tab.label}</span>
+                        <span>{tr(tab.label)}</span>
                         <span className="text-xs opacity-80">({tab.count})</span>
                       </button>
                     ))}
                     <span className="hidden md:inline-flex items-center rounded-lg bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800">
-                      Dành riêng cho THANGTINHOC
+                      {tr('Dành riêng cho THANGTINHOC')}
                     </span>
                   </div>
                   <button type="button" onClick={() => { setSCourseBuilderMode(null); setSTrainingForm(sTrainingTab === 'softwareLinks' ? { title: '', linkUrl: '', description: '', installGuide: '' } : { examSubjects: [] }); }}
-                    className="inline-flex min-h-10 justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition items-center gap-1.5">
-                    <Plus size={15} /> {sTrainingTab === 'softwareLinks' ? 'Thêm link phần mềm' : 'Thêm tài liệu'}
+                    className="inline-flex min-h-10 justify-center bg-red-600 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition items-center gap-1.5">
+                    <Plus size={15} /> {tr(sTrainingTab === 'softwareLinks' ? 'Thêm link phần mềm' : 'Thêm tài liệu')}
                   </button>
                 </div>
               )}
@@ -347,7 +349,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                         key={tab.key}
                         type="button"
                         onClick={() => { setSTrainingTab(tab.key); setSTrainingForm(null); }}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${sTrainingTab === tab.key ? 'bg-emerald-600 text-white shadow-md' : 'text-gray-600 hover:bg-gray-100'
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${sTrainingTab === tab.key ? 'bg-red-50 border border-red-200 text-red-700 shadow-md' : 'text-gray-600 hover:bg-gray-100'
                           }`}
                       >
                         <tab.icon size={15} aria-hidden="true" />
@@ -362,7 +364,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
               {sTrainingTab === 'videos' && (
                 <div className="flex justify-end">
                   <button type="button" onClick={() => { setSCourseBuilderMode(null); setSTrainingForm({ examSubjects: [] }); }}
-                    className="inline-flex min-h-10 justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition items-center gap-1.5">
+                    className="inline-flex min-h-10 justify-center bg-red-600 hover:bg-red-600 text-white px-4 py-2 rounded-xl text-sm font-bold shadow-sm transition items-center gap-1.5">
                     <Plus size={15} /> Gắn nội dung khóa đã tạo
                   </button>
                 </div>
@@ -392,7 +394,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                     value={learningGuideVideoUrl}
                     onChange={(event) => setLearningGuideVideoUrl(event.target.value)}
                     placeholder="HTTPS://youtu.be/... hoặc HTTPS://vimeo.com/..."
-                    className="min-h-11 w-full rounded-xl border-2 border-slate-200 px-3 text-sm outline-none focus:border-emerald-400"
+                    className="min-h-11 w-full rounded-xl border-2 border-slate-200 px-3 text-sm outline-none focus:border-slate-900"
                   />
                   {learningGuideVideoUrl.trim() && !getLearningGuideVideoEmbedUrl(learningGuideVideoUrl) && (
                     <p className="mt-1 text-xs font-medium text-red-600">Liên kết video không hợp lệ. Hãy dùng URL YouTube hoặc Vimeo.</p>
@@ -415,7 +417,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                     type="button"
                     onClick={saveLearningGuide}
                     disabled={learningGuideSaving || (learningGuideVideoUrl.trim() && !getLearningGuideVideoEmbedUrl(learningGuideVideoUrl))}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 text-sm font-bold text-white shadow-sm transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {learningGuideSaving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                     {learningGuideSaving ? 'Đang lưu...' : 'Lưu hướng dẫn'}
@@ -461,7 +463,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                   <div className="bg-white rounded-2xl shadow-sm border border-sky-200 p-4 sm:p-6 space-y-4">
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="text-lg font-bold text-sky-700 flex items-center gap-2 min-w-0">
-                        <Edit3 size={16} /> {sTrainingForm.id ? 'Chỉnh sửa' : 'Thêm mới'}
+                        <Edit3 size={16} /> {tr(sTrainingForm.id ? 'Chỉnh sửa' : 'Thêm mới')}
                       </h3>
                       <button type="button" onClick={() => setSTrainingForm(null)} className="shrink-0 inline-flex items-center justify-center min-w-11 min-h-11 rounded-2xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition"><X size={18} /></button>
                     </div>
@@ -469,26 +471,26 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                       {sTrainingTab === 'softwareLinks' ? (
                         <>
                           <div className="sm:col-span-2">
-                            <label className="text-xs font-bold text-gray-500  block mb-1">Tên phần mềm</label>
+                            <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tên phần mềm')}</label>
                             <input value={sTrainingForm.title || ''} onChange={e => setSTrainingForm({ ...sTrainingForm, title: e.target.value })}
-                              className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none" placeholder="VD: Microsoft Office 365" />
+                              className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none" placeholder={tr('VD: Microsoft Office 365')} />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="text-xs font-bold text-gray-500  block mb-1">Link tải / mở</label>
+                            <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Link tải / mở')}</label>
                             <input value={sTrainingForm.linkUrl || ''} onChange={e => setSTrainingForm({ ...sTrainingForm, linkUrl: e.target.value })}
                               className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none" placeholder="HTTPS://..." />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="text-xs font-bold text-gray-500  block mb-1">Mô tả</label>
+                            <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Mô tả')}</label>
                             <textarea value={sTrainingForm.description || ''} onChange={e => setSTrainingForm({ ...sTrainingForm, description: e.target.value })}
-                              rows={3} className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none resize-y" placeholder="Mô tả ngắn về phần mềm..." />
+                              rows={3} className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none resize-y" placeholder={tr('Mô tả ngắn về phần mềm...')} />
                           </div>
                           <div className="sm:col-span-2">
-                            <label className="text-xs font-bold text-gray-500  block mb-1">Hướng dẫn cài đặt</label>
+                            <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Hướng dẫn cài đặt')}</label>
                             <RichTextEditor
                               value={sTrainingForm.installGuide || ''}
                               onChange={(val) => setSTrainingForm((prev) => ({ ...prev, installGuide: val }))}
-                              placeholder="Các bước cài đặt (định dạng chữ, danh sách, chèn hình...)"
+                              placeholder={tr('Các bước cài đặt (định dạng chữ, danh sách, chèn hình...)')}
                             />
                           </div>
                         </>
@@ -575,7 +577,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                       <button
                                         type="button"
                                         onClick={() => setSTrainingForm((prev) => ({ ...prev, coverImage: '' }))}
-                                        className="min-h-11 px-3 rounded-xl text-sm font-bold text-emerald-600 hover:bg-emerald-50"
+                                        className="min-h-11 px-3 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-100"
                                       >
                                         Xóa ảnh
                                       </button>
@@ -617,7 +619,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                           {sTrainingTab === 'files' && (
                             <>
                               <div>
-                                <label className="text-xs font-bold text-gray-500  block mb-1">Khóa học *</label>
+                                <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Khóa học *')}</label>
                                 <CmsSelect
                                   value={sTrainingForm.courseId || ''}
                                   onChange={(e) => {
@@ -633,36 +635,36 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                   required
                                   className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none bg-white"
                                 >
-                                  <option value="">- Chọn khóa học đã tạo -</option>
+                                  <option value="">{tr('- Chọn khóa học đã tạo -')}</option>
                                   {documentCourseOptions.map((c) => (
                                     <option key={c.id} value={c.id}>{c.title}</option>
                                   ))}
                                 </CmsSelect>
                                 {courseCatalogLoading ? (
-                                  <p className="mt-1 text-xs text-slate-500">Đang tải danh sách khóa học…</p>
+                                  <p className="mt-1 text-xs text-slate-500">{tr('Đang tải danh sách khóa học…')}</p>
                                 ) : courseCatalogError ? (
                                   <p className="mt-1 text-xs font-medium text-red-600">{courseCatalogError}</p>
                                 ) : documentCourseOptions.length === 0 ? (
                                   <p className="mt-1 text-xs font-medium text-amber-700">
-                                    Chưa có khóa học. Hãy tạo khóa trong Quản lý Học phí Khóa học trước.
+                                    {tr('Chưa có khóa học. Hãy tạo khóa trong Quản lý Học phí Khóa học trước.')}
                                   </p>
                                 ) : (
                                   <p className="mt-1 text-xs text-slate-500">
-                                    Danh sách được đồng bộ trực tiếp từ các khóa học đã tạo.
+                                    {tr('Danh sách được đồng bộ trực tiếp từ các khóa học đã tạo.')}
                                   </p>
                                 )}
                               </div>
                               <div>
-                                <label className="text-xs font-bold text-gray-500  block mb-1">Tiêu đề</label>
+                                <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tiêu đề')}</label>
                                 <input value={sTrainingForm.title || ''} onChange={e => setSTrainingForm({ ...sTrainingForm, title: e.target.value })}
-                                  className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none" placeholder="Nhập tiêu đề..." />
+                                  className="w-full border-2 border-gray-200 rounded-xl p-3 text-sm focus:border-green-400 outline-none" placeholder={tr('Nhập tiêu đề...')} />
                               </div>
                               <div>
-                                <label className="text-xs font-bold text-gray-500  block mb-1">Tải tệp</label>
+                                <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Tải tệp')}</label>
                                 <div className="flex flex-wrap items-center gap-2 min-h-[46px]">
                                   <label className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-2 border-dashed border-sky-300 bg-sky-50/50 text-sky-800 text-xs font-black  tracking-wide cursor-pointer hover:bg-sky-100 transition-colors shrink-0 ${sTrainingFileUploading ? 'opacity-60 pointer-events-none' : ''}`}>
                                     {sTrainingFileUploading ? <Loader2 className="animate-spin" size={18} /> : <Upload size={18} />}
-                                    {sTrainingFileUploading ? 'Đang tải...' : 'Tải tệp'}
+                                    {sTrainingFileUploading ? tr('Đang tải...') : tr('Tải tệp')}
                                     <input type="file" className="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar" onChange={(e) => handleTrainingDocUpload(e, 'student')} />
                                   </label>
                                   {sTrainingForm.fileUrl && String(sTrainingForm.fileType || '').toUpperCase() !== 'LINK' && (
@@ -680,7 +682,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                 </div>
                               </div>
                               <div>
-                                <label className="text-xs font-bold text-gray-500  block mb-1">Hoặc link (Drive / URL)</label>
+                                <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Hoặc link (Drive / URL)')}</label>
                                 <div className="flex items-center gap-2">
                                   <Link2 size={16} className="text-slate-400 shrink-0" />
                                   <input
@@ -706,7 +708,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                     placeholder="HTTPS://drive.google.com/..."
                                   />
                                 </div>
-                                <p className="text-[11px] text-slate-400 mt-1">Nếu điền link, học viên sẽ thấy nút &quot;Mở link&quot; thay vì tải file.</p>
+                                <p className="text-[11px] text-slate-400 mt-1">{tr('Nếu điền link, học viên sẽ thấy nút "Mở link" thay vì tải file.')}</p>
                               </div>
                             </>
                           )}
@@ -745,11 +747,11 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                       )}
                     {sTrainingTab !== 'softwareLinks' && (
                       <div>
-                        <label className="text-xs font-bold text-gray-500  block mb-1">Nội dung (có định dạng)</label>
+                        <label className="text-xs font-bold text-gray-500  block mb-1">{tr('Nội dung (có định dạng)')}</label>
                         <RichTextEditor
                           value={sTrainingForm.desc || ''}
                           onChange={(val) => setSTrainingForm(prev => ({ ...prev, desc: val }))}
-                          placeholder="Nhập nội dung mô tả chi tiết..."
+                          placeholder={tr('Nhập nội dung mô tả chi tiết...')}
                         />
                       </div>
                     )}
@@ -864,7 +866,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                         addStudentTrainingItem(sTrainingTab, { ...sTrainingPayload, createdAt: new Date().toISOString().split('T')[0] });
                       }
                       setSTrainingForm(null);
-                    }} className="w-full sm:w-auto min-h-11 justify-center bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-bold text-[15px] shadow-md transition flex items-center gap-2">
+                    }} className="w-full sm:w-auto min-h-11 justify-center bg-red-600 hover:bg-red-600 text-white px-6 py-3 rounded-2xl font-bold text-[15px] shadow-md transition flex items-center gap-2">
                       <Save size={15} /> {sTrainingForm.id ? 'Cập nhật' : 'Thêm mới'}
                     </button>
                   </div>
@@ -933,12 +935,12 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                     try {
                       await ctxUpdateStudent(studentId, { examProgress: progress });
                       toast.success(`Đã chấm ${newScore}/10 điểm tự luận cho ${student.name}!`);
-                      // 🔔 Thông báo cho học viên
-                      addNotification(studentId, 'student', `📝 Bài thực hành môn ${subjectLabel} đã được chấm: ${newScore}/10 điểm.`);
+                      // Thông báo cho học viên
+                      addNotification(studentId, 'student', `Bài thực hành môn ${subjectLabel} đã được chấm: ${newScore}/10 điểm.`);
                       if (finalResult === 'dat') {
-                        addNotification(studentId, 'student', `🎉 Chúc mừng! Bạn đã ĐẠT môn ${subjectLabel}!`);
+                        addNotification(studentId, 'student', `Chúc mừng! Bạn đã ĐẠT môn ${subjectLabel}!`);
                       } else if (finalResult === 'khong_dat') {
-                        addNotification(studentId, 'student', `❌ Bạn CHƯA ĐẠT môn ${subjectLabel}. Môn thi sẽ bị khóa 7 ngày trước khi thi lại.`);
+                        addNotification(studentId, 'student', `Bạn CHƯA ĐẠT môn ${subjectLabel}. Môn thi sẽ bị khóa 7 ngày trước khi thi lại.`);
                       }
                     } catch {
                       toast.error('Lỗi khi lưu điểm!');
@@ -991,20 +993,20 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                             <table className="w-full text-left border-collapse min-w-[640px] sm:min-w-[900px]">
                               <thead>
                                 <tr className="bg-amber-50 border-b border-amber-100">
-                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide whitespace-nowrap">Học viên</th>
-                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide whitespace-nowrap">Khóa học</th>
-                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide whitespace-nowrap">Môn thi</th>
+                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide whitespace-nowrap">{tr('Học viên')}</th>
+                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide whitespace-nowrap">{tr('Khóa học')}</th>
+                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide whitespace-nowrap">{tr('Môn thi')}</th>
                                   <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">
-                                    <span className="sm:hidden">TN</span><span className="hidden sm:inline">Trắc nghiệm</span>
+                                    <span className="sm:hidden">{tr('TN')}</span><span className="hidden sm:inline">{tr('Trắc nghiệm')}</span>
                                   </th>
                                   <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">
-                                    <span className="sm:hidden">TL</span><span className="hidden sm:inline">Tự luận (tệp)</span>
+                                    <span className="sm:hidden">{tr('TL')}</span><span className="hidden sm:inline">{tr('Tự luận (tệp)')}</span>
                                   </th>
                                   <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">
-                                    <span className="sm:hidden">Chấm TL</span><span className="hidden sm:inline">Chấm điểm TL</span>
+                                    <span className="sm:hidden">{tr('Chấm TL')}</span><span className="hidden sm:inline">{tr('Chấm điểm TL')}</span>
                                   </th>
-                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">Trạng thái</th>
-                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">Khóa đến</th>
+                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">{tr('Trạng thái')}</th>
+                                  <th className="px-2.5 sm:px-4 py-2.5 sm:py-3 text-[10px] sm:text-xs font-bold text-amber-700  tracking-wide text-center whitespace-nowrap">{tr('Khóa đến')}</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-gray-50">
@@ -1054,7 +1056,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                           ) : (
                                             <div className="flex flex-col items-center gap-1 max-w-[200px] mx-auto">
                                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-black bg-sky-50 text-sky-700 border border-sky-200">
-                                                ✅ Đã nộp
+                                                Đã nộp
                                               </span>
                                               <span className="text-xs cms-min-text-xs text-amber-700 font-semibold leading-tight text-center">
                                                 Không có file - HV cần nộp lại phần tự luận để lưu bài.
@@ -1081,7 +1083,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                                 </span>
                                                 <button onClick={() => { setGradingRow(rowKey); setGradingValue(String(r.essayScore)); }}
                                                   className="text-xs cms-min-text-xs text-blue-500 hover:text-blue-700 font-bold cursor-pointer">
-                                                  Chấm lại
+                                                  {tr('Chấm lại')}
                                                 </button>
                                               </div>
                                             );
@@ -1110,7 +1112,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                                     saveEssayScore(r.studentId, r.subjectId, Math.min(10, Math.max(0, Number(gradingValue))));
                                                     setGradingRow(null); setGradingValue('');
                                                   }
-                                                }} className="inline-flex items-center justify-center min-w-11 min-h-11 p-3 bg-emerald-600 text-white rounded-2xl hover:bg-emerald-700 transition" title="Lưu điểm">
+                                                }} className="inline-flex items-center justify-center min-w-11 min-h-11 p-3 bg-red-600 text-white rounded-2xl hover:bg-red-700 transition" title="Lưu điểm">
                                                   <CheckCircle2 size={16} />
                                                 </button>
                                                 <button type="button" onClick={() => { setGradingRow(null); setGradingValue(''); }}
@@ -1124,7 +1126,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                           return (
                                             <button onClick={() => { setGradingRow(rowKey); setGradingValue(''); }}
                                               className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg text-xs font-black transition border border-amber-300">
-                                              ✏️ Chấm điểm
+                                              Chấm điểm
                                             </button>
                                           );
                                         })() : (
@@ -1133,7 +1135,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                       </td>
                                       {/* Trạng thái tổng hợp */}
                                       <td className="px-4 py-3 text-center">
-                                        <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black ${finalStatus === 'dat' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                        <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black ${finalStatus === 'dat' ? 'bg-slate-100 text-slate-700 border border-slate-200'
                                             : finalStatus === 'khong_dat' ? 'bg-red-50 text-red-600 border border-red-200'
                                               : finalStatus === 'cho_cham' ? 'bg-amber-50 text-amber-700 border border-amber-200'
                                                 : finalStatus === 'cho_nop' ? 'bg-blue-50 text-blue-700 border border-blue-200'
@@ -1143,15 +1145,15 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                           {finalStatus === 'dat' && <><CheckCircle2 size={11} />  Đạt</>}
                                           {finalStatus === 'khong_dat' && <><XCircle size={11} />  Rớt</>}
                                           {finalStatus === 'dang_thi' && '⏳ ĐANG THI'}
-                                          {finalStatus === 'cho_nop' && '📎 CHỜ NỘP TỰ LUẬN'}
-                                          {finalStatus === 'cho_cham' && '📝 CHỜ CHẤM'}
+                                          {finalStatus === 'cho_nop' && 'CHỜ NỘP TỰ LUẬN'}
+                                          {finalStatus === 'cho_cham' && 'CHỜ CHẤM'}
                                         </span>
                                       </td>
                                       <td className="px-4 py-3 text-center">
                                         {isLocked ? (
                                           <div className="group relative inline-flex flex-col items-center cursor-pointer">
                                             <span className="text-xs font-bold text-red-500 group-hover:opacity-30 transition-opacity">
-                                              🔒 {new Date(r.lockUntil).toLocaleDateString('vi-VN')}
+                                              Khóa đến {new Date(r.lockUntil).toLocaleDateString('vi-VN')}
                                             </span>
                                             <button
                                               onClick={() => {
@@ -1178,8 +1180,8 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                                     try {
                                                       await ctxUpdateStudent(r.studentId, { examProgress: progress });
                                                       toast.success(`Đã mở khóa "${r.subjectLabel}" cho ${r.studentName}. Học viên có thể thi lại!`);
-                                                      // 🔔 Thông báo cho học viên
-                                                      addNotification(r.studentId, 'student', `🔓 Môn ${r.subjectLabel} đã được mở khóa! Bạn có thể thi lại ngay bây giờ.`);
+                                                      // Thông báo cho học viên
+                                                      addNotification(r.studentId, 'student', `Môn ${r.subjectLabel} đã được mở khóa! Bạn có thể thi lại ngay bây giờ.`);
                                                     } catch {
                                                       toast.error('Lỗi khi mở khóa!');
                                                     }
@@ -1188,8 +1190,8 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                               }}
                                               className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-200"
                                             >
-                                              <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white rounded-lg text-xs font-black shadow-lg hover:bg-emerald-700 transition whitespace-nowrap">
-                                                🔓 Mở khóa thi lại
+                                              <span className="inline-flex items-center gap-1 px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-black shadow-lg hover:bg-red-600 transition whitespace-nowrap">
+                                                Mở khóa thi lại
                                               </span>
                                             </button>
                                           </div>
@@ -1218,8 +1220,8 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                                   try {
                                                     await ctxUpdateStudent(r.studentId, { examProgress: progress });
                                                     toast.success(`Đã mở cho ${r.studentName} thi lại "${r.subjectLabel}"!`);
-                                                    // 🔔 Thông báo cho học viên
-                                                    addNotification(r.studentId, 'student', `🔓 Môn ${r.subjectLabel} đã được cấp quyền thi lại! Bạn có thể vào thi ngay.`);
+                                                    // Thông báo cho học viên
+                                                    addNotification(r.studentId, 'student', `Môn ${r.subjectLabel} đã được cấp quyền thi lại! Bạn có thể vào thi ngay.`);
                                                   } catch {
                                                     toast.error('Lỗi khi reset bài thi!');
                                                   }
@@ -1228,7 +1230,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                             }}
                                             className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-lg text-xs font-bold transition border border-blue-200"
                                           >
-                                            🔓 Cho thi lại
+                                            Cho thi lại
                                           </button>
                                         ) : (
                                           <span className="text-xs text-gray-300">-</span>
@@ -1288,7 +1290,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                     </td>
                                     <td className="px-4 py-3">
                                       {sTrainingTab === 'files' ? (
-                                        <span className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-black text-white shadow-xs ${item.fileType === 'PDF' ? 'bg-emerald-500' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'}`}>
+                                        <span className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-black text-white shadow-xs ${item.fileType === 'PDF' ? 'bg-red-600' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'}`}>
                                           {item.fileType || 'File'}
                                         </span>
                                       ) : (
@@ -1369,11 +1371,11 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                                           type="button"
                                           onClick={() => {
                                             showGlobalModal({
-                                              title: 'Xác nhận xoá tài liệu',
-                                              content: `Bạn có chắc muốn xoá tài liệu "${item.title}" dành cho học viên không?`,
+                                              title: tr('Xác nhận xoá tài liệu'),
+                                              content: `${tr('Bạn có chắc muốn xoá tài liệu')} "${item.title}" ${tr('dành cho học viên không?')}`,
                                               type: 'warning',
-                                              confirmText: 'Xoá vĩnh viễn',
-                                              cancelText: 'Huỷ bỏ',
+                                              confirmText: tr('Xoá vĩnh viễn'),
+                                              cancelText: tr('Huỷ bỏ'),
                                               onConfirm: () => removeStudentTrainingItem(sTrainingTab, item.id)
                                             });
                                           }}
@@ -1396,7 +1398,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                       <div key={item.id} className="px-4 sm:px-6 lg:px-8 py-4 lg:py-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between hover:bg-gray-50/50 transition border-b border-gray-50 last:border-b-0">
                         <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 w-full">
                           {sTrainingTab === 'videos' && (
-                            <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-600 flex items-center justify-center flex-shrink-0 cursor-pointer hover:scale-105 transition overflow-hidden" onClick={() => setSCourseBuilderMode(item)}>
+                            <div className="w-14 h-14 rounded-xl bg-slate-900 flex items-center justify-center flex-shrink-0 cursor-pointer hover:scale-105 transition overflow-hidden" onClick={() => setSCourseBuilderMode(item)}>
                               {item.coverImage ? (
                                 <img src={resolveMediaUrl(item.coverImage)} alt="" className="w-full h-full object-cover" />
                               ) : (
@@ -1406,7 +1408,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                           )}
 
                           {sTrainingTab === 'files' && (
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xs font-black text-white flex-shrink-0 shadow-sm ${item.fileType === 'PDF' ? 'bg-emerald-500' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'
+                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xs font-black text-slate-700 flex-shrink-0 shadow-sm ${item.fileType === 'PDF' ? 'bg-slate-100' : item.fileType === 'PPTX' ? 'bg-orange-500' : 'bg-sky-500'
                               }`}>
                               {item.fileType || 'File'}
                             </div>
@@ -1467,11 +1469,11 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                             className="cms-btn cms-btn-outline cms-btn-icon text-sky-600" aria-label="Chỉnh sửa" title="Chỉnh sửa"><Edit3 size={16} /></button>
                           {!item.isCourseCatalogItem && <button type="button" onClick={() => {
                             showGlobalModal({
-                              title: 'Xác nhận xoá tài liệu',
-                              content: `Bạn có chắc muốn xoá tài liệu "${item.title}" dành cho học viên không?`,
+                              title: tr('Xác nhận xoá tài liệu'),
+                              content: `${tr('Bạn có chắc muốn xoá tài liệu')} "${item.title}" ${tr('dành cho học viên không?')}`,
                               type: 'warning',
-                              confirmText: 'Xoá vĩnh viễn',
-                              cancelText: 'Huỷ bỏ',
+                              confirmText: tr('Xoá vĩnh viễn'),
+                              cancelText: tr('Huỷ bỏ'),
                               onConfirm: () => removeStudentTrainingItem(sTrainingTab, item.id)
                             });
                           }} className="cms-btn cms-btn-outline cms-btn-icon text-red-600" aria-label="Xóa" title="Xóa"><Trash2 size={16} /></button>}
@@ -1547,7 +1549,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
 
               {/* Trắc nghiệm */}
               <div className="bg-blue-50 rounded-2xl p-4 space-y-3 border border-blue-100">
-                <p className="text-xs font-black text-blue-700  tracking-widest">📝 Phần Trắc nghiệm</p>
+                <p className="text-xs font-black text-blue-700  tracking-widest">Phần Trắc nghiệm</p>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-bold text-gray-500  block mb-1">Số câu đúng</label>
@@ -1569,21 +1571,21 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                 {erForm.multipleChoiceTotal > 0 && (
                   <p className="text-xs text-blue-600 font-bold">
                     Tỉ lệ: {Math.round((erForm.multipleChoiceCorrect / erForm.multipleChoiceTotal) * 100) || 0}%
-                    {' '}({Number(erForm.multipleChoiceCorrect) >= Number(erForm.multipleChoiceTotal) * 0.7 ? '✅ Đạt phần trắc nghiệm' : '❌ Chưa đạt'})
+                    {' '}({Number(erForm.multipleChoiceCorrect) >= Number(erForm.multipleChoiceTotal) * 0.7 ? 'Đạt phần trắc nghiệm' : 'Chưa đạt'})
                   </p>
                 )}
               </div>
 
               {/* Tự luận */}
-              <div className="bg-emerald-50 rounded-2xl p-4 space-y-3 border border-emerald-100">
-                <p className="text-xs font-black text-emerald-700  tracking-widest">✍️ Phần tự luận (quản trị tự chấm)</p>
+              <div className="bg-slate-100 rounded-2xl p-4 space-y-3 border border-slate-200">
+                <p className="text-xs font-black text-slate-700  tracking-widest">Phần tự luận (quản trị tự chấm)</p>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="text-xs font-bold text-gray-500  block mb-1">Điểm tự luận (0–10)</label>
                     <input type="number" min="0" max="10" step="0.5"
                       value={erForm.essayScore !== undefined ? erForm.essayScore : ''}
                       onChange={e => setErForm({ ...erForm, essayScore: e.target.value })}
-                      className="w-full border-2 border-emerald-200 rounded-xl p-3 focus:border-emerald-500 outline-none text-sm font-bold text-emerald-800"
+                      className="w-full border-2 border-slate-200 rounded-xl p-3 focus:border-slate-900 outline-none text-sm font-bold text-slate-700"
                       placeholder="7.5" />
                   </div>
                   <div>
@@ -1597,7 +1599,7 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                 <div>
                   <label className="text-xs font-bold text-gray-500  block mb-1">Nhận xét tự luận</label>
                   <textarea value={erForm.essayNote || ''} onChange={e => setErForm({ ...erForm, essayNote: e.target.value })}
-                    rows={2} className="w-full border-2 border-emerald-100 rounded-xl p-3 focus:border-emerald-500 outline-none text-sm resize-none"
+                    rows={2} className="w-full border-2 border-slate-200 rounded-xl p-3 focus:border-slate-900 outline-none text-sm resize-none"
                     placeholder="Nhận xét bài tự luận, ghi chú..." />
                 </div>
               </div>
@@ -1608,8 +1610,8 @@ export default function AdminStudentTrainingTab({ videoCoursesOnly = false, reso
                 <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
                   <button onClick={() => setErForm({ ...erForm, passed: true })}
                     className={`flex-1 px-8 py-3 rounded-2xl text-[13px] font-black transition-all duration-300 border-2 ${erForm.passed
-                        ? 'bg-emerald-600 border-transparent text-white shadow-md scale-[1.02]'
-                        : 'bg-white border-gray-200 text-gray-400 hover:border-emerald-200 hover:text-emerald-500 hover:bg-emerald-50/50 hover:scale-[1.02]'
+                        ? 'bg-red-50 border border-red-200 border-transparent text-red-700 shadow-md scale-[1.02]'
+                        : 'bg-white border-gray-200 text-gray-400 hover:border-slate-200 hover:text-slate-700 hover:bg-slate-100/50 hover:scale-[1.02]'
                       }`}>Đạt</button>
                   <button onClick={() => setErForm({ ...erForm, passed: false })}
                     className={`flex-1 px-8 py-3 rounded-2xl text-[13px] font-black transition-all duration-300 border-2 ${!erForm.passed

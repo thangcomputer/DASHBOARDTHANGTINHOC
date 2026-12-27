@@ -272,7 +272,7 @@ export default function DigitalCertificateModal({
           )}
           <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-sm shadow-emerald-600/25">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm shadow-slate-900/10">
                 <Award size={19} />
               </div>
               <div className="min-w-0">

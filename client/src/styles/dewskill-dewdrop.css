@@ -5,7 +5,7 @@
  * Tài khoản Trung tâm ([data-theme="center"]) hoàn toàn không bị ảnh hưởng.
  * ============================================================================ */
 
-/* Giữ nút AI trên Mobile Header luôn nổi xanh ngọc & chữ trắng trên mọi trang */
+/* Giữ nút AI trên Mobile Header luôn nổi đỏ thương hiệu & chữ trắng trên mọi trang */
 [data-theme="dewskill"] .ai-search-pill-btn .ai-search-pill-btn__badge.dew-btn-primary {
   position: relative;
   z-index: 1;
@@ -13,7 +13,8 @@
   height: 28px;
   padding: 0 8px;
   border-radius: 9px;
-  background: var(--dew-primary-grad);
+  background: #DC2626;
+  border: 1px solid #DC2626;
   color: #ffffff;
 }
 

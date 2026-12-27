@@ -22,6 +22,7 @@ import { matchesPersonSearch } from '../../../utils/personSearch';
 import api, { apiFetch } from '../../../services/api';
 import { useSocket } from '../../../context/SocketContext';
 import { isUserOnline } from '../../../utils/presence';
+import { useLanguage } from '../../../context/LanguageContext';
 
 /** Tổng tiền đã hoàn từ khóa cancelled (chỉ hiển thị, không sửa). */
 function getStudentRefundedTotal(student) {
@@ -130,6 +131,7 @@ function StudentRowActions({
   align = 'right',
   buttonClassName = 'w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-all',
 }) {
+  const { tr } = useLanguage();
   const open = actionMenuId === s.id;
   const btnRef = useRef(null);
   const menuRef = useRef(null);
@@ -215,13 +217,13 @@ function StudentRowActions({
         <button type="button" role="menuitem" onClick={() => { setShowStudentDetailId(s.id); setActionMenuId(null); }}
           className={`${itemCls} text-slate-800 hover:bg-slate-50 border-b border-slate-100 mb-0.5`}>
           <ClipboardList size={15} className="shrink-0 text-slate-500" />
-          <span className="min-w-0">Xem hồ sơ chi tiết</span>
+          <span className="min-w-0">{tr('Xem hồ sơ chi tiết')}</span>
         </button>
         {!locked && (
           <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); setEnrollmentModalStudent(s); }}
             className={`${itemCls} text-sky-700 hover:bg-sky-50`}>
             <Plus size={15} className="shrink-0" />
-            <span className="min-w-0">Thêm khóa học</span>
+            <span className="min-w-0">{tr('Thêm khóa học')}</span>
           </button>
         )}
         {!locked && (
@@ -238,8 +240,8 @@ function StudentRowActions({
             disabled={submittingAction === s.id + '-exam'}
             className={`${itemCls} text-slate-700 hover:bg-slate-50`}>
             {s.studentExamUnlocked
-              ? <><Lock size={15} className="shrink-0 text-slate-500" /><span className="min-w-0">Khóa phòng thi</span></>
-              : <><Unlock size={15} className="shrink-0 text-slate-500" /><span className="min-w-0">Cho phép thi</span></>}
+              ? <><Lock size={15} className="shrink-0 text-slate-500" /><span className="min-w-0">{tr('Khóa phòng thi')}</span></>
+              : <><Unlock size={15} className="shrink-0 text-slate-500" /><span className="min-w-0">{tr('Cho phép thi')}</span></>}
           </button>
         )}
         {!locked && (
@@ -250,9 +252,9 @@ function StudentRowActions({
               const webcamEnforced = s.requireWebcam === true;
               try {
                 await ctxUpdateStudent(s.id || s._id, { requireWebcam: !webcamEnforced });
-                toast.success(webcamEnforced ? 'Đã tắt giám sát webcam khi thi' : 'Đã bật giám sát webcam khi thi');
+                toast.success(webcamEnforced ? tr('Đã tắt giám sát webcam khi thi') : tr('Đã bật giám sát webcam khi thi'));
               } catch (e) {
-                toast.error(e?.message || 'Không cập nhật được giám sát webcam');
+                toast.error(tr(e?.message) || tr('Không cập nhật được giám sát webcam'));
               }
               setActionMenuId(null);
             }}
@@ -260,17 +262,17 @@ function StudentRowActions({
           >
             <Camera size={15} className="shrink-0 text-slate-500" />
             <span className="min-w-0">
-              {s.requireWebcam === true ? 'Tắt webcam khi thi' : 'Bật webcam khi thi'}
+              {s.requireWebcam === true ? tr('Tắt webcam khi thi') : tr('Bật webcam khi thi')}
             </span>
           </button>
         )}
         {!locked && (
           <button type="button" role="menuitem" onClick={() => { handlePrintInvoice(s); setActionMenuId(null); }}
             disabled={!studentHasActivePaid(s)}
-            className={`${itemCls} ${studentHasActivePaid(s) ? 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-700' : 'text-slate-300 cursor-not-allowed'
+            className={`${itemCls} ${studentHasActivePaid(s) ? 'text-slate-700 hover:bg-slate-100 hover:text-slate-700' : 'text-slate-300 cursor-not-allowed'
               }`}>
             <Printer size={15} className="shrink-0" />
-            <span className="min-w-0">Xuất hóa đơn PDF</span>
+            <span className="min-w-0">{tr('Xuất hóa đơn PDF')}</span>
           </button>
         )}
         {!locked && refundable && (
@@ -284,7 +286,7 @@ function StudentRowActions({
             className={`${itemCls} text-rose-700 hover:bg-rose-50`}
           >
             <CircleDollarSign size={15} className="shrink-0 text-rose-600" />
-            <span className="min-w-0">Hoàn học phí</span>
+            <span className="min-w-0">{tr('Hoàn học phí')}</span>
           </button>
         )}
         {!locked && (
@@ -304,7 +306,7 @@ function StudentRowActions({
             className={`${itemCls} text-amber-800 hover:bg-amber-50`}
           >
             <KeyRound size={15} className="shrink-0 text-amber-600" />
-            <span className="min-w-0">Cấp mật khẩu</span>
+            <span className="min-w-0">{tr('Cấp mật khẩu')}</span>
           </button>
         )}
         <button
@@ -313,9 +315,9 @@ function StudentRowActions({
           onClick={async () => {
             setActionMenuId(null);
             const ok = await confirmAdminAction({
-              title: 'Reset thiết bị',
-              content: `Xóa toàn bộ lịch sử thiết bị đã đăng nhập của ${s.name || 'học viên'} (bao gồm thiết bị đã ghi, 2 thiết bị cố định và các phiên Web/Mobile cũ)? Học viên sẽ đăng xuất khỏi các máy cũ và đăng nhập lại để cập nhật máy mới.`,
-              confirmText: 'Reset thiết bị',
+              title: tr('Reset thiết bị'),
+              content: tr(`Xóa toàn bộ lịch sử thiết bị đã đăng nhập của ${s.name || 'học viên'} (bao gồm thiết bị đã ghi, 2 thiết bị cố định và các phiên Web/Mobile cũ)? Học viên sẽ đăng xuất khỏi các máy cũ và đăng nhập lại để cập nhật máy mới.`),
+              confirmText: tr('Reset thiết bị'),
               confirmButtonClass: 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm',
             });
             if (!ok) return;
@@ -339,7 +341,7 @@ function StudentRowActions({
           className={`${itemCls} text-slate-700 hover:bg-slate-50`}
         >
           <Laptop size={15} className="shrink-0 text-slate-500" />
-          <span className="min-w-0">Reset thiết bị</span>
+          <span className="min-w-0">{tr('Reset thiết bị')}</span>
         </button>
         <button
           type="button"
@@ -348,14 +350,14 @@ function StudentRowActions({
             setActionMenuId(null);
             const lockedAcc = !!s.accountLocked;
             const ok = await confirmAdminAction({
-              title: lockedAcc ? 'Mở khóa đăng nhập' : 'Khóa đăng nhập',
+              title: lockedAcc ? tr('Mở khóa đăng nhập') : tr('Khóa đăng nhập'),
               content: lockedAcc
-                ? `Cho phép ${s.name || 'học viên'} đăng nhập lại?`
-                : `Khóa đăng nhập của ${s.name || 'học viên'}? Phiên hiện tại sẽ bị đăng xuất ngay.`,
-              confirmText: lockedAcc ? 'Mở khóa' : 'Khóa đăng nhập',
+                ? tr(`Cho phép ${s.name || 'học viên'} đăng nhập lại?`)
+                : tr(`Khóa đăng nhập của ${s.name || 'học viên'}? Phiên hiện tại sẽ bị đăng xuất ngay.`),
+              confirmText: lockedAcc ? tr('Mở khóa') : tr('Khóa đăng nhập'),
               confirmButtonClass: lockedAcc
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
-                : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm',
+                ? 'bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 shadow-sm'
+                : 'bg-red-600 hover:bg-red-700 text-white shadow-sm',
             });
             if (!ok) return;
             setSubmittingAction(s.id + '-lock-acc');
@@ -379,17 +381,17 @@ function StudentRowActions({
             }
           }}
           disabled={submittingAction === s.id + '-lock-acc'}
-          className={`${itemCls} ${s.accountLocked ? 'text-emerald-700 hover:bg-emerald-50' : 'text-red-700 hover:bg-red-50'}`}
+          className={`${itemCls} ${s.accountLocked ? 'text-slate-700 hover:bg-slate-100' : 'text-red-700 hover:bg-red-50'}`}
         >
           {s.accountLocked
             ? <><Unlock size={15} className="shrink-0" /><span className="min-w-0">Mở khóa đăng nhập</span></>
-            : <><Lock size={15} className="shrink-0" /><span className="min-w-0">Khóa đăng nhập</span></>}
+            : <><Lock size={15} className="shrink-0" /><span className="min-w-0">{tr('Khóa đăng nhập')}</span></>}
         </button>
         <div className="border-t border-slate-100 my-0.5" />
         <button type="button" role="menuitem" onClick={() => { setActionMenuId(null); removeStudent(s.id); }}
           className={`${itemCls} text-red-600 hover:bg-red-50`}>
           <Trash2 size={15} className="shrink-0" />
-          <span className="min-w-0">Xóa học viên</span>
+          <span className="min-w-0">{tr('Xóa học viên')}</span>
         </button>
       </div>,
       document.body,
@@ -457,6 +459,7 @@ function ModeBranchBadges({ s, safeBranches }) {
 }
 
 export default function AdminStudentsTab() {
+  const { tr } = useLanguage();
   const { onlineUsers = [], lastSeenUsers = {} } = useSocket() || {};
   const [submittingAction, setSubmittingAction] = useState(null);
   const {
@@ -701,7 +704,7 @@ export default function AdminStudentsTab() {
   };
 
   const selectFilterClass =
-    'w-full h-10 px-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-[13px] font-medium text-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 outline-none cursor-pointer transition-all';
+    'w-full h-10 px-2.5 bg-white border border-slate-200 rounded-xl text-xs sm:text-[13px] font-medium text-slate-700 focus:border-slate-900 focus:ring-2 focus:ring-slate-900/15 outline-none cursor-pointer transition-all';
 
   const teacherSelectClass =
     'w-full min-w-0 bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-2 text-xs sm:text-sm font-medium text-slate-700 outline-none focus:border-sky-400 cursor-pointer';
@@ -832,7 +835,7 @@ export default function AdminStudentsTab() {
               <span className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center flex-shrink-0">
                 <BookOpen size={17} aria-hidden="true" />
               </span>
-              <span className="min-w-0 truncate leading-snug">Quản lý Học Viên TT</span>
+              <span className="min-w-0 truncate leading-snug">{tr('Quản lý Học Viên TT')}</span>
               <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg flex-shrink-0">
                 {studentsPagination.totalRecords}
               </span>
@@ -851,7 +854,7 @@ export default function AdminStudentsTab() {
               {isExportingExcel
                 ? <Loader2 size={14} className="animate-spin shrink-0" />
                 : <Download size={14} className="shrink-0" />}
-              <span>Xuất</span>
+              <span>{tr('Xuất')}</span>
             </button>
             <button
               type="button"
@@ -873,7 +876,7 @@ export default function AdminStudentsTab() {
                 ? <Loader2 size={14} className="animate-spin shrink-0" />
                 : <Trash2 size={14} className="shrink-0" />}
               <span>
-                Dọn HV hủy khóa{ghostCancelledCount > 0 ? ` (${ghostCancelledCount})` : ''}
+                {tr('Dọn HV hủy khóa')}{ghostCancelledCount > 0 ? ` (${ghostCancelledCount})` : ''}
               </span>
             </button>
             <button
@@ -882,7 +885,7 @@ export default function AdminStudentsTab() {
               className="cms-students-btn-primary col-span-2 sm:col-auto sm:ml-auto md:ml-0 !h-10 !px-3.5 !text-xs whitespace-nowrap shrink-0"
             >
               <Plus size={14} className="shrink-0" />
-              Thêm học viên
+              {tr('Thêm học viên')}
             </button>
           </div>
         </div>
@@ -900,9 +903,9 @@ export default function AdminStudentsTab() {
                 onBlur={() => {
                   window.setTimeout(() => setSearchFocused(false), 180);
                 }}
-                className="pl-9 pr-3 h-10 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-500/15 outline-none w-full transition-all"
-                placeholder="Tìm tên, SĐT, Email, mã HV..."
-                aria-label="Tìm học viên"
+                className="pl-9 pr-3 h-10 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-[13px] text-slate-800 placeholder:text-slate-400 focus:border-slate-900 focus:bg-white focus:ring-2 focus:ring-slate-900/15 outline-none w-full transition-all"
+                placeholder={tr('Tìm tên, SĐT, Email, mã HV...')}
+                aria-label={tr('Tìm học viên')}
                 autoComplete="off"
                 aria-autocomplete="list"
                 aria-expanded={searchFocused && searchSuggestions.length > 0}
@@ -916,7 +919,7 @@ export default function AdminStudentsTab() {
                     <li key={s.id || s._id} role="option">
                       <button
                         type="button"
-                        className="w-full text-left px-3 py-2 hover:bg-emerald-50 transition-colors"
+                        className="w-full text-left px-3 py-2 hover:bg-slate-100 transition-colors"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => {
                           const name = String(s.name || '').trim();
@@ -948,7 +951,7 @@ export default function AdminStudentsTab() {
               wrapperClassName="w-full lg:w-[210px]"
               className={selectFilterClass}
             >
-              <option value="all">Tất cả khóa học</option>
+              <option value="all">{tr('Tất cả khóa học')}</option>
               {courseFilterOptions.map((c) => (
                 <option key={c._id} value={c.name}>{c.name}</option>
               ))}
@@ -959,10 +962,10 @@ export default function AdminStudentsTab() {
               wrapperClassName="w-full lg:w-[180px]"
               className={selectFilterClass}
             >
-              <option value="all">Tất cả trạng thái</option>
-              <option value="paid">Đã đóng phí</option>
-              <option value="unpaid">Chưa nộp phí</option>
-              <option value="refunded">Hoàn học phí</option>
+              <option value="all">{tr('Tất cả trạng thái')}</option>
+              <option value="paid">{tr('Đã đóng phí')}</option>
+              <option value="unpaid">{tr('Chưa nộp phí')}</option>
+              <option value="refunded">{tr('Hoàn học phí')}</option>
             </CmsSelect>
           </div>
         </div>
@@ -1018,7 +1021,7 @@ export default function AdminStudentsTab() {
                   role="student"
                   src={s.avatar}
                   gender={s.gender}
-                  color={studentHasActivePaid(s, enrollments) ? 'bg-sky-500' : 'bg-emerald-500'}
+                  color={studentHasActivePaid(s, enrollments) ? 'bg-sky-500' : 'bg-red-600'}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
@@ -1161,11 +1164,11 @@ export default function AdminStudentsTab() {
         <table className="w-full text-left border-collapse min-w-[900px]">
           <thead className="sticky top-0 z-10">
             <tr className="border-b border-slate-100 bg-slate-50/95 backdrop-blur-sm">
-              <th className="px-5 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">Học viên</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">Khóa học</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">Giáo viên</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">Học phí</th>
-              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide text-center bg-slate-50/95">Trạng thái</th>
+              <th className="px-5 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">{tr('Học viên')}</th>
+              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">{tr('Khóa học')}</th>
+              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">{tr('Giáo viên')}</th>
+              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide bg-slate-50/95">{tr('Học phí')}</th>
+              <th className="px-4 py-3 text-xs font-semibold text-slate-500  tracking-wide text-center bg-slate-50/95">{tr('Trạng thái')}</th>
               <th className="px-3 py-3 text-xs font-semibold text-slate-500  tracking-wide text-center w-14 bg-slate-50/95" />
             </tr>
           </thead>
@@ -1176,8 +1179,8 @@ export default function AdminStudentsTab() {
                   <div className="w-14 h-14 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
                     <Users size={28} className="opacity-30" />
                   </div>
-                  <p className="text-sm font-semibold">Không tìm thấy học viên nào</p>
-                  <p className="text-xs text-slate-400 mt-1">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
+                  <p className="text-sm font-semibold">{tr('Không tìm thấy học viên nào')}</p>
+                  <p className="text-xs text-slate-400 mt-1">{tr('Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm')}</p>
                 </td>
               </tr>
             ) : filteredStudents.map((s) => {
@@ -1213,17 +1216,17 @@ export default function AdminStudentsTab() {
                         role="student"
                         src={s.avatar}
                         gender={s.gender}
-                        color={studentHasActivePaid(s, enrollments) ? 'bg-sky-500' : 'bg-emerald-500'}
+                        color={studentHasActivePaid(s, enrollments) ? 'bg-sky-500' : 'bg-red-600'}
                       />
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-900 text-base leading-snug truncate max-w-[200px]">{s.name}</p>
                         <span className={`inline-flex items-center gap-1 text-[10px] font-bold ${isOnline ? 'text-emerald-600' : 'text-slate-400'}`}>
                           <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`} />
                           {isOnline
-                            ? 'Đang online'
+                            ? tr('Đang online')
                             : lastSeenUsers[String(s.id || s._id)]
                               ? formatLastSeenLabel(lastSeenUsers[String(s.id || s._id)])
-                              : 'Chưa đăng nhập'}
+                              : tr('Chưa đăng nhập')}
                         </span>
                         <DeviceAccountBadges student={s} />
                         <p className="text-xs text-slate-500 mt-0.5">{regDate}{s.phone ? ` · ${s.phone}` : ''}</p>
@@ -1281,7 +1284,7 @@ export default function AdminStudentsTab() {
       {/* Pagination */}
       <div className="px-3 py-3 sm:px-4 lg:px-6 bg-slate-50/60 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0 min-w-0">
         <p className="text-xs text-slate-500 font-medium text-center sm:text-left min-w-0">
-          Hiển thị {filteredStudents.length} / {studentsPagination.totalRecords} học viên · Trang {studentsPagination.currentPage}/{studentsPagination.totalPages}
+          {tr('Hiển thị')} {filteredStudents.length} / {studentsPagination.totalRecords} {tr('học viên')} · {tr('Trang')} {studentsPagination.currentPage}/{studentsPagination.totalPages}
         </p>
         <div className="flex items-center gap-1 max-w-full overflow-x-auto overscroll-x-contain pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 justify-center">
           <button
@@ -1314,7 +1317,7 @@ export default function AdminStudentsTab() {
                   type="button"
                   onClick={() => setCurrentPage(p)}
                   className={`w-9 h-9 shrink-0 rounded-lg text-sm font-semibold transition-all ${p === cp
-                      ? 'bg-emerald-600 text-white shadow-sm'
+                      ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm'
                       : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
                     }`}
                 >{p}</button>
@@ -1389,7 +1392,7 @@ export default function AdminStudentsTab() {
                           return { ...p, refundAmount: amt, refundPercent: pct };
                         });
                       }}
-                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-emerald-300 outline-none min-w-0"
+                      className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-slate-900/15 outline-none min-w-0"
                     />
                     <p className="text-[10px] text-slate-400 mt-1">
                       Tối đa {Number(refundModal.maxRefund).toLocaleString('vi-VN')}đ
@@ -1412,7 +1415,7 @@ export default function AdminStudentsTab() {
                             return { ...p, refundPercent: pct, refundAmount: amt };
                           });
                         }}
-                        className="w-full border border-slate-200 rounded-xl pl-3 pr-7 py-2 text-sm font-semibold focus:ring-2 focus:ring-emerald-300 outline-none"
+                        className="w-full border border-slate-200 rounded-xl pl-3 pr-7 py-2 text-sm font-semibold focus:ring-2 focus:ring-slate-900/15 outline-none"
                       />
                       <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-black text-slate-400 pointer-events-none">%</span>
                     </div>
@@ -1437,7 +1440,7 @@ export default function AdminStudentsTab() {
                 type="button"
                 onClick={handleConfirmRefund}
                 disabled={refundSubmitting}
-                className="flex-1 min-h-11 px-3 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-black hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center justify-center gap-2 min-w-0 text-center leading-tight"
+                className="flex-1 min-h-11 px-3 py-2.5 rounded-xl bg-red-600 text-white text-sm font-black hover:bg-red-600 disabled:opacity-50 inline-flex items-center justify-center gap-2 min-w-0 text-center leading-tight"
               >
                 {refundSubmitting ? <Loader2 size={14} className="animate-spin shrink-0" /> : null}
                 <span className="min-w-0 break-words">

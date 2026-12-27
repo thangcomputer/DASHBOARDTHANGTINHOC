@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // ERROR BOUNDARY - Ngăn trắng trang khi component crash
@@ -42,28 +43,29 @@ class ErrorBoundary extends React.Component {
       if (isInline) {
         return (
           <div style={{
-            background: '#1a0a0a',
-            border: '1px solid #ef444433',
-            borderRadius: '10px',
+            background: '#FEF2F2',
+            border: '1px solid #FECACA',
+            borderRadius: '16px',
             padding: '1.5rem',
-            color: '#fca5a5',
+            color: '#991B1B',
             textAlign: 'center',
             fontSize: '0.875rem',
           }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⚠️</div>
-            <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>Có lỗi xảy ra trong tính năng này</p>
-            <p style={{ opacity: 0.7, marginBottom: '1rem', fontSize: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: '#DC2626' }}><AlertTriangle size={28} /></div>
+            <p style={{ fontWeight: 700, marginBottom: '0.25rem', color: '#0F172A' }}>Có lỗi xảy ra trong tính năng này</p>
+            <p style={{ color: '#475569', marginBottom: '1rem', fontSize: '0.75rem' }}>
               {this.state.error?.message || 'Lỗi không xác định'}
             </p>
             <button
               onClick={this.handleReset}
               style={{
-                background: '#ef4444',
+                background: '#DC2626',
                 color: '#fff',
                 border: 'none',
-                borderRadius: '6px',
-                padding: '0.4rem 1rem',
+                borderRadius: '10px',
+                padding: '0.45rem 1.1rem',
                 cursor: 'pointer',
+                fontWeight: 700,
                 fontSize: '0.8rem',
               }}
             >
@@ -77,7 +79,7 @@ class ErrorBoundary extends React.Component {
       return (
         <div style={{
           minHeight: '100vh',
-          background: '#0f172a',
+          background: '#F8FAFC',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -85,31 +87,32 @@ class ErrorBoundary extends React.Component {
           fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif',
         }}>
           <div style={{
-            background: '#1e293b',
-            border: '1px solid #ef444433',
-            borderRadius: '16px',
+            background: '#FFFFFF',
+            border: '1px solid #FECACA',
+            borderRadius: '20px',
             padding: '2.5rem',
             maxWidth: '480px',
             width: '100%',
             textAlign: 'center',
+            boxShadow: '0 10px 30px -10px rgba(15, 23, 42, 0.08)',
           }}>
-            <div style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>💥</div>
-            <h2 style={{ color: '#f87171', fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: '#DC2626' }}><AlertTriangle size={48} /></div>
+            <h2 style={{ color: '#0F172A', fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>
               Ứng dụng gặp lỗi không mong muốn
             </h2>
-            <p style={{ color: '#94a3b8', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+            <p style={{ color: '#475569', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
               {this.state.error?.message || 'Đã xảy ra lỗi. Vui lòng tải lại trang.'}
             </p>
 
             {/* Chi tiết lỗi (development only) */}
             {import.meta.env.DEV && this.state.errorInfo && (
               <pre style={{
-                background: '#0f172a',
-                border: '1px solid #334155',
+                background: '#F1F5F9',
+                border: '1px solid #E2E8F0',
                 borderRadius: '8px',
                 padding: '1rem',
                 fontSize: '0.7rem',
-                color: '#94a3b8',
+                color: '#334155',
                 textAlign: 'left',
                 overflow: 'auto',
                 maxHeight: '200px',
@@ -123,13 +126,13 @@ class ErrorBoundary extends React.Component {
               <button
                 onClick={this.handleReset}
                 style={{
-                  background: '#3b82f6',
+                  background: '#DC2626',
                   color: '#fff',
                   border: 'none',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   padding: '0.6rem 1.5rem',
                   cursor: 'pointer',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   fontSize: '0.875rem',
                 }}
               >
@@ -138,13 +141,13 @@ class ErrorBoundary extends React.Component {
               <button
                 onClick={() => window.location.reload()}
                 style={{
-                  background: '#1e293b',
-                  color: '#94a3b8',
-                  border: '1px solid #334155',
-                  borderRadius: '8px',
+                  background: '#F1F5F9',
+                  color: '#334155',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '10px',
                   padding: '0.6rem 1.5rem',
                   cursor: 'pointer',
-                  fontWeight: 600,
+                  fontWeight: 700,
                   fontSize: '0.875rem',
                 }}
               >

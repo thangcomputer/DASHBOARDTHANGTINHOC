@@ -213,6 +213,11 @@ export type Conversation = {
   lastMessage: string;
   time: string;
   unread: number;
+  unseenMissedCount?: number;
+  hasMissedCall?: boolean;
+  lastActivityType?: 'message' | 'call';
+  lastActivityIsMissed?: boolean;
+  lastActivityIsRedCall?: boolean;
   color: string;
 };
 

@@ -108,8 +108,8 @@ export function AppAlertHost() {
   const iconColor = tone === 'success'
     ? '#16A34A'
     : tone === 'danger'
-      ? '#E11D48'
-      : '#16A34A';
+      ? '#DC2626'
+      : '#DC2626';
   const badgeStyle = tone === 'success'
     ? styles.badgeSuccess
     : tone === 'danger'
@@ -132,13 +132,7 @@ export function AppAlertHost() {
           accessibilityLabel={language === 'en' ? 'Close alert' : 'Đóng thông báo'}
         />
         <View style={[styles.card, styles.cardDew]} accessibilityViewIsModal>
-          <View pointerEvents="none" style={styles.dewTopAccent}>
-            <DewGradientFill
-              colors={tone === 'danger' ? dewGradients.red : dewGradients.primary}
-              direction="horizontal"
-              borderRadius={0}
-            />
-          </View>
+          <View pointerEvents="none" style={[styles.dewTopAccent, { backgroundColor: '#DC2626' }]} />
           <View style={styles.topRow}>
             <View style={[styles.badge, badgeStyle]}>
               <Icon size={22} color={iconColor} strokeWidth={2.4} />
@@ -211,14 +205,14 @@ const styles = StyleSheet.create({
   cardDew: {
     position: 'relative',
     overflow: 'hidden',
-    borderRadius: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    shadowColor: '#15803D',
-    shadowOpacity: 0.24,
-    shadowRadius: 28,
-    shadowOffset: { width: 0, height: 14 },
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.18,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
   },
   dewTopAccent: {
     position: 'absolute',
@@ -255,8 +249,8 @@ const styles = StyleSheet.create({
     borderColor: '#BAE6FD',
   },
   badgeDewInfo: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
   closeBtn: {
     width: 32,
@@ -303,22 +297,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   btnPrimary: {
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.34)',
-    borderRadius: 9999,
+    borderColor: '#DC2626',
+    borderRadius: 12,
   },
   btnDanger: {
-    backgroundColor: '#EF4444',
+    backgroundColor: '#DC2626',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.34)',
-    borderRadius: 9999,
+    borderColor: '#DC2626',
+    borderRadius: 12,
   },
   btnCancel: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.24)',
-    borderRadius: 9999,
+    borderColor: '#CBD5E1',
+    borderRadius: 12,
   },
   btnPressed: {
     opacity: 0.9,

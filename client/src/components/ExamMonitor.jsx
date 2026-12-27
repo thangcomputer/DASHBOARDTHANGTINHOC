@@ -195,7 +195,7 @@ const ExamMonitor = forwardRef(({
     if (r.hard) {
       registerHardViolation(kind, {
         type: 'camera',
-        message: message || '⚠ ĐIỂM RỦI RO CAO',
+        message: message || 'ĐIỂM RỦI RO CAO',
         sub: sub || 'Hệ thống ghi nhận nhiều dấu hiệu bất thường.',
       });
       return;
@@ -298,7 +298,7 @@ const ExamMonitor = forwardRef(({
         cameraFlapRef.current.count += 1;
         riskRef.current.add('camera_flap', now);
         if (cameraFlapRef.current.count >= 3) {
-          softWarn('camera_flap', '⚠ CAMERA BẬT/TẮT LIÊN TỤC', 'Hệ thống ghi nhận camera mất tín hiệu nhiều lần.');
+          softWarn('camera_flap', 'CAMERA BẬT/TẮT LIÊN TỤC', 'Hệ thống ghi nhận camera mất tín hiệu nhiều lần.');
         }
       } else {
         cameraFlapRef.current.count = 1;
@@ -328,7 +328,7 @@ const ExamMonitor = forwardRef(({
               from: deviceIdRef.current.slice(0, 8),
               to: health.deviceId.slice(0, 8),
             });
-            softWarn('device_change', '⚠ ĐỔI THIẾT BỊ CAMERA', 'Phát hiện thay đổi camera giữa buổi thi.');
+            softWarn('device_change', 'ĐỔI THIẾT BỊ CAMERA', 'Phát hiện thay đổi camera giữa buổi thi.');
           }
           deviceIdRef.current = health.deviceId;
         }
@@ -495,7 +495,7 @@ const ExamMonitor = forwardRef(({
               logEvent('lens_blocked', 'warn', { durationMs: lensC.durationMs });
               confirmHard('lens_blocked', {
                 type: 'camera',
-                message: '🚫 Camera bị che!',
+                message: 'Camera bị che!',
                 sub: `Bỏ vật cản trước ống kính. Lỗi cộng dồn - đủ ${CONFIG.MAX_FACE_VIOLATIONS} lần sẽ hủy bài.`,
               }, () => lens.reset());
             }
@@ -505,7 +505,7 @@ const ExamMonitor = forwardRef(({
               logEvent('multi_face', 'warn', { count: frameFaces.length });
               confirmHard('multi_face', {
                 type: 'camera',
-                message: '🚫 Phát hiện nhiều khuôn mặt!',
+                message: 'Phát hiện nhiều khuôn mặt!',
                 sub: `Chỉ một người trong khung hình. Lỗi cộng dồn - đủ ${CONFIG.MAX_FACE_VIOLATIONS} lần sẽ hủy bài.`,
               }, () => multi.reset());
             }
@@ -522,7 +522,7 @@ const ExamMonitor = forwardRef(({
               logEvent('face_absent', 'warn', { durationMs: absentC.durationMs });
               confirmHard('face_absent', {
                 type: 'camera',
-                message: '🚫 Không thấy khuôn mặt!',
+                message: 'Không thấy khuôn mặt!',
                 sub: `Đưa mặt vào giữa vòng oval. Mất mặt > ${Math.round(CONFIG.FACE_ABSENT_CONFIRM_MS / 1000)}s.`,
               }, () => absence.reset());
             } else if (facePresent) {
@@ -535,7 +535,7 @@ const ExamMonitor = forwardRef(({
             gaze.reset();
 
             if (lowLight && facePresent) {
-              softWarn('low_light', '🟠 Ánh sáng yếu', 'Ngồi gần nguồn sáng hơn để nhận diện ổn định.');
+              softWarn('low_light', 'Ánh sáng yếu', 'Ngồi gần nguồn sáng hơn để nhận diện ổn định.');
             }
 
             const sinceMotion = now - lastMotionAtRef.current;
@@ -543,7 +543,7 @@ const ExamMonitor = forwardRef(({
               logEvent('motion_stale', 'warn', { sinceMotion });
               confirmHard('motion_stale', {
                 type: 'camera',
-                message: '⚠ Không phát hiện chuyển động!',
+                message: 'Không phát hiện chuyển động!',
                 sub: `Không có chuyển động trong ${Math.round(CONFIG.MOTION_STALE_MS / 1000)}s. Có thể rời chỗ hoặc dùng ảnh tĩnh.`,
               }, () => { lastMotionAtRef.current = now; });
             }
@@ -628,7 +628,7 @@ const ExamMonitor = forwardRef(({
       riskRef.current.add('network_offline');
       setRiskScore(riskRef.current.getScore());
       logEvent('network_offline', 'warn', {});
-      softWarn('network_offline', '⚠ MẤT KẾT NỐI MẠNG', 'Kiểm tra mạng. Sự kiện đã được ghi nhận.');
+      softWarn('network_offline', 'MẤT KẾT NỐI MẠNG', 'Kiểm tra mạng. Sự kiện đã được ghi nhận.');
     };
     const handleOnline = () => logEvent('network_online', 'info', {});
 

@@ -77,7 +77,7 @@ function ExpiredOverlay({ onBack }) {
         </p>
         <button
           onClick={onBack}
-          className="w-full bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-bold py-3.5 rounded-2xl hover:from-emerald-700 transition shadow-lg inline-flex items-center justify-center gap-1"
+          className="w-full bg-red-600 text-white font-bold py-3.5 rounded-2xl hover:from-emerald-700 transition shadow-lg inline-flex items-center justify-center gap-1"
         >
           <NavArrow size={18} direction="back" className="text-white" />
           Quay lại nhập thông tin
@@ -462,7 +462,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
         <div className="bg-white shadow-2xl rounded-2xl border border-gray-100 overflow-hidden">
 
           {/* Header */}
-          <div className="bg-gradient-to-r from-emerald-700 via-emerald-600 to-emerald-500 px-8 py-5">
+          <div className="bg-red-600 px-8 py-5">
             <div className="flex items-center gap-3">
               <img src="/logo-thang-tin-hoc.svg" alt="Thắng Tin Học" className="h-10 brightness-0 invert" />
               <div>
@@ -506,7 +506,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     <User size={14} /> Họ và tên học viên
                   </label>
                   <input type="text" name="name" value={formData.name} onChange={handleChange} placeholder="Nguyễn văn a"
-                    className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-emerald-500 outline-none  font-semibold text-gray-800 placeholder:font-normal placeholder:text-gray-400 placeholder: transition-all" />
+                    className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none  font-semibold text-gray-800 placeholder:font-normal placeholder:text-gray-400 placeholder: transition-all" />
                 </div>
 
                 <div>
@@ -518,21 +518,21 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                       type="button"
                       onClick={() => setFormData(f => ({ ...f, gender: 'male' }))}
                       className={`flex-1 py-2.5 px-3 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${formData.gender === 'male' || formData.gender === 'Nam'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-500 shadow-sm'
+                        ? 'bg-emerald-50 text-emerald-700 border-red-600 shadow-sm'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                         }`}
                     >
-                      <span>👨 Nam</span>
+                      <span>Nam</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setFormData(f => ({ ...f, gender: 'female' }))}
                       className={`flex-1 py-2.5 px-3 rounded-xl border-2 flex items-center justify-center gap-1.5 text-xs font-bold transition-all ${formData.gender === 'female' || formData.gender === 'Nữ'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-500 shadow-sm'
+                        ? 'bg-emerald-50 text-emerald-700 border-red-600 shadow-sm'
                         : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'
                         }`}
                     >
-                      <span>👩 Nữ</span>
+                      <span>Nữ</span>
                     </button>
                   </div>
                 </div>
@@ -540,14 +540,14 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                   <div>
                     <label className="text-sm font-semibold text-gray-700 mb-1.5 block">Tuổi</label>
                     <input type="number" name="age" value={formData.age} onChange={handleChange} placeholder="20" min="10" max="80"
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-emerald-500 outline-none transition-all" />
+                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
                   </div>
                   <div>
                     <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-1.5">
                       <Phone size={14} /> Số Zalo
                     </label>
                     <input type="text" name="zalo" value={formData.zalo} onChange={handleChange} placeholder="093xxxxxxx"
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-emerald-500 outline-none transition-all" />
+                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none transition-all" />
                   </div>
                 </div>
 
@@ -562,7 +562,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                     </div>
                   ) : (
                     <CmsSelect name="courseId" value={formData.courseId} onChange={handleChange}
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-emerald-500 outline-none font-bold text-blue-800 bg-white transition-all">
+                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none font-bold text-blue-800 bg-white transition-all">
                       {dbCourses.map(c => {
                         const ep = getEffectiveCoursePrice(c);
                         const pct = isCourseDiscountActive(c) ? c.discountPercent || 0 : 0;
@@ -580,7 +580,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                 {branches.length > 0 && (
                   <div>
                     <label className="flex items-center gap-1.5 text-sm font-semibold text-gray-700 mb-1.5">
-                      🏢 Cơ sở đăng ký học
+                      Cơ sở đăng ký học
                     </label>
                     <CmsSelect
                       value={toBranchId(formData.branchId)}
@@ -593,7 +593,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                           branchCode: b?.code || '',
                         }));
                       }}
-                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-emerald-500 outline-none font-bold text-gray-800 bg-white transition-all">
+                      className="w-full p-3.5 border-2 border-gray-200 rounded-xl focus:border-red-600 outline-none font-bold text-gray-800 bg-white transition-all">
                       <option value="">Chọn chi nhánh</option>
                       {branches.map(b => {
                         const id = toBranchId(b._id || b.id);
@@ -611,10 +611,10 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                 {formData.course && (
                   <div className="rounded-2xl overflow-hidden border-2 border-emerald-200 shadow-sm">
                     {formData.discountPercent > 0 ? (
-                      <div className="bg-gradient-to-r from-emerald-600 to-emerald-500 px-5 py-4">
+                      <div className="bg-red-600 px-5 py-4">
                         <div className="flex items-center gap-3 flex-wrap">
                           <span className="bg-yellow-400 text-emerald-950 text-xs font-black px-2.5 py-1 rounded-full animate-pulse">
-                            ⚡ Giảm {formData.discountPercent}%
+                            Giảm {formData.discountPercent}%
                           </span>
                           <span className="line-through text-emerald-100/80 text-base">
                             {formData.price.toLocaleString('vi-VN')}đ
@@ -639,7 +639,7 @@ const RegistrationForm = ({ onNavigate, initialData = {} }) => {
                 )}
 
                 <button onClick={handleNext} disabled={!formData.course || coursesLoading}
-                  className="w-full bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-700 hover:to-emerald-600 text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5">
+                  className="w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-xl font-bold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 transition-all disabled:opacity-50 inline-flex items-center justify-center gap-1.5">
                   Tiếp tục thanh toán
                   <NavArrow size={20} className="text-white" />
                 </button>

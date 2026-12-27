@@ -110,6 +110,10 @@ router.post('/exercises/test-grade', ...requireAdmin, handle((req) => pathServic
 
 // ── Học viên (web + mobile dùng chung) ────────────────────────────────────────
 router.get('/my/overview', ...requireStudent, handle((req) => service.getOverview(userId(req))));
+router.put('/my/preferences', ...requireStudent, handle((req) => service.updatePreferences(userId(req), {
+  microGoalMinutes: req.body?.microGoalMinutes,
+  streakReminderEnabled: req.body?.streakReminderEnabled,
+})));
 router.get('/my/path', ...requireStudent, handle((req) => pathService.getPath(userId(req))));
 router.put('/my/path/active-topic', ...requireDewskillPath, handle((req) => pathService.setActivePathTopic(userId(req), req.body?.topicId)));
 router.get('/my/path/units/:unitId/videos', ...requireDewskillPath, handle((req) => pathService.unitVideos(userId(req), req.params.unitId)));
@@ -180,6 +184,7 @@ router.post('/my/path/units/:unitId/nodes/:nodeKey/exercises/skip-stage', ...req
   nodeKey: decodeURIComponent(req.params.nodeKey || ''),
 })));
 router.post('/my/path/units/:unitId/chest/claim', ...requireDewskillPath, handle((req) => pathService.claimUnitChest(userId(req), req.params.unitId)));
+router.post('/my/daily-quests/:questId/claim', ...requireStudent, handle((req) => service.claimDailyQuest(userId(req), req.params.questId)));
 router.post('/my/sessions', ...requireStudent, handle((req) => service.startSession(userId(req), {
   topicId: req.body?.topicId,
   difficulty: String(req.body?.difficulty || ''),

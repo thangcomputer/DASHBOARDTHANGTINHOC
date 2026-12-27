@@ -28,7 +28,7 @@ export function DewCard({ children, accent = 'none', style, contentStyle }: DewC
   const { isDark } = useAppTheme();
   return (
     <View style={[styles.card, dewShadows.card, isDark && styles.cardDark, style]}>
-      {accent !== 'none' ? (
+      {accent !== 'none' && accent !== 'emerald' ? (
         <View pointerEvents="none" style={styles.accentBar}>
           <DewGradientFill colors={ACCENT_GRADIENTS[accent]} direction="horizontal" />
         </View>

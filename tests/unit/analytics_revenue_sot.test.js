@@ -95,4 +95,17 @@ test('FE revenue tab does not mix all-time /analytics/branches into period repor
   assert.ok(!src.includes('branchOverview'));
   assert.ok(src.includes('data?.byBranch'));
   assert.ok(src.includes('ops đăng ký') || src.includes('Ops enrollment'));
+  assert.ok(src.includes('title={`${d.label}: ${formatCurrency(val)}`}'));
+  assert.equal((src.match(/formatCurrency=\{fmt\}/g) || []).length, 2);
+});
+
+test('admin green buttons use the shared red action color', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '../../client/src/index.css'), 'utf8');
+  assert.match(css, /html:has\(\[data-admin-shell\]\) button:is\(/);
+  assert.match(css, /\[class~="bg-emerald-600"\]/);
+  assert.match(css, /\[class~="bg-green-600"\]/);
+  assert.match(css, /background-color:\s*#DC2626\s*!important/);
+  assert.match(css, /background-color:\s*#B91C1C\s*!important/);
 });

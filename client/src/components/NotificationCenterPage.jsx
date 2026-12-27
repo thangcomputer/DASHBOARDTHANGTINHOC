@@ -26,6 +26,7 @@ import {
   isPurchaseNotification,
   PurchaseNotificationReceipt,
 } from './notifications/PurchaseNotificationReceipt';
+import { useLanguage } from '../context/LanguageContext';
 
 const TYPES = [
   { value: '', label: 'Tất cả' },
@@ -126,6 +127,7 @@ function resolveNavPath(path, notif) {
  */
 export default function NotificationCenterPage({ role = 'admin', session }) {
   const navigate = useNavigate();
+  const { tr } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const { markNotificationRead, dismissNotificationLocal, students } = useData();
@@ -502,7 +504,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
             <button
               type="button"
               onClick={() => setBroadcastOpen((v) => !v)}
-              className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 flex items-center gap-1.5 min-w-0"
+              className="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 flex items-center gap-1.5 min-w-0"
             >
               <Megaphone size={14} /> Gửi thông báo
             </button>
@@ -539,7 +541,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
             type="button"
             onClick={onBroadcast}
             disabled={bcSending}
-            className="w-full py-2.5 bg-emerald-600 text-white font-bold rounded-xl disabled:opacity-40 flex items-center justify-center gap-2"
+            className="w-full py-2.5 bg-red-600 text-white font-bold rounded-xl disabled:opacity-40 flex items-center justify-center gap-2"
           >
             {bcSending ? <Loader2 size={16} className="animate-spin" /> : <Megaphone size={16} />}
             Gửi ngay
@@ -641,7 +643,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
       </div>
 
       {pages > 1 && (
-        <div className="flex items-center justify-center gap-3 py-3 sticky bottom-4 bg-white/90 backdrop-blur-md border border-gray-200/80 rounded-2xl shadow-lg w-fit mx-auto px-6 z-10">
+        <div className="mt-4 mb-2 flex items-center justify-center gap-3 py-2.5 bg-white border border-slate-200 rounded-xl shadow-xs w-fit mx-auto px-5">
           <button
             type="button"
             disabled={page <= 1 || loading}
@@ -889,7 +891,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
                           type="button"
                           disabled={qaSaving || !qaAnswer.trim()}
                           onClick={submitQaAnswer}
-                          className="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold disabled:opacity-40"
+                          className="px-3 py-2 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-40"
                         >
                           {qaSaving ? 'Đang gửi...' : 'Gửi trả lời'}
                         </button>
@@ -908,7 +910,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
                   onClick={() => {
                     window.location.assign(String(selectedNotif.payload.linkHoc).trim());
                   }}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors flex items-center gap-1.5"
                 >
                   <ExternalLink size={14} /> Vào lớp ngay
                 </button>
@@ -920,7 +922,7 @@ export default function NotificationCenterPage({ role = 'admin', session }) {
                     setSelectedNotif(null);
                     if (path) navigate(path);
                   }}
-                  className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-bold hover:bg-red-700 transition-colors flex items-center gap-1.5"
                 >
                   <ExternalLink size={14} /> {isPurchaseNotification(selectedNotif) ? 'Xem lịch sử trong Hồ sơ' : 'Đi tới liên kết'}
                 </button>

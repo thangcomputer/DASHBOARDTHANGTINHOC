@@ -235,7 +235,7 @@ export function LoadingIcon3D({ style = 1, logoUrl = '/brand/logo.webp', size = 
 
         {/* Khối trung tâm biểu tượng sách / logo */}
         <div
-          className="rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-[0_8px_24px_rgba(16,185,129,0.4)] loading-core-pulse text-white font-black"
+          className="rounded-2xl bg-red-600 flex items-center justify-center shadow-[0_8px_24px_rgba(16,185,129,0.4)] loading-core-pulse text-white font-black"
           style={{ width: coreSize, height: coreSize }}
         >
           <img
@@ -352,9 +352,9 @@ function LoadingStyles() {
       .loading-laser-beam {
         width: 50%;
         height: 100%;
-        background: linear-gradient(90deg, #10b981 0%, #14b8a6 50%, #06b6d4 100%);
+        background: #DC2626;
         border-radius: 999px;
-        box-shadow: 0 0 10px #10b981, 0 0 4px #06b6d4;
+        box-shadow: none;
         animation: laserSweep 1.4s ease-in-out infinite;
       }
 
@@ -370,8 +370,8 @@ function LoadingStyles() {
         height: 100%;
         border-radius: 6px;
         border: 1px solid rgba(255, 255, 255, 0.6);
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.75), rgba(6, 182, 212, 0.85));
-        box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.4), 0 0 12px rgba(16, 185, 129, 0.3);
+        background: linear-gradient(135deg, rgba(220, 38, 38, 0.85), rgba(185, 28, 28, 0.9));
+        box-shadow: 0 0 12px rgba(220, 38, 38, 0.25);
       }
       .cube-front  { transform: translateZ(21px); }
       .cube-back   { transform: rotateY(180deg) translateZ(21px); }

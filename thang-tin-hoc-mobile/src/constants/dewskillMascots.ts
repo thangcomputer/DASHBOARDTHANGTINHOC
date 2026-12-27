@@ -110,3 +110,27 @@ export function getDewSkillMascotById(id?: string | null): DewSkillMascotItem {
   const mapped = LEGACY_MASCOT_ID_MAP[raw] || raw;
   return MASCOT_BY_ID.get(mapped) || DEWSKILL_MASCOTS[0];
 }
+
+export const STAGE_BANNER_SEASONAL_MASCOT_SOURCES: Record<string, ImageSourcePropType> = {
+  'seasonal:normal': require('../assets/mascots/seasonal/mascot-normal.png'),
+  'seasonal:tet': require('../assets/mascots/seasonal/mascot-tet.png'),
+  'seasonal:new-year': require('../assets/mascots/seasonal/mascot-new-year.png'),
+  'seasonal:8-3': require('../assets/mascots/seasonal/mascot-8-3.png'),
+  'seasonal:30-4': require('../assets/mascots/seasonal/mascot-flag.png'),
+  'seasonal:2-9': require('../assets/mascots/seasonal/mascot-2-9.png'),
+  'seasonal:trung-thu': require('../assets/mascots/seasonal/mascot-trung-thu.png'),
+  'seasonal:19-11': require('../assets/mascots/seasonal/mascot-19-11.png'),
+  'seasonal:20-11': require('../assets/mascots/seasonal/mascot-20-11.png'),
+  'seasonal:noel': require('../assets/mascots/seasonal/mascot-noel.png'),
+  'seasonal:van-hoa': require('../assets/mascots/seasonal/mascot-van-hoa.png'),
+};
+
+export function getStageBannerMascotSource(id?: string | null): ImageSourcePropType | null {
+  const clean = String(id || '').trim();
+  if (!clean) return null;
+  if (STAGE_BANNER_SEASONAL_MASCOT_SOURCES[clean]) {
+    return STAGE_BANNER_SEASONAL_MASCOT_SOURCES[clean];
+  }
+  const mapped = LEGACY_MASCOT_ID_MAP[clean] || clean;
+  return MASCOT_BY_ID.get(mapped)?.source || null;
+}

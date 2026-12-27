@@ -297,7 +297,7 @@ const AdminLoginPage = ({ onLogin }) => {
           <div className="relative z-10 space-y-10 animate-in fade-in slide-in-from-left-20 duration-1000">
             <div className="cms-login-chip">
               <ShieldCheck size={14} aria-hidden="true" />
-              <span>Hệ thống quản trị tối cao</span>
+              <span>{tr('Hệ thống quản trị tối cao')}</span>
             </div>
 
             <div className="space-y-4">
@@ -306,8 +306,8 @@ const AdminLoginPage = ({ onLogin }) => {
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-rose-300 to-red-500">Central</span>
               </h1>
               <p className="text-slate-400 text-lg lg:text-xl font-medium max-w-xl leading-relaxed">
-                Trung tâm điều hành nền tảng Đào tạo Tin học văn phòng.
-                Kiểm soát dữ liệu, phân quyền giảng viên và theo dõi tăng trưởng doanh thu theo thời gian thực.
+                {tr('Trung tâm điều hành nền tảng Đào tạo Tin học văn phòng.')}{' '}
+                {tr('Kiểm soát dữ liệu, phân quyền giảng viên và theo dõi tăng trưởng doanh thu theo thời gian thực.')}
               </p>
             </div>
 

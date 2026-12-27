@@ -83,7 +83,7 @@ export default function CertPrepQuestionNavigator({
           const current = i === currentIndex;
           const revealed = Boolean(revealedIds[q.id]);
           let tone = done
-            ? 'border-slate-800 bg-slate-800 text-white'
+            ? 'border-red-600 bg-red-600 text-white'
             : 'border-slate-200 bg-slate-50 text-slate-400';
           if (showResultColors && revealed) {
             const ok = gradeCertPrepQuestion(q, answers[q.id]);
@@ -112,7 +112,7 @@ export default function CertPrepQuestionNavigator({
           <span className="w-3.5 h-3.5 rounded border-2 border-emerald-600 bg-white shrink-0" /> Đang xem
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded bg-slate-800 shrink-0" /> Đã trả lời
+          <span className="w-3.5 h-3.5 rounded bg-red-600 shrink-0" /> Đã trả lời
         </li>
         <li className="flex items-center gap-1.5">
           <span className="w-3.5 h-3.5 rounded border border-slate-200 bg-slate-50 shrink-0" /> Chưa làm

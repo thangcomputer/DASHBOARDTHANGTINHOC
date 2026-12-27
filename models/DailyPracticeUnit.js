@@ -101,6 +101,10 @@ const dailyPracticeUnitSchema = new mongoose.Schema({
   description: { type: String, default: '', trim: true, maxlength: 240 },
   /** Ảnh minh họa chặng (URL) - hiện cạnh lộ trình kiểu Duolingo. */
   imageUrl: { type: String, default: '', trim: true, maxlength: 500 },
+  /** Màu nền banner chặng (#RRGGBB hoặc rỗng = mặc định). */
+  bannerColor: { type: String, default: '', trim: true, maxlength: 20 },
+  /** Linh vật banner chặng (id preset, 'custom' dùng imageUrl, hoặc rỗng = tự động). */
+  bannerMascot: { type: String, default: '', trim: true, maxlength: 60 },
   sortOrder: { type: Number, default: 0 },
   active: { type: Boolean, default: true },
   /** Buổi video nên xem trước khi luyện chặng này. */
@@ -311,6 +315,8 @@ const dailyPracticeUnitSchema = new mongoose.Schema({
       default: [],
     },
   },
+  /** Chế độ mở khóa chặng (áp dụng khi HV đã đăng ký gói/mua khóa): 'unlocked' = Mở sẵn, 'sequential' = Theo lộ trình, 'locked' = Admin khóa. */
+  lockMode: { type: String, enum: ['unlocked', 'sequential', 'locked'], default: 'unlocked' },
   /** Chặng hệ thống tự tạo để gom câu hỏi cũ chưa xếp chặng. */
   autoKey: { type: String, default: undefined },
 }, { timestamps: true });

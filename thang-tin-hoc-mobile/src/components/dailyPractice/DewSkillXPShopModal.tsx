@@ -516,7 +516,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardEquipped: {
-    borderColor: '#0F172A',
+    borderColor: '#DC2626',
   },
   avatarBox: {
     width: 78,

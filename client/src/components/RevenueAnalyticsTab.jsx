@@ -11,6 +11,7 @@ import {
 import { useBranch } from '../context/BranchContext';
 import { exportToCSV } from '../utils/exportExcel';
 import api from '../services/api';
+import { useLanguage } from '../context/LanguageContext';
 
 const API = import.meta.env.VITE_API_URL || (import.meta.env.VITE_API_URL || "");
 
@@ -34,26 +35,27 @@ function getToken() {
 }
 
 const PERIODS = [
-  { value: '1d', label: 'Hôm nay', icon: '📅' },
-  { value: '7d', label: '7 ngày', icon: '📆' },
-  { value: '1m', label: '1 tháng', icon: '🗓️' },
-  { value: '2m', label: '2 tháng', icon: '📊' },
-  { value: '10m', label: '10 tháng', icon: '📈' },
-  { value: '1y', label: '1 năm', icon: '🏆' },
-  { value: '2y', label: '2 năm', icon: '🚀' },
+  { value: '1d', label: 'Hôm nay' },
+  { value: '7d', label: '7 ngày' },
+  { value: '1m', label: '1 tháng' },
+  { value: '2m', label: '2 tháng' },
+  { value: '10m', label: '10 tháng' },
+  { value: '1y', label: '1 năm' },
+  { value: '2y', label: '2 năm' },
 ];
 
 const BRANCH_COLORS = ['#6366f1', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6'];
 
 // ── Sparkline bar chart (CSS-based, no library needed) ─────────────────────────
-function BarChart({ data = [], color = '#6366f1', height = 80, emptyMessage = 'Chưa có dữ liệu' }) {
+function BarChart({ data = [], color = '#6366f1', height = 80, emptyMessage = 'Chưa có dữ liệu', formatCurrency }) {
+  const { tr } = useLanguage();
   if (!data.length) {
     return (
       <div
         className="flex items-center justify-center w-full text-gray-400 text-sm"
         style={{ minHeight: Math.max(height, 120) }}
       >
-        {emptyMessage}
+        {tr(emptyMessage)}
       </div>
     );
   }
@@ -63,7 +65,7 @@ function BarChart({ data = [], color = '#6366f1', height = 80, emptyMessage = 'C
   return (
     <div className="w-full">
       {allZero && (
-        <p className="text-center text-xs text-gray-400 mb-2">Doanh thu thuần = 0đ trong khoảng này</p>
+        <p className="text-center text-xs text-gray-400 mb-2">{tr('Doanh thu thuần = 0đ trong khoảng này')}</p>
       )}
       {/* Dùng height px (không %) - % trong flex-col không có chiều cao cố định → cột = 0 */}
       <div className="flex items-end gap-0.5 sm:gap-1 w-full" style={{ height: chartH }}>
@@ -76,7 +78,7 @@ function BarChart({ data = [], color = '#6366f1', height = 80, emptyMessage = 'C
             <div
               key={`${d.label}-${i}`}
               className="flex-1 h-full flex items-end justify-center group relative min-w-[3px]"
-              title={`${d.label}: ${val.toLocaleString('vi-VN')}đ`}
+              title={`${d.label}: ${formatCurrency(val)}`}
             >
               <div
                 className="w-full max-w-full rounded-t-sm transition-all duration-300 hover:opacity-80 cursor-pointer"
@@ -86,7 +88,7 @@ function BarChart({ data = [], color = '#6366f1', height = 80, emptyMessage = 'C
                 }}
               />
               <div className="absolute bottom-full mb-1 hidden group-hover:flex bg-gray-900 text-white text-[10px] rounded px-2 py-1 whitespace-nowrap z-10 shadow-lg pointer-events-none">
-                {d.label}<br />{val.toLocaleString('vi-VN')}đ
+                {d.label}<br />{formatCurrency(val)}
               </div>
             </div>
           );
@@ -147,6 +149,7 @@ function StatCard({ label, value, sub, icon: Icon, color = '#6366f1', trend, loa
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 export default function RevenueAnalyticsTab() {
+  const { language, tr } = useLanguage();
   const [period, setPeriod] = useState('1m');
   const [data, setData] = useState(null);
   const [enrollment, setEnrollment] = useState(null);
@@ -200,8 +203,8 @@ export default function RevenueAnalyticsTab() {
     fetchAll(period, selectedBranchId);
   }, [period, selectedBranchId, fetchAll]);
 
-  const fmt = (n) => `${Number(n || 0).toLocaleString('vi-VN')}đ`;
-  const selectedPeriodLabel = PERIODS.find(p => p.value === period)?.label || '';
+  const fmt = (n) => `${Number(n || 0).toLocaleString(language === 'en' ? 'en-US' : 'vi-VN')}${language === 'en' ? ' VND' : 'đ'}`;
+  const selectedPeriodLabel = tr(PERIODS.find(p => p.value === period)?.label || '');
 
   const exportRevenueReport = () => {
     try {
@@ -236,14 +239,14 @@ export default function RevenueAnalyticsTab() {
         <div>
           <h2 className="text-xl font-black text-gray-800 flex items-center gap-2">
             <BarChart3 size={22} className="text-sky-700" />
-            Báo cáo Doanh thu
+            {tr('Báo cáo Doanh thu')}
           </h2>
-          <p className="text-xs text-gray-400 mt-0.5">{isElevatedAdmin ? 'Thống kê đa chi nhánh theo thời gian thực' : `Doanh thu chi nhánh ${staffBranchCode}`}</p>
+          <p className="text-xs text-gray-400 mt-0.5">{isElevatedAdmin ? tr('Thống kê đa chi nhánh theo thời gian thực') : `${tr('Doanh thu chi nhánh')} ${staffBranchCode}`}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {!isElevatedAdmin && (
             <div className="flex items-center gap-1.5 border border-sky-200 bg-sky-50 rounded-xl px-3 py-2 text-sm font-bold text-indigo-700">
-              <Building2 size={14} /> {staffBranchCode || 'Chi nhánh của bạn'}
+              <Building2 size={14} /> {staffBranchCode || tr('Chi nhánh của bạn')}
             </div>
           )}
           {/* Export Report */}
@@ -252,16 +255,16 @@ export default function RevenueAnalyticsTab() {
             onClick={exportRevenueReport}
             disabled={loading}
             className="flex items-center justify-center gap-1.5 border border-emerald-200 bg-emerald-50 rounded-xl px-4 min-h-[44px] text-sm font-bold text-emerald-700 hover:bg-emerald-100 transition disabled:opacity-50 touch-manipulation shadow-sm"
-            title="Xuất file báo cáo doanh thu CSV"
+            title={tr('Xuất file báo cáo doanh thu CSV')}
           >
             <Download size={14} />
-            Xuất báo cáo
+            {tr('Xuất báo cáo')}
           </button>
           {/* Refresh */}
           <button onClick={() => fetchAll(period, selectedBranchId)} disabled={loading}
             className="flex items-center justify-center gap-1.5 border border-gray-200 rounded-xl px-4 min-h-[44px] text-sm text-gray-600 hover:bg-gray-50 transition disabled:opacity-50 touch-manipulation">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-            Làm mới
+            {tr('Làm mới')}
           </button>
         </div>
       </div>
@@ -274,7 +277,7 @@ export default function RevenueAnalyticsTab() {
             onClick={() => setPeriod(p.value)}
             className={`cms-m-filter-chip flex-shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-bold transition ${period === p.value ? 'is-active' : ''
               }`}>
-            <span>{p.icon}</span> {p.label}
+            {tr(p.label)}
           </button>
         ))}
       </div>
@@ -282,33 +285,33 @@ export default function RevenueAnalyticsTab() {
       {/* ── Error ──────────────────────────────────────────────────── */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-2 text-sm text-red-700">
-          <AlertCircle size={16} /> {error}
+          <AlertCircle size={16} /> {tr(error)}
         </div>
       )}
 
       {/* ── Stat Cards ─────────────────────────────────────────────── */}
       <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-4 gap-3 shrink-0">
-        <StatCard label={`Doanh thu ${selectedPeriodLabel}`} value={fmt(data?.totalRevenue)}
+        <StatCard label={tr(`Doanh thu ${selectedPeriodLabel}`)} value={fmt(data?.totalRevenue)}
           icon={DollarSign} color="#6366f1" trend={data?.growthPct} loading={loading}
-          sub={`Ledger net · so với kỳ trước: ${fmt(data?.prevRevenue)}`} />
-        <StatCard label="Giao dịch thu (Ledger)" value={data?.paidStudentsCount ?? '-'}
+          sub={tr(`Ledger net · so với kỳ trước: ${fmt(data?.prevRevenue)}`)} />
+        <StatCard label={tr('Giao dịch thu (Ledger)')} value={data?.paidStudentsCount ?? '-'}
           icon={Users} color="#10b981" trend={null} loading={loading}
-          sub={`Trong ${selectedPeriodLabel}`} />
-        <StatCard label="Học viên mới đăng ký" value={data?.newStudentsCount ?? '-'}
+          sub={tr(`Trong ${selectedPeriodLabel}`)} />
+        <StatCard label={tr('Học viên mới đăng ký')} value={data?.newStudentsCount ?? '-'}
           icon={Target} color="#f59e0b" trend={null} loading={loading}
-          sub={`Ops · trong ${selectedPeriodLabel}`} />
-        <StatCard label="Tổng tích lũy (all-time)" value={fmt(data?.allTimeRevenue)}
+          sub={tr(`Ops · trong ${selectedPeriodLabel}`)} />
+        <StatCard label={tr('Tổng tích lũy (all-time)')} value={fmt(data?.allTimeRevenue)}
           icon={TrendingUp} color="#ef4444" trend={null} loading={loading}
-          sub="Ledger · toàn thời gian (cố ý, không theo kỳ)" />
+          sub={tr('Ledger · toàn thời gian (cố ý, không theo kỳ)')} />
       </div>
 
       {/* ── Sub-tabs ───────────────────────────────────────────────── */}
       <div className="border-b border-gray-200 -mx-1 shrink-0">
         <div className="flex gap-1 flex-nowrap overflow-x-auto">
           {[
-            { id: 'revenue', label: '📈 Doanh thu theo thời gian' },
-            ...(isElevatedAdmin ? [{ id: 'branches', label: '🏢 Theo chi nhánh' }] : []),
-            { id: 'enrollment', label: '👥 Học viên đăng ký' },
+            { id: 'revenue', label: tr('Doanh thu theo thời gian') },
+            ...(isElevatedAdmin ? [{ id: 'branches', label: tr('Theo chi nhánh') }] : []),
+            { id: 'enrollment', label: tr('Học viên đăng ký') },
           ].map(t => (
             <button key={t.id} type="button" onClick={() => setActiveTab(t.id)}
               className={`flex-shrink-0 min-h-[48px] px-4 text-[15px] font-bold border-b-2 -mb-px transition whitespace-nowrap ${activeTab === t.id ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-400 hover:text-gray-600'
@@ -326,10 +329,10 @@ export default function RevenueAnalyticsTab() {
           <div className="bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-gray-100 flex flex-col min-h-[220px] lg:min-h-0 lg:h-full">
             <h3 className="font-black text-gray-700 mb-1 flex items-center gap-2 shrink-0">
               <BarChart3 size={16} className="text-indigo-500" />
-              Biểu đồ doanh thu - {selectedPeriodLabel}
+              {tr(`Biểu đồ doanh thu - ${selectedPeriodLabel}`)}
             </h3>
             <p className="text-[11px] text-gray-400 mb-4 shrink-0">
-              Doanh thu thuần từ sổ cái (Ledger: thu − hoàn) · {data?.timezone || 'Asia/Ho_Chi_Minh'}
+              {tr('Doanh thu thuần từ sổ cái (Ledger: thu − hoàn)')} · {data?.timezone || 'Asia/Ho_Chi_Minh'}
             </p>
             <div className="cms-m-chart min-h-[180px] flex-1 flex flex-col">
               {loading ? (
@@ -339,7 +342,7 @@ export default function RevenueAnalyticsTab() {
               ) : data?.timeSeries?.length ? (
                 <>
                   <div className="flex-1 flex flex-col justify-end min-h-[160px]">
-                    <BarChart data={data.timeSeries} color="#6366f1" height={160} />
+                    <BarChart data={data.timeSeries} color="#6366f1" height={160} formatCurrency={fmt} />
                   </div>
                   <div className="flex justify-between text-[10px] text-gray-400 mt-2">
                     <span>{data.timeSeries[0]?.label}</span>
@@ -348,7 +351,7 @@ export default function RevenueAnalyticsTab() {
                 </>
               ) : (
                 <div className="flex flex-1 items-center justify-center text-center text-gray-400 text-sm min-h-[160px]">
-                  Chưa có dữ liệu trong khoảng này
+                  {tr('Chưa có dữ liệu trong khoảng này')}
                 </div>
               )}
             </div>
@@ -360,7 +363,7 @@ export default function RevenueAnalyticsTab() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Donut - cùng data.byBranch (Ledger + period) */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-              <h3 className="font-black text-gray-700 mb-1">Tỷ lệ đóng góp</h3>
+              <h3 className="font-black text-gray-700 mb-1">{tr('Tỷ lệ đóng góp')}</h3>
               <p className="text-[11px] text-gray-400 mb-4">
                 Ledger net · {selectedPeriodLabel} · {data?.timezone || 'Asia/Ho_Chi_Minh'}
               </p>
@@ -384,15 +387,15 @@ export default function RevenueAnalyticsTab() {
                   </div>
                 </div>
               ) : (
-                <div className="text-center text-gray-400 py-4 text-sm">Chưa có doanh thu Ledger trong kỳ</div>
+                <div className="text-center text-gray-400 py-4 text-sm">{tr('Chưa có doanh thu Ledger trong kỳ')}</div>
               )}
             </div>
 
             {/* Table - cùng data.byBranch (period Ledger); không dùng endpoint branches all-time */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-              <h3 className="font-black text-gray-700 mb-1">Chi tiết từng chi nhánh</h3>
+              <h3 className="font-black text-gray-700 mb-1">{tr('Chi tiết từng chi nhánh')}</h3>
               <p className="text-[11px] text-gray-400 mb-4">
-                Doanh thu thuần Ledger trong kỳ đã chọn ({selectedPeriodLabel})
+                {tr(`Doanh thu thuần Ledger trong kỳ đã chọn (${selectedPeriodLabel})`)}
               </p>
               {loading ? (
                 <div className="space-y-2">{[1, 2, 3].map((i) => <div key={i} className="h-8 bg-gray-100 rounded animate-pulse" />)}</div>
@@ -413,21 +416,21 @@ export default function RevenueAnalyticsTab() {
                           <div className="min-w-0">
                             <p className="font-bold text-sm text-gray-700 truncate">{label}</p>
                             <p className="text-[10px] text-gray-400">
-                              {b.count || 0} giao dịch thu
+                              {tr(`${b.count || 0} giao dịch thu`)}
                               {b.branchCode && b.branchName ? ` · ${b.branchCode}` : ''}
                             </p>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
                           <p className="font-black text-sm text-indigo-700">{fmt(b.total)}</p>
-                          <p className="text-[10px] text-gray-400">{b.pct}% tổng kỳ</p>
+                          <p className="text-[10px] text-gray-400">{tr(`${b.pct}% tổng kỳ`)}</p>
                         </div>
                       </div>
                     );
                   })}
                 </div>
               ) : (
-                <div className="text-center text-gray-400 py-4 text-sm">Chưa có doanh thu Ledger trong kỳ</div>
+                <div className="text-center text-gray-400 py-4 text-sm">{tr('Chưa có doanh thu Ledger trong kỳ')}</div>
               )}
             </div>
           </div>
@@ -437,16 +440,15 @@ export default function RevenueAnalyticsTab() {
         {activeTab === 'enrollment' && (
           <div className="space-y-4">
             <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 leading-relaxed">
-              Tab này là <strong>ops đăng ký</strong> (HV mới theo <code>createdAt</code> + học phí trên enrollment).
-              {' '}KPI doanh thu phía trên và tab chi nhánh dùng <strong>Ledger</strong> - hai nguồn không bắt buộc bằng nhau.
+              {tr('Tab này là ops đăng ký (HV mới theo createdAt + học phí trên enrollment). KPI doanh thu phía trên và tab chi nhánh dùng Ledger - hai nguồn không bắt buộc bằng nhau.')}
             </div>
 
             {/* Summary row */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
-                { label: 'Học viên mới (ops)', value: enrollment?.total ?? '-', color: '#6366f1' },
-                { label: 'HV có enrollment đã đóng', value: enrollment?.paid ?? '-', color: '#10b981' },
-                { label: 'Học phí enrollment (ops)', value: fmt(enrollment?.totalFee), color: '#f59e0b' },
+                { label: tr('Học viên mới (ops)'), value: enrollment?.total ?? '-', color: '#6366f1' },
+                { label: tr('HV có enrollment đã đóng'), value: enrollment?.paid ?? '-', color: '#10b981' },
+                { label: tr('Học phí enrollment (ops)'), value: fmt(enrollment?.totalFee), color: '#f59e0b' },
               ].map((s, i) => (
                 <div key={i} className="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 text-center">
                   <p className="text-2xl font-black" style={{ color: s.color }}>{s.value}</p>
@@ -457,8 +459,8 @@ export default function RevenueAnalyticsTab() {
 
             {/* Enrollment chart */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-              <h3 className="font-black text-gray-700 mb-1">Đăng ký theo thời gian - {selectedPeriodLabel}</h3>
-              <p className="text-[11px] text-gray-400 mb-4">Số liệu ops theo ngày đăng ký HV (không phải Ledger)</p>
+              <h3 className="font-black text-gray-700 mb-1">{tr(`Đăng ký theo thời gian - ${selectedPeriodLabel}`)}</h3>
+              <p className="text-[11px] text-gray-400 mb-4">{tr('Số liệu ops theo ngày đăng ký HV (không phải Ledger)')}</p>
               <div className="cms-m-chart min-h-[180px] flex flex-col">
                 {loading
                   ? <div className="flex flex-1 items-center justify-center min-h-[160px]"><Loader2 size={24} className="animate-spin text-gray-300" /></div>
@@ -470,18 +472,19 @@ export default function RevenueAnalyticsTab() {
                           color="#10b981"
                           height={100}
                           emptyMessage="Chưa có dữ liệu"
+                          formatCurrency={fmt}
                         />
                       </div>
                     )
-                    : <div className="flex flex-1 items-center justify-center text-center text-gray-400 text-sm min-h-[160px]">Chưa có dữ liệu</div>
+                    : <div className="flex flex-1 items-center justify-center text-center text-gray-400 text-sm min-h-[160px]">{tr('Chưa có dữ liệu')}</div>
                 }
               </div>
             </div>
 
             {/* By branch table */}
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-              <h3 className="font-black text-gray-700 mb-1">Đăng ký theo chi nhánh</h3>
-              <p className="text-[11px] text-gray-400 mb-4">Ops enrollment - cột tiền = học phí trên hồ sơ, không phải doanh thu Ledger</p>
+              <h3 className="font-black text-gray-700 mb-1">{tr('Đăng ký theo chi nhánh')}</h3>
+              <p className="text-[11px] text-gray-400 mb-4">{tr('Ops enrollment - cột tiền = học phí trên hồ sơ, không phải doanh thu Ledger')}</p>
               {loading ? (
                 <div className="space-y-2">{[1, 2].map((i) => <div key={i} className="h-10 bg-gray-100 rounded animate-pulse" />)}</div>
               ) : enrollment?.byBranch?.length ? (
@@ -489,10 +492,10 @@ export default function RevenueAnalyticsTab() {
                   <table className="w-full text-sm min-w-[400px]">
                     <thead>
                       <tr className="text-xs text-gray-400 border-b border-gray-100">
-                        <th className="pb-2 text-left font-bold">Chi nhánh</th>
-                        <th className="pb-2 text-center font-bold whitespace-nowrap">HV mới</th>
-                        <th className="pb-2 text-center font-bold whitespace-nowrap">Có đóng phí</th>
-                        <th className="pb-2 text-right font-bold whitespace-nowrap">Học phí enrollment</th>
+                        <th className="pb-2 text-left font-bold">{tr('Chi nhánh')}</th>
+                        <th className="pb-2 text-center font-bold whitespace-nowrap">{tr('HV mới')}</th>
+                        <th className="pb-2 text-center font-bold whitespace-nowrap">{tr('Có đóng phí')}</th>
+                        <th className="pb-2 text-right font-bold whitespace-nowrap">{tr('Học phí enrollment')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -522,15 +525,15 @@ export default function RevenueAnalyticsTab() {
                   </table>
                 </div>
               ) : (
-                <div className="text-center text-gray-400 py-4 text-sm">Chưa có dữ liệu đăng ký</div>
+                <div className="text-center text-gray-400 py-4 text-sm">{tr('Chưa có dữ liệu đăng ký')}</div>
               )}
             </div>
 
             {/* By course */}
             {enrollment?.byCourse?.length > 0 && (
               <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-                <h3 className="font-black text-gray-700 mb-1">Đăng ký theo khóa học</h3>
-                <p className="text-[11px] text-gray-400 mb-4">Đếm lượt enrollment/khóa (một HV nhiều khóa › tổng có thể &gt; số HV)</p>
+                <h3 className="font-black text-gray-700 mb-1">{tr('Đăng ký theo khóa học')}</h3>
+                <p className="text-[11px] text-gray-400 mb-4">{tr('Đếm lượt enrollment/khóa (một HV nhiều khóa › tổng có thể > số HV)')}</p>
                 <div className="space-y-2">
                   {enrollment.byCourse.slice(0, 6).map((c, i) => {
                     const maxCount = enrollment.byCourse[0]?.count || 1;
@@ -540,7 +543,7 @@ export default function RevenueAnalyticsTab() {
                         <div className="flex-1 bg-gray-100 rounded-full h-2">
                           <div className="h-2 rounded-full transition-all" style={{ width: `${(c.count / maxCount) * 100}%`, background: BRANCH_COLORS[i % BRANCH_COLORS.length] }} />
                         </div>
-                        <div className="w-20 text-right text-xs font-black text-gray-700">{c.count} lượt</div>
+                        <div className="w-20 text-right text-xs font-black text-gray-700">{tr(`${c.count} lượt`)}</div>
                       </div>
                     );
                   })}

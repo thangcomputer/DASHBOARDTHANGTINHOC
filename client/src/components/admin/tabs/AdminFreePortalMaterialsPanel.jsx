@@ -9,11 +9,11 @@ import { useToast } from '../../../utils/useToast';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
 import CmsSelect from '../../ui/CmsSelect';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200';
 const LABEL = 'mb-1 block text-xs font-bold text-slate-600';
 
 export const FREE_ASSIGNMENT_DIFFICULTIES = [
-  { id: 'easy', label: 'Dễ', badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+  { id: 'easy', label: 'Dễ', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' },
   { id: 'medium', label: 'Vừa', badgeClass: 'bg-amber-100 text-amber-700 border-amber-200' },
   { id: 'hard', label: 'Khó', badgeClass: 'bg-rose-100 text-rose-700 border-rose-200' },
 ];
@@ -297,7 +297,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
               onClick={() => setSubTab(t.key)}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${
                 subTab === t.key
-                  ? 'bg-emerald-600 text-white shadow-sm'
+                  ? 'bg-red-600 border border-red-600 text-white shadow-sm'
                   : 'text-slate-600 hover:bg-slate-100'
               }`}
             >
@@ -317,7 +317,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
           type="button"
           onClick={openCreateModal}
           disabled={!topics.length}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-red-700 disabled:opacity-50"
         >
           <Plus size={16} />
           {subTab === 'files' ? 'Thêm tài liệu' : subTab === 'softwareLinks' ? 'Thêm phần mềm' : 'Thêm bài tập'}
@@ -362,7 +362,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                 onClick={() => setFilterDifficulty(d.id)}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
                   filterDifficulty === d.id
-                    ? 'bg-emerald-600 text-white'
+                    ? 'bg-red-50 border border-red-200 text-red-700'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
@@ -406,7 +406,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                 const dm = subTab === 'assignments' ? diffMeta(item.difficulty) : null;
                 const rawUrl = subTab === 'softwareLinks' ? item.linkUrl : item.fileUrl;
                 return (
-                  <tr key={item.id} className="align-middle transition hover:bg-emerald-50/30">
+                  <tr key={item.id} className="align-middle transition hover:bg-slate-100/30">
                     <td className="px-4 py-3 text-center text-xs font-black text-slate-400">
                       {idx + 1}
                     </td>
@@ -417,7 +417,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                     </td>
                     <td className="px-4 py-3">
                       {item.unitTitle ? (
-                        <span className="inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
+                        <span className="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-700">
                           {item.unitTitle}
                         </span>
                       ) : (
@@ -458,7 +458,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                           href={resolveMediaUrl(rawUrl)}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-slate-700 hover:underline"
                         >
                           {subTab === 'softwareLinks' ? <ExternalLink size={13} /> : <Download size={13} />}
                           {subTab === 'softwareLinks' ? 'Mở link' : 'Tải file'}
@@ -568,7 +568,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                         type="button"
                         onClick={() => setModal((prev) => ({ ...prev, form: { ...prev.form, difficulty: d.id } }))}
                         className={`rounded-xl border px-3 py-2 text-xs font-black transition ${
-                          active ? `${d.badgeClass} ring-2 ring-emerald-500/30` : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          active ? `${d.badgeClass} ring-2 ring-slate-200/30` : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                         }`}
                       >
                         {d.label}
@@ -628,7 +628,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
                       }))}
                       placeholder="Dán link hoặc tải file từ máy..."
                     />
-                    <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-100">
+                    <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">
                       {uploading ? <Loader2 size={14} className="animate-spin" /> : <UploadCloud size={14} />}
                       Tải file
                       <input type="file" className="hidden" onChange={(e) => handleUploadFile(e, 'fileUrl')} disabled={uploading} />
@@ -673,7 +673,7 @@ export default function AdminFreePortalMaterialsPanel({ topics = [] }) {
               <button
                 type="submit"
                 disabled={saving || uploading}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-5 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-50"
               >
                 {saving && <Loader2 size={15} className="animate-spin" />}
                 {modal.isEdit ? 'Lưu thay đổi' : 'Thêm mới'}

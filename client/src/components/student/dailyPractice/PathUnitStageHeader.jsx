@@ -1,12 +1,11 @@
-import { BookOpen, Crown, Play } from 'lucide-react';
+import { BookOpen, ChevronDown, Crown, Lock, Play } from 'lucide-react';
 import { unitStageCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
+import { useLanguage } from '../../../context/LanguageContext';
+import {
+  resolveStageBannerPalette,
+  resolveUnitBannerMascot,
+} from '../../../../../shared/dailyPractice/stageBannerTheme.mjs';
 import DewSkillMascotAvatar from './DewSkillMascotAvatar';
-
-function darken(hex, amount = 0.28) {
-  const value = String(hex || '#047857').replace('#', '');
-  const channel = (start) => Math.max(0, Math.round(parseInt(value.slice(start, start + 2), 16) * (1 - amount)));
-  return `rgb(${channel(0)}, ${channel(2)}, ${channel(4)})`;
-}
 
 const DIFF_META = [
   { key: 'easy', step: 'learn', label: 'Dễ' },
@@ -124,18 +123,22 @@ export function collectUnitVideos(unit) {
 
 export function UnitStageHeader({
   unit,
-  color,
+  color: _color,
   onTestOut: _onTestOut,
   onUpgrade,
   highlight: isNextUnit = false,
   hasVideo: _hasVideo,
   testOutButtonRef: _testOutButtonRef,
   isStarted = false,
+  isLockedExpanded = false,
+  onTogglePreview = null,
   onStartUnit,
   onStageAction,
   onRoadmap,
+  showRoadmap = true,
 }) {
-  const hasRoadmap = (unit.pathNodes || []).length > 0;
+  const { t, tr } = useLanguage();
+  const hasRoadmap = showRoadmap && (unit.pathNodes || []).length > 0;
   const locked = unit.state === 'locked';
   const done = unit.state === 'completed';
   const steps = Array.isArray(unit.steps) ? unit.steps : [];
@@ -143,81 +146,218 @@ export function UnitStageHeader({
   const totalSteps = steps.length;
   const progress = totalSteps ? doneSteps / totalSteps : 0;
 
-  // Lên màu khi:
-  // 1. Chặng đã xong (done / đã vượt): xong chặng này rồi đến chặng khác thì mới lên màu
-  // 2. Chặng đang học và đã bấm bắt đầu (doneSteps > 0 hoặc isStarted): khi bấm bắt đầu thì mới lên màu
-  // Bình thường (chưa bắt đầu hoặc locked): màu xám
   const activeAndStarted = !locked && (doneSteps > 0 || isStarted);
   const isColored = done || activeAndStarted;
 
-  const barBg = isColored ? color.to : '#94A3B8';
-  const barDeep = isColored ? darken(color.to, 0.18) : '#64748B';
-  let statusLabel = '';
-  if (done) statusLabel = 'Đã vượt';
-  else if (activeAndStarted) statusLabel = 'Đang học';
-  else if (locked && unit.requiresSubscription) statusLabel = 'Cần đăng ký gói';
-  else if (locked) statusLabel = 'Chưa mở';
-  else statusLabel = 'Chưa bắt đầu';
+  let statusLabelVi = 'Chưa học';
+  let statusLabelEn = 'Not started';
+  if (done) [statusLabelVi, statusLabelEn] = ['Hoàn thành', 'Completed'];
+  else if (activeAndStarted) [statusLabelVi, statusLabelEn] = ['Đang học', 'In progress'];
+  else if (locked && unit.requiresSubscription) [statusLabelVi, statusLabelEn] = ['Cần đăng ký gói', 'Subscription required'];
+  else if (locked && unit.adminLocked) [statusLabelVi, statusLabelEn] = ['Đã khóa', 'Locked'];
+  else if (locked) [statusLabelVi, statusLabelEn] = ['Chưa mở', 'Not unlocked'];
+  const statusLabel = t(statusLabelVi, statusLabelEn);
 
-  const isDewdrop = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-free-portal-student');
+  const subtitleText = tr(unit.description) || (locked
+    ? (unit.requiresSubscription
+      ? t('Đăng ký gói để mở khóa toàn bộ bài học & thực hành', 'Subscribe to unlock all lessons and practice')
+      : t('Hoàn thành chặng trước để mở khóa chặng này', 'Complete the previous unit to unlock this one'))
+    : '');
+
   const rawCtaLabel = unitStageCtaLabel(unit, { isNextUnit });
   const ctaLabel = (!locked && !done && !activeAndStarted && doneSteps === 0 && rawCtaLabel === 'Tiếp tục học')
-    ? 'Bắt đầu học'
-    : rawCtaLabel;
+    ? t('Bắt đầu học', 'Start learning')
+    : tr(rawCtaLabel);
   const progressPct = totalSteps ? Math.min(100, Math.round((doneSteps / totalSteps) * 100)) : Math.round(progress * 100);
+  const palette = resolveStageBannerPalette(unit.bannerColor, { locked, done });
+  const mascotSpec = resolveUnitBannerMascot(unit);
 
-  if (isDewdrop) {
-    return (
-      <div className="w-full">
+  const statusPillStyle = done
+    ? (palette.isLightBg
+      ? { backgroundColor: '#DCFCE7', borderColor: '#86EFAC', color: '#166534' }
+      : { backgroundColor: 'rgba(34, 197, 94, 0.2)', borderColor: 'rgba(74, 222, 128, 0.45)', color: '#86EFAC' })
+    : activeAndStarted
+      ? (palette.isLightBg
+        ? { backgroundColor: '#E0F2FE', borderColor: '#7DD3FC', color: '#0369A1' }
+        : { backgroundColor: 'rgba(255, 255, 255, 0.13)', borderColor: palette.progressDot, color: '#FFFFFF' })
+      : {
+        backgroundColor: palette.pillBg,
+        borderColor: palette.pillBorder,
+        color: palette.pillText,
+      };
+
+  const sparkleColor = palette.isLightBg ? '#D97706' : '#FACC15';
+  const cardClickable = (locked && typeof onTogglePreview === 'function') || (!locked && !isColored && typeof onStartUnit === 'function');
+  const handleBannerCardClick = () => {
+    if (locked && onTogglePreview) {
+      onTogglePreview();
+      return;
+    }
+    if (!locked && !isColored && onStartUnit) {
+      onStartUnit();
+    }
+  };
+
+  return (
+    <div className="w-full">
+      <div
+        className={`relative overflow-hidden rounded-[20px] border px-3.5 py-3 sm:px-4 sm:py-3.5 shadow-[0_12px_28px_-14px_rgba(8,22,43,0.48)] ${cardClickable ? 'cursor-pointer hover:brightness-[1.03] transition' : ''}`}
+        style={{
+          background: `linear-gradient(128deg, ${palette.from} 0%, ${palette.mid} 54%, ${palette.to} 100%)`,
+          borderColor: palette.borderColor,
+          color: palette.textColor,
+        }}
+        onClick={cardClickable ? handleBannerCardClick : undefined}
+        aria-expanded={locked && onTogglePreview ? isLockedExpanded : undefined}
+      >
+        {/* Sóng ánh sáng cong mềm phía bên phải giống mẫu UI */}
         <div
-          className={`rounded-[24px] p-5 text-white shadow-[0_14px_30px_-10px_rgba(15,23,42,0.28)] relative overflow-visible ${!locked && !isColored ? 'cursor-pointer hover:brightness-[1.03] transition' : ''}`}
-          style={{
-            background: locked
-              ? 'linear-gradient(180deg, #94A3B8 0%, #64748B 100%)'
-              : 'linear-gradient(135deg, #1E293B 0%, #0F172A 100%)',
-          }}
-          onClick={!locked && !isColored && onStartUnit ? onStartUnit : undefined}
-        >
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]" aria-hidden="true">
-            <span className="absolute -right-10 -top-10 h-36 w-36 rounded-full bg-white/15 blur-xl" />
-          </div>
-          <div className="relative z-10 flex items-start justify-between gap-3">
+          className="pointer-events-none absolute -right-12 -top-16 h-48 w-64 rounded-[999px] rotate-[-14deg]"
+          style={{ background: palette.waveBg }}
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute right-10 -bottom-20 h-44 w-56 rounded-[999px] rotate-[10deg]"
+          style={{ background: palette.waveSecondaryBg }}
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 space-y-2.5 sm:space-y-3">
+          {/* Hàng trên: Linh vật + đường chia dọc + Tiêu đề/Mô tả + Pill trạng thái */}
+          <div className="flex items-start gap-3">
+            <div className="relative mt-0.5 shrink-0">
+              {!locked ? (
+                <div className="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 flex items-end gap-1" aria-hidden="true">
+                  <span className="block h-2 w-[2px] rounded-full -rotate-[18deg]" style={{ backgroundColor: sparkleColor }} />
+                  <span className="block h-2.5 w-[2px] rounded-full rotate-[14deg]" style={{ backgroundColor: sparkleColor }} />
+                </div>
+              ) : null}
+              <div
+                className="relative flex h-12 w-12 sm:h-[52px] sm:w-[52px] items-center justify-center rounded-[15px] border backdrop-blur-xs pointer-events-none"
+                style={{
+                  backgroundColor: palette.glassBg,
+                  borderColor: palette.glassBorder,
+                  boxShadow: palette.isLightBg
+                    ? 'inset 0 1px 0 rgba(255,255,255,0.85)'
+                    : 'inset 0 1px 0 rgba(255,255,255,0.16)',
+                }}
+              >
+                <DewSkillMascotAvatar
+                  size={38}
+                  mascotId={mascotSpec.mascotId}
+                  customUrl={mascotSpec.customUrl}
+                  framed
+                  className={locked ? 'opacity-65 grayscale-[20%]' : ''}
+                />
+                {locked ? (
+                  <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-white/30 bg-slate-900/80 text-white shadow-xs">
+                    <Lock size={10} strokeWidth={2.4} aria-hidden="true" />
+                  </span>
+                ) : null}
+              </div>
+            </div>
+
+            <div
+              className="mt-1 h-9 sm:h-10 w-px shrink-0"
+              style={{ backgroundColor: palette.dividerColor }}
+              aria-hidden="true"
+            />
+
             <div className="min-w-0 flex-1">
-              <span className="inline-flex rounded-full border border-white/25 bg-white/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white whitespace-nowrap">
-                Chặng {unit.index}{statusLabel ? ` · ${statusLabel}` : ''}
-              </span>
-              <h3 className="mt-2 text-[19px] sm:text-xl font-black leading-snug text-white">{unit.title}</h3>
-              {unit.description ? (
-                <p className="mt-1 line-clamp-1 text-xs font-medium text-white/85">{unit.description}</p>
+              <div className="flex flex-col-reverse sm:flex-row sm:items-start sm:justify-between gap-1 sm:gap-2.5">
+                <h3
+                  className="min-w-0 sm:flex-1 truncate text-[16px] sm:text-[18.5px] font-extrabold leading-tight tracking-tight"
+                  style={{ color: palette.textColor }}
+                >
+                  {tr(unit.title)}
+                </h3>
+                <span
+                  className="inline-flex w-fit shrink-0 items-center rounded-full border px-2 py-0.5 sm:px-2.5 text-[9.5px] sm:text-[10.5px] font-extrabold uppercase tracking-wider whitespace-nowrap"
+                  style={statusPillStyle}
+                >
+                  {t(`Chặng ${unit.index} · ${statusLabelVi}`, `Unit ${unit.index} · ${statusLabelEn}`)}
+                </span>
+              </div>
+              {subtitleText ? (
+                <p
+                  className="mt-0.5 sm:mt-1 truncate text-[12px] sm:text-[12.5px] font-medium"
+                  style={{ color: palette.subTextColor }}
+                >
+                  {subtitleText}
+                </p>
               ) : null}
             </div>
-            {!locked ? (
-              <div className="relative z-10 flex shrink-0 items-center pointer-events-none">
-                <DewSkillMascotAvatar size={76} framed />
-              </div>
-            ) : null}
           </div>
 
-          <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25">
-                <div className="h-full rounded-full bg-white transition-all duration-500" style={{ width: `${progressPct}%` }} />
+          {/* Hàng dưới: Thanh tiến độ có chấm sáng + số bài + nút đỏ + sách */}
+          <div className="flex items-center justify-between gap-2 sm:gap-3.5">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+              <div
+                className="relative h-[7px] flex-1 min-w-[44px] rounded-full"
+                style={{ backgroundColor: palette.trackBg }}
+              >
+                {progressPct > 0 ? (
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${progressPct}%`,
+                      backgroundColor: palette.progressFill,
+                    }}
+                  />
+                ) : null}
+                <span
+                  className="pointer-events-none absolute top-1/2 h-2.5 w-2.5 rounded-full transition-all duration-500"
+                  style={{
+                    left: `${Math.max(0, Math.min(progressPct, 97))}%`,
+                    transform: progressPct > 4 ? 'translate(-50%, -50%)' : 'translate(0, -50%)',
+                    backgroundColor: palette.progressDot,
+                    boxShadow: `0 0 8px ${palette.progressDot}`,
+                  }}
+                  aria-hidden="true"
+                />
               </div>
-              <span className="whitespace-nowrap text-[11px] font-bold tabular-nums text-slate-200">
-                {doneSteps}/{totalSteps} bài · {progressPct}%
+              <span
+                className="whitespace-nowrap text-[11px] sm:text-[12px] font-extrabold tabular-nums"
+                style={{ color: palette.countTextColor }}
+              >
+                {t(`${doneSteps}/${totalSteps} bài · ${progressPct}%`, `${doneSteps}/${totalSteps} lessons · ${progressPct}%`)}
               </span>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {ctaLabel && onStageAction ? (
+
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {locked && onTogglePreview ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onTogglePreview();
+                  }}
+                  aria-expanded={isLockedExpanded}
+                  className="inline-flex shrink-0 items-center justify-center gap-1 rounded-xl border px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11.5px] sm:text-xs font-extrabold whitespace-nowrap transition hover:brightness-110 cursor-pointer"
+                  style={{
+                    backgroundColor: palette.guideBtnBg,
+                    borderColor: palette.guideBtnBorder,
+                    color: palette.guideIconColor,
+                  }}
+                >
+                  <span>{isLockedExpanded ? t('Thu gọn', 'Show less') : t('Xem trước', 'Preview')}</span>
+                  <ChevronDown
+                    size={13}
+                    strokeWidth={2.4}
+                    className={`transition-transform duration-200 ${isLockedExpanded ? 'rotate-180' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              ) : ctaLabel && onStageAction ? (
                 <button
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
                     onStageAction();
                   }}
-                  className="dew-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                  className="dew-btn-primary inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl !border-white/25 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[11.5px] sm:text-xs font-extrabold whitespace-nowrap cursor-pointer"
                 >
-                  <Play size={12} fill="currentColor" aria-hidden="true" />
+                  <Play size={11} fill="currentColor" aria-hidden="true" />
                   <span>{ctaLabel}</span>
                 </button>
               ) : null}
@@ -228,97 +368,32 @@ export function UnitStageHeader({
                     event.stopPropagation();
                     onRoadmap();
                   }}
-                  title="Lộ trình mốc trong chặng"
-                  aria-label="Lộ trình mốc trong chặng - mốc đã mở và đang khóa"
-                  className="hidden sm:flex h-9 w-9 items-center justify-center rounded-full border border-white/45 bg-white/20 text-white backdrop-blur-md transition hover:bg-white/30 cursor-pointer"
+                  title={t('Lộ trình mốc trong chặng', 'Unit milestone path')}
+                  aria-label={t('Lộ trình mốc trong chặng - mốc đã mở và đang khóa', 'Unit milestone path - unlocked and locked milestones')}
+                  className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border transition hover:brightness-110 cursor-pointer"
+                  style={{
+                    backgroundColor: palette.guideBtnBg,
+                    borderColor: palette.guideBtnBorder,
+                    color: palette.guideIconColor,
+                  }}
                 >
-                  <BookOpen size={17} strokeWidth={2.2} aria-hidden="true" />
+                  <BookOpen size={14} strokeWidth={2.2} aria-hidden="true" />
                 </button>
               ) : null}
             </div>
           </div>
         </div>
-        {locked && unit.requiresSubscription && onUpgrade ? (
-          <div className="mt-2.5 flex justify-center">
-            <button
-              type="button"
-              onClick={onUpgrade}
-              className="dew-btn-amber inline-flex items-center gap-1.5 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
-            >
-              <Crown size={13} aria-hidden="true" />
-              <span>Đăng ký gói để mở Chặng {unit.index}</span>
-            </button>
-          </div>
-        ) : null}
       </div>
-    );
-  }
 
-  return (
-    <div className="w-full">
-      <div
-        className={`duo-stage-banner relative flex items-stretch overflow-hidden rounded-2xl text-white shadow-[0_6px_18px_rgba(15,23,42,0.14)] ${!locked && !isColored ? 'cursor-pointer hover:brightness-105 transition-all' : ''}`}
-        style={{ background: `linear-gradient(180deg, ${barBg} 0%, ${barDeep} 100%)` }}
-        onClick={!locked && !isColored && onStartUnit ? onStartUnit : undefined}
-      >
-        <div className="min-w-0 flex-1 px-4 py-3 sm:px-5 sm:py-3.5">
-          <p className="text-[11px] font-black uppercase tracking-[0.14em] text-white/85">
-            Chặng {unit.index}
-            {statusLabel ? ` · ${statusLabel}` : ''}
-          </p>
-          <h3 className="mt-0.5 truncate text-lg font-black leading-tight sm:text-xl">{unit.title}</h3>
-          {unit.description ? (
-            <p className="mt-0.5 line-clamp-2 text-xs font-medium text-white/80 sm:line-clamp-1">{unit.description}</p>
-          ) : null}
-          <div className="mt-2 flex max-w-[220px] items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-black/20">
-              <div
-                className="h-full rounded-full bg-white transition-all duration-500"
-                style={{ width: `${Math.round(progress * 100)}%` }}
-              />
-            </div>
-            <span className="text-[10px] font-black tabular-nums text-white/90">{doneSteps}/{totalSteps}</span>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-col items-stretch justify-center gap-2 border-l border-white/25 px-3 py-3 sm:px-4">
-          {ctaLabel && onStageAction ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onStageAction();
-              }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white px-3 py-2.5 text-xs font-black text-slate-900 shadow-sm transition hover:bg-slate-50"
-            >
-              <Play size={14} fill="currentColor" aria-hidden="true" />
-              {ctaLabel}
-            </button>
-          ) : null}
-          {hasRoadmap && onRoadmap ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onRoadmap();
-              }}
-              title="Lộ trình mốc trong chặng"
-              aria-label="Lộ trình mốc trong chặng - mốc đã mở và đang khóa"
-              className="duo-stage-roadmap-btn flex h-11 w-11 items-center justify-center self-center rounded-xl text-slate-900"
-            >
-              <BookOpen size={22} strokeWidth={2.4} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {locked && unit.requiresSubscription && onUpgrade ? (
+      {locked && unit.requiresSubscription && onUpgrade && (!onTogglePreview || isLockedExpanded) ? (
         <div className="mt-2 flex justify-center">
           <button
             type="button"
             onClick={onUpgrade}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-2 text-xs font-black text-white shadow-sm transition hover:bg-amber-600 cursor-pointer"
+            className="dew-btn-amber inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-extrabold text-white shadow-xs transition hover:bg-amber-600 whitespace-nowrap cursor-pointer"
           >
             <Crown size={13} aria-hidden="true" />
-            <span>Đăng ký gói để mở Chặng {unit.index}</span>
+            <span>{t(`Đăng ký gói để mở Chặng ${unit.index}`, `Subscribe to unlock Unit ${unit.index}`)}</span>
           </button>
         </div>
       ) : null}

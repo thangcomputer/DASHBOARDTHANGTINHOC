@@ -3,6 +3,8 @@ import {
   DEFAULT_DEWSKILL_MASCOT_IMAGE,
   getDewSkillMascotById,
 } from '../../../constants/dewskillMascots';
+import { getStageBannerMascotPreset } from '../../../../../shared/dailyPractice/stageBannerTheme.mjs';
+import { resolveMediaUrl } from '../../../services/api';
 import { useDewSkillMascotState } from '../../../utils/dewMascotAccessory';
 
 const SIZE_CLASSES = {
@@ -12,11 +14,12 @@ const SIZE_CLASSES = {
 };
 
 /**
- * Ảnh Mascot giọt nước 3D tĩnh (không animation) đồng bộ theo phụ kiện đang trang bị của tài khoản DewSkill.
+ * Ảnh Mascot giọt nước 3D tĩnh (không animation) đồng bộ theo phụ kiện đang trang bị hoặc cấu hình linh vật từng chặng.
  */
 export default function DewSkillMascotAvatar({
   size = 'md',
   mascotId,
+  customUrl = '',
   framed = false,
   blendOnLight: _blendOnLight = false,
   className = '',
@@ -24,24 +27,31 @@ export default function DewSkillMascotAvatar({
   alt,
 }) {
   const { equippedMascotId } = useDewSkillMascotState();
-  const resolved = getDewSkillMascotById(mascotId !== undefined ? mascotId : equippedMascotId);
+  const explicitPreset = mascotId ? getStageBannerMascotPreset(mascotId) : null;
+  const resolved = explicitPreset
+    ? { id: explicitPreset.id, name: explicitPreset.label, image: explicitPreset.image }
+    : getDewSkillMascotById(mascotId !== undefined && mascotId !== '' ? mascotId : equippedMascotId);
+
+  const cleanCustomUrl = String(customUrl || '').trim();
+  const resolvedCustomSrc = cleanCustomUrl ? (resolveMediaUrl(cleanCustomUrl) || cleanCustomUrl) : '';
+  const targetSrc = resolvedCustomSrc || resolved.image || DEFAULT_DEWSKILL_MASCOT_IMAGE;
   const [fallbackUsed, setFallbackUsed] = useState(false);
 
   useEffect(() => {
     setFallbackUsed(false);
-  }, [resolved.image]);
+  }, [targetSrc]);
 
   const isNumericSize = typeof size === 'number' && Number.isFinite(size);
   const sizeClass = isNumericSize ? '' : (SIZE_CLASSES[size] || SIZE_CLASSES.md);
   const inlineStyle = isNumericSize ? { width: size, height: size } : undefined;
-  const imgSrc = fallbackUsed ? DEFAULT_DEWSKILL_MASCOT_IMAGE : resolved.image;
+  const imgSrc = fallbackUsed ? DEFAULT_DEWSKILL_MASCOT_IMAGE : targetSrc;
   const frameClass = framed
-    ? 'drop-shadow-[0_6px_12px_rgba(15,23,42,0.14)]'
+    ? 'drop-shadow-[0_6px_12px_rgba(15,23,42,0.16)]'
     : '';
 
   return (
     <span
-      data-dewskill-mascot-id={resolved.id}
+      data-dewskill-mascot-id={resolvedCustomSrc ? 'custom' : resolved.id}
       style={inlineStyle}
       className={`inline-flex shrink-0 items-center justify-center select-none ${sizeClass} ${frameClass} ${className}`.trim()}
     >

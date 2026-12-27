@@ -5,14 +5,16 @@ import React from 'react';
  * Props giữ nguyên: icon, label, value, sub, color, trend.
  */
 export default function StatCard({ icon: Icon, label, value, sub, color, trend }) {
+  const boxClass = color || 'bg-slate-100 text-slate-700';
+  const isSolidDark = /\bbg-(?:red|emerald|green|amber|sky|blue|slate)-[56789]00\b/.test(boxClass);
   return (
     <div className="cms-kpi-card group">
-      <div className={`cms-kpi-icon ${color || 'bg-emerald-600'}`}>
-        <Icon size={22} className="text-white" strokeWidth={2.25} aria-hidden="true" />
+      <div className={`cms-kpi-icon ${boxClass}`}>
+        <Icon size={22} className={isSolidDark ? 'text-white' : 'text-current'} strokeWidth={2.0} aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs sm:text-sm font-bold text-slate-600 truncate leading-tight">
+          <p className="text-xs sm:text-[13px] font-bold text-slate-600 leading-tight line-clamp-2">
             {label}
           </p>
           {trend != null && (
@@ -24,9 +26,9 @@ export default function StatCard({ icon: Icon, label, value, sub, color, trend }
             </span>
           )}
         </div>
-        <p className="cms-kpi-value truncate">{value}</p>
+        <p className="cms-kpi-value">{value}</p>
         {sub && (
-          <p className="text-xs text-slate-500 mt-1 leading-snug line-clamp-1 font-medium">
+          <p className="text-[11px] text-slate-500 mt-1 leading-snug line-clamp-2 font-medium">
             {sub}
           </p>
         )}

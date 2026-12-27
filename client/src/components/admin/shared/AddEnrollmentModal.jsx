@@ -12,6 +12,7 @@ import { useSocket } from '../../../context/SocketContext';
 import { teacherMatchesCourse } from '../../../utils/examSubjects';
 import { teacherInStudentBranch } from '../../../utils/branchIds';
 import { getEffectiveCoursePrice } from '../../../utils/coursePricing';
+import { useLanguage } from '../../../context/LanguageContext';
 
 function courseEffectivePrice(c) {
   return getEffectiveCoursePrice(c);
@@ -37,6 +38,7 @@ export default function AddEnrollmentModal({
   student, teachers, examSubjectsCatalog, onSubmit, onClose,
 }) {
   const toast = useToast();
+  const { tr } = useLanguage();
   const API = import.meta.env.VITE_API_URL || '';
   const { socket } = useSocket();
 
@@ -450,7 +452,7 @@ export default function AddEnrollmentModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Thêm khóa học"
+        aria-label={tr('Thêm khóa học')}
         className="cms-sheet cms-sheet--compact w-full"
         onClick={(e) => e.stopPropagation()}
       >
@@ -460,13 +462,13 @@ export default function AddEnrollmentModal({
             <BookOpen size={18} />
           </span>
           <div className="min-w-0">
-            <h3 className="cms-sheet-header__title">Thêm khóa học</h3>
+            <h3 className="cms-sheet-header__title">{tr('Thêm khóa học')}</h3>
             <p className="text-center text-[11px] text-slate-500 truncate mt-0.5">{student?.name}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={tr('Đóng')}
             className="cms-sheet-header__side bg-slate-50 text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
           >
             <X size={18} />
@@ -477,20 +479,20 @@ export default function AddEnrollmentModal({
           <div className="cms-sheet-body">
             <div className="cms-form">
               <div>
-                <label className="cms-label">Khóa học</label>
+                <label className="cms-label">{tr('Khóa học')}</label>
                 <CmsSelect
                   value={form.courseId}
                   onChange={(e) => handleCourseChange(e.target.value)}
                   className="cms-input"
                   required
                 >
-                  {dbCourses.length === 0 && <option value="">Đang tải...</option>}
+                  {dbCourses.length === 0 && <option value="">{tr('Đang tải...')}</option>}
                   {dbCourses.map((c) => {
                     const ep = courseEffectivePrice(c);
                     const sessions = courseDefaultSessions(c);
                     return (
                       <option key={c._id} value={c._id}>
-                        {c.name} - {ep.toLocaleString('vi-VN')}đ ({sessions} buổi)
+                        {c.name} - {ep.toLocaleString('vi-VN')}đ ({sessions} {tr('buổi')})
                       </option>
                     );
                   })}
@@ -501,20 +503,20 @@ export default function AddEnrollmentModal({
                       <DollarSign size={11} /> {Number(form.price).toLocaleString('vi-VN')}đ
                     </span>
                     <span className="inline-flex items-center gap-1 bg-sky-50 text-sky-700 px-2 py-0.5 rounded-lg border border-sky-100 text-[11px] font-bold">
-                      {form.totalSessions} buổi
+                      {form.totalSessions} {tr('buổi')}
                     </span>
                   </div>
                 )}
               </div>
 
               <div>
-                <label className="cms-label">Giảng viên</label>
+                <label className="cms-label">{tr('Giảng viên')}</label>
                 <CmsSelect
                   value={form.teacherId}
                   onChange={(e) => setForm((f) => ({ ...f, teacherId: e.target.value }))}
                   className="cms-input"
                 >
-                  <option value="">Chưa phân công</option>
+                  <option value="">{tr('Chưa phân công')}</option>
                   {(teachers || [])
                     .filter((t) => String(t.status || '').toLowerCase() === 'active')
                     .filter((t) => teacherMatchesCourse(
@@ -530,7 +532,7 @@ export default function AddEnrollmentModal({
                           value={String(t.id || t._id)}
                           disabled={!sameBranch}
                         >
-                          {sameBranch ? t.name : `${t.name} (khác chi nhánh)`}
+                          {sameBranch ? t.name : `${t.name} (${tr('khác chi nhánh')})`}
                         </option>
                       );
                     })}
@@ -538,21 +540,21 @@ export default function AddEnrollmentModal({
               </div>
 
               <div>
-                <label className="cms-label">Lưu ý cho giảng viên</label>
+                <label className="cms-label">{tr('Lưu ý cho giảng viên')}</label>
                 <textarea
                   value={form.teacherAlert}
                   onChange={(e) => setForm((f) => ({ ...f, teacherAlert: e.target.value }))}
                   rows={3}
                   maxLength={500}
-                  placeholder="VD: Học chậm, cần ôn Word, học buổi tối..."
+                  placeholder={tr('VD: Học chậm, cần ôn Word, học buổi tối...')}
                   className="cms-input min-h-[4.5rem] resize-y"
                 />
-                <p className="text-[11px] text-slate-400 mt-1">GV thấy ngay khi mở hồ sơ khóa này. Không bắt buộc.</p>
+                <p className="text-[11px] text-slate-400 mt-1">{tr('GV thấy ngay khi mở hồ sơ khóa này. Không bắt buộc.')}</p>
               </div>
 
               <div className="cms-form-row">
                 <div>
-                  <label className="cms-label">Học phí</label>
+                  <label className="cms-label">{tr('Học phí')}</label>
                   <input
                     type="number"
                     min="0"
@@ -562,7 +564,7 @@ export default function AddEnrollmentModal({
                   />
                 </div>
                 <div>
-                  <label className="cms-label">Số buổi</label>
+                  <label className="cms-label">{tr('Số buổi')}</label>
                   <input
                     type="number"
                     min="1"
@@ -581,26 +583,26 @@ export default function AddEnrollmentModal({
                   className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
                 />
                 <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-slate-800 leading-tight">Thanh toán tiền mặt</span>
-                  <span className="block text-[11px] text-slate-500 leading-tight">HV đã nộp tiền mặt trực tiếp</span>
+                  <span className="block text-[13px] font-semibold text-slate-800 leading-tight">{tr('Thanh toán tiền mặt')}</span>
+                  <span className="block text-[11px] text-slate-500 leading-tight">{tr('HV đã nộp tiền mặt trực tiếp')}</span>
                 </span>
               </label>
             </div>
           </div>
 
           <div className="cms-sheet-footer">
-            <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">Hủy</button>
+            <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">{tr('Hủy')}</button>
             <button
               type="submit"
               disabled={loading || !form.courseId}
               className="cms-btn cms-btn-primary"
             >
               {loading ? (
-                <><Loader2 size={16} className="animate-spin" /> Đang lưu...</>
+                <><Loader2 size={16} className="animate-spin" /> {tr('Đang lưu...')}</>
               ) : form.paid ? (
-                <><CheckCircle2 size={16} /> Thêm khóa - đã thu tiền</>
+                <><CheckCircle2 size={16} /> {tr('Thêm khóa - đã thu tiền')}</>
               ) : (
-                <><CreditCard size={16} /> Quét QR &amp; thêm khóa</>
+                <><CreditCard size={16} /> {tr('Quét QR & thêm khóa')}</>
               )}
             </button>
           </div>

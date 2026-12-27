@@ -46,15 +46,12 @@ export default function ResultReviewModal({ review = [], onClose }) {
           role="dialog"
           aria-modal="true"
         >
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#06B6D4]" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-red-600" />
           <p className="text-sm font-bold text-slate-700">Chưa có dữ liệu xem lại cho lượt này.</p>
           <button
             type="button"
             onClick={onClose}
-            className={dewClass(
-              'dew-btn-primary mt-4 w-full py-2.5 text-sm font-extrabold cursor-pointer',
-              'mt-4 w-full rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-sm font-extrabold cursor-pointer',
-            )}
+            className="mt-4 w-full rounded-xl bg-red-600 hover:bg-red-700 text-white py-2.5 text-sm font-bold cursor-pointer"
           >
             Đóng
           </button>
@@ -79,8 +76,8 @@ export default function ResultReviewModal({ review = [], onClose }) {
         aria-modal="true"
         aria-labelledby="dp-review-title"
       >
-        {/* Thanh nhấn 4px xanh ngọc trên cùng */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#10B981] via-[#34D399] to-[#06B6D4]" />
+        {/* Thanh nhấn 4px đỏ thương hiệu trên cùng */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-red-600" />
 
         {/* Header */}
         <div className="flex items-center justify-between gap-3 px-6 pb-3 pt-5">
@@ -110,7 +107,7 @@ export default function ResultReviewModal({ review = [], onClose }) {
             onClick={() => setFilter('all')}
             className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition cursor-pointer ${
               filter === 'all'
-                ? dewClass('dew-btn-primary text-white', 'bg-emerald-600 text-white shadow-sm')
+                ? dewClass('dew-btn-primary text-white', 'bg-red-600 text-white shadow-xs')
                 : 'border border-slate-200 bg-slate-100/80 text-slate-600 hover:bg-slate-200/70'
             }`}
           >

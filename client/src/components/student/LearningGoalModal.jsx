@@ -105,27 +105,20 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
         aria-modal="true"
         aria-labelledby="learning-goal-title"
       >
-        <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50 px-4 sm:px-6 pb-3.5 sm:pb-4 pt-4 sm:pt-5 text-center">
-          <span className="cms-goal-droplet left-5 top-4 h-5 w-5 opacity-60" aria-hidden="true" />
-          <span className="cms-goal-droplet cms-goal-droplet--amber left-12 top-10 h-2.5 w-2.5 opacity-60 [animation-delay:1.4s]" aria-hidden="true" />
-          <span className="cms-goal-droplet right-12 top-8 h-3 w-3 opacity-60 [animation-delay:0.7s]" aria-hidden="true" />
-          <span className="cms-goal-droplet cms-goal-droplet--amber -right-2 bottom-2 h-8 w-8 opacity-40 [animation-delay:2.1s]" aria-hidden="true" />
-          <span className="cms-goal-droplet -left-3 bottom-0 h-7 w-7 opacity-40 [animation-delay:3s]" aria-hidden="true" />
+        <div className="relative shrink-0 bg-white border-b border-slate-100 px-4 sm:px-6 pb-3.5 sm:pb-4 pt-4 sm:pt-5 text-center">
           {!celebrate && (
             <button
               type="button"
               onClick={onClose}
               aria-label="Để sau"
-              className="absolute right-2.5 top-2.5 z-10 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/80 text-slate-500 hover:bg-white hover:text-slate-900 transition-colors"
+              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors cursor-pointer"
             >
               <X size={16} />
             </button>
           )}
-          <div className="relative mx-auto h-11 w-11 sm:h-13 sm:w-13">
-            {!celebrate && <span className="cms-goal-ring" aria-hidden="true" />}
-            {!celebrate && <span className="cms-goal-ring cms-goal-ring--late" aria-hidden="true" />}
-            <div className={`relative flex h-11 w-11 sm:h-13 sm:w-13 items-center justify-center rounded-full text-white ${celebrate ? 'cms-goal-pop bg-gradient-to-b from-emerald-400 to-emerald-600 shadow-[0_8px_18px_rgba(5,150,105,0.35),inset_0_2px_3px_rgba(255,255,255,0.45),inset_0_-3px_5px_rgba(6,78,59,0.45)]' : 'bg-gradient-to-b from-emerald-500 to-emerald-700 shadow-[0_8px_18px_rgba(5,150,105,0.35),inset_0_2px_3px_rgba(255,255,255,0.4),inset_0_-3px_5px_rgba(6,78,59,0.5)]'}`}>
-              {celebrate ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <Target size={22} className="sm:scale-110" aria-hidden="true" />}
+          <div className="relative mx-auto h-12 w-12">
+            <div className={`relative flex h-12 w-12 items-center justify-center rounded-2xl border ${celebrate ? 'cms-goal-pop bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'}`}>
+              {celebrate ? <Check size={24} strokeWidth={3} aria-hidden="true" /> : <Target size={24} aria-hidden="true" />}
             </div>
           </div>
           <h2 id="learning-goal-title" className="relative mt-2 sm:mt-2.5 text-base sm:text-lg font-black text-slate-900 leading-snug">
@@ -160,7 +153,7 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
             {resume ? (
               <>
                 <div className="cms-goal-pop mt-3.5 flex w-full items-center gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50/70 p-2.5 text-left">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-600 text-white">
                     <PlayCircle size={20} aria-hidden="true" />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -201,16 +194,16 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
                         role="radio"
                         aria-checked={active}
                         onClick={() => setPeriod(option.id)}
-                        className={`relative rounded-xl border-2 px-1.5 py-1.5 sm:py-2 text-center transition ${active ? 'border-emerald-500 bg-emerald-50/80 text-emerald-700 shadow-2xs' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
+                        className={`relative rounded-xl border-2 px-1.5 py-1.5 sm:py-2 text-center transition ${active ? 'border-red-600 bg-red-50/40 text-red-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
                       >
                         {option.popular && (
-                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-b from-emerald-500 to-emerald-600 px-1.5 py-0.2 text-[8px] sm:text-[8.5px] font-black uppercase tracking-wide text-white shadow-2xs">
+                          <span className="absolute -top-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-0.2 text-[8px] sm:text-[8.5px] font-bold uppercase tracking-wide text-white">
                             Phổ biến
                           </span>
                         )}
-                        <Icon size={15} className={`mx-auto mb-0.5 ${active ? 'text-emerald-600' : 'text-slate-400'}`} aria-hidden="true" />
-                        <span className="block text-xs sm:text-sm font-black leading-tight">{option.label}</span>
-                        <span className="block text-[10px] sm:text-[10.5px] font-semibold text-slate-400">{option.days} ngày</span>
+                        <Icon size={15} className={`mx-auto mb-0.5 ${active ? 'text-red-600' : 'text-slate-400'}`} aria-hidden="true" />
+                        <span className="block text-xs sm:text-sm font-bold leading-tight">{option.label}</span>
+                        <span className={`block text-[10px] sm:text-[10.5px] font-semibold ${active ? 'text-red-600/80' : 'text-slate-400'}`}>{option.days} ngày</span>
                       </button>
                     );
                   })}
@@ -245,17 +238,16 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
                         aria-checked={active}
                         aria-label={`${value} giờ mỗi ngày, ${tone.label}`}
                         onClick={() => setHours(value)}
-                        className={`rounded-xl border-2 py-1.5 sm:py-2 text-center transition ${active ? 'shadow-2xs' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
-                        style={active ? { borderColor: tone.color, background: tone.soft, color: tone.color } : undefined}
+                        className={`rounded-xl border-2 py-1.5 sm:py-2 text-center transition ${active ? 'border-red-600 bg-red-50 text-red-700' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'}`}
                       >
                         <span className="block text-sm sm:text-base font-black leading-tight">{value}</span>
-                        <span className="block text-[9.5px] font-semibold text-slate-400">giờ</span>
+                        <span className={`block text-[9.5px] font-semibold ${active ? 'text-red-600' : 'text-slate-400'}`}>giờ</span>
                         <span className="mx-auto mt-0.5 flex h-1.5 items-end justify-center gap-[2px]" aria-hidden="true">
                           {LEARNING_GOAL_HOURS.map((bar) => (
                             <span
                               key={bar}
                               className="w-[2.5px] rounded-full"
-                              style={{ height: `${2 + bar * 1.2}px`, background: bar <= value ? tone.color : '#E2E8F0', opacity: bar <= value ? (active ? 1 : 0.55) : 1 }}
+                              style={{ height: `${2 + bar * 1.2}px`, background: bar <= value ? (active ? '#DC2626' : tone.color) : '#E2E8F0', opacity: bar <= value ? (active ? 1 : 0.55) : 1 }}
                             />
                           ))}
                         </span>
@@ -265,12 +257,12 @@ export default function LearningGoalModal({ open, currentGoal, onClose, onSaved 
                 </div>
               </div>
 
-              <div className="rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-50/60 px-3 py-2 sm:py-2.5 text-center">
-                <p className="text-xs sm:text-[12.5px] text-emerald-800 leading-snug">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:py-2.5 text-center">
+                <p className="text-xs sm:text-[12.5px] text-slate-800 leading-snug">
                   Tổng cộng <strong>{hours * selectedPeriod.days} giờ</strong> trong <strong>{selectedPeriod.days} ngày</strong>
                 </p>
-                <p className="mt-0.5 flex items-center justify-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-emerald-700">
-                  <CalendarCheck size={12} aria-hidden="true" /> Hoàn thành dự kiến {endDate}
+                <p className="mt-0.5 flex items-center justify-center gap-1 text-[10.5px] sm:text-[11px] font-semibold text-slate-600">
+                  <CalendarCheck size={12} className="text-slate-500" aria-hidden="true" /> Hoàn thành dự kiến {endDate}
                 </p>
                 <p className="mt-1 flex items-center justify-center gap-1 text-[10px] sm:text-[10.5px] italic text-slate-500">
                   <Sparkles size={11} className="text-amber-500" aria-hidden="true" /> {goalMotivation(hours)}

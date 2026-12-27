@@ -183,7 +183,7 @@ export default function PinLockSettingsModal({ userKey }) {
                   onClick={() => { close(); window.dispatchEvent(new CustomEvent(PIN_LOCK_NOW_EVENT)); }}
                   className={isDewSkill
                     ? 'dew-btn-primary inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-sm font-extrabold text-white cursor-pointer'
-                    : 'cms-pin-press inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2.5 text-sm font-bold text-white'}
+                    : 'cms-pin-press inline-flex items-center justify-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-3 py-2.5 text-sm font-bold text-white'}
                 >
                   <Lock size={15} aria-hidden="true" /> Khóa ngay
                 </button>

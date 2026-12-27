@@ -105,7 +105,7 @@ function renderInlineMarkdown(text, keyPrefix = 'in') {
       nodes.push(
         <code
           key={`${keyPrefix}-c-${idx++}`}
-          className="rounded bg-black/45 px-1.5 py-0.5 font-mono text-[11px] text-amber-200 border border-white/10"
+          className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-200 border border-emerald-400/30"
         >
           {token.slice(1, -1)}
         </code>,
@@ -135,12 +135,12 @@ function splitTableCells(line) {
     .replace(/^\|/, '')
     .replace(/\|$/, '')
     .split('|')
-    .map((cell) => cell.trim());
+    .map((cell) => cell.replace(/<br\s*\/?>/gi, ' ').trim());
 }
 
 function isTableSeparator(line) {
   const cells = splitTableCells(line);
-  return cells.length >= 2 && cells.every((c) => /^:?-{2,}:?$/.test(c));
+  return cells.length >= 2 && cells.every((c) => /^:?-{1,}:?$/.test(c));
 }
 
 function AiMarkdownContent({ content }) {
@@ -213,12 +213,12 @@ function AiMarkdownContent({ content }) {
         i += 1;
       }
       blocks.push(
-        <div key={`tbl-${blocks.length}`} className="my-2 overflow-x-auto rounded-xl border border-white/15 bg-black/25">
+        <div key={`tbl-${blocks.length}`} className="my-2 overflow-x-auto rounded-xl border border-emerald-400/20 bg-black/30">
           <table className="w-full border-collapse text-left text-[11.5px]">
-            <thead className="bg-emerald-500/15 text-emerald-200">
+            <thead className="bg-emerald-500/15 text-emerald-200 border-b border-emerald-400/25">
               <tr>
                 {headers.map((h, hIdx) => (
-                  <th key={hIdx} className="border-b border-white/15 px-2.5 py-1.5 font-extrabold">
+                  <th key={hIdx} className="px-2.5 py-1.5 font-extrabold whitespace-nowrap">
                     {renderInlineMarkdown(h, `th-${blocks.length}-${hIdx}`)}
                   </th>
                 ))}
@@ -228,7 +228,7 @@ function AiMarkdownContent({ content }) {
               {rows.map((row, rIdx) => (
                 <tr key={rIdx} className={rIdx % 2 === 1 ? 'bg-white/[0.04]' : 'bg-transparent'}>
                   {headers.map((_, cIdx) => (
-                    <td key={cIdx} className="px-2.5 py-1.5 align-top leading-relaxed">
+                    <td key={cIdx} className={`px-2.5 py-1.5 align-top leading-relaxed ${cIdx === 0 ? 'font-semibold text-white' : 'text-slate-200'}`}>
                       {renderInlineMarkdown(row[cIdx] || '', `td-${blocks.length}-${rIdx}-${cIdx}`)}
                     </td>
                   ))}
@@ -301,7 +301,7 @@ function AiMarkdownContent({ content }) {
         <ol key={`ol-${blocks.length}`} className="my-1 space-y-1.5 pl-0.5">
           {items.map((item, liIdx) => (
             <li key={liIdx} className="flex items-start gap-2 text-[12px] leading-relaxed text-slate-200">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-[10px] font-black text-emerald-300">
+              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-400/30 text-[10px] font-black text-emerald-200">
                 {item.num}
               </span>
               <span className="min-w-0 flex-1">{renderInlineMarkdown(item.text, `ol-${blocks.length}-${liIdx}`)}</span>
@@ -504,7 +504,7 @@ export default function LessonAiAssistantPanel({ lessonTitle = '', unitTitle = '
               onClick={() => setTab(item.key)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition !shadow-none ${
                 tab === item.key
-                  ? 'bg-emerald-500 text-white'
+                  ? 'bg-red-600 text-white'
                   : 'bg-white/10 text-white/75 hover:bg-white/15'
               }`}
             >
@@ -599,8 +599,8 @@ export default function LessonAiAssistantPanel({ lessonTitle = '', unitTitle = '
               key={idx}
               className={`rounded-2xl px-3.5 py-2.5 ${
                 msg.role === 'user'
-                  ? 'ml-8 bg-emerald-600/85 text-white text-[12px] font-medium shadow-xs'
-                  : 'mr-2 border border-white/12 bg-white/[0.05] text-slate-200'
+                  ? 'ml-8 bg-red-600/85 text-white text-[12px] font-medium shadow-xs'
+                  : 'w-full border border-white/12 bg-white/[0.05] text-slate-200'
               }`}
             >
               {msg.title && (
@@ -631,7 +631,7 @@ export default function LessonAiAssistantPanel({ lessonTitle = '', unitTitle = '
             </div>
           ))}
           {asking && (
-            <div className="mr-4 inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-[11px] font-semibold text-emerald-300">
+            <div className="mr-4 inline-flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-500/10 px-3 py-2 text-[11px] font-semibold text-emerald-300">
               <Loader2 size={13} className="animate-spin" /> AI đang trả lời...
             </div>
           )}
@@ -650,12 +650,12 @@ export default function LessonAiAssistantPanel({ lessonTitle = '', unitTitle = '
                 ? 'Đã hết 0% dung lượng - bấm Hỏi để xem gói không giới hạn'
                 : 'Hỏi AI (VD: lỗi #N/A vlookup, hàm IF, căn lề Word...)'
             }
-            className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-emerald-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
+            className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white placeholder:text-white/40 focus:border-red-200 focus:outline-none disabled:cursor-not-allowed disabled:opacity-55"
           />
           <button
             type="submit"
             disabled={!question.trim() || asking}
-            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-black text-white hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-40 !shadow-none"
+            className="inline-flex items-center gap-1 rounded-xl bg-red-600 px-3 py-2 text-xs font-black text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-40 !shadow-none"
           >
             {asking ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
             {asking ? 'Đang hỏi' : 'Hỏi'}

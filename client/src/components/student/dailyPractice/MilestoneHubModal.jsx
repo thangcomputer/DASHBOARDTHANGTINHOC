@@ -62,13 +62,13 @@ const SECTION_META = {
     title: 'Video bài giảng',
     defaultSub: 'Xem video bài giảng',
     icon: Clapperboard,
-    iconBg: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    iconBg: 'bg-slate-100 text-slate-700 ring-emerald-200',
   },
   practice: {
     title: 'Luyện tập',
     defaultSub: 'Làm bài tập và kiểm tra',
     icon: Gamepad2,
-    iconBg: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    iconBg: 'bg-slate-100 text-slate-700 ring-emerald-200',
   },
 };
 
@@ -478,7 +478,7 @@ export default function MilestoneHubModal({
                     else onClose();
                   }}
                   aria-label={activeSection ? 'Quay lại bài học' : 'Trở về lộ trình'}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50/70 hover:text-emerald-800 focus:outline-none focus-visible:outline-2 focus-visible:outline-emerald-600 focus-visible:outline-offset-2 cursor-pointer !shadow-none"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-1.5 text-xs font-extrabold text-slate-700 transition hover:border-slate-200 hover:bg-slate-100/70 hover:text-slate-700 focus:outline-none focus-visible:outline-2 focus-visible:outline-emerald-600 focus-visible:outline-offset-2 cursor-pointer !shadow-none"
                 >
                   <ArrowLeft size={14} className="shrink-0" aria-hidden="true" />
                   <span>{activeSection ? 'Quay lại bài học' : 'Trở về lộ trình'}</span>
@@ -487,16 +487,16 @@ export default function MilestoneHubModal({
                 <div className="flex items-center gap-2 shrink-0">
                   {activeSection && activeSectionCompleted ? (
                     <span
-                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700"
+                      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-[11px] font-extrabold text-slate-700"
                       aria-label="Đã hoàn thành"
                     >
                       {savingSection
-                        ? <Loader2 size={13} className="animate-spin text-emerald-600" />
+                        ? <Loader2 size={13} className="animate-spin text-slate-700" />
                         : <CheckCircle2 size={13} className="text-emerald-600" />}
                       <span>Đã hoàn thành</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-emerald-100/85 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-800">
+                    <span className="inline-flex items-center rounded-full bg-slate-100/85 px-2.5 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-slate-700">
                       {activeSection ? `Mức ${currentTabMeta.label}` : `Bài học ${String(milestoneIndex + 1).padStart(2, '0')}`}
                     </span>
                   )}
@@ -518,7 +518,7 @@ export default function MilestoneHubModal({
                 </span>
                 <div className="min-w-0 flex-1">
                   {activeSection ? (
-                    <p className="truncate text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    <p className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-700">
                       {node.label}
                     </p>
                   ) : null}
@@ -530,7 +530,7 @@ export default function MilestoneHubModal({
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
                           allThreeDone
-                            ? 'bg-emerald-100 text-emerald-800'
+                            ? 'bg-slate-100 text-slate-700'
                             : 'bg-slate-100 text-slate-700'
                         }`}
                       >
@@ -624,9 +624,9 @@ export default function MilestoneHubModal({
                       !unlocked
                         ? 'cursor-not-allowed border-slate-200 bg-slate-50/80 opacity-60'
                         : isSelectedReview
-                          ? 'border-emerald-500 bg-emerald-50/80 ring-2 ring-emerald-400/50'
+                          ? 'border-slate-200 bg-slate-100/80 ring-2 ring-emerald-400/50'
                           : done
-                            ? 'border-emerald-200 bg-emerald-50/30 hover:border-emerald-300'
+                            ? 'border-slate-200 bg-slate-100/30 hover:border-slate-200'
                             : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
                     }`}
                   >
@@ -646,7 +646,7 @@ export default function MilestoneHubModal({
                       !unlocked
                         ? 'border-slate-200 bg-slate-100 text-slate-500'
                         : done
-                          ? 'border-emerald-200 bg-emerald-100 text-emerald-800'
+                          ? 'border-slate-200 bg-slate-100 text-slate-700'
                           : 'border-slate-200 bg-slate-50 text-slate-700'
                     }`}>
                       {!unlocked && <Lock size={12} />}
@@ -817,7 +817,7 @@ export default function MilestoneHubModal({
                 <button
                   type="button"
                   onClick={handleContinueNextSection}
-                  className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-emerald-600 px-4 py-2 text-xs font-black text-white hover:bg-emerald-700 transition cursor-pointer !shadow-none"
+                  className="inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-red-600 px-4 py-2 text-xs font-black text-white hover:bg-red-600 transition cursor-pointer !shadow-none"
                 >
                   Tiếp tục <ChevronRight size={15} />
                 </button>

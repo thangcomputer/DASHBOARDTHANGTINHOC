@@ -53,7 +53,7 @@ test('hệ thống loader xịn xò: LoadingScreen, TopLoadingBar, HTML preloade
   assert.ok(kineticDotsCode.includes('from-emerald-300'), 'KineticDotsLoader phải có gradient màu xanh emerald');
 
   // 8. Kiểm tra index.html dùng tone xanh lá
-  assert.ok(indexHtml.includes('#059669') || indexHtml.includes('#34d399'), 'index.html preloader phải dùng màu xanh lá');
+  assert.ok(indexHtml.includes('#DC2626') || indexHtml.includes('#EF4444'), 'index.html preloader phải dùng màu đỏ thương hiệu');
 
   // 9. Kiểm tra mobile app đồng bộ KineticDotsLoader tone xanh lá
   const mobileLoaderCode = fs.readFileSync(path.join(root, 'thang-tin-hoc-mobile/src/components/KineticDotsLoader.tsx'), 'utf8');

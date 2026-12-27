@@ -196,7 +196,7 @@ export function DewAiPackagesModal({
                     <>
                       <Text style={styles.statusLabel}>Trạng thái Hỏi AI:</Text>
                       <View style={styles.unlimitedBadge}>
-                        <DewGradientFill colors={['#0F172A', '#1E293B']} direction="horizontal" borderRadius={999} />
+                        <DewGradientFill colors={['#F59E0B', '#D97706']} direction="horizontal" borderRadius={999} />
                         <InfinityIcon size={13} color="#FFFFFF" />
                         <Text style={styles.unlimitedText}>
                           {`Không giới hạn${expiryText ? ` · Hạn đến ${expiryText}` : ''}`}
@@ -293,7 +293,7 @@ export function DewAiPackagesModal({
                         accent={card.accent}
                         style={[
                           isThreeCol && styles.cardFlex,
-                          { backgroundColor: meta.cardBg, borderColor: isHighlighted ? '#0F172A' : meta.cardBorder },
+                          { backgroundColor: meta.cardBg, borderColor: isHighlighted ? '#DC2626' : meta.cardBorder },
                         ]}
                         contentStyle={styles.cardInner}
                       >

@@ -629,6 +629,130 @@ async function sumTodayPracticeDisplayXp(studentId, day = learningGoalService.vn
   return Math.max(0, sessionXp + studyXp + chestXp);
 }
 
+const DAILY_QUESTS = Object.freeze([
+  Object.freeze({ id: 'quiz', key: 'quiz', target: 10, rewardXp: 20 }),
+  Object.freeze({ id: 'video', key: 'video', target: 1, rewardXp: 15 }),
+  Object.freeze({ id: 'xp', key: 'xp50', target: 50, rewardXp: 25 }),
+]);
+
+function normalizeDailyQuestId(rawId) {
+  const s = String(rawId || '').trim().toLowerCase();
+  if (s === 'xp50') return 'xp';
+  return DAILY_QUESTS.some((q) => q.id === s) ? s : '';
+}
+
+function dailyQuestSourceKey(quest, studentId, day) {
+  return `daily_quest:${quest.key}:${studentId}:${day}`;
+}
+
+async function getClaimedDailyQuestIds(studentId, day = learningGoalService.vnDayKey()) {
+  if (!mongoose.Types.ObjectId.isValid(String(studentId || '')) || !day) return [];
+  const keyToId = new Map(DAILY_QUESTS.map((q) => [dailyQuestSourceKey(q, studentId, day), q.id]));
+  const rows = await LmsXpGrant.find({
+    studentId,
+    reason: 'daily_quest',
+    sourceKey: { $in: [...keyToId.keys()] },
+  }).select('sourceKey').lean();
+  const ids = [];
+  for (const row of rows) {
+    const id = keyToId.get(row.sourceKey);
+    if (id && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
+}
+
+/** Cộng thưởng XP nhiệm vụ hằng ngày khi học viên bấm mở rương (chống nhận trùng theo sourceKey). */
+async function claimDailyQuest(studentId, rawQuestId) {
+  const sid = requireId(studentId, 'Học viên');
+  const questId = normalizeDailyQuestId(rawQuestId);
+  const quest = DAILY_QUESTS.find((q) => q.id === questId);
+  if (!quest) throw httpError(400, 'Nhiệm vụ không hợp lệ');
+
+  const day = learningGoalService.vnDayKey();
+  const [goalData, todaySessions, todayXpBefore, claimedBefore, recoveryEarned] = await Promise.all([
+    learningGoalService.getLearningGoal(sid).catch(() => null),
+    DailyPracticeSession.countDocuments({ studentId: sid, status: 'finished', day }),
+    sumTodayPracticeDisplayXp(sid, day),
+    getClaimedDailyQuestIds(sid, day),
+    sumRecoveryXpEarnedToday(sid, day),
+  ]);
+  const todayVideos = goalData?.progress?.todayVideos || 0;
+  const todayQuestions = Math.max(
+    goalData?.progress?.todayQuestions || 0,
+    (todaySessions || 0) * rules.SESSION_SIZE,
+  );
+  const todayMinutes = goalData?.progress?.todayMinutes || 0;
+
+  if (claimedBefore.includes(quest.id)) {
+    const latestProfile = await getProfile(sid);
+    return {
+      questId: quest.id,
+      xp: 0,
+      rewardXp: quest.rewardXp,
+      already: true,
+      claimedDailyQuestIds: claimedBefore,
+      profileXp: rules.clampXp(latestProfile?.xpTotal),
+      studyXpTotal: rules.clampXp(latestProfile?.studyXpTotal),
+      todayXp: todayXpBefore,
+      stats: {
+        ...profileView(latestProfile, day, recoveryEarned),
+        todaySessions,
+        todayXp: todayXpBefore,
+        todayVideos,
+        todayQuestions,
+        todayMinutes,
+        claimedDailyQuestIds: claimedBefore,
+      },
+    };
+  }
+
+  if (quest.id === 'quiz' && todayQuestions < quest.target) {
+    throw httpError(400, 'Bạn cần hoàn thành 10 câu trắc nghiệm hôm nay trước khi mở rương');
+  }
+  if (quest.id === 'video' && todayVideos < quest.target) {
+    throw httpError(400, 'Bạn cần xem xong 1 video bài học hôm nay trước khi mở rương');
+  }
+  if (quest.id === 'xp' && todayXpBefore < quest.target) {
+    throw httpError(400, 'Bạn cần kiếm đủ 50 XP hôm nay trước khi mở rương');
+  }
+
+  const lmsProgressService = require('./lmsProgressService');
+  const grantRes = await lmsProgressService.grantXp({
+    studentId: sid,
+    amount: quest.rewardXp,
+    reason: 'daily_quest',
+    sourceKey: dailyQuestSourceKey(quest, sid, day),
+    countsForStreak: false,
+  });
+  const granted = grantRes?.granted !== false;
+
+  const [latestProfile, todayXp, claimedDailyQuestIds] = await Promise.all([
+    getProfile(sid),
+    sumTodayPracticeDisplayXp(sid, day),
+    getClaimedDailyQuestIds(sid, day),
+  ]);
+
+  return {
+    questId: quest.id,
+    xp: granted ? quest.rewardXp : 0,
+    rewardXp: quest.rewardXp,
+    already: !granted,
+    claimedDailyQuestIds,
+    profileXp: rules.clampXp(latestProfile?.xpTotal),
+    studyXpTotal: rules.clampXp(latestProfile?.studyXpTotal),
+    todayXp,
+    stats: {
+      ...profileView(latestProfile, day, recoveryEarned),
+      todaySessions,
+      todayXp,
+      todayVideos,
+      todayQuestions,
+      todayMinutes,
+      claimedDailyQuestIds,
+    },
+  };
+}
+
 /** Cộng thưởng XP nhiệm vụ hằng ngày (tối đa 1 lần/nhiệm vụ/ngày theo sourceKey). */
 async function syncDailyQuestRewards(
   studentId,
@@ -717,6 +841,12 @@ function profileView(profile, today, recoveryXpEarnedToday = 0) {
     equippedMascotId,
     ownedMascotAccessories: ownedMascotIds,
     equippedMascotAccessory: equippedMascotId,
+    microGoalMinutes: [5, 10, 15, 20].includes(Number(profile?.microGoalMinutes))
+      ? Number(profile.microGoalMinutes)
+      : null,
+    streakReminderEnabled: typeof profile?.streakReminderEnabled === 'boolean'
+      ? profile.streakReminderEnabled
+      : null,
     canRecoverStreak,
     recoverableStreakDays,
     checkpointFailPenalty: rules.CHECKPOINT_FAIL_PENALTY,
@@ -874,11 +1004,10 @@ async function getOverview(studentId) {
   const today = learningGoalService.vnDayKey();
   const lmsProgressService = require('./lmsProgressService');
   const topics = await DailyPracticeTopic.find({ active: true }).sort({ sortOrder: 1, createdAt: 1 }).lean();
-  const [freeCounts, student, lmsSettings, baseTodayXp, todaySessions, todayPlayers, recoveryEarned, goalData] = await Promise.all([
+  const [freeCounts, student, lmsSettings, todaySessions, todayPlayers, recoveryEarned, goalData] = await Promise.all([
     questionCounts(topics.map((topic) => topic._id), { freeOnly: true }),
     Student.findById(sid).select('_id name studentCode freePortal accountType').lean(),
     lmsProgressService.loadSettings(),
-    sumTodayPracticeDisplayXp(sid, today, { includeQuestBonus: false }),
     DailyPracticeSession.countDocuments({ studentId: sid, status: 'finished', day: today }),
     countTodayPlayers(today),
     sumRecoveryXpEarnedToday(sid, today),
@@ -891,15 +1020,10 @@ async function getOverview(studentId) {
     (todaySessions || 0) * rules.SESSION_SIZE,
   );
   const todayMinutes = goalData?.progress?.todayMinutes || 0;
-  await syncDailyQuestRewards(sid, today, {
-    todayQuestions,
-    todayVideos,
-    baseTodayXp,
-    hasPaidOrPathActivity: baseTodayXp > 0 || todayVideos > 0,
-  });
-  const [rawProfile, todayXp, xpConfig, ownedClassSummary, referralConfig] = await Promise.all([
+  const [rawProfile, todayXp, claimedDailyQuestIds, xpConfig, ownedClassSummary, referralConfig] = await Promise.all([
     getProfile(sid),
     sumTodayPracticeDisplayXp(sid, today),
+    getClaimedDailyQuestIds(sid, today),
     subscriptionService.getXpConfig(),
     require('./dewskillClassService').getStudentOwnedClassXpSummary(sid).catch(() => null),
     referralConfigService.getReferralConfig().catch(() => null),
@@ -933,9 +1057,11 @@ async function getOverview(studentId) {
       todayQuestions,
       todayMinutes,
       todayPlayers,
+      claimedDailyQuestIds,
       spacedRepetition,
       referral,
     },
+    claimedDailyQuestIds,
     spacedRepetition,
     referral,
   };
@@ -1727,10 +1853,9 @@ async function finishSession(studentId, sessionId) {
     streakIncreased: streak > rules.liveStreak(before, day),
     stats: {
       ...(await (async () => {
-        const [goalData, todaySessionsCount, baseTodayXp, recoveryEarned] = await Promise.all([
+        const [goalData, todaySessionsCount, recoveryEarned] = await Promise.all([
           learningGoalService.getLearningGoal(session.studentId).catch(() => null),
           DailyPracticeSession.countDocuments({ studentId: session.studentId, status: 'finished', day }),
-          sumTodayPracticeDisplayXp(session.studentId, day, { includeQuestBonus: false }),
           sumRecoveryXpEarnedToday(session.studentId, day),
         ]);
         const todayVideos = goalData?.progress?.todayVideos || 0;
@@ -1739,15 +1864,10 @@ async function finishSession(studentId, sessionId) {
           (todaySessionsCount || 0) * rules.SESSION_SIZE,
         );
         const todayMinutes = goalData?.progress?.todayMinutes || 0;
-        await syncDailyQuestRewards(session.studentId, day, {
-          todayQuestions,
-          todayVideos,
-          baseTodayXp,
-          hasPaidOrPathActivity: !isFree || baseTodayXp > 0 || todayVideos > 0,
-        });
-        const [latestProfile, todayXpDone] = await Promise.all([
+        const [latestProfile, todayXpDone, claimedDailyQuestIds] = await Promise.all([
           getProfile(session.studentId),
           sumTodayPracticeDisplayXp(session.studentId, day),
+          getClaimedDailyQuestIds(session.studentId, day),
         ]);
         return {
           ...profileView(latestProfile, day, recoveryEarned),
@@ -1756,6 +1876,7 @@ async function finishSession(studentId, sessionId) {
           todayVideos,
           todayQuestions,
           todayMinutes,
+          claimedDailyQuestIds,
           spacedRepetition,
         };
       })()),
@@ -2189,6 +2310,45 @@ async function equipMascotAccessory(studentId, accessoryId) {
   };
 }
 
+const VALID_MICRO_GOAL_MINUTES = new Set([5, 10, 15, 20]);
+
+async function updatePreferences(studentId, { microGoalMinutes, streakReminderEnabled } = {}) {
+  const sid = requireId(studentId, 'Học viên');
+  const existing = await getProfile(sid);
+  const patch = {};
+
+  if (microGoalMinutes !== undefined && microGoalMinutes !== null && microGoalMinutes !== '') {
+    const minutes = Number(microGoalMinutes);
+    if (!VALID_MICRO_GOAL_MINUTES.has(minutes)) {
+      throw httpError(400, 'Mức nhịp học mỗi ngày không hợp lệ (5, 10, 15 hoặc 20 phút)');
+    }
+    patch.microGoalMinutes = minutes;
+  }
+
+  if (typeof streakReminderEnabled === 'boolean') {
+    patch.streakReminderEnabled = streakReminderEnabled;
+  } else if (streakReminderEnabled === 'true' || streakReminderEnabled === 'false') {
+    patch.streakReminderEnabled = streakReminderEnabled === 'true';
+  }
+
+  const updated = Object.keys(patch).length > 0
+    ? await DailyPracticeProfile.findOneAndUpdate(
+      { studentId: sid },
+      { $set: patch },
+      { new: true },
+    ).lean()
+    : existing;
+
+  const day = learningGoalService.vnDayKey();
+  const view = profileView(updated || existing, day);
+  return {
+    microGoalMinutes: view.microGoalMinutes,
+    streakReminderEnabled: view.streakReminderEnabled,
+    ...view,
+    stats: view,
+  };
+}
+
 module.exports = {
   listTopics,
   createTopic,
@@ -2223,4 +2383,8 @@ module.exports = {
   getXpShopState,
   redeemXpShopItem,
   equipMascotAccessory,
+  DAILY_QUESTS,
+  getClaimedDailyQuestIds,
+  claimDailyQuest,
+  updatePreferences,
 };

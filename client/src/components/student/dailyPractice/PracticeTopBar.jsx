@@ -124,7 +124,7 @@ export default function PracticeTopBar({
                   className={`h-full rounded-full transition-all duration-500 ease-out ${
                     combo >= 3
                       ? 'bg-gradient-to-r from-amber-400 to-orange-500'
-                      : 'bg-slate-900'
+                      : 'bg-red-600'
                   }`}
                   style={{ width: `${Math.max(safePct, 6)}%` }}
                 />
@@ -170,7 +170,7 @@ export default function PracticeTopBar({
                 aria-label={isVoiceEnabled ? 'Tắt giọng đọc trợ lý Hạt Nước' : 'Bật giọng đọc trợ lý Hạt Nước'}
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition active:scale-95 cursor-pointer ${
                   isVoiceEnabled
-                    ? 'bg-slate-900 text-white shadow-xs hover:bg-slate-800'
+                    ? 'bg-red-600 text-white shadow-xs hover:bg-red-700'
                     : 'border border-slate-200 bg-white text-slate-400 hover:bg-slate-50'
                 }`}
               >
@@ -221,7 +221,7 @@ export default function PracticeTopBar({
       </button>
 
       {/* Giữa: Hộp kính tiến độ + badge +5 XP khi đúng */}
-      <div className={`min-w-[200px] flex-1 rounded-2xl border bg-white/88 px-4 py-2.5 shadow-sm backdrop-blur-xl transition-all ${
+      <div className={`min-w-[160px] sm:min-w-[200px] flex-1 rounded-2xl border bg-white/88 px-4 py-2.5 shadow-sm backdrop-blur-xl transition-all ${
         combo >= 3 ? 'border-amber-300/90 ring-2 ring-amber-300/50 shadow-[0_0_16px_rgba(245,158,11,0.28)]' : 'border-white'
       }`}>
         <QuizProgressBar
@@ -259,7 +259,7 @@ export default function PracticeTopBar({
               title={isVoiceEnabled ? 'Giọng đọc đang bật · Bấm để tắt' : 'Giọng đọc đang tắt · Bấm để bật'}
               className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition cursor-pointer ${
                 isVoiceEnabled
-                  ? 'bg-slate-900 text-white shadow-xs hover:bg-slate-800'
+                  ? 'bg-red-600 text-white shadow-xs hover:bg-red-700'
                   : 'border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600'
               }`}
             >
@@ -301,7 +301,7 @@ export default function PracticeTopBar({
           className={`relative inline-flex items-center gap-1.5 rounded-full border border-amber-300/80 bg-gradient-to-b from-[#FDE68A] via-[#F59E0B] to-[#D97706] px-4 py-2 text-xs font-bold text-amber-950 shadow-md tabular-nums sm:text-sm ${
             xpPopActive ? 'dew-animate-pop' : ''
           }`}
-          style={{ boxShadow: '0 8px 18px -6px rgba(217,119,6,0.45), inset 0 2px 2px rgba(255,255,255,0.65)' }}
+          style={{ boxShadow: '0 2px 6px rgba(217,119,6,0.22)' }}
           title={stakeXp > 0
             ? `Ví ${userXP} XP · Thử thách ${stakeXp} XP`
             : (perQuestionXp > 0 ? `Ví ${userXP} XP · ${perQuestionXp} XP/câu` : `Ví ${userXP} XP · Ôn tập`)}

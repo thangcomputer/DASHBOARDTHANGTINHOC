@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { TIER_STYLES } from './catalogMarketplaceData';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
+import { resolveMediaUrl } from '../../../services/api';
 
 const ONBOARDING_TIERS = [
   { key: 'cap-1', label: 'Tiểu học (1–5)' },
@@ -99,7 +100,7 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
               <span className="h-1.5 w-1.5 rounded-full bg-red-600" aria-hidden="true" />
               Thiết lập lộ trình học
             </span>
-            <span className="rounded-md bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700 ring-1 ring-inset ring-red-600/15">
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
               Miễn phí Chặng 1
             </span>
           </div>
@@ -132,13 +133,13 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                     }}
                     className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition cursor-pointer ${
                       active
-                        ? 'border-red-600 bg-red-50/70 text-red-950 ring-1 ring-red-600/20'
+                        ? 'border-red-600 bg-white text-slate-900 ring-1 ring-red-600/20'
                         : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50/70'
                     }`}
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${
-                        active ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-500'
+                        active ? 'bg-red-50 text-red-600' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       <TierIcon size={15} aria-hidden="true" />
@@ -186,13 +187,21 @@ export default function CourseOnboardingModal({ open, classes = [], onSelectTria
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition ${
+                        className={`relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg transition ${
                           active
                             ? 'bg-red-600 text-white'
                             : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70'
                         }`}
                       >
                         <Monitor size={17} aria-hidden="true" />
+                        {cls.thumbnail ? (
+                          <img
+                            src={resolveMediaUrl(cls.thumbnail)}
+                            alt=""
+                            className="absolute inset-0 h-full w-full rounded-lg object-cover"
+                            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                          />
+                        ) : null}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">

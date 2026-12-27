@@ -43,7 +43,7 @@ async function upsertReviewTeacher({ phone, password, now }) {
       name: 'Giảng Viên Review Store',
       phone,
       zalo: phone,
-      email: 'review.teacher@thangtinhoc.edu.vn',
+      email: 'review.teacher@giasutinhoc24h.com',
       role: 'teacher',
       adminRole: null,
       status: 'active',
@@ -59,7 +59,7 @@ async function upsertReviewTeacher({ phone, password, now }) {
   } else {
     teacher.name = 'Giảng Viên Review Store';
     teacher.zalo = phone;
-    teacher.email = teacher.email || 'review.teacher@thangtinhoc.edu.vn';
+    teacher.email = teacher.email || 'review.teacher@giasutinhoc24h.com';
     teacher.role = 'teacher';
     teacher.adminRole = null;
     teacher.status = 'active';
@@ -101,7 +101,7 @@ async function upsertReviewStudent({ phone, password, teacher, now }) {
       name: 'HOC VIEN REVIEW STORE',
       phone,
       zalo: phone,
-      email: 'review.student@thangtinhoc.edu.vn',
+      email: 'review.student@giasutinhoc24h.com',
       course: 'Tin học Văn phòng',
       learningMode: 'ONLINE',
       price: 0,
@@ -130,7 +130,7 @@ async function upsertReviewStudent({ phone, password, teacher, now }) {
   } else {
     student.name = 'HOC VIEN REVIEW STORE';
     student.zalo = phone;
-    student.email = student.email || 'review.student@thangtinhoc.edu.vn';
+    student.email = student.email || 'review.student@giasutinhoc24h.com';
     student.course = student.course || 'Tin học Văn phòng';
     student.learningMode = 'ONLINE';
     student.paid = true;
@@ -257,11 +257,11 @@ async function main() {
 
     console.log('\n✅ Đã khởi tạo / cập nhật xong 2 tài khoản Review Store (AN TOÀN, không xóa dữ liệu thật):');
     console.log('------------------------------------------------------------------');
-    console.log(`1. HỌC VIÊN (chọn vai trò "Học viên"):`);
+    console.log(`1. HỌC VIÊN (form mặc định ngay trên màn hình Đăng nhập):`);
     console.log(`   - SĐT      : ${studentPhone}`);
     console.log(`   - Mật khẩu : ${studentPassword}`);
     console.log(`   - Khóa DewSkill mẫu đã gán: ${grantedDewClasses}`);
-    console.log(`2. GIẢNG VIÊN (chọn vai trò "Giảng viên"):`);
+    console.log(`2. GIẢNG VIÊN (chạm liên kết "Đăng nhập dành cho Giảng viên" ở cuối màn hình Đăng nhập):`);
     console.log(`   - SĐT      : ${teacherPhone}`);
     console.log(`   - Mật khẩu : ${teacherPassword}`);
     console.log('------------------------------------------------------------------');

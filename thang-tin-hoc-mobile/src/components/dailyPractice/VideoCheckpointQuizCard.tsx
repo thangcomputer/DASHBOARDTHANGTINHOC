@@ -147,7 +147,7 @@ export function VideoCheckpointQuizCard({
             </View>
           ) : (
             <View style={styles.xpPill}>
-              <Zap size={11} color="#15803D" fill="#22C55E" />
+              <Zap size={11} color="#DC2626" fill="#EF4444" />
               <Text style={styles.xpPillText}>{`+${xpReward} XP`}</Text>
             </View>
           )}
@@ -195,7 +195,7 @@ export function VideoCheckpointQuizCard({
             style={[styles.screenPickBtn, (grading || checkBusy) && { opacity: 0.6 }]}
             accessibilityRole="button"
           >
-            <ImageIcon size={18} color="#15803D" />
+            <ImageIcon size={18} color="#DC2626" />
             <Text style={styles.screenPickText}>
               {grading ? 'AI đang chấm…' : missed ? 'Chọn ảnh bài làm mới' : 'Tải ảnh chụp bài làm'}
             </Text>
@@ -788,7 +788,7 @@ const styles = StyleSheet.create({
     borderRadius: 9999,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.34)',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   submitBtnDisabled: {
     opacity: 0.5,

@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { pathTopicPrimaryCtaLabel } from '../../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { buildHeroStreakTagline } from '../../../../../shared/dailyPractice/heroTagline.mjs';
+import { useLanguage } from '../../../context/LanguageContext';
 import { resolveMediaUrl } from '../../../services/api';
 import { resolvePreviewHolidayFromSearch, useSeasonalBannerTheme } from '../../../utils/seasonalBannerTheme';
 import useAIQuota from '../../../hooks/useAIQuota';
@@ -17,9 +18,9 @@ import StreakCelebration from './StreakCelebration';
 const WEEK_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
 
 function renderHighlightedTagline(text) {
-  const parts = String(text || '').split(/(\d+\s*ngày|\+\d+\s*XP)/gi);
+  const parts = String(text || '').split(/(\d+\s*(?:ngày|days?)|\+\d+\s*XP)/gi);
   return parts.map((part, idx) => (
-    /^\d+\s*ngày$|^\+\d+\s*XP$/i.test(part)
+    /^\d+\s*(?:ngày|days?)$|^\+\d+\s*XP$/i.test(part)
       ? <span key={idx} className="font-black text-orange-500">{part}</span>
       : <span key={idx}>{part}</span>
   ));
@@ -113,6 +114,8 @@ export default function DailyPracticeHero({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { language, t, tr } = useLanguage();
+  const weekLabels = language === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : WEEK_LABELS;
   const streak = stats?.streak || 0;
   const playedToday = Boolean(stats?.playedToday);
   let mood = 'determinedSoft';
@@ -225,7 +228,7 @@ export default function DailyPracticeHero({
         <>
           <dt className={labelCls}>
             {icon}
-            <span className="truncate">{label}</span>
+            <span className="truncate">            {label}</span>
           </dt>
           <dd className={`${valCls} pl-0.5`}>{valueNode}</dd>
         </>
@@ -271,10 +274,10 @@ export default function DailyPracticeHero({
             {renderTileContent(
               <GoldStarStatSvg size={iconSize} />,
               <>
-                <span>XP Học tập</span>
+                <span>{t('XP Học tập', 'Study XP')}</span>
                 {!compact ? (
                   <span className="rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-extrabold text-sky-700">
-                    Cửa hàng
+                    {t('Cửa hàng', 'Store')}
                   </span>
                 ) : null}
               </>,
@@ -286,12 +289,12 @@ export default function DailyPracticeHero({
           </button>
         ) : (
           <div
-            title="XP học tập & chuỗi tích lũy - chỉ tăng khi học, không bị trừ khi hỏi AI hay làm sai"
+            title={t('XP học tập & chuỗi tích lũy - chỉ tăng khi học, không bị trừ khi hỏi AI hay làm sai', 'Study XP and streak - earned by studying and never deducted for AI questions or incorrect answers')}
             className={pillCls}
           >
             {renderTileContent(
               <GoldStarStatSvg size={iconSize} />,
-              'XP Học tập',
+              t('XP Học tập', 'Study XP'),
               <span className="text-slate-900">
                 <AnimatedXpCounter value={studyXp} formatLocale />
                 <span className="ml-0.5 text-[10.5px] font-extrabold text-sky-600">XP</span>
@@ -303,10 +306,10 @@ export default function DailyPracticeHero({
         <div className={pillCls}>
           {renderTileContent(
             <FlameStatSvg size={iconSize} />,
-            'Chuỗi học',
+            t('Chuỗi học', 'Study streak'),
             <>
               <span className="text-orange-500">{streak}</span>
-              <span className="ml-0.5 font-extrabold text-slate-800">ngày</span>
+              <span className="ml-0.5 font-extrabold text-slate-800">{t('ngày', 'days')}</span>
             </>,
           )}
         </div>
@@ -314,7 +317,7 @@ export default function DailyPracticeHero({
         <div className={pillCls}>
           {renderTileContent(
             <TrophyStatSvg size={iconSize} />,
-            'Chương',
+            t('Chương', 'Units'),
             <span className="text-slate-900">
               {(pathMode || courseTotal > 0) ? `${courseCompleted}/${courseTotal || '-'}` : '0/0'}
             </span>,
@@ -369,12 +372,12 @@ export default function DailyPracticeHero({
                 {seasonalTheme.holidayPillEmoji ? (
                   <span aria-hidden="true">{seasonalTheme.holidayPillEmoji}</span>
                 ) : null}
-                <span>{seasonalTheme.holidayPillText}</span>
+                <span>{tr(seasonalTheme.holidayPillText)}</span>
               </p>
             ) : null}
 
             <h1 className="!text-[14.5px] sm:!text-[15.5px] font-extrabold !leading-snug text-slate-900">
-              {renderHighlightedTagline(tagline)}
+              {renderHighlightedTagline(tr(tagline))}
             </h1>
 
             {showStreakBadge ? (
@@ -391,7 +394,7 @@ export default function DailyPracticeHero({
               <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-700">
                 <CalendarCheck size={12} aria-hidden="true" />
               </span>
-              Tiến độ khóa học
+              {t('Tiến độ khóa học', 'Course progress')}
             </span>
             <span className="font-black tabular-nums text-slate-900">{coursePct}%</span>
           </div>
@@ -402,20 +405,20 @@ export default function DailyPracticeHero({
             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <p className="text-[11px] font-semibold text-slate-700">
                 {chapterDone
-                  ? 'Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.'
-                  : `Đang học: ${pathTopic.topic.name} · ${chapterCompleted}/${chapterTotal} chặng`}
+                  ? t('Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.', 'You have completed all units in this topic.')
+                  : t(`Đang học: ${tr(pathTopic.topic.name)} · ${chapterCompleted}/${chapterTotal} chặng`, `Studying: ${tr(pathTopic.topic.name)} · ${chapterCompleted}/${chapterTotal} units`)}
               </p>
               <p className="text-[10.5px] font-bold text-slate-600">
-                (hoàn thành chặng để mở bài mới & nhận XP)
+                {t('(hoàn thành chặng để mở bài mới & nhận XP)', '(complete units to unlock lessons and earn XP)')}
               </p>
             </div>
           ) : mode === 'free' && courseProgress?.subjectName ? (
             <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
               <p className="text-[11px] font-semibold text-slate-700">
-                Đang học: {courseProgress.subjectName} · {courseCompleted}/{courseTotal} bài
+                {t(`Đang học: ${tr(courseProgress.subjectName)} · ${courseCompleted}/${courseTotal} bài`, `Studying: ${tr(courseProgress.subjectName)} · ${courseCompleted}/${courseTotal} lessons`)}
               </p>
               <p className="text-[10.5px] font-bold text-slate-600">
-                (trả lời đúng +5 XP · sai −5 XP)
+                {t('(trả lời đúng +5 XP · sai −5 XP)', '(correct answer +5 XP · incorrect answer −5 XP)')}
               </p>
             </div>
           ) : (
@@ -462,7 +465,7 @@ export default function DailyPracticeHero({
 
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <div className="grid grid-cols-7 gap-1">
-            {WEEK_LABELS.map((label, index) => {
+            {weekLabels.map((label, index) => {
               const isToday = index === todayIndex;
               const active = (isToday && playedToday)
                 || (index < todayIndex && streak >= (todayIndex - index + (playedToday ? 1 : 0)));
@@ -481,7 +484,11 @@ export default function DailyPracticeHero({
                     </svg>
                   ) : null}
                   <span
-                    title={active ? `${label}: Đã hoàn thành (Chuỗi ${streak} ngày)` : isToday ? `${label}: Hôm nay (Chưa hoàn thành lượt luyện)` : label}
+                    title={active
+                      ? t(`${label}: Đã hoàn thành (Chuỗi ${streak} ngày)`, `${label}: Completed (streak: ${streak} days)`)
+                      : isToday
+                        ? t(`${label}: Hôm nay (Chưa hoàn thành lượt luyện)`, `${label}: Today (practice not completed yet)`)
+                        : label}
                     className={`flex h-7 w-7 2xl:h-8 2xl:w-8 items-center justify-center rounded-full text-[10.5px] font-extrabold transition-all ${active
                       ? 'bg-gradient-to-b from-amber-400 to-orange-500 text-white shadow-[0_3px_10px_-2px_rgba(249,115,22,0.5)] border border-white'
                       : isToday
@@ -498,7 +505,7 @@ export default function DailyPracticeHero({
 
           <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10.5px] font-bold text-slate-700">
             <Gift size={13} className="shrink-0 text-red-600" aria-hidden="true" />
-            <span className="leading-snug">Học liên tục 7 ngày để nhận thưởng đặc biệt!</span>
+            <span className="leading-snug">{t('Học liên tục 7 ngày để nhận thưởng đặc biệt!', 'Study for 7 days in a row to earn a special reward!')}</span>
           </div>
         </div>
       </div>
@@ -508,12 +515,12 @@ export default function DailyPracticeHero({
           type="button"
           disabled={primaryDisabled}
           onClick={onPrimaryAction}
-          className="inline-flex h-9 min-w-[136px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#F87171] via-[#DC2626] to-[#991B1B] px-4 text-[13px] font-black text-white shadow-[0_3px_0_#7F1D1D,0_8px_16px_-10px_rgba(185,28,28,0.48)] transition hover:brightness-105 active:translate-y-[1.5px] active:shadow-[0_1.5px_0_#7F1D1D] cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
+          className="dew-btn-primary inline-flex h-9 min-w-[136px] flex-1 items-center justify-center gap-1.5 px-4 text-[13px] font-bold cursor-pointer disabled:cursor-not-allowed disabled:opacity-55"
         >
           {mode === 'free'
             ? <Rocket size={15} aria-hidden="true" />
             : <Play size={14} fill="currentColor" aria-hidden="true" />}
-          <span>{ctaLabel}</span>
+          <span>{tr(ctaLabel)}</span>
         </button>
 
         <SoundToggleButton className="h-9 !rounded-xl !border-slate-200/90 !bg-white !px-3 !text-xs !text-slate-700 hover:!border-slate-300" />
@@ -521,7 +528,7 @@ export default function DailyPracticeHero({
         {typeof stats?.todayXp === 'number' ? (
           <div className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-200/80 bg-amber-50/90 px-3 text-[11.5px] font-bold tabular-nums text-slate-700 whitespace-nowrap">
             <Zap size={13} className="text-amber-500 fill-amber-400" aria-hidden="true" />
-            <span>Học hôm nay:</span>
+            <span>{t('Học hôm nay:', 'Today:')}</span>
             <span className="font-black text-red-600">+{todayStudyXp} XP</span>
           </div>
         ) : null}
@@ -533,7 +540,7 @@ export default function DailyPracticeHero({
             className="inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 text-[11.5px] font-extrabold text-slate-800 transition hover:bg-slate-50 cursor-pointer"
           >
             <Award size={13} className="text-red-600" aria-hidden="true" />
-            <span>Chứng nhận QR</span>
+            <span>{t('Chứng nhận QR', 'QR certificate')}</span>
           </button>
         ) : null}
       </div>

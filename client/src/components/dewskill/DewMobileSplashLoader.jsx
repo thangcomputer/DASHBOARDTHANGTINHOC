@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { isDewSkillAccount } from '../../utils/dewskillTheme';
 import { getLearnerCallName } from '../../utils/dewMascotVoice';
 import { setLoginOverlay } from '../../utils/loginOverlayGate';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const DEW_SPLASH_SEEN_KEY = 'dew_mobile_splash_seen';
 const HOLD_MS = 1200;
@@ -10,10 +11,10 @@ const REDUCED_HOLD_MS = 400;
 const EXIT_MS = 300;
 
 const SPLASH_TIPS = [
-  'Mẹo nhanh: Nhấn Ctrl + S thường xuyên để lưu bài Word & Excel.',
-  'Mẹo nhanh: Luyện đều 5 phút mỗi ngày để giữ chuỗi và nhân thưởng XP.',
-  'Mẹo nhanh: Dùng Ctrl + Z để hoàn tác ngay thao tác vừa làm.',
-  'Mẹo nhanh: Chọn Ctrl + Shift + V để dán văn bản không dính định dạng cũ.',
+  { vi: 'Mẹo nhanh: Nhấn Ctrl + S thường xuyên để lưu bài Word & Excel.', en: 'Quick tip: Press Ctrl + S regularly to save your Word and Excel work.' },
+  { vi: 'Mẹo nhanh: Luyện đều 5 phút mỗi ngày để giữ chuỗi và nhân thưởng XP.', en: 'Quick tip: Practice for 5 minutes every day to maintain your streak and earn bonus XP.' },
+  { vi: 'Mẹo nhanh: Dùng Ctrl + Z để hoàn tác ngay thao tác vừa làm.', en: 'Quick tip: Press Ctrl + Z to undo your last action.' },
+  { vi: 'Mẹo nhanh: Chọn Ctrl + Shift + V để dán văn bản không dính định dạng cũ.', en: 'Quick tip: Press Ctrl + Shift + V to paste as plain text.' },
 ];
 
 function isMobileViewportNow() {
@@ -203,6 +204,7 @@ export default function DewMobileSplashLoader({
   onFinish,
   onComplete,
 }) {
+  const { language, t } = useLanguage();
   const isDewSkill = isDewSkillAccount(user);
   const [visible, setVisible] = useState(() => (
     Boolean(isDewSkill && isMobileViewportNow() && !hasSeenSplashThisSession(user))
@@ -212,8 +214,11 @@ export default function DewMobileSplashLoader({
   const finishCbRef = useRef(onFinish || onComplete);
   finishCbRef.current = onFinish || onComplete;
   const tipText = useMemo(
-    () => SPLASH_TIPS[new Date().getMinutes() % SPLASH_TIPS.length],
-    [],
+    () => {
+      const tip = SPLASH_TIPS[new Date().getMinutes() % SPLASH_TIPS.length];
+      return t(tip.vi, tip.en);
+    },
+    [t],
   );
 
   useEffect(() => {
@@ -261,7 +266,7 @@ export default function DewMobileSplashLoader({
 
   if (!isDewSkill || !visible) return null;
 
-  const callName = getLearnerCallName(user, 'vi');
+  const callName = getLearnerCallName(user, language);
 
   return (
     <div
@@ -342,15 +347,15 @@ export default function DewMobileSplashLoader({
         </div>
 
         <p className="mt-5 text-center text-[23px] font-black tracking-tight text-slate-900">
-          {`Chào ${callName}!`}
+          {t(`Chào ${callName}!`, `Hello ${callName}!`)}
         </p>
         <p className="mt-1 text-center text-[13.5px] font-semibold text-slate-500">
-          Đang mở không gian học tập của bạn...
+          {t('Đang mở không gian học tập của bạn...', 'Opening your learning space...')}
         </p>
 
         <div className="mt-5 h-2 w-[220px] overflow-hidden rounded-full border border-slate-200 bg-slate-200">
           <div
-            className="h-full rounded-full bg-slate-900 transition-all duration-1000 ease-out"
+            className="h-full rounded-full bg-red-600 transition-all duration-1000 ease-out"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -375,7 +380,7 @@ export default function DewMobileSplashLoader({
           />
         </div>
         <p className="mt-2 text-xs font-semibold tracking-wide text-slate-500">
-          Học Tin học thông minh mỗi ngày
+          {t('Học Tin học thông minh mỗi ngày', 'Learn computer skills the smart way, every day.')}
         </p>
       </div>
     </div>

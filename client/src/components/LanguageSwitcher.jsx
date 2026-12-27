@@ -10,6 +10,7 @@ export default function LanguageSwitcher({
   variant = 'pill',
   theme = 'light',
   showIcon = true,
+  shape = 'pill',
   className = '',
 }) {
   const { language, setLanguage } = useLanguage();
@@ -43,9 +44,9 @@ export default function LanguageSwitcher({
                 type="button"
                 onClick={() => setLanguage(opt.code)}
                 aria-pressed={active}
-                className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all cursor-pointer ${
+                className={`flex items-center gap-2 sm:gap-2.5 rounded-xl border px-2.5 sm:px-3 py-2.5 text-left transition-all cursor-pointer ${
                   active
-                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-200 dark:bg-slate-100 dark:text-slate-900 shadow-sm'
+                    ? 'border-red-600 bg-red-50 text-red-700 dark:border-red-400 dark:bg-red-600/20 dark:text-red-200 shadow-xs'
                     : 'border-slate-200 bg-slate-50/60 text-slate-700 hover:border-slate-300 hover:bg-slate-100/70 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:border-slate-600 dark:hover:bg-slate-800'
                 }`}
               >
@@ -54,7 +55,7 @@ export default function LanguageSwitcher({
                 </span>
                 <div className="min-w-0">
                   <div className="truncate text-xs font-extrabold">{opt.label}</div>
-                  <div className={`truncate text-[10px] font-semibold ${active ? 'text-slate-300 dark:text-slate-600' : 'text-slate-500 dark:text-slate-400'}`}>
+                  <div className={`truncate text-[10px] font-semibold ${active ? 'text-red-600/85 dark:text-red-200/80' : 'text-slate-500 dark:text-slate-400'}`}>
                     {opt.sub}
                   </div>
                 </div>
@@ -67,18 +68,23 @@ export default function LanguageSwitcher({
   }
 
   const isDark = theme === 'dark';
-  const containerClass = isDark
-    ? 'border-white/20 bg-slate-900/60 text-white'
-    : showIcon
-      ? 'border-slate-200/90 bg-white/95 text-slate-700 shadow-sm'
-      : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]';
+  const isSegmented = shape === 'segmented';
+  const containerClass = isSegmented
+    ? (isDark
+      ? 'h-[32px] rounded-[9px] border-white/15 bg-slate-900/75 text-white'
+      : 'h-[32px] rounded-[9px] border-[#E2E8F0] bg-white text-[#475569]')
+    : (isDark
+      ? 'rounded-full border-white/20 bg-slate-900/60 text-white backdrop-blur-sm'
+      : showIcon
+        ? 'rounded-full border-slate-200/90 bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm'
+        : 'rounded-full border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] backdrop-blur-sm');
 
   return (
     <div
       data-no-translate="true"
       role="group"
       aria-label={language === 'en' ? 'Language selector' : 'Chọn ngôn ngữ'}
-      className={`inline-flex items-center gap-0.5 rounded-full border p-0.5 backdrop-blur-sm ${containerClass} ${className}`}
+      className={`inline-flex shrink-0 items-center gap-0.5 border p-[2px] ${containerClass} ${className}`}
     >
       {showIcon && (
         <Globe
@@ -99,9 +105,13 @@ export default function LanguageSwitcher({
             onClick={() => setLanguage(opt.code)}
             aria-pressed={active}
             title={opt.title}
-            className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold tracking-[0.4px] transition-all cursor-pointer ${
+            className={`inline-flex items-center justify-center font-extrabold transition-all cursor-pointer ${
+              isSegmented
+                ? 'min-w-[28px] h-[26px] px-2 rounded-[7px] text-[11px] tracking-[0.3px]'
+                : 'rounded-full px-2.5 py-1 text-[11px] tracking-[0.4px]'
+            } ${
               active
-                ? (isDark ? 'bg-white text-slate-900' : 'bg-slate-900 text-white')
+                ? 'bg-[#DC2626] text-white'
                 : isDark
                   ? 'text-slate-200 hover:bg-white/10'
                   : 'text-[#475569] hover:bg-slate-200/60'

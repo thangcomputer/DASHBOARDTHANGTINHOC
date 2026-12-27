@@ -57,13 +57,13 @@ function LessonFigure({ imageUrl, caption, region, point, onPick, compact = fals
           <img src={resolveMediaUrl(imageUrl)} alt="" className={`block h-auto w-auto max-w-full pointer-events-none ${compact ? 'max-h-[293px]' : 'max-h-[440px]'}`} />
           {region && (
             <span
-              className="absolute border-2 border-emerald-500 bg-emerald-400/25 pointer-events-none"
+              className="absolute border-2 border-red-600 bg-red-500/25 pointer-events-none"
               style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}
             />
           )}
           {point && (
             <span
-              className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-600 pointer-events-none"
+              className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-red-600 pointer-events-none"
               style={{ left: `${point.x}%`, top: `${point.y}%` }}
             />
           )}
@@ -77,7 +77,7 @@ function LessonFigure({ imageUrl, caption, region, point, onPick, compact = fals
 function Explanation({ item }) {
   if (!item.confirmed) return null;
   const tone = item.correct === true
-    ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+    ? 'border-red-200 bg-red-50 text-emerald-900'
     : item.correct === false
       ? 'border-amber-200 bg-amber-50 text-amber-950'
       : 'border-sky-200 bg-sky-50 text-sky-950';
@@ -215,7 +215,7 @@ function QuizClock({ remaining, warning }) {
       <span className="relative h-8 w-8" aria-hidden>
         <Clock size={32} />
         <span
-          className="absolute bottom-1/2 left-1/2 h-2.5 w-0.5 origin-bottom rounded-full bg-emerald-600"
+          className="absolute bottom-1/2 left-1/2 h-2.5 w-0.5 origin-bottom rounded-full bg-red-600"
           style={{ transform: `translateX(-50%) rotate(${hand}deg)` }}
         />
       </span>
@@ -230,7 +230,7 @@ function PracticeModalIcon({ timeout = false }) {
     <div
       aria-hidden="true"
       className={`relative mx-auto mb-4 grid h-[76px] w-[76px] place-items-center rounded-[26px] bg-gradient-to-br ${
-        timeout ? 'from-orange-500 to-emerald-600 shadow-orange-200' : 'from-emerald-500 to-emerald-600 shadow-emerald-200'
+        timeout ? 'from-orange-500 to-emerald-600 shadow-orange-200' : 'from-red-600 to-red-600 shadow-slate-900/10'
       } text-white shadow-lg`}
     >
       <span className="absolute inset-[5px] rounded-[22px] border border-white/35" />
@@ -583,7 +583,7 @@ function QuestionCard({
             const selected = (done ? item.answer?.choiceId : choiceId) === opt.id;
             const isKey = done && item.correctOptionId === opt.id;
             return (
-              <label key={opt.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-emerald-200 ${isKey ? 'border-emerald-300 bg-emerald-50' : selected ? (done ? 'border-red-300 bg-red-50' : 'border-emerald-300 bg-emerald-50') : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
+              <label key={opt.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-red-200 ${isKey ? 'border-red-200 bg-red-50' : selected ? (done ? 'border-red-300 bg-red-50' : 'border-red-200 bg-red-50') : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
                 <input
                   type="radio"
                   name={`q-${item.id}`}
@@ -592,7 +592,7 @@ function QuestionCard({
                   checked={selected}
                   onChange={() => setChoiceId(opt.id)}
                 />
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-[11px] font-black ${isKey ? 'border-emerald-600 bg-emerald-600 text-white' : selected ? (done ? 'border-red-600 bg-red-600 text-white' : 'border-emerald-600 bg-emerald-600 text-white') : 'border-slate-300 bg-white text-slate-500'}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-[11px] font-black ${isKey ? 'border-red-600 bg-red-600 text-white' : selected ? (done ? 'border-red-600 bg-red-600 text-white' : 'border-red-600 bg-red-600 text-white') : 'border-slate-300 bg-white text-slate-500'}`}>
                   {isKey ? '✓' : optIndex + 1}
                 </span>
                 <span className="leading-relaxed text-slate-800">{opt.text}</span>
@@ -608,7 +608,7 @@ function QuestionCard({
             const selected = picked.includes(opt.id);
             const isKey = done && (item.correctOptionIds || []).includes(opt.id);
             return (
-              <label key={opt.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-emerald-200 ${isKey ? 'border-emerald-300 bg-emerald-50' : selected ? (done ? 'border-red-300 bg-red-50' : 'border-emerald-300 bg-emerald-50') : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
+              <label key={opt.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-sm transition-colors focus-within:ring-2 focus-within:ring-red-200 ${isKey ? 'border-red-200 bg-red-50' : selected ? (done ? 'border-red-300 bg-red-50' : 'border-red-200 bg-red-50') : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'}`}>
                 <input
                   type="checkbox"
                   disabled={frozen}
@@ -616,7 +616,7 @@ function QuestionCard({
                   checked={selected}
                   onChange={() => setChoiceIds((current) => (current.includes(opt.id) ? current.filter((id) => id !== opt.id) : [...current, opt.id]))}
                 />
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-[11px] font-black ${isKey ? 'border-emerald-600 bg-emerald-600 text-white' : selected ? (done ? 'border-red-600 bg-red-600 text-white' : 'border-emerald-600 bg-emerald-600 text-white') : 'border-slate-300 bg-white text-slate-500'}`}>
+                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-[11px] font-black ${isKey ? 'border-red-600 bg-red-600 text-white' : selected ? (done ? 'border-red-600 bg-red-600 text-white' : 'border-red-600 bg-red-600 text-white') : 'border-slate-300 bg-white text-slate-500'}`}>
                   {isKey ? '✓' : selected ? '✓' : String(optIndex + 1)}
                 </span>
                 <span className="leading-relaxed text-slate-800">{opt.text}</span>
@@ -656,9 +656,9 @@ function QuestionCard({
               aria-label={frozen ? undefined : `Kéo bước ${optIndex + 1} ${opt.text}`}
               data-drag-id={frozen ? undefined : opt.id}
               onPointerDown={frozen ? undefined : (event) => beginDrag(event, opt, optIndex + 1)}
-              className={`group flex select-none items-center gap-2 rounded-xl border px-2 py-1.5 text-sm ${dropId === opt.id && dragGhost ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200 bg-white'} ${dragGhost?.id === opt.id ? 'opacity-50' : ''} ${frozen ? '' : 'cursor-grab touch-none'}`}
+              className={`group flex select-none items-center gap-2 rounded-xl border px-2 py-1.5 text-sm ${dropId === opt.id && dragGhost ? 'border-red-200 bg-red-50' : 'border-slate-200 bg-white'} ${dragGhost?.id === opt.id ? 'opacity-50' : ''} ${frozen ? '' : 'cursor-grab touch-none'}`}
             >
-              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border ${frozen ? 'border-transparent text-transparent' : 'border-slate-200 bg-white text-slate-500 group-hover:border-emerald-600 group-hover:bg-emerald-600 group-hover:text-white'}`}>
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg border ${frozen ? 'border-transparent text-transparent' : 'border-slate-200 bg-white text-slate-500 group-hover:border-red-600 group-hover:bg-red-600 group-hover:text-white'}`}>
                 <Move size={16} />
               </span>
               <span className="shrink-0 text-xs font-black  tracking-wide text-slate-500">Bước {optIndex + 1}:</span>
@@ -667,7 +667,7 @@ function QuestionCard({
           ))}
           {dragGhost && (
             <div
-              className="pointer-events-none fixed z-[80] flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl border border-emerald-700 bg-emerald-600 px-3 py-2 text-sm font-bold text-white shadow-xl"
+              className="pointer-events-none fixed z-[80] flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-xl border border-red-600 bg-red-600 px-3 py-2 text-sm font-bold text-white shadow-xl"
               style={{ left: dragGhost.x, top: dragGhost.y }}
             >
               <Move size={16} />
@@ -684,11 +684,11 @@ function QuestionCard({
           onChange={(e) => setText(e.target.value)}
           rows={4}
           placeholder="Ghi câu trả lời của bạn"
-          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-emerald-500 disabled:bg-slate-50"
+          className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-red-600 disabled:bg-slate-50"
         />
       )}
       {reviewMode && done && (
-        <div className={`rounded-xl border px-4 py-3 text-sm font-bold ${reviewResult ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950'}`} role="status" aria-live="polite">
+        <div className={`rounded-xl border px-4 py-3 text-sm font-bold ${reviewResult ? 'border-red-200 bg-red-50 text-emerald-900' : 'border-amber-200 bg-amber-50 text-amber-950'}`} role="status" aria-live="polite">
           {reviewResult ? 'Bạn đã cải thiện câu này trong lượt ôn tập.' : 'Câu này vẫn cần ôn thêm. Đáp án và giải thích được hiển thị bên dưới.'}
         </div>
       )}
@@ -1273,7 +1273,7 @@ export default function LessonPracticePlayerPage({
                         aria-label={soundEnabled ? 'Tắt âm thanh luyện tập' : 'Bật âm thanh luyện tập'}
                         aria-pressed={soundEnabled}
                         title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200"
                       >
                         {soundEnabled ? <Volume2 size={19} aria-hidden="true" /> : <VolumeX size={19} aria-hidden="true" />}
                       </button>
@@ -1287,9 +1287,9 @@ export default function LessonPracticePlayerPage({
                           aria-label={focusMode ? 'Thoát chế độ tập trung' : 'Bật chế độ tập trung'}
                           aria-pressed={focusMode}
                           title={focusMode ? 'Thoát chế độ tập trung' : 'Chế độ tập trung'}
-                          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${
+                          className={`grid h-10 w-10 shrink-0 place-items-center rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 ${
                             focusMode
-                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                              ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
                               : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                           }`}
                         >
@@ -1314,7 +1314,7 @@ export default function LessonPracticePlayerPage({
                     >
                       <div aria-hidden="true" className="absolute left-3 right-3 top-[7px] h-1.5 rounded-full bg-slate-200">
                         <div
-                          className="h-full rounded-full bg-emerald-500 transition-[width] duration-300"
+                          className="h-full rounded-full bg-red-600 transition-[width] duration-300"
                           style={{ width: `${progressPercent}%` }}
                         />
                       </div>
@@ -1323,11 +1323,11 @@ export default function LessonPracticePlayerPage({
                         const current = started && index === visibleIndex;
                         const needsRetry = Boolean(retries[item.id]?.n) || (item.confirmed && item.correct === false);
                         const tone = item.confirmed && item.correct === true
-                          ? 'bg-emerald-500 text-white'
+                          ? 'bg-red-600 text-white'
                           : needsRetry
                             ? 'bg-amber-400 text-amber-950'
                             : current
-                              ? 'border-2 border-emerald-600 bg-white text-emerald-700'
+                              ? 'border-2 border-red-600 bg-white text-red-700'
                               : 'border border-slate-300 bg-white text-slate-500';
                         return (
                           <button
@@ -1337,7 +1337,7 @@ export default function LessonPracticePlayerPage({
                             onClick={() => setFocusId(item.id)}
                             aria-current={current ? 'step' : undefined}
                             aria-label={`Câu ${index + 1}${needsRetry ? ', đang luyện tập lại' : item.confirmed ? ', trả lời đúng' : ', chưa làm'}${current ? ', đang xem' : ''}`}
-                            className="relative z-10 flex min-w-0 flex-1 flex-col items-center gap-1 text-[10px] font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="relative z-10 flex min-w-0 flex-1 flex-col items-center gap-1 text-[10px] font-semibold text-slate-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <span className={`lesson-progress-marker grid h-4 w-4 place-items-center rounded-full text-[9px] leading-none ${tone}`}>
                               {item.confirmed && item.correct === true ? '✓' : needsRetry ? '↻' : ''}
@@ -1377,7 +1377,7 @@ export default function LessonPracticePlayerPage({
                   </nav>
                   <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[10px] font-medium text-slate-500">
-                      <span className="text-emerald-700">Đúng</span>
+                      <span className="text-red-700">Đúng</span>
                       <span className="px-1">·</span>
                       <span className="text-amber-700">Thử lại</span>
                     </p>
@@ -1386,7 +1386,7 @@ export default function LessonPracticePlayerPage({
                         type="button"
                         disabled={resetting}
                         onClick={() => resetPractice({ startImmediately: true })}
-                        className="h-8 shrink-0 rounded-lg bg-emerald-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60"
+                        className="h-8 shrink-0 rounded-lg bg-red-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-60"
                       >
                         {resetting ? 'Đang làm lại...' : 'Luyện tập lại'}
                       </button>
@@ -1516,7 +1516,7 @@ export default function LessonPracticePlayerPage({
                         type="button"
                         disabled={resetting}
                         onClick={() => resetPractice({ startImmediately: true })}
-                        className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-black text-white transition-colors hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-60"
+                        className="mt-5 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-5 text-sm font-black text-white transition-colors hover:bg-red-600 disabled:cursor-wait disabled:opacity-60"
                       >
                         {resetting ? 'Đang làm lại...' : 'Làm lại'}
                       </button>
@@ -1542,7 +1542,7 @@ export default function LessonPracticePlayerPage({
                       </p>
                       {clockLimit > 0 && (
                         <p className="mt-3 flex items-center justify-center gap-2 text-sm font-bold text-slate-700">
-                          <Clock size={16} className="text-emerald-600" />
+                          <Clock size={16} className="text-red-700" />
                           {hasResumableAttempt ? 'Còn lại:' : 'Thời gian:'} {formatClock(savedClockSeconds ?? clockLimit)}
                         </p>
                       )}
@@ -1556,7 +1556,7 @@ export default function LessonPracticePlayerPage({
                           setStarted(true);
                           setClockTry(0);
                         }}
-                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-black text-white transition-colors hover:bg-emerald-700"
+                        className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-black text-white transition-colors hover:bg-red-600"
                       >
                         <Play size={16} fill="currentColor" /> {hasResumableAttempt ? 'Tiếp tục làm' : 'Bắt đầu luyện tập'}
                       </button>

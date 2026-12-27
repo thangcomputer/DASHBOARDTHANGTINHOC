@@ -20,12 +20,14 @@ import CmsSelect from '../../ui/CmsSelect';
 import { resolveMediaUrl } from '../../../services/api';
 import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100';
+  'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition focus:border-slate-900 focus:ring-2 focus:ring-slate-200';
 const LABEL_CLASS = 'mb-1 block text-xs font-bold text-slate-600';
 
 const FALLBACK_GRADIENTS = [
+  { id: 'dew-brand-red', label: 'Đỏ Thương Hiệu', value: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)' },
   { id: 'dew-emerald', label: 'Xanh Ngọc GiaSuTinHoc24h', value: 'linear-gradient(120deg, #16C172 0%, #0EA885 52%, #08949E 100%)' },
   { id: 'dew-mos-blue', label: 'Xanh Dương MOS', value: 'linear-gradient(120deg, #2563EB 0%, #0EA5E9 56%, #0D9488 100%)' },
   { id: 'dew-school-green', label: 'Xanh Lá Học Đường', value: 'linear-gradient(120deg, #10B981 0%, #059669 52%, #0284C7 100%)' },
@@ -71,6 +73,8 @@ function previewImgSrc(url) {
 }
 
 function GradientPicker({ value, onChange, presets }) {
+  const { tr } = useLanguage();
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -80,13 +84,13 @@ function GradientPicker({ value, onChange, presets }) {
             <button
               key={g.id}
               type="button"
-              title={g.label}
+              title={tr(g.label)}
               onClick={() => onChange(g.value)}
               className={`relative h-7 w-10 rounded-lg border transition cursor-pointer ${
-                picked ? 'border-slate-900 ring-2 ring-emerald-400 scale-105' : 'border-white/80 shadow-xs hover:scale-105'
+                picked ? 'border-slate-900 ring-2 ring-slate-200 scale-105' : 'border-white/80 shadow-xs hover:scale-105'
               }`}
               style={{ background: g.value }}
-              aria-label={g.label}
+              aria-label={tr(g.label)}
             >
               {picked ? (
                 <span className="absolute inset-0 flex items-center justify-center text-white drop-shadow">
@@ -109,6 +113,7 @@ function GradientPicker({ value, onChange, presets }) {
 }
 
 function ImageUploadButton({ onUploaded, toast, label = 'Tải ảnh từ máy' }) {
+  const { tr } = useLanguage();
   const inputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
 
@@ -120,11 +125,11 @@ function ImageUploadButton({ onUploaded, toast, label = 'Tải ảnh từ máy' 
     try {
       const res = await dewskillClassApi.uploadCatalogImage(file);
       const url = res?.data?.url;
-      if (!url) throw new Error('Không nhận được đường dẫn ảnh');
+      if (!url) throw new Error(tr('Không nhận được đường dẫn ảnh'));
       onUploaded(url);
-      toast?.success('Đã tải ảnh lên thành công');
+      toast?.success(tr('Đã tải ảnh lên thành công'));
     } catch (err) {
-      toast?.error(dewskillClassErrorMessage(err, 'Tải ảnh thất bại'));
+      toast?.error(tr(dewskillClassErrorMessage(err, 'Tải ảnh thất bại')));
     } finally {
       setUploading(false);
     }
@@ -143,16 +148,17 @@ function ImageUploadButton({ onUploaded, toast, label = 'Tải ảnh từ máy' 
         type="button"
         disabled={uploading}
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-50 cursor-pointer"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
       >
         {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-        <span>{uploading ? 'Đang tải...' : label}</span>
+        <span>{uploading ? tr('Đang tải...') : tr(label)}</span>
       </button>
     </>
   );
 }
 
 function LiveCatalogPreview({ config, activeSlideIndex }) {
+  const { tr } = useLanguage();
   const slides = config.heroSlides || [];
   const activeSlide = slides[activeSlideIndex] || slides[0];
   const visibleMinis = (config.miniBanners || []).filter((m) => m.isActive !== false);
@@ -162,13 +168,13 @@ function LiveCatalogPreview({ config, activeSlideIndex }) {
     <div className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Eye size={15} className="text-emerald-600" />
+          <Eye size={15} className="text-slate-700" />
           <span className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-            Xem trước bố cục trang Danh mục học viên
+            {tr('Xem trước bố cục trang Danh mục học viên')}
           </span>
         </div>
         <span className="text-[11px] font-semibold text-slate-500">
-          Nhấn &ldquo;Lưu giao diện Danh mục&rdquo; để áp dụng ngay cho học viên
+          {tr('Nhấn “Lưu giao diện Danh mục” để áp dụng ngay cho học viên')}
         </span>
       </div>
 
@@ -205,12 +211,12 @@ function LiveCatalogPreview({ config, activeSlideIndex }) {
                   <div className="flex items-center gap-2">
                     <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold">
                       Slide {activeSlideIndex + 1}/{slides.length}
-                      {activeSlide.isActive === false ? ' (Đang ẩn)' : ''}
+                      {activeSlide.isActive === false ? ` (${tr('Đang ẩn')})` : ''}
                     </span>
                   </div>
                   <div className="truncate text-base font-black">{activeSlide.title}</div>
                   <div className="line-clamp-2 text-[11px] text-white/90">{activeSlide.description}</div>
-                  <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-emerald-700 shadow-xs">
+                  <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-extrabold text-slate-700 shadow-xs">
                     <span>{activeSlide.ctaLabel}</span>
                     <CtaArrowBadge size="xs" tone="emerald-soft" />
                   </span>
@@ -249,18 +255,18 @@ function LiveCatalogPreview({ config, activeSlideIndex }) {
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-3 text-center text-xs font-semibold text-slate-500">
-          Cụm Banner quảng cáo đang bị ẩn
+          {tr('Cụm Banner quảng cáo đang bị ẩn')}
         </div>
       )}
 
       {/* Preview Tầng 2 + Tầng 3 */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs">
         <div className="flex items-center gap-2 font-bold text-slate-700">
-          <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] text-emerald-700 border border-emerald-200">
-            {config.showFilterBar !== false ? 'Thanh bộ lọc: Đang hiện' : 'Thanh bộ lọc: Đang ẩn'}
+          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700 border border-slate-200">
+            {config.showFilterBar !== false ? tr('Thanh bộ lọc: Đang hiện') : tr('Thanh bộ lọc: Đang ẩn')}
           </span>
           <span className="uppercase tracking-wide text-slate-900">
-            Tiêu đề: {config.sectionTitle || 'KHÓA HỌC PHÙ HỢP'}
+            {tr('Tiêu đề:')} {config.sectionTitle || 'KHÓA HỌC PHÙ HỢP'}
           </span>
         </div>
 
@@ -272,12 +278,12 @@ function LiveCatalogPreview({ config, activeSlideIndex }) {
             <span className="text-[11px] font-black">
               {featured.titleLine1} {featured.titleLine2}
             </span>
-            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700">
               {featured.ctaLabel}
             </span>
           </div>
         ) : (
-          <span className="text-[11px] font-semibold text-slate-400">Thẻ dọc chọn lọc: Đang ẩn</span>
+          <span className="text-[11px] font-semibold text-slate-400">{tr('Thẻ dọc chọn lọc: Đang ẩn')}</span>
         )}
       </div>
     </div>
@@ -285,6 +291,9 @@ function LiveCatalogPreview({ config, activeSlideIndex }) {
 }
 
 export default function DewskillCatalogUiEditor({ toast }) {
+  const { tr, language } = useLanguage();
+  const trRef = useRef(tr);
+  trRef.current = tr;
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -310,7 +319,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
       }
       setActiveSlideIdx(0);
     } catch (err) {
-      toast?.error(dewskillClassErrorMessage(err, 'Không tải được cấu hình giao diện Danh mục'));
+      toast?.error(trRef.current(dewskillClassErrorMessage(err, 'Không tải được cấu hình giao diện Danh mục')));
     } finally {
       setLoading(false);
     }
@@ -326,9 +335,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
     try {
       const res = await dewskillClassApi.updateCatalogUi(config);
       setConfig(res.data || config);
-      toast?.success(res.message || 'Đã lưu giao diện Danh mục khóa học');
+      toast?.success(tr(res.message || 'Đã lưu giao diện Danh mục khóa học'));
     } catch (err) {
-      toast?.error(dewskillClassErrorMessage(err, 'Lưu cấu hình thất bại'));
+      toast?.error(tr(dewskillClassErrorMessage(err, 'Lưu cấu hình thất bại')));
     } finally {
       setSaving(false);
     }
@@ -336,11 +345,11 @@ export default function DewskillCatalogUiEditor({ toast }) {
 
   const handleReset = async () => {
     const ok = await cmsConfirmAction(
-      'Khôi phục toàn bộ Banner, Mini Banner, Thẻ dọc GiaSuTinHoc24h Chọn lọc và tiêu đề về cấu hình mặc định ban đầu?',
+      tr('Khôi phục toàn bộ Banner, Mini Banner, Thẻ dọc GiaSuTinHoc24h Chọn lọc và tiêu đề về cấu hình mặc định ban đầu?'),
       {
-        title: 'Khôi phục giao diện mặc định',
+        title: tr('Khôi phục giao diện mặc định'),
         type: 'warning',
-        confirmText: 'Khôi phục',
+        confirmText: tr('Khôi phục'),
       }
     );
     if (!ok) return;
@@ -350,9 +359,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
       const res = await dewskillClassApi.resetCatalogUi();
       setConfig(res.data || null);
       setActiveSlideIdx(0);
-      toast?.success(res.message || 'Đã khôi phục giao diện mặc định');
+      toast?.success(tr(res.message || 'Đã khôi phục giao diện mặc định'));
     } catch (err) {
-      toast?.error(dewskillClassErrorMessage(err, 'Không khôi phục được mặc định'));
+      toast?.error(tr(dewskillClassErrorMessage(err, 'Không khôi phục được mặc định')));
     } finally {
       setResetting(false);
     }
@@ -370,14 +379,14 @@ export default function DewskillCatalogUiEditor({ toast }) {
     if (!config) return;
     const slides = config.heroSlides || [];
     if (slides.length >= 6) {
-      toast?.warning('Tối đa 6 slide banner chính.');
+      toast?.warning(tr('Tối đa 6 slide banner chính.'));
       return;
     }
     const newSlide = {
       id: `slide-${Date.now()}`,
-      title: `Banner mới ${slides.length + 1}`,
-      description: 'Mô tả ngắn gọn điểm nổi bật của lộ trình hoặc ưu đãi học thử.',
-      ctaLabel: 'Khám phá ngay',
+      title: `${tr('Banner mới')} ${slides.length + 1}`,
+      description: tr('Mô tả ngắn gọn điểm nổi bật của lộ trình hoặc ưu đãi học thử.'),
+      ctaLabel: tr('Khám phá ngay'),
       mascotUrl: presets.mascots[0]?.url || '/mascot/nang-dong.gif',
       imageMode: 'mascot',
       showOfficeBadges: false,
@@ -395,7 +404,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
   const removeSlide = (idx) => {
     const slides = config?.heroSlides || [];
     if (slides.length <= 1) {
-      toast?.warning('Cần giữ lại ít nhất 1 slide banner chính.');
+      toast?.warning(tr('Cần giữ lại ít nhất 1 slide banner chính.'));
       return;
     }
     const nextSlides = slides.filter((_, i) => i !== idx);
@@ -430,8 +439,8 @@ export default function DewskillCatalogUiEditor({ toast }) {
   if (loading || !config) {
     return (
       <div className="cms-card flex min-h-[240px] items-center justify-center gap-2 text-sm font-semibold text-slate-500">
-        <Loader2 size={20} className="animate-spin text-emerald-600" />
-        <span>Đang tải cấu hình giao diện Danh mục GiaSuTinHoc24h...</span>
+        <Loader2 size={20} className="animate-spin text-slate-700" />
+        <span>{tr('Đang tải cấu hình giao diện Danh mục GiaSuTinHoc24h...')}</span>
       </div>
     );
   }
@@ -448,16 +457,16 @@ export default function DewskillCatalogUiEditor({ toast }) {
       <div className="cms-card flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <Palette size={17} className="text-emerald-600" />
+            <Palette size={17} className="text-slate-700" />
             <h3 className="text-base font-extrabold text-slate-900">
-              Trình chỉnh sửa Giao diện Danh mục khóa học GiaSuTinHoc24h
+              {tr('Trình chỉnh sửa Giao diện Danh mục khóa học GiaSuTinHoc24h')}
             </h3>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Tuỳ biến Banner Carousel, 2 Mini Banner, thẻ dọc GiaSuTinHoc24h Chọn lọc, bật/tắt khu vực và tải ảnh riêng.
+            {tr('Tuỳ biến Banner Carousel, 2 Mini Banner, thẻ dọc GiaSuTinHoc24h Chọn lọc, bật/tắt khu vực và tải ảnh riêng.')}
             {config.updatedAt ? (
-              <span className="ml-2 font-semibold text-emerald-700">
-                · Cập nhật lúc {new Date(config.updatedAt).toLocaleString('vi-VN')}
+              <span className="ml-2 font-semibold text-slate-700">
+                · {tr('Cập nhật lúc')} {new Date(config.updatedAt).toLocaleString(language === 'en' ? 'en-US' : 'vi-VN')}
                 {config.updatedBy ? ` (${config.updatedBy})` : ''}
               </span>
             ) : null}
@@ -472,17 +481,17 @@ export default function DewskillCatalogUiEditor({ toast }) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
           >
             {resetting ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />}
-            <span>Khôi phục mặc định</span>
+            <span>{tr('Khôi phục mặc định')}</span>
           </button>
 
           <button
             type="button"
             disabled={saving || resetting}
             onClick={handleSave}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-red-600 disabled:opacity-50 cursor-pointer"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            <span>Lưu giao diện Danh mục</span>
+            <span>{tr('Lưu giao diện Danh mục')}</span>
           </button>
         </div>
       </div>
@@ -493,14 +502,14 @@ export default function DewskillCatalogUiEditor({ toast }) {
       {/* Cài đặt hiển thị & Tiêu đề chung */}
       <div className="cms-card space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-          <LayoutTemplate size={16} className="text-emerald-600" />
-          <h4 className="text-sm font-extrabold text-slate-900">1. Cài đặt hiển thị &amp; Tiêu đề khu vực</h4>
+          <LayoutTemplate size={16} className="text-slate-700" />
+          <h4 className="text-sm font-extrabold text-slate-900">{tr('1. Cài đặt hiển thị & Tiêu đề khu vực')}</h4>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
           <div className="sm:col-span-6">
             <label className={LABEL_CLASS} htmlFor="cat-ui-section-title">
-              Tiêu đề lưới khóa học (Tầng 3)
+              {tr('Tiêu đề lưới khóa học (Tầng 3)')}
             </label>
             <input
               id="cat-ui-section-title"
@@ -514,7 +523,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
 
           <div className="sm:col-span-3">
             <label className={LABEL_CLASS} htmlFor="cat-ui-autoplay">
-              Tự chuyển slide (giây)
+              {tr('Tự chuyển slide (giây)')}
             </label>
             <input
               id="cat-ui-autoplay"
@@ -534,9 +543,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
                 type="checkbox"
                 checked={config.showHeroSection !== false}
                 onChange={(e) => setConfig((p) => ({ ...p, showHeroSection: e.target.checked }))}
-                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
               />
-              Hiện cụm Banner quảng cáo (Tầng 1)
+              {tr('Hiện cụm Banner quảng cáo (Tầng 1)')}
             </label>
 
             <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -544,9 +553,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
                 type="checkbox"
                 checked={config.showFilterBar !== false}
                 onChange={(e) => setConfig((p) => ({ ...p, showFilterBar: e.target.checked }))}
-                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
               />
-              Hiện thanh Bộ lọc cấp học &amp; trình độ (Tầng 2)
+              {tr('Hiện thanh Bộ lọc cấp học & trình độ (Tầng 2)')}
             </label>
 
             <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -554,9 +563,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
                 type="checkbox"
                 checked={config.showFeaturedBanner !== false}
                 onChange={(e) => setConfig((p) => ({ ...p, showFeaturedBanner: e.target.checked }))}
-                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
               />
-              Hiện thẻ dọc GIASUTINHOC24H CHỌN LỌC ở lưới mặc định
+              {tr('Hiện thẻ dọc GIASUTINHOC24H CHỌN LỌC ở lưới mặc định')}
             </label>
           </div>
         </div>
@@ -566,9 +575,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
       <div className="cms-card space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
           <div className="flex items-center gap-2">
-            <Sparkles size={16} className="text-emerald-600" />
+            <Sparkles size={16} className="text-slate-700" />
             <h4 className="text-sm font-extrabold text-slate-900">
-              2. Banner Carousel chính ({slides.length}/6 slide)
+              {tr('2. Banner Carousel chính')} ({slides.length}/6 {tr('slide')})
             </h4>
           </div>
 
@@ -576,10 +585,10 @@ export default function DewskillCatalogUiEditor({ toast }) {
             type="button"
             onClick={addSlide}
             disabled={slides.length >= 6}
-            className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 disabled:opacity-40 cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
           >
             <Plus size={14} />
-            <span>Thêm slide</span>
+            <span>{tr('Thêm slide')}</span>
           </button>
         </div>
 
@@ -592,13 +601,13 @@ export default function DewskillCatalogUiEditor({ toast }) {
               onClick={() => setActiveSlideIdx(idx)}
               className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 idx === safeIdx
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-red-50 border border-red-200 text-red-700 shadow-xs'
                   : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
               }`}
             >
               <span>Slide {idx + 1}</span>
               {s.isActive === false ? (
-                <span className="rounded bg-amber-400/20 px-1 text-[10px] text-amber-300">Ẩn</span>
+                <span className="rounded bg-amber-400/20 px-1 text-[10px] text-amber-300">{tr('Ẩn')}</span>
               ) : null}
             </button>
           ))}
@@ -612,9 +621,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
                   type="checkbox"
                   checked={currentSlide.isActive !== false}
                   onChange={(e) => updateSlide(safeIdx, { isActive: e.target.checked })}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
                 />
-                Hiển thị slide này ngoài trang học viên
+                {tr('Hiển thị slide này ngoài trang học viên')}
               </label>
 
               <div className="flex items-center gap-1.5">
@@ -623,19 +632,19 @@ export default function DewskillCatalogUiEditor({ toast }) {
                   disabled={safeIdx === 0}
                   onClick={() => moveSlide(safeIdx, -1)}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                  title="Đưa slide lên trước"
+                  title={tr('Đưa slide lên trước')}
                 >
                   <ArrowLeft size={13} />
-                  <span>Trước</span>
+                  <span>{tr('Trước')}</span>
                 </button>
                 <button
                   type="button"
                   disabled={safeIdx >= slides.length - 1}
                   onClick={() => moveSlide(safeIdx, 1)}
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
-                  title="Đưa slide ra sau"
+                  title={tr('Đưa slide ra sau')}
                 >
-                  <span>Sau</span>
+                  <span>{tr('Sau')}</span>
                   <ArrowRight size={13} />
                 </button>
                 <button
@@ -645,14 +654,14 @@ export default function DewskillCatalogUiEditor({ toast }) {
                   className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-40 cursor-pointer"
                 >
                   <Trash2 size={13} />
-                  <span>Xóa</span>
+                  <span>{tr('Xóa')}</span>
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
               <div className="sm:col-span-7">
-                <label className={LABEL_CLASS}>Tiêu đề chính *</label>
+                <label className={LABEL_CLASS}>{tr('Tiêu đề chính *')}</label>
                 <input
                   type="text"
                   value={currentSlide.title || ''}
@@ -662,7 +671,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
               </div>
 
               <div className="sm:col-span-5">
-                <label className={LABEL_CLASS}>Nhãn nút bấm (CTA)</label>
+                <label className={LABEL_CLASS}>{tr('Nhãn nút bấm (CTA)')}</label>
                 <input
                   type="text"
                   value={currentSlide.ctaLabel || ''}
@@ -672,7 +681,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
               </div>
 
               <div className="sm:col-span-12">
-                <label className={LABEL_CLASS}>Mô tả ngắn</label>
+                <label className={LABEL_CLASS}>{tr('Mô tả ngắn')}</label>
                 <textarea
                   rows={2}
                   value={currentSlide.description || ''}
@@ -682,7 +691,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
               </div>
 
               <div className="sm:col-span-4">
-                <span className={LABEL_CLASS}>Hành động khi bấm nút CTA</span>
+                <span className={LABEL_CLASS}>{tr('Hành động khi bấm nút CTA')}</span>
                 <CmsSelect
                   value={currentSlide.action?.type || 'scroll'}
                   onChange={(e) =>
@@ -694,14 +703,14 @@ export default function DewskillCatalogUiEditor({ toast }) {
                     })
                   }
                 >
-                  <option value="scroll">Cuộn xuống lưới khóa học</option>
-                  <option value="tier">Lọc nhanh theo nhóm lớp</option>
+                  <option value="scroll">{tr('Cuộn xuống lưới khóa học')}</option>
+                  <option value="tier">{tr('Lọc nhanh theo nhóm lớp')}</option>
                 </CmsSelect>
               </div>
 
               {currentSlide.action?.type === 'tier' ? (
                 <div className="sm:col-span-4">
-                  <span className={LABEL_CLASS}>Nhóm lớp mục tiêu</span>
+                  <span className={LABEL_CLASS}>{tr('Nhóm lớp mục tiêu')}</span>
                   <CmsSelect
                     value={currentSlide.action?.tier || 'mos'}
                     onChange={(e) =>
@@ -712,7 +721,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
                   >
                     {presets.tiers.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.label}
+                        {tr(t.label === 'Sinh viên' ? 'HS – Sinh viên' : t.label)}
                       </option>
                     ))}
                   </CmsSelect>
@@ -720,18 +729,18 @@ export default function DewskillCatalogUiEditor({ toast }) {
               ) : null}
 
               <div className={currentSlide.action?.type === 'tier' ? 'sm:col-span-4' : 'sm:col-span-8'}>
-                <span className={LABEL_CLASS}>Kiểu hiển thị hình ảnh</span>
+                <span className={LABEL_CLASS}>{tr('Kiểu hiển thị hình ảnh')}</span>
                 <CmsSelect
                   value={currentSlide.imageMode || 'mascot'}
                   onChange={(e) => updateSlide(safeIdx, { imageMode: e.target.value })}
                 >
-                  <option value="mascot">Mascot / Ảnh minh hoạ bên trái</option>
-                  <option value="cover">Ảnh nền phủ toàn Banner</option>
+                  <option value="mascot">{tr('Mascot / Ảnh minh hoạ bên trái')}</option>
+                  <option value="cover">{tr('Ảnh nền phủ toàn Banner')}</option>
                 </CmsSelect>
               </div>
 
               <div className="sm:col-span-6">
-                <span className={LABEL_CLASS}>Màu nền Gradient</span>
+                <span className={LABEL_CLASS}>{tr('Màu nền Gradient')}</span>
                 <GradientPicker
                   value={currentSlide.gradient}
                   presets={presets.gradients}
@@ -740,7 +749,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
               </div>
 
               <div className="sm:col-span-6 space-y-2">
-                <span className={LABEL_CLASS}>Hình Mascot / Ảnh Banner riêng</span>
+                <span className={LABEL_CLASS}>{tr('Hình Mascot / Ảnh Banner riêng')}</span>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="min-w-[180px] flex-1">
                     <CmsSelect
@@ -757,17 +766,17 @@ export default function DewskillCatalogUiEditor({ toast }) {
                     >
                       {presets.mascots.map((m) => (
                         <option key={m.url} value={m.url}>
-                          {m.label}
+                          {tr(m.label)}
                         </option>
                       ))}
                       {!presets.mascots.some((m) => m.url === currentSlide.mascotUrl) ? (
-                        <option value="__custom__">Ảnh tải lên tuỳ chỉnh</option>
+                        <option value="__custom__">{tr('Ảnh tải lên tuỳ chỉnh')}</option>
                       ) : null}
                     </CmsSelect>
                   </div>
                   <ImageUploadButton
                     toast={toast}
-                    label="Tải ảnh lên"
+                    label={tr('Tải ảnh lên')}
                     onUploaded={(url) => updateSlide(safeIdx, { mascotUrl: url })}
                   />
                 </div>
@@ -775,7 +784,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
                   {currentSlide.mascotUrl ? (
                     <img
                       src={previewImgSrc(currentSlide.mascotUrl)}
-                      alt="Xem trước ảnh slide"
+                      alt={tr('Xem trước ảnh slide')}
                       className="h-12 w-12 rounded-xl border border-slate-200 bg-white object-contain p-1"
                     />
                   ) : null}
@@ -784,9 +793,9 @@ export default function DewskillCatalogUiEditor({ toast }) {
                       type="checkbox"
                       checked={Boolean(currentSlide.showOfficeBadges)}
                       onChange={(e) => updateSlide(safeIdx, { showOfficeBadges: e.target.checked })}
-                      className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                      className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
                     />
-                    Hiện badge bay W / X / P quanh Mascot
+                    {tr('Hiện badge bay W / X / P quanh Mascot')}
                   </label>
                 </div>
               </div>
@@ -798,8 +807,8 @@ export default function DewskillCatalogUiEditor({ toast }) {
       {/* 3. 2 Mini Banner bên phải */}
       <div className="cms-card space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-          <ImagePlus size={16} className="text-emerald-600" />
-          <h4 className="text-sm font-extrabold text-slate-900">3. Hai Mini Banner bên phải</h4>
+          <ImagePlus size={16} className="text-slate-700" />
+          <h4 className="text-sm font-extrabold text-slate-900">{tr('3. Hai Mini Banner bên phải')}</h4>
         </div>
 
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -807,21 +816,21 @@ export default function DewskillCatalogUiEditor({ toast }) {
             <div key={mini.id || idx} className="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold text-slate-800">
-                  Mini Banner #{idx + 1}
+                  {tr('Mini Banner')} #{idx + 1}
                 </span>
                 <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={mini.isActive !== false}
                     onChange={(e) => updateMiniBanner(idx, { isActive: e.target.checked })}
-                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                    className="h-4 w-4 rounded border-slate-300 text-slate-700 focus:ring-slate-900/15"
                   />
-                  Hiển thị
+                  {tr('Hiển thị banner')}
                 </label>
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Tiêu đề</label>
+                <label className={LABEL_CLASS}>{tr('Tiêu đề')}</label>
                 <input
                   type="text"
                   value={mini.title || ''}
@@ -831,7 +840,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
               </div>
 
               <div>
-                <label className={LABEL_CLASS}>Phụ đề</label>
+                <label className={LABEL_CLASS}>{tr('Phụ đề')}</label>
                 <input
                   type="text"
                   value={mini.subtitle || ''}
@@ -842,33 +851,33 @@ export default function DewskillCatalogUiEditor({ toast }) {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <span className={LABEL_CLASS}>Khi bấm sẽ lọc nhóm</span>
+                  <span className={LABEL_CLASS}>{tr('Khi bấm sẽ lọc nhóm')}</span>
                   <CmsSelect
                     value={mini.targetTier || 'mos'}
                     onChange={(e) => updateMiniBanner(idx, { targetTier: e.target.value })}
                   >
                     {presets.tiers.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.label}
+                        {tr(t.label === 'Sinh viên' ? 'HS – Sinh viên' : t.label)}
                       </option>
                     ))}
                   </CmsSelect>
                 </div>
 
                 <div>
-                  <span className={LABEL_CLASS}>Biểu tượng mặc định</span>
+                  <span className={LABEL_CLASS}>{tr('Biểu tượng mặc định')}</span>
                   <CmsSelect
                     value={mini.visual || 'trophy'}
                     onChange={(e) => updateMiniBanner(idx, { visual: e.target.value })}
                   >
-                    <option value="trophy">Cúp MOS 3D</option>
-                    <option value="excel-chart">Biểu đồ Excel</option>
+                    <option value="trophy">{tr('Cúp MOS 3D')}</option>
+                    <option value="excel-chart">{tr('Biểu đồ Excel')}</option>
                   </CmsSelect>
                 </div>
               </div>
 
               <div>
-                <span className={LABEL_CLASS}>Màu nền Gradient</span>
+                <span className={LABEL_CLASS}>{tr('Màu nền Gradient')}</span>
                 <GradientPicker
                   value={mini.gradient}
                   presets={presets.gradients}
@@ -879,7 +888,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <ImageUploadButton
                   toast={toast}
-                  label="Tải ảnh riêng (thay icon)"
+                  label={tr('Tải ảnh riêng (thay icon)')}
                   onUploaded={(url) => updateMiniBanner(idx, { customImageUrl: url })}
                 />
                 {mini.customImageUrl ? (
@@ -894,7 +903,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
                       onClick={() => updateMiniBanner(idx, { customImageUrl: '' })}
                       className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
                     >
-                      Dùng lại icon SVG
+                      {tr('Dùng lại icon SVG')}
                     </button>
                   </>
                 ) : null}
@@ -907,15 +916,15 @@ export default function DewskillCatalogUiEditor({ toast }) {
       {/* 4. Thẻ dọc DewSkill Chọn lọc */}
       <div className="cms-card space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-2.5">
-          <Sparkles size={16} className="text-emerald-600" />
+          <Sparkles size={16} className="text-slate-700" />
           <h4 className="text-sm font-extrabold text-slate-900">
-            4. Thẻ dọc nổi bật trong lưới khóa học ({featured.titleLine1 || 'GIASUTINHOC24H'} {featured.titleLine2 || 'CHỌN LỌC'})
+            {tr('4. Thẻ dọc nổi bật trong lưới khóa học')} ({featured.titleLine1 || 'GIASUTINHOC24H'} {featured.titleLine2 || 'CHỌN LỌC'})
           </h4>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
           <div className="sm:col-span-3">
-            <label className={LABEL_CLASS}>Dòng tiêu đề 1</label>
+            <label className={LABEL_CLASS}>{tr('Dòng tiêu đề 1')}</label>
             <input
               type="text"
               value={featured.titleLine1 || ''}
@@ -925,7 +934,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
           </div>
 
           <div className="sm:col-span-3">
-            <label className={LABEL_CLASS}>Dòng tiêu đề 2</label>
+            <label className={LABEL_CLASS}>{tr('Dòng tiêu đề 2')}</label>
             <input
               type="text"
               value={featured.titleLine2 || ''}
@@ -935,7 +944,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
           </div>
 
           <div className="sm:col-span-3">
-            <label className={LABEL_CLASS}>Nhãn nút bấm</label>
+            <label className={LABEL_CLASS}>{tr('Nhãn nút bấm')}</label>
             <input
               type="text"
               value={featured.ctaLabel || ''}
@@ -945,7 +954,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
           </div>
 
           <div className="sm:col-span-3">
-            <span className={LABEL_CLASS}>Trang đích khi bấm</span>
+            <span className={LABEL_CLASS}>{tr('Trang đích khi bấm')}</span>
             <CmsSelect
               value={
                 CTA_PATH_OPTIONS.some((o) => o.id === featured.ctaPath)
@@ -956,14 +965,14 @@ export default function DewskillCatalogUiEditor({ toast }) {
             >
               {CTA_PATH_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
-                  {opt.label}
+                  {tr(opt.label)}
                 </option>
               ))}
             </CmsSelect>
           </div>
 
           <div className="sm:col-span-12">
-            <label className={LABEL_CLASS}>Mô tả ngắn</label>
+            <label className={LABEL_CLASS}>{tr('Mô tả ngắn')}</label>
             <input
               type="text"
               value={featured.subtitle || ''}
@@ -973,7 +982,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
           </div>
 
           <div className="sm:col-span-6">
-            <span className={LABEL_CLASS}>Màu nền Gradient</span>
+            <span className={LABEL_CLASS}>{tr('Màu nền Gradient')}</span>
             <GradientPicker
               value={featured.gradient}
               presets={presets.gradients}
@@ -982,7 +991,7 @@ export default function DewskillCatalogUiEditor({ toast }) {
           </div>
 
           <div className="sm:col-span-6 space-y-2">
-            <span className={LABEL_CLASS}>Mascot / Ảnh thẻ dọc</span>
+            <span className={LABEL_CLASS}>{tr('Mascot / Ảnh thẻ dọc')}</span>
             <div className="flex flex-wrap items-center gap-2">
               <div className="min-w-[180px] flex-1">
                 <CmsSelect
@@ -999,23 +1008,23 @@ export default function DewskillCatalogUiEditor({ toast }) {
                 >
                   {presets.mascots.map((m) => (
                     <option key={m.url} value={m.url}>
-                      {m.label}
+                      {tr(m.label)}
                     </option>
                   ))}
                   {!presets.mascots.some((m) => m.url === featured.mascotUrl) ? (
-                    <option value="__custom__">Ảnh tải lên tuỳ chỉnh</option>
+                    <option value="__custom__">{tr('Ảnh tải lên tuỳ chỉnh')}</option>
                   ) : null}
                 </CmsSelect>
               </div>
               <ImageUploadButton
                 toast={toast}
-                label="Tải ảnh lên"
+                label={tr('Tải ảnh lên')}
                 onUploaded={(url) => updateFeatured({ mascotUrl: url })}
               />
               {featured.mascotUrl ? (
                 <img
                   src={previewImgSrc(featured.mascotUrl)}
-                  alt="Mascot thẻ dọc"
+                  alt={tr('Mascot thẻ dọc')}
                   className="h-10 w-10 rounded-lg border border-slate-200 bg-white object-contain p-0.5"
                 />
               ) : null}

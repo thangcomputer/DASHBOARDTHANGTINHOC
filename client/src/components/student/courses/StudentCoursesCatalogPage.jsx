@@ -16,7 +16,7 @@ import { resolveMediaUrl } from '../../../services/api';
 import dewskillClassApi, { dewskillClassErrorMessage } from '../../../services/dewskillClassApi';
 import { useData } from '../../../context/DataContext';
 import { useSocket } from '../../../context/SocketContext';
-import { preferredTierStorageKey, useActiveCourse } from '../../../context/ActiveCourseContext';
+import { useActiveCourse } from '../../../context/ActiveCourseContext';
 import { useFreePortalLock } from '../dailyPractice/FreeFeatureLock';
 import { getDewSkillThemeAttr } from '../../../utils/dewskillTheme';
 import { getCourseTimeRemaining } from '../../../utils/courseAccessTime';
@@ -125,6 +125,8 @@ function MiniBannerGraphic({ visual, customImageUrl, title }) {
 }
 
 function CourseThumbnailGraphic({ cls, tierInfo }) {
+  const imageUrl = resolveCatalogImage(cls.thumbnail, '');
+  const [failedImageUrl, setFailedImageUrl] = useState('');
   const track = String(cls.track || '').toLowerCase();
   const nameLower = String(cls.name || '').toLowerCase();
   const isExcel = track === 'excel' || nameLower.includes('excel') || cls.tier === 'nguoi-di-lam';
@@ -136,7 +138,14 @@ function CourseThumbnailGraphic({ cls, tierInfo }) {
       className="relative flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/80 shadow-[0_8px_18px_-8px_rgba(15,23,42,0.18),inset_0_2px_4px_rgba(255,255,255,0.6)]"
       style={{ background: tierInfo.thumbBg }}
     >
-      {isExcel && !isWordPpt ? (
+      {imageUrl && imageUrl !== failedImageUrl ? (
+        <img
+          src={imageUrl}
+          alt=""
+          className="h-full w-full object-cover"
+          onError={() => setFailedImageUrl(imageUrl)}
+        />
+      ) : isExcel && !isWordPpt ? (
         <svg viewBox="0 0 110 70" className="h-12 w-[72px] drop-shadow-sm" aria-hidden="true">
           <rect x="8" y="10" width="94" height="50" rx="8" fill="#FFFFFF" fillOpacity="0.95" />
           <rect x="14" y="16" width="38" height="38" rx="4" fill="#D1FAE5" />
@@ -351,7 +360,6 @@ export default function StudentCoursesCatalogPage() {
   const { socket } = useSocket();
   const {
     enrolledCourses,
-    activeCourse,
     setActiveCourseId,
     startTrialCourse,
   } = useActiveCourse();
@@ -365,7 +373,6 @@ export default function StudentCoursesCatalogPage() {
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedLevel, setSelectedLevel] = useState('all');
-  const appliedPersonalTierRef = useRef(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState(null);
   const [enrollingClass, setEnrollingClass] = useState(null);
@@ -433,7 +440,13 @@ export default function StudentCoursesCatalogPage() {
 
   const heroSlides = useMemo(() => {
     const raw = Array.isArray(catalogUi?.heroSlides) ? catalogUi.heroSlides : HERO_SLIDES;
-    const activeOnly = raw.filter((s) => s && s.isActive !== false && !isPlaceholderHeroSlide(s));
+    const activeOnly = raw
+      .filter((s) => s && s.isActive !== false && !isPlaceholderHeroSlide(s))
+      .map((s) => (
+        /(#16C172|#0EA885|#08949E|#10B981|#059669|#22C55E|#16A34A|#15803D|#047857|#0D9488|#14B8A6|#34D399|#4ADE80)/i.test(String(s.gradient || ''))
+          ? { ...s, gradient: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)' }
+          : s
+      ));
     return activeOnly.length > 0 ? activeOnly : HERO_SLIDES;
   }, [catalogUi]);
 
@@ -442,12 +455,18 @@ export default function StudentCoursesCatalogPage() {
     return catalogUi.miniBanners.filter((m) => m && m.isActive !== false).slice(0, 2);
   }, [catalogUi]);
 
-  const featuredBanner = useMemo(() => ({
-    ...FEATURED_MALL_BANNER,
-    ctaPath: '/student/support',
-    gradient: 'linear-gradient(135deg, #0F172A 0%, #1E293B 58%, #334155 100%)',
-    ...(catalogUi?.featuredBanner || {}),
-  }), [catalogUi]);
+  const featuredBanner = useMemo(() => {
+    const merged = {
+      ...FEATURED_MALL_BANNER,
+      ctaPath: '/student/support',
+      gradient: 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)',
+      ...(catalogUi?.featuredBanner || {}),
+    };
+    if (/(#16C172|#0EA885|#08949E|#10B981|#059669|#22C55E|#16A34A|#15803D)/i.test(String(merged.gradient || ''))) {
+      merged.gradient = 'linear-gradient(135deg, #DC2626 0%, #B91C1C 100%)';
+    }
+    return merged;
+  }, [catalogUi]);
 
   const showHeroSection = catalogUi?.showHeroSection !== false;
   const showFilterBar = catalogUi?.showFilterBar !== false;
@@ -461,7 +480,6 @@ export default function StudentCoursesCatalogPage() {
   useEffect(() => {
     const tierParam = searchParams.get('tier');
     if (tierParam && (tierParam === 'all' || TIER_STYLES[tierParam] || tierParam === 'my-courses')) {
-      appliedPersonalTierRef.current = true;
       setSelectedCategory(tierParam);
       const next = new URLSearchParams(searchParams);
       next.delete('tier');
@@ -469,21 +487,6 @@ export default function StudentCoursesCatalogPage() {
       window.setTimeout(() => coursesGridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
     }
   }, [searchParams, setSearchParams]);
-
-  useEffect(() => {
-    if (appliedPersonalTierRef.current) return;
-    if (searchParams.get('tier') || searchParams.get('openClass')) return;
-    const studentId = String(currentUser?.id || currentUser?._id || '').trim();
-    let storedTier = '';
-    try {
-      storedTier = localStorage.getItem(preferredTierStorageKey(studentId)) || '';
-    } catch { /* ignore */ }
-    const candidateTier = activeCourse?.tier || storedTier;
-    if (candidateTier && TIER_STYLES[candidateTier]) {
-      appliedPersonalTierRef.current = true;
-      setSelectedCategory(candidateTier);
-    }
-  }, [activeCourse?.tier, currentUser?.id, currentUser?._id, searchParams]);
 
   useEffect(() => {
     const openClassId = searchParams.get('openClass');

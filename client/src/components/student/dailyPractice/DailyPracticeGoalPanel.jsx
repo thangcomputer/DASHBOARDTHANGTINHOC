@@ -101,18 +101,15 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
       <section className={isDewdrop ? 'dew-app-card dew-app-card--emerald p-5' : 'dp-dew-side-card p-4'}>
         <div className="flex items-start justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-black text-slate-900">
-            <span className={isDewdrop
-              ? 'flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 border border-emerald-100'
-              : 'flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 ring-1 ring-emerald-100'}
-            >
-              <Target size={16} className="text-emerald-600" aria-hidden="true" />
+            <span className="flex h-[34px] w-[34px] items-center justify-center rounded-[10px] bg-[#FEF2F2]">
+              <Target size={17} className="text-[#DC2626]" aria-hidden="true" />
             </span>
             Mục tiêu hôm nay
           </h3>
           {activityDone >= activityTarget ? (
-            <CheckCircle2 size={17} className="shrink-0 text-emerald-500" aria-hidden="true" />
+            <CheckCircle2 size={18} className="shrink-0 text-[#22C55E]" aria-hidden="true" />
           ) : (
-            <CalendarCheck size={17} className="shrink-0 text-emerald-500" aria-hidden="true" />
+            <CalendarCheck size={18} className="shrink-0 text-[#64748B]" aria-hidden="true" />
           )}
         </div>
         {!goal ? (
@@ -141,9 +138,9 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
               {goal.hoursPerDay ? ` · mục tiêu ${goal.hoursPerDay} giờ/ngày` : ''}.
             </p>
             <div className="flex items-center gap-2">
-              <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#E2E8F0]">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                  className="h-full rounded-full bg-[#22C55E] transition-all duration-500"
                   style={{ width: `${Math.round((activityDone / activityTarget) * 100)}%` }}
                 />
               </div>
@@ -165,14 +162,14 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
                 onClick={openVideo}
               />
             </div>
-            <div className="rounded-xl border border-slate-100 bg-slate-50/80 px-3 py-2">
-              <div className="flex justify-between gap-2 text-[11px] font-bold text-slate-600">
+            <div className="rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5">
+              <div className="flex justify-between gap-2 text-[11px] font-bold text-[#475569]">
                 <span>Giờ học hôm nay</span>
-                <span>{formatStudyMinutes(progress.todayMinutes)} / {goal.hoursPerDay} giờ</span>
+                <span className="font-extrabold text-[#0F172A]">{formatStudyMinutes(progress.todayMinutes)} / {goal.hoursPerDay} giờ</span>
               </div>
-              <div className="mt-1 h-2 overflow-hidden rounded-full bg-white">
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-[#E2E8F0]">
                 <div
-                  className={`h-full rounded-full transition-all duration-500 ${pct(progress.todayMinutes, progress.dailyTargetMinutes) >= 100 ? 'bg-emerald-500' : 'bg-orange-400'}`}
+                  className={`h-full rounded-full transition-all duration-500 ${pct(progress.todayMinutes, progress.dailyTargetMinutes) >= 100 ? 'bg-[#22C55E]' : 'bg-[#FB923C]'}`}
                   style={{ width: `${pct(progress.todayMinutes, progress.dailyTargetMinutes)}%` }}
                 />
               </div>
@@ -237,7 +234,7 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
           })}
         </div>
         <p className="dp-dew-streak-gift mt-3 flex items-start gap-1.5 px-3 py-2">
-          <Gift size={14} className="mt-0.5 shrink-0 text-emerald-600" aria-hidden="true" />
+          <Gift size={14} className="mt-0.5 shrink-0 text-[#475569]" aria-hidden="true" />
           Học liên tục 7 ngày để nhận thưởng đặc biệt!
         </p>
         <p className="mt-2 flex items-start gap-1 text-[10px] leading-snug text-slate-400">
@@ -247,7 +244,7 @@ export default function DailyPracticeGoalPanel({ practiceStats, canSetGoal = tru
         <button
           type="button"
           onClick={() => navigate('/student')}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 hover:underline cursor-pointer"
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0F172A] hover:underline cursor-pointer"
         >
           <span>Xem tiến độ học tập</span>
         </button>
@@ -262,22 +259,22 @@ function MissionRow({ icon: Icon, title, done, detail, onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition !shadow-none ${done ? 'border-emerald-200 bg-emerald-50/90' : 'border-slate-100 bg-slate-50/60 hover:border-emerald-200'}`}
+      className="flex w-full items-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-left transition hover:border-slate-300 !shadow-none cursor-pointer"
     >
-      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${done ? 'bg-emerald-500 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200'}`}>
-        {done ? <Check size={18} strokeWidth={2} aria-hidden="true" /> : <Icon size={18} strokeWidth={2} aria-hidden="true" />}
+      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${done ? 'border-[#86EFAC] bg-[#DCFCE7] text-[#15803D]' : 'border-[#E2E8F0] bg-white text-[#334155]'}`}>
+        <Icon size={18} strokeWidth={2} aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-black text-slate-900">{title}</span>
-        <span className={`text-[11px] font-bold ${done ? 'text-emerald-700' : 'text-slate-500'}`}>{detail}</span>
+        <span className="block text-xs font-extrabold text-[#0F172A]">{title}</span>
+        <span className={`text-[11px] font-bold ${done ? 'text-[#15803D]' : 'text-[#64748B]'}`}>{detail}</span>
       </span>
       <span className="shrink-0" aria-hidden="true">
         {done ? (
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white">
-            <Check size={14} strokeWidth={2} />
+          <span className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#0F172A] text-white">
+            <Check size={14} strokeWidth={3} />
           </span>
         ) : (
-          <Circle size={22} className="text-slate-300" />
+          <Circle size={22} className="text-[#CBD5E1]" />
         )}
       </span>
     </button>

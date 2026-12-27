@@ -125,7 +125,7 @@ const EvaluationStepper = ({ currentStep = 1, results = {}, practicalSubmitted =
         {steps.map((step, i) => (
           <div key={step.id} className="relative z-10 flex flex-col items-center group">
             <div className={`${dot} rounded-full flex items-center justify-center transition-all duration-500 shadow-lg ${(i + 1 < currentStep || results.quiz?.passed && i === 0) ? 'bg-green-500 text-white' :
-                (i + 1 === currentStep) ? 'bg-emerald-600 text-white scale-110' : 'bg-white border-2 border-slate-200 text-slate-300'
+                (i + 1 === currentStep) ? 'bg-red-50 border border-red-200 text-red-700 scale-110' : 'bg-white border-2 border-slate-200 text-slate-300'
               }`}>
               {i + 1 < currentStep || (results.quiz?.passed && i === 0) ? <CheckCircle size={iconSz} /> :
                 i + 1 === currentStep ? (i === 2 ? <User size={iconSz} /> : <FileText size={iconSz} />) :
@@ -167,7 +167,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
     return (
       <div className="flex-1 min-h-0 w-full h-full overflow-y-auto bg-black flex items-center justify-center p-6">
         <div className="bg-white rounded-[40px] p-8 sm:p-10 max-w-md w-full text-center shadow-2xl border-t-[12px] border-red-600 animate-in zoom-in duration-300">
-          <div className="text-6xl sm:text-7xl mb-3 leading-none select-none" role="img" aria-label="Buồn">😢</div>
+          <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-600 font-black text-2xl" aria-hidden="true">!</div>
           <h2 className="text-2xl sm:text-3xl font-black text-red-600  italic">Chưa đạt</h2>
 
           <div className="relative mx-auto mt-6 mb-2">
@@ -200,7 +200,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
           <button
             type="button"
             onClick={onLogin}
-            className="w-full mt-8 py-5 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-sm sm:text-base"
+            className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-sm sm:text-base"
           >
             ✓ Quay lại đăng nhập
           </button>
@@ -212,7 +212,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
   return (
     <div className="flex h-full min-h-0 max-h-[100dvh] w-full flex-col overflow-hidden bg-black items-center justify-center p-4 sm:p-5">
       <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl border-t-[10px] border-green-600">
-        <div className="text-5xl sm:text-6xl mb-2 leading-none select-none" role="img" aria-label="Vui">😊</div>
+        <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 font-black text-2xl" aria-hidden="true">✓</div>
         <h2 className="text-xl sm:text-2xl font-black  italic text-green-600">Đạt trắc nghiệm</h2>
 
         <div className="relative mx-auto mt-4 mb-1">
@@ -244,7 +244,7 @@ const QuizResultSummary = ({ grade, examSubjectsCatalog, onContinue, onLogin }) 
         <button
           type="button"
           onClick={onContinue}
-          className="w-full mt-5 py-4 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-base sm:text-lg"
+          className="w-full mt-5 py-4 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all text-base sm:text-lg"
         >
           ✓ Tiếp tục phần tự luận
         </button>
@@ -758,7 +758,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
       } else {
         triggerAlert(
           'tab',
-          inPracticalNow ? '🚨 RỜI MÀN HÌNH KHI LÀM TỰ LUẬN!' : '🚨 PHÁT HIỆN THOÁT KHỎI BÀI THI!',
+          inPracticalNow ? 'RỜI MÀN HÌNH KHI LÀM TỰ LUẬN!' : 'PHÁT HIỆN THOÁT KHỎI BÀI THI!',
           n,
         );
       }
@@ -1080,13 +1080,13 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
   // UI LAYOUTS
   if (phase === 'banned') return (
     <div className="flex-1 min-h-0 w-full h-full overflow-y-auto bg-black flex items-center justify-center p-6">
-      <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl border-t-[12px] border-emerald-600">
+      <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl border-t-[12px] border-slate-200">
         <XCircle size={80} className="text-red-600 mx-auto mb-6" />
         <h2 className="text-3xl font-black text-red-600  italic">Bài thi bị hủy</h2>
         <div className="bg-red-50 p-6 rounded-3xl mt-6 border border-red-100">
           <p className="text-red-900 font-bold leading-relaxed">{banReason}</p>
         </div>
-        <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-slate-900 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all">✓ Quay lại đăng nhập</button>
+        <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl shadow-xl hover:bg-black transition-all">✓ Quay lại đăng nhập</button>
       </div>
     </div>
   );
@@ -1105,7 +1105,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
 
           {/* Hướng dẫn Box (Mô phỏng Dialog Chrome) */}
           <div className="relative mb-3 sm:mb-0 sm:row-span-2 sm:col-start-2 sm:row-start-1">
-            <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-emerald-600 text-white text-xs cms-min-text-xs font-black px-2 py-0.5 rounded-full z-20 shadow-sm animate-bounce">Hướng dẫn</div>
+            <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-slate-50 border-b border-slate-200 text-slate-900 text-xs cms-min-text-xs font-black px-2 py-0.5 rounded-full z-20 shadow-sm animate-bounce">Hướng dẫn</div>
             <div className="border-[1.5px] border-slate-200 rounded-[20px] p-3 relative text-left bg-[#F4F7F6] shadow-inner select-none pointer-events-none">
               <div className="flex items-center justify-between mb-2">
                 <div>
@@ -1145,7 +1145,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
               <div className="space-y-1.5 relative mt-3">
                 {/* Nút số 1 được đóng khung đỏ */}
                 <div className="relative">
-                  <div className="absolute -left-[5px] -right-[5px] -top-[5px] -bottom-[5px] border-2 border-emerald-500 rounded-[14px] pointer-events-none" />
+                  <div className="absolute -left-[5px] -right-[5px] -top-[5px] -bottom-[5px] border-2 border-slate-200 rounded-[14px] pointer-events-none" />
                   <div className="bg-[#B9F5C5] text-[#1E5C2A] text-center py-1.5 rounded-[10px] font-bold text-xs">Cho phép mỗi khi truy cập...</div>
                   {/* SVG Arrow Pointing UP-LEFT */}
                   <svg className="absolute -right-[20px] -bottom-[20px] w-6 h-6 text-red-500 animate-bounce pointer-events-none"
@@ -1185,7 +1185,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
               disabled={!cameraReady || questions.length === 0 || startingExam}
               onClick={handleStartMcExam}
               className={`w-full py-2.5 font-black rounded-[14px] transition-all text-xs flex items-center justify-center gap-2 ${cameraReady && questions.length > 0 && !startingExam
-                  ? 'bg-[#E13B35] text-white shadow-xl shadow-emerald-500/30 hover:bg-black hover:scale-[1.02] active:scale-95'
+                  ? 'bg-[#E13B35] text-white shadow-xl shadow-slate-900/10 hover:bg-black hover:scale-[1.02] active:scale-95'
                   : 'bg-slate-100 text-slate-300 cursor-not-allowed opacity-70'
                 }`}>
               {startingExam ? 'Đang tải thời gian thi…' : 'Tôi đã hiểu và bắt đầu thi'}
@@ -1259,15 +1259,15 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                       : '-'}
               </p>
             </div>
-            <div className="rounded-xl bg-violet-50 px-3 py-3 sm:px-4 sm:py-3.5">
-              <p className="text-[11px] font-bold  tracking-wider text-violet-600/80 sm:text-xs">Thời gian TL</p>
-              <p className="mt-1 text-lg font-black text-violet-900 sm:text-xl">
+            <div className="rounded-xl bg-slate-100 px-3 py-3 sm:px-4 sm:py-3.5">
+              <p className="text-[11px] font-bold  tracking-wider text-slate-700/80 sm:text-xs">Thời gian TL</p>
+              <p className="mt-1 text-lg font-black text-slate-700 sm:text-xl">
                 {examConfigReady && practicalMinutesConfig != null ? `${practicalMinutesConfig} phút` : '-'}
               </p>
             </div>
-            <div className="rounded-xl bg-emerald-50 px-3 py-3 sm:px-4 sm:py-3.5">
+            <div className="rounded-xl bg-slate-100 px-3 py-3 sm:px-4 sm:py-3.5">
               <p className="text-[11px] font-bold  tracking-wider text-emerald-600/80 sm:text-xs">Điểm đạt</p>
-              <p className="mt-1 text-lg font-black text-emerald-800 sm:text-xl">≥ 80/100</p>
+              <p className="mt-1 text-lg font-black text-slate-700 sm:text-xl">≥ 80/100</p>
             </div>
           </div>
 
@@ -1298,9 +1298,9 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                       )}
                       {row.essay > 0 ? (
                         <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-sm font-bold text-slate-700 ring-1 ring-slate-200/80">
-                          <span className="text-violet-600">{row.essay} TL</span>
+                          <span className="text-slate-700">{row.essay} TL</span>
                           <span className="text-slate-300">·</span>
-                          <Clock size={13} className="text-violet-500" />
+                          <Clock size={13} className="text-slate-700" />
                           {row.tlMinutes}p
                         </span>
                       ) : (
@@ -1359,7 +1359,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                 </div>
               </div>
               <div className="flex gap-3 rounded-xl bg-white p-3.5 ring-1 ring-slate-200/60">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
                   <LayoutGrid size={18} />
                 </div>
                 <div className="min-w-0">
@@ -1390,13 +1390,13 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
     if (practicalExpired) {
       return (
         <div className="flex-1 min-h-0 w-full h-full overflow-y-auto bg-black flex items-center justify-center p-6">
-          <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl border-t-[12px] border-emerald-600">
+          <div className="bg-white rounded-[40px] p-10 max-w-md w-full text-center shadow-2xl border-t-[12px] border-slate-200">
             <XCircle size={72} className="text-red-600 mx-auto mb-4" />
             <h2 className="text-2xl font-black text-red-600  italic">Hết giờ nộp bài</h2>
             <p className="text-red-900 font-bold mt-4 leading-relaxed">
               Bạn không nộp bài tự luận/thực hành đúng thời hạn. Tài khoản đã bị khóa.
             </p>
-            <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-slate-900 text-white font-black rounded-2xl">
+            <button type="button" onClick={() => logoutToLogin()} className="w-full mt-8 py-5 bg-red-600 text-white font-black rounded-2xl">
               ✓ Quay lại đăng nhập
             </button>
           </div>
@@ -1644,14 +1644,14 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
               </p>
               <div className="h-4 bg-slate-100 rounded-full mt-8 overflow-hidden border border-slate-200 p-1">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full transition-all duration-1000 ease-in-out"
+                  className="h-full bg-gradient-to-r from-slate-50 to-white rounded-full transition-all duration-1000 ease-in-out"
                   style={{ width: `${(warningOverlay.count / 2) * 100}%` }}
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setWarningOverlay(null)}
-                className="w-full mt-10 py-5 bg-slate-900 text-white font-black rounded-3xl text-lg hover:bg-black hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
+                className="w-full mt-10 py-5 bg-red-600 text-white font-black rounded-3xl text-lg hover:bg-black hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
               >
                 Quay lại bài thi
               </button>
@@ -1678,7 +1678,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
     : '';
 
   return (
-    <div className="relative flex min-h-0 h-full max-h-full w-full flex-1 flex-col overflow-hidden bg-slate-100 font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-950">
+    <div className="relative flex min-h-0 h-full max-h-full w-full flex-1 flex-col overflow-hidden bg-slate-100 font-sans text-slate-900 selection:bg-slate-100 selection:text-indigo-950">
       <div
         className="pointer-events-none fixed inset-0 opacity-[0.35]"
         style={{
@@ -1699,7 +1699,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
       />
 
       <header className="relative z-20 shrink-0 px-2 pt-1 pb-1 pl-12 md:px-3 lg:pl-3">
-        <div className="mx-auto flex max-w-[min(100%,90rem)] flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950 px-2 py-1.5 shadow-lg md:flex-nowrap md:gap-3 md:px-3 md:py-2">
+        <div className="mx-auto flex max-w-[min(100%,90rem)] flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-gradient-to-r from-slate-900 via-slate-900 to-white px-2 py-1.5 shadow-lg md:flex-nowrap md:gap-3 md:px-3 md:py-2">
           <button
             type="button"
             onClick={() => {
@@ -1718,7 +1718,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
           >
             <ArrowLeft size={12} /> Thoát
           </button>
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold  text-emerald-200">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200/35 bg-slate-900/15 px-2 py-0.5 text-[10px] font-bold  text-emerald-200">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
             Giám sát
           </span>
@@ -1738,7 +1738,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
           <div className="hidden min-w-0 flex-1 items-center gap-2 lg:flex">
             <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-indigo-400 to-emerald-400 transition-all"
+                className="h-full rounded-full bg-gradient-to-r from-slate-50 to-white transition-all"
                 style={{ width: `${TOTAL > 0 ? (answeredCount / TOTAL) * 100 : 0}%` }}
               />
             </div>
@@ -1766,14 +1766,14 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
 
             <div className="h-4 bg-slate-100 rounded-full mt-8 overflow-hidden border border-slate-200 p-1">
               <div
-                className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full transition-all duration-1000 ease-in-out"
+                className="h-full bg-gradient-to-r from-slate-50 to-white rounded-full transition-all duration-1000 ease-in-out"
                 style={{ width: `${(warningOverlay.count / 2) * 100}%` }}
               />
             </div>
 
             <button
               onClick={() => setWarningOverlay(null)}
-              className="w-full mt-10 py-5 bg-slate-900 text-white font-black rounded-3xl text-lg hover:bg-black hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
+              className="w-full mt-10 py-5 bg-red-600 text-white font-black rounded-3xl text-lg hover:bg-black hover:scale-[1.02] active:scale-95 transition-all shadow-xl"
             >
               Quay lại bài thi
             </button>
@@ -1793,7 +1793,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                 </p>
                 <div className="h-1 w-24 overflow-hidden rounded-full bg-slate-200 sm:w-32">
                   <div
-                    className="h-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-all"
+                    className="h-full bg-red-600 transition-all"
                     style={{ width: `${TOTAL > 0 ? (answeredCount / TOTAL) * 100 : 0}%` }}
                   />
                 </div>
@@ -1805,7 +1805,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                     <div className="shrink-0 pb-2">
                       <div className="flex items-start gap-2">
                         <div
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-black ${isQDone(currentQ) ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400'
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-black ${isQDone(currentQ) ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-400'
                             }`}
                         >
                           {currentQ + 1}
@@ -1831,7 +1831,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                             value={answers[currentQ] || ''}
                             onChange={(e) => setAnswers({ ...answers, [currentQ]: e.target.value })}
                             placeholder="Nhập nội dung trả lời..."
-                            className="min-h-0 w-full flex-1 resize-none rounded-lg border-2 border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-indigo-400"
+                            className="min-h-0 w-full flex-1 resize-none rounded-lg border-2 border-slate-200 bg-white p-3 text-sm text-slate-800 outline-none focus:border-slate-900"
                           />
                           {(() => {
                             const essayFile = getEssayQuestionFile(qCur);
@@ -1856,12 +1856,12 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                             type="button"
                             onClick={() => setAnswers({ ...answers, [currentQ]: i })}
                             className={`group flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-all ${answers[currentQ] === i
-                                ? 'border-indigo-600 bg-indigo-50 shadow-sm'
+                                ? 'border-slate-200 bg-slate-100 shadow-sm'
                                 : 'border-slate-200 bg-white hover:border-slate-300'
                               }`}
                           >
                             <span
-                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-black ${answers[currentQ] === i ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'
+                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-black ${answers[currentQ] === i ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-500'
                                 }`}
                             >
                               {['A', 'B', 'C', 'D', 'E', 'F'][i] ?? i + 1}
@@ -1931,7 +1931,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                       });
                     }
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-700 py-2.5 text-sm font-black text-white shadow-md hover:from-emerald-700 hover:to-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 py-2.5 text-sm font-black text-white shadow-md hover:bg-red-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Send size={16} />
                   {submitting ? 'Đang nộp bài…' : 'Nộp bài kiểm tra'}
@@ -1944,7 +1944,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200/80 bg-white p-2 shadow-md sm:p-2.5">
               <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-xs font-bold  tracking-wide text-slate-600">
-                  <LayoutGrid size={14} className="text-indigo-600" />
+                  <LayoutGrid size={14} className="text-slate-700" />
                   Mục lục
                 </span>
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-600">
@@ -1954,7 +1954,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-3">
                 {examSections.map((section) => (
                   <div key={section.subjectId}>
-                    <p className="mb-1.5 text-[10px] font-black  tracking-wider text-indigo-600">
+                    <p className="mb-1.5 text-[10px] font-black  tracking-wider text-slate-700">
                       {section.label}
                       {section.empty && (
                         <span className="ml-1 normal-case text-amber-600">(chưa có câu)</span>
@@ -1973,9 +1973,9 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                               type="button"
                               onClick={() => setCurrentQ(i)}
                               className={`flex aspect-square items-center justify-center rounded-md text-[11px] font-black transition ${active
-                                  ? 'bg-emerald-600 text-white shadow-sm ring-1 ring-indigo-300'
+                                  ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm ring-1 ring-slate-200'
                                   : done
-                                    ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                                    ? 'border border-slate-200 bg-slate-100 text-slate-700'
                                     : 'border border-slate-200 bg-slate-50 text-slate-500 hover:bg-white'
                                 }`}
                             >
@@ -1989,7 +1989,7 @@ const TeacherTest = ({ teacherName = 'Giảng Viên' }) => {
                 ))}
               </div>
               <div className="mt-2 flex shrink-0 flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-1.5 text-[10px] font-semibold text-slate-500">
-                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded bg-emerald-600" /> Đang xem</span>
+                <span className="flex items-center gap-1"><span className="h-2 w-2 rounded bg-slate-900" /> Đang xem</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded bg-emerald-400" /> Đã trả lời</span>
                 <span className="flex items-center gap-1"><span className="h-2 w-2 rounded border border-slate-300 bg-slate-100" /> Chưa làm</span>
               </div>

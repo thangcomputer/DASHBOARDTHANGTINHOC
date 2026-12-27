@@ -25,6 +25,7 @@ import { SURVEY_FEAR_LABELS, SURVEY_LEVEL_LABELS, SURVEY_SOURCE_LABELS } from '.
 import { formatStudentGradeNote } from '../utils/studentActivityLogs';
 import { getExamProgressDisplayStatus } from '../utils/examProgressStats';
 import { mapStudent } from '../lib/entityMaps';
+import { useLanguage } from '../context/LanguageContext';
 
 const fmt = (n) => n ? Number(n).toLocaleString('vi-VN') + 'đ' : '0đ';
 const fmtTuition = (n) => {
@@ -273,6 +274,7 @@ const fmtDateTimeVN = (input) => {
 };
 
 export default function StudentDetailModal({ studentId, onClose, initialTab, highlightScheduleId }) {
+  const { tr } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const { showModal } = useModal();
@@ -846,10 +848,10 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
     const sid = data?.student?._id || data?.student?.id || studentId;
     if (!sid) return;
     showModal({
-      title: 'Reset thiết bị',
-      content: `Xóa toàn bộ lịch sử thiết bị đã đăng nhập của ${data?.student?.name || 'học viên'} (bao gồm thiết bị đã ghi, 2 thiết bị cố định và các phiên Web/Mobile cũ)? Học viên sẽ đăng xuất khỏi các máy cũ và đăng nhập lại để cập nhật máy mới.`,
+      title: tr('Reset thiết bị'),
+      content: tr(`Xóa toàn bộ lịch sử thiết bị đã đăng nhập của ${data?.student?.name || 'học viên'} (bao gồm thiết bị đã ghi, 2 thiết bị cố định và các phiên Web/Mobile cũ)? Học viên sẽ đăng xuất khỏi các máy cũ và đăng nhập lại để cập nhật máy mới.`),
       type: 'warning',
-      confirmText: 'Reset thiết bị',
+      confirmText: tr('Reset thiết bị'),
       confirmButtonClass: 'bg-amber-600 hover:bg-amber-700 text-white shadow-sm',
       onConfirm: async () => {
         setDeviceBusy('reset');
@@ -875,12 +877,12 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
     if (!sid) return;
     const lockedAcc = !!data?.student?.accountLocked;
     showModal({
-      title: lockedAcc ? 'Mở khóa đăng nhập' : 'Khóa đăng nhập',
+      title: lockedAcc ? tr('Mở khóa đăng nhập') : tr('Khóa đăng nhập'),
       content: lockedAcc
         ? `Cho phép ${data?.student?.name || 'học viên'} đăng nhập lại?`
-        : `Khóa đăng nhập của ${data?.student?.name || 'học viên'}? Phiên hiện tại sẽ bị đăng xuất ngay.`,
+        : tr(`Khóa đăng nhập của ${data?.student?.name || 'học viên'}? Phiên hiện tại sẽ bị đăng xuất ngay.`),
       type: 'warning',
-      confirmText: lockedAcc ? 'Mở khóa' : 'Khóa đăng nhập',
+      confirmText: lockedAcc ? tr('Mở khóa') : tr('Khóa đăng nhập'),
       confirmButtonClass: lockedAcc
         ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
         : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm',
@@ -1452,7 +1454,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                 <div className="w-8 h-8 bg-emerald-600 rounded-lg transform rotate-45 animate-pulse" />
               </div>
             </div>
-            <p className="text-sm font-semibold text-indigo-900/50">Đang tải hồ sơ...</p>
+            <p className="text-sm font-semibold text-indigo-900/50">{tr('Đang tải hồ sơ...')}</p>
           </div>
         ) : !data ? (
           <div className="flex-1 flex flex-col items-center justify-center text-red-500 gap-2 p-6">
@@ -1604,7 +1606,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                         className="inline-flex items-center gap-1.5 min-h-9 px-2.5 py-1.5 rounded-lg text-[12px] font-semibold text-slate-700 bg-slate-50 border border-slate-200 hover:bg-slate-100 disabled:opacity-50"
                       >
                         {deviceBusy === 'reset' ? <Loader2 size={13} className="animate-spin" /> : <Laptop size={13} />}
-                        Reset thiết bị
+                        {tr('Reset thiết bị')}
                       </button>
                       <button
                         type="button"
@@ -1618,7 +1620,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                         {deviceBusy === 'lock'
                           ? <Loader2 size={13} className="animate-spin" />
                           : (data.student.accountLocked ? <Unlock size={13} /> : <Lock size={13} />)}
-                        {data.student.accountLocked ? 'Mở khóa đăng nhập' : 'Khóa đăng nhập'}
+                        {data.student.accountLocked ? tr('Mở khóa đăng nhập') : tr('Khóa đăng nhập')}
                       </button>
                     </div>
                   )}
@@ -1653,7 +1655,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                         }`}
                     >
                       <tab.icon size={14} className="shrink-0" />
-                      <span className="min-w-0">{tab.label}</span>
+                      <span className="min-w-0">                      {tr(tab.label)}</span>
                       {activeTab === tab.id && !locked && (
                         <span className="absolute bottom-0 left-2 right-2 h-0.5 bg-emerald-600 rounded-full" />
                       )}
@@ -1669,7 +1671,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                       onChange={(e) => setCourseFilter(e.target.value)}
                       aria-label="Lọc theo khóa học"
                     >
-                      <option value="all">Tất cả khóa học ({enrollments.length})</option>
+                      <option value="all">{tr('Tất cả khóa học')} ({enrollments.length})</option>
                       {enrollments.map((enr) => {
                         const id = String(enr.enrollmentId || enr.id);
                         const locked = isEnrollmentFilterLocked(enr);
@@ -2550,7 +2552,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                     <div className="flex flex-col min-h-0">
                       <div className="flex items-center justify-between shrink-0 gap-2 flex-wrap">
                         <h3 className="font-black text-slate-900 text-xs sm:text-sm  tracking-wider flex items-center gap-2 min-w-0">
-                          <Trophy size={16} className="text-amber-500 shrink-0" /> <span className="leading-snug">Kết quả thi tốt nghiệp</span>
+                          <Trophy size={16} className="text-amber-500 shrink-0" />                           <span className="leading-snug">{tr('Kết quả thi tốt nghiệp')}</span>
                         </h3>
                         {(data.student.examProgress || []).some(ep => ep.lockUntil && new Date(ep.lockUntil).getTime() > currentTime) && (
                           <button onClick={handleUnlockExams} className="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[10px] font-black  tracking-wider shadow-sm transition-all flex items-center gap-1">
@@ -2561,7 +2563,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-4 pt-2 pr-1 mt-2">
                         {(data.student.examProgress || []).filter(ep => ep.status && ep.status !== 'chua_thi').length === 0 ? (
                           <div className="bg-slate-50 rounded-3xl p-8 border border-slate-100 border-dashed text-center">
-                            <p className="text-xs text-slate-400 font-bold  tracking-widest italic">Học viên chưa tham gia kỳ thi nào</p>
+                            <p className="text-xs text-slate-400 font-bold  tracking-widest italic">{tr("Học viên chưa tham gia kỳ thi nào")}</p>
                           </div>
                         ) : (() => {
                           return (data.student.examProgress || []).filter(ep => ep.status && ep.status !== 'chua_thi').map(ep => {
@@ -2616,7 +2618,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                     <div className="flex flex-col min-h-0 space-y-4">
                       <div className="flex flex-col min-h-0">
                         <h3 className="font-black text-slate-900 text-xs sm:text-sm  tracking-wider flex items-center gap-2 min-w-0 shrink-0">
-                          <ClipboardList size={16} className="text-indigo-500 shrink-0" /> <span className="leading-snug">Tiến độ bài tập &amp; Điểm danh</span>
+                          <ClipboardList size={16} className="text-indigo-500 shrink-0" />                           <span className="leading-snug">{tr('Tiến độ bài tập & Điểm danh')}</span>
                         </h3>
                         <div className="flex-1 min-h-0 max-h-[35vh] overflow-y-auto overscroll-contain bg-white rounded-3xl p-5 border border-slate-100 shadow-sm space-y-3 mt-2">
                           {(!data.student.grades || data.student.grades.length === 0) ? (
@@ -2725,7 +2727,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          <span>👨 Nam</span>
+                          <span>Nam</span>
                         </button>
                         <button
                           type="button"
@@ -2735,7 +2737,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                             : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                             }`}
                         >
-                          <span>👩 Nữ</span>
+                          <span>Nữ</span>
                         </button>
                       </div>
                     </div>
@@ -2925,7 +2927,7 @@ export default function StudentDetailModal({ studentId, onClose, initialTab, hig
                   <button
                     type="button"
                     onClick={onClose}
-                    className="min-h-12 flex-1 sm:flex-none px-5 py-2.5 bg-slate-900 text-white rounded-xl text-[13px] font-bold hover:bg-emerald-600 transition-colors inline-flex items-center justify-center gap-2"
+                    className="min-h-12 flex-1 sm:flex-none px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-[13px] font-bold hover:bg-emerald-600 transition-colors inline-flex items-center justify-center gap-2"
                   >
                     Hoàn tất xem
                     <ChevronRight size={15} />

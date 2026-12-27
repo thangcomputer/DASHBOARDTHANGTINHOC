@@ -149,7 +149,7 @@ export default function StudentDiaryLog({
                 onClick={() => setFilter(tab.value)}
                 className={`min-h-[38px] whitespace-nowrap px-4 text-xs font-extrabold cursor-pointer ${
                   active
-                    ? 'rounded-full bg-slate-900 border border-slate-900 text-white shadow-xs'
+                    ? 'rounded-full bg-red-600 border border-red-600 text-white shadow-xs'
                     : 'rounded-full bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
                 }`}
               >

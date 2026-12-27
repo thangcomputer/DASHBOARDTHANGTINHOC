@@ -13,6 +13,7 @@ import { Avatar, AppScreen, Card, ErrorState, LoadingSkeleton, SectionHeading, S
 import { LearningLeaderboardCard } from '../components/LearningLeaderboardCard';
 import { pickActivePathTopic } from '../utils/pickActivePathTopic';
 import { pathTopicHasLearningProgress, pathTopicNextLinePrefix } from '../../../shared/dailyPractice/lastPathTopic.mjs';
+import { formatFriendlySubjectName } from '../../../shared/lms/formatFriendlySubjectName.mjs';
 import { resolveSavedPathTopicId, syncLastPathTopicFromServer } from '../utils/lastPathTopic';
 import {
   LAST_STUDY_UPDATED_EVENT,
@@ -65,6 +66,7 @@ import { DewSkillXPShopModal } from '../components/dailyPractice/DewSkillXPShopM
 import { hydrateDewSkillMascotCache } from '../utils/dewMascotStore';
 import { cleanCourseShortTitle, dewskillClassApi, type DewSkillClassItem } from '../services/dewskillClassApi';
 import { isNativeCompanionMode } from '../services/nativeIapService';
+import { useLanguage } from '../i18n/LanguageContext';
 
 function getMobileCourseSubjectVisual(title = ''): { Icon: LucideIcon; gradient: readonly [string, string, string] } {
   const s = String(title || '').toLowerCase();
@@ -240,6 +242,7 @@ const HomeOverviewMascotCoach = React.memo(function HomeOverviewMascotCoach({
 
 export function HomeScreen() {
   const { user, subscription, refreshSubscription } = useAuth();
+  const { t, tr } = useLanguage();
   const [xpShopOpen, setXpShopOpen] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
   const { width: windowWidth } = useWindowDimensions();
@@ -740,7 +743,7 @@ export function HomeScreen() {
     && Number.isFinite(sessionStartMs(item))
     && sessionStartMs(item) <= nowMs);
   const teacherSessionState = (item: (typeof teacherTodayAll)[number]) => {
-    if (item.status === 'completed') return { label: 'Đã dạy', color: '#15803D', background: '#F0FDF4', live: false };
+    if (item.status === 'completed') return { label: 'Đã dạy', color: '#0F172A', background: '#F0FDF4', live: false };
     if (item.attendanceConfirmPending) return { label: 'Chờ HV xác nhận', color: '#B45309', background: '#FFFBEB', live: false };
     if (scheduleIsLive(item)) return { label: 'Đang dạy', color: '#FFFFFF', background: 'rgba(255,255,255,0.22)', live: true };
     if (Number.isFinite(sessionStartMs(item)) && sessionStartMs(item) <= nowMs) return { label: 'Chưa điểm danh', color: '#B91C1C', background: '#FEF2F2', live: false };
@@ -835,12 +838,12 @@ export function HomeScreen() {
       icon: lost ? Gamepad2 : Flame,
       tone: lost ? '#64748B' : (isBrandStudent ? '#16A34A' : '#22C55E'),
       title: isBrandStudent
-        ? (atRisk ? `Giữ chuỗi ${practiceStats.streak} ngày` : lost ? 'Lấy lại chuỗi luyện tập' : 'Luyện tập hằng ngày')
-        : (atRisk ? `Duy trì chuỗi ${practiceStats.streak} ngày` : lost ? 'Luyện tập để lấy lại chuỗi' : 'Luyện tập hằng ngày'),
+        ? (atRisk ? t(`Giữ chuỗi ${practiceStats.streak} ngày`, `Maintain your ${practiceStats.streak}-day streak`) : lost ? t('Lấy lại chuỗi luyện tập', 'Restore your practice streak') : t('Luyện tập', 'Practice'))
+        : (atRisk ? t(`Duy trì chuỗi ${practiceStats.streak} ngày`, `Maintain your ${practiceStats.streak}-day streak`) : lost ? t('Luyện tập để lấy lại chuỗi', 'Practice to restore your streak') : t('Luyện tập', 'Practice')),
       sub: isBrandStudent
-        ? (atRisk ? 'Chuỗi về 0 lúc nửa đêm nếu chưa luyện' : '10 câu · khoảng 5 phút')
-        : (atRisk ? 'Luyện tập hôm nay để giữ vững chuỗi học' : 'Khoảng 5 phút mỗi ngày để củng cố kiến thức'),
-      cta: isBrandStudent ? 'Làm ngay' : (freeMenu ? 'Luyện ngay' : 'Làm ngay'),
+        ? (atRisk ? t('Chuỗi về 0 lúc nửa đêm nếu chưa luyện', 'Your streak resets at midnight if you do not practice') : t('10 câu · khoảng 5 phút', '10 questions · about 5 minutes'))
+        : (atRisk ? t('Luyện tập hôm nay để giữ vững chuỗi học', 'Practice today to maintain your learning streak') : t('Khoảng 5 phút mỗi ngày để củng cố kiến thức', 'About 5 minutes each day to reinforce knowledge')),
+      cta: isBrandStudent ? t('Làm ngay', 'Start now') : (freeMenu ? t('Luyện ngay', 'Practice now') : t('Làm ngay', 'Start now')),
       onPress: () => navigation?.navigate('DailyPractice'),
     });
   }
@@ -1048,16 +1051,21 @@ export function HomeScreen() {
               {
                 overflow: 'visible',
                 zIndex: 20,
-                backgroundColor: seasonalTheme.mobileGradientColors[0],
-                borderColor: seasonalTheme.borderColor,
+                backgroundColor: '#FFFFFF',
+                borderColor: seasonalTheme.isHoliday ? seasonalTheme.borderColor : '#E2E8F0',
               },
             ]}
           >
-            <DewGradientFill colors={seasonalTheme.mobileGradientColors} direction="diagonal" borderRadius={24} />
+            <DewGradientFill
+              colors={seasonalTheme.isHoliday ? seasonalTheme.pastelGradientColors : ['#FFFFFF', '#F8FAFC']}
+              direction="diagonal"
+              borderRadius={24}
+            />
             <SeasonalBannerDecor
               patternType={seasonalTheme.patternType}
               ringColor={seasonalTheme.ringColor}
               ringFill={seasonalTheme.ringFill}
+              isLight
             />
 
             {seasonalTheme.isHoliday ? (
@@ -1067,13 +1075,20 @@ export function HomeScreen() {
                     flexShrink: 1,
                     borderRadius: 999,
                     borderWidth: 1,
-                    borderColor: seasonalTheme.badgeBorder,
-                    backgroundColor: seasonalTheme.badgeBg,
+                    borderColor: seasonalTheme.id === 'noel' ? '#DC2626' : seasonalTheme.badgeBorder,
+                    backgroundColor: seasonalTheme.id === 'noel' ? '#DC2626' : seasonalTheme.badgeBg,
                     paddingHorizontal: 10,
                     paddingVertical: 3,
                   }}
                 >
-                  <Text numberOfLines={1} style={{ fontSize: 10.5, fontWeight: '800', color: seasonalTheme.badgeTextColor }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontSize: 10.5,
+                      fontWeight: '800',
+                      color: seasonalTheme.id === 'noel' ? '#FFFFFF' : seasonalTheme.badgeTextColor,
+                    }}
+                  >
                     {seasonalTheme.holidayPillEmoji ? `${seasonalTheme.holidayPillEmoji} ` : ''}
                     {seasonalTheme.holidayPillText || seasonalTheme.badgeText}
                   </Text>
@@ -1086,10 +1101,10 @@ export function HomeScreen() {
                   <Pressable
                     onPress={() => setXpShopOpen(true)}
                     accessibilityRole="button"
-                    accessibilityLabel="Mở Cửa hàng Đổi XP"
+                    accessibilityLabel={t('Mở Cửa hàng Đổi XP', 'Open XP Store')}
                     style={({ pressed }) => [styles.bXpBadge, pressed && styles.pressed]}
                   >
-                    <Zap size={12} color="#FDE047" fill="#FDE047" />
+                    <Zap size={12} color="#F59E0B" fill="#FBBF24" />
                     <Text style={styles.bXpBadgeText}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
                   </Pressable>
                 </View>
@@ -1098,14 +1113,17 @@ export function HomeScreen() {
 
             <View style={[styles.dewHeroTopRow, { zIndex: 30, alignItems: 'center' }]}>
               <View style={styles.bHeroIdentityCol}>
-                <Text style={[styles.bHeroGreeting, { color: 'rgba(255,255,255,0.88)' }]} numberOfLines={1}>
+                <Text style={[styles.bHeroGreeting, { color: '#475569' }]} numberOfLines={1}>
                   {`${vnHeroClock.greeting} · ${vnHeroClock.dateText}`}
                 </Text>
-                <Text style={[styles.bHeroName, { fontSize: 18, fontWeight: '800', lineHeight: 23 }]} numberOfLines={1}>
+                <Text style={[styles.bHeroName, { color: '#0F172A', fontSize: 18, fontWeight: '800', lineHeight: 23 }]} numberOfLines={1}>
                   {user?.name || 'Học viên'}
                 </Text>
                 {!seasonalTheme.isHoliday ? (
                   <View style={[styles.bHeroChipsRow, { flexWrap: 'wrap', marginTop: 4 }]}>
+                    <View style={styles.bBrandChip}>
+                      <Text style={styles.bBrandChipText}>{freeMenu ? 'GiaSuTinHoc24h' : 'Thắng Tin Học'}</Text>
+                    </View>
                     <View style={styles.bStreakBadge}>
                       <Flame size={12} color="#D97706" fill="#F59E0B" />
                       <Text style={styles.bStreakBadgeText}>{`${practiceStats?.streak ?? 0} ngày`}</Text>
@@ -1113,10 +1131,10 @@ export function HomeScreen() {
                     <Pressable
                       onPress={() => setXpShopOpen(true)}
                       accessibilityRole="button"
-                      accessibilityLabel="Mở Cửa hàng Đổi XP"
+                      accessibilityLabel={t('Mở Cửa hàng Đổi XP', 'Open XP Store')}
                       style={({ pressed }) => [styles.bXpBadge, pressed && styles.pressed]}
                     >
-                      <Zap size={12} color="#FDE047" fill="#FDE047" />
+                      <Zap size={12} color="#F59E0B" fill="#FBBF24" />
                       <Text style={styles.bXpBadgeText}>{`${dewStudyXp.toLocaleString('vi-VN')} XP`}</Text>
                     </Pressable>
                   </View>
@@ -1129,23 +1147,23 @@ export function HomeScreen() {
               />
             </View>
 
-            <View style={[styles.bGoalPanel, { zIndex: 10, backgroundColor: 'rgba(0, 0, 0, 0.24)' }]}>
+            <View style={[styles.bGoalPanel, { zIndex: 10 }]}>
               <View style={styles.bGoalHeaderRow}>
                 <View style={styles.bGoalLabelGroup}>
-                  <Target size={14} color="#FDE68A" />
+                  <Target size={14} color="#D97706" />
                   <Text style={styles.bGoalLabelText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                     {goalObj
-                      ? `Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ`
-                      : `Mục tiêu ngày · ${formatStudyMinutes(todayMinutes)}`}
+                      ? t(`Mục tiêu: ${formatStudyMinutes(todayMinutes)} / ${goalObj.hoursPerDay} giờ`, `Goal: ${tr(formatStudyMinutes(todayMinutes))} / ${goalObj.hoursPerDay} hr`)
+                      : t(`Mục tiêu ngày · ${formatStudyMinutes(todayMinutes)}`, `Daily goal · ${tr(formatStudyMinutes(todayMinutes))}`)}
                   </Text>
                 </View>
                 <Pressable
                   onPress={() => DeviceEventEmitter.emit(OPEN_LEARNING_GOAL_EVENT)}
                   style={({ pressed }) => [styles.bGoalEditBtn, pressed && styles.pressed]}
                   accessibilityRole="button"
-                  accessibilityLabel={goalObj && !goalObj.expired ? 'Đổi mục tiêu học' : 'Đặt mục tiêu học'}
+                  accessibilityLabel={goalObj && !goalObj.expired ? t('Đổi mục tiêu học', 'Edit study goal') : t('Đặt mục tiêu học', 'Set study goal')}
                 >
-                  <Text style={styles.bGoalEditText}>{goalObj && !goalObj.expired ? 'Đổi mục tiêu' : 'Đặt mục tiêu'}</Text>
+                  <Text style={styles.bGoalEditText}>{goalObj && !goalObj.expired ? t('Đổi mục tiêu', 'Edit Goal') : t('Đặt mục tiêu', 'Set Goal')}</Text>
                 </Pressable>
               </View>
 
@@ -1155,7 +1173,7 @@ export function HomeScreen() {
                     styles.bGoalFill,
                     {
                       width: `${Math.max(todayGoalPct, todayMinutes > 0 ? 6 : 0)}%`,
-                      backgroundColor: todayGoalDone ? '#4ADE80' : '#FBBF24',
+                      backgroundColor: todayGoalDone ? '#16A34A' : '#DC2626',
                     },
                   ]}
                 />
@@ -1165,14 +1183,19 @@ export function HomeScreen() {
                 <Text style={styles.bGoalFootText} numberOfLines={1}>
                   {goalObj
                     ? (goalObj.expired
-                      ? `Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`
-                      : `${todayGoalPct}% · ${periodLabel(goalObj.period)} · Còn ${goalProgress?.daysLeft ?? 0} ngày`)
-                    : 'Đặt mục tiêu giờ học để duy trì tiến độ'}
+                      ? t(`Đạt ${todayGoalPct}% · Chu kỳ đã kết thúc`, `${todayGoalPct}% · Cycle ended`)
+                      : t(`${todayGoalPct}% · ${periodLabel(goalObj.period)} · Còn ${goalProgress?.daysLeft ?? 0} ngày`, `${todayGoalPct}% · ${tr(periodLabel(goalObj.period))} · ${goalProgress?.daysLeft ?? 0} days left`))
+                    : t('Đặt mục tiêu giờ học để duy trì tiến độ', 'Set a study goal to maintain progress')}
                 </Text>
                 {studentHeroChips[0]?.label ? (
                   <View style={[styles.bNextSessionPill, studentHeroChips[0].live && styles.bNextSessionPillLive]}>
                     {studentHeroChips[0].live ? <View style={styles.bLiveDot} /> : null}
-                    <Text style={styles.bNextSessionText} numberOfLines={1}>{studentHeroChips[0].label}</Text>
+                    <Text
+                      style={[styles.bNextSessionText, studentHeroChips[0].live && styles.bNextSessionTextLive]}
+                      numberOfLines={1}
+                    >
+                      {studentHeroChips[0].label}
+                    </Text>
                   </View>
                 ) : null}
               </View>
@@ -1194,62 +1217,54 @@ export function HomeScreen() {
             {studentSeasonalHeroCard}
             <DashboardAdBannerCarousel role="student" isDewSkill />
             {effectiveLastStudy ? (
-              <View style={styles.dewHeroResumeBox}>
-                <DewGradientFill colors={dewGradients.banner} direction="diagonal" borderRadius={24} />
-                <View pointerEvents="none" style={styles.dewResumeGloss} />
-                <View style={styles.dewHeroResumeInner}>
-                  <View style={styles.resumeHeaderRow}>
-                    <View style={styles.dewResumeBadge}>
-                      <Zap size={10} color="#FFFFFF" />
-                      <Text style={styles.dewResumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
+              <View style={styles.resumeCard}>
+                <View style={styles.resumeHeaderRow}>
+                  <View style={styles.resumeBadgeGroup}>
+                    <View style={styles.resumeBadge}>
+                      <Zap size={11} color="#FFFFFF" />
+                      <Text style={styles.resumeBadgeText}>HỌC TIẾP 1 CHẠM</Text>
                     </View>
-                    <Text style={styles.dewResumeAgoText}>
-                      {effectiveLastStudy.updatedAt > 0
-                        ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
-                        : 'Đang mở'}
-                    </Text>
+                    <Text style={styles.resumeKindText}>{resumeKindLabel}</Text>
                   </View>
-
-                  <Text style={styles.dewHeroResumeTitle} numberOfLines={2}>
-                    {[
-                      [effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
-                        .filter(Boolean)
-                        .join(' · '),
-                      effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle,
-                    ]
-                      .filter((part, idx, arr) => Boolean(part) && (idx === 0 || part !== arr[0]))
-                      .join(' - ') || 'Tiếp tục bài học'}
+                  <Text style={styles.resumeAgoText}>
+                    {effectiveLastStudy.updatedAt > 0
+                      ? formatResumeTimeAgo(effectiveLastStudy.updatedAt)
+                      : 'Đang mở'}
                   </Text>
-
-                  {effectiveLastStudy.atSec > 0 ? (
-                    <View style={styles.dewResumeTimeRow}>
-                      <Clock size={11} color="#E2E8F0" />
-                      <Text style={styles.dewResumeTimeText}>{`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}</Text>
-                    </View>
-                  ) : null}
-
-                  <View style={styles.dewResumeProgressRow}>
-                    <View style={styles.dewResumeProgressTrack}>
-                      <View
-                        style={[
-                          styles.dewResumeProgressFill,
-                          { width: `${Math.max(effectiveLastStudy.progressPct ?? 0, 4)}%` },
-                        ]}
-                      />
-                    </View>
-                    <Text style={styles.dewResumePercentText}>{`${effectiveLastStudy.progressPct ?? 0}%`}</Text>
-                  </View>
-
-                  <DewButton
-                    variant="white"
-                    size="md"
-                    fullWidth
-                    icon={<Play size={14} color="#166534" fill="#166534" />}
-                    label="Học tiếp ngay"
-                    textStyle={{ color: '#166534', fontWeight: '900' }}
-                    onPress={handleResumeLastStudy}
-                  />
                 </View>
+
+                <Text style={styles.resumeTitle} numberOfLines={2}>
+                  {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
+                </Text>
+                <Text style={styles.resumeMeta} numberOfLines={1}>
+                  {[formatFriendlySubjectName(effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName), effectiveLastStudy.sectionLabel]
+                    .filter((part) => Boolean(part) && part !== (effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle))
+                    .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
+                </Text>
+
+                {(effectiveLastStudy.atSec > 0 || effectiveLastStudy.progressPct != null) ? (
+                  <View style={styles.resumeTimeRow}>
+                    {effectiveLastStudy.atSec > 0 ? (
+                      <View style={styles.resumeTimePill}>
+                        <Clock size={11} color="#475569" />
+                        <Text style={styles.resumeTimeText}>{`Đang xem tại ${formatLmsTimestamp(effectiveLastStudy.atSec)}`}</Text>
+                      </View>
+                    ) : null}
+                    {effectiveLastStudy.progressPct != null ? (
+                      <Text style={styles.resumePercentText}>{`${effectiveLastStudy.progressPct}% hoàn thành`}</Text>
+                    ) : null}
+                  </View>
+                ) : null}
+
+                <DuoButton
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  icon={<PlayCircle size={15} color="#FFFFFF" />}
+                  rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
+                  label={t('Học tiếp ngay', 'Resume Now')}
+                  onPress={handleResumeLastStudy}
+                />
               </View>
             ) : null}
           </View>
@@ -1595,7 +1610,7 @@ export function HomeScreen() {
                             />
                           ) : (
                             <View style={styles.dewNoLinkPill}>
-                              <Text style={styles.dewNoLinkText}>Chưa có link</Text>
+                              <Text style={styles.dewNoLinkText}>{t('Chưa có link', 'No link')}</Text>
                             </View>
                           )}
                         </View>
@@ -1609,7 +1624,7 @@ export function HomeScreen() {
                             <BookOpen size={21} color="#334155" />
                           </View>
                           <Text style={styles.dewMeetEmptyTitle}>
-                            {nativeCompanion ? 'Khám phá khóa học' : 'Đăng ký khóa học'}
+                            {nativeCompanion ? t('Khám phá khóa học', 'Explore courses') : t('Đăng ký khóa học', 'Enroll in course')}
                           </Text>
                           <Text style={styles.dewMeetEmptySub}>
                             {nativeCompanion
@@ -1620,7 +1635,7 @@ export function HomeScreen() {
                             variant="primary"
                             size="xs"
                             icon={<BookOpen size={14} color="#FFFFFF" />}
-                            label={nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học'}
+                            label={nativeCompanion ? t('Xem khóa học', 'View courses') : t('Đăng ký khóa học', 'Enroll in course')}
                             onPress={() => navigation?.navigate('StudentCourses')}
                           />
                         </>
@@ -1641,7 +1656,7 @@ export function HomeScreen() {
                             variant="primary"
                             size="xs"
                             icon={<Calendar size={14} color="#FFFFFF" />}
-                            label="Xem khóa học"
+                            label={t('Xem khóa học', 'View courses')}
                             onPress={() => navigation?.navigate('StudentCourses')}
                           />
                         </>
@@ -1686,7 +1701,7 @@ export function HomeScreen() {
                 <View style={isWide ? styles.duoColRight : styles.studentColStack}>
                   <LearningLeaderboardCard isBrandStudent={false} dewdropStyle />
 
-                  {!nativeCompanion && (practice?.referral || practiceStats?.referral) ? (
+                  {(practice?.referral || practiceStats?.referral) ? (
                     <ReferralRewardCard
                       referral={(practice?.referral || practiceStats?.referral)!}
                       dewdropStyle
@@ -1721,8 +1736,8 @@ export function HomeScreen() {
                       {effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle || effectiveLastStudy.courseTitle || 'Tiếp tục bài học'}
                     </Text>
                     <Text style={styles.resumeMeta} numberOfLines={1}>
-                      {[effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName, effectiveLastStudy.sectionLabel]
-                        .filter(Boolean)
+                      {[formatFriendlySubjectName(effectiveLastStudy.courseTitle || effectiveLastStudy.subjectName), effectiveLastStudy.sectionLabel]
+                        .filter((part) => Boolean(part) && part !== (effectiveLastStudy.lessonTitle || effectiveLastStudy.unitTitle))
                         .join(' · ') || 'Quay lại đúng vị trí bạn đang học dở'}
                     </Text>
                     {(effectiveLastStudy.atSec > 0 || effectiveLastStudy.progressPct != null) ? (
@@ -1748,16 +1763,16 @@ export function HomeScreen() {
                       fullWidth
                       icon={<PlayCircle size={15} color="#FFFFFF" />}
                       rightIcon={<ChevronRight size={14} color="#FFFFFF" />}
-                      label="Học tiếp ngay"
+                      label={t('Học tiếp ngay', 'Resume Now')}
                       onPress={handleResumeLastStudy}
                     />
                   </View>
                 ) : null}
                 <View style={styles.bSectionHeader}>
-                  <Text style={styles.bSectionTitle}>Việc cần làm hôm nay</Text>
+                  <Text style={styles.bSectionTitle}>{t('Việc cần làm hôm nay', 'To-Do Today')}</Text>
                   <View style={styles.bSectionPill}>
                     <Text style={styles.bSectionPillText}>
-                      {priorityCount > 0 ? `${priorityCount} mục ưu tiên` : 'Đã sẵn sàng'}
+                      {priorityCount > 0 ? t(`${priorityCount} mục ưu tiên`, `${priorityCount} priority items`) : t('Đã sẵn sàng', 'Ready')}
                     </Text>
                   </View>
                 </View>
@@ -1769,19 +1784,19 @@ export function HomeScreen() {
                       <Clock size={11} color={primaryTodayClass?.live ? '#15803D' : '#B45309'} />
                       <Text style={[styles.bMiniTagText, primaryTodayClass?.live ? styles.bMiniTagLiveText : styles.bMiniTagAmberText]} numberOfLines={1}>
                         {primaryTodayClass
-                          ? (primaryTodayClass.live ? 'Đang diễn ra' : `Hôm nay ${primaryTodayClass.time}`)
+                          ? (primaryTodayClass.live ? t('Đang diễn ra', 'Live now') : t(`Hôm nay ${primaryTodayClass.time}`, `Today ${primaryTodayClass.time}`))
                           : nextMeetForEmpty
                             ? `Sắp tới ${formatMeetDayLabel(nextMeetForEmpty.day)}`
                             : nextLesson[0]
                               ? 'Lịch sắp tới'
-                              : 'Lịch học hôm nay'}
+                              : t('Lịch học hôm nay', 'Today’s Schedule')}
                       </Text>
                     </View>
                     <Text style={styles.bMiniTitle} numberOfLines={2}>
                       {primaryTodayClass?.title
                         || (nextMeetForEmpty ? meetLessonName(nextMeetForEmpty) : null)
                         || nextLesson[0]?.name
-                        || 'Hôm nay chưa có lịch Meet'}
+                        || t('Hôm nay chưa có lịch Meet', 'No Meet class today')}
                     </Text>
                     <Text style={styles.bMiniMeta} numberOfLines={2}>
                       {primaryTodayClass
@@ -1791,8 +1806,8 @@ export function HomeScreen() {
                           : nextLesson[0]
                             ? nextLesson[0].meta
                             : meetAccess
-                              ? 'Chưa có lịch Meet hôm nay · Luyện tập & giữ chuỗi XP'
-                              : 'Luyện tập & giữ chuỗi XP'}
+                              ? t('Chưa có lịch Meet · Giữ chuỗi XP', 'No Meet schedule · Keep your XP streak')
+                              : t('Luyện tập & giữ chuỗi XP', 'Practice & keep your XP streak')}
                     </Text>
                     <View style={styles.bMiniActionWrap}>
                       {primaryTodayClass ? (
@@ -1810,7 +1825,7 @@ export function HomeScreen() {
                             size="sm"
                             fullWidth
                             icon={<Video size={14} color="#FFFFFF" />}
-                            label="Vào học"
+                            label={t('Vào học', 'Join class')}
                             onPress={() => { void openDashboardLink(primaryTodayClass.meetLink); }}
                           />
                         ) : primaryTodayClass.meetLink ? (
@@ -1829,7 +1844,7 @@ export function HomeScreen() {
                             size="sm"
                             fullWidth
                             disabled
-                            label="Chưa có link"
+                            label={t('Chưa có link', 'No link')}
                             accessibilityLabel="Giảng viên chưa cập nhật link lớp học"
                           />
                         )
@@ -1838,7 +1853,7 @@ export function HomeScreen() {
                           variant="primary"
                           size="sm"
                           fullWidth
-                          label={nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học'}
+                          label={nativeCompanion ? t('Xem khóa học', 'View courses') : t('Đăng ký khóa học', 'Enroll in course')}
                           onPress={() => navigation?.navigate('StudentCourses')}
                         />
                       ) : meetEmptyMode === 'renew' ? (
@@ -1846,7 +1861,7 @@ export function HomeScreen() {
                           variant="primary"
                           size="sm"
                           fullWidth
-                          label="Xem khóa học"
+                          label={t('Xem khóa học', 'View courses')}
                           onPress={() => navigation?.navigate('StudentCourses')}
                         />
                       ) : (nextMeetForEmpty || nextLesson.length > 0) ? (() => {
@@ -1877,7 +1892,9 @@ export function HomeScreen() {
                           variant="secondary"
                           size="sm"
                           fullWidth
-                          label={needsUnlockMeetCta ? (nativeCompanion ? 'Xem khóa học' : 'Đăng ký khóa học') : 'Xem lịch học'}
+                          label={needsUnlockMeetCta
+                            ? (nativeCompanion ? t('Xem khóa học', 'View courses') : t('Đăng ký khóa học', 'Enroll in course'))
+                            : t('Xem lịch học', 'View schedule')}
                           onPress={() => {
                             if (needsUnlockMeetCta) navigation?.navigate('StudentCourses');
                             else tabNavigation.navigate('Schedule');
@@ -1916,19 +1933,19 @@ export function HomeScreen() {
                           </Text>
                         </View>
                         <Text style={styles.bMiniTitle} numberOfLines={2}>
-                          {practiceLocked ? 'Mở khóa Luyện tập XP' : 'Luyện tập & Tích XP'}
+                          {practiceLocked ? t('Mở khóa Luyện tập XP', 'Unlock XP Practice') : t('Luyện tập & Tích XP', 'Practice & Earn XP')}
                         </Text>
                         <Text style={styles.bMiniMeta} numberOfLines={2}>
                           {practiceStats?.playedToday
                             ? `Hôm nay đã đạt ${practiceStats.todayXp ?? 0} XP`
-                            : 'Hoàn thành 1 lượt để giữ chuỗi ngày'}
+                            : t('Hoàn thành 1 lượt để giữ chuỗi ngày', 'Complete one run to maintain your streak')}
                         </Text>
                         <View style={styles.bMiniActionWrap}>
                           <DuoButton
                             variant="secondary"
                             size="sm"
                             fullWidth
-                            label={practiceStats?.playedToday ? 'Ôn thêm' : 'Luyện ngay'}
+                            label={practiceStats?.playedToday ? t('Ôn thêm', 'Practice more') : t('Luyện ngay', 'Practice Now')}
                             onPress={() => tabNavigation.navigate('DailyPractice')}
                           />
                         </View>
@@ -1998,9 +2015,9 @@ export function HomeScreen() {
                 <View style={styles.bCardChunky}>
                   <View style={styles.ovHeadRow}>
                     <BookOpen size={18} color="#334155" />
-                    <Text style={[styles.ovTitle, styles.flex]}>Khóa học của tôi</Text>
+                    <Text style={[styles.ovTitle, styles.flex]}>{t('Khóa học của tôi', 'My Courses')}</Text>
                     <Pressable onPress={() => tabNavigation.navigate('DailyPractice')} accessibilityRole="button">
-                      <Text style={styles.ovLink}>Xem tất cả ›</Text>
+                      <Text style={styles.ovLink}>{t('Xem tất cả ›', 'View all ›')}</Text>
                     </Pressable>
                   </View>
                   <CompactCoursePicker
@@ -2031,7 +2048,7 @@ export function HomeScreen() {
                       variant="primary"
                       size="md"
                       icon={<Video size={16} color="#FFFFFF" />}
-                      label="Vào bài học"
+                      label={t('Vào bài học', 'Open Lessons')}
                       onPress={() => tabNavigation.navigate('DailyPractice')}
                       style={styles.ovCourseActionBtn}
                     />
@@ -2054,6 +2071,15 @@ export function HomeScreen() {
                   />
                 ) : null}
                 <LearningLeaderboardCard isBrandStudent={isBrandStudent} dewdropStyle />
+                {isBrandStudent && (practice?.referral || practiceStats?.referral) ? (
+                  <ReferralRewardCard
+                    referral={(practice?.referral || practiceStats?.referral)!}
+                    dewdropStyle
+                    onRedeemed={() => {
+                      dailyPracticeApi.overview().then(setPractice).catch(() => { });
+                    }}
+                  />
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -2261,7 +2287,7 @@ function StudentHero({ progress, compact, onPress }: { progress: number; compact
   return (
     <Pressable onPress={onPress} style={[styles.heroCard, compact && styles.heroCompact]} accessibilityRole="button">
       <View style={styles.heroTop}>
-        <View style={styles.courseTag}><GraduationCap size={14} color="#DCFCE7" /><Text style={styles.courseTagText}>Khóa học của bạn</Text></View>
+        <View style={styles.courseTag}><GraduationCap size={14} color="#F1F5F9" /><Text style={styles.courseTagText}>Khóa học của bạn</Text></View>
         <ArrowRight size={18} color="#FFFFFF" />
       </View>
       <Text style={styles.heroTitle}>{user?.course}</Text>
@@ -2342,7 +2368,7 @@ const styles = StyleSheet.create({
   ovTaskCta: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   ovTaskCtaText: { color: colors.brand, fontSize: 12, fontWeight: '900' },
   ovDone: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, backgroundColor: '#F0FDF4' },
-  ovDoneTitle: { color: '#15803D', fontSize: 14, fontWeight: '900' },
+  ovDoneTitle: { color: '#0F172A', fontSize: 14, fontWeight: '900' },
   ovDoneText: { color: '#16A34A', fontSize: 12, lineHeight: 17, marginTop: 2 },
   ovSessionRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: 10, borderRadius: 14,
@@ -2381,10 +2407,10 @@ const styles = StyleSheet.create({
   screen: { paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.lg, backgroundColor: 'transparent' },
   studentScreen: { paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: 14, backgroundColor: 'transparent' },
   bHeroCard: {
-    backgroundColor: '#16A34A',
-    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: '#E2E8F0',
     padding: 15,
     gap: 12,
   },
@@ -2396,9 +2422,18 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   bHeroIdentityCol: { flex: 1, minWidth: 150, gap: 2 },
-  bHeroGreeting: { color: '#E2E8F0', fontSize: 12, fontWeight: '700' },
-  bHeroName: { color: '#FFFFFF', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
+  bHeroGreeting: { color: '#475569', fontSize: 12, fontWeight: '700' },
+  bHeroName: { color: '#0F172A', fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
   bHeroChipsRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bBrandChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  bBrandChipText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
   bStreakBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2406,8 +2441,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1.5,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
     borderColor: '#FDE68A',
   },
   bStreakBadgeText: { color: '#92400E', fontSize: 11.5, fontWeight: '800' },
@@ -2418,43 +2453,41 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: '#FFFBEB',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
+    borderColor: '#FDE68A',
   },
-  bXpBadgeText: { color: '#FFFFFF', fontSize: 11.5, fontWeight: '800' },
+  bXpBadgeText: { color: '#B91C1C', fontSize: 11.5, fontWeight: '800' },
   bGoalPanel: {
-    backgroundColor: 'rgba(21, 128, 61, 0.52)',
+    backgroundColor: '#F8FAFC',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    borderColor: '#E2E8F0',
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 8,
   },
   bGoalHeaderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   bGoalLabelGroup: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bGoalLabelText: { flex: 1, color: '#FFFFFF', fontSize: 12.5, fontWeight: '800' },
+  bGoalLabelText: { flex: 1, color: '#0F172A', fontSize: 12.5, fontWeight: '800' },
   bGoalEditBtn: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
-    borderBottomWidth: 2,
-    borderBottomColor: '#E2E8F0',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
   },
   bGoalEditText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
   bGoalTrack: {
-    height: 11,
+    height: 9,
     borderRadius: 999,
-    backgroundColor: 'rgba(20, 83, 45, 0.65)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: '#E2E8F0',
     overflow: 'hidden',
   },
   bGoalFill: { height: '100%', borderRadius: 999 },
   bGoalFootRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
-  bGoalFootText: { color: '#E2E8F0', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
+  bGoalFootText: { color: '#475569', fontSize: 11.5, fontWeight: '600', flexShrink: 1 },
   bNextSessionPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2463,11 +2496,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  bNextSessionPillLive: { backgroundColor: '#DC2626' },
+  bNextSessionPillLive: { backgroundColor: '#DC2626', borderColor: '#DC2626' },
   bLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FEF08A' },
-  bNextSessionText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700', flexShrink: 1 },
+  bNextSessionText: { color: '#334155', fontSize: 11, fontWeight: '700', flexShrink: 1 },
+  bNextSessionTextLive: { color: '#FFFFFF' },
   bSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 2 },
   bSectionTitle: { color: '#1E293B', fontSize: 15, fontWeight: '900' },
   bSectionPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#F1F5F9', borderWidth: 1, borderColor: '#E2E8F0' },
@@ -2495,8 +2531,8 @@ const styles = StyleSheet.create({
   bMiniTagAmberText: { color: '#B45309' },
   bMiniTagBlue: { backgroundColor: '#E0F2FE' },
   bMiniTagBlueText: { color: '#0369A1' },
-  bMiniTagGreen: { backgroundColor: '#DCFCE7' },
-  bMiniTagGreenText: { color: '#15803D' },
+  bMiniTagGreen: { backgroundColor: '#F1F5F9' },
+  bMiniTagGreenText: { color: '#0F172A' },
   bMiniTagLive: { backgroundColor: '#FEE2E2' },
   bMiniTagLiveText: { color: '#B91C1C' },
   bMiniTagText: { fontSize: 11, fontWeight: '800' },
@@ -2543,7 +2579,7 @@ const styles = StyleSheet.create({
   liveClassEyebrow: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '900', letterSpacing: 0.7 },
   liveClassTitle: { color: '#FFFFFF', fontSize: typography.small, fontWeight: '800' },
   liveClassTime: { color: '#FEF08A', fontSize: typography.caption, fontWeight: '800', marginTop: 2 },
-  liveClassCopy: { color: '#DCFCE7' },
+  liveClassCopy: { color: '#F1F5F9' },
   liveClassNoLink: { color: '#E2E8F0', fontSize: typography.micro, fontWeight: '700' },
   teacherStatsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
   teacherStatCard: { width: '48%', minHeight: 116, padding: spacing.md, gap: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: colors.surface, shadowColor: '#1E3A5F', shadowOpacity: 0.045, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
@@ -2590,13 +2626,13 @@ const styles = StyleSheet.create({
   todoCards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
   todoSubtitle: { color: colors.muted, fontSize: typography.caption, fontWeight: '600', marginTop: 2 },
   todoCard: { width: '48%', height: 148, borderWidth: 1, borderRadius: 16, padding: spacing.sm, alignItems: 'flex-start', gap: spacing.xs, overflow: 'hidden' },
-  quizTodo: { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
+  quizTodo: { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0' },
   homeworkTodo: { backgroundColor: '#FFF7ED', borderColor: '#FED7AA' },
   scheduleTodo: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
   messagesTodo: { backgroundColor: '#FAF5FF', borderColor: '#E9D5FF' },
   todoCardIcon: { width: 36, height: 36, flexShrink: 0, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
   todoBadge: { position: 'absolute', top: -7, right: -8, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 4, textAlign: 'center', overflow: 'hidden', backgroundColor: colors.brand, color: '#FFFFFF', fontSize: typography.micro, lineHeight: 20, fontWeight: '900', borderWidth: 2, borderColor: '#FFFFFF' },
-  quizTodoIcon: { backgroundColor: '#16A34A' },
+  quizTodoIcon: { backgroundColor: '#DC2626' },
   homeworkTodoIcon: { backgroundColor: '#F97316' },
   scheduleTodoIcon: { backgroundColor: '#3B82F6' },
   messagesTodoIcon: { backgroundColor: '#8B5CF6' },
@@ -2620,7 +2656,7 @@ const styles = StyleSheet.create({
   gradePanel: { padding: 0, overflow: 'hidden' },
   gradeHeading: { minHeight: 62, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: '#FCFDFE', borderBottomWidth: 1, borderBottomColor: '#E8EEF2', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   gradeHeadingTitle: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  gradeHeadingIcon: { width: 34, height: 34, flexShrink: 0, borderRadius: 11, backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center' },
+  gradeHeadingIcon: { width: 34, height: 34, flexShrink: 0, borderRadius: 11, backgroundColor: '#F1F5F9', alignItems: 'center', justifyContent: 'center' },
   gradeHeadingText: { flex: 1, minWidth: 0, color: colors.ink, fontWeight: '800', fontSize: typography.caption, lineHeight: 18 },
   gradeCount: { maxWidth: 112, overflow: 'hidden', borderRadius: radius.pill, backgroundColor: '#F1F5F9', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, color: '#475569', fontSize: typography.micro, fontWeight: '800', textAlign: 'center' },
   gradeRow: { paddingHorizontal: spacing.md, paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: '#F1F5F9', gap: spacing.xs },
@@ -2643,14 +2679,14 @@ const styles = StyleSheet.create({
   taskCard: { gap: spacing.sm },
   taskTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   taskIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.brandSoft, alignItems: 'center', justifyContent: 'center' },
-  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#0F172A', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(187,247,208,0.28)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#15803D', shadowOpacity: 0.28, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 6 },
+  helpCard: { minHeight: 104, position: 'relative', overflow: 'hidden', backgroundColor: '#B91C1C', borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', paddingHorizontal: spacing.md, paddingVertical: spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: spacing.xs, shadowColor: '#991B1B', shadowOpacity: 0.22, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   helpRobotStage: { width: 60, height: 64, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
-  helpRobotHalo: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(34,197,94,0.18)', borderWidth: 1, borderColor: 'rgba(187,247,208,0.24)' },
-  helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#1E293B', borderWidth: 1, borderColor: 'rgba(220,252,231,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#4ADE80', shadowOpacity: 0.35, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
+  helpRobotHalo: { position: 'absolute', width: 54, height: 54, borderRadius: 27, backgroundColor: 'rgba(255,255,255,0.18)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.28)' },
+  helpRobot: { width: 44, height: 44, borderRadius: 15, backgroundColor: '#DC2626', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', shadowColor: '#991B1B', shadowOpacity: 0.3, shadowRadius: 9, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   helpRobotSparkle: { position: 'absolute', top: 0, right: 0 },
-  helpRobotStatus: { position: 'absolute', bottom: 0, right: -2, height: 20, minWidth: 30, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#F0FDF4', borderWidth: 2, borderColor: '#14532D', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  helpRobotStatus: { position: 'absolute', bottom: 0, right: -2, height: 20, minWidth: 30, paddingHorizontal: 5, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: '#B91C1C', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
   helpRobotStatusDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#22C55E' },
-  helpRobotStatusText: { color: '#15803D', fontSize: 8, lineHeight: 12, fontWeight: '900' },
+  helpRobotStatusText: { color: '#0F172A', fontSize: 8, lineHeight: 12, fontWeight: '900' },
   helpTitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   helpTitle: { color: '#FFFFFF', fontWeight: '800', fontSize: typography.body },
   helpOnline: { borderRadius: radius.pill, backgroundColor: 'rgba(34, 197, 94,0.16)', paddingHorizontal: 7, paddingVertical: 3, flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -2684,8 +2720,8 @@ const styles = StyleSheet.create({
   resumeCard: {
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(22, 163, 74, 0.28)',
-    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
     padding: 15,
     gap: 9,
   },
@@ -2695,13 +2731,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   resumeBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900', letterSpacing: 0.4 },
-  resumeKindText: { color: '#15803D', fontSize: 11, fontWeight: '700' },
+  resumeKindText: { color: '#475569', fontSize: 11, fontWeight: '700' },
   resumeAgoText: { color: '#64748B', fontSize: 11, fontWeight: '600' },
   resumeTitle: { color: '#0F172A', fontSize: 15, fontWeight: '900', lineHeight: 20 },
   resumeMeta: { color: '#475569', fontSize: 12, fontWeight: '600' },
@@ -2714,10 +2750,10 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
   },
-  resumeTimeText: { color: '#15803D', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  resumeTimeText: { color: '#475569', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   resumePercentText: { color: '#64748B', fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   dewTopStack: {
     gap: 14,
@@ -2767,7 +2803,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   dewHeroName: {
-    color: '#15803D',
+    color: '#0F172A',
     fontSize: 20,
     fontWeight: '700',
     letterSpacing: -0.3,
@@ -2788,8 +2824,8 @@ const styles = StyleSheet.create({
     borderColor: '#FDE68A',
   },
   dewHeroPillEmerald: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#F8FAFC',
+    borderColor: '#E2E8F0',
   },
   dewHeroPillText: {
     color: '#92400E',
@@ -2801,7 +2837,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.9)',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#F1F5F9',
     paddingHorizontal: 12,
     paddingVertical: 8,
     gap: 6,
@@ -2846,12 +2882,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: '#BBF7D0',
+    borderColor: '#E2E8F0',
   },
   dewNextSessionText: {
-    color: '#15803D',
+    color: '#0F172A',
     fontSize: 11,
     fontWeight: '700',
     flexShrink: 1,
@@ -2877,8 +2913,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   dewCourseItemProgress: {
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   dewCourseItemFresh: {
     borderColor: '#BAE6FD',
@@ -2894,8 +2930,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#BBF7D0',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 8,
     paddingVertical: 2,
   },
@@ -2938,7 +2974,7 @@ const styles = StyleSheet.create({
   dewOwnedPillText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#15803D',
+    color: '#0F172A',
   },
   dewCourseStage: {
     fontSize: 12,
@@ -2959,8 +2995,8 @@ const styles = StyleSheet.create({
   dewEmptyCoursesBox: {
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#DCFCE7',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
     padding: 14,
     gap: 8,
   },
@@ -2985,7 +3021,7 @@ const styles = StyleSheet.create({
     width: 14,
     height: 14,
     borderRadius: 7,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
   },
   dewStarterTitle: {
     fontSize: 14,
@@ -3015,9 +3051,9 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.28)',
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
     padding: 15,
-    shadowColor: '#15803D',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.28,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -3069,7 +3105,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   dewResumeTimeText: {
-    color: '#F0FDF4',
+    color: '#E2E8F0',
     fontSize: 11,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
@@ -3092,7 +3128,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   dewResumePercentText: {
-    color: '#F0FDF4',
+    color: '#E2E8F0',
     fontSize: 11.5,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
@@ -3109,8 +3145,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(248, 250, 252, 0.9)',
   },
   dewMeetRowLive: {
-    borderColor: '#86EFAC',
-    backgroundColor: '#F0FDF4',
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
   dewLivePulseDot: {
     width: 8,
@@ -3160,7 +3196,7 @@ const styles = StyleSheet.create({
   },
   dewCarouselArrowBtnPressed: {
     transform: [{ scale: 0.94 }],
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
   },
   dewCourseHeaderRow: {
     flexDirection: 'row',
@@ -3199,18 +3235,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 10,
     paddingVertical: 3,
   },
   dewMeetLivePillText: {
-    color: '#15803D',
+    color: '#0F172A',
     fontSize: 11,
     fontWeight: '900',
   },
   dewMeetLiveTag: {
     borderRadius: 6,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#F1F5F9',
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
@@ -3282,7 +3318,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     alignItems: 'center',
     justifyContent: 'center',
   },

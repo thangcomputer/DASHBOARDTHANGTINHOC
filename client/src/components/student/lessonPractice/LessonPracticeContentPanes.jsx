@@ -258,6 +258,7 @@ export function VideoPane({
         currentTime: curTime,
         duration: nextDur || Number(unit?.videoDurationSeconds) || 0,
         maxReachedTime: maxReachedRef.current,
+        playing: Boolean(api?.getIsPlaying?.()),
       });
     }, 350);
     return () => window.clearInterval(timer);

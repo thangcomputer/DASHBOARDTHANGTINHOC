@@ -9,8 +9,10 @@ import {
   ArrowLeft, Headphones, Info, MessageCircle, MessageSquare, Minus, Search, Send, X, Circle,
   ImagePlus, Paperclip, Plus, Loader2, MoreVertical, Edit3, RotateCcw, Bot, UserRound, Check,
   Copy, Scaling, Calendar, Lock,
-  Smile, Users,
+  Users, Phone, PhoneMissed,
 } from 'lucide-react';
+import { startVoiceCall } from '../utils/webCall';
+import { MessageReactionCorner } from './chat/MessageReactionControls';
 import ScheduleMessagePreviewModal, {
   resolveScheduleMessagePayload,
 } from './ScheduleMessagePreviewModal';
@@ -25,6 +27,7 @@ import { normalizeChatRole } from '../utils/chatConversationId';
 import { getMessagingRole } from '../lib/messagingRoles';
 import { messagesAPI, aiSupportAPI, resolveMediaUrl } from '../services/api';
 import { useToast } from '../utils/useToast';
+import AiRobotAvatar from './ui/AiRobotAvatar';
 import {
   isSuperAdminViewer,
   isElevatedPresenceDirectoryViewer,
@@ -51,6 +54,11 @@ import { MessageRichText } from '../utils/messageRichText';
 import { copyableTextFromMessage } from '../utils/messageRichTextUtils';
 import { buildChatStickerToken, getChatStickerFromMessage } from '../utils/chatStickers';
 import { getChatFileType } from '../utils/chatFileType';
+import {
+  extractClipboardChatFile,
+  isChatImageFile,
+  validateChatUploadFile,
+} from '../utils/chatPasteFile';
 import ScreenCaptureButton from './ScreenCaptureButton';
 import StickerPicker from './StickerPicker';
 import ChatStickerImage from './ChatStickerImage';
@@ -227,96 +235,10 @@ function AvatarImage({ user, className = '', alt = '' }) {
   );
 }
 
-function ReactionPicker({ msgId, isMine, onReact, myReactions = [] }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onOutside = (event) => {
-      if (!ref.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
-  }, [open]);
-
-  return (
-    <div className="relative flex items-center shrink-0" ref={ref}>
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          setOpen((value) => !value);
-        }}
-        className="cms-fm-reaction-trigger w-9 h-9 flex items-center justify-center text-slate-400 hover:text-pink-500 transition rounded-full hover:bg-white hover:shadow-sm opacity-70 sm:opacity-0 sm:group-hover:opacity-100"
-        title="Thả cảm xúc"
-        aria-label="Thả cảm xúc"
-        aria-expanded={open}
-      >
-        <Smile size={14} />
-      </button>
-      {open ? (
-        <div
-          className={`absolute bottom-full mb-1 ${isMine ? 'right-0' : 'left-0'} z-[200] flex items-center gap-1 rounded-full border border-slate-100 bg-white px-2 py-1.5 shadow-xl`}
-          onClick={(event) => event.stopPropagation()}
-        >
-          {[
-            { type: 'heart', label: 'Tim', icon: '❤️', active: 'bg-emerald-50' },
-            { type: 'like', label: 'Thích', icon: '👍', active: 'bg-blue-50' },
-          ].map((reaction) => (
-            <button
-              key={reaction.type}
-              type="button"
-              onClick={() => {
-                onReact?.(msgId, reaction.type);
-                setOpen(false);
-              }}
-              className={`cms-fm-reaction-option w-9 h-9 flex items-center justify-center rounded-full text-lg transition hover:scale-110 ${myReactions.includes(reaction.type) ? reaction.active : ''}`}
-              title={reaction.label}
-              aria-label={reaction.label}
-            >
-              {reaction.icon}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function MessageReactions({ m, mine, meId, onReact, enabled = true }) {
-  if (!enabled) return null;
-  if (!Array.isArray(m?.reactions) || m.reactions.length === 0) {
-    return (
-      <ReactionPicker
-        msgId={m.id || m._id}
-        isMine={mine}
-        onReact={onReact}
-        myReactions={[]}
-      />
-    );
-  }
-  const heartCount = m.reactions.filter((reaction) => reaction.type === 'heart').length;
-  const likeCount = m.reactions.filter((reaction) => reaction.type === 'like').length;
-  const myReactions = m.reactions
-    .filter((reaction) => String(reaction.userId) === String(meId))
-    .map((reaction) => reaction.type);
-  return (
-    <div className="flex items-end gap-1">
-      {(heartCount > 0 || likeCount > 0) ? (
-        <span className="inline-flex items-center gap-1 rounded-full border border-slate-100 bg-white px-1.5 py-0.5 text-[11px] shadow-sm">
-          {heartCount > 0 ? <span>{`❤️${heartCount > 1 ? ` ${heartCount}` : ''}`}</span> : null}
-          {likeCount > 0 ? <span>{`👍${likeCount > 1 ? ` ${likeCount}` : ''}`}</span> : null}
-        </span>
-      ) : null}
-      <ReactionPicker
-        msgId={m.id || m._id}
-        isMine={mine}
-        onReact={onReact}
-        myReactions={myReactions}
-      />
-    </div>
-  );
+function formatBubbleTime(raw) {
+  const sentAt = new Date(raw || '');
+  if (Number.isNaN(sentAt.getTime())) return '';
+  return new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(sentAt);
 }
 
 function MessageBubble({
@@ -325,11 +247,26 @@ function MessageBubble({
   meId,
   onReact,
   reactionsEnabled = true,
+  isAiPeer = false,
   senderLabel = '',
   chips = null,
   onChip,
   onSchedulePreview,
 }) {
+  const msgId = m.id || m._id;
+  const hasReactions = Array.isArray(m?.reactions) && m.reactions.length > 0;
+  const timeLabel = !isAiPeer ? formatBubbleTime(m.time || m.createdAt) : '';
+  const cornerNode = !m.isRecalled && reactionsEnabled ? (
+    <MessageReactionCorner
+      msgId={msgId}
+      reactions={m.reactions || []}
+      currentUserId={meId}
+      readOnly={!reactionsEnabled}
+      onReact={onReact}
+      align={mine ? 'right' : 'left'}
+    />
+  ) : null;
+
   if (m.isRecalled) {
     return (
       <div className={`cms-fm-bubble ${mine ? 'is-mine' : 'is-theirs'} opacity-70 italic w-fit max-w-[88%]`}>
@@ -366,19 +303,15 @@ function MessageBubble({
     : null);
   const nameLabelClass = senderLabel
     ? 'text-[10px] font-bold text-violet-700 mb-0.5 px-1'
-    : 'text-[10px] font-bold text-emerald-700 mb-0.5 px-1';
+    : 'text-[10px] font-bold text-slate-600 mb-0.5 px-1';
 
   const sticker = getChatStickerFromMessage(m);
   if (sticker) {
-    const sentAt = new Date(m.time || m.createdAt || '');
-    const timeLabel = Number.isNaN(sentAt.getTime())
-      ? ''
-      : new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(sentAt);
     const read = Boolean(m.isRead ?? m.read);
     const status = String(m.id || '').startsWith('temp_') ? 'Đang gửi' : read ? 'Đã xem' : 'Đã gửi';
 
     return (
-      <div className="w-fit max-w-[88%]">
+      <div className={`cms-chat-message-bubble relative w-fit max-w-[88%] ${hasReactions ? 'mb-2.5' : ''}`}>
         {nameLabel ? <p className={nameLabelClass}>{nameLabel}</p> : null}
         <div className="cms-chat-sticker-message">
           <ChatStickerImage sticker={sticker} allowFallback className="cms-chat-sticker-image" />
@@ -388,16 +321,17 @@ function MessageBubble({
             {timeLabel}{timeLabel && mine ? ' · ' : ''}{mine ? status : ''}
           </p>
         ) : null}
-        <MessageReactions m={m} mine={mine} meId={meId} onReact={onReact} enabled={reactionsEnabled} />
+        {cornerNode}
       </div>
     );
   }
 
   if (isImageMessage(m) && m.fileUrl) {
+    const caption = m.content && m.content !== '[Hình ảnh]' ? m.content : '';
     return (
-      <div className="w-fit max-w-[88%]">
+      <div className={`cms-chat-message-bubble relative w-fit max-w-[88%] ${hasReactions ? 'mb-2.5' : ''}`}>
         {nameLabel ? <p className={nameLabelClass}>{nameLabel}</p> : null}
-        <div className={`cms-fm-bubble cms-fm-bubble--media ${mine ? 'is-mine' : 'is-theirs'}`}>
+        <div className={`cms-fm-bubble cms-fm-bubble--media relative !overflow-visible ${mine ? 'is-mine' : 'is-theirs'}`}>
           <a href={resolveMediaUrl(m.fileUrl)} target="_blank" rel="noreferrer" className="block">
             <img
               src={resolveMediaUrl(m.fileUrl)}
@@ -405,13 +339,29 @@ function MessageBubble({
               className="cms-fm-img"
             />
           </a>
-          {m.content && m.content !== '[Hình ảnh]' && (
-            <div className="mt-1.5 whitespace-pre-wrap break-words px-0.5">
-              <MessageRichText text={m.content} mine={mine} />
+          {caption ? (
+            <div className={`mt-1.5 rounded-xl px-3 py-2 whitespace-pre-wrap break-words ${mine ? 'border border-[#d1e1f2] bg-[#e4f0ff] text-slate-800' : 'border border-slate-200 bg-white text-slate-800'}`}>
+              <MessageRichText text={caption} mine={mine} />
+              {timeLabel ? (
+                <div className="mt-1 text-[10.5px] leading-[13px] font-medium tabular-nums text-slate-500">
+                  {timeLabel}
+                </div>
+              ) : null}
             </div>
-          )}
+          ) : null}
+          {!caption && !m.isRecalled && reactionsEnabled ? (
+            <MessageReactionCorner
+              msgId={msgId}
+              reactions={m.reactions || []}
+              currentUserId={meId}
+              readOnly={!reactionsEnabled}
+              onReact={onReact}
+              align={mine ? 'right' : 'left'}
+              className="right-1.5 !-bottom-2.5"
+            />
+          ) : null}
         </div>
-        <MessageReactions m={m} mine={mine} meId={meId} onReact={onReact} enabled={reactionsEnabled} />
+        {caption ? cornerNode : null}
       </div>
     );
   }
@@ -419,9 +369,9 @@ function MessageBubble({
   if (m.messageType === 'file' && m.fileUrl) {
     const fileType = getChatFileType(m.fileName, m.fileUrl);
     return (
-      <div className="w-fit max-w-[88%]">
+      <div className={`w-fit max-w-[88%] ${hasReactions ? 'mb-2.5' : ''}`}>
         {nameLabel ? <p className={nameLabelClass}>{nameLabel}</p> : null}
-        <div className={`cms-fm-bubble ${mine ? 'is-mine' : 'is-theirs'}`}>
+        <div className={`cms-chat-message-bubble cms-fm-bubble relative ${mine ? 'is-mine' : 'is-theirs'}`}>
           <a
             href={resolveMediaUrl(m.fileUrl)}
             target="_blank"
@@ -436,8 +386,13 @@ function MessageBubble({
               <span className="text-[10px] opacity-60">{fileType.label}</span>
             </span>
           </a>
+          {timeLabel ? (
+            <div className="mt-1 text-[10.5px] leading-[13px] font-medium tabular-nums text-slate-500">
+              {timeLabel}
+            </div>
+          ) : null}
+          {cornerNode}
         </div>
-        <MessageReactions m={m} mine={mine} meId={meId} onReact={onReact} enabled={reactionsEnabled} />
       </div>
     );
   }
@@ -458,10 +413,10 @@ function MessageBubble({
   }
 
   return (
-    <div className="w-fit max-w-[88%]">
+    <div className={`w-fit max-w-[88%] ${hasReactions ? 'mb-2.5' : ''}`}>
       {!mine && isAiAuto ? <AiAutoReplyMessageHeader isMine={false} /> : null}
       {nameLabel ? <p className={nameLabelClass}>{nameLabel}</p> : null}
-      <div className={`cms-fm-bubble ${mine ? 'is-mine' : 'is-theirs'} ${isAiAuto ? '!border-emerald-200 !bg-emerald-50/60' : ''}`}>
+      <div className={`cms-chat-message-bubble cms-fm-bubble relative ${mine ? 'is-mine' : 'is-theirs'} ${isAiAuto ? '!border-slate-200 !bg-slate-50' : ''}`}>
         <div className="whitespace-pre-wrap">
           <MessageRichText text={displayContent} mine={mine} />
         </div>
@@ -473,15 +428,20 @@ function MessageBubble({
                 key={chip.id}
                 type="button"
                 onClick={() => onChip?.(chip)}
-                className="w-full text-left text-[12px] font-semibold leading-snug px-3 py-2 rounded-lg border border-emerald-200 bg-[#d4edda] text-emerald-900 hover:bg-emerald-100"
+                className="w-full text-left text-[12px] font-semibold leading-snug px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100"
               >
                 {chip.label}
               </button>
             ))}
           </div>
         ) : null}
+        {timeLabel ? (
+          <div className="mt-1 text-[10.5px] leading-[13px] font-medium tabular-nums text-slate-500">
+            {timeLabel}
+          </div>
+        ) : null}
+        {cornerNode}
       </div>
-      <MessageReactions m={m} mine={mine} meId={meId} onReact={onReact} enabled={reactionsEnabled} />
     </div>
   );
 }
@@ -519,6 +479,7 @@ function ChatWindow({
   const infoPopupRef = useRef(null);
   const pendingUrlRef = useRef('');
   const [activeMsgOptions, setActiveMsgOptions] = useState(null);
+  const [touchActionsMessageId, setTouchActionsMessageId] = useState(null);
   const [schedulePreview, setSchedulePreview] = useState(null);
   const messagesBodyRef = useRef(null);
   const endRef = useRef(null);
@@ -832,8 +793,15 @@ function ChatWindow({
 
   const stageAttachment = (file) => {
     if (!file || uploading || sending) return;
-    if (file.size > MAX_FILE_BYTES) {
-      toast.error('Tệp quá lớn (tối đa 10MB)');
+    const check = validateChatUploadFile(file, { maxBytes: MAX_FILE_BYTES });
+    if (!check.ok) {
+      toast.error(check.error);
+      return;
+    }
+    if (check.isImage && isAiPeer && imageBlocked) {
+      toast.error(imageDisallowed
+        ? 'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho Trợ lý AI.'
+        : 'Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại).');
       return;
     }
     if (pendingUrlRef.current) URL.revokeObjectURL(pendingUrlRef.current);
@@ -843,7 +811,7 @@ function ChatWindow({
       file,
       url,
       name: file.name,
-      isImage: file.type.startsWith('image/'),
+      isImage: check.isImage,
     });
     inputRef.current?.focus();
   };
@@ -873,7 +841,7 @@ function ChatWindow({
             clearPendingImage();
           }
         } catch (err) {
-          toast?.error(err?.message || 'Gửi ảnh thất bại');
+          toast?.error(err?.message || (pendingImage.isImage === false ? 'Gửi tệp thất bại' : 'Gửi ảnh thất bại'));
         } finally {
           setUploading(false);
         }
@@ -971,19 +939,23 @@ function ChatWindow({
   };
 
   const handlePaste = (e) => {
-    if (isAiPeer && imageBlocked) return;
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    let imageFile = null;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.startsWith('image/')) {
-        imageFile = items[i].getAsFile();
-        break;
-      }
-    }
-    if (!imageFile || uploading) return;
+    if (readOnly || uploading) return;
+    const pastedFile = extractClipboardChatFile(e.clipboardData);
+    if (!pastedFile) return;
+
     e.preventDefault();
-    stageImage(imageFile);
+    const check = validateChatUploadFile(pastedFile, { maxBytes: MAX_FILE_BYTES });
+    if (!check.ok) {
+      toast.error(check.error);
+      return;
+    }
+    if (check.isImage && isAiPeer && imageBlocked) {
+      toast.error(imageDisallowed
+        ? 'Tài khoản miễn phí không hỗ trợ gửi hình ảnh cho Trợ lý AI.'
+        : 'Bạn đã dùng hết 100% hạn mức AI hôm nay (0% còn lại).');
+      return;
+    }
+    stageAttachment(pastedFile);
   };
 
   return (
@@ -1015,13 +987,11 @@ function ChatWindow({
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <span className="relative shrink-0">
             {tab.user?.isGroup ? (
-              <span className="w-9 h-9 rounded-full flex items-center justify-center bg-gradient-to-br from-emerald-500 to-emerald-700 text-white ring-1 ring-emerald-200">
+              <span className="w-9 h-9 rounded-full flex items-center justify-center bg-red-600 text-white ring-1 ring-emerald-200">
                 <Users size={19} strokeWidth={2.4} />
               </span>
             ) : isAiPeer ? (
-              <span className="w-9 h-9 rounded-full flex items-center justify-center bg-emerald-600 text-white ring-1 ring-emerald-200 shadow-sm">
-                <Bot size={20} strokeWidth={2.3} />
-              </span>
+              <AiRobotAvatar size={36} ringClass="ring-1 ring-slate-200 shadow-sm" />
             ) : (
               <AvatarImage
                 user={{ ...tab.user, role: tab.user.role === 'admin' && !isSuper ? 'staff' : tab.user.role, name: displayName }}
@@ -1032,9 +1002,9 @@ function ChatWindow({
           </span>
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-slate-900 truncate leading-tight">
-              {isAiPeer ? 'Trợ lý AI' : displayName}
+              {isAiPeer ? 'AI Tin Học' : displayName}
             </p>
-            <p className={`text-[10px] font-semibold ${tab.user?.isGroup ? 'text-slate-500' : (aiSessionEnded ? 'text-slate-400' : (isOnline || isAiPeer ? 'text-emerald-600' : 'text-slate-400'))}`}>
+            <p className={`text-[10px] font-semibold ${tab.user?.isGroup ? 'text-slate-500' : (aiSessionEnded ? 'text-slate-400' : (isOnline || isAiPeer ? 'text-slate-600' : 'text-slate-400'))}`}>
               {isAiPeer
                 ? (aiSessionEnded ? 'Phiên hỗ trợ đã kết thúc' : 'Đang trực tuyến')
                 : tab.user?.isGroup
@@ -1185,7 +1155,16 @@ function ChatWindow({
             }
 
             return (
-              <div key={msgId} className={`group relative flex w-full items-center gap-1 ${m.messageType === 'system' ? 'justify-center' : (alignEnd ? 'justify-end' : 'justify-start')}`}>
+              <div
+                key={msgId}
+                onClick={(event) => {
+                  if (window.matchMedia?.('(hover: none)').matches
+                    && !event.target.closest?.('button, a, input, textarea')) {
+                    setTouchActionsMessageId((cur) => (cur === msgId ? null : msgId));
+                  }
+                }}
+                className={`group group/msg relative flex w-full items-center gap-1 hover:z-20 focus-within:z-20 ${touchActionsMessageId === msgId ? 'is-message-actions-active z-20' : ''} ${m.messageType === 'system' ? 'justify-center' : (alignEnd ? 'justify-end' : 'justify-start')}`}
+              >
                 {sentByMe && !m.isRecalled && !readOnly && (
                   <div className="relative shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
                     <button
@@ -1203,7 +1182,7 @@ function ChatWindow({
                           e.stopPropagation();
                           setActiveMsgOptions(showOptions ? null : msgId);
                         }}
-                        className="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition"
+                        className="w-7 h-7 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition"
                         title="Tùy chọn tin nhắn"
                       >
                         <MoreVertical size={14} />
@@ -1229,26 +1208,29 @@ function ChatWindow({
                     </div>
                   </div>
                 )}
-                <MessageBubble
-                  m={m}
-                  mine={alignEnd}
-                  meId={meId}
-                  onReact={handleReaction}
-                  reactionsEnabled={!isAiPeer && !readOnly}
-                  senderLabel={isAiPeer && sentByMe && isImageMessage(m) && !alignEnd ? 'Bạn gửi' : ''}
-                  chips={
-                    isAiPeer
-                      && (showWelcomeChips || m.isWelcomeFallback)
-                      && (m.isWelcomeFallback || idx === lastWelcomeIdx)
-                      ? welcomeChips
-                      : null
-                  }
-                  onChip={(chip) => onSend(tab, translateText(chip.label, language))}
-                  onSchedulePreview={setSchedulePreview}
-                />
-                {!isAiPeer && !m.isRecalled && m.messageType !== 'system' ? (
-                  <CopyHoverButton text={m.content} />
-                ) : null}
+                <div className={`cms-chat-message-content flex max-w-full min-w-0 items-center gap-1 ${alignEnd ? 'flex-row-reverse' : 'flex-row'}`}>
+                  <MessageBubble
+                    m={m}
+                    mine={alignEnd}
+                    meId={meId}
+                    onReact={handleReaction}
+                    reactionsEnabled={!isAiPeer && !readOnly}
+                    isAiPeer={isAiPeer}
+                    senderLabel={isAiPeer && sentByMe && isImageMessage(m) && !alignEnd ? 'Bạn gửi' : ''}
+                    chips={
+                      isAiPeer
+                        && (showWelcomeChips || m.isWelcomeFallback)
+                        && (m.isWelcomeFallback || idx === lastWelcomeIdx)
+                        ? welcomeChips
+                        : null
+                    }
+                    onChip={(chip) => onSend(tab, translateText(chip.label, language))}
+                    onSchedulePreview={setSchedulePreview}
+                  />
+                  {!isAiPeer && !m.isRecalled && m.messageType !== 'system' ? (
+                    <CopyHoverButton text={m.content} />
+                  ) : null}
+                </div>
               </div>
             );
           })
@@ -1487,11 +1469,14 @@ function ChatWindow({
           <AiAutoReplyStatusBanner compact visible={canManageAiAutoReply} state={aiAutoReplyState} />
           {pendingImage ? (
             <div className="cms-fm-pending">
-              {pendingImage.isImage === false ? (
-                <span className="cms-fm-pending__thumb flex items-center justify-center bg-slate-100 text-slate-500">
-                  <Paperclip size={16} aria-hidden="true" />
-                </span>
-              ) : (
+              {pendingImage.isImage === false ? (() => {
+                const fileType = getChatFileType(pendingImage.name, '');
+                return (
+                  <span className={`cms-fm-pending__thumb flex items-center justify-center text-[10px] font-black tracking-wide ${fileType.badgeClass}`}>
+                    {fileType.extension}
+                  </span>
+                );
+              })() : (
                 <img src={pendingImage.url} alt="" className="cms-fm-pending__thumb" />
               )}
               <div className="min-w-0 flex-1">
@@ -1560,7 +1545,7 @@ function ChatWindow({
                       setAttachMenuOpen(false);
                       attachmentRef.current?.click();
                     }}
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50 !shadow-none"
+                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 !shadow-none"
                   >
                     <Paperclip size={15} className="shrink-0 text-sky-600" />
                     <span>Gửi file tài liệu</span>
@@ -1569,7 +1554,7 @@ function ChatWindow({
                     <ScreenCaptureButton
                       size={15}
                       disabled={uploading || imageBlocked || questionBlocked}
-                      buttonClassName="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50 !shadow-none"
+                      buttonClassName="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 !shadow-none"
                       className="w-full"
                       label="Chụp màn hình"
                       title={imageDisallowed ? 'Tài khoản miễn phí không hỗ trợ gửi ảnh cho Trợ lý AI' : (imageBlocked ? 'Bạn đã dùng hết 100% hạn mức AI hôm nay - ngày mai gửi tiếp' : 'Chụp màn hình Word/Excel/PPT để AI xem')}
@@ -1586,7 +1571,7 @@ function ChatWindow({
                 </div>
               </div>
             ) : null}
-            <div className="flex min-w-0 flex-1 items-center rounded-full border border-slate-200 bg-slate-50/80 pl-3.5 pr-1 focus-within:border-emerald-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-emerald-500/20 transition">
+            <div className="flex min-w-0 flex-1 items-center rounded-full border border-slate-200 bg-white pl-3.5 pr-1 focus-within:border-slate-400 transition">
               <input
                 ref={inputRef}
                 value={text}
@@ -1601,7 +1586,7 @@ function ChatWindow({
                     submit(e);
                   }
                 }}
-                onPaste={canAttachImage ? handlePaste : undefined}
+                onPaste={!readOnly ? handlePaste : undefined}
                 placeholder={
                   uploading
                     ? 'Đang gửi ảnh…'
@@ -1620,7 +1605,7 @@ function ChatWindow({
                 <StickerPicker
                   key={tab.id}
                   inline
-                  buttonClassName="!h-8 !w-8 !border-0 !bg-transparent !shadow-none rounded-full text-slate-400 hover:text-emerald-600 shrink-0"
+                  buttonClassName="!h-8 !w-8 !border-0 !bg-transparent !shadow-none rounded-full text-slate-400 hover:text-slate-700 shrink-0"
                   disabled={uploading || sending || questionBlocked || Boolean(pendingImage)}
                   onPickEmoji={handleEmojiInsert}
                   onSendSticker={handleStickerSend}
@@ -1674,7 +1659,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     onTypingChange, emitTypingStart, emitTypingStop, socket,
   } = useSocket() || {};
   const {
-    sendMessage, getMessages, getConversations, markMessagesRead, recallMessage,
+    sendMessage, getMessages, getConversations, markMessagesRead, markCallsSeen, recallMessage,
     syncMessages, toggleMessageReaction, groups,
   } = useData();
   const {
@@ -2358,8 +2343,11 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
     const tab = tabs.find((t) => t.id === activeTabId);
     if (!tab || tab.minimized) return;
     const unread = conversations.find((c) => c.id === activeTabId)?.unread || 0;
-    if (unread > 0) markMessagesRead?.(activeTabId, meId);
-  }, [activeTabId, tabs, conversations, meId, markMessagesRead]);
+    if (unread > 0) {
+      markMessagesRead?.(activeTabId, meId);
+      void markCallsSeen?.({ conversationId: activeTabId });
+    }
+  }, [activeTabId, tabs, conversations, meId, markMessagesRead, markCallsSeen]);
 
   const handleAgree = useCallback((tab) => {
     if (!tab?.id) return;
@@ -2634,7 +2622,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
       toast.error('Tệp quá lớn (tối đa 10MB)');
       return false;
     }
-    const isImage = file.type.startsWith('image/');
+    const isImage = isChatImageFile(file);
     const isAi = isAiSupportPeer(tab.user);
     const isGroup = Boolean(tab.user?.isGroup);
     const status = aiStatusMap[tab.id] || AI_SUPPORT_STATUS.AI_ACTIVE;
@@ -2683,7 +2671,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
             return { ...prev, allowed: lim > 0, remaining: 0, percentLeft: 0, used: 100 };
           });
         }
-        toast.error(sent.failReason || 'Gửi ảnh thất bại');
+        toast.error(sent.failReason || (isImage ? 'Gửi ảnh thất bại' : 'Gửi tệp thất bại'));
         return false;
       }
       return true;
@@ -2886,37 +2874,68 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
             <div className="cms-fm-support__body">
               {unreadConversations.length > 0 && (
                 <div className="px-2 pb-2 mb-1 border-b border-slate-50">
-                  <p className="text-[10px] font-black  tracking-wide text-emerald-600 px-1 mb-1">
-                    Tin chưa đọc
+                  <p className="text-[10px] font-black tracking-wide text-red-600 px-1 mb-1">
+                    Chưa xem / Cuộc gọi nhỡ
                   </p>
                   <ul className="space-y-0.5">
-                    {unreadConversations.map((c) => (
-                      <li key={c.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setUserOpenedChat(true);
-                            openChat(c.user, { expand: true });
-                            markMessagesRead?.(c.id, meId);
-                          }}
-                          className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-emerald-50 text-left transition-colors"
-                        >
-                          <span className="relative shrink-0">
-                            <AvatarImage
-                              user={c.user}
-                              className={`w-9 h-9 rounded-full object-cover ${isRealAvatar(c.user?.avatar) ? 'cms-fm-avatar--photo' : ''}`}
-                            />
-                            <span className="absolute -top-0.5 -right-0.5 min-w-[1rem] h-4 px-1 rounded-full bg-emerald-600 text-[9px] font-black text-white flex items-center justify-center ring-2 ring-white">
-                              {c.unread > 99 ? '99+' : c.unread}
+                    {unreadConversations.map((c) => {
+                      const hasMissed = Number(c.unseenMissedCount) > 0 || Boolean(c.hasMissedCall);
+                      const canCallback = hasMissed
+                        && !c.readOnly
+                        && ((meRole === 'student' && c.user?.role === 'teacher')
+                          || (meRole === 'teacher' && c.user?.role === 'student'));
+                      return (
+                        <li key={c.id} className="flex items-center gap-1 rounded-xl hover:bg-red-50/70 transition-colors pr-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUserOpenedChat(true);
+                              openChat(c.user, { expand: true });
+                              markMessagesRead?.(c.id, meId);
+                              void markCallsSeen?.({ conversationId: c.id });
+                            }}
+                            className="flex-1 min-w-0 flex items-center gap-3 px-2.5 py-2 text-left"
+                          >
+                            <span className="relative shrink-0">
+                              <AvatarImage
+                                user={c.user}
+                                className={`w-9 h-9 rounded-full object-cover ${isRealAvatar(c.user?.avatar) ? 'cms-fm-avatar--photo' : ''}`}
+                              />
+                              <span className="absolute -top-0.5 -right-0.5 min-w-[1rem] h-4 px-1 rounded-full bg-red-600 text-[9px] font-black text-white flex items-center justify-center ring-2 ring-white">
+                                {c.unread > 99 ? '99+' : c.unread}
+                              </span>
                             </span>
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[13px] font-bold text-slate-800 truncate">{c.user.name}</span>
-                            <span className="block text-[11px] text-slate-500 truncate">{c.lastMessage}</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-[13px] font-bold text-slate-800 truncate">{c.user.name}</span>
+                              <span className={`flex items-center gap-1 text-[11px] truncate ${hasMissed ? 'font-bold text-red-600' : 'text-slate-500'}`}>
+                                {hasMissed ? <PhoneMissed size={11} className="shrink-0" aria-hidden="true" /> : null}
+                                <span className="truncate">{c.lastMessage}</span>
+                              </span>
+                            </span>
+                          </button>
+                          {canCallback ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void markCallsSeen?.({ conversationId: c.id });
+                                startVoiceCall({
+                                  conversationId: c.id,
+                                  participantId: c.user.id,
+                                  participantRole: c.user.role,
+                                  participantName: c.user.name,
+                                  participantAvatar: c.user.avatar || '',
+                                });
+                              }}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white hover:bg-red-700 transition cursor-pointer"
+                            >
+                              <Phone size={10} aria-hidden="true" />
+                              <span>Gọi lại</span>
+                            </button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}
@@ -2963,7 +2982,7 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
                                 />
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className="block text-[13px] font-bold text-slate-800 truncate group-hover:text-emerald-600">
+                                <span className="block text-[13px] font-bold text-slate-800 truncate group-hover:text-red-600">
                                   {p.name}
                                 </span>
                                 <span className="block text-[11px] text-slate-500 font-medium">
@@ -2973,11 +2992,11 @@ export default function FloatingMessenger({ session, role, hidden = false }) {
                                 </span>
                               </span>
                               {peerUnread > 0 ? (
-                                <span className="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-emerald-600 text-[10px] font-black text-white flex items-center justify-center">
+                                <span className="min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-red-600 text-[10px] font-black text-white flex items-center justify-center">
                                   {peerUnread > 99 ? '99+' : peerUnread}
                                 </span>
                               ) : (
-                                <MessageCircle size={14} className="text-slate-300 group-hover:text-emerald-500 shrink-0" />
+                                <MessageCircle size={14} className="text-slate-300 group-hover:text-red-500 shrink-0" />
                               )}
                             </button>
                           </li>

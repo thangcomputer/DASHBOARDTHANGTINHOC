@@ -264,7 +264,7 @@ const TeacherDashboard = () => {
       ...s,
       displayName: getDisplayName(s),
       // Giữ avatar upload từ API - không ghi đè bằng initials (tránh fallback cartoon mặc định)
-      color: (typeof studentId === 'number' ? studentId : (String(studentId).charCodeAt(0) || 0)) % 2 === 1 ? 'bg-purple-500' : 'bg-emerald-500',
+      color: (typeof studentId === 'number' ? studentId : (String(studentId).charCodeAt(0) || 0)) % 2 === 1 ? 'bg-red-600' : 'bg-indigo-600',
     };
   }), [getStudentsByTeacher, TEACHER_ID]);
   const teacherName = (currentTeacher?.name && !/^\d+$/.test(currentTeacher.name))
@@ -530,7 +530,7 @@ const TeacherDashboard = () => {
                       label: 'Nộp bài thực hành',
                       done: step2Done,
                       sub: step2Done ? (currentTeacher.practicalStatus === 'reviewed' ? 'Đã duyệt' : 'Đã nộp bài') : 'Chưa nộp',
-                      color: 'bg-emerald-500',
+                      color: 'bg-blue-600',
                       text: 'text-blue-700'
                     },
                     {
@@ -539,8 +539,8 @@ const TeacherDashboard = () => {
                       done: false,
                       active: step3Active,
                       sub: step3Active ? 'Đang chờ Admin chấm điểm...' : 'Đang chờ...',
-                      color: 'bg-emerald-500',
-                      text: 'text-emerald-700'
+                      color: 'bg-amber-600',
+                      text: 'text-amber-700'
                     },
                   ];
 
@@ -553,18 +553,18 @@ const TeacherDashboard = () => {
                         }`}
                     >
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-black flex-shrink-0 shadow-sm ${s.done ? 'bg-green-500 text-white' :
-                          s.active ? 'bg-emerald-500 text-white' :
+                          s.active ? 'bg-red-50 border border-red-200 text-red-700' :
                             'bg-gray-200 text-gray-400'
                         }`}>
                         {s.done ? '✓' : s.step}
                       </div>
                       <div className="flex-1">
                         <p className={`text-sm font-bold ${s.done ? 'text-green-800' :
-                            s.active ? 'text-emerald-800' :
+                            s.active ? 'text-slate-700' :
                               'text-gray-600'
                           }`}>{s.label}</p>
                         <p className={`text-xs ${s.done ? 'text-green-600/70' :
-                            s.active ? 'text-emerald-600 font-medium' :
+                            s.active ? 'text-slate-700 font-medium' :
                               'text-gray-400'
                           }`}>{s.sub}</p>
                       </div>
@@ -578,7 +578,7 @@ const TeacherDashboard = () => {
                 onClick={() => navigate('/teacher/test')}
                 className={`w-full py-4 rounded-2xl font-black text-base transition-all flex items-center justify-center gap-3 shadow-lg ${(currentTeacher?.testScore != null && !!currentTeacher?.practicalFile)
                     ? 'bg-gradient-to-r from-slate-700 to-slate-800 text-white hover:from-black'
-                    : 'bg-gradient-to-r from-emerald-600 to-emerald-700 text-white hover:from-emerald-700 shadow-emerald-500/30'
+                    : 'bg-red-600 text-white hover:from-slate-50 shadow-slate-900/10'
                   }`}
               >
                 <BookOpen size={20} />
@@ -701,7 +701,7 @@ const TeacherDashboard = () => {
           headerTitle = 'Buổi học đang diễn ra';
           headerSub = 'Vui lòng điểm danh khi buổi học diễn ra.';
           primaryLabel = 'Điểm danh';
-          headerBg = 'bg-emerald-700';
+          headerBg = 'bg-red-600';
         } else if (mode === 'late') {
           headerTitle = 'Điểm danh bổ sung';
           headerSub = 'Buổi học đã kết thúc nhưng chưa được điểm danh.';

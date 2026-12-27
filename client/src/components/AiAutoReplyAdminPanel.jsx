@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { aiAutoReplyAPI } from '../services/aiAutoReplyApi';
 import { useToast } from '../utils/useToast';
+import { useLanguage } from '../context/LanguageContext';
 import { AI_AUTO_REPLY_DELAY_OPTIONS } from './AiAutoReplyComposerControl';
 import CmsSelect from './ui/CmsSelect';
 
@@ -13,7 +14,7 @@ const STATUS_BADGE_MAP = {
   needs_human: { label: 'Cần hỗ trợ', cls: 'bg-amber-50 text-amber-800 border-amber-200/80', Icon: AlertTriangle },
   cancelled: { label: 'Đã hủy', cls: 'bg-slate-100 text-slate-600 border-slate-200', Icon: XCircle },
   pending: { label: 'Đang chờ', cls: 'bg-blue-50 text-blue-700 border-blue-200/80', Icon: Clock },
-  processing: { label: 'Đang xử lý', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200/80', Icon: Loader2 },
+  processing: { label: 'Đang xử lý', cls: 'bg-slate-100 text-slate-700 border-slate-200/80', Icon: Loader2 },
   failed: { label: 'Lỗi', cls: 'bg-red-50 text-red-700 border-red-200/80', Icon: AlertTriangle },
 };
 
@@ -31,6 +32,7 @@ function formatDateTime(value) {
 
 export default function AiAutoReplyAdminPanel() {
   const toast = useToast();
+  const { tr } = useLanguage();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [disablingId, setDisablingId] = useState('');
@@ -124,8 +126,8 @@ export default function AiAutoReplyAdminPanel() {
       label: 'AI đã trả lời',
       val: historyData.counts.sent || 0,
       Icon: CheckCircle2,
-      iconWrap: 'bg-emerald-50 text-emerald-600 ring-emerald-200/70',
-      valCls: 'text-emerald-700',
+      iconWrap: 'bg-slate-100 text-slate-700 ring-slate-200/70',
+      valCls: 'text-slate-700',
     },
     {
       key: 'cancelled',
@@ -148,25 +150,25 @@ export default function AiAutoReplyAdminPanel() {
       label: 'Hội thoại đang bật',
       val: historyData.enabledConversations.length || 0,
       Icon: Sparkles,
-      iconWrap: 'bg-teal-50 text-teal-600 ring-teal-200/70',
-      valCls: 'text-teal-700',
+      iconWrap: 'bg-slate-100 text-slate-700 ring-teal-200/70',
+      valCls: 'text-slate-700',
     },
   ];
 
   return (
     <div className="space-y-4">
       <div className="overflow-hidden rounded-2xl border border-slate-200/85 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-emerald-50/75 via-teal-50/35 to-white px-4 py-3.5 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-gradient-to-r from-slate-50 via-white to-white px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm shadow-emerald-600/20">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-600 text-white shadow-sm shadow-slate-900/10">
               <Sparkles size={17} />
             </div>
             <div className="min-w-0">
               <h3 className="text-[14px] font-bold tracking-[-0.01em] text-slate-900">
-                GiaSuTinHoc24h AI Auto-Reply toàn hệ thống
+                {tr('GiaSuTinHoc24h AI Auto-Reply toàn hệ thống')}
               </h3>
               <p className="text-[11.5px] font-normal text-slate-500">
-                Admin kiểm soát tắt/mở khẩn cấp, thời gian chờ mặc định, giới hạn chống spam và lịch sử AI phản hồi.
+                {tr('Admin kiểm soát tắt/mở khẩn cấp, thời gian chờ mặc định, giới hạn chống spam và lịch sử AI phản hồi.')}
               </p>
             </div>
           </div>
@@ -186,13 +188,13 @@ export default function AiAutoReplyAdminPanel() {
             <div
               className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors ${
                 globalCfg.enabled
-                  ? 'border-emerald-200/90 bg-emerald-50/40'
+                  ? 'border-slate-200/90 bg-slate-100/40'
                   : 'border-red-200 bg-red-50/60'
               }`}
             >
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-slate-800">
-                  <Power size={14} className={globalCfg.enabled ? 'text-emerald-600' : 'text-red-500'} />
+                  <Power size={14} className={globalCfg.enabled ? 'text-slate-700' : 'text-red-500'} />
                   Bật tính năng AI Tự động trả lời toàn hệ thống
                 </p>
                 <p className="mt-0.5 text-[11.5px] font-normal text-slate-500">
@@ -206,7 +208,7 @@ export default function AiAutoReplyAdminPanel() {
                 disabled={saving}
                 onClick={() => void saveGlobal({ enabled: !globalCfg.enabled })}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 disabled:opacity-50 ${
-                  globalCfg.enabled ? 'bg-emerald-600' : 'bg-red-400'
+                  globalCfg.enabled ? 'bg-red-600' : 'bg-slate-300'
                 }`}
               >
                 <span
@@ -220,7 +222,7 @@ export default function AiAutoReplyAdminPanel() {
             <div
               className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-colors ${
                 globalCfg.allowTeacherToggle
-                  ? 'border-emerald-200/75 bg-emerald-50/25'
+                  ? 'border-slate-200/75 bg-slate-100/25'
                   : 'border-slate-200/85 bg-slate-50/60'
               }`}
             >
@@ -237,7 +239,7 @@ export default function AiAutoReplyAdminPanel() {
                 disabled={saving}
                 onClick={() => void saveGlobal({ allowTeacherToggle: !globalCfg.allowTeacherToggle })}
                 className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 disabled:opacity-50 ${
-                  globalCfg.allowTeacherToggle ? 'bg-emerald-600' : 'bg-slate-300'
+                  globalCfg.allowTeacherToggle ? 'bg-red-600' : 'bg-slate-300'
                 }`}
               >
                 <span
@@ -253,7 +255,7 @@ export default function AiAutoReplyAdminPanel() {
             <div className="rounded-2xl border border-slate-200/85 bg-slate-50/35 p-4">
               <div className="mb-2.5 flex items-center justify-between gap-2">
                 <p className="text-[12px] font-semibold text-slate-700">Thời gian chờ mặc định</p>
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-emerald-700 ring-1 ring-emerald-200/60">
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 ring-1 ring-slate-200/60">
                   {globalCfg.defaultDelayMinutes} phút
                 </span>
               </div>
@@ -268,8 +270,8 @@ export default function AiAutoReplyAdminPanel() {
                       onClick={() => void saveGlobal({ defaultDelayMinutes: mins })}
                       className={`flex h-9 items-center justify-center rounded-xl text-xs font-semibold transition-all disabled:opacity-50 ${
                         selected
-                          ? 'bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-600/25'
-                          : 'border border-slate-200/90 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50/40 hover:text-emerald-700'
+                          ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm shadow-slate-900/10'
+                          : 'border border-slate-200/90 bg-white text-slate-600 hover:border-slate-200 hover:bg-slate-100/40 hover:text-slate-700'
                       }`}
                     >
                       {mins} phút

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link2 } from 'lucide-react';
 import CmsSelect from '../../ui/CmsSelect';
 import { applyAnchorNewTabPolicy, sanitizeRichHtml } from '../../../utils/htmlContent';
 import api, { resolveMediaUrl } from '../../../services/api';
@@ -226,10 +227,10 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
     setShowLinkInput(false);
   };
 
-  const btnClass = "p-1.5 rounded hover:bg-purple-100 text-gray-600 hover:text-purple-700 transition text-xs font-bold cursor-pointer select-none";
+  const btnClass = "p-1.5 rounded hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition text-xs font-bold cursor-pointer select-none";
 
   return (
-    <div className="border-2 border-gray-200 rounded-xl overflow-hidden focus-within:border-purple-400 transition relative">
+    <div className="border-2 border-gray-200 rounded-xl overflow-hidden focus-within:border-red-400 transition relative">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-0.5 px-3 py-2 bg-gray-50 border-b border-gray-200"
         onMouseDown={e => e.preventDefault()}>
@@ -288,7 +289,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
         <div className="w-px h-5 bg-gray-200 mx-1" />
 
         {/* Link */}
-        <button type="button" onClick={openLinkInput} className={btnClass} title="Chèn liên kết">🔗</button>
+        <button type="button" onClick={openLinkInput} className={btnClass} title="Chèn liên kết"><Link2 size={14} /></button>
 
         {/* Image upload */}
         <label
@@ -296,7 +297,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
           title={imageUploading ? 'Đang tải ảnh...' : 'Chèn hình ảnh'}
           onMouseDown={e => e.stopPropagation()}
         >
-          {imageUploading ? '…' : '🖼️'}
+          {imageUploading ? '…' : 'Ảnh'}
           <input type="file" accept="image/png,image/jpeg,image/webp,image/gif"
             disabled={imageUploading}
             onMouseDown={e => { e.stopPropagation(); saveSelection(); }}
@@ -312,7 +313,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
       {/* Inline link input panel */}
       {showLinkInput && (
         <div className="flex items-center gap-2 px-3 py-2 bg-blue-50 border-b border-blue-200" onMouseDown={e => e.stopPropagation()}>
-          <span className="text-xs font-bold text-blue-600">🔗 URL:</span>
+          <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-700"><Link2 size={13} /> URL:</span>
           <input
             type="url"
             value={linkUrl}
@@ -323,7 +324,7 @@ export default function RichTextEditor({ value, onChange, placeholder }) {
             autoFocus
           />
           <button type="button" onClick={applyLink}
-            className="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-emerald-700 transition">Chèn</button>
+            className="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-red-700 transition">Chèn</button>
           <button type="button" onClick={() => setShowLinkInput(false)}
             className="text-gray-400 hover:text-gray-600 text-xs">Huỷ</button>
         </div>

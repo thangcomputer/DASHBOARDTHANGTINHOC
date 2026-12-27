@@ -2,33 +2,36 @@
  * Nội dung chuyển khoản lương GV theo buổi FIFO + học viên.
  */
 
-export function formatSessionDateVi(raw) {
+export function formatSessionDateVi(raw, language = 'vi') {
   if (!raw) return '';
   const d = raw instanceof Date ? raw : new Date(raw);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('vi-VN');
+  return d.toLocaleDateString(language === 'en' ? 'en-US' : 'vi-VN');
 }
 
 /**
  * @param {Array<{ sessionNo?: number|null, studentName?: string, date?: any, course?: string }>} sessions
- * @param {{ monthLabel?: string, maxLen?: number }} [opts]
+ * @param {{ monthLabel?: string, maxLen?: number, language?: string }} [opts]
  */
 export function buildTeacherPayoutTransferNote(sessions, opts = {}) {
   const maxLen = opts.maxLen ?? 120;
   const monthLabel = opts.monthLabel || '';
+  const language = opts.language || 'vi';
   const list = Array.isArray(sessions) ? sessions.filter(Boolean) : [];
 
   if (!list.length) {
-    return monthLabel || 'Lương giảng dạy';
+    return monthLabel || (language === 'en' ? 'Teaching salary' : 'Lương giảng dạy');
   }
 
   const parts = list.map((s) => {
-    const name = String(s.studentName || 'Học viên').trim() || 'Học viên';
-    const buoi = s.sessionNo != null && Number(s.sessionNo) > 0
-      ? `Buổi ${Number(s.sessionNo)}`
-      : 'Buổi';
-    const dateStr = formatSessionDateVi(s.date);
-    return dateStr ? `${buoi} - ${name} (${dateStr})` : `${buoi} - ${name}`;
+    const name = String(s.studentName || (language === 'en' ? 'Student' : 'Học viên')).trim()
+      || (language === 'en' ? 'Student' : 'Học viên');
+    const session = language === 'en' ? 'Session' : 'Buổi';
+    const lesson = s.sessionNo != null && Number(s.sessionNo) > 0
+      ? `${session} ${Number(s.sessionNo)}`
+      : session;
+    const dateStr = formatSessionDateVi(s.date, language);
+    return dateStr ? `${lesson} - ${name} (${dateStr})` : `${lesson} - ${name}`;
   });
 
   let note = parts.join('; ');

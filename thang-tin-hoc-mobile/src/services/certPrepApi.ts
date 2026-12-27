@@ -164,6 +164,8 @@ export type CertPrepAttempt = {
   sessionId: string;
   attempt: number;
   score: number;
+  rawScore?: number;
+  scoreMax?: number;
   passed: boolean;
   submittedAt?: string;
   durationSeconds: number;
@@ -324,14 +326,20 @@ const certPrepApi = {
       `/cert-prep/tests/${encodeURIComponent(testId)}/attempts`,
       { method: 'GET' },
     );
-    return (Array.isArray(rows) ? rows : []).map((row) => ({
-      sessionId: String(row.sessionId || ''),
-      attempt: Number(row.attempt) || 0,
-      score: Number(row.score) || 0,
-      passed: Boolean(row.passed),
-      submittedAt: String(row.submittedAt || row.startedAt || ''),
-      durationSeconds: Number(row.durationSeconds) || 0,
-    }));
+    return (Array.isArray(rows) ? rows : []).map((row) => {
+      const scoreMax = Number(row.scoreMax) || 1000;
+      const rawScore = Number(row.score) || 0;
+      return {
+        sessionId: String(row.sessionId || ''),
+        attempt: Number(row.attempt) || 0,
+        score: Math.round((rawScore * 100) / scoreMax),
+        rawScore,
+        scoreMax,
+        passed: Boolean(row.passed),
+        submittedAt: String(row.submittedAt || row.startedAt || ''),
+        durationSeconds: Number(row.durationSeconds) || 0,
+      };
+    });
   },
 };
 

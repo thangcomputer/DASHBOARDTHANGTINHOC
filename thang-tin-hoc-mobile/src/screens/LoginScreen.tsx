@@ -251,7 +251,7 @@ export function LoginScreen() {
     // Giữ chữ tối rõ và nền slate trung tính khi trình duyệt tự điền (autofill).
     const style = document.createElement('style');
     style.textContent = 'input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus,input:-webkit-autofill:active'
-      + '{-webkit-text-fill-color:#0F172A;caret-color:#16A34A;-webkit-box-shadow:0 0 0 1000px #F8FAFC inset;'
+      + '{-webkit-text-fill-color:#0F172A;caret-color:#0F172A;-webkit-box-shadow:0 0 0 1000px #F8FAFC inset;'
       + 'transition:background-color 600000s 0s,color 600000s 0s;}';
     document.head.appendChild(style);
     return () => { style.remove(); };
@@ -597,12 +597,11 @@ export function LoginScreen() {
                 style={[
                   styles.mascotOrb,
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.65) 55%, rgba(226, 232, 240, 0.35) 100%)',
-                    boxShadow: '0 14px 32px rgba(15, 23, 42, 0.10), inset 0 4px 12px rgba(255, 255, 255, 0.95), inset 0 -6px 14px rgba(148, 163, 184, 0.12)',
+                    backgroundColor: '#FFFFFF',
+                    boxShadow: '0 4px 16px rgba(15, 23, 42, 0.08)',
                   } as never),
                 ]}
               >
-                <View pointerEvents="none" style={styles.mascotOrbGleam} />
                 <DewSkillMascotAvatar size={82} mascotId="default" />
               </View>
               <Text style={styles.welcomeTitle}>
@@ -619,7 +618,7 @@ export function LoginScreen() {
                   Platform.OS === 'web' && ({
                     backdropFilter: 'blur(22px) saturate(160%)',
                     WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-                    boxShadow: '0 16px 40px rgba(15, 23, 42, 0.08), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+                    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.08)',
                   } as never),
                 ]}
               >
@@ -689,12 +688,11 @@ export function LoginScreen() {
                       style={[
                         styles.otpShieldOrb,
                         Platform.OS === 'web' && ({
-                          backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.65) 55%, rgba(226, 232, 240, 0.35) 100%)',
-                          boxShadow: '0 10px 24px rgba(15, 23, 42, 0.10), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 10px rgba(148, 163, 184, 0.12)',
+                          backgroundColor: '#F8FAFC',
+                          boxShadow: '0 4px 14px rgba(15, 23, 42, 0.06)',
                         } as never),
                       ]}
                     >
-                      <View pointerEvents="none" style={styles.otpShieldGleam} />
                       <ShieldCheck size={28} color="#334155" />
                     </View>
 
@@ -728,16 +726,16 @@ export function LoginScreen() {
                       onSubmit={() => { void verifyRegisterOtp(); }}
                     />
 
-                    {/* ── Nút xác nhận 3D giọt nước ── */}
+                    {/* ── Nút xác nhận phẳng ── */}
                     <Pressable
                       onPress={() => { void verifyRegisterOtp(); }}
                       disabled={busy || registerOtpCode.length !== 6}
                       style={({ pressed }) => [
                         styles.submitBtn,
                         styles.otpPrimaryBtn,
-                        !(busy || registerOtpCode.length !== 6) && Platform.OS === 'web' && ({
-                          backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
-                          boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
+                        !(busy || registerOtpCode.length !== 6) && ({
+                          backgroundColor: '#DC2626',
+                          borderRadius: 12,
                         } as never),
                         (busy || registerOtpCode.length !== 6) && styles.modalPrimaryDisabled,
                         pressed && !(busy || registerOtpCode.length !== 6) && styles.submitBtnPressed,
@@ -745,10 +743,6 @@ export function LoginScreen() {
                       accessibilityRole="button"
                       accessibilityLabel="Xác nhận và bắt đầu học"
                     >
-                      {!(busy || registerOtpCode.length !== 6) && Platform.OS !== 'web' ? (
-                        <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
-                      ) : null}
-                      {!(busy || registerOtpCode.length !== 6) ? <View pointerEvents="none" style={styles.submitBtnGloss} /> : null}
                       {busy ? <ActivityIndicator color={loginPalette.white} /> : (
                         <>
                           <Text style={styles.submitText}>Xác nhận &amp; Bắt đầu học</Text>
@@ -908,19 +902,12 @@ export function LoginScreen() {
                       disabled={busy || (mode === 'login' && lockSecondsLeft > 0)}
                       style={({ pressed }) => [
                         styles.submitBtn,
-                        Platform.OS === 'web' && ({
-                          backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
-                          boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
-                        } as never),
+                        { backgroundColor: '#DC2626', borderRadius: 12 },
                         (pressed || busy || (mode === 'login' && lockSecondsLeft > 0)) && styles.submitBtnPressed,
                       ]}
                       accessibilityRole="button"
                       accessibilityLabel={mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập'}
                     >
-                      {Platform.OS !== 'web' ? (
-                        <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
-                      ) : null}
-                      <View pointerEvents="none" style={styles.submitBtnGloss} />
                       {busy ? <ActivityIndicator color={loginPalette.white} /> : mode === 'register' ? (
                         <Text style={styles.submitText}>Tạo tài khoản</Text>
                       ) : lockSecondsLeft > 0 ? (
@@ -1177,7 +1164,7 @@ function ForgotPasswordModal({
               Platform.OS === 'web' && ({
                 backdropFilter: 'blur(22px) saturate(160%)',
                 WebkitBackdropFilter: 'blur(22px) saturate(160%)',
-                boxShadow: '0 16px 40px rgba(15, 23, 42, 0.12), inset 0 2px 0 rgba(255, 255, 255, 0.98)',
+                boxShadow: '0 14px 36px rgba(15, 23, 42, 0.12)',
               } as never),
             ]}
           >
@@ -1187,12 +1174,11 @@ function ForgotPasswordModal({
                 style={[
                   styles.modalHeaderIcon,
                   Platform.OS === 'web' && ({
-                    backgroundImage: 'radial-gradient(circle at 32% 22%, rgba(255, 255, 255, 0.96) 0%, rgba(248, 250, 252, 0.65) 55%, rgba(226, 232, 240, 0.35) 100%)',
-                    boxShadow: '0 8px 20px rgba(15, 23, 42, 0.10), inset 0 3px 8px rgba(255, 255, 255, 0.95), inset 0 -4px 8px rgba(148, 163, 184, 0.12)',
+                    backgroundColor: '#F8FAFC',
+                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
                   } as never),
                 ]}
               >
-                <View pointerEvents="none" style={styles.modalHeaderIconGleam} />
                 <KeyRound size={22} color="#334155" />
               </View>
               <View style={styles.flex}>
@@ -1226,8 +1212,8 @@ function ForgotPasswordModal({
                             styles.modalRole,
                             active && styles.modalRoleActive,
                             active && Platform.OS === 'web' && ({
-                              backgroundImage: 'linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(241, 245, 249, 0.95) 100%)',
-                              boxShadow: '0 4px 12px rgba(15, 23, 42, 0.10), inset 0 1.5px 2px rgba(255, 255, 255, 1)',
+                              backgroundColor: '#FFFFFF',
+                              boxShadow: '0 1px 3px rgba(15, 23, 42, 0.08)',
                             } as never),
                           ]}
                           accessibilityRole="radio"
@@ -1266,7 +1252,7 @@ function ForgotPasswordModal({
                     </View>
                   ) : (
                     <View style={styles.hintBox}>
-                      <Info size={18} color="#16A34A" style={{ marginTop: 1 }} />
+                      <Info size={18} color="#334155" style={{ marginTop: 1 }} />
                       <Text style={styles.hintText}>
                         Hệ thống sẽ gửi mã 6 số về Gmail hoặc SĐT đã đăng ký để bạn đặt lại mật khẩu mới.
                       </Text>
@@ -1296,19 +1282,12 @@ function ForgotPasswordModal({
                     disabled={loading || !contact}
                     style={({ pressed }) => [
                       styles.modalPrimary,
-                      !(loading || !contact) && Platform.OS === 'web' && ({
-                        backgroundImage: 'linear-gradient(180deg, #DC2626 0%, #B91C1C 46%, #991B1B 100%)',
-                        boxShadow: '0 8px 20px rgba(153, 27, 27, 0.28), inset 0 2px 3px rgba(255, 255, 255, 0.35), inset 0 -3px 6px rgba(127, 29, 29, 0.36)',
-                      } as never),
+                      !(loading || !contact) && ({ backgroundColor: '#DC2626', borderRadius: 12 } as never),
                       (loading || !contact) && styles.modalPrimaryDisabled,
-                      pressed && !(loading || !contact) && { transform: [{ scale: 0.99 }] },
+                      pressed && !(loading || !contact) && { opacity: 0.92, transform: [{ scale: 0.985 }] },
                     ]}
                     accessibilityRole="button"
                   >
-                    {!(loading || !contact) && Platform.OS !== 'web' ? (
-                      <DewGradientFill colors={['#DC2626', '#B91C1C', '#991B1B']} direction="vertical" borderRadius={999} />
-                    ) : null}
-                    {!(loading || !contact) ? <View pointerEvents="none" style={styles.submitBtnGloss} /> : null}
                     {loading ? <ActivityIndicator color={loginPalette.white} /> : (
                       <>
                         <Send size={16} color="#FFFFFF" />
@@ -1497,7 +1476,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
-    shadowColor: '#22C55E',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.2,
     shadowRadius: 22,
     shadowOffset: { width: 0, height: 10 },
@@ -1566,7 +1545,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(236, 253, 245, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#22C55E',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.16,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -1581,7 +1560,7 @@ const styles = StyleSheet.create({
     color: '#64748B',
   },
   roleTabTextActive: {
-    color: '#15803D',
+    color: '#0F172A',
     fontWeight: '600',
   },
   registerPill: {
@@ -1680,7 +1659,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   forgotInlineLink: {
-    color: '#16A34A',
+    color: '#0F172A',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -1697,7 +1676,7 @@ const styles = StyleSheet.create({
   },
   inputWrapFocused: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#22C55E',
+    borderColor: '#DC2626',
   },
   input: {
     flex: 1,
@@ -1723,12 +1702,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 48,
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#16A34A',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.34,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -1829,7 +1808,7 @@ const styles = StyleSheet.create({
   },
   trialStripLink: {
     fontWeight: '600',
-    color: '#15803D',
+    color: '#0F172A',
   },
   footer: {
     marginTop: 'auto',
@@ -1863,7 +1842,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   footerLink: {
-    color: '#15803D',
+    color: '#0F172A',
     fontWeight: '700',
   },
   legalRow: {
@@ -1925,7 +1904,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    shadowColor: '#22C55E',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.2,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
@@ -1974,14 +1953,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(236, 253, 245, 0.92)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.95)',
-    shadowColor: '#22C55E',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.16,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
   },
   modalRoleText: { color: '#64748B', fontSize: 14, fontWeight: '500' },
-  modalRoleTextActive: { color: '#15803D', fontWeight: '600' },
+  modalRoleTextActive: { color: '#0F172A', fontWeight: '600' },
   modalInputWrap: {
     height: 48,
     borderRadius: 16,
@@ -2065,12 +2044,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     height: 48,
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#16A34A',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.34,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -2124,7 +2103,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
-    shadowColor: '#22C55E',
+    shadowColor: '#0F172A',
     shadowOpacity: 0.2,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 6 },
@@ -2159,7 +2138,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(236, 253, 245, 0.9)',
     borderWidth: 1,
-    borderColor: '#DCFCE7',
+    borderColor: '#E2E8F0',
     maxWidth: '100%',
   },
   otpTargetPillText: {
@@ -2200,7 +2179,7 @@ const styles = StyleSheet.create({
   },
   otpSixBoxFocused: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#22C55E',
+    borderColor: '#DC2626',
     borderWidth: 1.5,
   },
   otpPrimaryBtn: {
@@ -2222,12 +2201,12 @@ const styles = StyleSheet.create({
   otpResendCountdown: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#15803D',
+    color: '#0F172A',
   },
   otpResendLink: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#16A34A',
+    color: '#0F172A',
   },
   otpBackWrap: {
     width: '100%',
@@ -2257,5 +2236,5 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(226, 232, 240, 0.6)',
   },
   modalSupportText: { color: '#475569', fontSize: 12, fontWeight: '500' },
-  modalSupportStrong: { color: '#15803D', fontWeight: '600' },
+  modalSupportStrong: { color: '#0F172A', fontWeight: '600' },
 });

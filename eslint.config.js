@@ -33,7 +33,7 @@ module.exports = [
     ignores: [
       'node_modules/**',
       'client/**',
-      'landingpage-dewskill/**',
+      'giasutinhoc24h/**',
       'thang-tin-hoc-mobile/**',
       'modules/**/*ModelName*',
       'uploads/**',

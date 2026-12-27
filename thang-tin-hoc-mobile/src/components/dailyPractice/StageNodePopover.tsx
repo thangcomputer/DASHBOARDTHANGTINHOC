@@ -11,7 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient, Path, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import {
   ArrowRight,
   Award,
@@ -67,29 +67,28 @@ function FlameDropletIcon() {
   const outerGradId = `dewTierFlameOuter_${uid}`;
   const coreGradId = `dewTierFlameCore_${uid}`;
   return (
-    <Svg width={28} height={28} viewBox="0 0 32 32" fill="none" pointerEvents="none">
-      <Defs>
-        <LinearGradient id={outerGradId} x1="50%" y1="5%" x2="50%" y2="95%">
-          <Stop offset="0%" stopColor="#FBBF24" />
-          <Stop offset="52%" stopColor="#F97316" />
-          <Stop offset="100%" stopColor="#EA580C" />
-        </LinearGradient>
-        <LinearGradient id={coreGradId} x1="50%" y1="10%" x2="50%" y2="95%">
-          <Stop offset="0%" stopColor="#7DD3FC" />
-          <Stop offset="55%" stopColor="#0EA5E9" />
-          <Stop offset="100%" stopColor="#0284C7" />
-        </LinearGradient>
-      </Defs>
-      <Path
-        d="M16.4 3.2C16.8 6.4 19.6 8.3 21.8 11.1C24.2 14.1 25.2 17.8 23.8 21.4C22.4 25.1 19 27.6 15.6 27.6C11.4 27.6 8 24.4 8 19.8C8 15.8 10.6 12.9 12.1 10.2C13.4 7.9 13.7 5.5 16.4 3.2Z"
-        fill={`url(#${outerGradId})`}
-      />
-      <Path
-        d="M16 12.6C17.8 15.3 19.8 17.2 19.8 20.1C19.8 22.8 17.9 24.8 15.8 24.8C13.7 24.8 12.2 22.9 12.2 20.4C12.2 17.6 14.3 15.5 16 12.6Z"
-        fill={`url(#${coreGradId})`}
-      />
-      <Ellipse cx="14.5" cy="18.6" rx="1.1" ry="1.8" transform="rotate(-14 14.5 18.6)" fill="#FFFFFF" fillOpacity={0.65} />
-    </Svg>
+    <View style={styles.tierFlameBadge}>
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" pointerEvents="none">
+        <Defs>
+          <LinearGradient id={outerGradId} x1="50%" y1="5%" x2="50%" y2="95%">
+            <Stop offset="0%" stopColor="#EF4444" />
+            <Stop offset="100%" stopColor="#DC2626" />
+          </LinearGradient>
+          <LinearGradient id={coreGradId} x1="50%" y1="10%" x2="50%" y2="95%">
+            <Stop offset="0%" stopColor="#FECACA" />
+            <Stop offset="100%" stopColor="#FCA5A5" />
+          </LinearGradient>
+        </Defs>
+        <Path
+          d="M12.3 2.5C12.7 5.2 14.9 6.8 16.7 9.1C18.6 11.6 19.3 14.5 18.2 17.5C17.1 20.5 14.5 22 11.9 22C8.6 22 6 19.5 6 15.8C6 12.6 8 10.4 9.2 8.2C10.2 6.4 10.5 4.4 12.3 2.5Z"
+          fill={`url(#${outerGradId})`}
+        />
+        <Path
+          d="M12 10.6C13.4 12.7 14.9 14.1 14.9 16.4C14.9 18.5 13.5 19.9 11.9 19.9C10.3 19.9 9.1 18.5 9.1 16.6C9.1 14.4 10.7 12.8 12 10.6Z"
+          fill={`url(#${coreGradId})`}
+        />
+      </Svg>
+    </View>
   );
 }
 
@@ -98,7 +97,7 @@ function resolveSheetBorderColor(stage: DewPathStage | null): string {
   if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) return '#FCA5A5';
   if (stage.type === 'milestone') return '#FBBF24';
   if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return '#86EFAC';
-  return '#7DD3FC';
+  return '#E2E8F0';
 }
 
 function resolveAccentColors(stage: DewPathStage | null): readonly string[] {
@@ -106,7 +105,7 @@ function resolveAccentColors(stage: DewPathStage | null): readonly string[] {
   if (stage.status === 'incomplete' || stage.hasSkippedIncomplete) return ['#F87171', '#EF4444', '#DC2626'];
   if (stage.type === 'milestone') return ['#FBBF24', '#F59E0B', '#D97706'];
   if ((Number(stage.progress) || 0) >= 100 || stage.status === 'completed') return ['#22C55E', '#16A34A', '#15803D'];
-  return ['#38BDF8', '#0EA5E9', '#0284C7'];
+  return ['#EF4444', '#DC2626', '#B91C1C'];
 }
 
 /**
@@ -226,7 +225,7 @@ export function StageNodePopover({
             <>
               <View style={styles.pillAmber}>
                 <Crown size={12} color="#D97706" />
-                <Text style={styles.pillAmberText}>Bài kiểm tra vượt chặng</Text>
+                <Text style={styles.pillAmberText}>Mốc hoàn thành chặng</Text>
               </View>
               <View style={styles.pillAmber}>
                 <Award size={12} color="#D97706" />
@@ -240,8 +239,8 @@ export function StageNodePopover({
           <Text style={styles.heading}>{`Vòng ${stage.id}: ${stage.title}`}</Text>
           <Text style={styles.desc}>
             {isLocked
-              ? 'Hoàn thành đủ tất cả các phần trước trong chặng để mở khóa bài Vượt chặng.'
-              : 'Hoàn thành bài tổng hợp để nhận huy hiệu và mở khóa Chặng tiếp theo.'}
+              ? 'Hoàn thành đủ tất cả các phần trước trong chặng để mở khóa vòng cuối.'
+              : 'Hoàn thành bài tổng hợp cuối chặng để nhận huy hiệu.'}
           </Text>
         </View>
 
@@ -254,8 +253,8 @@ export function StageNodePopover({
             icon={stage.status === 'completed' || pct >= 100 ? <RotateCcw size={14} color="#451A03" /> : undefined}
             rightIcon={stage.status === 'completed' || pct >= 100 ? undefined : <ArrowRight size={14} color="#451A03" />}
             label={stage.status === 'completed' || pct >= 100
-              ? 'Ôn lại vượt chặng'
-              : (pct > 0 ? 'Tiếp tục vượt chặng' : 'Bắt đầu vượt chặng')}
+              ? 'Ôn lại vòng cuối'
+              : (pct > 0 ? 'Tiếp tục hoàn thành' : 'Bắt đầu hoàn thành')}
             onPress={() => onStartMilestone?.(stage)}
           />
         ) : (
@@ -460,14 +459,14 @@ export function StageNodePopover({
               style={[
                 styles.tierProgressPill,
                 completedTiersCount >= totalTiers
-                  ? { backgroundColor: '#F0FDF4' }
-                  : { backgroundColor: '#DCFCE7' },
+                  ? { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0' }
+                  : { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
               ]}
             >
               <Text
                 style={[
                   styles.tierProgressPillText,
-                  { color: completedTiersCount >= totalTiers ? '#15803D' : '#0F172A' },
+                  { color: completedTiersCount >= totalTiers ? '#047857' : '#1E293B' },
                 ]}
               >
                 {`${completedTiersCount}/${totalTiers} nấc (${tierPct}%)`}
@@ -560,12 +559,10 @@ export function StageNodePopover({
                     accessibilityLabel={`Làm ngay Nấc ${tierNum} ${tier.label}`}
                     style={({ pressed }) => [
                       styles.tierStartBtn,
-                      pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+                      pressed && { opacity: 0.9, transform: [{ scale: 0.985 }] },
                       starting && { opacity: 0.6 },
                     ]}
                   >
-                    <DewGradientFill colors={['#DC2626', '#B91C1C']} direction="horizontal" borderRadius={999} />
-                    <View pointerEvents="none" style={styles.tierStartGloss} />
                     <Text style={styles.tierStartBtnText}>Làm ngay</Text>
                     <ArrowRight size={13} color="#FFFFFF" strokeWidth={2.5} />
                   </Pressable>
@@ -924,6 +921,7 @@ const styles = StyleSheet.create({
   },
   tierProgressPill: {
     borderRadius: 999,
+    borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
@@ -957,13 +955,8 @@ const styles = StyleSheet.create({
   },
   tierRowActive: {
     borderWidth: 1.5,
-    borderColor: '#0F172A',
-    backgroundColor: '#F8FAFC',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.14,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
   },
   tierRowLocked: {
     borderColor: '#E2E8F0',
@@ -1025,52 +1018,48 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     color: '#94A3B8',
   },
+  tierFlameBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
   tierReviewBtn: {
-    borderRadius: 999,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
     paddingVertical: 7,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
     flexShrink: 0,
   },
   tierReviewBtnText: {
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#334155',
   },
   tierStartBtn: {
-    position: 'relative',
-    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
-    borderRadius: 999,
+    borderRadius: 12,
+    backgroundColor: '#DC2626',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
+    borderColor: '#DC2626',
     paddingHorizontal: 14,
     paddingVertical: 8,
-    shadowColor: '#B91C1C',
-    shadowOpacity: 0.32,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
     flexShrink: 0,
-  },
-  tierStartGloss: {
-    position: 'absolute',
-    top: 2,
-    left: 10,
-    right: 10,
-    height: '40%',
-    borderRadius: 999,
-    backgroundColor: 'rgba(255, 255, 255, 0.34)',
   },
   tierStartBtnText: {
     fontSize: 12,

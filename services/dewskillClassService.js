@@ -15,6 +15,7 @@ const PaymentSession = require('../models/PaymentSession');
 const SystemSettings = require('../models/SystemSettings');
 const ActivationCode = require('../models/ActivationCode');
 const { settlePayment } = require('./ledgerService');
+const { seedSgkCourses } = require('./sgkCourseSeedService');
 
 const TIER_OPTIONS = [
   { id: 'cap-1', label: 'Tiểu học (Lớp 1–5)', shortLabel: 'Tiểu học', rank: 1 },
@@ -499,6 +500,9 @@ function sanitizeClassPayload(payload = {}) {
   if (payload.shortDescription !== undefined) {
     out.shortDescription = String(payload.shortDescription || '').trim().slice(0, 320);
   }
+  if (payload.thumbnail !== undefined) {
+    out.thumbnail = String(payload.thumbnail || '').trim().slice(0, 500);
+  }
   if (payload.description !== undefined) {
     out.description = String(payload.description || '').trim().slice(0, 2000);
   }
@@ -763,10 +767,13 @@ async function seedDefaultTemplates(actor) {
     createdCount += 1;
   }
 
+  const sgkSeed = await seedSgkCourses(by);
+
   return {
     createdCount,
     skippedCount,
     totalTemplates: DEFAULT_CLASS_TEMPLATES.length,
+    sgkCourses: sgkSeed,
   };
 }
 
@@ -2071,6 +2078,7 @@ module.exports = {
   DEFAULT_COURSE_DURATION_MONTHS,
   addMonthsCalendar,
   computeCourseExpiry,
+  sanitizeClassPayload,
   enforceExpiredCourseAccessAndReset,
   getMeta,
   listAdminClasses,

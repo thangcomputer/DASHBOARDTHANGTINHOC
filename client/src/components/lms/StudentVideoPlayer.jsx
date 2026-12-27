@@ -67,6 +67,8 @@ export const StudentVideoPlayer = ({
   const [isReady, setIsReady] = useState(false);
   const [, setIsPaused] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const isPlayingRef = useRef(false);
+  isPlayingRef.current = isPlaying;
   const [overlayVisible, setOverlayVisible] = useState(true);
   const [hasEnded, setHasEnded] = useState(false);
   const [totalDuration, setTotalDuration] = useState(0);
@@ -554,6 +556,7 @@ export const StudentVideoPlayer = ({
           return Number(totalDurationRef.current) || 0;
         }
       },
+      getIsPlaying: () => Boolean(isPlayingRef.current),
       pause: () => { pauseYoutubeBehindCurtain(); },
       play: () => {
         cancelPendingYtPause();
@@ -800,7 +803,11 @@ export const StudentVideoPlayer = ({
           isPlaying={isPlaying}
           currentTime={currentTime}
           duration={totalDuration}
-          maxSeekable={maxSeekableUi}
+          maxSeekable={
+            antiSeekEnabled && !seekUnlocked && typeof maxCheckpointSec === 'number' && maxCheckpointSec > 0
+              ? Math.min(maxSeekableUi, maxCheckpointSec)
+              : maxSeekableUi
+          }
           antiSeekEnabled={antiSeekEnabled}
           seekUnlocked={seekUnlocked}
           rightSlot={chromeRightSlot}

@@ -416,14 +416,14 @@ export function DewPremiere({
                   <View
                     style={[
                       styles.quizOptionCorrect,
-                      isDark && { backgroundColor: 'rgba(22, 163, 74, 0.20)', borderColor: '#22C55E' },
+                      isDark && { backgroundColor: 'rgba(22, 163, 74, 0.20)', borderColor: '#0F172A' },
                     ]}
                   >
                     <View style={styles.quizOptionCheckCircle}>
                       <Check size={14} color="#FFFFFF" strokeWidth={3} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.quizOptionTitle, { color: isDark ? '#DCFCE7' : '#14532D' }]}>
+                      <Text style={[styles.quizOptionTitle, { color: isDark ? '#FFFFFF' : '#0F172A' }]}>
                         Ctrl + S — Lưu tài liệu
                       </Text>
                     </View>
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   headerRow: {
     flexDirection: 'row',
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(148, 163, 184, 0.28)',
   },
   skipText: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 13,
     fontWeight: '700',
     fontFamily: webFont,
@@ -866,15 +866,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 11,
     borderRadius: 15,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1.5,
-    borderColor: '#22C55E',
+    borderColor: '#DC2626',
   },
   quizOptionCheckCircle: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -887,10 +887,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
   },
   quizCorrectTagText: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 11,
     fontWeight: '800',
     fontFamily: webFont,
@@ -935,7 +935,7 @@ const styles = StyleSheet.create({
     fontFamily: webFont,
   },
   xpBarValue: {
-    color: '#16A34A',
+    color: '#0F172A',
     fontSize: 12.5,
     fontWeight: '800',
     fontFamily: webFont,
@@ -943,13 +943,13 @@ const styles = StyleSheet.create({
   xpBarTrack: {
     height: 8,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
     overflow: 'hidden',
   },
   xpBarFill: {
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   streakHeaderRow: {
     flexDirection: 'row',
@@ -981,10 +981,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F1F5F9',
   },
   perfectPillText: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 11,
     fontWeight: '800',
     fontFamily: webFont,
@@ -1008,7 +1008,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayCircleDone: {
-    backgroundColor: '#22C55E',
+    backgroundColor: '#DC2626',
   },
   dayCircleGold: {
     backgroundColor: '#F59E0B',
@@ -1057,7 +1057,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#F0FDF4',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1114,7 +1114,7 @@ const styles = StyleSheet.create({
   },
   dotActive: {
     width: 24,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#DC2626',
   },
   welcomeUserPill: {
     flexDirection: 'row',
@@ -1128,7 +1128,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(34, 197, 94, 0.28)',
   },
   welcomeUserPillText: {
-    color: '#15803D',
+    color: '#475569',
     fontSize: 12.5,
     fontWeight: '800',
     fontFamily: webFont,

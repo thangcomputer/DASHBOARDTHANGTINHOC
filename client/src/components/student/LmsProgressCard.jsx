@@ -138,17 +138,17 @@ function RankList({ board, period, onPeriod }) {
     <div className="mt-3">
       <div className="mb-2 flex gap-1">
         {PERIODS.map(([id, label]) => (
-          <button key={id} type="button" onClick={() => onPeriod(id)} className={`rounded-full px-2.5 py-1 text-[11px] font-black ${period === id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500'}`}>{label}</button>
+          <button key={id} type="button" onClick={() => onPeriod(id)} className={`rounded-full px-2.5 py-1 text-[11px] font-black cursor-pointer ${period === id ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>{label}</button>
         ))}
       </div>
       {!top.length ? <p className="text-xs font-semibold text-slate-400">Chưa có XP học bài trong kỳ này.</p> : (
         <ul className="space-y-1.5">
           {top.map((row) => (
-            <li key={row.rank} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${row.isMe ? 'bg-emerald-50 ring-1 ring-emerald-200' : ''}`}>
+            <li key={row.rank} className={`flex items-center gap-2 rounded-xl px-2 py-1.5 ${row.isMe ? 'bg-red-50 ring-1 ring-red-200' : ''}`}>
               <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-black ${row.rank <= 3 ? 'bg-amber-400 text-amber-950' : 'bg-slate-100 text-slate-500'}`}>
                 {row.rank === 1 ? <Trophy size={12} /> : row.rank}
               </span>
-              {row.avatar ? <img src={resolveMediaUrl(row.avatar)} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-black text-emerald-700">{String(row.name || '?').trim().slice(0, 1)}</span>}
+              {row.avatar ? <img src={resolveMediaUrl(row.avatar)} alt="" className="h-7 w-7 rounded-full object-cover" /> : <span className="flex h-7 w-7 items-center justify-center rounded-full bg-red-50 text-[11px] font-black text-red-700">{String(row.name || '?').trim().slice(0, 1)}</span>}
               <span className="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">{row.name}</span>
               <span className="shrink-0 text-[10px] font-semibold text-slate-400">Cấp {row.level}</span>
               <span className="shrink-0 text-xs font-black text-slate-700">{row.xp}</span>

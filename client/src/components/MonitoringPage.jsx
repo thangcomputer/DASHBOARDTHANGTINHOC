@@ -8,6 +8,7 @@ import { aiSupportAPI, monitoringAPI } from '../services/api';
 import { captureClientError } from '../utils/telemetry';
 import { useToast } from '../utils/useToast';
 import CmsSelect from './ui/CmsSelect';
+import { useLanguage } from '../context/LanguageContext';
 
 function formatUptime(sec) {
   const s = Math.max(0, Number(sec) || 0);
@@ -19,8 +20,8 @@ function formatUptime(sec) {
   return m + 'm ' + (s % 60) + 's';
 }
 
-function formatVitalValue(name, val) {
-  if (val === null || val === undefined || !Number.isFinite(Number(val))) return 'Chưa có';
+function formatVitalValue(name, val, tr) {
+  if (val === null || val === undefined || !Number.isFinite(Number(val))) return tr('Chưa có');
   if (name === 'CLS') return Number(val).toFixed(3);
   return `${Math.round(Number(val))} ms`;
 }
@@ -33,6 +34,7 @@ function vitalBadge(rating) {
 }
 
 function StatusPill({ status }) {
+  const { tr } = useLanguage();
   const ok = status === 'up' || status === 'healthy' || status === 'disabled' || status === 'inline' || status === 'bullmq';
   const warn = status === 'down' || status === 'degraded' || status === 'connecting';
   const cls = ok && status !== 'down'
@@ -42,22 +44,23 @@ function StatusPill({ status }) {
       : 'bg-red-50 text-red-700 border-red-200';
   return (
     <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${cls}`}>
-      {status}
+      {tr(status)}
     </span>
   );
 }
 
 function StatCard({ icon: Icon, label, value, sub, color = 'text-indigo-600', bg = 'bg-indigo-50' }) {
+  const { tr } = useLanguage();
   return (
     <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
       <div className="flex items-center gap-2 mb-2">
         <div className={`w-9 h-9 rounded-xl ${bg} ${color} flex items-center justify-center`}>
           <Icon size={18} />
         </div>
-        <p className="text-[10px] font-black text-gray-400 tracking-wide">{label}</p>
+        <p className="text-[10px] font-black text-gray-400 tracking-wide">{tr(label)}</p>
       </div>
       <p className="text-xl font-black text-gray-900 truncate">{value}</p>
-      {sub && <p className="text-[11px] text-gray-500 font-medium mt-1">{sub}</p>}
+      {sub && <p className="text-[11px] text-gray-500 font-medium mt-1">{tr(sub)}</p>}
     </div>
   );
 }
@@ -65,6 +68,7 @@ function StatCard({ icon: Icon, label, value, sub, color = 'text-indigo-600', bg
 const VITAL_ORDER = ['LCP', 'INP', 'CLS', 'FCP', 'TTFB'];
 
 export default function MonitoringPage({ session }) {
+  const { language, tr } = useLanguage();
   const toast = useToast();
   const [data, setData] = useState(null);
   const [telemetry, setTelemetry] = useState(null);
@@ -91,24 +95,24 @@ export default function MonitoringPage({ session }) {
       if (ragRes?.success) setRagMetrics(ragRes.data);
       if (fbRes?.success) setRagFeedbacks(Array.isArray(fbRes.data?.items) ? fbRes.data.items : []);
     } catch {
-      toast.error('Không tải được dữ liệu monitoring');
+      toast.error(tr('Không tải được dữ liệu monitoring'));
     } finally {
       setLoading(false);
     }
-  }, [toast, windowHours, issueStatus]);
+  }, [toast, tr, windowHours, issueStatus]);
 
   const onReviewRagFeedback = async (id, reviewStatus) => {
     setReviewingFbId(id);
     try {
       const res = await aiSupportAPI.reviewRagFeedback(id, { reviewStatus });
       if (res?.success) {
-        toast.success(reviewStatus === 'reviewed_approved' ? 'Đã đánh dấu đã xem góp ý' : 'Đã bỏ qua góp ý');
+        toast.success(tr(reviewStatus === 'reviewed_approved' ? 'Đã đánh dấu đã xem góp ý' : 'Đã bỏ qua góp ý'));
         load();
       } else {
-        toast.error(res?.message || 'Không cập nhật được phản hồi AI');
+        toast.error(tr(res?.message || 'Không cập nhật được phản hồi AI'));
       }
     } catch {
-      toast.error('Lỗi kết nối');
+      toast.error(tr('Lỗi kết nối'));
     } finally {
       setReviewingFbId('');
     }
@@ -121,15 +125,15 @@ export default function MonitoringPage({ session }) {
   }, [load]);
 
   const onReset = async () => {
-    if (!(await window.cmsConfirm('Reset bộ đếm metrics trong RAM?'))) return;
+    if (!(await window.cmsConfirm(tr('Reset bộ đếm metrics trong RAM?')))) return;
     try {
       const res = await monitoringAPI.resetMetrics();
       if (res.success) {
-        toast.success('Đã reset metrics');
+        toast.success(tr('Đã reset metrics'));
         load();
-      } else toast.error(res.message || 'Reset thất bại');
+      } else toast.error(tr(res.message || 'Reset thất bại'));
     } catch {
-      toast.error('Lỗi kết nối');
+      toast.error(tr('Lỗi kết nối'));
     }
   };
 
@@ -138,13 +142,13 @@ export default function MonitoringPage({ session }) {
       const nextResolved = !issue.resolved;
       const res = await monitoringAPI.resolveTelemetryIssue(issue.fingerprint, nextResolved);
       if (res.success) {
-        toast.success(nextResolved ? 'Đã đánh dấu đã xử lý lỗi' : 'Đã mở lại issue lỗi');
+        toast.success(tr(nextResolved ? 'Đã đánh dấu đã xử lý lỗi' : 'Đã mở lại issue lỗi'));
         load();
       } else {
-        toast.error(res.message || 'Không cập nhật được trạng thái');
+        toast.error(tr(res.message || 'Không cập nhật được trạng thái'));
       }
     } catch {
-      toast.error('Lỗi kết nối');
+      toast.error(tr('Lỗi kết nối'));
     }
   };
 
@@ -154,13 +158,13 @@ export default function MonitoringPage({ session }) {
       captureClientError(new Error('Sentry Browser Test Error'), { route: '/admin/monitoring' });
       const res = await monitoringAPI.sendTestError('frontend');
       if (res.success) {
-        toast.success('Đã ghi nhận sự kiện kiểm tra vào Sentry Tracker');
+        toast.success(tr('Đã ghi nhận sự kiện kiểm tra vào Sentry Tracker'));
         load();
       } else {
-        toast.error(res.message || 'Không gửi được test error');
+        toast.error(tr(res.message || 'Không gửi được test error'));
       }
     } catch {
-      toast.error('Lỗi kết nối');
+      toast.error(tr('Lỗi kết nối'));
     } finally {
       setSendingTest(false);
     }
@@ -180,10 +184,10 @@ export default function MonitoringPage({ session }) {
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
-            <Activity className="text-cyan-600" size={22} /> Giám sát hệ thống, Lỗi (Sentry) & Web Vitals
+            <Activity className="text-cyan-600" size={22} /> {tr('Giám sát hệ thống, Lỗi (Sentry) & Web Vitals')}
           </h1>
           <p className="text-xs text-gray-500 font-medium mt-1">
-            Health · API Latency · Real User Core Web Vitals · Sentry Error Tracker (tự làm mới 8s)
+            {tr('Health · API Latency · Real User Core Web Vitals · Sentry Error Tracker (tự làm mới 8s)')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -191,13 +195,13 @@ export default function MonitoringPage({ session }) {
             value={windowHours}
             onChange={(e) => setWindowHours(Number(e.target.value))}
             className="rounded-xl border border-emerald-200/80 bg-white px-3 py-2 text-xs font-bold text-gray-700"
-            aria-label="Khung thời gian đo"
+            aria-label={tr('Khung thời gian đo')}
           >
-            <option value={1}>1 giờ qua</option>
-            <option value={24}>24 giờ qua</option>
-            <option value={168}>7 ngày qua</option>
+            <option value={1}>{tr('1 giờ qua')}</option>
+            <option value={24}>{tr('24 giờ qua')}</option>
+            <option value={168}>{tr('7 ngày qua')}</option>
           </CmsSelect>
-          <button type="button" onClick={load} className="p-2.5 rounded-xl bg-gray-50 text-gray-600 hover:bg-gray-100" title="Làm mới ngay">
+          <button type="button" onClick={load} className="p-2.5 rounded-xl bg-gray-50 text-gray-600 hover:bg-gray-100" title={tr('Làm mới ngay')}>
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
           {isSuper && (
@@ -209,10 +213,10 @@ export default function MonitoringPage({ session }) {
                 className="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700 hover:bg-rose-100 flex items-center gap-1.5"
               >
                 {sendingTest ? <Loader2 size={14} className="animate-spin" /> : <Bug size={14} />}
-                Test Sentry Error
+                {tr('Test Sentry Error')}
               </button>
               <button type="button" onClick={onReset} className="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 flex items-center gap-1.5">
-                <RotateCcw size={14} /> Reset metrics
+                <RotateCcw size={14} /> {tr('Reset metrics')}
               </button>
             </>
           )}
@@ -230,7 +234,7 @@ export default function MonitoringPage({ session }) {
                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                 : 'bg-sky-50 text-sky-700 border-sky-200'
             }`}>
-              {sentry.configured ? `Sentry External DSN: ${sentry.dsnMasked}` : 'Sentry Built-in Tracker (MongoDB)'}
+              {sentry.configured ? tr(`Sentry External DSN: ${sentry.dsnMasked}`) : tr('Sentry Built-in Tracker (MongoDB)')}
             </span>
             <span className="text-xs text-gray-500 font-medium">
               Node {health?.node} · PID {health?.pid} · {health?.env}
@@ -270,14 +274,14 @@ export default function MonitoringPage({ session }) {
               <div>
                 <h2 className="text-sm font-black text-gray-900 flex items-center gap-2">
                   <Gauge className="text-emerald-600" size={18} />
-                  Core Web Vitals người dùng thực tế ({windowHours}h)
+                      {tr(`Core Web Vitals người dùng thực tế (${windowHours}h)`)}
                 </h2>
                 <p className="text-[11px] text-gray-500 mt-0.5">
-                  Tổng {totals.vitalSamples || 0} mẫu đo thực tế từ trình duyệt học viên / giảng viên / admin (ngưỡng Google p75)
+                      {tr(`Tổng ${totals.vitalSamples || 0} mẫu đo thực tế từ trình duyệt học viên / giảng viên / admin (ngưỡng Google p75)`)}
                 </p>
               </div>
               <span className="text-[11px] font-bold text-gray-400">
-                API 4xx/5xx: {metrics?.errors4xx ?? 0} / {metrics?.errors5xx ?? 0}
+                {tr('API 4xx/5xx')}: {metrics?.errors4xx ?? 0} / {metrics?.errors5xx ?? 0}
               </span>
             </div>
 
@@ -290,10 +294,10 @@ export default function MonitoringPage({ session }) {
                   <div key={metricKey} className="rounded-xl border border-gray-100 bg-slate-50/60 p-3 flex flex-col justify-between gap-2">
                     <div className="flex items-center justify-between gap-1">
                       <span className="text-xs font-black text-gray-800">{metricKey}</span>
-                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.cls}`}>{badge.label}</span>
+                      <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${badge.cls}`}>{tr(badge.label)}</span>
                     </div>
                     <div>
-                      <p className="text-xl font-black text-gray-900">{formatVitalValue(metricKey, v.p75)}</p>
+                      <p className="text-xl font-black text-gray-900">{formatVitalValue(metricKey, v.p75, tr)}</p>
                       <p className="text-[10px] text-gray-500 font-medium truncate">{v.label || metricKey} (p75)</p>
                     </div>
                     <div className="space-y-1">
@@ -301,8 +305,8 @@ export default function MonitoringPage({ session }) {
                         <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${v.count ? goodPct : 0}%` }} />
                       </div>
                       <p className="text-[10px] text-gray-500 flex justify-between">
-                        <span>{v.count || 0} mẫu</span>
-                        <span>{v.count ? `${goodPct}% Tốt` : '-'}</span>
+                        <span>{tr(`${v.count || 0} mẫu`)}</span>
+                        <span>{v.count ? tr(`${goodPct}% Tốt`) : '-'}</span>
                       </p>
                     </div>
                   </div>
@@ -315,11 +319,11 @@ export default function MonitoringPage({ session }) {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[10px] font-black text-gray-500 uppercase">
                     <tr>
-                      <th className="px-3 py-2">Trang / Route</th>
+                      <th className="px-3 py-2">{tr('Trang / Route')}</th>
                       <th className="px-3 py-2">LCP (p75)</th>
                       <th className="px-3 py-2">INP (p75)</th>
                       <th className="px-3 py-2">CLS (TB)</th>
-                      <th className="px-3 py-2 text-right">Mẫu đo</th>
+                      <th className="px-3 py-2 text-right">{tr('Mẫu đo')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-100">
@@ -351,10 +355,10 @@ export default function MonitoringPage({ session }) {
               <div>
                 <h2 className="text-sm font-black text-gray-900 flex items-center gap-2">
                   <Bug className="text-rose-600" size={18} />
-                  Giám sát lỗi ứng dụng (Sentry Issue Tracker)
+                  {tr('Giám sát lỗi ứng dụng (Sentry Issue Tracker)')}
                 </h2>
                 <p className="text-[11px] text-gray-500">
-                  {totals.openIssues || 0} issue chưa xử lý · Tổng {totals.errorEvents || 0} sự kiện lỗi trong {windowHours}h qua
+                  {tr(`${totals.openIssues || 0} issue chưa xử lý · Tổng ${totals.errorEvents || 0} sự kiện lỗi trong ${windowHours}h qua`)}
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
@@ -373,7 +377,7 @@ export default function MonitoringPage({ session }) {
                         : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                     }`}
                   >
-                    {tab.label}
+                    {tr(tab.label)}
                   </button>
                 ))}
               </div>
@@ -382,7 +386,7 @@ export default function MonitoringPage({ session }) {
             {issues.length === 0 ? (
               <div className="p-8 text-center text-xs text-gray-400 font-bold">
                 <CheckCircle2 className="mx-auto mb-2 text-emerald-500" size={24} />
-                Không ghi nhận lỗi nào trong bộ lọc hiện tại
+                {tr('Không ghi nhận lỗi nào trong bộ lọc hiện tại')}
               </div>
             ) : (
               <ul className="divide-y divide-gray-100">
@@ -404,19 +408,19 @@ export default function MonitoringPage({ session }) {
                                   ? 'bg-purple-50 text-purple-700 border-purple-200'
                                   : 'bg-rose-50 text-rose-700 border-rose-200'
                               }`}>
-                                {issue.source === 'backend' ? 'BACKEND' : 'FRONTEND'}
+                                {tr(issue.source === 'backend' ? 'BACKEND' : 'FRONTEND')}
                               </span>
                               <span className="text-xs font-black text-gray-900">{issue.name}</span>
                               <span className="text-[11px] font-mono text-gray-500">{issue.route}</span>
                               {issue.resolved && (
                                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                  Đã xử lý
+                                  {tr('Đã xử lý')}
                                 </span>
                               )}
                             </div>
                             <p className="text-xs text-gray-700 font-semibold mt-1 break-words">{issue.message}</p>
                             <p className="text-[10px] text-gray-400 mt-1">
-                              {issue.occurrences} lần · Cuối: {new Date(issue.lastSeenAt).toLocaleString('vi-VN')} · {issue.browser || 'N/A'} · {issue.os || 'N/A'} · Role: {issue.userRole}
+                              {tr(`${issue.occurrences} lần · Cuối: ${new Date(issue.lastSeenAt).toLocaleString(language === 'en' ? 'en-US' : 'vi-VN')} · ${issue.browser || 'N/A'} · ${issue.os || 'N/A'} · Role: ${issue.userRole}`)}
                             </p>
                           </div>
                         </button>
@@ -429,7 +433,7 @@ export default function MonitoringPage({ session }) {
                               : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                           }`}
                         >
-                          {issue.resolved ? 'Mở lại' : 'Đánh dấu đã sửa'}
+                          {tr(issue.resolved ? 'Mở lại' : 'Đánh dấu đã sửa')}
                         </button>
                       </div>
                       {isOpen && (
@@ -461,18 +465,18 @@ export default function MonitoringPage({ session }) {
                 <div>
                   <h2 className="text-sm font-black text-gray-900 flex items-center gap-2">
                     <Sparkles className="text-emerald-600" size={18} />
-                    Giám sát Pilot AI GiaSuTinHoc24h (RAG Canary &amp; Phản hồi 7–14 ngày)
+                    {tr('Giám sát Pilot AI GiaSuTinHoc24h (RAG Canary & Phản hồi 7–14 ngày)')}
                   </h2>
                   <p className="text-[11px] text-gray-500 mt-0.5">
-                    Kho tri thức v{ragMetrics.ragConfig?.knowledgeVersion || 'n/a'} · Canary {ragMetrics.ragConfig?.canaryUserIdsCount ?? 0} User ID ·
-                    Production All: {ragMetrics.ragConfig?.allowAllProduction ? 'BẬT' : 'KHÓA AN TOÀN (0)'} ·
+                    {tr('Kho tri thức')} v{ragMetrics.ragConfig?.knowledgeVersion || 'n/a'} · {tr('Canary')} {ragMetrics.ragConfig?.canaryUserIdsCount ?? 0} {tr('User ID')} ·
+                    {tr('Production All')}: {tr(ragMetrics.ragConfig?.allowAllProduction ? 'BẬT' : 'KHÓA AN TOÀN (0)')} ·
                     Cache: <strong>{ragMetrics.cacheBackend?.activeBackend}</strong> ({ragMetrics.cacheBackend?.namespace || 'cms:'})
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusPill status={ragMetrics.healthStatus || 'healthy'} />
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                    Rollback: {ragMetrics.rollbackCommand || 'AI_KNOWLEDGE_RAG_ENABLED=0'}
+                    {tr('Rollback')}: {ragMetrics.rollbackCommand || 'AI_KNOWLEDGE_RAG_ENABLED=0'}
                   </span>
                 </div>
               </div>
@@ -489,7 +493,7 @@ export default function MonitoringPage({ session }) {
                       }`}
                     >
                       <div>[{al.code}] {al.message}</div>
-                      {al.action && <div className="text-[11px] font-medium mt-0.5 opacity-90">Khuyến nghị: {al.action}</div>}
+                      {al.action && <div className="text-[11px] font-medium mt-0.5 opacity-90">{tr('Khuyến nghị')}: {al.action}</div>}
                     </div>
                   ))}
                 </div>
@@ -497,12 +501,12 @@ export default function MonitoringPage({ session }) {
 
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                 <div className="rounded-xl border border-gray-100 bg-slate-50/70 p-3">
-                  <div className="text-[10px] font-black text-gray-400 uppercase">Người dùng / Lượt thật</div>
+                  <div className="text-[10px] font-black text-gray-400 uppercase">{tr('Người dùng / Lượt thật')}</div>
                   <div className="text-lg font-black text-gray-900 mt-1">
-                    {ragMetrics.promotionGate?.uniqueRealUsersCount ?? ragMetrics.uniqueRealUsersCount ?? 0} HV · {ragMetrics.promotionGate?.observedRequests ?? ragMetrics.pilotRequests ?? 0} câu
+                    {tr(`${ragMetrics.promotionGate?.uniqueRealUsersCount ?? ragMetrics.uniqueRealUsersCount ?? 0} HV · ${ragMetrics.promotionGate?.observedRequests ?? ragMetrics.pilotRequests ?? 0} câu`)}
                   </div>
                   <div className="text-[10px] text-gray-500 mt-0.5">
-                    Ngày: {ragMetrics.promotionGate?.observedDays ?? 0}/{ragMetrics.promotionGate?.requiredDays || '7-14'} · Mục tiêu ≥ {ragMetrics.promotionGate?.requiredMinRequests ?? 200}
+                    {tr(`Ngày: ${ragMetrics.promotionGate?.observedDays ?? 0}/${ragMetrics.promotionGate?.requiredDays || '7-14'} · Mục tiêu ≥ ${ragMetrics.promotionGate?.requiredMinRequests ?? 200}`)}
                   </div>
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-slate-50/70 p-3">
@@ -513,24 +517,24 @@ export default function MonitoringPage({ session }) {
                   </div>
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-slate-50/70 p-3">
-                  <div className="text-[10px] font-black text-gray-400 uppercase">Chi phí &amp; Token</div>
+                  <div className="text-[10px] font-black text-gray-400 uppercase">{tr('Chi phí & Token')}</div>
                   <div className="text-lg font-black text-gray-900 mt-1">${Number(ragMetrics.estimatedCostUsd || 0).toFixed(5)}</div>
                   <div className="text-[10px] text-gray-500 mt-0.5">
-                    {ragMetrics.tokens?.totalTokens ?? 0} tok · {ragMetrics.geminiCallsCount ?? 0} gọi Gemini
+                    {ragMetrics.tokens?.totalTokens ?? 0} tok · {ragMetrics.geminiCallsCount ?? 0} {tr('gọi Gemini')}
                   </div>
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-slate-50/70 p-3">
-                  <div className="text-[10px] font-black text-gray-400 uppercase">Phản hồi thực tế</div>
+                  <div className="text-[10px] font-black text-gray-400 uppercase">{tr('Phản hồi thực tế')}</div>
                   <div className="text-lg font-black text-gray-900 mt-1 flex items-center gap-2">
                     <span className="text-emerald-700 inline-flex items-center gap-1"><ThumbsUp size={13} /> {ragMetrics.storedFeedback?.helpful ?? ragMetrics.feedback?.helpful ?? 0}</span>
                     <span className="text-rose-600 inline-flex items-center gap-1"><ThumbsDown size={13} /> {ragMetrics.storedFeedback?.inaccurate ?? ragMetrics.feedback?.inaccurate ?? 0}</span>
                   </div>
-                  <div className="text-[10px] text-gray-500 mt-0.5">Chờ Admin duyệt: {ragMetrics.storedFeedback?.pendingReview ?? 0}</div>
+                  <div className="text-[10px] text-gray-500 mt-0.5">{tr('Chờ Admin duyệt')}: {ragMetrics.storedFeedback?.pendingReview ?? 0}</div>
                 </div>
                 <div className="rounded-xl border border-gray-100 bg-slate-50/70 p-3">
-                  <div className="text-[10px] font-black text-gray-400 uppercase">Lỗi &amp; Không nguồn</div>
+                  <div className="text-[10px] font-black text-gray-400 uppercase">{tr('Lỗi & Không nguồn')}</div>
                   <div className="text-lg font-black text-gray-900 mt-1">
-                    {Object.values(ragMetrics.errorsByType || {}).reduce((a, b) => a + Number(b || 0), 0)} API · {ragMetrics.noSourceFoundCount ?? 0} thiếu nguồn
+                    {Object.values(ragMetrics.errorsByType || {}).reduce((a, b) => a + Number(b || 0), 0)} API · {ragMetrics.noSourceFoundCount ?? 0} {tr('thiếu nguồn')}
                   </div>
                   <div className="text-[10px] text-gray-500 mt-0.5">
                     Client Web/Mob: {ragMetrics.clientErrors?.web ?? 0}/{ragMetrics.clientErrors?.mobile ?? 0} · Guard: {ragMetrics.outOfScopeRejected ?? 0}
@@ -543,8 +547,8 @@ export default function MonitoringPage({ session }) {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-[10px] font-black text-gray-500 uppercase">
                     <tr>
-                      <th className="px-3 py-2">Luồng AI (tách riêng)</th>
-                      <th className="px-3 py-2 text-right">Số mẫu</th>
+                      <th className="px-3 py-2">{tr('Luồng AI (tách riêng)')}</th>
+                      <th className="px-3 py-2 text-right">{tr('Số mẫu')}</th>
                       <th className="px-3 py-2 text-right">TB</th>
                       <th className="px-3 py-2 text-right">P50</th>
                       <th className="px-3 py-2 text-right">P95</th>
@@ -561,7 +565,7 @@ export default function MonitoringPage({ session }) {
                       const s = ragMetrics.latencyByStream?.[key] || {};
                       return (
                         <tr key={key} className="hover:bg-slate-50/70">
-                          <td className="px-3 py-2 font-bold text-gray-800">{label}</td>
+                          <td className="px-3 py-2 font-bold text-gray-800">{tr(label)}</td>
                           <td className="px-3 py-2 text-right font-mono text-gray-600">{s.count ?? 0}</td>
                           <td className="px-3 py-2 text-right font-mono text-gray-700">{s.avg ?? 0} ms</td>
                           <td className="px-3 py-2 text-right font-mono text-gray-700">{s.p50 ?? 0} ms</td>
@@ -579,9 +583,9 @@ export default function MonitoringPage({ session }) {
                 <div className="border border-gray-100 rounded-xl overflow-hidden">
                   <div className="px-3 py-2 bg-slate-50 border-b border-gray-100 flex items-center justify-between">
                     <span className="text-[11px] font-black text-gray-700">
-                      Phản hồi người dùng gần đây (Chỉ Admin duyệt thủ công · Không tự nạp vào RAG)
+                      {tr('Phản hồi người dùng gần đây (Chỉ Admin duyệt thủ công · Không tự nạp vào RAG)')}
                     </span>
-                    <span className="text-[10px] font-bold text-gray-400">{ragFeedbacks.length} mục</span>
+                    <span className="text-[10px] font-bold text-gray-400">{tr(`${ragFeedbacks.length} mục`)}</span>
                   </div>
                   <ul className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
                     {ragFeedbacks.map((fb) => (
@@ -593,13 +597,13 @@ export default function MonitoringPage({ session }) {
                                 ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                                 : 'bg-rose-50 text-rose-700 border-rose-200'
                             }`}>
-                              {fb.rating === 'helpful' ? 'Hữu ích' : 'Chưa chính xác'}
+                              {tr(fb.rating === 'helpful' ? 'Hữu ích' : 'Chưa chính xác')}
                             </span>
                             <span className="text-[10px] font-bold text-gray-500 uppercase">{fb.platform} · {fb.userRole}</span>
                             <span className="text-[10px] font-mono text-gray-400">{fb.reviewStatus}</span>
                           </div>
-                          {fb.questionPreview && <p className="text-gray-800 font-semibold mt-1 truncate">Hỏi: {fb.questionPreview}</p>}
-                          {fb.comment && <p className="text-rose-700 text-[11px] mt-0.5">Góp ý: {fb.comment}</p>}
+                          {fb.questionPreview && <p className="text-gray-800 font-semibold mt-1 truncate">{tr('Hỏi:')} {fb.questionPreview}</p>}
+                          {fb.comment && <p className="text-rose-700 text-[11px] mt-0.5">{tr('Góp ý')}: {fb.comment}</p>}
                         </div>
                         {fb.reviewStatus === 'pending_admin_review' && (
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -609,7 +613,7 @@ export default function MonitoringPage({ session }) {
                               onClick={() => onReviewRagFeedback(fb._id, 'reviewed_approved')}
                               className="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold hover:bg-emerald-100"
                             >
-                              Đã duyệt xem
+                              {tr('Đã duyệt xem')}
                             </button>
                             <button
                               type="button"
@@ -617,7 +621,7 @@ export default function MonitoringPage({ session }) {
                               onClick={() => onReviewRagFeedback(fb._id, 'reviewed_dismissed')}
                               className="px-2 py-1 rounded-lg bg-gray-100 text-gray-600 border border-gray-200 text-[10px] font-bold hover:bg-gray-200"
                             >
-                              Bỏ qua
+                              {tr('Bỏ qua')}
                             </button>
                           </div>
                         )}
@@ -634,19 +638,19 @@ export default function MonitoringPage({ session }) {
             <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm flex flex-col min-h-0 max-h-[min(40vh,22rem)]">
               <div className="px-4 py-3 border-b border-gray-50 shrink-0 flex items-center justify-between">
                 <h2 className="text-sm font-black text-gray-800 flex items-center gap-1.5">
-                  <Zap size={15} className="text-amber-500" /> Top endpoints
+                  <Zap size={15} className="text-amber-500" /> {tr('Top endpoints')}
                 </h2>
               </div>
               <ul className="divide-y divide-gray-50 flex-1 min-h-0 overflow-y-auto">
                 {(metrics?.topPaths || []).length === 0 ? (
-                  <li className="p-6 text-center text-xs text-gray-400 font-bold">Chưa có traffic</li>
+                  <li className="p-6 text-center text-xs text-gray-400 font-bold">{tr('Chưa có traffic')}</li>
                 ) : (
                   metrics.topPaths.map((p) => (
                     <li key={p.path} className="px-4 py-2.5 flex items-center gap-2 text-xs">
                       <span className="flex-1 font-mono text-gray-700 truncate">{p.path}</span>
                       <span className="font-black text-gray-900">{p.count}</span>
                       <span className="text-gray-400 w-14 text-right">{p.avgMs}ms</span>
-                      {p.errors > 0 && <span className="text-red-600 font-bold">{p.errors} err</span>}
+                      {p.errors > 0 && <span className="text-red-600 font-bold">{p.errors} {tr('err')}</span>}
                     </li>
                   ))
                 )}
@@ -655,11 +659,11 @@ export default function MonitoringPage({ session }) {
 
             <div className="bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm flex flex-col min-h-0 max-h-[min(40vh,22rem)]">
               <div className="px-4 py-3 border-b border-gray-50 shrink-0">
-                <h2 className="text-sm font-black text-gray-800">Lỗi HTTP gần đây (RAM)</h2>
+                <h2 className="text-sm font-black text-gray-800">{tr('Lỗi HTTP gần đây (RAM)')}</h2>
               </div>
               <ul className="divide-y divide-gray-50 flex-1 min-h-0 overflow-y-auto">
                 {(metrics?.recentErrors || []).length === 0 ? (
-                  <li className="p-6 text-center text-xs text-gray-400 font-bold">Không có lỗi gần đây</li>
+                  <li className="p-6 text-center text-xs text-gray-400 font-bold">{tr('Không có lỗi gần đây')}</li>
                 ) : (
                   metrics.recentErrors.map((e, i) => (
                     <li key={i} className="px-4 py-2.5 text-xs">
@@ -667,7 +671,7 @@ export default function MonitoringPage({ session }) {
                         <span className="font-mono text-gray-800 truncate">{e.method} {e.path}</span>
                         <span className="font-black text-red-600">{e.status}</span>
                       </div>
-                      <p className="text-[10px] text-gray-400 mt-0.5">{new Date(e.at).toLocaleTimeString('vi-VN')}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">{new Date(e.at).toLocaleTimeString(language === 'en' ? 'en-US' : 'vi-VN')}</p>
                     </li>
                   ))
                 )}

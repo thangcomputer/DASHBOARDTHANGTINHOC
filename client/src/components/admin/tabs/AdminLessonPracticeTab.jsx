@@ -31,8 +31,9 @@ import AdminStudentTrainingTab from './AdminStudentTrainingTab';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
 import { useToast } from '../../../utils/useToast';
 import { TOPIC_COLORS, TOPIC_ICONS, topicColor, topicIcon } from '../../../utils/dailyPractice';
+import { useLanguage } from '../../../context/LanguageContext';
 
-const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-100';
+const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-200';
 const LABEL = 'mb-1 block text-xs font-bold text-slate-600';
 
 const TYPES = [
@@ -45,7 +46,7 @@ const TYPES = [
   { id: 'hotspot', label: 'Chọn vùng ảnh' },
 ];
 
-const GROUP_DOT_COLORS = ['bg-sky-500', 'bg-purple-500', 'bg-orange-500', 'bg-emerald-500'];
+const GROUP_DOT_COLORS = ['bg-sky-500', 'bg-slate-900', 'bg-orange-500', 'bg-slate-900'];
 
 function newOption() {
   const id = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `opt-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -186,9 +187,9 @@ const EXERCISE_SIDES = [
     hint: 'File bài tập để học viên tải về máy thực hành',
     uploadLabel: 'Tải file làm',
     emptyText: 'Chưa có file làm',
-    wrapClass: 'border-emerald-200 bg-emerald-50/50',
-    badgeClass: 'bg-emerald-100 text-emerald-800',
-    btnClass: 'border-emerald-300 bg-white text-emerald-700 hover:bg-emerald-50',
+    wrapClass: 'border-slate-200 bg-slate-100/50',
+    badgeClass: 'bg-slate-100 text-slate-700',
+    btnClass: 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100',
   },
 ];
 
@@ -278,7 +279,7 @@ function RegionDraw({ imageUrl, region, onChange }) {
         <img src={resolveMediaUrl(imageUrl)} alt="" className="pointer-events-none block h-auto max-h-80 w-auto max-w-full" />
         {region && (
           <span
-            className="pointer-events-none absolute border-2 border-emerald-500 bg-emerald-400/20"
+            className="pointer-events-none absolute border-2 border-slate-200 bg-emerald-400/20"
             style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.w}%`, height: `${region.h}%` }}
           />
         )}
@@ -289,6 +290,7 @@ function RegionDraw({ imageUrl, region, onChange }) {
 
 function SubjectModal({ subject, onClose, onSaved }) {
   const toast = useToast();
+  const { tr } = useLanguage();
   const [form, setForm] = useState(() => ({
     name: subject?.name || '',
     summary: subject?.summary || '',
@@ -296,6 +298,7 @@ function SubjectModal({ subject, onClose, onSaved }) {
     color: subject?.color || 'green',
     sortOrder: subject?.sortOrder ?? 0,
     isActive: subject?.isActive !== false,
+    unlockMode: subject?.unlockMode === 'sequential' ? 'sequential' : 'open',
   }));
   const [saving, setSaving] = useState(false);
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
@@ -311,15 +314,16 @@ function SubjectModal({ subject, onClose, onSaved }) {
             color: form.color,
             sortOrder: form.sortOrder,
             isActive: form.isActive,
+            unlockMode: form.unlockMode,
           }
         : form;
       const res = subject?.id
         ? await lessonPracticeApi.admin.updateSubject(subject.id, payload)
         : await lessonPracticeApi.admin.createSubject({ ...form, createDefaultUnit: true });
-      toast.success(subject?.id ? 'Đã cập nhật môn học' : 'Đã thêm môn học mới');
+      toast.success(tr(subject?.id ? 'Đã cập nhật môn học' : 'Đã thêm môn học mới'));
       onSaved(res.data);
     } catch (err) {
-      toast.error(err.message || 'Không lưu được môn học');
+      toast.error(tr(err.message || 'Không lưu được môn học'));
     } finally {
       setSaving(false);
     }
@@ -329,12 +333,12 @@ function SubjectModal({ subject, onClose, onSaved }) {
     <div className="fixed inset-0 z-[9300] flex items-center justify-center bg-slate-950/50 p-4" role="presentation">
       <div className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" role="dialog" aria-modal="true">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h3 className="text-base font-black text-slate-900">{subject?.id ? 'Sửa môn học' : 'Thêm môn học'}</h3>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 !shadow-none"><X size={18} /></button>
+          <h3 className="text-base font-black text-slate-900">{tr(subject?.id ? 'Sửa môn học' : 'Thêm môn học')}</h3>
+          <button type="button" onClick={onClose} aria-label={tr('Đóng')} className="rounded-full p-1.5 text-slate-400 hover:bg-slate-100 !shadow-none"><X size={18} /></button>
         </div>
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
           <div>
-            <label className={LABEL} htmlFor="lp-subj-name">Tên môn học</label>
+            <label className={LABEL} htmlFor="lp-subj-name">{tr('Tên môn học')}</label>
             <input
               id="lp-subj-name"
               className={`${INPUT} ${subject?.examSubjectId ? 'bg-slate-50 text-slate-500 cursor-not-allowed' : ''}`}
@@ -342,27 +346,27 @@ function SubjectModal({ subject, onClose, onSaved }) {
               maxLength={80}
               disabled={Boolean(subject?.examSubjectId)}
               onChange={(e) => set({ name: e.target.value })}
-              placeholder="Ví dụ: Microsoft Excel"
+              placeholder={tr('Ví dụ: Microsoft Excel')}
             />
             {subject?.examSubjectId && (
-              <p className="mt-1 text-[11px] font-medium text-emerald-700">
-                Tên môn tự động đồng bộ từ Quản lý Khóa học
+              <p className="mt-1 text-[11px] font-medium text-slate-700">
+                {tr('Tên môn tự động đồng bộ từ Quản lý Khóa học')}
               </p>
             )}
           </div>
           <div>
-            <label className={LABEL} htmlFor="lp-subj-desc">Mô tả ngắn</label>
+            <label className={LABEL} htmlFor="lp-subj-desc">{tr('Mô tả ngắn')}</label>
             <input
               id="lp-subj-desc"
               className={INPUT}
               value={form.summary}
               maxLength={240}
               onChange={(e) => set({ summary: e.target.value })}
-              placeholder="Bảng tính, công thức, hàm và biểu đồ"
+              placeholder={tr('Bảng tính, công thức, hàm và biểu đồ')}
             />
           </div>
           <div>
-            <span className={LABEL}>Biểu tượng</span>
+            <span className={LABEL}>{tr('Biểu tượng')}</span>
             <div className="grid grid-cols-6 gap-2">
               {Object.entries(TOPIC_ICONS).map(([key, Icon]) => (
                 <button
@@ -370,7 +374,7 @@ function SubjectModal({ subject, onClose, onSaved }) {
                   type="button"
                   onClick={() => set({ icon: key })}
                   aria-label={key}
-                  className={`flex h-10 items-center justify-center rounded-xl border-2 ${form.icon === key ? 'border-emerald-500 bg-emerald-50 text-emerald-600' : 'border-slate-200 text-slate-500'}`}
+                  className={`flex h-10 items-center justify-center rounded-xl border-2 ${form.icon === key ? 'border-slate-200 bg-slate-100 text-slate-700' : 'border-slate-200 text-slate-500'}`}
                 >
                   <Icon size={18} />
                 </button>
@@ -378,7 +382,7 @@ function SubjectModal({ subject, onClose, onSaved }) {
             </div>
           </div>
           <div>
-            <span className={LABEL}>Màu hiển thị</span>
+            <span className={LABEL}>{tr('Màu hiển thị')}</span>
             <div className="flex flex-wrap gap-2">
               {Object.entries(TOPIC_COLORS).map(([key, color]) => (
                 <button
@@ -394,7 +398,7 @@ function SubjectModal({ subject, onClose, onSaved }) {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={LABEL} htmlFor="lp-subj-order">Thứ tự hiển thị</label>
+              <label className={LABEL} htmlFor="lp-subj-order">{tr('Thứ tự hiển thị')}</label>
               <input
                 id="lp-subj-order"
                 type="number"
@@ -408,16 +412,28 @@ function SubjectModal({ subject, onClose, onSaved }) {
                 type="checkbox"
                 checked={form.isActive}
                 onChange={(e) => set({ isActive: e.target.checked })}
-                className="h-4 w-4 accent-emerald-600"
+                className="h-4 w-4 accent-red-600"
               />
-              Hiển thị cho học viên TT
+              {tr('Hiển thị cho học viên TT')}
             </label>
+          </div>
+          <div>
+            <label className={LABEL} htmlFor="lp-subj-unlock">{tr('Chế độ mở khóa bài học')}</label>
+            <select
+              id="lp-subj-unlock"
+              className={INPUT}
+              value={form.unlockMode}
+              onChange={(e) => set({ unlockMode: e.target.value === 'sequential' ? 'sequential' : 'open' })}
+            >
+              <option value="open">{tr('Mở tự do (cho học viên chuyển sang tất cả bài)')}</option>
+              <option value="sequential">{tr('Khóa tuần tự (hoàn thành bài trước mới mở bài sau)')}</option>
+            </select>
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
-          <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">Hủy</button>
+          <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">{tr('Hủy')}</button>
           <button type="button" onClick={save} disabled={saving || !form.name.trim()} className="cms-btn cms-btn-primary">
-            {saving && <Loader2 size={16} className="animate-spin" />} Lưu môn học
+            {saving && <Loader2 size={16} className="animate-spin" />} {tr('Lưu môn học')}
           </button>
         </div>
       </div>
@@ -570,7 +586,11 @@ export default function AdminLessonPracticeTab() {
     if (!title || !subjectId) return;
     setCreatingUnit(true);
     try {
-      const res = await lessonPracticeApi.admin.createUnit(subjectId, { title });
+      const curSubj = subjects.find((s) => s.id === subjectId);
+      const res = await lessonPracticeApi.admin.createUnit(subjectId, {
+        title,
+        ...(curSubj?.unlockMode === 'sequential' ? { isPreviewAllowed: false } : {}),
+      });
       const created = normalizeUnitContents(res.data);
       setNewUnitTitle('');
       await Promise.all([loadUnits(subjectId), loadSubjects(subjectId)]);
@@ -638,7 +658,7 @@ export default function AdminLessonPracticeTab() {
         contents: editingUnit.contents || [],
         exercises: editingUnit.exercises || [],
         antiSeek: editingUnit.antiSeek === true,
-        isPreviewAllowed: true,
+        isPreviewAllowed: editingUnit.isPreviewAllowed === true,
         timeLimitSec: editingUnit.timeLimitSec || 0,
         practiceTimeLimits: editingUnit.practiceTimeLimits || [],
       });
@@ -784,21 +804,21 @@ export default function AdminLessonPracticeTab() {
           <button
             type="button"
             onClick={() => setModuleTab('lessons')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${moduleTab === 'lessons' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${moduleTab === 'lessons' ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             <BookOpen size={15} /> Luyện tập tự do
           </button>
           <button
             type="button"
             onClick={() => setModuleTab('progress')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${moduleTab === 'progress' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${moduleTab === 'progress' ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             <Gamepad2 size={15} /> Tiến độ HV TT
           </button>
           <button
             type="button"
             onClick={() => setModuleTab('guide')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${moduleTab === 'guide' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition ${moduleTab === 'guide' ? 'bg-red-50 border border-red-200 text-red-700 shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}
           >
             <CircleHelp size={15} /> Hướng dẫn học
           </button>
@@ -869,7 +889,7 @@ export default function AdminLessonPracticeTab() {
                   tabIndex={0}
                   onClick={() => setSubjectId(s.id)}
                   onKeyDown={(e) => { if (e.key === 'Enter') setSubjectId(s.id); }}
-                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white p-3 transition ${active ? 'border-emerald-500 shadow-sm' : 'border-slate-100 hover:border-slate-200'} ${s.isActive ? '' : 'opacity-60'}`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 bg-white p-3 transition ${active ? 'border-slate-200 shadow-sm' : 'border-slate-100 hover:border-slate-200'} ${s.isActive ? '' : 'opacity-60'}`}
                 >
                   <span
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white"
@@ -885,7 +905,7 @@ export default function AdminLessonPracticeTab() {
                     <p className="text-[11px] text-slate-500">
                       {s.unitCount || 0} bài · {s.videoCount || 0} video · {s.contentCount || 0} nội dung · {s.questionCount || 0} câu
                     </p>
-                    <p className={`mt-0.5 truncate text-[10.5px] font-semibold ${s.courses?.length ? 'text-emerald-700' : 'text-amber-600'}`}>
+                    <p className={`mt-0.5 truncate text-[10.5px] font-semibold ${s.courses?.length ? 'text-slate-700' : 'text-amber-600'}`}>
                       {s.courses?.length ? `Khóa: ${s.courses.map((c) => c.name).join(', ')}` : 'Chưa gắn vào khóa học nào'}
                     </p>
                   </div>
@@ -925,7 +945,7 @@ export default function AdminLessonPracticeTab() {
                     )}
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-extrabold text-emerald-700">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-extrabold text-slate-700">
                   Gắn theo môn trong Khóa học
                 </span>
               </div>
@@ -943,9 +963,9 @@ export default function AdminLessonPracticeTab() {
                       value={newUnitTitle}
                       onChange={(e) => setNewUnitTitle(e.target.value)}
                       placeholder="Tên bài mới..."
-                      className="w-44 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-emerald-400 sm:w-56"
+                      className="w-44 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-slate-900 sm:w-56"
                     />
-                    <button type="submit" disabled={creatingUnit || !newUnitTitle.trim()} className="cms-btn cms-btn-outline !py-1.5 text-xs">
+                    <button type="submit" disabled={creatingUnit || !newUnitTitle.trim()} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white whitespace-nowrap hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed transition">
                       {creatingUnit ? <Loader2 size={13} className="animate-spin" /> : <Plus size={14} />} Thêm bài
                     </button>
                   </form>
@@ -960,9 +980,9 @@ export default function AdminLessonPracticeTab() {
                       const currentItems = isEditing ? items : [];
                       const qCount = isEditing ? currentItems.length : (unit.questionCount || 0);
                       return (
-                        <li key={unit.id} className={`scroll-mb-28 rounded-xl bg-white p-3 ring-1 ${isEditing ? 'ring-emerald-400 shadow-sm' : 'ring-slate-100'}`}>
+                        <li key={unit.id} className={`scroll-mb-28 rounded-xl bg-white p-3 ring-1 ${isEditing ? 'ring-slate-200 shadow-sm' : 'ring-slate-100'}`}>
                           <div className="flex items-center gap-2.5">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-emerald-500 to-emerald-700 text-xs font-black text-white">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-black text-white">
                               {index + 1}
                             </span>
                             <div className="min-w-0 flex-1">
@@ -974,7 +994,7 @@ export default function AdminLessonPracticeTab() {
                             <button
                               type="button"
                               onClick={() => openUnitEditor(unit)}
-                              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-black transition !shadow-none ${isEditing ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}
+                              className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-black transition !shadow-none ${isEditing ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}
                             >
                               {isEditing ? 'Đóng' : 'Soạn'}
                             </button>
@@ -987,42 +1007,53 @@ export default function AdminLessonPracticeTab() {
 
                           {isEditing && editingUnit && (
                             <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
-                              <div>
-                                <label className={LABEL} htmlFor={`unit-title-${unit.id}`}>Tên bài học</label>
-                                <input
-                                  id={`unit-title-${unit.id}`}
-                                  className={INPUT}
-                                  value={editingUnit.title}
-                                  onChange={(e) => updateEditingUnit((u) => ({ ...u, title: e.target.value }))}
-                                />
+                              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end">
+                                <div>
+                                  <label className={LABEL} htmlFor={`unit-title-${unit.id}`}>Tên bài học</label>
+                                  <input
+                                    id={`unit-title-${unit.id}`}
+                                    className={INPUT}
+                                    value={editingUnit.title}
+                                    onChange={(e) => updateEditingUnit((u) => ({ ...u, title: e.target.value }))}
+                                  />
+                                </div>
+                                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700">
+                                  <input
+                                    type="checkbox"
+                                    checked={editingUnit.isPreviewAllowed === true}
+                                    onChange={(e) => updateEditingUnit((u) => ({ ...u, isPreviewAllowed: e.target.checked }))}
+                                    className="h-4 w-4 accent-red-600"
+                                  />
+                                  Mở sẵn bài này (bỏ qua khóa tuần tự)
+                                </label>
                               </div>
 
                               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-100 p-1">
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('video')}
-                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'video' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'video' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <Clapperboard size={14} /> Xem video ({(editingUnit.videos || []).length})
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('practice')}
-                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'practice' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'practice' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <Gamepad2 size={14} /> Luyện tập ({items.length} câu)
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('content')}
-                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'content' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'content' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <NotebookPen size={14} /> Nội dung ({(editingUnit.contents || []).length})
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setEditorSubTab('exercise')}
-                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'exercise' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+                                  className={`inline-flex flex-1 min-w-[110px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-black transition !shadow-none ${editorSubTab === 'exercise' ? 'bg-white text-slate-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
                                 >
                                   <ClipboardList size={14} /> Bài tập ({(editingUnit.exercises || []).length})
                                 </button>
@@ -1077,7 +1108,7 @@ export default function AdminLessonPracticeTab() {
                                                 ...u,
                                                 videos: u.videos.map((v) => (v.id === video.id ? { ...v, antiSeek: e.target.checked } : v)),
                                               }))}
-                                              className="h-4 w-4 accent-emerald-600"
+                                              className="h-4 w-4 accent-slate-900"
                                             />
                                             Bật chống tua video (xem tối thiểu 70%)
                                           </label>
@@ -1095,7 +1126,7 @@ export default function AdminLessonPracticeTab() {
                                                 if (vCount === 0) setDraft(blankItem(primaryPracticeGroupId, video.id));
                                                 else setDraft(null);
                                               }}
-                                              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 hover:bg-emerald-50 !shadow-none"
+                                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100 !shadow-none"
                                             >
                                               <Gamepad2 size={13} /> Mốc trắc nghiệm ({vCount} câu) · Thêm / Sửa
                                             </button>
@@ -1133,11 +1164,11 @@ export default function AdminLessonPracticeTab() {
 
                                 return (
                                 <div className="space-y-3">
-                                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2">
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
+                                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-100 px-3 py-2">
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700">
                                       <Clock size={14} /> Câu hỏi gắn theo mốc video:
                                     </span>
-                                    <span className="text-[11px] font-semibold text-emerald-700">
+                                    <span className="text-[11px] font-semibold text-slate-700">
                                       {unitVideosList.some((v) => String(v.url || '').trim())
                                         ? 'Chọn từng video bên dưới để thêm/lọc mốc cho riêng video đó. Video chưa đặt link hoặc "Không gắn video" vẫn mở trắc nghiệm cho học viên làm ngay.'
                                         : 'Bài chưa đặt link video - toàn bộ câu hỏi trắc nghiệm sẽ mở cho học viên làm ngay.'}
@@ -1149,7 +1180,7 @@ export default function AdminLessonPracticeTab() {
                                       <button
                                         type="button"
                                         onClick={() => setPracticeVideoFilter('all')}
-                                        className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition !shadow-none ${validFilter === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                                        className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition !shadow-none ${validFilter === 'all' ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                                       >
                                         Tất cả ({items.length})
                                       </button>
@@ -1161,7 +1192,7 @@ export default function AdminLessonPracticeTab() {
                                             key={v.id}
                                             type="button"
                                             onClick={() => setPracticeVideoFilter(v.id)}
-                                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition !shadow-none ${validFilter === v.id ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'}`}
+                                            className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition !shadow-none ${validFilter === v.id ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-100'}`}
                                           >
                                             {v.title || `Video ${vIdx + 1}`} ({vCount}){noUrl ? ' · chưa link' : ''}
                                           </button>
@@ -1171,7 +1202,7 @@ export default function AdminLessonPracticeTab() {
                                         <button
                                           type="button"
                                           onClick={() => setPracticeVideoFilter('none')}
-                                          className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition !shadow-none ${validFilter === 'none' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50'}`}
+                                          className={`rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition !shadow-none ${validFilter === 'none' ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-700 hover:bg-slate-100'}`}
                                         >
                                           Mở làm ngay ({noneCount})
                                         </button>
@@ -1197,7 +1228,7 @@ export default function AdminLessonPracticeTab() {
                                               {vObj ? (vObj.title || `Video ${vIdx + 1}`) : 'Không gắn video'}
                                             </span>
                                           )}
-                                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${immediate ? 'bg-amber-100 text-amber-800' : Number(item.checkpointSec) > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>
+                                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ${immediate ? 'bg-amber-100 text-amber-800' : Number(item.checkpointSec) > 0 ? 'bg-slate-100 text-slate-700' : 'bg-slate-200 text-slate-600'}`}>
                                             {immediate ? 'Mở làm ngay' : Number(item.checkpointSec) > 0 ? `Mốc ${formatCheckpointLabel(item.checkpointSec)}` : 'Mốc tự động'}
                                           </span>
                                           <button
@@ -1212,7 +1243,7 @@ export default function AdminLessonPracticeTab() {
                                               correctOptionIds: item.correctOptionIds || [],
                                               region: item.region || null,
                                             })}
-                                            className="font-bold text-emerald-700 hover:underline !shadow-none"
+                                            className="font-bold text-slate-700 hover:underline !shadow-none"
                                           >
                                             Sửa
                                           </button>
@@ -1251,7 +1282,7 @@ export default function AdminLessonPracticeTab() {
 
                                   {draft && (
                                     <form
-                                      className="space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/30 p-3"
+                                      className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-100/30 p-3"
                                       onSubmit={(event) => {
                                         event.preventDefault();
                                         const addAnother = event.nativeEvent.submitter?.dataset?.next === '1';
@@ -1277,7 +1308,7 @@ export default function AdminLessonPracticeTab() {
                                             key={type.id}
                                             type="button"
                                             onClick={() => setDraft((cur) => ({ ...cur, type: type.id }))}
-                                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${draft.type === type.id ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}
+                                            className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${draft.type === type.id ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-white text-slate-600 ring-1 ring-slate-200'}`}
                                           >
                                             {type.label}
                                           </button>
@@ -1334,8 +1365,8 @@ export default function AdminLessonPracticeTab() {
                                                 type="button"
                                                 onClick={() => setDraft({ ...draft, checkpointSec: preset.sec })}
                                                 className={`rounded-md border px-2 py-1 text-[11px] font-bold !shadow-none ${Number(draft.checkpointSec || 0) === preset.sec
-                                                  ? 'border-emerald-500 bg-emerald-100 text-emerald-800'
-                                                  : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300'}`}
+                                                  ? 'border-slate-200 bg-slate-100 text-slate-700'
+                                                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-200'}`}
                                               >
                                                 {preset.label}
                                               </button>
@@ -1396,7 +1427,7 @@ export default function AdminLessonPracticeTab() {
                                           ))}
                                           <div className="flex gap-3">
                                             {draft.options.length < 6 && (
-                                              <button type="button" className="text-xs font-bold text-emerald-700 !shadow-none" onClick={() => setDraft({ ...draft, options: [...draft.options, newOption()] })}>+ Thêm đáp án</button>
+                                              <button type="button" className="text-xs font-bold text-slate-700 !shadow-none" onClick={() => setDraft({ ...draft, options: [...draft.options, newOption()] })}>+ Thêm đáp án</button>
                                             )}
                                             {draft.options.length > 2 && (
                                               <button
@@ -1436,7 +1467,7 @@ export default function AdminLessonPracticeTab() {
                                           ))}
                                           <div className="flex gap-3">
                                             {draft.pairs.length < 6 && (
-                                              <button type="button" className="text-xs font-bold text-emerald-700 !shadow-none" onClick={() => setDraft({ ...draft, pairs: [...draft.pairs, newPair()] })}>+ Thêm cặp</button>
+                                              <button type="button" className="text-xs font-bold text-slate-700 !shadow-none" onClick={() => setDraft({ ...draft, pairs: [...draft.pairs, newPair()] })}>+ Thêm cặp</button>
                                             )}
                                             {draft.pairs.length > 2 && (
                                               <button type="button" className="text-xs font-bold text-slate-600 !shadow-none" onClick={() => setDraft({ ...draft, pairs: draft.pairs.slice(0, -1) })}>- Bớt cặp</button>
@@ -1503,7 +1534,7 @@ export default function AdminLessonPracticeTab() {
                                             {(draft.groups || []).length < 4 && (
                                               <button
                                                 type="button"
-                                                className="text-xs font-bold text-emerald-700 !shadow-none"
+                                                className="text-xs font-bold text-slate-700 !shadow-none"
                                                 onClick={() => setDraft({ ...draft, groups: [...(draft.groups || []), newGroup()] })}
                                               >
                                                 + Thêm nhóm
@@ -1775,7 +1806,7 @@ export default function AdminLessonPracticeTab() {
                                                         }));
                                                         setExerciseLinkDraft(null);
                                                       }}
-                                                      className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white !shadow-none"
+                                                      className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white !shadow-none"
                                                     >
                                                       Thêm link
                                                     </button>

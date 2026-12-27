@@ -22,6 +22,7 @@ import {
   computeVisualDropPct,
   computeWaveY,
 } from '../../../../../shared/dailyPractice/dewdropLiquid.mjs';
+import { useLanguage } from '../../../context/LanguageContext';
 import { useReducedMotion } from './animationConstants';
 
 const DEW_DROP_PCT_KEY = 'dew_drop_pct_v1';
@@ -279,6 +280,7 @@ export function DewdropNode({
   anchorRef,
 }) {
   const uid = useId().replace(/:/g, '');
+  const { t, tr } = useLanguage();
   const reducedMotion = useReducedMotion();
   const status = stage?.status || 'locked';
   const theme = STAGE_THEMES[status] || STAGE_THEMES.locked;
@@ -318,14 +320,16 @@ export function DewdropNode({
   };
 
   const tooltipSubText = status === 'completed'
-    ? 'Đã hoàn thành · 100%'
+    ? t('Đã hoàn thành · 100%', 'Completed · 100%')
     : status === 'active'
-      ? (pct > 0 ? `Đang học · ${pct}% · Bấm để tiếp tục` : 'Sẵn sàng · Bấm để bắt đầu')
+      ? (pct > 0
+        ? t(`Đang học · ${pct}% · Bấm để tiếp tục`, `In progress · ${pct}% · Click to continue`)
+        : t('Sẵn sàng · Bấm để bắt đầu', 'Ready · Click to start'))
       : status === 'incomplete'
-        ? 'Chưa hoàn thành · Làm tiếp'
+        ? t('Chưa hoàn thành · Làm tiếp', 'Incomplete · Keep going')
         : status === 'milestone'
-          ? 'Mốc vượt chặng · Thưởng XP'
-          : 'Hoàn thành bước trước';
+          ? t('Mốc vượt chặng · Thưởng XP', 'Milestone · Earn XP')
+          : t('Hoàn thành bước trước', 'Complete the previous step');
 
   const tooltipPosClass = isFirst && !isLast
     ? 'left-0 text-left'
@@ -358,7 +362,7 @@ export function DewdropNode({
           className={`pointer-events-none invisible absolute bottom-full z-40 mb-2 w-max max-w-none whitespace-nowrap translate-y-1 rounded-xl border border-emerald-200/80 bg-white/95 px-2.5 py-1 opacity-0 shadow-[0_10px_24px_-8px_rgba(15,23,42,0.22)] backdrop-blur-md transition-all duration-200 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:visible group-focus-visible:translate-y-0 group-focus-visible:opacity-100 ${tooltipPosClass}`}
         >
           <p className="text-[11px] font-black text-slate-900 leading-tight">
-            {stage?.id}. {stage?.label}
+            {stage?.id}. {tr(stage?.label || '')}
           </p>
           <p className={`mt-0.5 text-[10px] font-bold leading-tight ${status === 'completed' ? 'text-emerald-600' : status === 'active' ? 'text-sky-600' : status === 'milestone' ? 'text-amber-600' : 'text-slate-500'}`}>
             {tooltipSubText}
@@ -892,8 +896,7 @@ export default function DewdropStageStepper({
             { key: 'hard', done: isDone || pct >= 100 },
           ];
         const dotColor = (t, i) => {
-          if (!t.done && !(isCurrent && i === 0)) {
-            if (i === 1 && isCurrent && pct > 0) return 'bg-[#F59E0B]';
+          if (!t.done) {
             return 'bg-[#CBD5E1]';
           }
           if (t.key === 'easy' || i === 0) return 'bg-[#22C55E]';
@@ -972,11 +975,13 @@ export default function DewdropStageStepper({
                         />
                       ))}
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCFCE7]">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: `${Math.max(12, pct)}%`, background: 'var(--dew-primary-grad)' }}
-                      />
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80">
+                      {pct > 0 ? (
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${Math.max(8, pct)}%`, background: 'var(--dew-primary-grad)' }}
+                        />
+                      ) : null}
                     </div>
                   </div>
                   <span className="dew-btn-primary inline-flex shrink-0 items-center gap-1 px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap">

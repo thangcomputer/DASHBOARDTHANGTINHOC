@@ -1,6 +1,13 @@
 import type { ChatMessage, Conversation, DemoUser } from '../types';
 import { getChatStickerById, getChatStickerIdFromToken } from '../utils/chatStickers';
 import { mobileApiRequest, resolveMobilePublicUrl } from './apiClient';
+import {
+  formatCallPreviewText,
+  getCallHistory,
+  isMissedCallEntry,
+  isRedCallEvent,
+  summarizeMobileCallsByConversation,
+} from './callHistoryApi';
 
 type RawContact = {
   id?: string;
@@ -355,13 +362,16 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
   if (!user.id || user.previewMode) {
     throw new Error('Danh bạ cần phiên đăng nhập thật. Vui lòng đăng nhập bằng tài khoản của bạn.');
   }
-  const [contactsPayload, conversationsPayload, groupsPayload, pinnedPayload, hiddenPayload] = await Promise.all([
+  const canCheckCalls = user.role === 'student' || user.role === 'teacher';
+  const [contactsPayload, conversationsPayload, groupsPayload, pinnedPayload, hiddenPayload, recentCalls] = await Promise.all([
     mobileApiRequest<{ data?: RawContact[] }>('/messages/contacts?mode=compact'),
     mobileApiRequest<{ data?: RawConversation[] }>(`/messages/conversations/${encodeURIComponent(user.id)}`),
     mobileApiRequest<{ data?: RawGroup[] }>(`/messages/groups/user/${encodeURIComponent(user.id)}`),
     mobileApiRequest<RawPinnedConversations>('/messages/pinned-conversations'),
     mobileApiRequest<RawPinnedConversations>('/messages/hidden').catch(() => ({ data: [] })),
+    canCheckCalls ? getCallHistory().catch(() => []) : Promise.resolve([]),
   ]);
+  const callSummaries = summarizeMobileCallsByConversation(recentCalls);
   if (!Array.isArray(contactsPayload.data)
     || !Array.isArray(conversationsPayload.data)
     || !Array.isArray(groupsPayload.data)
@@ -454,7 +464,33 @@ export async function getMessageContacts(user: DemoUser): Promise<Conversation[]
         online: false,
       };
     });
-  const allDirectConversations = [...directConversations, ...historicalReadOnlyConversations];
+  const allDirectConversations = [...directConversations, ...historicalReadOnlyConversations].map((conv) => {
+    const summary = callSummaries.byConversation.get(conv.id)
+      || (conv.participantId ? callSummaries.byPeer.get(conv.participantId) : undefined);
+    if (!summary) return conv;
+    const latest = summary.latestCall;
+    const latestMs = summary.latestCallMs;
+    const currentMs = conv.lastActivityAt || 0;
+    const callIsNewer = latestMs > 0 && latestMs >= currentMs;
+    const unseenMissedCount = summary.unseenMissedCount || 0;
+    const hasMissedCall = unseenMissedCount > 0 || isMissedCallEntry(latest);
+    return {
+      ...conv,
+      unseenMissedCount,
+      hasMissedCall,
+      unread: (conv.unread || 0) + unseenMissedCount,
+      ...(callIsNewer
+        ? {
+          lastMessage: formatCallPreviewText(latest),
+          time: formatMessageTime(latest.startedAt),
+          lastActivityAt: latestMs,
+          lastActivityType: 'call' as const,
+          lastActivityIsMissed: isMissedCallEntry(latest),
+          lastActivityIsRedCall: isRedCallEvent(latest),
+        }
+        : {}),
+    };
+  });
   const groupConversations = groupsPayload.data
     .filter((group) => (
       Boolean(group._id && group.name)

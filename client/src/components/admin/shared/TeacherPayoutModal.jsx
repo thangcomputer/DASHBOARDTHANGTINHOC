@@ -3,6 +3,7 @@ import { DollarSign, X, CreditCard, CheckCircle2, AlertCircle, Loader2, Star } f
 import NavArrow from '../../ui/NavArrow';
 import { generateVietQRUrl } from '../../bankSelectUtils';
 import { formatHoaHong, formatStarBonusRule } from '../../../utils/teacherCommission';
+import { useLanguage } from '../../../context/LanguageContext';
 import {
   buildTeacherPayoutTransferNote,
   pickFifoPendingSessions,
@@ -15,11 +16,13 @@ function calcAutoAmount(sessions, rate, includeBonus, bonusTotal) {
   return sessionAmt + bonusAmt;
 }
 
-function monthLabelNow(d = new Date()) {
-  return `tháng ${d.getMonth() + 1}/${d.getFullYear()}`;
+function monthLabelNow(d = new Date(), language = 'vi') {
+  const month = `${d.getMonth() + 1}/${d.getFullYear()}`;
+  return language === 'en' ? `Month ${month}` : `tháng ${month}`;
 }
 
 export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoToQR, onConfirm, isSubmitting = false, onSaveRate }) {
+  const { tr, language } = useLanguage();
   const pm = payoutModal;
   const sessCount = Number(pm?.sessionsCount) || 0;
   const salaryPS = Number(pm?.baseSalaryPerSession) || 0;
@@ -69,7 +72,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
       if (patch.sessionsCount != null && !prev.noteTouched) {
         withAmount.note = buildTeacherPayoutTransferNote(
           pickFifoPendingSessions(prev.pendingSessions || [], sessions),
-          { monthLabel: monthLabelNow() }
+          { monthLabel: monthLabelNow(new Date(), language), language }
         );
       }
       return withAmount;
@@ -85,7 +88,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Thanh toán lương giảng viên"
+        aria-label={tr('Thanh toán lương giảng viên')}
         className="cms-sheet cms-sheet--compact w-full md:max-w-md"
         onClick={(e) => e.stopPropagation()}
       >
@@ -96,9 +99,9 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
             <DollarSign size={18} />
           </span>
           <div className="min-w-0 px-1">
-            <h3 className="cms-sheet-header__title">Thanh toán lương</h3>
+            <h3 className="cms-sheet-header__title">{tr('Thanh toán lương')}</h3>
             <div className="mt-1.5 flex items-center justify-center gap-1.5">
-              {['Nhập số liệu', 'Quét QR'].map((label, i) => {
+              {[tr('Nhập số liệu'), tr('Quét QR')].map((label, i) => {
                 const active = pm.step === i + 1;
                 return (
                   <span
@@ -128,7 +131,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
               {pm.isLoading ? (
                 <div className="flex items-center justify-center py-12 gap-3 text-slate-500">
                   <Loader2 size={20} className="animate-spin text-emerald-600" />
-                  <span className="text-sm font-medium">Đang tải...</span>
+                  <span className="text-sm font-medium">{tr('Đang tải...')}</span>
                 </div>
               ) : (
                 <>
@@ -140,12 +143,12 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                         <p className="text-xs text-slate-500 mt-0.5">
                           {pm.pendingSessionsCount > 0
                             ? `${pm.pendingSessionsCount} buổi chưa chi`
-                            : 'Chưa có buổi completed'}
+                            : tr('Chưa có buổi completed')}
                           {ratingCount > 0 ? ` · ${avgStars}/5★ (${ratingCount})` : ''}
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="text-xs  tracking-wide text-slate-400 font-semibold">Nợ lương</p>
+                        <p className="text-xs  tracking-wide text-slate-400 font-semibold">{tr('Nợ lương')}</p>
                         <p className="text-base font-bold text-slate-900 tabular-nums">
                           {formatHoaHong((Number(pm.pendingSessionsCount) || 0) * salaryPS)}
                         </p>
@@ -163,7 +166,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                   {/* Rate + sessions */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="cms-label">Lương / buổi</label>
+                      <label className="cms-label">{tr('Lương / buổi')}</label>
                       <div className="flex gap-1.5">
                         <input
                           type="text"
@@ -180,12 +183,12 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                           onClick={() => onSaveRate(salaryPS)}
                           className="text-xs font-semibold text-sky-700 mt-1 hover:underline"
                         >
-                          Lưu vào hồ sơ GV
+                          {tr('Lưu vào hồ sơ GV')}
                         </button>
                       )}
                     </div>
                     <div>
-                      <label className="cms-label">Số buổi chi</label>
+                      <label className="cms-label">{tr('Số buổi chi')}</label>
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -228,9 +231,9 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                       <div className="min-w-0 flex items-start gap-2">
                         <Star size={14} className="text-amber-500 mt-0.5 shrink-0" />
                         <div>
-                          <p className="text-sm font-semibold text-slate-800">Thưởng sao</p>
+                          <p className="text-sm font-semibold text-slate-800">{tr('Thưởng sao')}</p>
                           <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                            {formatStarBonusRule(pm.starBonus || {})}
+                            {formatStarBonusRule(pm.starBonus || {}, language)}
                           </p>
                         </div>
                       </div>
@@ -240,7 +243,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                             +{formatHoaHong(bonusTotal)}
                           </p>
                         ) : (
-                          <p className="text-xs font-medium text-slate-400">Chưa đạt</p>
+                          <p className="text-xs font-medium text-slate-400">{tr('Chưa đạt')}</p>
                         )}
                       </div>
                     </div>
@@ -253,7 +256,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                           className="rounded border-slate-300"
                         />
                         <span className="text-xs font-medium text-slate-700">
-                          Cộng vào lần thanh toán này
+                          {tr('Cộng vào lần thanh toán này')}
                           {pm.starBonus?.unpaidMonths?.length
                             ? ` (${pm.starBonus.unpaidMonths.map((m) => m.month).join(', ')})`
                             : ''}
@@ -264,7 +267,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
 
                   {/* Amount + note */}
                   <div>
-                    <label className="cms-label">Số tiền chuyển (VNĐ)</label>
+                    <label className="cms-label">{tr('Số tiền chuyển (VNĐ)')}</label>
                     <input
                       type="number"
                       min="0"
@@ -274,12 +277,12 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                       placeholder="0"
                     />
                     <p className="text-xs text-slate-500 mt-1">
-                      Tự động tính từ số buổi × lương/buổi + thưởng sao
+                      {tr('Tự động tính từ số buổi × lương/buổi + thưởng sao')}
                     </p>
                   </div>
 
                   <div>
-                    <label className="cms-label">Nội dung CK</label>
+                    <label className="cms-label">{tr('Nội dung CK')}</label>
                     <input
                       type="text"
                       value={pm.note || ''}
@@ -299,12 +302,12 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                           noteTouched: false,
                           note: buildTeacherPayoutTransferNote(
                             pickFifoPendingSessions(prev.pendingSessions || [], Number(prev.sessionsCount) || 0),
-                            { monthLabel: monthLabelNow() }
+                            { monthLabel: monthLabelNow(new Date(), language), language }
                           ),
                         }))}
                         className="text-xs text-sky-700 mt-1 font-semibold hover:underline"
                       >
-                        Dùng lại nội dung tự động theo buổi
+                        {tr('Dùng lại nội dung tự động theo buổi')}
                       </button>
                     )}
                   </div>
@@ -312,19 +315,19 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                   {selectedSessions.length > 0 && (
                     <div className="rounded-xl border border-amber-100 bg-amber-50/60 px-3.5 py-3 space-y-1.5">
                       <p className="text-xs font-bold  tracking-wide text-amber-800">
-                        Buổi sẽ chi (FIFO - cũ trước)
+                      {tr('Buổi sẽ chi (FIFO - cũ trước)')}
                       </p>
                       <ul className="space-y-1 max-h-28 overflow-y-auto">
                         {selectedSessions.map((s) => (
                           <li key={String(s.id)} className="text-xs text-slate-700 flex justify-between gap-2">
                             <span className="min-w-0 truncate font-medium">
-                              {s.sessionNo != null ? `Buổi ${s.sessionNo}` : 'Buổi'}
+                              {s.sessionNo != null ? `${tr('Buổi')} ${s.sessionNo}` : tr('Buổi')}
                               {' - '}
-                              {s.studentName || 'Học viên'}
+                              {s.studentName || tr('Học viên')}
                               {s.course ? ` · ${s.course}` : ''}
                             </span>
                             <span className="shrink-0 tabular-nums text-slate-500">
-                              {formatSessionDateVi(s.date)}
+                              {formatSessionDateVi(s.date, language)}
                               {s.startTime ? ` ${s.startTime}` : ''}
                             </span>
                           </li>
@@ -336,17 +339,17 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                   {/* Breakdown */}
                   <div className="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-3 space-y-1.5 text-xs">
                     <div className="flex justify-between text-slate-600">
-                      <span>Lương cứng ({sessCount} × {formatHoaHong(salaryPS)})</span>
+                      <span>{tr('Lương cứng')} ({sessCount} × {formatHoaHong(salaryPS)})</span>
                       <span className="font-semibold tabular-nums text-slate-800">{formatHoaHong(sessionPay)}</span>
                     </div>
                     <div className="flex justify-between text-slate-600">
-                      <span>Thưởng sao</span>
+                      <span>{tr('Thưởng sao')}</span>
                       <span className="font-semibold tabular-nums text-slate-800">
                         {includeBonus ? `+${formatHoaHong(bonusTotal)}` : '0đ'}
                       </span>
                     </div>
                     <div className="flex justify-between items-center border-t border-slate-200 pt-2 mt-1">
-                      <span className="font-semibold text-slate-800 text-sm">Tổng chuyển</span>
+                      <span className="font-semibold text-slate-800 text-sm">{tr('Tổng chuyển')}</span>
                       <span className="text-base font-bold text-emerald-600 tabular-nums">
                         {Number(pm.amount || 0).toLocaleString('vi-VN')}đ
                       </span>
@@ -357,14 +360,14 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
             </div>
 
             <div className="cms-sheet-footer">
-              <button type="button" onClick={close} className="cms-btn cms-btn-outline">Huỷ</button>
+              <button type="button" onClick={close} className="cms-btn cms-btn-outline">{tr('Huỷ')}</button>
               <button
                 type="button"
                 onClick={onGoToQR}
                 disabled={!canGoQr}
                 className="cms-btn cms-btn-primary"
               >
-                <CreditCard size={16} /> Xem QR
+                <CreditCard size={16} /> {tr('Xem QR')}
               </button>
             </div>
           </>
@@ -374,7 +377,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
           <>
             <div className="cms-sheet-body space-y-4">
               <div className="text-center">
-                <p className="font-semibold text-slate-900">Quét QR chuyển khoản</p>
+                <p className="font-semibold text-slate-900">{tr('Quét QR chuyển khoản')}</p>
                 <p className="text-sm text-slate-500 mt-1">
                   <span className="font-bold text-emerald-600 tabular-nums">
                     {Number(pm.amount).toLocaleString('vi-VN')}đ
@@ -401,24 +404,24 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                       className="w-52 h-52 flex flex-col items-center justify-center text-slate-400 gap-2"
                     >
                       <AlertCircle size={28} />
-                      <p className="text-xs text-center px-3">Không tải được QR</p>
+                      <p className="text-xs text-center px-3">{tr('Không tải được QR')}</p>
                     </div>
                   </div>
                 </div>
               ) : (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-center">
                   <AlertCircle size={22} className="text-amber-500 mx-auto mb-2" />
-                  <p className="text-sm text-amber-900 font-medium">Thiếu thông tin ngân hàng</p>
-                  <p className="text-xs text-amber-800/80 mt-1">Cập nhật mã NH &amp; số TK trên hồ sơ GV</p>
+                  <p className="text-sm text-amber-900 font-medium">{tr('Thiếu thông tin ngân hàng')}</p>
+                  <p className="text-xs text-amber-800/80 mt-1">{tr('Cập nhật mã NH & số TK trên hồ sơ GV')}</p>
                 </div>
               )}
 
               <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3 space-y-2 text-sm">
                 {[
-                  ['Ngân hàng', pm.bankInfo?.bankName || '-'],
-                  ['Số TK', pm.bankInfo?.accountNumber || '-'],
-                  ['Chủ TK', pm.bankInfo?.accountHolder || pm.teacherName],
-                  ['Nội dung', pm.note || '-'],
+                  [tr('Ngân hàng'), pm.bankInfo?.bankName || '-'],
+                  [tr('Số TK'), pm.bankInfo?.accountNumber || '-'],
+                  [tr('Chủ TK'), pm.bankInfo?.accountHolder || pm.teacherName],
+                  [tr('Nội dung'), pm.note || '-'],
                 ].map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-3">
                     <span className="text-slate-500 shrink-0">{k}</span>
@@ -426,7 +429,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                   </div>
                 ))}
                 <div className="flex justify-between gap-3 border-t border-slate-100 pt-2 items-center">
-                  <span className="font-semibold text-slate-700">Số tiền</span>
+                  <span className="font-semibold text-slate-700">{tr('Số tiền')}</span>
                   <span className="font-bold text-base text-emerald-600 tabular-nums">
                     {Number(pm.amount).toLocaleString('vi-VN')}đ
                   </span>
@@ -441,7 +444,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                 onClick={() => setPayoutModal((prev) => ({ ...prev, step: 1 }))}
                 className="cms-btn cms-btn-outline disabled:opacity-50"
               >
-                <NavArrow size={16} direction="back" /> Quay lại
+                <NavArrow size={16} direction="back" /> {tr('Quay lại')}
               </button>
               <button
                 type="button"
@@ -450,7 +453,7 @@ export default function TeacherPayoutModal({ payoutModal, setPayoutModal, onGoTo
                 className="cms-btn cms-btn-primary disabled:opacity-60"
               >
                 {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
-                {isSubmitting ? 'Đang lưu...' : 'Đã chuyển xong'}
+                {tr(isSubmitting ? 'Đang lưu...' : 'Đã chuyển xong')}
               </button>
             </div>
           </>

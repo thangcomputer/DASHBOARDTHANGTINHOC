@@ -99,7 +99,7 @@ function FallbackPlayer({ url, onWatched, onTick, mediaRef = null }) {
       <video
         ref={mediaRef}
         src={url}
-        className="h-full w-full bg-black object-contain accent-emerald-500"
+        className="h-full w-full bg-black object-contain accent-red-600"
         controls
         autoPlay
         playsInline
@@ -641,14 +641,14 @@ export default function PathVideoModal({
   const watchStatusControl = (current?.source === 'unit' || current?.source === 'step') ? (
     currentWatched ? (
       embedded ? (
-        <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 text-[11px] font-black text-emerald-300 ring-1 ring-emerald-400/30 whitespace-nowrap">
+        <span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-red-500/20 px-2.5 text-[11px] font-black text-red-600 ring-1 ring-red-200/30 whitespace-nowrap">
           <CheckCircle2 size={13} /> Đã xem xong
         </span>
       ) : (
         <button
           type="button"
           onClick={handleContinueAfterVideo}
-          className="ml-auto inline-flex h-8 sm:h-9 shrink-0 items-center gap-1 rounded-full bg-emerald-500 hover:bg-emerald-400 px-3 sm:px-3.5 text-[10px] sm:text-[11px] font-black text-white transition cursor-pointer whitespace-nowrap !shadow-none"
+          className="ml-auto inline-flex h-8 sm:h-9 shrink-0 items-center gap-1 rounded-full bg-red-600 hover:bg-red-500 px-3 sm:px-3.5 text-[10px] sm:text-[11px] font-black text-white transition cursor-pointer whitespace-nowrap !shadow-none"
         >
           <CheckCircle2 size={13} /> Tiếp tục bài kế tiếp <ChevronRight size={13} />
         </button>
@@ -714,8 +714,8 @@ export default function PathVideoModal({
                           Ôn lại · Miễn phí XP
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700 ring-1 ring-emerald-200/80">
-                          <Zap size={10} className="fill-emerald-500 text-emerald-600" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-extrabold text-red-700 ring-1 ring-red-200/80">
+                          <Zap size={10} className="fill-emerald-500 text-red-700" aria-hidden="true" />
                           +{VIDEO_CHECK_ANSWER_XP} XP
                         </span>
                       )}
@@ -774,13 +774,13 @@ export default function PathVideoModal({
                           onClick={() => setPicked(index)}
                           className={`flex w-full items-center gap-2.5 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-bold transition !shadow-none ${
                             active
-                              ? 'border-slate-900 bg-slate-100 text-slate-900'
+                              ? 'border-red-600 bg-red-50/70 text-red-900'
                               : 'border-slate-200 bg-slate-50/60 text-slate-800 hover:border-slate-300 hover:bg-slate-100/70'
                           }`}
                         >
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
-                              active ? 'bg-emerald-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
+                              active ? 'bg-red-600 text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200'
                             }`}
                           >
                             {String.fromCharCode(65 + index)}
@@ -794,7 +794,7 @@ export default function PathVideoModal({
 
                 {gate.kind === 'text' && (
                   <input
-                    className="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+                    className="w-full rounded-xl border-2 border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm font-semibold text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-red-600 focus:bg-white focus:ring-2 focus:ring-emerald-100"
                     value={answerText}
                     placeholder="Nhập câu trả lời của bạn…"
                     onChange={(e) => setAnswerText(e.target.value)}
@@ -810,7 +810,7 @@ export default function PathVideoModal({
                 {gate.kind === 'screen' && (uploadPct != null ? (
                   <UploadProgress percent={uploadPct} grading={grading} />
                 ) : (
-                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-emerald-400 hover:bg-emerald-50/40">
+                  <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm font-bold text-slate-700 transition hover:border-red-200 hover:bg-red-50/70">
                     <span>{missed ? 'Chọn ảnh bài làm mới' : 'Tải ảnh chụp bài làm'}</span>
                     <input
                       type="file"
@@ -845,7 +845,7 @@ export default function PathVideoModal({
                       type="button"
                       disabled={checkBusy || (gate.kind === 'choice' ? picked == null : !answerText.trim())}
                       onClick={() => submitCheck('')}
-                      className="inline-flex flex-1 min-w-[140px] items-center justify-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 !shadow-none"
+                      className="inline-flex flex-1 min-w-[140px] items-center justify-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-50 !shadow-none"
                     >
                       {checkBusy ? <Loader2 size={15} className="animate-spin" /> : <Send size={14} aria-hidden="true" />}
                       <span>{checkBusy ? 'Đang chấm…' : 'Trả lời'}</span>
@@ -938,14 +938,14 @@ export default function PathVideoModal({
         });
         if (!passedList.length) return null;
         return (
-          <div className="mx-3 mt-3 sm:mx-4 rounded-2xl border border-emerald-400/25 bg-[#16181E] p-3 sm:p-3.5 text-white">
+          <div className="mx-3 mt-3 sm:mx-4 rounded-2xl border border-red-200/25 bg-[#16181E] p-3 sm:p-3.5 text-white">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="flex items-center gap-1.5 text-xs font-black text-emerald-300">
+              <p className="flex items-center gap-1.5 text-xs font-black text-red-600">
                 <CheckCircle2 size={14} className="shrink-0 text-emerald-400" aria-hidden="true" />
                 <span>Câu hỏi đã qua · Đáp án đã ghi nhớ ({passedList.length}/{checksList.length})</span>
               </p>
               {pendingOf(current).length === 0 && (
-                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-black text-emerald-300 ring-1 ring-emerald-400/30">
+                <span className="rounded-full bg-red-500/20 px-2.5 py-0.5 text-[10px] font-black text-red-600 ring-1 ring-red-200/30">
                   Đã đạt điều kiện
                 </span>
               )}
@@ -968,13 +968,13 @@ export default function PathVideoModal({
                       >
                         <Clock size={10} aria-hidden="true" /> Giây {Math.max(0, Math.floor(Number(c.atSec) || 0))}
                       </button>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-300">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-black text-red-600">
                         <CheckCircle2 size={10} aria-hidden="true" /> Đã qua
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs font-bold text-white/95">{c.prompt}</p>
-                    <p className="mt-1 rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-400/20">
-                      <span className="font-black text-emerald-300">Đáp án: </span>
+                    <p className="mt-1 rounded-lg bg-red-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-200 ring-1 ring-red-200/20">
+                      <span className="font-black text-red-600">Đáp án: </span>
                       {remembered || 'Đã hoàn thành'}
                     </p>
                     {hint ? (
@@ -1033,8 +1033,8 @@ export default function PathVideoModal({
                   label: 'Ghi chú',
                   open: notesOpen,
                   Icon: StickyNote,
-                  toneClass: 'text-emerald-400',
-                  borderClass: notesOpen ? 'border-emerald-400/60' : 'border-white/10',
+                  toneClass: 'text-red-600',
+                  borderClass: notesOpen ? 'border-red-200/60' : 'border-white/10',
                   onClick: () => {
                     setNotesOpen((open) => !open);
                     setAiOpen(false);
@@ -1045,8 +1045,8 @@ export default function PathVideoModal({
                   label: 'Nội dung & AI',
                   open: aiOpen,
                   Icon: Bot,
-                  toneClass: 'text-emerald-300',
-                  borderClass: aiOpen ? 'border-emerald-400/60' : 'border-emerald-400/20',
+                  toneClass: 'text-red-600',
+                  borderClass: aiOpen ? 'border-red-200/60' : 'border-red-200/20',
                   onClick: () => {
                     setAiOpen((open) => !open);
                     setNotesOpen(false);
@@ -1085,7 +1085,7 @@ export default function PathVideoModal({
             )}
 
             {aiOpen && (
-              <div className="rounded-2xl border border-emerald-400/20 bg-[#16181E] overflow-hidden p-3 sm:p-4">
+              <div className="rounded-2xl border border-red-200/20 bg-[#16181E] overflow-hidden p-3 sm:p-4">
                 <LessonAiAssistantPanel
                   key={current.id}
                   lessonTitle={current.title}
@@ -1119,9 +1119,9 @@ export default function PathVideoModal({
         <div className="flex w-full flex-col overflow-hidden rounded-2xl bg-[#1C1F26] shadow-md ring-1 ring-slate-900/15">
           <div className="flex items-center justify-between gap-2 border-b border-white/5 bg-[#16181E] px-3.5 py-2.5">
             <div className="flex min-w-0 items-center gap-2">
-              <Clapperboard size={15} className="shrink-0 text-emerald-400" aria-hidden="true" />
+              <Clapperboard size={15} className="shrink-0 text-red-600" aria-hidden="true" />
               <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                <p className="text-[10px] font-black uppercase tracking-wider text-red-600">
                   Video hướng dẫn tương tác
                 </p>
                 <p className="truncate text-xs sm:text-sm font-black text-white" title={current?.title || ''}>
@@ -1157,7 +1157,7 @@ export default function PathVideoModal({
       >
         <div className="flex items-center gap-2 sm:gap-3 border-b border-white/5 bg-[#16181E] px-3 py-2.5 sm:px-4 sm:py-3">
           <h2 className="flex min-w-0 flex-1 items-center justify-start gap-1.5 text-left text-xs sm:text-base font-black text-white" title={current?.title || ''}>
-            <Clapperboard size={15} className="shrink-0 text-emerald-400" aria-hidden="true" />
+            <Clapperboard size={15} className="shrink-0 text-red-600" aria-hidden="true" />
             <span className="line-clamp-1 sm:line-clamp-2 break-words">{current?.title || 'Video của chặng'}</span>
           </h2>
           <button type="button" onClick={onClose} aria-label="Đóng" className="cms-btn cms-btn-primary cms-btn-brand shrink-0 !min-h-0 !h-auto !rounded-lg !py-1 !px-2.5 sm:!py-1.5 sm:!px-3 text-[11px] sm:text-xs font-black">

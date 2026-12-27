@@ -60,7 +60,7 @@ export default function AiCenterPage() {
         if (res.data?.source === 'local' || res.data?.source === 'fallback') {
           toast.success('Bản nháp mẫu (Gemini chưa kết nối - bấm refresh để kiểm tra lại)');
         } else {
-          toast.success('AI da tra loi');
+          toast.success('AI đã trả lời');
         }
       } else {
         toast.error(res.message || 'AI thất bại');
@@ -76,9 +76,9 @@ export default function AiCenterPage() {
     const payload = JSON.stringify(result, null, 2);
     try {
       await navigator.clipboard.writeText(payload);
-      toast.success('Da copy');
+      toast.success('Đã sao chép');
     } catch {
-      toast.error('Khong copy duoc');
+      toast.error('Không sao chép được');
     }
   };
 
@@ -87,7 +87,7 @@ export default function AiCenterPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div>
           <h1 className="text-xl font-black text-gray-900 flex items-center gap-2">
-            <Sparkles className="text-fuchsia-600" size={22} /> AI Center
+            <Sparkles className="text-red-600" size={22} /> AI Center
           </h1>
           <p className="text-xs text-gray-500 font-medium mt-1">
             Sinh câu hỏi, soạn thông báo, tóm tắt - OpenAI-compatible API
@@ -120,7 +120,7 @@ export default function AiCenterPage() {
             key={t.id}
             type="button"
             onClick={() => { setTab(t.id); setResult(null); }}
-            className={`px-3 py-2 rounded-xl text-xs font-bold border ${tab === t.id ? 'bg-fuchsia-600 text-white border-fuchsia-600' : 'bg-white text-gray-600 border-gray-200'
+            className={`px-3 py-2 rounded-xl text-xs font-bold border ${tab === t.id ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-600 border-gray-200'
               }`}
           >
             {t.label}
@@ -132,30 +132,30 @@ export default function AiCenterPage() {
         <div className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3 shadow-sm">
           {tab === 'quiz' && (
             <>
-              <label className="block text-xs font-bold text-gray-500">Mon / chu de</label>
+              <label className="block text-xs font-bold text-gray-500">Môn / chủ đề</label>
               <input value={subject} onChange={(e) => setSubject(e.target.value)} className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold" />
-              <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Chu de chi tiet" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+              <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="Chủ đề chi tiết" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
               <input type="number" min={1} max={10} value={count} onChange={(e) => setCount(e.target.value)} className="w-24 border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold" />
             </>
           )}
           {tab === 'notification' && (
             <>
-              <input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Doi tuong" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold" />
-              <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} rows={3} placeholder="Muc dich thong bao" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+              <input value={audience} onChange={(e) => setAudience(e.target.value)} placeholder="Đối tượng" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold" />
+              <textarea value={purpose} onChange={(e) => setPurpose(e.target.value)} rows={3} placeholder="Mục đích thông báo" className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
             </>
           )}
           {tab === 'summarize' && (
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="Dan van ban can tom tat..." className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={6} placeholder="Dán văn bản cần tóm tắt..." className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
           )}
           {tab === 'complete' && (
-            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={6} placeholder="Nhap prompt..." className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
+            <textarea value={prompt} onChange={(e) => setPrompt(e.target.value)} rows={6} placeholder="Nhập prompt..." className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm" />
           )}
 
           <button
             type="button"
             onClick={run}
             disabled={busy}
-            className="w-full py-2.5 rounded-xl bg-fuchsia-600 text-white font-bold flex items-center justify-center gap-2 disabled:opacity-40"
+            className="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold flex items-center justify-center gap-2 disabled:opacity-40"
           >
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
             Chạy AI
@@ -166,7 +166,7 @@ export default function AiCenterPage() {
           <div className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-xs font-black text-gray-500 ">
-                Ket qua · {result.source || 'llm'}
+                Kết quả · {result.source || 'llm'}
                 {result.model ? ` · ${result.model}` : ''}
               </p>
               <button type="button" onClick={copyResult} className="p-2 rounded-lg text-gray-500 hover:bg-gray-50">

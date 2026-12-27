@@ -56,7 +56,7 @@ function getCredentials(provider) {
   }
   if (!id || !secret) {
     try {
-      const secPath = path.join(__dirname, '../landingpage-dewskill/data/admin-security.json');
+      const secPath = path.join(__dirname, '../giasutinhoc24h/data/admin-security.json');
       if (fs.existsSync(secPath)) {
         const sec = JSON.parse(fs.readFileSync(secPath, 'utf8'));
         if (provider === 'google') {
@@ -67,7 +67,7 @@ function getCredentials(provider) {
           secret = secret || String(sec.facebookAppSecret || '').trim();
         }
       }
-      const sitePath = path.join(__dirname, '../landingpage-dewskill/data/site.json');
+      const sitePath = path.join(__dirname, '../giasutinhoc24h/data/site.json');
       if (fs.existsSync(sitePath)) {
         const site = JSON.parse(fs.readFileSync(sitePath, 'utf8'));
         if (provider === 'google') {

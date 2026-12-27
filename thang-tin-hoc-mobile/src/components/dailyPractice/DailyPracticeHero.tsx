@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { pathTopicPrimaryCtaLabel } from '../../../../shared/dailyPractice/lastPathTopic.mjs';
 import { buildHeroStreakTagline } from '../../../../shared/dailyPractice/heroTagline.mjs';
+import { formatFriendlySubjectName } from '../../../../shared/lms/formatFriendlySubjectName.mjs';
 import { deriveSidebarAiPlan } from '../../data/aiPackagesData';
 import { useAiQuota } from '../../hooks/useAiQuota';
 import { openAiPackagesModal } from '../../services/aiSupportApi';
@@ -335,9 +336,7 @@ export function DailyPracticeHero({
               ) : null}
             </View>
             <View style={styles.compactProgressRail}>
-              <View style={[styles.progressFill, { width: `${courseBar}%` }]}>
-                <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
-              </View>
+              <View style={[styles.progressFill, { width: `${courseBar}%` }]} />
             </View>
           </View>
 
@@ -550,21 +549,17 @@ export function DailyPracticeHero({
               <Text style={styles.progressPct}>{`${coursePct}%`}</Text>
             </View>
             <View style={styles.progressRail}>
-              <View style={[styles.progressFill, { width: `${courseBar}%` }]}>
-                {isPathMode ? (
-                  <DewGradientFill colors={['#0F172A', '#334155']} direction="horizontal" borderRadius={999} />
-                ) : null}
-              </View>
+              <View style={[styles.progressFill, { width: `${courseBar}%` }]} />
             </View>
             {pathMode && chapterTotal > 0 ? (
               <Text style={styles.progressSub} numberOfLines={2}>
                 {chapterDone
                   ? 'Bạn đã hoàn thành toàn bộ chặng của chủ đề đang học.'
-                  : `Đang học: ${pathTopic?.topic.name} · ${chapterCompleted}/${chapterTotal} chặng`}
+                  : `Đang học: ${formatFriendlySubjectName(pathTopic?.topic.name)} · ${chapterCompleted}/${chapterTotal} chặng`}
               </Text>
             ) : mode === 'free' && freeSummary?.activeSubjectName ? (
               <Text style={styles.progressSub} numberOfLines={2}>
-                {`Đang học: ${freeSummary.activeSubjectName} · ${chapterCompleted}/${chapterTotal} bài (trả lời đúng +5 XP · sai −5 XP)`}
+                {`Đang học: ${formatFriendlySubjectName(freeSummary.activeSubjectName)} · ${chapterCompleted}/${chapterTotal} bài (đúng +5 XP · sai −5 XP)`}
               </Text>
             ) : (
               <Text style={styles.progressSub} numberOfLines={2}>
@@ -879,7 +874,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     height: '100%',
     borderRadius: 999,
-    backgroundColor: '#0F172A',
+    backgroundColor: '#DC2626',
     overflow: 'hidden',
   },
   progressSub: {

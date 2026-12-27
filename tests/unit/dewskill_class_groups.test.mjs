@@ -31,7 +31,7 @@ test('Web Inbox hides Nhóm theo lớp chip bar, enables Admin group creation/vi
   assert.match(inbox, /Chưa có nhóm theo lớp/);
   assert.match(inbox, /Nhóm theo lớp GiaSuTinHoc24h/);
   assert.match(inbox, /getDewskillClassGroupOptions/);
-  assert.match(inbox, /Trợ lý AI GiaSuTinHoc24h/);
+  assert.match(inbox, /AI Tin Học/);
   assert.match(inbox, /Trực tuyến 24\/7/);
   assert.match(inbox, /aiSupportAPI\.open\(\)/);
   assert.match(inbox, /resolveDewInboxAvatarUrl/);
@@ -107,4 +107,15 @@ test('Mobile App hides NHÓM THEO LỚP chip bar, syncs group/member avatars, an
   assert.match(mobileScreen, /handleHideConversation/);
   assert.match(mobileScreen, /setOptionsMenuTarget\(null\)/);
   assert.match(mobileScreen, /EyeOff/);
+});
+
+test('Both Center and Free students see pinned AI Tin Học row and hide Cuộc gọi nhỡ filter chip on Web & Mobile', () => {
+  const inbox = read('client/src/components/Inbox.jsx');
+  const mobileScreen = read('thang-tin-hoc-mobile/src/screens/MessageScreens.tsx');
+
+  assert.match(inbox, /\(isDewInbox \|\| currentUserRole === 'student'\)/);
+  assert.doesNotMatch(inbox, /label:\s*'Cuộc gọi nhỡ'/);
+
+  assert.match(mobileScreen, /\(isDewStudent \|\| user\?\.role === 'student'\)/);
+  assert.doesNotMatch(mobileScreen, /label:\s*'Cuộc gọi nhỡ'/);
 });

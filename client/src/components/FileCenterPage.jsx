@@ -7,6 +7,7 @@ import {
 import { filesAPI, SOCKET_BASE } from '../services/api';
 import { useToast } from '../utils/useToast';
 import { displayFileName } from '../utils/validators';
+import { useLanguage } from '../context/LanguageContext';
 
 function formatTime(t) {
   if (!t) return '';
@@ -22,6 +23,7 @@ function publicUrl(url) {
 }
 
 export default function FileCenterPage() {
+  const { tr } = useLanguage();
   const toast = useToast();
   const inputRef = useRef(null);
   const [items, setItems] = useState([]);
@@ -117,11 +119,11 @@ export default function FileCenterPage() {
   };
 
   const onPurge = async () => {
-    if (!(await window.cmsConfirm('Dọn tất cả file đã hết hạn?'))) return;
+    if (!(await window.cmsConfirm(tr('Dọn tất cả file đã hết hạn?')))) return;
     try {
       const res = await filesAPI.purgeExpired();
       if (res.success) {
-        toast.success(res.message || 'Đã dọn file hết hạn');
+        toast.success(tr(res.message || 'Đã dọn file hết hạn'));
         await load(page);
         await loadStats();
       }
@@ -135,7 +137,7 @@ export default function FileCenterPage() {
       <div className="cms-toolbar shrink-0">
         <div className="min-w-0">
           <h1 className="text-lg sm:text-xl font-black text-gray-900 flex items-center gap-2">
-            <HardDrive className="text-indigo-600 flex-shrink-0" size={22} /> Quản lý file
+            <HardDrive className="text-indigo-600 flex-shrink-0" size={22} /> {tr('Quản lý file')}
           </h1>
           <p className="text-xs text-gray-500 font-medium mt-1">
             {stats?.totals?.count ?? total} file · {stats?.totals?.totalSizeLabel || '-'}
@@ -146,7 +148,7 @@ export default function FileCenterPage() {
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
           <button type="button" onClick={onPurge} className="flex-1 sm:flex-none px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-xs font-bold">
-            Dọn hết hạn
+            {tr('Dọn hết hạn')}
           </button>
         </div>
       </div>
@@ -170,7 +172,7 @@ export default function FileCenterPage() {
 
       <div className="bg-white rounded-2xl border border-gray-100 p-3 sm:p-4 cms-mobile-stack sm:flex sm:flex-row sm:flex-wrap sm:items-end gap-3 shrink-0">
         <div className="w-full sm:w-auto sm:min-w-[12rem] flex-1">
-          <label className="text-[10px] font-black text-gray-400 ">Category upload</label>
+          <label className="text-[10px] font-black text-gray-400 ">{tr('Category upload')}</label>
           <CmsSelect
             value={uploadCat}
             onChange={(e) => setUploadCat(e.target.value)}
@@ -188,7 +190,7 @@ export default function FileCenterPage() {
           className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-40"
         >
           {uploading ? <Loader2 size={16} className="animate-spin" /> : <UploadCloud size={16} />}
-          Upload file
+          {tr('Upload file')}
         </button>
         <input ref={inputRef} type="file" className="hidden" onChange={onUpload} />
       </div>
@@ -201,7 +203,7 @@ export default function FileCenterPage() {
             onChange={(e) => setCategory(e.target.value)}
             className="w-full sm:w-auto border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold bg-white"
           >
-            <option value="">Tất cả category</option>
+            <option value="">{tr('Tất cả category')}</option>
             {(categories.length ? categories : Object.keys({})).map((c) => (
               <option key={c.key || c} value={c.key || c}>{c.key || c}</option>
             ))}
@@ -212,7 +214,7 @@ export default function FileCenterPage() {
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm tên file..."
+            placeholder={tr('Tìm tên file...')}
             className="flex-1 min-w-0 text-sm outline-none font-medium"
           />
         </div>
@@ -245,7 +247,7 @@ export default function FileCenterPage() {
                     {' · '}{f.sizeLabel || f.size}
                     {' · '}{formatTime(f.createdAt)}
                     {f.uploadedBy ? ` · by ${f.uploadedBy}` : ''}
-                    {f.expiresAt ? ` · hết hạn ${formatTime(f.expiresAt)}` : ''}
+                    {f.expiresAt ? ` · ${tr(`hết hạn ${formatTime(f.expiresAt)}`)}` : ''}
                   </p>
                 </div>
                 <button

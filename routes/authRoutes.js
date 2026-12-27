@@ -255,10 +255,10 @@ function safeEqualRefresh(stored, incoming) {
 const generateTokens = (payload, audience = 'public') => {
   const base = { ...payload, aud: audience };
   const accessToken = jwt.sign(base, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || '8h',
+    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
   });
   const refreshToken = jwt.sign(base, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
+    expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '3650d',
   });
   return { accessToken, refreshToken };
 };
@@ -339,7 +339,7 @@ function syncDeviceProofCookie(res, req, userId, secret) {
     httpOnly: true,
     sameSite: 'lax',
     path: '/api/auth',
-    maxAge: 365 * 24 * 60 * 60 * 1000,
+    maxAge: 400 * 24 * 60 * 60 * 1000,
     secure: Boolean(secure),
   });
 }
@@ -384,6 +384,8 @@ async function gateRefreshDevice(req, res, userId, role) {
       platform: req.body?.platform || (req.headers['x-client-platform'] === 'mobile' ? 'mobile' : 'web'),
       req,
     });
+    const activeSecret = getIncomingDeviceSecret(req, userId);
+    if (activeSecret) syncDeviceProofCookie(res, req, userId, activeSecret);
     return true;
   } catch (err) {
     if (sendFixedDeviceError(res, err)) return false;
@@ -886,7 +888,7 @@ router.post('/refresh', refreshTokenLimiter, policyShadowAuth('refresh'), async 
 
       await blacklist.add(
         refreshToken,
-        Math.max(1, decoded.exp - Math.floor(Date.now() / 1000)),
+        Math.min(Math.max(1, decoded.exp - Math.floor(Date.now() / 1000)), 30 * 86400),
       );
       return res.json({
         success: true,
@@ -930,7 +932,7 @@ router.post('/refresh', refreshTokenLimiter, policyShadowAuth('refresh'), async 
           message: 'Tài khoản đã đăng nhập ở thiết bị khác. Phiên này đã bị vô hiệu.',
         });
       }
-      await blacklist.add(refreshToken, expSec);
+      await blacklist.add(refreshToken, Math.min(expSec, 30 * 86400));
       const { accessToken, refreshToken: newRefresh } = generateTokens({
         id: 'admin',
         role: 'admin',
@@ -974,7 +976,7 @@ router.post('/refresh', refreshTokenLimiter, policyShadowAuth('refresh'), async 
 
     if (!(await gateRefreshDevice(req, res, id, role))) return;
 
-    await blacklist.add(refreshToken, expSec);
+    await blacklist.add(refreshToken, Math.min(expSec, 30 * 86400));
     const { accessToken, refreshToken: newRefresh } = generateTokens(tokenPayload, aud);
 
     if (role === 'student') {
@@ -982,6 +984,7 @@ router.post('/refresh', refreshTokenLimiter, policyShadowAuth('refresh'), async 
     } else {
       await Teacher.findByIdAndUpdate(id, { refreshToken: newRefresh });
     }
+    if (decoded.dsid) deviceSessionService.touchDeviceSession(decoded.dsid, req);
 
     return res.json({ success: true, accessToken, refreshToken: newRefresh });
   } catch (err) {
@@ -1161,7 +1164,7 @@ router.post('/login', loginLimiter, policyShadowAuth('login'), async (req, res) 
         accessToken,
         refreshToken,
         deviceSessionId: dsid,
-        expiresIn: process.env.JWT_EXPIRES_IN || '8h',
+        expiresIn: process.env.JWT_EXPIRES_IN || '7d',
       },
     });
 
@@ -1563,7 +1566,9 @@ router.post('/login/mobile', loginLimiter, policyShadowAuth('login_public'), asy
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         sessionId,
-        ...(req.fixedDeviceClaim?.deviceSecret ? { deviceSecret: req.fixedDeviceClaim.deviceSecret } : {}),
+        ...((req.fixedDeviceClaim?.deviceSecret || (!req.body?.deviceSecret && req.resolvedDeviceSecret))
+          ? { deviceSecret: req.fixedDeviceClaim?.deviceSecret || req.resolvedDeviceSecret }
+          : {}),
         registeredDeviceSlot: req.fixedDeviceClaim?.slot || null,
       },
     });

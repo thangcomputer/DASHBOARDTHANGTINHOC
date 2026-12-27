@@ -1,14 +1,14 @@
-/** Accent LMS thống nhất GV + HV (Emerald #10B981 ≈ emerald-500) */
+/** Accent LMS thống nhất GV + HV (Brand Red #DC2626) */
 export const LMS_ACCENT = {
-  hex: '#10B981',
-  tabActive: 'text-white border-emerald-500',
+  hex: '#DC2626',
+  tabActive: 'text-white border-red-600',
   tabIdle: 'text-slate-500 border-transparent hover:text-slate-300',
-  lessonCurrent: 'bg-emerald-500/10 border-l-4 border-emerald-500',
+  lessonCurrent: 'bg-red-500/10 border-l-4 border-red-600',
   lessonIdle: 'border-l-4 border-transparent hover:bg-white/[0.04]',
-  textCurrent: 'text-emerald-400',
-  badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
-  progress: 'bg-emerald-500',
-  progressDone: 'bg-emerald-400',
+  textCurrent: 'text-red-400',
+  badge: 'bg-red-500/15 text-red-400 border-red-500/20',
+  progress: 'bg-red-600',
+  progressDone: 'bg-emerald-500',
 };
 
 /** UI target for unlock gate (server uses ceil(duration * 2/3)). */
@@ -219,7 +219,7 @@ export function getLessonSidebarUi(lesson, opts = {}) {
 
 export function lessonSidebarChipClass(tone) {
   switch (tone) {
-    case 'active': return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/25';
+    case 'active': return 'bg-red-500/20 text-red-300 border border-red-500/25';
     case 'success': return 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20';
     case 'info': return 'bg-white/10 text-slate-200 border border-white/10';
     case 'warn': return 'bg-amber-500/15 text-amber-200 border border-amber-500/25';
@@ -255,7 +255,7 @@ export function getPlayerCompletionBadgeText({
 export function lessonStatusToneClass(tone, surface = 'dark') {
   if (surface === 'dark') {
     switch (tone) {
-      case 'active': return 'text-emerald-400';
+      case 'active': return 'text-red-400';
       case 'success': return 'text-emerald-400';
       case 'info': return 'text-white/90';
       case 'warn': return 'text-amber-300';
@@ -263,9 +263,9 @@ export function lessonStatusToneClass(tone, surface = 'dark') {
     }
   }
   switch (tone) {
-    case 'active': return 'text-emerald-600';
+    case 'active': return 'text-red-600';
     case 'success': return 'text-emerald-600';
-    case 'info': return 'text-emerald-700';
+    case 'info': return 'text-slate-600';
     case 'warn': return 'text-amber-700';
     default: return 'text-slate-500';
   }
@@ -273,12 +273,12 @@ export function lessonStatusToneClass(tone, surface = 'dark') {
 
 /** Badge overlay trên video: nền đỏ đặc + chữ trắng (tránh đỏ mờ trên nền đỏ). */
 export const LMS_PLAYER_PROGRESS_BADGE_CLASS =
-  'bg-emerald-600/90 text-white border border-white/25 backdrop-blur-md shadow-md';
+  'bg-red-600/95 text-white border border-white/25 backdrop-blur-md shadow-sm';
 
 /** Thanh tiến độ trên sidebar tối: track trắng mờ + fill đỏ + viền trắng. */
 export const LMS_DARK_PROGRESS_TRACK_CLASS = 'h-1.5 rounded-full bg-white/25 overflow-hidden';
 export const LMS_DARK_PROGRESS_FILL_CLASS =
-  'h-full rounded-full bg-emerald-500 border border-white/40 shadow-[0_0_6px_rgba(255,255,255,0.25)] transition-all duration-300';
+  'h-full rounded-full bg-red-600 transition-all duration-300';
 
 /** Khớp groupedLessons: thiếu chapterTitle → 'Chương 1'. */
 export function lessonChapterKey(lesson) {

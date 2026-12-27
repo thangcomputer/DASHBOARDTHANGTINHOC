@@ -15,22 +15,23 @@ import {
 import { attendanceMakeupAPI, financeAPI, payrollAPI, teachersAPI } from '../../../services/api';
 import CmsSelect from '../../ui/CmsSelect';
 import { useToast } from '../../../utils/useToast';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const STATUS_META = {
   draft: { label: 'Nháp', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
   pending_review: { label: 'Chờ duyệt', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   approved: { label: 'Đã duyệt', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
-  partially_paid: { label: 'Trả một phần', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-  paid: { label: 'Đã trả đủ', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  partially_paid: { label: 'Trả một phần', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+  paid: { label: 'Đã trả đủ', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
   disputed: { label: 'Đang đối soát', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
-  adjusted: { label: 'Đã điều chỉnh', cls: 'bg-purple-50 text-purple-700 border-purple-200' },
+  adjusted: { label: 'Đã điều chỉnh', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
   locked: { label: 'Đã khóa kỳ', cls: 'bg-slate-800 text-white border-slate-900' },
 };
 
 const MAKEUP_STATUS_META = {
   pending: { label: 'Chờ duyệt', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   approved: { label: 'Đã duyệt', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  rejected: { label: 'Từ chối', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
+  rejected: { label: 'Đã từ chối', cls: 'bg-rose-50 text-rose-700 border-rose-200' },
 };
 
 const REQUEST_TYPE_LABELS = {
@@ -55,6 +56,7 @@ function assertOk(res, fallback) {
 }
 
 export default function AdminPayrollReconciliationPanel({ branchId = 'all', canManage = false }) {
+  const { tr } = useLanguage();
   const toast = useToast();
   const [subTab, setSubTab] = useState('payroll');
   const [month, setMonth] = useState(currentVnMonth);
@@ -101,45 +103,45 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
     try {
       const res = assertOk(
         await payrollAPI.getAll({ month, branchId, status: statusFilter }),
-        'Không tải được danh sách bảng lương',
+        tr('Không tải được danh sách bảng lương'),
       );
       setStatements(Array.isArray(res?.data) ? res.data : []);
     } catch (err) {
-      toast.error(err?.message || 'Lỗi tải bảng lương tháng');
+      toast.error(tr(err?.message || 'Lỗi tải bảng lương tháng'));
     } finally {
       setLoadingPayroll(false);
     }
-  }, [month, branchId, statusFilter, toast]);
+  }, [month, branchId, statusFilter, toast, tr]);
 
   const loadReconciliation = useCallback(async () => {
     setLoadingRecon(true);
     try {
       const res = assertOk(
         await financeAPI.reconciliation4Way({ branchId, month }),
-        'Không tải được dữ liệu đối soát 4 nguồn',
+        tr('Không tải được dữ liệu đối soát 4 nguồn'),
       );
       setRecon(res?.data || res || null);
     } catch (err) {
-      toast.error(err?.message || 'Lỗi tải đối soát 4 nguồn');
+      toast.error(tr(err?.message || 'Lỗi tải đối soát 4 nguồn'));
     } finally {
       setLoadingRecon(false);
     }
-  }, [branchId, month, toast]);
+  }, [branchId, month, toast, tr]);
 
   const loadMakeupRequests = useCallback(async () => {
     setLoadingMakeup(true);
     try {
       const res = assertOk(
         await attendanceMakeupAPI.getAll({ status: makeupStatus, branchId }),
-        'Không tải được yêu cầu điểm danh bù',
+        tr('Không tải được yêu cầu điểm danh bù'),
       );
       setMakeupRequests(Array.isArray(res?.data) ? res.data : []);
     } catch (err) {
-      toast.error(err?.message || 'Lỗi tải yêu cầu điểm danh bù');
+      toast.error(tr(err?.message || 'Lỗi tải yêu cầu điểm danh bù'));
     } finally {
       setLoadingMakeup(false);
     }
-  }, [makeupStatus, branchId, toast]);
+  }, [makeupStatus, branchId, toast, tr]);
 
   useEffect(() => {
     loadTeachers();
@@ -153,19 +155,19 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
 
   const handleGenerate = async () => {
     if (!selectedTeacherId || !month) {
-      toast.error('Chọn giảng viên và tháng cần tạo bảng lương');
+      toast.error(tr('Chọn giảng viên và tháng cần tạo bảng lương'));
       return;
     }
     setActionBusyId('generate');
     try {
       assertOk(
         await payrollAPI.generate({ teacherId: selectedTeacherId, month }),
-        'Tạo bảng lương thất bại',
+        tr('Tạo bảng lương thất bại'),
       );
-      toast.success(`Đã tạo/cập nhật bảng lương tháng ${month}`);
+      toast.success(tr(`Đã tạo/cập nhật bảng lương tháng ${month}`));
       await loadStatements();
     } catch (err) {
-      toast.error(err?.message || 'Không thể tạo bảng lương');
+      toast.error(tr(err?.message || 'Không thể tạo bảng lương'));
     } finally {
       setActionBusyId('');
     }
@@ -174,12 +176,12 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
   const runStatementAction = async (id, fn, okMsg) => {
     setActionBusyId(id);
     try {
-      assertOk(await fn(), 'Thao tác bảng lương thất bại');
-      toast.success(okMsg);
+      assertOk(await fn(), tr('Thao tác bảng lương thất bại'));
+      toast.success(tr(okMsg));
       setActiveAction(null);
       await loadStatements();
     } catch (err) {
-      toast.error(err?.message || 'Thao tác thất bại');
+      toast.error(tr(err?.message || 'Thao tác thất bại'));
     } finally {
       setActionBusyId('');
     }
@@ -193,7 +195,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
     if (activeAction.type === 'pay') {
       const amt = Number(formAmount);
       if (!amt || amt <= 0) {
-        toast.error('Nhập số tiền chi trả hợp lệ');
+        toast.error(tr('Nhập số tiền chi trả hợp lệ'));
         return;
       }
       const idempotencyKey = `pay-${id}-${amt}-${Date.now()}`;
@@ -205,11 +207,11 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
     } else if (activeAction.type === 'adjust') {
       const amt = Number(formAmount);
       if (!Number.isFinite(amt) || amt === 0) {
-        toast.error('Số tiền điều chỉnh phải khác 0 (dương: thưởng/cộng, âm: khấu trừ)');
+        toast.error(tr('Số tiền điều chỉnh phải khác 0 (dương: thưởng/cộng, âm: khấu trừ)'));
         return;
       }
       if (!formReason.trim()) {
-        toast.error('Vui lòng nhập lý do điều chỉnh');
+        toast.error(tr('Vui lòng nhập lý do điều chỉnh'));
         return;
       }
       await runStatementAction(
@@ -219,7 +221,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
       );
     } else if (activeAction.type === 'dispute') {
       if (!formReason.trim()) {
-        toast.error('Vui lòng nhập lý do đối soát / tranh chấp');
+        toast.error(tr('Vui lòng nhập lý do đối soát / tranh chấp'));
         return;
       }
       await runStatementAction(
@@ -240,12 +242,12 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
           reviewNote: reviewNoteById[id] || '',
           finalizeAttendance: decision === 'approve',
         }),
-        'Không thể xử lý yêu cầu',
+        tr('Không thể xử lý yêu cầu'),
       );
-      toast.success(decision === 'approve' ? 'Đã duyệt & chốt điểm danh bù' : 'Đã từ chối yêu cầu điểm danh bù');
+      toast.success(tr(decision === 'approve' ? 'Đã duyệt & chốt điểm danh bù' : 'Đã từ chối yêu cầu điểm danh bù'));
       await loadMakeupRequests();
     } catch (err) {
-      toast.error(err?.message || 'Lỗi duyệt yêu cầu');
+      toast.error(tr(err?.message || 'Lỗi duyệt yêu cầu'));
     } finally {
       setActionBusyId('');
     }
@@ -265,10 +267,10 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
       <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-            Quản trị Lương GV, Đối soát 4 nguồn &amp; Duyệt Điểm danh bù
+            {tr('Quản trị Lương GV, Đối soát 4 nguồn & Duyệt Điểm danh bù')}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            Chu trình bảng lương 8 trạng thái, đối soát chéo Lịch học – Bảng lương – Học phí – Sổ cái và yêu cầu điểm danh bù.
+            {tr('Chu trình bảng lương 8 trạng thái, đối soát chéo Lịch học – Bảng lương – Học phí – Sổ cái và yêu cầu điểm danh bù.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-2xl">
@@ -285,11 +287,11 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 type="button"
                 onClick={() => setSubTab(tab.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                  active ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  active ? 'bg-white text-slate-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Icon size={14} />
-                {tab.label}
+                {tr(tab.label)}
               </button>
             );
           })}
@@ -301,7 +303,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
           <div className="flex flex-wrap items-end justify-between gap-3 bg-slate-50/80 border border-slate-200/70 rounded-2xl p-3">
             <div className="flex flex-wrap items-end gap-2.5">
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">Tháng lương</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">{tr('Tháng lương')}</label>
                 <input
                   type="month"
                   value={month}
@@ -310,15 +312,15 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-slate-500 mb-1">Trạng thái</label>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">{tr('Trạng thái')}</label>
                 <CmsSelect
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
                   className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-bold text-slate-800"
                 >
-                  <option value="all">Tất cả 8 trạng thái</option>
+                  <option value="all">{tr('Tất cả 8 trạng thái')}</option>
                   {Object.entries(STATUS_META).map(([k, v]) => (
-                    <option key={k} value={k}>{v.label}</option>
+                    <option key={k} value={k}>{tr(v.label)}</option>
                   ))}
                 </CmsSelect>
               </div>
@@ -328,20 +330,20 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 disabled={loadingPayroll}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
-                <RefreshCw size={13} className={loadingPayroll ? 'animate-spin' : ''} /> Làm mới
+                <RefreshCw size={13} className={loadingPayroll ? 'animate-spin' : ''} /> {tr('Làm mới')}
               </button>
             </div>
 
             {canManage && (
               <div className="flex flex-wrap items-end gap-2">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-500 mb-1">Giảng viên</label>
+                  <label className="block text-[11px] font-bold text-slate-500 mb-1">{tr('Giảng viên')}</label>
                   <CmsSelect
                     value={selectedTeacherId}
                     onChange={(e) => setSelectedTeacherId(e.target.value)}
                     className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-bold text-slate-800 max-w-[210px]"
                   >
-                    <option value="">-- Chọn giảng viên --</option>
+                    <option value="">{tr('-- Chọn giảng viên --')}</option>
                     {teachers.map((t) => (
                       <option key={String(t._id || t.id)} value={String(t._id || t.id)}>
                         {t.name}
@@ -353,9 +355,9 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                   type="button"
                   onClick={handleGenerate}
                   disabled={actionBusyId === 'generate'}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-extrabold cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 hover:bg-red-600 text-white px-3.5 py-1.5 text-xs font-extrabold cursor-pointer disabled:opacity-60"
                 >
-                  <Plus size={14} /> Tạo / Đồng bộ bảng lương
+                  <Plus size={14} /> {tr('Tạo / Đồng bộ bảng lương')}
                 </button>
               </div>
             )}
@@ -363,15 +365,15 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
             <div className="rounded-2xl bg-slate-50 border border-slate-200/70 px-3.5 py-2.5">
-              <span className="text-slate-500 font-semibold">Tổng phải trả ({statements.length} kỳ)</span>
+              <span className="text-slate-500 font-semibold">{tr(`Tổng phải trả (${statements.length} kỳ)`)}</span>
               <p className="text-base font-black text-slate-900 tabular-nums mt-0.5">{fmtMoney(statementTotals.net)}</p>
             </div>
-            <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/70 px-3.5 py-2.5">
-              <span className="text-emerald-700 font-semibold">Đã thanh toán</span>
-              <p className="text-base font-black text-emerald-700 tabular-nums mt-0.5">{fmtMoney(statementTotals.paid)}</p>
+            <div className="rounded-2xl bg-slate-100/70 border border-slate-200/70 px-3.5 py-2.5">
+              <span className="text-emerald-700 font-semibold">{tr('Đã thanh toán')}</span>
+              <p className="text-base font-black text-slate-700 tabular-nums mt-0.5">{fmtMoney(statementTotals.paid)}</p>
             </div>
             <div className="rounded-2xl bg-amber-50/70 border border-amber-200/70 px-3.5 py-2.5">
-              <span className="text-amber-700 font-semibold">Còn lại cần chi</span>
+              <span className="text-amber-700 font-semibold">{tr('Còn lại cần chi')}</span>
               <p className="text-base font-black text-amber-700 tabular-nums mt-0.5">{fmtMoney(statementTotals.remaining)}</p>
             </div>
           </div>
@@ -379,27 +381,27 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
           {activeAction && (
             <form
               onSubmit={handleSubmitModalAction}
-              className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-2.5 text-xs"
+              className="rounded-2xl border border-slate-200 bg-slate-100/60 p-3.5 space-y-2.5 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="font-extrabold text-indigo-900">
-                  {activeAction.type === 'pay' && `Chi trả lương — ${activeAction.statement.teacherName} (${activeAction.statement.month})`}
-                  {activeAction.type === 'adjust' && `Điều chỉnh lương — ${activeAction.statement.teacherName}`}
-                  {activeAction.type === 'dispute' && `Mở đối soát — ${activeAction.statement.teacherName}`}
+                <p className="font-extrabold text-slate-700">
+                  {activeAction.type === 'pay' && `${tr('Chi trả lương')} — ${activeAction.statement.teacherName} (${activeAction.statement.month})`}
+                  {activeAction.type === 'adjust' && `${tr('Điều chỉnh lương')} — ${activeAction.statement.teacherName}`}
+                  {activeAction.type === 'dispute' && `${tr('Mở đối soát')} — ${activeAction.statement.teacherName}`}
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveAction(null)}
                   className="text-slate-500 hover:text-slate-800 font-bold"
                 >
-                  Đóng
+                  {tr('Đóng')}
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {activeAction.type !== 'dispute' && (
                   <input
                     type="number"
-                    placeholder={activeAction.type === 'pay' ? 'Số tiền chi trả (VNĐ)' : 'Số tiền +/- (VNĐ)'}
+                    placeholder={tr(activeAction.type === 'pay' ? 'Số tiền chi trả (VNĐ)' : 'Số tiền +/- (VNĐ)')}
                     value={formAmount}
                     onChange={(e) => setFormAmount(e.target.value)}
                     className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-bold"
@@ -411,14 +413,14 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                     onChange={(e) => setFormMethod(e.target.value)}
                     className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 font-bold"
                   >
-                    <option value="bank_transfer">Chuyển khoản</option>
-                    <option value="cash">Tiền mặt</option>
+                    <option value="bank_transfer">{tr('Chuyển khoản')}</option>
+                    <option value="cash">{tr('Tiền mặt')}</option>
                     <option value="vietqr">VietQR</option>
                   </CmsSelect>
                 )}
                 <input
                   type="text"
-                  placeholder={activeAction.type === 'pay' ? 'Ghi chú chứng từ (tuỳ chọn)' : 'Lý do bắt buộc'}
+                  placeholder={tr(activeAction.type === 'pay' ? 'Ghi chú chứng từ (tuỳ chọn)' : 'Lý do bắt buộc')}
                   value={formReason}
                   onChange={(e) => setFormReason(e.target.value)}
                   className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 font-semibold sm:col-span-2"
@@ -428,9 +430,9 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 <button
                   type="submit"
                   disabled={!!actionBusyId}
-                  className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1.5 font-bold cursor-pointer"
+                  className="rounded-xl bg-red-600 hover:bg-red-600 text-white px-4 py-1.5 font-bold cursor-pointer"
                 >
-                  Xác nhận
+                  {tr('Xác nhận')}
                 </button>
               </div>
             </form>
@@ -440,20 +442,20 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
             <table className="min-w-full text-xs">
               <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px]">
                 <tr>
-                  <th className="text-left px-3 py-2.5">Giảng viên / Kỳ</th>
-                  <th className="text-right px-3 py-2.5">Số buổi</th>
-                  <th className="text-right px-3 py-2.5">Thực nhận</th>
-                  <th className="text-right px-3 py-2.5">Đã trả</th>
-                  <th className="text-right px-3 py-2.5">Còn lại</th>
-                  <th className="text-center px-3 py-2.5">Trạng thái</th>
-                  <th className="text-right px-3 py-2.5">Thao tác</th>
+                  <th className="text-left px-3 py-2.5">{tr('Giảng viên / Kỳ')}</th>
+                  <th className="text-right px-3 py-2.5">{tr('Số buổi')}</th>
+                  <th className="text-right px-3 py-2.5">{tr('Thực nhận')}</th>
+                  <th className="text-right px-3 py-2.5">{tr('Đã trả')}</th>
+                  <th className="text-right px-3 py-2.5">{tr('Còn lại')}</th>
+                  <th className="text-center px-3 py-2.5">{tr('Trạng thái')}</th>
+                  <th className="text-right px-3 py-2.5">{tr('Thao tác')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {statements.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="text-center py-8 text-slate-400">
-                      {loadingPayroll ? 'Đang tải bảng lương...' : 'Chưa có bảng lương nào trong kỳ đã chọn.'}
+                      {tr(loadingPayroll ? 'Đang tải bảng lương...' : 'Chưa có bảng lương nào trong kỳ đã chọn.')}
                     </td>
                   </tr>
                 ) : statements.map((st) => {
@@ -463,16 +465,16 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                   return (
                     <tr key={id} className="hover:bg-slate-50/70">
                       <td className="px-3 py-2.5">
-                        <p className="font-bold text-slate-900">{st.teacherName || 'Giảng viên'}</p>
-                        <p className="text-[11px] text-slate-500">Kỳ {st.month}</p>
+                        <p className="font-bold text-slate-900">{st.teacherName || tr('Giảng viên')}</p>
+                        <p className="text-[11px] text-slate-500">{tr('Period')} {st.month}</p>
                       </td>
                       <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{st.sessionsCount ?? st.totalSessions ?? 0}</td>
                       <td className="px-3 py-2.5 text-right font-bold text-slate-900 tabular-nums">{fmtMoney(st.netPayableAmount ?? st.calculatedAmount)}</td>
-                      <td className="px-3 py-2.5 text-right font-bold text-emerald-700 tabular-nums">{fmtMoney(st.paidAmount)}</td>
+                      <td className="px-3 py-2.5 text-right font-bold text-slate-700 tabular-nums">{fmtMoney(st.paidAmount)}</td>
                       <td className="px-3 py-2.5 text-right font-bold text-amber-700 tabular-nums">{fmtMoney(st.remainingAmount)}</td>
                       <td className="px-3 py-2.5 text-center">
                         <span className={`inline-flex px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${meta.cls}`}>
-                          {meta.label}
+                          {tr(meta.label)}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 text-right">
@@ -485,7 +487,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                                 onClick={() => runStatementAction(id, () => payrollAPI.submit(id), 'Đã gửi duyệt bảng lương')}
                                 className="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 font-bold hover:bg-amber-100 cursor-pointer"
                               >
-                                Gửi duyệt
+                                {tr('Gửi duyệt')}
                               </button>
                             )}
                             {['draft', 'pending_review', 'disputed', 'adjusted'].includes(st.status) && (
@@ -495,7 +497,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                                 onClick={() => runStatementAction(id, () => payrollAPI.approve(id, {}), 'Đã phê duyệt bảng lương')}
                                 className="px-2 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 font-bold hover:bg-sky-100 cursor-pointer"
                               >
-                                Duyệt
+                                {tr('Duyệt')}
                               </button>
                             )}
                             {['approved', 'partially_paid', 'adjusted'].includes(st.status) && (Number(st.remainingAmount) || 0) > 0 && (
@@ -508,9 +510,9 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                                   setFormMethod('bank_transfer');
                                   setActiveAction({ type: 'pay', statement: st });
                                 }}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600 text-white font-bold hover:bg-red-600 cursor-pointer"
                               >
-                                <Banknote size={12} /> Chi trả
+                                <Banknote size={12} /> {tr('Chi trả')}
                               </button>
                             )}
                             {['draft', 'pending_review', 'approved', 'disputed', 'adjusted'].includes(st.status) && (
@@ -522,9 +524,9 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                                   setFormReason('');
                                   setActiveAction({ type: 'adjust', statement: st });
                                 }}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 font-bold hover:bg-purple-100 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 font-bold hover:bg-slate-100 cursor-pointer"
                               >
-                                <SlidersHorizontal size={12} /> Điều chỉnh
+                                <SlidersHorizontal size={12} /> {tr('Adjust')}
                               </button>
                             )}
                             {['pending_review', 'approved'].includes(st.status) && (
@@ -537,7 +539,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                                 }}
                                 className="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold hover:bg-rose-100 cursor-pointer"
                               >
-                                Đối soát
+                                {tr('Đối soát')}
                               </button>
                             )}
                             {st.status === 'paid' && (
@@ -545,9 +547,9 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                                 type="button"
                                 disabled={busy}
                                 onClick={() => runStatementAction(id, () => payrollAPI.lock(id, {}), 'Đã khóa kỳ bảng lương')}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-slate-900 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800 text-white font-bold hover:bg-red-600 cursor-pointer"
                               >
-                                <Lock size={12} /> Khóa kỳ
+                                <Lock size={12} /> {tr('Khóa kỳ')}
                               </button>
                             )}
                           </div>
@@ -578,11 +580,11 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 disabled={loadingRecon}
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
               >
-                <RefreshCw size={13} className={loadingRecon ? 'animate-spin' : ''} /> Đối soát lại
+                <RefreshCw size={13} className={loadingRecon ? 'animate-spin' : ''} /> {tr('Đối soát lại')}
               </button>
             </div>
             {recon?.monthLabel && (
-              <span className="text-xs font-bold text-slate-500">Kỳ đối soát: {recon.monthLabel}</span>
+              <span className="text-xs font-bold text-slate-500">{tr('Kỳ đối soát')}: {recon.monthLabel}</span>
             )}
           </div>
 
@@ -590,39 +592,39 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                  <p className="text-slate-500 font-bold">1. Lịch dạy &amp; Điểm danh</p>
+                  <p className="text-slate-500 font-bold">{tr('1. Lịch dạy & Điểm danh')}</p>
                   <p className="text-base font-black text-slate-900 mt-1 tabular-nums">
                     {fmtMoney(recon.sources?.schedules?.earnedAmount)}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {recon.sources?.schedules?.payableCount || 0} buổi hợp lệ · {recon.sources?.schedules?.unpaidSessionCount || 0} buổi chưa trả
+                    {tr(`${recon.sources?.schedules?.payableCount || 0} buổi hợp lệ · ${recon.sources?.schedules?.unpaidSessionCount || 0} buổi chưa trả`)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                  <p className="text-slate-500 font-bold">2. Bảng lương &amp; Phiếu chi</p>
-                  <p className="text-base font-black text-indigo-700 mt-1 tabular-nums">
+                  <p className="text-slate-500 font-bold">{tr('2. Bảng lương & Phiếu chi')}</p>
+                  <p className="text-base font-black text-slate-700 mt-1 tabular-nums">
                     {fmtMoney(recon.sources?.payroll?.transactionsPaidTotal)}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    {recon.sources?.payroll?.statementsCount || 0} bảng lương · {recon.sources?.payroll?.phantomTxCount || 0} phiếu chi treo
+                    {tr(`${recon.sources?.payroll?.statementsCount || 0} bảng lương · ${recon.sources?.payroll?.phantomTxCount || 0} phiếu chi treo`)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                  <p className="text-slate-500 font-bold">3. Ghi danh vs Hóa đơn</p>
-                  <p className="text-base font-black text-emerald-700 mt-1 tabular-nums">
+                  <p className="text-slate-500 font-bold">{tr('3. Ghi danh vs Hóa đơn')}</p>
+                  <p className="text-base font-black text-slate-700 mt-1 tabular-nums">
                     {fmtMoney(recon.sources?.tuition?.invoiceIssuedTotal)}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Lệch ghi danh/HĐ: {fmtMoney(recon.deltas?.enrollmentVsInvoice)}
+                    {tr('Lệch ghi danh/HĐ')}: {fmtMoney(recon.deltas?.enrollmentVsInvoice)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5">
-                  <p className="text-slate-500 font-bold">4. Sổ cái kế toán (Ledger)</p>
+                  <p className="text-slate-500 font-bold">{tr('4. Sổ cái kế toán (Ledger)')}</p>
                   <p className="text-base font-black text-slate-900 mt-1 tabular-nums">
                     {fmtMoney(recon.sources?.ledger?.teacherSalary)}
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Thu ròng: {fmtMoney(recon.sources?.ledger?.netRevenue)} · Lệch lương: {fmtMoney(recon.deltas?.txPaidVsLedgerSalary)}
+                    {tr('Thu ròng')}: {fmtMoney(recon.sources?.ledger?.netRevenue)} · {tr('Lệch lương')}: {fmtMoney(recon.deltas?.txPaidVsLedgerSalary)}
                   </p>
                 </div>
               </div>
@@ -630,7 +632,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
               {Array.isArray(recon.anomalies) && recon.anomalies.length > 0 ? (
                 <div className="rounded-2xl border border-rose-200 bg-rose-50/80 p-3 space-y-1.5">
                   <p className="text-xs font-extrabold text-rose-800 inline-flex items-center gap-1.5">
-                    <AlertTriangle size={14} /> Phát hiện {recon.anomalies.length} cảnh báo lệch đối soát
+                    <AlertTriangle size={14} /> {tr(`Phát hiện ${recon.anomalies.length} cảnh báo lệch đối soát`)}
                   </p>
                   {recon.anomalies.map((a, idx) => (
                     <p key={`${a.type}-${idx}`} className="text-xs text-rose-700">
@@ -639,8 +641,8 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                   ))}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs font-bold text-emerald-800 inline-flex items-center gap-2">
-                  <CheckCircle2 size={15} /> Các nguồn dữ liệu trong kỳ đã khớp, chưa phát hiện sai lệch bất thường.
+                <div className="rounded-2xl border border-slate-200 bg-slate-100/70 px-3.5 py-2.5 text-xs font-bold text-slate-700 inline-flex items-center gap-2">
+                  <CheckCircle2 size={15} /> {tr('Các nguồn dữ liệu trong kỳ đã khớp, chưa phát hiện sai lệch bất thường.')}
                 </div>
               )}
 
@@ -648,12 +650,12 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 <table className="min-w-full text-xs">
                   <thead className="bg-slate-50 text-slate-600 font-bold uppercase text-[11px]">
                     <tr>
-                      <th className="text-left px-3 py-2">Giảng viên</th>
-                      <th className="text-right px-3 py-2">Buổi hợp lệ</th>
-                      <th className="text-right px-3 py-2">Công phát sinh</th>
-                      <th className="text-right px-3 py-2">Bảng lương</th>
-                      <th className="text-right px-3 py-2">Đã chi (TX)</th>
-                      <th className="text-right px-3 py-2">Chênh lệch</th>
+                      <th className="text-left px-3 py-2">{tr('Giảng viên')}</th>
+                      <th className="text-right px-3 py-2">{tr('Buổi hợp lệ')}</th>
+                      <th className="text-right px-3 py-2">{tr('Công phát sinh')}</th>
+                      <th className="text-right px-3 py-2">{tr('Bảng lương')}</th>
+                      <th className="text-right px-3 py-2">{tr('Đã chi (TX)')}</th>
+                      <th className="text-right px-3 py-2">{tr('Chênh lệch')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -663,7 +665,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                         <td className="px-3 py-2 text-right tabular-nums">{row.payableCount}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(row.earnedAmount)}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{fmtMoney(row.statementCalculated)}</td>
-                        <td className="px-3 py-2 text-right tabular-nums text-emerald-700 font-bold">{fmtMoney(row.transactionPaid)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums text-slate-700 font-bold">{fmtMoney(row.transactionPaid)}</td>
                         <td className={`px-3 py-2 text-right tabular-nums font-bold ${row.deltaEarnedVsPaid !== 0 ? 'text-amber-700' : 'text-slate-500'}`}>
                           {fmtMoney(row.deltaEarnedVsPaid)}
                         </td>
@@ -685,10 +687,10 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
               onChange={(e) => setMakeupStatus(e.target.value)}
               className="rounded-xl border border-slate-200 bg-white px-3 !py-1.5 text-xs font-bold text-slate-800"
             >
-              <option value="pending">Chờ duyệt</option>
-              <option value="approved">Đã duyệt</option>
-              <option value="rejected">Từ chối</option>
-              <option value="all">Tất cả</option>
+              <option value="pending">{tr('Chờ duyệt')}</option>
+              <option value="approved">{tr('Đã duyệt')}</option>
+              <option value="rejected">{tr('Đã từ chối')}</option>
+              <option value="all">{tr('Tất cả')}</option>
             </CmsSelect>
             <button
               type="button"
@@ -696,14 +698,14 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
               disabled={loadingMakeup}
               className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
             >
-              <RefreshCw size={13} className={loadingMakeup ? 'animate-spin' : ''} /> Làm mới
+              <RefreshCw size={13} className={loadingMakeup ? 'animate-spin' : ''} /> {tr('Làm mới')}
             </button>
           </div>
 
           <div className="space-y-2.5">
             {makeupRequests.length === 0 ? (
               <p className="text-center py-8 text-xs text-slate-400">
-                {loadingMakeup ? 'Đang tải yêu cầu điểm danh bù...' : 'Không có yêu cầu điểm danh bù nào.'}
+                {tr(loadingMakeup ? 'Đang tải yêu cầu điểm danh bù...' : 'Không có yêu cầu điểm danh bù nào.')}
               </p>
             ) : makeupRequests.map((reqDoc) => {
               const id = String(reqDoc._id || reqDoc.id);
@@ -713,15 +715,15 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                 <div key={id} className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3.5 flex flex-col gap-2 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-slate-900">{reqDoc.teacherName || 'Giảng viên'}</span>
+                      <span className="font-extrabold text-slate-900">{reqDoc.teacherName || tr('Giảng viên')}</span>
                       <span className="text-slate-400">•</span>
-                      <span className="font-bold text-slate-700">HV: {reqDoc.studentName || 'Học viên'}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 font-semibold text-[11px]">
-                        {REQUEST_TYPE_LABELS[reqDoc.requestType] || reqDoc.requestType}
+                      <span className="font-bold text-slate-700">{tr('Học viên:')} {reqDoc.studentName || tr('Học viên')}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                        {tr(REQUEST_TYPE_LABELS[reqDoc.requestType] || reqDoc.requestType)}
                       </span>
                     </div>
                     <span className={`px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${meta.cls}`}>
-                      {meta.label}
+                      {tr(meta.label)}
                     </span>
                   </div>
                   {reqDoc.reason && (
@@ -731,7 +733,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                     <div className="flex flex-wrap items-center gap-2 pt-1">
                       <input
                         type="text"
-                        placeholder="Ghi chú duyệt / lý do từ chối..."
+                        placeholder={tr('Ghi chú duyệt / lý do từ chối...')}
                         value={reviewNoteById[id] || ''}
                         onChange={(e) => setReviewNoteById((prev) => ({ ...prev, [id]: e.target.value }))}
                         className="flex-1 min-w-[200px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs"
@@ -740,9 +742,9 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                         type="button"
                         disabled={busy}
                         onClick={() => handleReviewMakeup(reqDoc, 'approve')}
-                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 font-bold cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-xl bg-red-600 hover:bg-red-600 text-white px-3 py-1.5 font-bold cursor-pointer"
                       >
-                        <CheckCircle2 size={13} /> Duyệt &amp; chốt bù
+                        <CheckCircle2 size={13} /> {tr('Duyệt & chốt bù')}
                       </button>
                       <button
                         type="button"
@@ -750,7 +752,7 @@ export default function AdminPayrollReconciliationPanel({ branchId = 'all', canM
                         onClick={() => handleReviewMakeup(reqDoc, 'reject')}
                         className="inline-flex items-center gap-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 font-bold cursor-pointer"
                       >
-                        <XCircle size={13} /> Từ chối
+                        <XCircle size={13} /> {tr('Từ chối')}
                       </button>
                     </div>
                   )}

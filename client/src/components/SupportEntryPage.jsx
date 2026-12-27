@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Bot,
   ChevronDown,
+  Bot,
   Headphones,
   Mail,
   MessageCircle,
@@ -19,9 +19,11 @@ import {
   Award,
   Loader2,
 } from 'lucide-react';
+import AiRobotAvatar from './ui/AiRobotAvatar';
 import { TEACHER_WELCOME_CHIPS, STUDENT_WELCOME_CHIPS } from '../utils/aiSupport';
 import { messagesAPI } from '../services/api';
 import { useSocket } from '../context/SocketContext';
+import { useLanguage } from '../context/LanguageContext';
 import { findDesignatedSupportAgent } from '../utils/supportPresence';
 import { resolveAvatarUrl } from '../utils/defaultAvatars';
 import { dewClass } from '../utils/dewskillTheme';
@@ -73,6 +75,7 @@ const STUDENT_FAQS = [
 ];
 
 export default function SupportEntryPage() {
+  const { t } = useLanguage();
   const [openFaqIndex, setOpenFaqIndex] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [loadingAgent, setLoadingAgent] = useState(true);
@@ -136,15 +139,15 @@ export default function SupportEntryPage() {
   return (
     <div className="mx-auto w-full max-w-5xl lg:max-w-none pt-4 pb-12 px-3 sm:px-6 lg:px-0 lg:py-0 space-y-6">
       {/* ─── Hero Header ─── */}
-      <section className="dew-card p-6 sm:p-8 relative overflow-hidden transition-all">
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs relative overflow-hidden transition-all">
         <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-          <div className="w-16 h-16 shrink-0 rounded-full flex items-center justify-center shadow-md bg-slate-900 border border-white/40 text-white">
-            <Headphones size={32} strokeWidth={2.3} />
+          <div className="w-16 h-16 shrink-0 rounded-2xl flex items-center justify-center shadow-xs bg-red-600 text-white">
+            <Headphones size={30} strokeWidth={2.2} />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-2 bg-white/90 border border-slate-200 text-slate-700 shadow-xs">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold mb-2 bg-slate-50 border border-slate-200 text-slate-700">
               <span className="w-2 h-2 rounded-full animate-ping bg-emerald-500" />
-              Trung tâm Chăm sóc & Hỗ trợ Tin học
+              Trung tâm Chăm sóc &amp; Hỗ trợ Tin học
             </div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
               Trung tâm Hỗ trợ GiaSuTinHoc24h
@@ -159,16 +162,14 @@ export default function SupportEntryPage() {
       {/* ─── 2 Main Support Channels ─── */}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Card 1: Trợ lý AI */}
-        <div className="dew-card p-6 transition-all flex flex-col justify-between">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs transition-all flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-800 border border-slate-200 flex items-center justify-center shrink-0">
-                  <Bot size={26} strokeWidth={2.2} />
-                </div>
+                <AiRobotAvatar size={48} roundedClass="rounded-2xl" ringClass="border border-slate-200 shadow-xs" />
                 <div>
                   <h2 className="text-base font-extrabold text-slate-900">
-                    Trợ lý AI GiaSuTinHoc24h
+                    AI Tin Học
                   </h2>
                   <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600">
                     <span className="w-2 h-2 rounded-full bg-emerald-500" />
@@ -207,7 +208,7 @@ export default function SupportEntryPage() {
           <button
             type="button"
             onClick={() => chooseSupport('ai')}
-            className="dew-btn-primary w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-extrabold cursor-pointer"
+            className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-700 px-5 py-3 text-sm font-bold text-white shadow-xs transition cursor-pointer"
           >
             <Bot size={18} strokeWidth={2.4} />
             <span>Hỏi Trợ lý AI ngay</span>
@@ -215,7 +216,7 @@ export default function SupportEntryPage() {
         </div>
 
         {/* Card 2: Chuyên viên Hỗ trợ Trực tiếp */}
-        <div className="dew-card dew-card-accent-blue p-6 transition-all flex flex-col justify-between">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs transition-all flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-3 min-w-0">
@@ -312,10 +313,10 @@ export default function SupportEntryPage() {
             type="button"
             disabled={!designatedAgent}
             onClick={() => chooseSupport('staff', '', designatedAgent)}
-            className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-extrabold transition-all ${
+            className={`w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition-all ${
               designatedAgent
-                ? 'dew-btn-white text-slate-800 cursor-pointer'
-                : 'rounded-full bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
+                ? 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400 shadow-xs cursor-pointer'
+                : 'bg-slate-100 border border-slate-200 text-slate-400 cursor-not-allowed'
             }`}
           >
             <MessageCircle size={18} strokeWidth={2.4} />
@@ -328,7 +329,7 @@ export default function SupportEntryPage() {
 
       {/* ─── Hotline & Quick Contacts ─── */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 lg:gap-5">
-        <div className="dew-card p-4 flex items-center gap-3.5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
             <Phone size={20} />
           </div>
@@ -340,7 +341,7 @@ export default function SupportEntryPage() {
           </div>
         </div>
 
-        <div className="dew-card p-4 flex items-center gap-3.5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
             <Mail size={20} />
           </div>
@@ -352,7 +353,7 @@ export default function SupportEntryPage() {
           </div>
         </div>
 
-        <div className="dew-card p-4 flex items-center gap-3.5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
             <Clock size={20} />
           </div>
@@ -366,7 +367,7 @@ export default function SupportEntryPage() {
       </section>
 
       {/* ─── Frequently Asked Questions (FAQ) ─── */}
-      <section className="dew-card p-6 sm:p-7">
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-xs">
         <div className="flex items-center gap-2.5 mb-5 pb-3 border-b border-slate-100">
           <HelpCircle size={22} className="text-slate-700" />
           <h2 className="text-base sm:text-lg font-extrabold text-slate-900">
@@ -420,9 +421,9 @@ export default function SupportEntryPage() {
         'rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4',
       )}>
         <div className="space-y-1">
-          <p className="text-sm font-extrabold text-slate-900">Điều khoản sử dụng &amp; Chính sách bảo mật</p>
+          <p className="text-sm font-extrabold text-slate-900">{t('Điều khoản sử dụng & Chính sách bảo mật', 'Terms of Use & Privacy Policy')}</p>
           <p className="text-xs text-slate-500">
-            Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h.
+            {t('Xem quy định bảo vệ dữ liệu học tập, quyền thiết bị và điều khoản sử dụng tài khoản GiaSuTinHoc24h.', 'Review learning data protection, device permissions, and account terms for GiaSuTinHoc24h.')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -431,14 +432,14 @@ export default function SupportEntryPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900 transition"
           >
             <Scale size={14} />
-            <span>Điều khoản sử dụng</span>
+            <span>{t('Điều khoản sử dụng', 'Terms of Use')}</span>
           </Link>
           <Link
             to="/bao-mat"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 transition"
           >
             <ShieldCheck size={14} />
-            <span>Chính sách bảo mật</span>
+            <span>{t('Chính sách bảo mật', 'Privacy Policy')}</span>
           </Link>
         </div>
       </section>

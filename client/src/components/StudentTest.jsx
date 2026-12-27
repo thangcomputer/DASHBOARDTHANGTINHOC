@@ -56,7 +56,7 @@ const ConfirmModal = ({ title, message, boldText, onConfirm, onCancel, confirmLa
       </p>
       <div className="flex gap-3 mt-5">
         <button onClick={onCancel} className="flex-1 py-2.5 border border-gray-200 rounded-xl text-gray-600 font-semibold text-sm hover:bg-gray-50">{cancelLabel}</button>
-        <button onClick={onConfirm} className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-white font-bold text-sm transition-all">{confirmLabel}</button>
+        <button onClick={onConfirm} className="flex-1 py-2.5 bg-red-600 hover:bg-red-600 rounded-xl text-white font-bold text-sm transition-all">{confirmLabel}</button>
       </div>
     </div>
   </div>
@@ -698,7 +698,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
       });
     }
     // 🔔 Thông báo admin (persistent)
-    addNotification(null, 'admin', `⚠️ Vi phạm thi cử: ${session.name || studentName} - môn ${meta.label}. Lý do: ${reason}`);
+    addNotification(null, 'admin', `Vi phạm thi cử: ${session.name || studentName} - môn ${meta.label}. Lý do: ${reason}`);
   }, [socket, STUDENT_ID, session.name, studentName, teacherId, meta.label, addNotification, applyFailAndLock]);
 
   // Kiểm tra dấu vết tải lại trang từ lần trước (theo từng học viên)
@@ -768,20 +768,20 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
         clearCertificationAttempt(attemptKey);
         setPhase('result');
         if (!result.idempotent) {
-          addNotification(null, 'admin', `❌ Học viên ${studentName} rớt trắc nghiệm môn ${meta.label}: ${result.score}/${result.total} (${result.percentage}%)`);
+          addNotification(null, 'admin', `Học viên ${studentName} rớt trắc nghiệm môn ${meta.label}: ${result.score}/${result.total} (${result.percentage}%)`);
         }
       } else if (!requiresEssay) {
         clearCertificationAttempt(attemptKey);
         setPhase('result');
         if (!result.idempotent) {
-          addNotification(null, 'admin', `✅ Học viên ${studentName} đạt môn ${meta.label} (chỉ trắc nghiệm): ${result.score}/${result.total} (${result.percentage}%).`);
+          addNotification(null, 'admin', `Học viên ${studentName} đạt môn ${meta.label} (chỉ trắc nghiệm): ${result.score}/${result.total} (${result.percentage}%).`);
         }
       } else {
         examPhaseRef.current = 'essay';
         setTimeLeft(meta.essayTime);
         setTab('tu_luan');
         if (!result.idempotent) {
-          addNotification(null, 'admin', `✅ Học viên ${studentName} đạt trắc nghiệm môn ${meta.label}: ${result.score}/${result.total} (${result.percentage}%). Đang làm phần thực hành.`);
+          addNotification(null, 'admin', `Học viên ${studentName} đạt trắc nghiệm môn ${meta.label}: ${result.score}/${result.total} (${result.percentage}%). Đang làm phần thực hành.`);
         }
       }
     } catch (err) {
@@ -873,7 +873,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
     setUploadDone(true);
     setPhase('result');
     if (essayFileStored) {
-      addNotification(null, 'admin', `📝 Học viên ${session.name || studentName} đã nộp bài thực hành môn ${meta.label}. Vui lòng chấm điểm.`);
+      addNotification(null, 'admin', `Học viên ${session.name || studentName} đã nộp bài thực hành môn ${meta.label}. Vui lòng chấm điểm.`);
     }
   }, [uploadFile, serverResult, updateExamProgress, showModal, addNotification, session.name, studentName, meta.label, attemptKey]);
 
@@ -914,7 +914,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
         <div className="max-w-md text-center bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
           <p className="text-lg font-bold text-slate-900">Phiên đăng nhập không hợp lệ</p>
           <p className="text-sm text-slate-500 mt-2">Vui lòng đăng xuất và đăng nhập lại trước khi làm bài thi.</p>
-          <button type="button" onClick={onBack} className="mt-4 px-4 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm">
+          <button type="button" onClick={onBack} className="mt-4 px-4 py-2 rounded-xl bg-red-600 text-white font-bold text-sm">
             Quay lại Phòng thi
           </button>
         </div>
@@ -998,8 +998,8 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
               <div className="space-y-1.5 relative mt-3">
                 {/* Nút số 1 được đóng khung đỏ */}
                 <div className="relative">
-                  <div className="absolute -left-[5px] -right-[5px] -top-[5px] -bottom-[5px] border-2 border-emerald-500 rounded-[14px] pointer-events-none" />
-                  <div className="bg-green-200/50 text-green-800 text-center py-1.5 rounded-[10px] font-bold text-xs">Cho phép mỗi khi truy cập...</div>
+                  <div className="absolute -left-[5px] -right-[5px] -top-[5px] -bottom-[5px] border-2 border-slate-200 rounded-[14px] pointer-events-none" />
+                  <div className="bg-slate-100/50 text-slate-700 text-center py-1.5 rounded-[10px] font-bold text-xs">Cho phép mỗi khi truy cập...</div>
                   {/* SVG Arrow Pointing UP-LEFT */}
                   <svg className="absolute -right-[20px] -bottom-[20px] w-6 h-6 text-red-500 animate-bounce pointer-events-none"
                     fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24" strokeLinecap="round" strokeLinejoin="round">
@@ -1009,14 +1009,14 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                   </svg>
                 </div>
 
-                <div className="bg-green-100/50 text-green-700 text-center py-1.5 rounded-[10px] font-bold text-xs opacity-40 mix-blend-luminosity">Cho phép lần này</div>
-                <div className="bg-green-100/50 text-green-700 text-center py-1.5 rounded-[10px] font-bold text-xs opacity-40 mix-blend-luminosity">Không bao giờ cho phép</div>
+                <div className="bg-slate-100/50 text-slate-700 text-center py-1.5 rounded-[10px] font-bold text-xs opacity-40 mix-blend-luminosity">Cho phép lần này</div>
+                <div className="bg-slate-100/50 text-slate-700 text-center py-1.5 rounded-[10px] font-bold text-xs opacity-40 mix-blend-luminosity">Không bao giờ cho phép</div>
               </div>
             </div>
 
             <div className="min-w-0 sm:col-start-1 sm:row-start-2 sm:text-left">
               {/* Trạng thái Sẵn sàng */}
-              <div className={`py-2 rounded-[14px] font-black text-xs mb-3 flex items-center justify-center gap-1.5 transition-all duration-300 ${cameraReady ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-400 opacity-60'}`}>
+              <div className={`py-2 rounded-[14px] font-black text-xs mb-3 flex items-center justify-center gap-1.5 transition-all duration-300 ${cameraReady ? 'bg-slate-100 text-slate-700' : 'bg-slate-100 text-slate-400 opacity-60'}`}>
                 <CheckCircle size={13} className={cameraReady ? '' : 'grayscale'} /> Camera đã sẵn sàng!
               </div>
 
@@ -1026,7 +1026,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                 disabled={!canStartExam}
                 onClick={() => beginOrResumeExam()}
                 className={`w-full py-3 font-black rounded-[14px] transition-all text-xs sm:text-sm flex items-center justify-center gap-2 ${canStartExam
-                  ? 'bg-emerald-500 text-white shadow-xl shadow-emerald-500/30 hover:bg-emerald-600 hover:scale-[1.02] active:scale-95'
+                  ? 'bg-emerald-500 text-white shadow-xl shadow-slate-900/10 hover:bg-emerald-600 hover:scale-[1.02] active:scale-95'
                   : 'bg-slate-100 text-slate-400 border-2 border-slate-200 cursor-not-allowed'
                   }`}>
                 {questionsLoading
@@ -1055,7 +1055,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
   if (phase === 'banned') return (
     <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-        <div className="bg-gradient-to-r from-emerald-700 to-emerald-600 px-8 py-6 text-center">
+        <div className="bg-red-600 px-8 py-6 text-center">
           <div className="mb-3 flex justify-center"><Ban size={48} className="text-white" /></div>
           <h2 className="text-white font-black text-xl">Tạm khóa quyền thi</h2>
           <p className="text-red-200 text-sm mt-1">Hệ thống phát hiện vi phạm</p>
@@ -1106,7 +1106,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
           <div className="bg-white rounded-2xl border p-5">
             <h3 className="font-bold text-gray-700 mb-3 flex items-center gap-2 text-sm"><Paperclip size={15} /> Nộp bài tự luận</h3>
             {uploadDone ? (
-              <div className="flex items-center gap-2 text-green-600 font-semibold p-3 bg-green-50 rounded-xl text-sm">
+              <div className="flex items-center gap-2 text-slate-700 font-semibold p-3 bg-slate-100 rounded-xl text-sm">
                 <CheckCircle size={16} /> Đã nộp! File đã được gửi đến giám khảo.
               </div>
             ) : (
@@ -1120,7 +1120,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                   type="button"
                   disabled={tuLuanSubmitting || !uploadFile}
                   onClick={() => { if (!uploadFile) return; void handleFinalTuLuan(); }}
-                  className="w-full py-2.5 bg-green-600 hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-45 text-white font-bold rounded-xl text-sm"
+                  className="w-full py-2.5 bg-red-600 hover:bg-red-600 disabled:cursor-not-allowed disabled:opacity-45 text-white font-bold rounded-xl text-sm"
                 >
                   {tuLuanSubmitting ? 'Đang tải lên…' : uploadFile ? 'Nộp bài tự luận' : 'Chọn file để nộp bài'}
                 </button>
@@ -1129,7 +1129,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
           </div>
         )}
         {passed && !meta.essayRequired && (
-          <div className="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-5 text-center">
+          <div className="bg-slate-100 border-2 border-slate-200 rounded-2xl p-5 text-center">
             <p className="text-emerald-800 font-bold text-sm">Môn này chỉ yêu cầu trắc nghiệm - bạn đã hoàn thành.</p>
           </div>
         )}
@@ -1267,7 +1267,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                     }`}
                 >
                   {tab === 'trac_nghiem' && (
-                    <span className="absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-emerald-600" />
+                    <span className="absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-red-600" />
                   )}
                   Trắc nghiệm
                   {isTracNghiemSubmitted && <CheckCircle size={16} className="text-emerald-500" />}
@@ -1286,7 +1286,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                     }`}
                 >
                   {tab === 'tu_luan' && isTracNghiemSubmitted && meta.essayRequired && (
-                    <span className="absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-emerald-600" />
+                    <span className="absolute bottom-0 left-4 right-4 h-0.5 rounded-full bg-red-600" />
                   )}
                   Thực hành / Tự luận
                   {!meta.essayRequired
@@ -1340,7 +1340,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                         >
                           <span
                             className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-black md:h-8 md:w-8 md:text-xs ${answers[currentQ] === i
-                              ? 'bg-emerald-600 text-white'
+                              ? 'bg-red-600 text-white'
                               : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200'
                               }`}
                           >
@@ -1383,7 +1383,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                   <div className="p-4 md:p-6 lg:p-7">
                     {uploadDone ? (
                       <div className="py-12 text-center">
-                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
+                        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-700">
                           <CheckCircle size={36} />
                         </div>
                         <h3 className="text-xl font-black text-slate-900">Đã nộp bài thực hành</h3>
@@ -1498,7 +1498,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                             type="button"
                             disabled={tuLuanSubmitting || !uploadFile}
                             onClick={trySubmitTuLuan}
-                            className="flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-3 text-sm font-black text-white shadow-lg shadow-emerald-500/25 transition hover:from-emerald-700 hover:to-emerald-800 disabled:cursor-not-allowed disabled:opacity-45"
+                            className="flex items-center justify-center gap-2 rounded-2xl bg-red-600 px-4 py-3 text-sm font-black text-white shadow-lg shadow-slate-900/10 transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
                           >
                             <Send size={18} /> {tuLuanSubmitting ? 'Đang tải lên…' : uploadFile ? 'Nộp bài' : 'Chọn file'}
                           </button>
@@ -1534,9 +1534,9 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                         disabled={isTracNghiemSubmitted || tab !== 'trac_nghiem'}
                         onClick={() => setCurrentQ(i)}
                         className={`flex aspect-square items-center justify-center rounded-lg text-xs font-black transition sm:rounded-xl sm:text-sm md:text-[0.95rem] ${active
-                          ? 'bg-emerald-600 text-white shadow-md shadow-indigo-500/30 ring-2 ring-indigo-300 ring-offset-1 ring-offset-white'
+                          ? 'bg-red-600 text-white shadow-md shadow-indigo-500/30 ring-2 ring-indigo-300 ring-offset-1 ring-offset-white'
                           : done
-                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+                            ? 'border border-slate-200 bg-slate-100 text-slate-700 hover:bg-slate-100'
                             : 'border border-slate-200 bg-slate-50 text-slate-500 hover:border-slate-300 hover:bg-white'
                           } ${isTracNghiemSubmitted || tab !== 'trac_nghiem' ? 'cursor-default opacity-60' : ''}`}
                       >
@@ -1547,7 +1547,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
                 </div>
                 <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs font-semibold text-slate-600 md:text-xs">
                   <span className="flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded bg-emerald-600" />
+                    <span className="h-2.5 w-2.5 rounded bg-red-600" />
                     Đang xem
                   </span>
                   <span className="flex items-center gap-1.5">
@@ -1577,7 +1577,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
               <p className="text-xs font-bold  tracking-wider text-slate-400">Tiến độ</p>
               <p className="text-sm font-semibold text-slate-700">
                 Đã trả lời{' '}
-                <span className={answeredCount === TOTAL ? 'text-emerald-600' : 'text-amber-600'}>
+                <span className={answeredCount === TOTAL ? 'text-slate-700' : 'text-amber-600'}>
                   {answeredCount}/{TOTAL}
                 </span>{' '}
                 câu
@@ -1587,7 +1587,7 @@ const StudentTest = ({ subjectId, studentSbd = '11111', studentName = 'THIÊN TR
               type="button"
               disabled={submitting}
               onClick={trySubmit}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-3 text-sm font-black text-white shadow-md shadow-emerald-500/20 transition hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:rounded-2xl md:px-8 md:py-3.5 md:shadow-lg"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-6 py-3 text-sm font-black text-white shadow-md shadow-slate-900/10 transition hover:from-emerald-500 hover:to-teal-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 md:w-auto md:rounded-2xl md:px-8 md:py-3.5 md:shadow-lg"
             >
               <CheckCircle size={18} /> {submitting ? 'Đang nộp bài…' : 'Nộp bài trắc nghiệm'}
             </button>

@@ -7,6 +7,7 @@ import { aiSupportAPI } from '../../../services/api';
 import { useToast } from '../../../utils/useToast';
 import { cmsConfirmAction } from '../../../utils/cmsDialog';
 import CmsSelect from '../../ui/CmsSelect';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const INPUT = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none transition focus:border-[#DC2626] focus:ring-2 focus:ring-[#FEE2E2]';
 
@@ -49,11 +50,11 @@ function cloneSnapshot(obj) {
   }
 }
 
-function formatDateTimeVi(value) {
+function formatDateTime(value, language) {
   if (!value) return '';
   const dt = new Date(value);
   if (Number.isNaN(dt.getTime())) return '';
-  return dt.toLocaleString('vi-VN', {
+  return dt.toLocaleString(language === 'en' ? 'en-US' : 'vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
     day: '2-digit',
@@ -63,6 +64,7 @@ function formatDateTimeVi(value) {
 }
 
 export default function AdminAiModelPolicyPanel() {
+  const { tr, language } = useLanguage();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -89,13 +91,13 @@ export default function AdminAiModelPolicyPanel() {
         updatedByName: data?.policy?.updatedByName || '',
       });
     } catch (err) {
-      const msg = err?.message || 'Không tải được cấu hình Model AI';
+      const msg = err?.message || tr('Không tải được cấu hình Model AI');
       setError(msg);
       toast.error(msg);
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, tr]);
 
   useEffect(() => {
     loadPolicy();
@@ -148,16 +150,16 @@ export default function AdminAiModelPolicyPanel() {
         updatedAt: data?.policy?.updatedAt || new Date().toISOString(),
         updatedByName: data?.policy?.updatedByName || 'Admin',
       });
-      toast.success('Đã lưu cấu hình phân tầng Model AI cho tất cả các gói');
+      toast.success(tr('Đã lưu cấu hình phân tầng Model AI cho tất cả các gói'));
     } catch (err) {
-      toast.error(err?.message || 'Không lưu được cấu hình Model AI');
+      toast.error(err?.message || tr('Không lưu được cấu hình Model AI'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleReset = async () => {
-    if (!(await cmsConfirmAction('Khôi phục toàn bộ phân tầng Model AI và hạn mức Fair-Use về cấu hình mặc định ban đầu?'))) {
+    if (!(await cmsConfirmAction(tr('Khôi phục toàn bộ phân tầng Model AI và hạn mức Fair-Use về cấu hình mặc định ban đầu?')))) {
       return;
     }
     setResetting(true);
@@ -170,9 +172,9 @@ export default function AdminAiModelPolicyPanel() {
         updatedAt: data?.policy?.updatedAt || new Date().toISOString(),
         updatedByName: data?.policy?.updatedByName || 'Admin',
       });
-      toast.success('Đã khôi phục cấu hình Model AI về mặc định');
+      toast.success(tr('Đã khôi phục cấu hình Model AI về mặc định'));
     } catch (err) {
-      toast.error(err?.message || 'Không khôi phục được cấu hình mặc định');
+      toast.error(err?.message || tr('Không khôi phục được cấu hình mặc định'));
     } finally {
       setResetting(false);
     }
@@ -200,21 +202,21 @@ export default function AdminAiModelPolicyPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="flex items-center gap-2 text-sm sm:text-base font-black text-slate-900">
               <Cpu size={17} className="text-[#DC2626]" />
-              Phân tầng Model AI &amp; Hạn mức theo gói học viên
+              {tr('Phân tầng Model AI & Hạn mức theo gói học viên')}
             </h3>
             {dirtyCount > 0 ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Có thay đổi chưa lưu ({dirtyCount} gói)
+                {tr('Có thay đổi chưa lưu')} ({dirtyCount} {tr('gói')})
               </span>
             ) : null}
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
-            Chọn từng gói để cấu hình model Gemini, hạn mức ưu tiên mỗi ngày và chốt chặn Fair-Use.
+            {tr('Chọn từng gói để cấu hình model Gemini, hạn mức ưu tiên mỗi ngày và chốt chặn Fair-Use.')}
             {meta.updatedAt ? (
               <span className="ml-1.5 inline-flex items-center gap-1 font-semibold text-[#991B1B]">
-                · Cập nhật lúc {formatDateTimeVi(meta.updatedAt)}
-                {meta.updatedByName ? ` bởi ${meta.updatedByName}` : ''}
+                · {tr('Cập nhật lúc')} {formatDateTime(meta.updatedAt, language)}
+                {meta.updatedByName ? ` ${tr('bởi')} ${meta.updatedByName}` : ''}
               </span>
             ) : null}
           </p>
@@ -228,7 +230,7 @@ export default function AdminAiModelPolicyPanel() {
             className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50"
           >
             {resetting ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
-            <span>Khôi phục mặc định</span>
+            <span>{tr('Khôi phục mặc định')}</span>
           </button>
           <button
             type="button"
@@ -237,7 +239,7 @@ export default function AdminAiModelPolicyPanel() {
             className="cms-btn cms-btn-primary !py-1.5 text-xs flex items-center gap-1.5 disabled:opacity-50"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-            <span>Lưu cấu hình Model AI</span>
+            <span>{tr('Lưu cấu hình Model AI')}</span>
           </button>
         </div>
       </div>
@@ -246,8 +248,10 @@ export default function AdminAiModelPolicyPanel() {
       <div className="flex items-start gap-2.5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-slate-800">
         <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#DC2626]" />
         <p className="text-[11.5px] leading-relaxed text-slate-700">
-          <strong className="text-[#991B1B]">Chính sách Fair-Use:</strong>{' '}
-          Học viên đã mua gói (1 ngày → 12 tháng) <strong>luôn được hỏi văn bản không giới hạn</strong> bằng Model Nhanh. Khi dùng hết lượt Model Mạnh (Câu khó/Ảnh hoặc Giải file Pro) trong ngày, hệ thống tự hạ về Model Nhanh đến <strong>00:00 giờ VN</strong> hôm sau thay vì khóa cứng.
+          <strong className="text-[#991B1B]">{tr('Chính sách Fair-Use:')}</strong>{' '}
+          {tr('Học viên đã mua gói (1 ngày → 12 tháng)')} <strong>{tr('luôn được hỏi văn bản không giới hạn')}</strong>{' '}
+          {tr('bằng Model Nhanh. Khi dùng hết lượt Model Mạnh (Câu khó/Ảnh hoặc Giải file Pro) trong ngày, hệ thống tự hạ về Model Nhanh đến')}
+          {' '}<strong>{tr('00:00 giờ VN')}</strong>{' '}{tr('hôm sau thay vì khóa cứng.')}
         </p>
       </div>
 
@@ -261,7 +265,7 @@ export default function AdminAiModelPolicyPanel() {
       {loading || !tiers ? (
         <div className="flex items-center justify-center py-12 text-xs font-semibold text-slate-500">
           <Loader2 size={18} className="mr-2 animate-spin text-[#DC2626]" />
-          Đang tải cấu hình phân tầng Model AI...
+          {tr('Đang tải cấu hình phân tầng Model AI...')}
         </div>
       ) : (
         <>
@@ -278,7 +282,7 @@ export default function AdminAiModelPolicyPanel() {
                 }`}
               >
                 <LayoutGrid size={13} />
-                <span>Chỉnh theo gói</span>
+                <span>{tr('Chỉnh theo gói')}</span>
               </button>
               <button
                 type="button"
@@ -290,14 +294,14 @@ export default function AdminAiModelPolicyPanel() {
                 }`}
               >
                 <Table2 size={13} />
-                <span>Bảng so sánh 7 gói</span>
+                <span>{tr('Bảng so sánh 7 gói')}</span>
               </button>
             </div>
 
             {viewMode === 'single' && availableTierKeys.length > 1 ? (
               <div className="flex items-center gap-1.5 text-xs text-slate-500">
                 <span className="hidden sm:inline font-semibold">
-                  Gói {activeIndex + 1}/{availableTierKeys.length}
+                  {tr('Gói')} {activeIndex + 1}/{availableTierKeys.length}
                 </span>
                 <button
                   type="button"
@@ -305,14 +309,14 @@ export default function AdminAiModelPolicyPanel() {
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition cursor-pointer"
                 >
                   <ChevronLeft size={13} />
-                  <span>Gói trước</span>
+                  <span>{tr('Gói trước')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => stepTier(1)}
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-bold text-slate-700 hover:border-[#FCA5A5] hover:bg-[#FEF2F2] hover:text-[#991B1B] transition cursor-pointer"
                 >
-                  <span>Gói sau</span>
+                  <span>{tr('Gói sau')}</span>
                   <ChevronRight size={13} />
                 </button>
               </div>
@@ -340,11 +344,11 @@ export default function AdminAiModelPolicyPanel() {
                     >
                       <div className="flex w-full items-center justify-between gap-1.5">
                         <span className={`truncate text-xs font-extrabold ${active ? 'text-[#991B1B]' : 'text-slate-900'}`}>
-                          {TIER_SHORT_NAMES[tierKey] || row.label}
+                          {tr(TIER_SHORT_NAMES[tierKey] || row.label)}
                         </span>
                         {dirty ? (
                           <span
-                            title="Gói này có thay đổi chưa lưu"
+                            title={tr('Gói này có thay đổi chưa lưu')}
                             className="h-2 w-2 shrink-0 rounded-full bg-amber-500"
                           />
                         ) : null}
@@ -367,12 +371,12 @@ export default function AdminAiModelPolicyPanel() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
                     <div className="flex flex-wrap items-center gap-2.5">
                       <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold ${currentBadge.cls}`}>
-                        {currentBadge.label}
+                        {tr(currentBadge.label)}
                       </span>
-                      <h4 className="text-base font-black text-slate-900">{currentRow.label}</h4>
+                      <h4 className="text-base font-black text-slate-900">{tr(currentRow.label)}</h4>
                       {isTierDirty(resolvedActiveTier) ? (
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold text-amber-800">
-                          Đã chỉnh sửa
+                          {tr('Đã chỉnh sửa')}
                         </span>
                       ) : null}
                     </div>
@@ -385,13 +389,13 @@ export default function AdminAiModelPolicyPanel() {
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
                       <Cpu size={14} className="text-[#DC2626]" />
-                      <span>Phân tầng Model Google Gemini</span>
+                      <span>{tr('Phân tầng Model Google Gemini')}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div>
-                          <div className="text-xs font-extrabold text-slate-800">Model Nhanh</div>
-                          <div className="mt-0.5 text-[11px] text-slate-500">Text thường · không giới hạn</div>
+                          <div className="text-xs font-extrabold text-slate-800">{tr('Model Nhanh')}</div>
+                          <div className="mt-0.5 text-[11px] text-slate-500">{tr('Text thường · không giới hạn')}</div>
                         </div>
                         <CmsSelect
                           className={INPUT}
@@ -407,8 +411,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div>
-                          <div className="text-xs font-extrabold text-slate-800">Model Câu khó &amp; Ảnh</div>
-                          <div className="mt-0.5 text-[11px] text-slate-500">Suy luận &amp; phân tích ảnh</div>
+                          <div className="text-xs font-extrabold text-slate-800">{tr('Model Câu khó & Ảnh')}</div>
+                          <div className="mt-0.5 text-[11px] text-slate-500">{tr('Suy luận & phân tích ảnh')}</div>
                         </div>
                         <CmsSelect
                           className={INPUT}
@@ -424,8 +428,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div>
-                          <div className="text-xs font-extrabold text-slate-800">Model Giải file Pro</div>
-                          <div className="mt-0.5 text-[11px] text-slate-500">Tài liệu chuyên sâu</div>
+                          <div className="text-xs font-extrabold text-slate-800">{tr('Model Giải file Pro')}</div>
+                          <div className="mt-0.5 text-[11px] text-slate-500">{tr('Tài liệu chuyên sâu')}</div>
                         </div>
                         <CmsSelect
                           className={INPUT}
@@ -445,13 +449,13 @@ export default function AdminAiModelPolicyPanel() {
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
                       <Gauge size={14} className="text-[#DC2626]" />
-                      <span>Hạn mức lượt ưu tiên mỗi ngày</span>
+                      <span>{tr('Hạn mức lượt ưu tiên mỗi ngày')}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Câu khó</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">lượt/ngày</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Câu khó')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('lượt/ngày')}</span>
                         </div>
                         <input
                           type="number"
@@ -465,8 +469,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Đọc ảnh</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">lượt/ngày</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Đọc ảnh')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('lượt/ngày')}</span>
                         </div>
                         <input
                           type="number"
@@ -480,8 +484,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Giải file Flash</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">lượt/ngày</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Giải file Flash')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('lượt/ngày')}</span>
                         </div>
                         <input
                           type="number"
@@ -495,8 +499,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Giải file Pro</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">lượt/ngày</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Giải file Pro')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('lượt/ngày')}</span>
                         </div>
                         <input
                           type="number"
@@ -514,13 +518,13 @@ export default function AdminAiModelPolicyPanel() {
                   <div className="space-y-2.5">
                     <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-700">
                       <SlidersHorizontal size={14} className="text-[#DC2626]" />
-                      <span>Chốt chặn Fair-Use &amp; Thông số kỹ thuật</span>
+                      <span>{tr('Chốt chặn Fair-Use & Thông số kỹ thuật')}</span>
                     </div>
                     <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Ngưỡng Fair-Use</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">lượt/ngày</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Ngưỡng Fair-Use')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('lượt/ngày')}</span>
                         </div>
                         <input
                           type="number"
@@ -534,8 +538,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Tốc độ gửi tối đa</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">câu/phút</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Tốc độ gửi tối đa')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('câu/phút')}</span>
                         </div>
                         <input
                           type="number"
@@ -550,7 +554,7 @@ export default function AdminAiModelPolicyPanel() {
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-extrabold text-slate-800">Thinking Budget Pro</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">suy luận</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('suy luận')}</span>
                         </div>
                         <CmsSelect
                           className={INPUT}
@@ -559,15 +563,15 @@ export default function AdminAiModelPolicyPanel() {
                           onChange={(e) => updateTierField(resolvedActiveTier, 'fileProThinkingBudget', Number(e.target.value))}
                         >
                           {THINKING_BUDGET_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            <option key={opt.value} value={opt.value}>{tr(opt.label)}</option>
                           ))}
                         </CmsSelect>
                       </label>
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Ký tự file tối đa</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">ký tự</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Ký tự file tối đa')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('ký tự')}</span>
                         </div>
                         <input
                           type="number"
@@ -582,8 +586,8 @@ export default function AdminAiModelPolicyPanel() {
 
                       <label className="flex flex-col justify-between rounded-xl border border-slate-200/90 bg-white p-3">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-extrabold text-slate-800">Tin lịch sử AI</span>
-                          <span className="text-[10.5px] font-semibold text-slate-400">tin nhắn</span>
+                          <span className="text-xs font-extrabold text-slate-800">{tr('Tin lịch sử AI')}</span>
+                          <span className="text-[10.5px] font-semibold text-slate-400">{tr('tin nhắn')}</span>
                         </div>
                         <input
                           type="number"
@@ -604,12 +608,12 @@ export default function AdminAiModelPolicyPanel() {
                             className="h-4 w-4 rounded border-slate-300 text-[#DC2626] focus:ring-[#DC2626]"
                           />
                           <Sparkles size={13} className="shrink-0 text-amber-500" />
-                          <span>Cho phép fallback lên gemini-3.8-flash</span>
+                          <span>{tr('Cho phép fallback lên gemini-3.8-flash')}</span>
                         </label>
                         <div className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-slate-500">
                           <Info size={12} className="shrink-0 text-slate-400" />
                           <span className="tabular-nums">
-                            MaxTokens: thường {currentRow.normalMaxTokens} · khó {currentRow.standardMaxTokens} · file {currentRow.fileMaxTokens}
+                            MaxTokens: {tr('thường')} {currentRow.normalMaxTokens} · {tr('khó')} {currentRow.standardMaxTokens} · {tr('file')} {currentRow.fileMaxTokens}
                           </span>
                         </div>
                       </div>
@@ -624,16 +628,16 @@ export default function AdminAiModelPolicyPanel() {
               <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
                 <thead className="bg-slate-50/90 text-[11px] font-extrabold uppercase tracking-wide text-slate-600">
                   <tr>
-                    <th className="px-3.5 py-3">Gói học viên</th>
-                    <th className="px-3 py-3">Model Nhanh / Khó / Pro</th>
-                    <th className="px-2.5 py-3 text-right">Câu khó</th>
-                    <th className="px-2.5 py-3 text-right">Ảnh</th>
-                    <th className="px-2.5 py-3 text-right">File Flash</th>
-                    <th className="px-2.5 py-3 text-right">File Pro</th>
+                    <th className="px-3.5 py-3">{tr('Gói học viên')}</th>
+                    <th className="px-3 py-3">{tr('Model Nhanh / Khó / Pro')}</th>
+                    <th className="px-2.5 py-3 text-right">{tr('Câu khó')}</th>
+                    <th className="px-2.5 py-3 text-right">{tr('Ảnh')}</th>
+                    <th className="px-2.5 py-3 text-right">{tr('File Flash')}</th>
+                    <th className="px-2.5 py-3 text-right">{tr('File Pro')}</th>
                     <th className="px-2.5 py-3 text-right">Fair-Use</th>
-                    <th className="px-2.5 py-3 text-right">Tốc độ</th>
+                    <th className="px-2.5 py-3 text-right">{tr('Tốc độ')}</th>
                     <th className="px-3 py-3">Thinking / 3.8</th>
-                    <th className="px-3 py-3 text-right">Thao tác</th>
+                    <th className="px-3 py-3 text-right">{tr('Thao tác')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -656,11 +660,11 @@ export default function AdminAiModelPolicyPanel() {
                         <td className="px-3.5 py-2.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
                             <span className={`rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${badge.cls}`}>
-                              {badge.label}
+                              {tr(badge.label)}
                             </span>
                             <div>
                               <div className="flex items-center gap-1.5 font-extrabold text-slate-900">
-                                <span>{TIER_SHORT_NAMES[tierKey] || row.label}</span>
+                                <span>{tr(TIER_SHORT_NAMES[tierKey] || row.label)}</span>
                                 {dirty ? <span className="h-2 w-2 rounded-full bg-amber-500" /> : null}
                               </div>
                               <div className="text-[10.5px] font-mono text-slate-400">{tierKey}</div>
@@ -669,8 +673,8 @@ export default function AdminAiModelPolicyPanel() {
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="space-y-0.5 text-[11px] font-semibold text-slate-700">
-                            <div className="truncate max-w-[200px]" title={row.liteModel}>Nhanh: {row.liteModel}</div>
-                            <div className="truncate max-w-[200px]" title={row.standardModel}>Khó: {row.standardModel}</div>
+                            <div className="truncate max-w-[200px]" title={row.liteModel}>{tr('Nhanh')}: {row.liteModel}</div>
+                            <div className="truncate max-w-[200px]" title={row.standardModel}>{tr('Khó')}: {row.standardModel}</div>
                             <div className="truncate max-w-[200px] text-[#991B1B]" title={row.fileProModel}>Pro: {row.fileProModel}</div>
                           </div>
                         </td>
@@ -679,13 +683,13 @@ export default function AdminAiModelPolicyPanel() {
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-800">{row.fileFlashDailyLimit}</td>
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-[#991B1B]">{row.fileProDailyLimit}</td>
                         <td className="px-2.5 py-2.5 text-right font-bold tabular-nums text-slate-800">{row.fairUseDailySoftCap}</td>
-                        <td className="px-2.5 py-2.5 text-right font-semibold tabular-nums text-slate-600">{row.rateLimitPerMinute}/ph</td>
+                        <td className="px-2.5 py-2.5 text-right font-semibold tabular-nums text-slate-600">{row.rateLimitPerMinute}{tr('/phút')}</td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <div className="text-[11px] font-semibold text-slate-700 tabular-nums">
-                            {row.fileProThinkingBudget === 0 ? 'Tắt' : `${row.fileProThinkingBudget} tok`}
+                            {row.fileProThinkingBudget === 0 ? tr('Tắt') : `${row.fileProThinkingBudget} tok`}
                           </div>
                           <div className={`text-[10.5px] font-bold ${row.allow38Fallback ? 'text-[#DC2626]' : 'text-slate-400'}`}>
-                            {row.allow38Fallback ? 'Fallback 3.8: Bật' : 'Fallback 3.8: Tắt'}
+                            {tr(row.allow38Fallback ? 'Fallback 3.8: Bật' : 'Fallback 3.8: Tắt')}
                           </div>
                         </td>
                         <td className="px-3 py-2.5 text-right whitespace-nowrap">
@@ -698,7 +702,7 @@ export default function AdminAiModelPolicyPanel() {
                             }}
                             className="rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] transition cursor-pointer"
                           >
-                            Chỉnh sửa
+                            {tr('Chỉnh sửa')}
                           </button>
                         </td>
                       </tr>

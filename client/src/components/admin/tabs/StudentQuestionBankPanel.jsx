@@ -16,6 +16,7 @@ import {
 } from '../../../utils/htmlContent';
 import { getExamSubjectOptions } from '../../../utils/examSubjects';
 import api, { buildMediaDownloadUrl, resolveMediaUrl } from '../../../services/api';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const DIFF_LABELS = { easy: 'Cơ bản', medium: 'TB', hard: 'Nâng cao' };
 const EMPTY_SUBJECT_IDS = [];
@@ -37,7 +38,7 @@ function QuestionRow({ q, index, onEdit, onDelete, showImage }) {
             {DIFF_LABELS[q.difficulty] || 'TB'}
           </span>
           {!isEssay && correctLetter && (
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
+            <span className="text-[10px] font-bold text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">
               Đáp án {correctLetter}
             </span>
           )}
@@ -55,7 +56,7 @@ function QuestionRow({ q, index, onEdit, onDelete, showImage }) {
             href={buildMediaDownloadUrl(essayFile.fileUrl, essayFile.fileName)}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 text-xs font-bold text-emerald-600 flex items-center gap-1 hover:underline"
+            className="mt-1 text-xs font-bold text-slate-700 flex items-center gap-1 hover:underline"
           >
             <FileText size={12} /> {essayFile.fileName}
           </a>
@@ -88,6 +89,7 @@ export default function StudentQuestionBankPanel({
   coursesLoading = false,
   coursesError = '',
 }) {
+  const { tr } = useLanguage();
   const {
     studentQuestions,
     studentExamMinutes,
@@ -415,14 +417,14 @@ export default function StudentQuestionBankPanel({
           </div>
 
           <div>
-            <label className="text-[11px] font-bold tracking-wide text-violet-700 block mb-1.5">
+            <label className="text-[11px] font-bold tracking-wide text-slate-700 block mb-1.5">
               Phút TL
             </label>
             <div className={`h-[42px] flex items-center gap-1.5 border-2 rounded-xl px-2.5 ${studentEssayRequired?.[activeSection] === false
               ? 'border-slate-200 bg-slate-50 opacity-60'
-              : 'border-violet-200 bg-violet-50/60'
+              : 'border-slate-200 bg-slate-100/60'
               }`}>
-              <Clock size={14} className="text-violet-700 shrink-0" />
+              <Clock size={14} className="text-slate-700 shrink-0" />
               <input
                 type="number"
                 min={1}
@@ -448,7 +450,7 @@ export default function StudentQuestionBankPanel({
               })}
               className={`w-full h-[42px] px-3 rounded-xl border-2 text-xs font-black transition ${studentEssayRequired?.[activeSection] === false
                 ? 'border-slate-200 bg-slate-50 text-slate-500'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                : 'border-slate-200 bg-slate-100 text-slate-700'
                 }`}
             >
               {studentEssayRequired?.[activeSection] === false ? 'Tắt - chỉ TN' : 'Bật - TN + TL'}
@@ -470,7 +472,7 @@ export default function StudentQuestionBankPanel({
 
         <div className="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-700">
+            <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-red-600 px-3 text-xs font-bold text-white hover:bg-red-600">
               <Upload size={13} />
               {examFileUploading ? 'Đang tải đề...' : (studentExamFiles?.[activeSection]?.fileUrl ? 'Đổi file đề TL' : 'Tải file đề tự luận')}
               <input
@@ -482,7 +484,7 @@ export default function StudentQuestionBankPanel({
               />
             </label>
             {studentExamFiles?.[activeSection]?.fileUrl ? (
-              <span className="max-w-[14rem] truncate rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              <span className="max-w-[14rem] truncate rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700">
                 {studentExamFiles[activeSection].fileName || 'Đã có file đề'}
               </span>
             ) : (
@@ -496,10 +498,10 @@ export default function StudentQuestionBankPanel({
                 <Volume2 size={14} className="text-slate-400" />
                 Âm báo TN:
               </span>
-              <span className={`text-xs font-semibold max-w-[11rem] truncate ${examWarningSoundUrl ? 'text-emerald-700' : 'text-slate-400'}`}>
+              <span className={`text-xs font-semibold max-w-[11rem] truncate ${examWarningSoundUrl ? 'text-slate-700' : 'text-slate-400'}`}>
                 {examWarningSoundUrl ? String(examWarningSoundUrl).split('/').pop() : 'Beep mặc định'}
               </span>
-              <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-bold text-white hover:bg-emerald-700">
+              <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-red-600 px-2.5 text-[11px] font-bold text-white hover:bg-red-600">
                 {soundUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
                 {soundUploading ? 'Đang tải...' : 'Tải âm'}
                 <input
@@ -574,11 +576,11 @@ export default function StudentQuestionBankPanel({
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         {/* ── TRẮC NGHIỆM ── */}
         <section className="bg-white rounded-2xl border-2 border-blue-100 shadow-sm overflow-hidden flex flex-col min-h-[420px]">
-          <header className="px-4 py-3 bg-gradient-to-r from-emerald-600 to-emerald-600 text-white flex items-center justify-between gap-2">
+          <header className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-slate-900 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ListChecks size={18} />
               <h3 className="font-bold text-sm">Trắc nghiệm</h3>
-              <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full font-bold">{mcQuestions.length}</span>
+              <span className="text-xs bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded-full font-bold">{mcQuestions.length}</span>
             </div>
           </header>
           <div className="px-3 py-2.5 border-b border-blue-50 flex flex-wrap gap-2 bg-blue-50/40">
@@ -586,7 +588,7 @@ export default function StudentQuestionBankPanel({
               type="button"
               onClick={() => openAddForm('multiple')}
               disabled={!activeSection}
-              className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"
             >
               <Plus size={14} /> Thêm câu
             </button>
@@ -645,20 +647,20 @@ export default function StudentQuestionBankPanel({
         </section>
 
         {/* ── TỰ LUẬN / THỰC HÀNH ── */}
-        <section className="bg-white rounded-2xl border-2 border-violet-100 shadow-sm overflow-hidden flex flex-col min-h-[420px]">
-          <header className="px-4 py-3 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white flex items-center justify-between gap-2">
+        <section className="bg-white rounded-2xl border-2 border-slate-200 shadow-sm overflow-hidden flex flex-col min-h-[420px]">
+          <header className="px-4 py-3 bg-slate-50 border-b border-slate-200 text-slate-900 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <PenLine size={18} />
               <h3 className="font-bold text-sm">Tự luận / Thực hành</h3>
-              <span className="text-xs bg-white/20 px-2 py-0.5 rounded-full font-bold">{essayQuestions.length}</span>
+              <span className="text-xs bg-slate-200/80 text-slate-700 px-2 py-0.5 rounded-full font-bold">{essayQuestions.length}</span>
             </div>
           </header>
-          <div className="px-3 py-2.5 border-b border-violet-50 flex flex-wrap items-center gap-2 bg-emerald-50/40">
+          <div className="px-3 py-2.5 border-b border-slate-200 flex flex-wrap items-center gap-2 bg-slate-100/40">
             <button
               type="button"
               onClick={() => openAddForm('essay')}
               disabled={!activeSection}
-              className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+              className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs"
             >
               <Plus size={14} /> Thêm câu / đề TH
             </button>
@@ -671,7 +673,7 @@ export default function StudentQuestionBankPanel({
                 value={tlSearch}
                 onChange={(e) => setTlSearch(e.target.value)}
                 placeholder="Tìm câu tự luận..."
-                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-violet-400"
+                className="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-xs outline-none focus:border-slate-900"
               />
             </div>
           </div>
@@ -700,12 +702,12 @@ export default function StudentQuestionBankPanel({
       {sqForm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl w-full max-w-2xl overflow-hidden shadow-2xl">
-            <div className={`px-6 py-4 flex items-center justify-between text-white ${sqForm.type === 'essay' ? 'bg-gradient-to-r from-emerald-600 to-emerald-700' : 'bg-gradient-to-r from-emerald-600 to-emerald-600'}`}>
+            <div className={`px-6 py-4 flex items-center justify-between text-white ${sqForm.type === 'essay' ? 'bg-slate-900' : 'bg-slate-900'}`}>
               <h3 className="font-bold flex items-center gap-2">
                 <HelpCircle size={20} />
-                {sqForm.id ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}
+                {tr(sqForm.id ? 'Sửa câu hỏi' : 'Thêm câu hỏi')}
                 <span className="text-xs font-bold bg-white/20 px-2 py-0.5 rounded-full">
-                  {sqForm.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm'}
+                  {tr(sqForm.type === 'essay' ? 'Tự luận' : 'Trắc nghiệm')}
                 </span>
               </h3>
               <button type="button" onClick={() => setSqForm(null)} className="p-2 hover:bg-white/10 rounded-full">
@@ -715,7 +717,7 @@ export default function StudentQuestionBankPanel({
             <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">Môn</label>
+                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Môn')}</label>
                   <CmsSelect
                     value={sqForm.section || activeSection}
                     onChange={(e) => setSqForm({ ...sqForm, section: e.target.value })}
@@ -727,27 +729,27 @@ export default function StudentQuestionBankPanel({
                   </CmsSelect>
                 </div>
                 <div>
-                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">Độ khó</label>
+                  <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Độ khó')}</label>
                   <CmsSelect
                     value={sqForm.difficulty}
                     onChange={(e) => setSqForm({ ...sqForm, difficulty: e.target.value })}
                     className="w-full border-2 border-slate-200 rounded-xl p-2.5 text-sm font-bold outline-none focus:border-blue-400"
                   >
-                    <option value="easy">Cơ bản</option>
-                    <option value="medium">Trung bình</option>
-                    <option value="hard">Nâng cao</option>
+                    <option value="easy">{tr('Cơ bản')}</option>
+                    <option value="medium">{tr('Trung bình')}</option>
+                    <option value="hard">{tr('Nâng cao')}</option>
                   </CmsSelect>
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold  text-slate-500 block mb-1">Nội dung câu hỏi</label>
+                <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Nội dung câu hỏi')}</label>
                 <textarea
                   value={sqForm.q}
                   onChange={(e) => setSqForm({ ...sqForm, q: e.target.value })}
                   rows={3}
                   className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-blue-400 resize-none"
-                  placeholder="Nhập câu hỏi..."
+                  placeholder={tr('Nhập câu hỏi...')}
                 />
               </div>
 
@@ -755,7 +757,7 @@ export default function StudentQuestionBankPanel({
                 <>
                   <div>
                     <label className="text-[11px] font-bold  text-slate-500 block mb-2">
-                      Hình minh họa <span className="text-slate-400 font-normal normal-case">(tùy chọn)</span>
+                      {tr('Hình minh họa')} <span className="text-slate-400 font-normal normal-case">({tr('tùy chọn')})</span>
                     </label>
                     <div className="flex flex-wrap items-start gap-3">
                       {sqForm.imageUrl ? (
@@ -780,7 +782,7 @@ export default function StudentQuestionBankPanel({
                           ) : (
                             <>
                               <ImageIcon size={24} className="text-blue-400 mb-1" />
-                              <span className="text-xs font-bold text-blue-600">Thêm hình ảnh</span>
+                              <span className="text-xs font-bold text-blue-600">{tr('Thêm hình ảnh')}</span>
                             </>
                           )}
                           <input type="file" className="hidden" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.jfif" onChange={handleQuestionImageUpload} />
@@ -790,18 +792,18 @@ export default function StudentQuestionBankPanel({
                   </div>
                   <div>
                     <label className="text-[11px] font-bold  text-slate-500 block mb-2">
-                      Đáp án - bấm chữ cái để chọn đúng
+                      {tr('Đáp án - bấm chữ cái để chọn đúng')}
                     </label>
                     <div className="space-y-2">
                       {(sqForm.options || ['', '', '', '']).map((opt, i) => (
                         <div
                           key={i}
-                          className={`flex items-center gap-2 p-2.5 rounded-xl border-2 transition ${sqForm.correct === i ? 'border-emerald-400 bg-emerald-50' : 'border-slate-100'}`}
+                          className={`flex items-center gap-2 p-2.5 rounded-xl border-2 transition ${sqForm.correct === i ? 'border-slate-200 bg-slate-100' : 'border-slate-100'}`}
                         >
                           <button
                             type="button"
                             onClick={() => setSqForm({ ...sqForm, correct: i })}
-                            className={`w-7 h-7 rounded-lg shrink-0 text-xs font-black ${sqForm.correct === i ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}`}
+                            className={`w-7 h-7 rounded-lg shrink-0 text-xs font-black ${sqForm.correct === i ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-400'}`}
                           >
                             {['A', 'B', 'C', 'D'][i]}
                           </button>
@@ -813,7 +815,7 @@ export default function StudentQuestionBankPanel({
                               setSqForm({ ...sqForm, options: o });
                             }}
                             className="flex-1 bg-transparent outline-none text-sm"
-                            placeholder={`Đáp án ${['A', 'B', 'C', 'D'][i]}...`}
+                            placeholder={`${tr('Đáp án')} ${['A', 'B', 'C', 'D'][i]}...`}
                           />
                           {sqForm.correct === i && <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />}
                         </div>
@@ -827,7 +829,7 @@ export default function StudentQuestionBankPanel({
                 <>
                   <div>
                     <label className="text-[11px] font-bold  text-slate-500 block mb-2">
-                      File đề riêng (PDF / Excel) <span className="text-slate-400 font-normal normal-case">- chỉ gắn với câu này</span>
+                      {tr('File đề riêng (PDF / Excel)')} <span className="text-slate-400 font-normal normal-case">- {tr('chỉ gắn với câu này')}</span>
                     </label>
                     <div className="flex flex-wrap items-center gap-2">
                       {sqForm.attachedFileUrl ? (
@@ -839,13 +841,13 @@ export default function StudentQuestionBankPanel({
                             className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-orange-100 border border-orange-200 text-orange-900 text-xs font-bold max-w-full"
                           >
                             <FileText size={15} className="shrink-0" />
-                            <span className="truncate">{sqForm.attachedFileName || 'Đề thực hành'}</span>
+                            <span className="truncate">{sqForm.attachedFileName || tr('Đề thực hành')}</span>
                           </a>
                           <button
                             type="button"
                             onClick={() => setSqForm({ ...sqForm, attachedFileUrl: '', attachedFileName: '' })}
                             className="p-2 rounded-lg border border-red-200 text-red-500 bg-red-50 hover:bg-red-100"
-                            title="Xóa file"
+                            title={tr('Xóa file')}
                           >
                             <Trash2 size={14} />
                           </button>
@@ -853,7 +855,7 @@ export default function StudentQuestionBankPanel({
                       ) : (
                         <label className={`inline-flex items-center gap-2 px-4 py-3 rounded-xl border-2 border-dashed border-orange-300 bg-orange-50/60 text-orange-900 text-xs font-bold cursor-pointer hover:bg-orange-100 ${pdfUploading ? 'opacity-60 pointer-events-none' : ''}`}>
                           {pdfUploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
-                          Chọn file PDF / Excel
+                          {tr('Chọn file PDF / Excel')}
                           <input
                             type="file"
                             className="hidden"
@@ -865,13 +867,13 @@ export default function StudentQuestionBankPanel({
                     </div>
                   </div>
                   <div>
-                    <label className="text-[11px] font-bold  text-slate-500 block mb-1">Gợi ý chấm / đáp án mẫu</label>
+                    <label className="text-[11px] font-bold  text-slate-500 block mb-1">{tr('Gợi ý chấm / đáp án mẫu')}</label>
                     <textarea
                       value={sqForm.sampleAnswer || ''}
                       onChange={(e) => setSqForm({ ...sqForm, sampleAnswer: e.target.value })}
                       rows={3}
-                      className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-violet-400 resize-none"
-                      placeholder="Nội dung gợi ý cho giáo viên chấm..."
+                      className="w-full border-2 border-slate-200 rounded-xl p-3 text-sm outline-none focus:border-slate-900 resize-none"
+                      placeholder={tr('Nội dung gợi ý cho giáo viên chấm...')}
                     />
                   </div>
                 </>
@@ -879,14 +881,14 @@ export default function StudentQuestionBankPanel({
             </div>
             <div className="px-6 pb-6 flex gap-3">
               <button type="button" onClick={() => setSqForm(null)} className="flex-1 py-2.5 border-2 border-slate-200 rounded-xl font-semibold text-slate-600 text-sm">
-                Huỷ
+                {tr('Huỷ')}
               </button>
               <button
                 type="button"
                 onClick={handleSaveQuestion}
-                className={`flex-1 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 ${sqForm.type === 'essay' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700'}`}
+                className={`flex-1 py-2.5 text-white rounded-xl font-bold text-sm flex items-center justify-center gap-2 ${sqForm.type === 'essay' ? 'bg-red-600 hover:bg-red-600' : 'bg-red-600 hover:bg-red-600'}`}
               >
-                <Save size={16} /> Lưu
+                <Save size={16} /> {tr('Lưu')}
               </button>
             </div>
           </div>

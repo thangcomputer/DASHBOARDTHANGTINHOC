@@ -15,14 +15,20 @@ import {
   disableSmartStreakReminders,
   enableSmartStreakRemindersWithPermission,
   getSmartStreakReminderEnabled,
+  SMART_STREAK_OPT_IN_KEY,
+  syncSmartStreakReminders,
 } from '../../services/mobilePushNotifications';
+import { dailyPracticeApi } from '../../services/dailyPracticeApi';
 import { useGameSounds } from './useGameSounds';
+import { useLanguage } from '../../i18n/LanguageContext';
 
 type Props = {
   todayXp?: number;
   playedToday?: boolean;
   streak?: number;
   iceShields?: number;
+  serverMicroGoalMinutes?: number | null;
+  serverReminderEnabled?: boolean | null;
 };
 
 export function DewMicroGoalCard({
@@ -30,22 +36,33 @@ export function DewMicroGoalCard({
   playedToday = false,
   streak = 0,
   iceShields = 0,
+  serverMicroGoalMinutes = null,
+  serverReminderEnabled = null,
 }: Props) {
   const play = useGameSounds();
-  const [minutes, setMinutes] = useState<number>(10);
-  const [reminderOn, setReminderOn] = useState<boolean>(true);
+  const { t } = useLanguage();
+  const [minutes, setMinutes] = useState<number>(() => (
+    [5, 10, 15, 20].includes(Number(serverMicroGoalMinutes))
+      ? Number(serverMicroGoalMinutes)
+      : 10
+  ));
+  const [reminderOn, setReminderOn] = useState<boolean>(() => (
+    typeof serverReminderEnabled === 'boolean' ? serverReminderEnabled : true
+  ));
   const [reminderHint, setReminderHint] = useState<string>('');
 
   useEffect(() => {
     let alive = true;
     void AsyncStorage.getItem(MICRO_GOAL_STORAGE_KEY)
       .then((raw) => {
-        if (alive && raw) setMinutes(normalizeMicroGoalMinutes(Number(raw)));
+        if (alive && raw && ![5, 10, 15, 20].includes(Number(serverMicroGoalMinutes))) {
+          setMinutes(normalizeMicroGoalMinutes(Number(raw)));
+        }
       })
       .catch(() => {});
     void getSmartStreakReminderEnabled()
       .then((enabled) => {
-        if (alive) setReminderOn(enabled);
+        if (alive && typeof serverReminderEnabled !== 'boolean') setReminderOn(enabled);
       })
       .catch(() => {});
     const sub = DeviceEventEmitter.addListener(MICRO_GOAL_CHANGED_EVENT, (nextMin: unknown) => {
@@ -55,9 +72,52 @@ export function DewMicroGoalCard({
       alive = false;
       sub.remove();
     };
-  }, []);
+  }, [serverMicroGoalMinutes, serverReminderEnabled]);
+
+  useEffect(() => {
+    if ([5, 10, 15, 20].includes(Number(serverMicroGoalMinutes))) {
+      const normalized = Number(serverMicroGoalMinutes);
+      setMinutes(normalized);
+      void AsyncStorage.setItem(MICRO_GOAL_STORAGE_KEY, String(normalized)).catch(() => {});
+    }
+  }, [serverMicroGoalMinutes]);
+
+  useEffect(() => {
+    if (typeof serverReminderEnabled !== 'boolean') return;
+    if (!serverReminderEnabled) {
+      setReminderOn(false);
+      void disableSmartStreakReminders().catch(() => {});
+      return;
+    }
+    setReminderOn(true);
+    void AsyncStorage.setItem(SMART_STREAK_OPT_IN_KEY, 'true')
+      .then(() => syncSmartStreakReminders({ playedToday, streak, iceShields }))
+      .catch(() => {});
+  }, [serverReminderEnabled, playedToday, streak, iceShields]);
 
   const preset = getMicroGoalPreset(minutes);
+  const presetCopyById: Record<string, { label: string; hint: string }> = {
+    casual: {
+      label: t('Thong thả', 'Easygoing'),
+      hint: t('Nhẹ nhàng tạo thói quen mỗi ngày', 'Build a daily habit at a comfortable pace'),
+    },
+    regular: {
+      label: t('Đều đặn', 'Steady'),
+      hint: t('Phổ biến nhất · Giữ chuỗi siêu dễ', 'Most Popular · Keep your streak with ease'),
+    },
+    serious: {
+      label: t('Nghiêm túc', 'Focused'),
+      hint: t('Tăng tốc kỹ năng văn phòng nhanh', 'Build office skills faster'),
+    },
+    intense: {
+      label: t('Siêu tốc', 'Intensive'),
+      hint: t('Bứt phá Top giải đấu mỗi tuần', 'Climb the weekly leaderboard'),
+    },
+  };
+  const presetCopy = presetCopyById[preset.id] || {
+    label: t(preset.label),
+    hint: t(preset.hint),
+  };
   const safeXp = Math.max(0, Number(todayXp) || 0);
   const pct = Math.min(100, Math.round((safeXp / Math.max(1, preset.xpTarget)) * 100));
   const goalReached = safeXp >= preset.xpTarget;
@@ -68,6 +128,7 @@ export function DewMicroGoalCard({
     play('tap');
     void AsyncStorage.setItem(MICRO_GOAL_STORAGE_KEY, String(normalized)).catch(() => {});
     DeviceEventEmitter.emit(MICRO_GOAL_CHANGED_EVENT, normalized);
+    void dailyPracticeApi.updatePreferences({ microGoalMinutes: normalized }).catch(() => {});
   };
 
   const toggleReminder = async () => {
@@ -75,41 +136,44 @@ export function DewMicroGoalCard({
     if (reminderOn) {
       await disableSmartStreakReminders();
       setReminderOn(false);
-      setReminderHint('Đã tạm tắt nhắc giữ chuỗi buổi tối.');
+      setReminderHint(t('Đã tạm tắt nhắc giữ chuỗi buổi tối (đồng bộ Web & Mobile).', 'Evening streak reminders are paused (synced across Web & Mobile).'));
+      void dailyPracticeApi.updatePreferences({ streakReminderEnabled: false }).catch(() => {});
       return;
     }
     const res = await enableSmartStreakRemindersWithPermission({ playedToday, streak, iceShields });
     if (Platform.OS === 'web') {
       setReminderOn(true);
-      setReminderHint('Thông báo đẩy 20:00 hoạt động tốt nhất trên app Android/iOS.');
+      setReminderHint(t('Đã bật nhắc giữ chuỗi (đồng bộ; đẩy nhắc tự động hoạt động trên app Android/iOS).', 'Streak reminders are on (synced; automatic push reminders work on Android and iOS).'));
+      void dailyPracticeApi.updatePreferences({ streakReminderEnabled: true }).catch(() => {});
       return;
     }
     if (res.granted) {
       setReminderOn(true);
       setReminderHint(
         playedToday
-          ? 'Đã bật nhắc giữ chuỗi 20:00 (hôm nay bạn đã hoàn thành bài!).'
-          : 'Đã bật nhắc tự động lúc 20:00 & 22:00 VN nếu chưa học.',
+          ? t('Đã bật nhắc giữ chuỗi 20:00 (hôm nay bạn đã hoàn thành bài!).', 'Streak reminder set for 8:00 PM (you have already practiced today).')
+          : t('Đã bật nhắc tự động lúc 20:00 & 22:00 VN nếu chưa học.', 'Automatic reminders set for 8:00 PM and 10:00 PM Vietnam time if you have not practiced.'),
       );
+      void dailyPracticeApi.updatePreferences({ streakReminderEnabled: true }).catch(() => {});
     } else {
       setReminderOn(false);
-      setReminderHint('Hãy cấp quyền thông báo trong Cài đặt để nhận nhắc lúc 20:00.');
+      setReminderHint(t('Hãy cấp quyền thông báo trong Cài đặt để nhận nhắc lúc 20:00.', 'Allow notifications in Settings to receive the 8:00 PM reminder.'));
     }
   };
 
   return (
-    <DewCard accent="emerald" contentStyle={styles.cardBody}>
+    <DewCard accent="none" contentStyle={styles.cardBody}>
       <View style={styles.headerRow}>
         <View style={styles.flex}>
           <View style={styles.titleRow}>
-            <Clock size={15} color={dewColors.primary600} />
-            <Text style={styles.title}>Nhịp học mỗi ngày</Text>
+            <Clock size={15} color="#DC2626" />
+            <Text style={styles.title}>{t('Nhịp học mỗi ngày', 'Daily study pace')}</Text>
           </View>
-          <Text numberOfLines={1} style={styles.subTitle}>{preset.hint}</Text>
+          <Text numberOfLines={1} style={styles.subTitle}>{presetCopy.hint}</Text>
         </View>
         <View style={[styles.xpBadge, goalReached && styles.xpBadgeDone]}>
           <Text style={[styles.xpBadgeText, goalReached && styles.xpBadgeTextDone]}>
-            {goalReached ? 'Đạt mục tiêu!' : `${safeXp}/${preset.xpTarget} XP`}
+            {goalReached ? t('Đạt mục tiêu!', 'Goal reached!') : `${safeXp}/${preset.xpTarget} XP`}
           </Text>
         </View>
       </View>
@@ -127,7 +191,7 @@ export function DewMicroGoalCard({
             >
               <Text style={[styles.presetMinutes, active && styles.presetTextActive]}>{`${item.minutes}p`}</Text>
               <Text numberOfLines={1} style={[styles.presetLabel, active && styles.presetTextActive]}>
-                {item.label}
+                {(presetCopyById[item.id] || { label: t(item.label) }).label}
               </Text>
             </Pressable>
           );
@@ -153,11 +217,13 @@ export function DewMicroGoalCard({
         ]}
         accessibilityRole="button"
       >
-        {reminderOn ? <Bell size={13} color="#0F172A" /> : <BellOff size={13} color="#64748B" />}
+        {reminderOn ? <Bell size={13} color="#DC2626" /> : <BellOff size={13} color="#64748B" />}
         <Text numberOfLines={1} style={[styles.reminderText, !reminderOn && { color: '#475569' }]}>
           {reminderOn
-            ? (playedToday ? 'Nhắc 20:00 đã bật · Hôm nay đã học' : 'Nhắc giữ chuỗi lúc 20:00 & 22:00 đang bật')
-            : 'Bật nhắc giữ chuỗi 20:00 mỗi tối'}
+            ? (playedToday
+              ? t('Nhắc 20:00 đã bật · Hôm nay đã học', '8:00 PM reminder is on · Studied today')
+              : t('Nhắc giữ chuỗi lúc 20:00 & 22:00 đang bật', 'Streak reminders at 8:00 PM and 10:00 PM are on'))
+            : t('Bật nhắc giữ chuỗi 20:00 mỗi tối', 'Enable the 8:00 PM nightly streak reminder')}
         </Text>
       </Pressable>
 
@@ -176,13 +242,13 @@ const styles = StyleSheet.create({
   xpBadge: {
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F1F5F9',
+    borderColor: '#FECACA',
+    backgroundColor: '#FEF2F2',
     paddingHorizontal: 9,
     paddingVertical: 3,
   },
   xpBadgeDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
-  xpBadgeText: { color: '#0F172A', fontSize: 11, fontWeight: '800' },
+  xpBadgeText: { color: '#B91C1C', fontSize: 11, fontWeight: '800' },
   xpBadgeTextDone: { color: '#FFFFFF' },
   presetGrid: { flexDirection: 'row', gap: 6 },
   presetBtn: {
@@ -197,15 +263,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   presetBtnActive: {
-    borderColor: '#0F172A',
-    backgroundColor: '#0F172A',
+    borderColor: '#DC2626',
+    backgroundColor: '#DC2626',
   },
   presetMinutes: { color: '#334155', fontSize: 12, fontWeight: '900' },
   presetLabel: { color: '#64748B', fontSize: 10, fontWeight: '700', marginTop: 2 },
   presetTextActive: { color: '#FFFFFF' },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   progressTrack: { flex: 1, height: 7, borderRadius: 999, backgroundColor: '#F1F5F9', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#0F172A' },
+  progressFill: { height: '100%', borderRadius: 999, backgroundColor: '#DC2626' },
   pctWrap: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   pctText: { color: '#475569', fontSize: 11, fontWeight: '800' },
   reminderPill: {

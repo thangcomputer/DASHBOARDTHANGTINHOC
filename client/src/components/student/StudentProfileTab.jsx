@@ -49,7 +49,7 @@ export default function StudentProfileTab({
 }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const { language } = useLanguage();
+  const { language, t, tr } = useLanguage();
   const { onLogout } = useData();
   const subCtx = useStudentSubscription();
   const aiQuota = useAIQuota({ autoFetch: true });
@@ -146,7 +146,7 @@ export default function StudentProfileTab({
     }
     setDeletingAccount(true);
     try {
-      await api.post('/auth/delete-account', {
+      await api.auth.deleteAccount({
         password: deletePassword,
         confirmText: deleteConfirmText,
         reason: deleteReason,
@@ -155,7 +155,7 @@ export default function StudentProfileTab({
       setDeleteOpen(false);
       handleLogout();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Không thể xóa tài khoản. Vui lòng kiểm tra lại mật khẩu.');
+      toast.error(err?.message || err?.response?.data?.message || 'Không thể xóa tài khoản. Vui lòng kiểm tra lại mật khẩu.');
     } finally {
       setDeletingAccount(false);
     }
@@ -186,8 +186,8 @@ export default function StudentProfileTab({
           text: 'text-[#EA580C]',
         }
         : {
-          iconBg: 'bg-slate-900',
-          text: 'text-slate-900',
+          iconBg: 'bg-gradient-to-br from-emerald-500 to-emerald-600',
+          text: 'text-emerald-700',
         };
 
   return (
@@ -207,7 +207,7 @@ export default function StudentProfileTab({
               blankPlaceholder
               className="w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] lg:w-[84px] lg:h-[84px] rounded-full border-2 border-white dark:border-slate-700 shadow-sm cursor-pointer bg-[#E2E8F0] dark:bg-slate-800"
             />
-            <div className="absolute right-0 bottom-0 z-20 w-[25px] h-[25px] lg:w-[28px] lg:h-[28px] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-sm pointer-events-none bg-slate-900">
+            <div className="absolute right-0 bottom-0 z-20 w-[25px] h-[25px] lg:w-[28px] lg:h-[28px] rounded-full border-2 border-white dark:border-slate-900 flex items-center justify-center text-white shadow-sm pointer-events-none bg-red-600">
               <Camera size={14} className="text-white" />
             </div>
           </div>
@@ -339,16 +339,16 @@ export default function StudentProfileTab({
             <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#F1F5F9]">
               <div className="flex items-center gap-2">
                 <History size={17} className="text-slate-700" />
-                <h3 className="text-[14px] font-extrabold text-[#0F172A]">Lịch sử thanh toán</h3>
+                <h3 className="text-[14px] font-extrabold text-[#0F172A]">{t('Lịch sử thanh toán', 'Payment history')}</h3>
               </div>
               <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 text-[11px] font-extrabold">
-                {coursePurchases.length} giao dịch
+                {coursePurchases.length} {t('giao dịch', 'transactions')}
               </span>
             </div>
 
             {coursePurchases.length === 0 ? (
               <p className="py-4 text-center text-[12px] font-medium text-[#64748B]">
-                Chưa có lịch sử thanh toán. Khi đăng ký khóa học hoặc Gói AI, thông tin sẽ được lưu tại đây.
+                {t('Chưa có lịch sử thanh toán. Khi đăng ký khóa học hoặc Gói AI, thông tin sẽ được lưu tại đây.', 'No payment history yet. When you enroll in a course or purchase an AI plan, details will appear here.')}
               </p>
             ) : (
               <>
@@ -357,12 +357,12 @@ export default function StudentProfileTab({
                     const isAi = item.purchaseType === 'ai_package';
                     const isTuition = item.purchaseType === 'tuition';
                     const sourceLabel = item.source === 'code'
-                      ? 'Mã kích hoạt'
+                      ? t('Mã kích hoạt', 'Activation code')
                       : item.source === 'admin'
-                        ? 'Trung tâm cấp'
+                        ? t('Trung tâm cấp', 'Provided by center')
                         : item.source === 'cash'
-                          ? 'Tiền mặt'
-                          : 'Chuyển khoản QR';
+                          ? t('Tiền mặt', 'Cash')
+                          : t('Chuyển khoản QR', 'QR transfer');
                     const timeLeft = getCourseTimeRemaining(item.expiresAt);
                     const isExpired = !isTuition && (item.status === 'expired' || timeLeft.isExpired);
                     const durationText = item.durationLabel || `${item.durationMonths || 12} tháng`;
@@ -371,12 +371,12 @@ export default function StudentProfileTab({
                       : isTuition
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-sky-50 text-sky-700 border-sky-200';
-                    const typeBadgeLabel = isTuition ? 'Học phí' : (isAi ? 'Gói AI' : 'Khóa học');
+                    const typeBadgeLabel = isTuition ? t('Học phí', 'Tuition') : (isAi ? t('Gói AI', 'AI Plan') : t('Khóa học', 'Course'));
                     const statusBadgeLabel = isTuition
-                      ? 'Đã thanh toán'
+                      ? t('Đã thanh toán', 'Paid')
                       : isExpired
-                        ? (isAi ? 'Đã hết hạn' : 'Đã hết hạn · Đã đặt lại')
-                        : timeLeft.shortNote;
+                        ? (isAi ? t('Đã hết hạn', 'Expired') : t('Đã hết hạn · Đã đặt lại', 'Expired · Reset'))
+                        : tr(timeLeft.shortNote);
                     return (
                       <div key={item.id || idx} className="py-2.5 flex flex-wrap items-start justify-between gap-2 text-[12px]">
                         <div className="min-w-0 flex-1 space-y-0.5">
@@ -396,16 +396,16 @@ export default function StudentProfileTab({
                           </div>
                           <p className="text-[11px] font-medium text-[#64748B]">
                             {sourceLabel}
-                            {item.amount > 0 ? ` · ${formatVnd(item.amount)}` : ''}
-                            {isTuition ? ' · Học phí Trung tâm' : ` · Gói ${durationText}`}
-                            {!isTuition ? (isAi ? ' · Hỏi AI Không giới hạn' : (item.includesMeet !== false ? ' · Có học Meet GV' : '')) : ''}
+                            {item.amount > 0 ? ` · ${language === 'en' ? `${item.amount.toLocaleString('en-US')} VND` : formatVnd(item.amount)}` : ''}
+                            {isTuition ? t(' · Học phí Trung tâm', ' · Center tuition') : t(` · Gói ${durationText}`, ` · ${durationText} plan`)}
+                            {!isTuition ? (isAi ? t(' · Hỏi AI Không giới hạn', ' · Unlimited AI questions') : (item.includesMeet !== false ? t(' · Có học Meet GV', ' · Includes teacher Meet lessons') : '')) : ''}
                           </p>
                         </div>
                         <div className="text-right shrink-0 text-[11px] font-semibold text-[#64748B]">
-                          <div>Mua: {formatCourseExpiryDate(item.startsAt || item.createdAt) || '-'}</div>
+                          <div>{t('Mua:', 'Purchased:')} {formatCourseExpiryDate(item.startsAt || item.createdAt) || '-'}</div>
                           {item.expiresAt ? (
                             <div className={isExpired ? 'text-rose-600' : 'text-slate-900'}>
-                              Hạn: {formatCourseExpiryDate(item.expiresAt)}
+                              {t('Hạn:', 'Expires:')} {formatCourseExpiryDate(item.expiresAt)}
                             </div>
                           ) : null}
                         </div>
@@ -419,7 +419,7 @@ export default function StudentProfileTab({
                     onClick={() => setShowAllCoursePurchases((prev) => !prev)}
                     className="mt-2 w-full py-1.5 rounded-[10px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[12px] font-bold flex items-center justify-center gap-1 transition cursor-pointer !shadow-none text-slate-900"
                   >
-                    <span>{showAllCoursePurchases ? 'Thu gọn' : `Xem thêm (${coursePurchases.length - 1})`}</span>
+                    <span>{showAllCoursePurchases ? t('Thu gọn', 'Show less') : t(`Xem thêm (${coursePurchases.length - 1})`, `Show more (${coursePurchases.length - 1})`)}</span>
                     <ChevronDown size={14} className={`transition-transform duration-200 ${showAllCoursePurchases ? 'rotate-180' : ''}`} />
                   </button>
                 )}
@@ -440,8 +440,8 @@ export default function StudentProfileTab({
                 <User size={18} />
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-semibold text-[#0F172A]">Thông tin cá nhân</p>
-                <p className="text-[12px] text-[#64748B] mt-0.5">Xem và chỉnh sửa họ tên, liên hệ, hồ sơ</p>
+                <p className="text-[14px] font-semibold text-[#0F172A]">{t('Thông tin cá nhân', 'Personal information')}</p>
+                <p className="text-[12px] text-[#64748B] mt-0.5">{t('Xem và chỉnh sửa họ tên, liên hệ, hồ sơ', 'View and edit your name, contact details, and profile')}</p>
               </div>
               <ChevronRight size={18} className="text-[#64748B] shrink-0" />
             </button>
@@ -455,8 +455,8 @@ export default function StudentProfileTab({
                 <Settings size={18} />
               </span>
               <div className="flex-1 min-w-0">
-                <p className="text-[14px] font-semibold text-[#0F172A]">Thay đổi mật khẩu</p>
-                <p className="text-[12px] text-[#64748B] mt-0.5">Cập nhật mật khẩu đăng nhập</p>
+                <p className="text-[14px] font-semibold text-[#0F172A]">{t('Thay đổi mật khẩu', 'Change password')}</p>
+                <p className="text-[12px] text-[#64748B] mt-0.5">{t('Cập nhật mật khẩu đăng nhập', 'Update your sign-in password')}</p>
               </div>
               <ChevronRight size={18} className="text-[#64748B] shrink-0" />
             </button>

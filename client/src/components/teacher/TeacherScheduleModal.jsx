@@ -180,7 +180,7 @@ export const ScheduleModal = ({ schedule, students = [], allSchedules, onClose, 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4 overflow-y-auto">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden max-h-[90vh] flex flex-col">
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-4 text-white flex justify-between items-center shrink-0">
+        <div className="bg-red-600 px-6 py-4 text-white flex justify-between items-center shrink-0">
           <h3 className="font-bold flex items-center gap-2"><Calendar size={18} /> {(schedule?.id || schedule?._id) ? 'Cập nhật lịch học' : 'Xếp lịch học mới'}</h3>
           <button onClick={onClose} className="p-1 rounded-xl hover:bg-white/10 transition-colors"><X size={20} /></button>
         </div>
@@ -286,7 +286,7 @@ export const ScheduleModal = ({ schedule, students = [], allSchedules, onClose, 
               </CmsSelect>
             </div>
             <p className="text-xs text-blue-500 font-semibold mt-1.5 text-center">
-              📅 {form.dayOfWeek}, ngày {parseInt(form.date.split('-')[2])}/{parseInt(form.date.split('-')[1])}/{form.date.split('-')[0]}
+              {form.dayOfWeek}, ngày {parseInt(form.date.split('-')[2])}/{parseInt(form.date.split('-')[1])}/{form.date.split('-')[0]}
             </p>
             {lockedPast && (
               <p className="text-xs font-bold text-red-700 bg-red-50 border border-red-100 rounded-xl px-3 py-2 mt-2 text-center">

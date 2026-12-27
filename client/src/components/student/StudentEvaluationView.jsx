@@ -235,7 +235,7 @@ export const EvaluationView = ({
                                  value={privateForm.comment}
                                  onChange={e => setPrivateForm(prev => ({ ...prev, comment: e.target.value }))}
                                  placeholder="Nhập điều bạn chưa hài lòng hoặc muốn trung tâm cải thiện..."
-                                 className="w-full bg-white border border-slate-100 rounded-xl p-3 text-xs font-medium outline-none focus:border-emerald-500 transition-all h-[60px] shadow-inner resize-none"
+                                 className="w-full bg-white border border-slate-100 rounded-xl p-3 text-xs font-medium outline-none focus:border-red-600 transition-all h-[60px] shadow-inner resize-none"
                                />
                              </div>
 
@@ -256,7 +256,7 @@ export const EvaluationView = ({
                                      type: 'success' 
                                  });
                                }}
-                               className="w-full bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 py-2.5 rounded-xl text-white font-black text-xs  tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-100"
+                               className="w-full bg-red-600 hover:bg-red-700 py-2.5 rounded-xl text-white font-black text-xs  tracking-widest transition-all flex items-center justify-center gap-2 shadow-lg shadow-emerald-100"
                              >
                                <Star size={14} className="fill-white" /> {existingEval ? 'Cập nhật phản hồi' : 'Gửi phản hồi cho trung tâm'}
                              </button>

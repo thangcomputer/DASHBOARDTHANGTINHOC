@@ -1,13 +1,20 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  MessageCircle, Send, X, Search, ChevronLeft, Phone,
+  MessageCircle, Send, X, Search, ChevronLeft, Phone, PhoneMissed, PhoneOff, PhoneIncoming, PhoneOutgoing,
   User, Circle, Image, Paperclip, Download,
-  Clock as ClockIcon, CheckCircle2, Users, Plus, Trash2, RotateCcw, MoreHorizontal, EyeOff, AlertCircle, ZoomIn, ChevronDown, Copy, LogOut, UserPlus, Calendar, Pin, PinOff, Info, Reply, ThumbsUp, Video, Lock, Bot, Flag, Ban,
+  Clock as ClockIcon, CheckCircle2, Users, Plus, Trash2, RotateCcw, MoreHorizontal, EyeOff, AlertCircle, ZoomIn, ChevronDown, Copy, LogOut, UserPlus, Calendar, Pin, PinOff, Info, Reply, Video, Lock, Flag, Ban,
 } from 'lucide-react';
+import AiRobotAvatar from './ui/AiRobotAvatar';
 import { useSocket } from '../context/SocketContext';
 import { useData, buildConversationId } from '../context/DataContext';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { setActiveInboxConvId } from '../utils/activeInboxConv';
+import { isMissedCall, isRedCallStatus, formatCallStatusText, mergeCallSummaryIntoConversation } from '../utils/callStatus';
+import { startVoiceCall } from '../utils/webCall';
+import { extractClipboardChatFile, isChatImageFile, validateChatUploadFile } from '../utils/chatPasteFile';
+import { MESSAGE_REACTIONS } from '../utils/chatReactions';
+import { MessageReactionCorner } from './chat/MessageReactionControls';
 import { useToast } from '../utils/useToast';
 import { messagesAPI, studentsAPI, callHistoryAPI, aiSupportAPI, resolveMediaUrl } from '../services/api';
 import { mapStudent } from '../lib/entityMaps';
@@ -248,7 +255,9 @@ const isImageMessage = (msg) => {
 function attachmentCaption(msg) {
   const t = String(msg?.content || '').trim();
   if (!t || t === '[Hình ảnh]') return '';
-  if (msg?.messageType === 'file' && t.startsWith('Đã gửi tệp:')) return '';
+  if (msg?.messageType === 'file' && (t.startsWith('Đã gửi tệp:') || t === String(msg?.fileName || '').trim())) {
+    return '';
+  }
   return t;
 }
 
@@ -353,15 +362,6 @@ function usePlaceChatMenuBelow(open, estimatedHeight = 48) {
   return [wrapRef, placeBelow, alignMenuRight];
 }
 
-const MESSAGE_REACTIONS = [
-  { type: 'like', emoji: '👍', label: 'Thích' },
-  { type: 'heart', emoji: '❤️', label: 'Yêu thích' },
-  { type: 'laugh', emoji: '😂', label: 'Haha' },
-  { type: 'wow', emoji: '😮', label: 'Ngạc nhiên' },
-  { type: 'sad', emoji: '😭', label: 'Buồn' },
-  { type: 'angry', emoji: '😡', label: 'Phẫn nộ' },
-];
-
 const DEW_ROLE_AVATARS = Object.freeze({
   support: '/assets/avatars/support_male.png',
   support_female: '/assets/avatars/support_female.png',
@@ -402,56 +402,6 @@ function areConsecutiveMessagesInGroup(first, second) {
     && getMessageDateInfo(first.time)?.key === getMessageDateInfo(second.time)?.key;
 }
 
-function ReactionPicker({ msgId, onReact, myReactions, align = 'right' }) {
-  return (
-    <div className="cms-chat-reaction-action group/reaction relative z-0 shrink-0 hover:z-40 focus-within:z-40">
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          onReact(msgId, 'like');
-        }}
-        className={`flex h-[22px] w-[22px] items-center justify-center rounded-full border shadow-sm transition hover:scale-105 ${myReactions?.includes('like')
-          ? 'border-amber-300 bg-amber-100 text-amber-500 hover:bg-amber-200 hover:text-amber-600'
-          : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700'
-          }`}
-        title="Thích"
-        aria-label="Thích"
-        aria-pressed={myReactions?.includes('like') || false}
-      >
-        <ThumbsUp
-          size={15}
-          strokeWidth={1.8}
-          fill={myReactions?.includes('like') ? 'currentColor' : 'none'}
-        />
-      </button>
-      <div
-        className={`pointer-events-none absolute bottom-full ${align === 'left' ? 'left-0' : 'right-0'} z-30 flex translate-y-1 items-center gap-0.5 rounded-full border border-slate-200 bg-white/95 px-1.5 py-1 opacity-0 shadow-[0_8px_24px_rgba(15,23,42,0.18)] transition-all group-hover/reaction:pointer-events-auto group-hover/reaction:translate-y-0 group-hover/reaction:opacity-100 group-focus-within/reaction:pointer-events-auto group-focus-within/reaction:translate-y-0 group-focus-within/reaction:opacity-100`}
-        role="group"
-        aria-label="Cảm xúc khác"
-      >
-        {MESSAGE_REACTIONS.filter(({ type }) => type !== 'like').map(({ type, emoji, label }) => (
-          <button
-            key={type}
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onReact(msgId, type);
-            }}
-            className={`flex h-8 w-8 items-center justify-center rounded-full text-base transition-transform hover:scale-125 hover:bg-slate-100 ${myReactions?.includes(type) ? 'bg-blue-50 ring-1 ring-blue-200' : ''
-              }`}
-            title={label}
-            aria-label={label}
-            aria-pressed={myReactions?.includes(type) || false}
-          >
-            {emoji}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function ChatFlipWrap({ open, onClose, estimatedHeight = 160, className = 'relative', children }) {
   const [wrapRef, placeBelow, alignMenuRight] = usePlaceChatMenuBelow(open, estimatedHeight);
 
@@ -486,6 +436,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     teachers, students, staffs, toggleMessageReaction: ctxToggleReaction,
     softDeleteMessage: ctxDeleteMessage, currentUser, messages: contextMessages,
     schedules, addSchedule, updateSchedule, cancelSchedule, getStudentsByTeacher,
+    callSummaries, markCallsSeen,
   } = useData();
   const isHighAdmin = currentUser?.adminRole === 'HIGH_ADMIN';
   const isSuperAdmin = currentUser?.id === 'admin' || currentUser?.adminRole === 'SUPER_ADMIN';
@@ -704,7 +655,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       .then((hiddenRes) => {
         if (alive && hiddenRes?.success) setHiddenList(hiddenRes.data);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     if (currentUserId && messagesAPI.getConversations) {
       messagesAPI.getConversations(currentUserId)
@@ -713,7 +664,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             setServerConversations(convsRes.data);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => { alive = false; };
   }, [currentUserId]);
@@ -777,7 +728,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             readOnlyReason: String(res.readOnlyReason || ''),
           });
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => { alive = false; };
   }, [activeConv?.id, activeConv?.isGroup, activeConv?.isAiSupport, activeConv?.isAiHandoff, activeServerConv?.readOnly, activeServerConv?.readOnlyReason]);
@@ -887,7 +838,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         const ids = Array.isArray(res?.blockedUserIds) ? res.blockedUserIds.map(String) : [];
         setBlockedUserIds(ids);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => { active = false; };
   }, [currentUserId]);
 
@@ -1535,8 +1486,15 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     });
 
     // Canonical id merge + newest lastTime first (immutable)
-    return mergeDirectConversationsByPeer(mergeConversationsById(entries));
-  }, [contacts, contactsLoaded, dataContextConvs, hiddenList, currentUserRole, currentUserId, onlineUsers, seedContact, isHighAdmin, isSuperAdmin, isStaffAccount, isSupportAgent, handoffUserIds, serverConvByPeer, students, teachers, staffs]);
+    const merged = mergeDirectConversationsByPeer(mergeConversationsById(entries));
+    if (!callSummaries) return merged;
+    return merged.map((entry) => {
+      if (entry.isGroup || isAiSupportConversationId(entry.id)) return entry;
+      const summary = callSummaries.byConversation?.get(String(entry.id))
+        || (entry.user?.id != null ? callSummaries.byPeer?.get(String(entry.user.id)) : null);
+      return summary ? mergeCallSummaryIntoConversation(entry, summary) : entry;
+    });
+  }, [contacts, contactsLoaded, dataContextConvs, hiddenList, currentUserRole, currentUserId, onlineUsers, seedContact, isHighAdmin, isSuperAdmin, isStaffAccount, isSupportAgent, handoffUserIds, serverConvByPeer, students, teachers, staffs, callSummaries]);
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [visibleConvCount, setVisibleConvCount] = useState(60);
@@ -1573,7 +1531,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
           teachers: Array.isArray(res.data.teachers) ? res.data.teachers : [],
         });
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (alive) setDewGroupOptionsLoading(false);
       });
@@ -1743,7 +1701,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     }
     if (String(msg.senderId || '') === AI_SUPPORT_PEER.id) {
       return {
-        displayName: isDewInbox ? 'Trợ lý AI GiaSuTinHoc24h' : 'Trợ lý AI',
+        displayName: 'AI Tin Học',
         displayRole: DISPLAY_ROLE.UNKNOWN,
         avatar: '',
         role: 'system',
@@ -1943,7 +1901,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
           return Array.from(byId.values()).sort((a, b) => new Date(a.time || 0) - new Date(b.time || 0));
         });
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => { alive = false; };
   }, [activeConv?.isAiSupport, activeConvId, mapContextMsg]);
 
@@ -1963,7 +1921,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     try {
       const res = await aiSupportAPI.open();
       if (!res?.success || !res?.data?.conversationId) {
-        throw new Error(res?.message || 'Không thể mở Trợ lý AI GiaSuTinHoc24h lúc này.');
+        throw new Error(res?.message || 'Không thể mở AI Tin Học lúc này.');
       }
       const convId = String(res.data.conversationId);
       const nextStatus = res.data?.session?.status
@@ -1975,14 +1933,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
         isAiSupport: true,
         user: {
           id: AI_SUPPORT_PEER.id,
-          name: 'Trợ lý AI GiaSuTinHoc24h',
+          name: 'AI Tin Học',
           role: 'system',
           online: true,
         },
       });
       await syncMessages?.(currentUserId);
     } catch (err) {
-      toast.error(err?.message || 'Trợ lý AI GiaSuTinHoc24h chưa sẵn sàng');
+      toast.error(err?.message || 'AI Tin Học chưa sẵn sàng');
     } finally {
       setOpeningDewAi(false);
     }
@@ -1996,7 +1954,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       if (!res?.success) throw new Error(res?.message || 'Không thể bắt đầu phiên mới');
       setAiSupportStatus(AI_SUPPORT_STATUS.AI_ACTIVE);
       await syncMessages?.(currentUserId);
-      toast.success('Trợ lý AI GiaSuTinHoc24h đã sẵn sàng — bạn có thể hỏi tiếp!');
+      toast.success('AI Tin Học đã sẵn sàng — bạn có thể hỏi tiếp!');
     } catch (err) {
       toast.error(err?.message || 'Không bật lại được Trợ lý AI');
     } finally {
@@ -2095,28 +2053,13 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     : ((activeConv?.isAiHandoff && !showPriorAiThread)
       ? aiHistorySplit.visible
       : messages);
-  const callEventMessages = useMemo(() => callHistory.map((call) => {
-    const statusText = call.status === 'missed'
-      ? call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Không có người trả lời'
-      : call.status === 'rejected'
-        ? call.direction === 'incoming' ? 'Bạn đã từ chối cuộc gọi' : 'Cuộc gọi bị từ chối'
-        : call.status === 'busy'
-          ? 'Máy bận'
-          : call.status === 'cancelled'
-            ? call.direction === 'incoming' ? 'Cuộc gọi nhỡ' : 'Đã hủy cuộc gọi'
-            : call.status === 'completed'
-              ? 'Cuộc gọi đã kết thúc'
-              : call.status === 'failed'
-                ? 'Cuộc gọi không kết nối được'
-                : call.status === 'active' ? 'Cuộc gọi thoại' : 'Đang gọi';
-    return {
-      id: `call-${call.callId}`,
-      time: call.startedAt,
-      content: statusText,
-      senderName: call.participantName || '',
-      callEvent: call,
-    };
-  }), [callHistory]);
+  const callEventMessages = useMemo(() => callHistory.map((call) => ({
+    id: `call-${call.callId}`,
+    time: call.startedAt,
+    content: formatCallStatusText(call),
+    senderName: call.participantName || '',
+    callEvent: call,
+  })), [callHistory]);
   const conversationItemsToRender = useMemo(() => (
     [...messagesToRender, ...callEventMessages]
       .map((item, index) => ({
@@ -2446,8 +2389,40 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     }
   }, [conversationReadOnly, currentUserId, currentUserName, ctxToggleReaction]);
 
+  const resolveConversationCallTarget = useCallback((conv) => {
+    if (!conv || conv.isGroup || conv.isAiSupport || conv.isAiHandoff) return null;
+    const peerId = conv.user?.id != null ? String(conv.user.id) : '';
+    const peerRole = normalizeRole(conv.user?.role);
+    const pairOk = (currentUserRole === 'student' && peerRole === 'teacher')
+      || (currentUserRole === 'teacher' && peerRole === 'student');
+    if (!peerId || !pairOk || conv.readOnly) return null;
+    const myRole = getMessagingRole({ id: currentUserId, role: currentUserRole }) || normalizeRole(currentUserRole);
+    const conversationId = String(conv.id || buildConversationId(myRole, currentUserId, peerRole, peerId));
+    return {
+      conversationId,
+      participantId: peerId,
+      participantRole: peerRole,
+      participantName: formatDisplayName(conv.user?.name) || (peerRole === 'teacher' ? 'Giảng viên' : 'Học viên'),
+      participantAvatar: conv.user?.avatar || '',
+    };
+  }, [currentUserId, currentUserRole]);
+
+  const handleCallbackConversation = useCallback((conv, event = null) => {
+    event?.stopPropagation?.();
+    const target = resolveConversationCallTarget(conv);
+    if (!target) {
+      toast.error('Chỉ hỗ trợ gọi thoại trực tiếp giữa học viên và giảng viên đang kết nối.');
+      return;
+    }
+    void markCallsSeen?.({ conversationId: target.conversationId });
+    startVoiceCall(target);
+  }, [markCallsSeen, resolveConversationCallTarget, toast]);
+
   // ─── Gửi tin nhắn ────────────────────────────────────────────────────────────
-  const selectConversation = (conv) => {
+  const selectConversation = (conv, { markMissedSeen = false } = {}) => {
+    if (markMissedSeen && conv?.id) {
+      void markCallsSeen?.({ conversationId: String(conv.id) });
+    }
     setReplyMessage(null);
     setPinnedMessageObj(null);
     const activateConversation = (target) => {
@@ -2497,6 +2472,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     || location.state?.openPeerId
     || '',
   );
+  const requestedGroupId = String(location.state?.openGroupId || '');
+
+  useEffect(() => {
+    setActiveInboxConvId(activeConv?.id || '');
+    return () => setActiveInboxConvId('');
+  }, [activeConv?.id]);
   useEffect(() => {
     if (!requestedPeerId) return;
     if (String(seedContact?.id || '') === requestedPeerId) return;
@@ -2552,6 +2533,37 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     activeConv?.id,
   ]);
 
+  useEffect(() => {
+    if (!requestedGroupId || !contactsLoaded) return;
+    const targetConvId = requestedGroupId.startsWith('group_')
+      ? requestedGroupId
+      : `group_${requestedGroupId}`;
+    const target = conversations.find((conversation) => (
+      conversation.isGroup && String(conversation.id || '') === targetConvId
+    ));
+    if (!target) return;
+
+    setPinnedMessageObj(null);
+    if (String(activeConv?.id || '') !== String(target.id || '')) {
+      setMessages([]);
+      setActiveConv(target);
+    }
+    navigate({
+      pathname: location.pathname,
+      search: location.search,
+      hash: location.hash,
+    }, { replace: true, state: null });
+  }, [
+    contactsLoaded,
+    conversations,
+    location.hash,
+    location.pathname,
+    location.search,
+    requestedGroupId,
+    navigate,
+    activeConv?.id,
+  ]);
+
   // Deep-link có thể chọn hội thoại trước khi lịch sử tin nhắn tải xong; khi danh sách
   // có id thật (có tin) cho cùng người nhận thì chuyển sang id đó để hiện tin cũ.
   useEffect(() => {
@@ -2571,25 +2583,15 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
   }, [activeConv, conversations, contextMessages]);
 
   const handlePaste = async (e) => {
-    const items = e.clipboardData?.items;
-    if (!items || !activeConv) return;
-
-    let imageFile = null;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.startsWith('image/')) {
-        imageFile = items[i].getAsFile();
-        break;
-      }
-    }
-
-    if (!imageFile) return;
+    if (!activeConv || conversationReadOnly || isUploading) return;
+    const pastedFile = extractClipboardChatFile(e.clipboardData);
+    if (!pastedFile) return;
 
     e.preventDefault();
-
-    const file = imageFile;
-    const maxSize = 10 * 1024 * 1024;
-    if (file.size > maxSize) {
-      setUploadError('Ảnh quá lớn. Giới hạn 10MB.');
+    const check = validateChatUploadFile(pastedFile);
+    if (!check.ok) {
+      setUploadError(check.error);
+      toast.error(check.error);
       setTimeout(() => setUploadError(''), 4000);
       return;
     }
@@ -2598,16 +2600,19 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     setUploadError('');
 
     try {
-      const uploadRes = await messagesAPI.uploadMessageFile(file);
-      if (!uploadRes.success) throw new Error(uploadRes.message || 'Lỗi lưu trữ ảnh');
+      const uploadRes = await messagesAPI.uploadMessageFile(pastedFile);
+      if (!uploadRes.success) throw new Error(uploadRes.message || 'Lỗi lưu trữ tệp');
 
       setPendingImage({
         url: uploadRes.url,
-        fileName: file.name || 'screenshot.png',
+        fileName: pastedFile.name || (check.isImage ? 'screenshot.png' : 'clipboard-file'),
+        isImage: check.isImage,
       });
-      toast.success('Đã dán ảnh từ bộ nhớ tạm! Nhấn Enter hoặc nút Gửi để gửi.');
+      toast.success(check.isImage
+        ? 'Đã dán ảnh từ bộ nhớ tạm! Nhấn Enter hoặc nút Gửi để gửi.'
+        : `Đã dán tệp ${pastedFile.name || ''}! Nhấn Enter hoặc nút Gửi để gửi.`);
     } catch (err) {
-      setUploadError('Tải ảnh thất bại: ' + (err.message || ''));
+      setUploadError((check.isImage ? 'Tải ảnh thất bại: ' : 'Tải tệp thất bại: ') + (err.message || ''));
       setTimeout(() => setUploadError(''), 4000);
     } finally {
       setIsUploading(false);
@@ -2712,12 +2717,13 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
     try {
       if (activeConv.isAiHandoff) {
+        const pendingIsImage = savedPendingImage ? savedPendingImage.isImage !== false : true;
         try {
           await sendHandoffReply({
             content: contentText,
             fileUrl: savedPendingImage?.url || '',
             fileName: savedPendingImage?.fileName || '',
-            messageType: savedPendingImage ? 'image' : 'text',
+            messageType: savedPendingImage ? (pendingIsImage ? 'image' : 'file') : 'text',
           });
           window.dispatchEvent(new Event('cms-chat-message-sent'));
           return true;
@@ -2732,6 +2738,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
       let sendSucceeded = true;
       if (savedPendingImage) {
+        const pendingIsImage = savedPendingImage.isImage !== false;
         const { isGroup: sendIsGroup, groupId: sendGroupId } = resolveGroupSendFlags(activeConv);
         const msgData = {
           conversationId: activeConv.id,
@@ -2741,8 +2748,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
           receiverId: activeConv.user.id,
           receiverName: activeConv.user.name,
           receiverRole: sendIsGroup ? 'group' : activeConv.user.role,
-          content: contentText || '[Hình ảnh]',
-          messageType: 'image',
+          content: contentText || (pendingIsImage ? '[Hình ảnh]' : `Đã gửi tệp: ${savedPendingImage.fileName}`),
+          messageType: pendingIsImage ? 'image' : 'file',
           fileUrl: savedPendingImage.url,
           fileName: savedPendingImage.fileName,
           isGroup: sendIsGroup,
@@ -2823,7 +2830,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
     const file = e.target.files[0];
     if (!file || !activeConv || conversationReadOnly) return;
 
-    const isImage = file.type.startsWith('image/');
+    const isImage = isChatImageFile(file);
     const maxSize = 10 * 1024 * 1024;
     const maxLabel = '10MB';
 
@@ -3200,7 +3207,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
 
         {/* ── Sidebar: Conversations ── */}
         <div className={`
-          w-full md:w-[clamp(230px,34%,280px)] xl:w-[320px] 2xl:w-[360px] flex flex-col flex-shrink-0 min-w-0
+          w-full md:w-[clamp(260px,36%,310px)] lg:w-[340px] xl:w-[370px] flex flex-col flex-shrink-0 min-w-0
           bg-[#F8FAFC] border-r border-slate-200
           ${activeConv ? 'hidden md:flex' : 'flex'}
         `}>
@@ -3236,7 +3243,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           className="w-full text-left px-3 py-2 hover:bg-slate-100 transition-colors"
                           onMouseDown={(e) => e.preventDefault()}
                           onClick={() => {
-                            selectConversation(c);
+                            selectConversation(c, { markMissedSeen: true });
                             setSearchFocused(false);
                           }}
                         >
@@ -3269,7 +3276,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 currentUserRole === 'teacher'
                   ? { id: 'student', label: 'Học viên' }
                   : { id: 'teacher', label: 'Giảng viên' },
-                { id: 'group', label: 'Nhóm' }
+                { id: 'group', label: 'Nhóm' },
               ].map(tab => {
                 const active = contactTab === tab.id;
                 return (
@@ -3280,10 +3287,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       if (tab.id !== 'group') setInboxCourseFilter('all');
                     }}
                     className={active
-                      ? 'rounded-full bg-slate-900 border border-slate-900 text-white min-h-[38px] px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center justify-center cursor-pointer shadow-xs'
-                      : 'dew-btn-white min-h-[38px] px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 flex items-center justify-center cursor-pointer'}
+                      ? 'rounded-full bg-red-600 border border-red-600 text-white min-h-[38px] px-4 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs shrink-0 whitespace-nowrap'
+                      : 'dew-btn-white min-h-[38px] px-4 py-2 text-xs sm:text-sm font-bold text-slate-600 inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap'}
                   >
-                    {tab.label}
+                    <span>{tab.label}</span>
                   </button>
                 );
               })}
@@ -3301,11 +3308,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
           </div>
 
           {/* Conversation list */}
-          <div className={`relative z-0 isolate flex-1 min-h-0 overflow-y-auto px-3 py-2.5 overscroll-contain ${
-            isDewInbox
-              ? 'bg-transparent'
-              : (currentUserRole === 'teacher' ? 'bg-[#F5F8FC] space-y-1' : 'bg-white space-y-1')
-          }`}>
+          <div className={`relative z-0 isolate flex-1 min-h-0 overflow-y-auto px-3 py-2.5 overscroll-contain ${isDewInbox
+            ? 'bg-transparent'
+            : (currentUserRole === 'teacher' ? 'bg-[#F5F8FC] space-y-1' : 'bg-white space-y-1')
+            }`}>
             {isSupportAgent ? (
               <SupportAiHandoffPanel
                 onQueueChange={setHandoffQueue}
@@ -3332,15 +3338,68 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             ) : null}
             {(() => {
               const showPinnedDewAi = Boolean(
-                isDewInbox
+                (isDewInbox || currentUserRole === 'student')
                 && contactTab === 'all'
                 && inboxCourseFilter === 'all'
-                && (!search.trim() || /ai|trợ lý|tro ly|dewskill|hỗ trợ|ho tro/i.test(search.trim())),
+                && (!search.trim() || /ai|trợ lý|tro ly|dewskill|giasutinhoc|tin học|tin hoc|hỗ trợ|ho tro/i.test(search.trim())),
               );
               const showContactsSkeleton = !contactsLoaded && sortedConvs.length === 0;
               const displayedConvs = sortedConvs.slice(0, visibleConvCount);
+              const unseenMissedConvs = ['student', 'teacher'].includes(currentUserRole)
+                ? sortedConvs.filter((c) => Number(c.unseenMissedCount) > 0 && !c.isGroup)
+                : [];
+              const newestMissedConv = unseenMissedConvs[0] || null;
+              const totalUnseenMissed = Number(callSummaries?.totalUnseenMissed) || 0;
               const listItems = (
                 <>
+                  {totalUnseenMissed > 0 && newestMissedConv ? (
+                    <div
+                      role="region"
+                      aria-label="Thông báo cuộc gọi nhỡ"
+                      className="mb-2 flex items-center justify-between gap-2 rounded-2xl border border-red-200 bg-red-50/90 px-3 py-2.5 shadow-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => selectConversation(newestMissedConv, { markMissedSeen: true })}
+                        className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                      >
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
+                          <PhoneMissed size={15} aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-extrabold text-red-700">
+                            {totalUnseenMissed} cuộc gọi nhỡ chưa gọi lại
+                          </span>
+                          <span className="block truncate text-[11px] font-medium text-red-600/90">
+                            {formatDisplayName(newestMissedConv.user?.name)}
+                          </span>
+                        </span>
+                      </button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {resolveConversationCallTarget(newestMissedConv) ? (
+                          <button
+                            type="button"
+                            onClick={(e) => handleCallbackConversation(newestMissedConv, e)}
+                            className="inline-flex h-8 items-center gap-1 rounded-full bg-red-600 px-2.5 text-[11px] font-extrabold text-white hover:bg-red-700 transition cursor-pointer"
+                          >
+                            <Phone size={12} aria-hidden="true" />
+                            <span>Gọi lại</span>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            void markCallsSeen?.({ markAll: true });
+                          }}
+                          className="inline-flex h-8 items-center rounded-full border border-red-200 bg-white px-2 text-[11px] font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                          title="Đánh dấu đã xem cuộc gọi nhỡ"
+                        >
+                          Đã xem
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
                   {showPinnedDewAi ? (
                     <div
                       role="button"
@@ -3352,17 +3411,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                           void handleOpenPinnedDewAi();
                         }
                       }}
-                      aria-label="Mở Trợ lý AI GiaSuTinHoc24h Trực tuyến 24/7"
-                      className={`flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${
-                        activeConv?.isAiSupport
-                          ? 'bg-slate-100'
-                          : 'bg-white hover:bg-slate-50'
-                      }`}
+                      aria-label="Mở AI Tin Học Trực tuyến 24/7"
+                      className={`flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${!isDewInbox ? 'rounded-2xl border border-slate-200/90 shadow-xs mb-1.5 ' : ''}${activeConv?.isAiSupport
+                        ? 'bg-slate-100'
+                        : 'bg-white hover:bg-slate-50'
+                        }`}
                     >
                       <div className="relative shrink-0 isolate">
-                        <div className="w-11 h-11 rounded-full bg-slate-900 border-2 border-white shadow-xs flex items-center justify-center text-white relative z-[1]">
-                          <Bot size={22} strokeWidth={2.3} aria-hidden="true" />
-                        </div>
+                        <AiRobotAvatar size={44} className="relative z-[1] shadow-xs" />
                         <span
                           className="absolute -bottom-0.5 -right-1 z-[2] px-1.5 h-4 rounded border border-slate-200 bg-white text-slate-900 text-[9px] font-black leading-none flex items-center justify-center shadow-xs"
                         >
@@ -3377,7 +3433,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       <div className="flex-1 min-w-0 text-left">
                         <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
                           <h4 className="font-bold text-[#1E293B] text-[15px] leading-snug truncate">
-                            Trợ lý AI GiaSuTinHoc24h
+                            AI Tin Học
                           </h4>
                           <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-extrabold text-slate-700">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
@@ -3417,23 +3473,22 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     return (
                       <div
                         key={conv.id}
-                        onClick={() => selectConversation({ ...conv, isGroup })}
+                        onClick={() => selectConversation({ ...conv, isGroup }, { markMissedSeen: true })}
                         role="button"
                         tabIndex={0}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter' || e.key === ' ') {
                             e.preventDefault();
-                            selectConversation({ ...conv, isGroup });
+                            selectConversation({ ...conv, isGroup }, { markMissedSeen: true });
                           }
                         }}
                         className={isDewInbox
-                          ? `group flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${
-                            activeConv?.id === conv.id ? 'bg-slate-100' : 'bg-white hover:bg-slate-50/80'
+                          ? `group flex items-center gap-3 px-3.5 py-3 transition-colors cursor-pointer ${activeConv?.id === conv.id ? 'bg-slate-100' : 'bg-white hover:bg-slate-50/80'
                           }`
                           : `cms-chat-conv-row group border border-slate-100 bg-white shadow-sm ${activeConv?.id === conv.id ? 'cms-chat-conv-row-active' : 'hover:bg-gray-50'}`}
                       >
                         <div className="relative shrink-0 isolate">
-                          <div className={`${isDewInbox ? 'w-11 h-11' : 'w-12 h-12 sm:w-[52px] sm:h-[52px]'} rounded-full flex items-center justify-center text-white text-sm font-semibold relative z-[1] overflow-hidden ${isGroup ? 'cms-chat-group-badge bg-slate-800' : 'bg-white ring-2 shadow-sm ' + (
+                          <div className={`${isDewInbox ? 'w-11 h-11' : 'w-12 h-12 sm:w-[52px] sm:h-[52px]'} rounded-full flex items-center justify-center text-white text-sm font-semibold relative z-[1] overflow-hidden ${isGroup ? 'cms-chat-group-badge bg-indigo-600' : 'bg-white ring-2 shadow-sm ' + (
                             conv.user.role === 'teacher' ? 'ring-amber-400/80'
                               : conv.user.role === 'student' ? 'ring-sky-400/80'
                                 : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'ring-blue-400/80'
@@ -3475,8 +3530,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 : conv.user.role === 'student' ? 'bg-sky-500 text-white'
                                   : String(conv.user.adminRole || '').toUpperCase() === 'SUPPORT' ? 'bg-blue-600 text-white'
                                     : String(conv.user.adminRole || '').toUpperCase() === 'STAFF' || conv.user.role === 'staff' ? 'bg-slate-600 text-white'
-                                      : conv.user.role === 'admin' ? 'bg-slate-900 text-white'
-                                        : 'bg-slate-600 text-white'
+                                    : conv.user.role === 'admin' ? 'bg-rose-600 text-white'
+                                      : 'bg-slate-600 text-white'
                                 }`}
                             >
                               {conv.user.role === 'teacher' ? 'GV' : conv.user.role === 'student' ? 'HV' : (
@@ -3528,23 +3583,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                                 )
                               )}
                               {conv.unread > 0 && (
-                                <span className="ml-1 min-w-[16px] h-4 px-1 bg-red-600 rounded-full text-white text-[9px] font-black flex items-center justify-center shadow-sm">
+                                <span className="ml-1 shrink-0 min-w-[16px] h-4 px-1 bg-red-600 rounded-full text-white text-[9px] font-black flex items-center justify-center shadow-sm">
                                   {conv.unread > 99 ? '99+' : conv.unread}
                                 </span>
                               )}
-                              {currentUserRole === 'admin' && conv.user.phone && (
-                                <a
-                                  href={`https://zalo.me/${conv.user.phone.replace(/\s+/g, '')}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="hover:scale-110 transition-transform cursor-pointer flex-shrink-0"
-                                  title="Chat Zalo"
-                                >
-                                  <span className="bg-brand-zalo text-white text-[9px] font-black px-1.5 py-0.5 rounded-sm tracking-wide shadow-sm">Zalo</span>
-                                </a>
-                              )}
-
                             </div>
                             <div className="flex items-center gap-1 shrink-0">
                               <div className="relative" data-conv-options-root={conv.id}>
@@ -3609,14 +3651,56 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                               )}
                             </div>
                           </div>
-                          <div className="flex items-center justify-between gap-1 overflow-hidden">
-                            <p className={`text-[13px] truncate flex-1 font-medium ${conv.unread > 0 ? 'text-blue-600 border-l-[3px] border-blue-600 pl-1.5' : 'text-slate-500'}`}>
-                              {conv.lastMessage || 'Bắt đầu cuộc trò chuyện'}
+                          <div className="flex items-center justify-between gap-1.5 overflow-hidden">
+                            <p className={`text-[13px] truncate flex-1 min-w-0 flex items-center gap-1 ${(conv.unseenMissedCount > 0 || conv.lastActivityIsRedCall)
+                              ? 'text-red-600 font-bold'
+                              : conv.unread > 0
+                                ? 'text-slate-900 font-bold border-l-[3px] border-red-600 pl-1.5'
+                                : 'text-slate-500 font-medium'
+                              }`}>
+                              {conv.lastActivityType === 'call' ? (
+                                conv.lastActivityIsMissed
+                                  ? <PhoneMissed size={13} className="shrink-0 text-red-600" aria-hidden="true" />
+                                  : conv.lastActivityIsRedCall
+                                    ? <PhoneOff size={13} className="shrink-0 text-red-600" aria-hidden="true" />
+                                    : <Phone size={13} className="shrink-0 text-green-600" aria-hidden="true" />
+                              ) : null}
+                              <span className="truncate">
+                                {conv.unseenMissedCount > 0 && conv.lastActivityType !== 'call'
+                                  ? `Cuộc gọi nhỡ · ${conv.lastMessage || 'Bắt đầu cuộc trò chuyện'}`
+                                  : (conv.lastMessage || 'Bắt đầu cuộc trò chuyện')}
+                              </span>
                             </p>
+                            {currentUserRole === 'admin' && conv.user.phone && (
+                              <a
+                                href={`https://zalo.me/${conv.user.phone.replace(/\s+/g, '')}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="shrink-0 transition-opacity hover:opacity-90 cursor-pointer"
+                                title="Chat Zalo"
+                              >
+                                <span className="inline-flex items-center bg-brand-zalo text-white text-[9px] font-black px-1.5 py-0.5 rounded-sm tracking-wide">Zalo</span>
+                              </a>
+                            )}
+                            {(conv.unseenMissedCount > 0 || (conv.lastActivityIsMissed && conv.lastActivityType === 'call')) && resolveConversationCallTarget(conv) ? (
+                              <button
+                                type="button"
+                                onClick={(e) => handleCallbackConversation(conv, e)}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-extrabold text-red-600 hover:bg-red-600 hover:text-white transition cursor-pointer"
+                                title={`Gọi lại cho ${formatDisplayName(conv.user?.name)}`}
+                                aria-label={`Gọi lại cho ${formatDisplayName(conv.user?.name)}`}
+                              >
+                                <Phone size={10} aria-hidden="true" />
+                                <span>Gọi lại</span>
+                              </button>
+                            ) : null}
                             {conv.unread > 0 && (
                               <div className="flex gap-1 items-center shrink-0">
-                                <span className="px-1.5 py-0.5 bg-emerald-500 rounded-md text-white text-[10px] font-semibold animate-pulse shadow-sm">
-                                  Mới
+                                <span className="px-1.5 py-0.5 min-w-[20px] text-center bg-red-600 rounded-full text-white text-[10px] font-extrabold shadow-xs">
+                                  {conv.unseenMissedCount > 0
+                                    ? (conv.unread > 1 ? `Nhỡ · ${conv.unread}` : 'Nhỡ')
+                                    : (conv.unread > 99 ? '99+' : conv.unread)}
                                 </span>
                               </div>
                             )}
@@ -3649,7 +3733,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       <p className="mt-1 text-xs font-medium text-slate-500">
                         {contactTab === 'group'
                           ? 'Admin hoặc Giảng viên sẽ tạo và thêm tài khoản GiaSuTinHoc24h của bạn vào nhóm lớp.'
-                          : 'Thử từ khóa khác hoặc chọn mục Tất cả để trò chuyện cùng Trợ lý AI GiaSuTinHoc24h.'}
+                          : 'Thử từ khóa khác hoặc chọn mục Tất cả để trò chuyện cùng AI Tin Học.'}
                       </p>
                     </div>
                   );
@@ -3739,15 +3823,14 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     <ChevronLeft size={22} />
                   </button>
                   <div className="relative shrink-0">
-                    <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-white ${
-                      activeConv.isAiSupport
-                        ? 'bg-gradient-to-br from-[#F87171] to-[#B91C1C] shadow-xs'
-                        : activeConv.isGroup
-                          ? 'cms-chat-group-badge bg-slate-800'
-                          : 'bg-white shadow-sm'
-                    }`}>
+                    <div className={`w-11 h-11 rounded-full flex items-center justify-center text-white text-xs font-semibold overflow-hidden ring-2 ring-white ${activeConv.isAiSupport
+                      ? 'shadow-xs'
+                      : activeConv.isGroup
+                        ? 'cms-chat-group-badge bg-indigo-600'
+                        : 'bg-white shadow-sm'
+                      }`}>
                       {activeConv.isAiSupport ? (
-                        <Bot size={20} strokeWidth={2.3} />
+                        <AiRobotAvatar size={44} ringClass="" />
                       ) : activeConv.isGroup ? (
                         isRealAvatar(activeConv.user?.avatar) ? (
                           <img
@@ -3889,6 +3972,17 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                     <span className="hidden sm:inline md:hidden xl:inline whitespace-nowrap">Điểm danh</span>
                   </button>
                 ) : null}
+                {isTeacherStudentActivePair && !conversationReadOnly ? (
+                  <button
+                    type="button"
+                    onClick={(e) => handleCallbackConversation(activeConv, e)}
+                    className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-slate-600 hover:bg-red-50 hover:text-red-600 transition-colors cursor-pointer"
+                    aria-label="Gọi thoại"
+                    title="Gọi thoại"
+                  >
+                    <Phone size={18} />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   onClick={() => setShowMessageSearch((open) => !open)}
@@ -3940,9 +4034,8 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         type="button"
                         onClick={() => setShowGroupInfo((open) => !open)}
                         data-chat-popup
-                        className={`flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl transition-all shadow-sm ${
-                          showGroupInfo ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                        }`}
+                        className={`flex shrink-0 items-center justify-center w-8 h-8 md:w-9 md:h-9 rounded-xl transition-all shadow-sm ${showGroupInfo ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
                         title="Thành viên nhóm"
                         aria-label="Thành viên nhóm"
                         aria-expanded={showGroupInfo}
@@ -4266,26 +4359,50 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   ) : null;
                   if (msg.callEvent) {
                     const call = msg.callEvent;
-                    const callColor = ['missed', 'rejected', 'busy', 'failed'].includes(call.status)
-                      ? 'text-red-600'
-                      : 'text-green-600';
+                    const missed = isMissedCall(call);
+                    const isRed = isRedCallStatus(call);
+                    const callColor = isRed ? 'text-red-600' : 'text-green-600';
+                    const CallIcon = missed || call.status === 'busy'
+                      ? PhoneMissed
+                      : ['rejected', 'cancelled', 'failed'].includes(call.status)
+                        ? PhoneOff
+                        : call.direction === 'incoming'
+                          ? PhoneIncoming
+                          : PhoneOutgoing;
                     const duration = call.durationSeconds > 0
                       ? ` · ${Math.floor(call.durationSeconds / 60)}:${String(call.durationSeconds % 60).padStart(2, '0')}`
                       : '';
+                    const canCallback = Boolean(isTeacherStudentActivePair && !conversationReadOnly && isRed);
                     return (
                       <React.Fragment key={msg.id}>
                         {dateDivider}
                         <div className="flex w-full justify-center py-1.5">
-                          <div className="flex max-w-[90%] items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                            <Phone size={15} className={`shrink-0 ${callColor}`} aria-hidden="true" />
+                          <div className={`flex max-w-[92%] items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 ${isRed
+                            ? 'border-red-200 bg-red-50/75'
+                            : 'border-slate-200 bg-slate-50'
+                            }`}>
+                            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isRed ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'
+                              }`}>
+                              <CallIcon size={15} aria-hidden="true" />
+                            </div>
                             <div className="min-w-0">
-                              <p className={`text-xs font-bold ${callColor}`}>{msg.content}{duration}</p>
-                              <p className="text-[11px] text-slate-500">
+                              <p className={`text-xs font-extrabold ${callColor}`}>{msg.content}{duration}</p>
+                              <p className="text-[11px] font-medium text-slate-500">
                                 {call.direction === 'outgoing' ? 'Cuộc gọi đi' : 'Cuộc gọi đến'}
                                 {call.participantName ? ` · ${call.participantName}` : ''}
                                 {msg.time ? ` · ${formatMessageTime(msg.time)}` : ''}
                               </p>
                             </div>
+                            {canCallback ? (
+                              <button
+                                type="button"
+                                onClick={(e) => handleCallbackConversation(activeConv, e)}
+                                className="ml-1 inline-flex shrink-0 items-center gap-1 rounded-full bg-red-600 px-2.5 py-1 text-[11px] font-extrabold text-white hover:bg-red-700 transition cursor-pointer"
+                              >
+                                <Phone size={11} aria-hidden="true" />
+                                <span>Gọi lại</span>
+                              </button>
+                            ) : null}
                           </div>
                         </div>
                       </React.Fragment>
@@ -4320,43 +4437,21 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             ? 'cms-bubble-other-student'
                             : '';
 
-                  const reactionCounts = MESSAGE_REACTIONS
-                    .map((reaction) => ({
-                      ...reaction,
-                      count: (msg.reactions || []).filter((item) => item.type === reaction.type).length,
-                    }))
-                    .filter((reaction) => reaction.count > 0);
-                  const myReactions = (msg.reactions || []).filter(r => r.userId === currentUserId).map(r => r.type);
+                  const hasReactions = MESSAGE_REACTIONS.some((reaction) => (
+                    (msg.reactions || []).some((item) => item.type === reaction.type)
+                  ));
                   const isInlineImageBubble = isImageMessage(msg) && !msg.isRecalled && !isAttachmentExpired(msg);
                   const anchorReactionOnImage = isInlineImageBubble && !attachmentCaption(msg);
-                  const reactionCornerNode = !msg.isRecalled && (!conversationReadOnly || reactionCounts.length > 0) ? (
-                    <div className={`cms-chat-reaction-corner ${anchorReactionOnImage ? 'right-1.5 !-bottom-2.5' : 'right-1'}`}>
-                      {reactionCounts.length > 0 && (
-                        <div className="cms-bubble-reactions z-10">
-                          {reactionCounts.map(({ type, emoji, count }) => (
-                            <button
-                              key={type}
-                              type="button"
-                              disabled={conversationReadOnly}
-                              onClick={() => handleReaction(msg.id, type)}
-                              className="inline-flex items-center gap-0.5 rounded-full px-0.5 transition hover:bg-slate-100 disabled:cursor-default disabled:hover:bg-transparent"
-                              aria-label={`Cảm xúc ${type}, ${count}`}
-                            >
-                              <span>{emoji}</span>
-                              {count > 1 && <span className="font-bold text-gray-500">{count}</span>}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {!conversationReadOnly && (
-                        <ReactionPicker
-                          msgId={msg.id}
-                          onReact={handleReaction}
-                          myReactions={myReactions}
-                          align={isMine ? 'right' : 'left'}
-                        />
-                      )}
-                    </div>
+                  const reactionCornerNode = !msg.isRecalled && (!conversationReadOnly || hasReactions) ? (
+                    <MessageReactionCorner
+                      msgId={msg.id}
+                      reactions={msg.reactions || []}
+                      currentUserId={currentUserId}
+                      readOnly={conversationReadOnly}
+                      onReact={handleReaction}
+                      align={isMine ? 'right' : 'left'}
+                      className={anchorReactionOnImage ? 'right-1.5 !-bottom-2.5' : 'right-1'}
+                    />
                   ) : null;
 
                   if (msg.messageType === 'system') {
@@ -4425,12 +4520,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         <div className={`relative ${isMine ? 'max-w-[85%] items-end' : 'w-full items-start gap-2'} flex ${isMine ? 'flex-col' : 'flex-row'}`}>
                           {!isMine && (
                             (isAiAutoReplyMsg || String(msg.senderId || '') === AI_SUPPORT_PEER.id) ? (
-                              <span
-                                className="mt-0.5 flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full border border-rose-200 bg-gradient-to-br from-[#F87171] to-[#B91C1C] text-white shadow-sm"
-                                aria-hidden="true"
-                              >
-                                <Bot size={17} strokeWidth={2.3} />
-                              </span>
+                              <AiRobotAvatar size={34} className="mt-0.5" ringClass="border border-slate-200 shadow-sm" />
                             ) : (
                               <img
                                 src={(isDewInbox ? resolveDewInboxAvatarUrl : resolveAvatarUrl)({
@@ -4464,9 +4554,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                             ) : !isMine && activeConv?.isGroup && (
                               <div className="mb-1 ml-1 flex min-w-0 items-center gap-1.5">
                                 <p className="min-w-0 truncate text-xs font-semibold text-gray-500">{msg.senderName}</p>
-                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${role === 'admin' ? 'bg-slate-900 text-white' :
+                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${role === 'admin' ? 'bg-rose-600 text-white' :
                                   role === 'staff' ? 'bg-amber-600 text-white' :
-                                    role === 'teacher' ? 'bg-slate-800 text-white' : 'bg-slate-600 text-white'
+                                    role === 'teacher' ? 'bg-indigo-600 text-white' : 'bg-slate-600 text-white'
                                   }`}>
                                   {badgeLabel}
                                 </span>
@@ -4757,11 +4847,9 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                 ) : null}
                 {awaitingDewAiReply ? (
                   <div className="flex items-center gap-2 px-1 py-1.5">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-[#F87171] to-[#B91C1C] text-white">
-                      <Bot size={13} />
-                    </span>
+                    <AiRobotAvatar size={24} ringClass="border border-slate-200" />
                     <p className="text-[12px] text-emerald-700 font-semibold animate-pulse">
-                      Trợ lý AI GiaSuTinHoc24h đang trả lời •••
+                      AI Tin Học đang trả lời •••
                     </p>
                   </div>
                 ) : null}
@@ -4821,11 +4909,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         type="button"
                         onClick={() => setAttachMenuOpen((v) => !v)}
                         disabled={isUploading}
-                        className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
-                          attachMenuOpen
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-600'
-                            : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600'
-                        }`}
+                        className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all disabled:opacity-40 disabled:cursor-not-allowed ${attachMenuOpen
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-600'
+                          : 'border-slate-200 bg-white text-slate-500 hover:border-emerald-300 hover:text-emerald-600'
+                          }`}
                         title="Đính kèm ảnh hoặc tệp"
                         aria-label="Đính kèm ảnh hoặc tệp"
                         aria-expanded={attachMenuOpen}
@@ -4837,76 +4924,88 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         )}
                       </button>
                       <div className={`absolute bottom-full left-0 z-30 mb-2 w-48 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl ${attachMenuOpen ? '' : 'hidden'}`}>
-                          <button
-                            type="button"
-                            disabled={isUploading}
-                            onClick={() => {
+                        <button
+                          type="button"
+                          disabled={isUploading}
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            imageInputRef.current?.click();
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+                        >
+                          <Image size={16} className="shrink-0 text-emerald-600" />
+                          <span>Gửi hình ảnh</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isUploading}
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+                        >
+                          <Paperclip size={16} className="shrink-0 text-sky-600" />
+                          <span>Gửi file tài liệu</span>
+                        </button>
+                        <div className="mt-0.5 hidden border-t border-slate-100 pt-0.5 lg:block">
+                          <ScreenCaptureButton
+                            size={16}
+                            disabled={isUploading || !activeConv}
+                            buttonClassName="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
+                            className="w-full"
+                            label="Chụp màn hình"
+                            title="Chụp màn hình"
+                            onCaptured={(file) => {
                               setAttachMenuOpen(false);
-                              imageInputRef.current?.click();
+                              stageScreenshotForSend(file);
                             }}
-                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
-                          >
-                            <Image size={16} className="shrink-0 text-emerald-600" />
-                            <span>Gửi hình ảnh</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={isUploading}
-                            onClick={() => {
+                            onError={(msg) => {
                               setAttachMenuOpen(false);
-                              fileInputRef.current?.click();
+                              toast.error(msg);
                             }}
-                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
-                          >
-                            <Paperclip size={16} className="shrink-0 text-sky-600" />
-                            <span>Gửi file tài liệu</span>
-                          </button>
-                          <div className="mt-0.5 hidden border-t border-slate-100 pt-0.5 lg:block">
-                            <ScreenCaptureButton
-                              size={16}
-                              disabled={isUploading || !activeConv}
-                              buttonClassName="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
-                              className="w-full"
-                              label="Chụp màn hình"
-                              title="Chụp màn hình"
-                              onCaptured={(file) => {
-                                setAttachMenuOpen(false);
-                                stageScreenshotForSend(file);
-                              }}
-                              onError={(msg) => {
-                                setAttachMenuOpen(false);
-                                toast.error(msg);
-                              }}
-                            />
-                          </div>
+                          />
                         </div>
+                      </div>
                     </div>
 
                     <div className="flex-1 relative flex min-w-0 flex-col justify-end">
-                      {pendingImage && (
-                        <div className="mb-2 p-2 bg-blue-50/90 border border-blue-200 rounded-xl flex items-center justify-between gap-2 animate-in fade-in duration-200">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <img
-                              src={resolveMediaUrl(pendingImage.url)}
-                              alt="Preview"
-                              className="w-10 h-10 object-cover rounded-lg border border-blue-200 shrink-0"
-                            />
-                            <div className="min-w-0">
-                              <p className="text-xs font-bold text-slate-800 truncate">Ảnh từ bộ nhớ tạm (Clipboard)</p>
-                              <p className="text-[11px] text-blue-600 font-semibold truncate">{pendingImage.fileName}</p>
+                      {pendingImage && (() => {
+                        const pendingIsImage = pendingImage.isImage !== false;
+                        const fileType = !pendingIsImage ? getChatFileType(pendingImage.fileName, pendingImage.url) : null;
+                        return (
+                          <div className="mb-2 p-2 bg-blue-50/90 border border-blue-200 rounded-xl flex items-center justify-between gap-2 animate-in fade-in duration-200">
+                            <div className="flex items-center gap-2 min-w-0">
+                              {pendingIsImage ? (
+                                <img
+                                  src={resolveMediaUrl(pendingImage.url)}
+                                  alt="Preview"
+                                  className="w-10 h-10 object-cover rounded-lg border border-blue-200 shrink-0"
+                                />
+                              ) : (
+                                <div className={`flex h-10 min-w-10 items-center justify-center rounded-lg px-1.5 text-[10px] font-black tracking-wide shrink-0 shadow-xs ${fileType.badgeClass}`}>
+                                  {fileType.extension}
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold text-slate-800 truncate">
+                                  {pendingIsImage ? 'Ảnh từ bộ nhớ tạm (Clipboard)' : 'Tệp từ bộ nhớ tạm (Clipboard)'}
+                                </p>
+                                <p className="text-[11px] text-blue-600 font-semibold truncate">{pendingImage.fileName}</p>
+                              </div>
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => setPendingImage(null)}
+                              className="w-7 h-7 rounded-lg bg-white text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition shrink-0"
+                              title={pendingIsImage ? 'Bỏ chọn ảnh' : 'Bỏ chọn tệp'}
+                            >
+                              <X size={14} />
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => setPendingImage(null)}
-                            className="w-7 h-7 rounded-lg bg-white text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 flex items-center justify-center transition shrink-0"
-                            title="Bỏ chọn ảnh"
-                          >
-                            <X size={14} />
-                          </button>
-                        </div>
-                      )}
-                      <div className="flex w-full min-w-0 items-center rounded-full border border-slate-200 bg-white pl-3.5 pr-1 focus-within:border-emerald-500 focus-within:ring-2 focus-within:ring-emerald-500/20 transition">
+                        );
+                      })()}
+                      <div className="flex w-full min-w-0 items-center rounded-full border border-slate-200 bg-white pl-3.5 pr-1 focus-within:border-slate-400 transition">
                         <input
                           ref={inputRef}
                           value={newMsg}
@@ -4924,7 +5023,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                         <StickerPicker
                           key={activeConv?.id || 'no-conversation'}
                           inline
-                          buttonClassName="!h-8 !w-8 !border-0 !bg-transparent !shadow-none rounded-full text-slate-400 hover:text-emerald-600 shrink-0"
+                          buttonClassName="!h-8 !w-8 !border-0 !bg-transparent !shadow-none rounded-full text-slate-400 hover:text-slate-700 shrink-0"
                           disabled={isUploading || Boolean(pendingImage) || !activeConv}
                           onPickEmoji={handleEmojiInsert}
                           onSendSticker={handleStickerSend}
@@ -4992,206 +5091,204 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
           setSelectedParticipants(Array.from(byId.values()));
         };
         return (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-[24px] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-280 max-h-[min(92dvh,760px)] flex flex-col">
-            <div className="px-5 py-4 bg-gradient-to-br from-emerald-600 to-emerald-800 text-white flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Users size={18} className="text-emerald-200 shrink-0" />
-                <h3 className="font-semibold text-base tracking-tight truncate">
-                  {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp GiaSuTinHoc24h' : 'Tạo nhóm chat mới'}
-                </h3>
+          <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-[24px] overflow-hidden shadow-2xl animate-in slide-in-from-bottom-4 duration-280 max-h-[min(92dvh,760px)] flex flex-col">
+              <div className="px-5 py-4 bg-red-600 text-white flex items-center justify-between shrink-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Users size={18} className="text-emerald-200 shrink-0" />
+                  <h3 className="font-semibold text-base tracking-tight truncate">
+                    {createGroupType === 'dewskill_class' ? 'Tạo nhóm theo lớp GiaSuTinHoc24h' : 'Tạo nhóm chat mới'}
+                  </h3>
+                </div>
+                <button type="button" onClick={() => setShowCreateGroup(false)} className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-xl transition-colors" aria-label="Đóng"><X size={18} /></button>
               </div>
-              <button type="button" onClick={() => setShowCreateGroup(false)} className="w-10 h-10 flex items-center justify-center hover:bg-white/10 rounded-xl transition-colors" aria-label="Đóng"><X size={18} /></button>
-            </div>
-            <div className="p-5 space-y-4 overflow-y-auto min-h-0 flex-1">
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreateGroupType('general');
-                    setSelectedDewClassId('');
-                  }}
-                  className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
-                    createGroupType === 'general'
+              <div className="p-5 space-y-4 overflow-y-auto min-h-0 flex-1">
+                <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateGroupType('general');
+                      setSelectedDewClassId('');
+                    }}
+                    className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${createGroupType === 'general'
                       ? 'bg-white text-slate-900 shadow-xs'
                       : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Nhóm thường
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCreateGroupType('dewskill_class')}
-                  className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
-                    createGroupType === 'dewskill_class'
+                      }`}
+                  >
+                    Nhóm thường
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCreateGroupType('dewskill_class')}
+                    className={`rounded-lg py-2 text-xs font-bold transition cursor-pointer ${createGroupType === 'dewskill_class'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-slate-600 hover:text-emerald-700'
-                  }`}
-                >
-                  Nhóm theo lớp GiaSuTinHoc24h
-                </button>
-              </div>
-
-              {createGroupType === 'dewskill_class' && (
-                <div>
-                  <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Chọn lớp GiaSuTinHoc24h</label>
-                  <CmsSelect
-                    headerLabel="Lớp GiaSuTinHoc24h"
-                    value={selectedDewClassId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      setSelectedDewClassId(nextId);
-                      const picked = (dewGroupOptions.classes || []).find((c) => String(c.id) === String(nextId));
-                      if (picked && (!groupName.trim() || groupName.startsWith('Nhóm '))) {
-                        setGroupName(`Nhóm ${picked.name}`);
-                      }
-                    }}
-                    className="w-full px-3.5 py-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl text-sm font-semibold text-slate-800"
+                      }`}
                   >
-                    <option value="">— Chọn lớp GiaSuTinHoc24h (hoặc nhập tên nhóm tự do) —</option>
-                    {(dewGroupOptions.classes || []).map((cls) => (
-                      <option key={cls.id} value={cls.id}>
-                        {cls.name}{cls.studentCount ? ` (${cls.studentCount} HV)` : ''}
-                      </option>
-                    ))}
-                  </CmsSelect>
-                  {selectedDewClass && classStudentIdSet.size > 0 && (
-                    <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2">
-                      <span className="text-xs font-medium text-emerald-800">
-                        Có <strong>{classStudentIdSet.size}</strong> tài khoản GiaSuTinHoc24h trong lớp này
-                      </span>
-                      <button
-                        type="button"
-                        onClick={selectAllClassStudents}
-                        className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
-                      >
-                        Chọn tất cả HV lớp này
-                      </button>
-                    </div>
-                  )}
+                    Nhóm theo lớp GiaSuTinHoc24h
+                  </button>
                 </div>
-              )}
 
-              <div>
-                <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Tên nhóm</label>
-                <input
-                  type="text"
-                  value={groupName}
-                  onChange={e => setGroupName(e.target.value)}
-                  placeholder={createGroupType === 'dewskill_class' ? 'Ví dụ: Nhóm Tin học Lớp 3A...' : 'Ví dụ: Nhóm học tập...'}
-                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 focus:bg-white transition-all font-medium text-sm text-slate-800"
-                />
-              </div>
+                {createGroupType === 'dewskill_class' && (
+                  <div>
+                    <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Chọn lớp GiaSuTinHoc24h</label>
+                    <CmsSelect
+                      headerLabel="Lớp GiaSuTinHoc24h"
+                      value={selectedDewClassId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        setSelectedDewClassId(nextId);
+                        const picked = (dewGroupOptions.classes || []).find((c) => String(c.id) === String(nextId));
+                        if (picked && (!groupName.trim() || groupName.startsWith('Nhóm '))) {
+                          setGroupName(`Nhóm ${picked.name}`);
+                        }
+                      }}
+                      className="w-full px-3.5 py-2.5 bg-emerald-50/60 border border-emerald-200 rounded-xl text-sm font-semibold text-slate-800"
+                    >
+                      <option value="">— Chọn lớp GiaSuTinHoc24h (hoặc nhập tên nhóm tự do) —</option>
+                      {(dewGroupOptions.classes || []).map((cls) => (
+                        <option key={cls.id} value={cls.id}>
+                          {cls.name}{cls.studentCount ? ` (${cls.studentCount} HV)` : ''}
+                        </option>
+                      ))}
+                    </CmsSelect>
+                    {selectedDewClass && classStudentIdSet.size > 0 && (
+                      <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200/80 px-3 py-2">
+                        <span className="text-xs font-medium text-emerald-800">
+                          Có <strong>{classStudentIdSet.size}</strong> tài khoản GiaSuTinHoc24h trong lớp này
+                        </span>
+                        <button
+                          type="button"
+                          onClick={selectAllClassStudents}
+                          className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                        >
+                          Chọn tất cả HV lớp này
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-[13px] font-medium text-slate-600">
-                    Chọn thành viên ({selectedParticipants.length})
-                  </label>
-                  {dewGroupOptionsLoading && (
-                    <span className="text-[11px] font-medium text-emerald-600">Đang tải tài khoản GiaSuTinHoc24h…</span>
-                  )}
-                </div>
-                <div className="relative mb-3">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <div>
+                  <label className="text-[13px] font-medium text-slate-600 mb-1.5 block">Tên nhóm</label>
                   <input
                     type="text"
-                    value={memberSearch}
-                    onChange={e => setMemberSearch(e.target.value)}
-                    placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..."
-                    className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-300 focus:bg-white transition-all font-medium text-slate-700"
+                    value={groupName}
+                    onChange={e => setGroupName(e.target.value)}
+                    placeholder={createGroupType === 'dewskill_class' ? 'Ví dụ: Nhóm Tin học Lớp 3A...' : 'Ví dụ: Nhóm học tập...'}
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/10 focus:bg-white transition-all font-medium text-sm text-slate-800"
                   />
                 </div>
-                <div className="max-h-52 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                  {modalCandidates.map(u => {
-                    const isSelected = selectedParticipants.some(p => String(p.userId) === String(u.id));
-                    const isInSelectedClass = classStudentIdSet.has(String(u.id));
-                    return (
-                      <label key={u.id} className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer border transition-all group ${isSelected ? 'bg-emerald-50 border-emerald-200 shadow-sm' : 'bg-slate-50 border-transparent hover:bg-slate-100'}`}>
-                        <div className="relative">
-                          <input
-                            type="checkbox"
-                            className="w-5 h-5 rounded-md border-2 border-slate-200 text-emerald-600 focus:ring-emerald-500 transition-all cursor-pointer"
-                            checked={isSelected}
-                            onChange={(e) => {
-                              if (e.target.checked) setSelectedParticipants([...selectedParticipants, { userId: u.id, name: u.name, role: u.role || 'student' }]);
-                              else setSelectedParticipants(selectedParticipants.filter(p => String(p.userId) !== String(u.id)));
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[13px] font-medium text-slate-600">
+                      Chọn thành viên ({selectedParticipants.length})
+                    </label>
+                    {dewGroupOptionsLoading && (
+                      <span className="text-[11px] font-medium text-emerald-600">Đang tải tài khoản GiaSuTinHoc24h…</span>
+                    )}
+                  </div>
+                  <div className="relative mb-3">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      value={memberSearch}
+                      onChange={e => setMemberSearch(e.target.value)}
+                      placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..."
+                      className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-emerald-300 focus:bg-white transition-all font-medium text-slate-700"
+                    />
+                  </div>
+                  <div className="max-h-52 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                    {modalCandidates.map(u => {
+                      const isSelected = selectedParticipants.some(p => String(p.userId) === String(u.id));
+                      const isInSelectedClass = classStudentIdSet.has(String(u.id));
+                      return (
+                        <label key={u.id} className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer border transition-all group ${isSelected ? 'bg-emerald-50 border-emerald-200 shadow-sm' : 'bg-slate-50 border-transparent hover:bg-slate-100'}`}>
+                          <div className="relative">
+                            <input
+                              type="checkbox"
+                              className="w-5 h-5 rounded-md border-2 border-slate-200 text-emerald-600 focus:ring-emerald-500 transition-all cursor-pointer"
+                              checked={isSelected}
+                              onChange={(e) => {
+                                if (e.target.checked) setSelectedParticipants([...selectedParticipants, { userId: u.id, name: u.name, role: u.role || 'student' }]);
+                                else setSelectedParticipants(selectedParticipants.filter(p => String(p.userId) !== String(u.id)));
+                              }}
+                            />
+                          </div>
+                          <img
+                            src={resolveAvatarUrl(u)}
+                            alt={u.name || ''}
+                            className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 bg-white"
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = resolveAvatarUrl({ name: u.name || '', avatar: '' });
                             }}
                           />
-                        </div>
-                        <img
-                          src={resolveAvatarUrl(u)}
-                          alt={u.name || ''}
-                          className="w-10 h-10 rounded-full object-cover shrink-0 border border-slate-200 bg-white"
-                          onError={(e) => {
-                            e.currentTarget.onerror = null;
-                            e.currentTarget.src = resolveAvatarUrl({ name: u.name || '', avatar: '' });
-                          }}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <p className="font-semibold text-slate-800 text-sm leading-tight truncate">{formatDisplayName(u.name)}</p>
-                            {u.accountType === 'dewskill' && (
-                              <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">GiaSuTinHoc24h</span>
-                            )}
-                            {isInSelectedClass && (
-                              <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">Lớp này</span>
-                            )}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-semibold text-slate-800 text-sm leading-tight truncate">{formatDisplayName(u.name)}</p>
+                              {u.accountType === 'dewskill' && (
+                                <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">GiaSuTinHoc24h</span>
+                              )}
+                              {isInSelectedClass && (
+                                <span className="shrink-0 rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-sky-700">Lớp này</span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-slate-500 font-medium">
+                              {u.role === 'admin' ? 'Nhân viên / Admin' :
+                                u.role === 'teacher' ? 'Giảng viên' : 'Học viên'}
+                              {u.phone ? ` · ${u.phone}` : ''}
+                              {isUserOnline(u.id) ? ' · Online' : ''}
+                            </p>
                           </div>
-                          <p className="text-[11px] text-slate-500 font-medium">
-                            {u.role === 'admin' ? 'Nhân viên / Admin' :
-                              u.role === 'teacher' ? 'Giảng viên' : 'Học viên'}
-                            {u.phone ? ` · ${u.phone}` : ''}
-                            {isUserOnline(u.id) ? ' · Online' : ''}
-                          </p>
-                        </div>
-                      </label>
-                    );
-                  })}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateGroup(false)}
-                  className="flex-1 min-h-12 py-3 px-4 bg-slate-100 text-slate-600 rounded-xl font-semibold text-sm hover:bg-slate-200 transition-all"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  type="button"
-                  disabled={!groupName.trim() || selectedParticipants.length === 0}
-                  onClick={async () => {
-                    try {
-                      const newGroup = await createChatGroup(groupName, selectedParticipants, {
-                        groupType: createGroupType,
-                        dewskillClassId: createGroupType === 'dewskill_class' && selectedDewClassId ? selectedDewClassId : undefined,
-                        dewskillClassName: createGroupType === 'dewskill_class' ? (selectedDewClass?.name || groupName.trim()) : undefined,
-                      });
-                      if (newGroup?.success && newGroup?.data) {
-                        setShowCreateGroup(false);
-                        setGroupName('');
-                        setCreateGroupType('general');
-                        setSelectedDewClassId('');
-                        setSelectedParticipants([]);
-                        setMemberSearch('');
-                        toast?.success(createGroupType === 'dewskill_class' ? 'Đã tạo nhóm theo lớp GiaSuTinHoc24h!' : 'Tạo nhóm thành công!');
-                      } else {
-                        toast?.error(newGroup?.message || 'Không thể tạo nhóm. Vui lòng thử lại.');
+                <div className="flex gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateGroup(false)}
+                    className="flex-1 min-h-12 py-3 px-4 bg-slate-100 text-slate-600 rounded-xl font-semibold text-sm hover:bg-slate-200 transition-all"
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!groupName.trim() || selectedParticipants.length === 0}
+                    onClick={async () => {
+                      try {
+                        const newGroup = await createChatGroup(groupName, selectedParticipants, {
+                          groupType: createGroupType,
+                          dewskillClassId: createGroupType === 'dewskill_class' && selectedDewClassId ? selectedDewClassId : undefined,
+                          dewskillClassName: createGroupType === 'dewskill_class' ? (selectedDewClass?.name || groupName.trim()) : undefined,
+                        });
+                        if (newGroup?.success && newGroup?.data) {
+                          setShowCreateGroup(false);
+                          setGroupName('');
+                          setCreateGroupType('general');
+                          setSelectedDewClassId('');
+                          setSelectedParticipants([]);
+                          setMemberSearch('');
+                          toast?.success(createGroupType === 'dewskill_class' ? 'Đã tạo nhóm theo lớp GiaSuTinHoc24h!' : 'Tạo nhóm thành công!');
+                        } else {
+                          toast?.error(newGroup?.message || 'Không thể tạo nhóm. Vui lòng thử lại.');
+                        }
+                      } catch {
+                        toast?.error('Lỗi kết nối máy chủ.');
                       }
-                    } catch {
-                      toast?.error('Lỗi kết nối máy chủ.');
-                    }
-                  }}
-                  className="flex-[1.4] min-h-12 py-3 px-4 bg-emerald-600 text-white rounded-xl font-semibold text-sm hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-                >
-                  {createGroupType === 'dewskill_class' ? 'Tạo nhóm lớp ngay' : 'Tạo nhóm ngay'}
-                </button>
+                    }}
+                    className="flex-[1.4] min-h-12 py-3 px-4 bg-emerald-600 text-white rounded-xl font-semibold text-sm hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    {createGroupType === 'dewskill_class' ? 'Tạo nhóm lớp ngay' : 'Tạo nhóm ngay'}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
         );
       })()}
 
@@ -5229,7 +5326,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   }
                   setGroupToDelete(null);
                 }}
-                className="flex-1 py-3.5 px-4 bg-emerald-500 text-white rounded-2xl font-black text-xs  hover:bg-emerald-600 transition-all shadow-lg shadow-emerald-200"
+                className="flex-1 py-3.5 px-4 bg-emerald-500 text-white rounded-2xl font-black text-xs  hover:bg-emerald-600 transition-all shadow-lg shadow-slate-900/10"
               >
                 Xóa Vĩnh Viễn
               </button>
@@ -5247,7 +5344,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
       {broadcastConfig && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-lg rounded-[32px] overflow-hidden shadow-2xl animate-in zoom-in slide-in-from-bottom-8 duration-500">
-            <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-8 py-6 flex items-center justify-between">
+            <div className="bg-red-600 px-8 py-6 flex items-center justify-between">
               <div>
                 <h3 className="text-white font-black text-lg flex items-center gap-2">
                   <Megaphone size={20} /> Gửi tin nhắn hàng loạt
@@ -5308,7 +5405,7 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       }
                     }}
                     disabled={isBroadcasting || !broadcastContent.trim()}
-                    className="flex-[2] py-4 px-6 bg-gradient-to-r from-emerald-600 to-emerald-700 text-white rounded-2xl font-black text-xs  tracking-widest hover:shadow-xl hover:shadow-emerald-200 transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
+                    className="flex-[2] py-4 px-6 bg-red-600 text-white rounded-2xl font-black text-xs  tracking-widest hover:shadow-xl hover:shadow-slate-900/10 transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-95"
                   >
                     {isBroadcasting ? (
                       <><Loader2 size={16} className="animate-spin" /> Đang gửi...</>
@@ -5395,135 +5492,135 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
           });
         return (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-white w-full max-w-[500px] max-h-[85vh] rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-in zoom-in slide-in-from-bottom-4 duration-500">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
-              <div className="flex items-center gap-3 min-w-0">
-                <UserPlus size={18} className="text-blue-500 shrink-0" />
-                <div className="min-w-0">
-                  <h3 className="font-semibold text-base tracking-tight truncate">Thêm thành viên</h3>
-                  {linkedClassObj?.name ? (
-                    <p className="text-[11px] font-semibold text-emerald-700 truncate">Lớp: {linkedClassObj.name}</p>
-                  ) : null}
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+            <div className="bg-white w-full max-w-[500px] max-h-[85vh] rounded-[32px] overflow-hidden flex flex-col shadow-2xl animate-in zoom-in slide-in-from-bottom-4 duration-500">
+              <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-white shrink-0">
+                <div className="flex items-center gap-3 min-w-0">
+                  <UserPlus size={18} className="text-blue-500 shrink-0" />
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-base tracking-tight truncate">Thêm thành viên</h3>
+                    {linkedClassObj?.name ? (
+                      <p className="text-[11px] font-semibold text-emerald-700 truncate">Lớp: {linkedClassObj.name}</p>
+                    ) : null}
+                  </div>
                 </div>
+                <button type="button" onClick={() => setShowAddMemberModal(false)} className="w-10 h-10 flex items-center justify-center hover:bg-slate-100 rounded-xl transition-colors" aria-label="Đóng"><X size={18} /></button>
               </div>
-              <button type="button" onClick={() => setShowAddMemberModal(false)} className="w-10 h-10 flex items-center justify-center hover:bg-slate-100 rounded-xl transition-colors" aria-label="Đóng"><X size={18} /></button>
-            </div>
-            <div className="p-5 space-y-4 overflow-y-auto min-h-0 flex-1">
-              {addableClassStudents.length > 0 && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
-                  <span className="text-xs font-medium text-emerald-800">
-                    Còn <strong>{addableClassStudents.length}</strong> HV lớp này chưa vào nhóm
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const byId = new Map(selectedParticipants.map((p) => [String(p.userId), p]));
-                      addableClassStudents.forEach((u) => {
-                        byId.set(String(u.id), { userId: u.id, name: u.name, role: u.role || 'student' });
-                      });
-                      setSelectedParticipants(Array.from(byId.values()));
-                    }}
-                    className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
-                  >
-                    Chọn tất cả
-                  </button>
-                </div>
-              )}
-              <div>
-                <div className="relative mb-3">
-                  <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                  <input
-                    type="text"
-                    value={memberSearch}
-                    onChange={e => setMemberSearch(e.target.value)}
-                    placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..."
-                    className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-300 focus:bg-white transition-all font-medium text-slate-700"
-                  />
-                </div>
-                <div className="max-h-56 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                  {candidates.map(u => {
-                    const isAlreadyInGroup = existingMemberIds.has(String(u.id));
-                    const isInClass = classStudentIdSet.has(String(u.id));
+              <div className="p-5 space-y-4 overflow-y-auto min-h-0 flex-1">
+                {addableClassStudents.length > 0 && (
+                  <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2">
+                    <span className="text-xs font-medium text-emerald-800">
+                      Còn <strong>{addableClassStudents.length}</strong> HV lớp này chưa vào nhóm
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const byId = new Map(selectedParticipants.map((p) => [String(p.userId), p]));
+                        addableClassStudents.forEach((u) => {
+                          byId.set(String(u.id), { userId: u.id, name: u.name, role: u.role || 'student' });
+                        });
+                        setSelectedParticipants(Array.from(byId.values()));
+                      }}
+                      className="shrink-0 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 cursor-pointer"
+                    >
+                      Chọn tất cả
+                    </button>
+                  </div>
+                )}
+                <div>
+                  <div className="relative mb-3">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input
+                      type="text"
+                      value={memberSearch}
+                      onChange={e => setMemberSearch(e.target.value)}
+                      placeholder="Tìm họ, tên, SĐT (gồm tài khoản GiaSuTinHoc24h)..."
+                      className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-300 focus:bg-white transition-all font-medium text-slate-700"
+                    />
+                  </div>
+                  <div className="max-h-56 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                    {candidates.map(u => {
+                      const isAlreadyInGroup = existingMemberIds.has(String(u.id));
+                      const isInClass = classStudentIdSet.has(String(u.id));
 
-                    const roleLabel = u.role === 'admin' ? (u.adminRole === 'SUPER_ADMIN' ? 'Super Admin' : u.adminRole === 'HIGH_ADMIN' ? 'Admin cấp cao' : 'Quản trị viên')
-                      : u.role === 'staff' ? (u.adminRole === 'SUPPORT' ? 'Support viên' : 'Admin Chi nhánh')
-                        : u.role === 'teacher' ? 'Giảng viên'
-                          : (u.accountType === 'dewskill' ? 'Học viên GiaSuTinHoc24h' : 'Học viên');
-                    const roleColor = u.role === 'admin' ? 'bg-slate-900 text-white' : u.role === 'staff' ? 'bg-amber-600 text-white' : u.role === 'teacher' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white';
-                    const isSelected = selectedParticipants.some(p => String(p.userId) === String(u.id));
+                      const roleLabel = u.role === 'admin' ? (u.adminRole === 'SUPER_ADMIN' ? 'Super Admin' : u.adminRole === 'HIGH_ADMIN' ? 'Admin cấp cao' : 'Quản trị viên')
+                        : u.role === 'staff' ? (u.adminRole === 'SUPPORT' ? 'Support viên' : 'Admin Chi nhánh')
+                          : u.role === 'teacher' ? 'Giảng viên'
+                            : (u.accountType === 'dewskill' ? 'Học viên GiaSuTinHoc24h' : 'Học viên');
+                      const roleColor = u.role === 'admin' ? 'bg-rose-600 text-white' : u.role === 'staff' ? 'bg-amber-600 text-white' : u.role === 'teacher' ? 'bg-blue-600 text-white' : 'bg-green-600 text-white';
+                      const isSelected = selectedParticipants.some(p => String(p.userId) === String(u.id));
 
-                    return (
-                      <div key={u.id} className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${isAlreadyInGroup ? 'bg-slate-50 border-transparent opacity-70' : isSelected ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:border-blue-200 cursor-pointer'}`}
-                        onClick={() => {
-                          if (isAlreadyInGroup) return;
-                          if (isSelected) setSelectedParticipants(selectedParticipants.filter(p => String(p.userId) !== String(u.id)));
-                          else setSelectedParticipants([...selectedParticipants, { userId: u.id, name: u.name, role: u.role || 'student' }]);
-                        }}
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <img src={resolveAvatarUrl(u)} className="w-10 h-10 rounded-full object-cover shrink-0" alt="" />
-                          <div className="min-w-0 truncate">
-                            <p className="text-[13px] font-bold text-slate-800 truncate leading-tight mb-1">{formatDisplayName(u.name)}</p>
-                            <div className="flex items-center gap-1">
-                              <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${roleColor}`}>{roleLabel}</span>
-                              {isInClass && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-sky-100 text-sky-700">Lớp này</span>
-                              )}
+                      return (
+                        <div key={u.id} className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${isAlreadyInGroup ? 'bg-slate-50 border-transparent opacity-70' : isSelected ? 'border-blue-500 bg-blue-50' : 'border-slate-100 hover:border-blue-200 cursor-pointer'}`}
+                          onClick={() => {
+                            if (isAlreadyInGroup) return;
+                            if (isSelected) setSelectedParticipants(selectedParticipants.filter(p => String(p.userId) !== String(u.id)));
+                            else setSelectedParticipants([...selectedParticipants, { userId: u.id, name: u.name, role: u.role || 'student' }]);
+                          }}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img src={resolveAvatarUrl(u)} className="w-10 h-10 rounded-full object-cover shrink-0" alt="" />
+                            <div className="min-w-0 truncate">
+                              <p className="text-[13px] font-bold text-slate-800 truncate leading-tight mb-1">{formatDisplayName(u.name)}</p>
+                              <div className="flex items-center gap-1">
+                                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${roleColor}`}>{roleLabel}</span>
+                                {isInClass && (
+                                  <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-sky-100 text-sky-700">Lớp này</span>
+                                )}
+                              </div>
                             </div>
                           </div>
+                          {!isAlreadyInGroup ? (
+                            <div className="shrink-0 ml-3">
+                              <input
+                                type="checkbox"
+                                className="w-5 h-5 rounded-md border-2 border-slate-200 text-blue-600 focus:ring-blue-500 transition-all cursor-pointer pointer-events-none"
+                                checked={isSelected}
+                                readOnly
+                              />
+                            </div>
+                          ) : (
+                            <span className="text-[10px] font-semibold text-slate-400 bg-slate-200 px-2 py-1 rounded shrink-0">Đã tham gia</span>
+                          )}
                         </div>
-                        {!isAlreadyInGroup ? (
-                          <div className="shrink-0 ml-3">
-                            <input
-                              type="checkbox"
-                              className="w-5 h-5 rounded-md border-2 border-slate-200 text-blue-600 focus:ring-blue-500 transition-all cursor-pointer pointer-events-none"
-                              checked={isSelected}
-                              readOnly
-                            />
-                          </div>
-                        ) : (
-                          <span className="text-[10px] font-semibold text-slate-400 bg-slate-200 px-2 py-1 rounded shrink-0">Đã tham gia</span>
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-              <div className="flex gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowAddMemberModal(false)}
-                  className="flex-1 min-h-12 py-3 px-4 bg-slate-100 text-slate-600 rounded-xl font-semibold text-sm hover:bg-slate-200 transition-all"
-                >
-                  Hủy bỏ
-                </button>
-                <button
-                  type="button"
-                  disabled={selectedParticipants.length === 0}
-                  onClick={async () => {
-                    try {
-                      const res = await addGroupMembers(groupIdStr, selectedParticipants);
-                      if (res?.success) {
-                        setShowAddMemberModal(false);
-                        setSelectedParticipants([]);
-                        setMemberSearch('');
-                        toast?.success('Đã thêm thành viên!');
-                      } else {
-                        toast?.error(res?.message || 'Không thể thêm thành viên.');
+                <div className="flex gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddMemberModal(false)}
+                    className="flex-1 min-h-12 py-3 px-4 bg-slate-100 text-slate-600 rounded-xl font-semibold text-sm hover:bg-slate-200 transition-all"
+                  >
+                    Hủy bỏ
+                  </button>
+                  <button
+                    type="button"
+                    disabled={selectedParticipants.length === 0}
+                    onClick={async () => {
+                      try {
+                        const res = await addGroupMembers(groupIdStr, selectedParticipants);
+                        if (res?.success) {
+                          setShowAddMemberModal(false);
+                          setSelectedParticipants([]);
+                          setMemberSearch('');
+                          toast?.success('Đã thêm thành viên!');
+                        } else {
+                          toast?.error(res?.message || 'Không thể thêm thành viên.');
+                        }
+                      } catch {
+                        toast?.error('Lỗi kết nối máy chủ.');
                       }
-                    } catch {
-                      toast?.error('Lỗi kết nối máy chủ.');
-                    }
-                  }}
-                  className="flex-[1.4] min-h-12 py-3 px-4 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-                >
-                  Thêm ({selectedParticipants.length})
-                </button>
+                    }}
+                    className="flex-[1.4] min-h-12 py-3 px-4 bg-blue-600 text-white rounded-xl font-semibold text-sm hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    Thêm ({selectedParticipants.length})
+                  </button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
         );
       })()}
 
@@ -5587,12 +5684,12 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
             || enrollments.find((s) => String(s.course || '').trim().toLowerCase() === convCourse)
             || enrollments[0]
             || {
-              id: activeConv.user.id,
-              _id: activeConv.user.id,
-              name: activeConv.user.name || 'Học viên',
-              course: peerProfile?.course || activeConv.user.course || '',
-              branchCode: activeConv.user.branchCode || '',
-            };
+            id: activeConv.user.id,
+            _id: activeConv.user.id,
+            name: activeConv.user.name || 'Học viên',
+            course: peerProfile?.course || activeConv.user.course || '',
+            branchCode: activeConv.user.branchCode || '',
+          };
           const resolvedSheetTeacherId = isTeacherViewer
             ? currentUserId
             : String(preferred?.teacherId?._id || preferred?.teacherId || rawStudent?.teacherId?._id || rawStudent?.teacherId || '');
@@ -5820,11 +5917,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                       type="button"
                       disabled={blockBusy}
                       onClick={() => { void handleToggleBlockPeer(); }}
-                      className={`h-10 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${
-                        isPeerBlocked
-                          ? 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300'
-                          : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
-                      }`}
+                      className={`h-10 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${isPeerBlocked
+                        ? 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
+                        }`}
                     >
                       <Ban size={14} aria-hidden="true" />
                       <span>{blockBusy ? 'Đang lưu…' : isPeerBlocked ? 'Bỏ chặn' : 'Chặn'}</span>
@@ -5881,11 +5977,10 @@ const Inbox = ({ currentUserId = 'admin', currentUserName = 'Admin', currentUser
                   key={key}
                   type="button"
                   onClick={() => setReportReason(key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                    reportReason === key
-                      ? 'bg-red-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
-                  }`}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${reportReason === key
+                    ? 'bg-red-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200'
+                    }`}
                 >
                   {label}
                 </button>

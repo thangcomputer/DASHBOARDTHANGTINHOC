@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import CmsSelect from '../../ui/CmsSelect';
 import { GraduationCap, X, MapPin, DollarSign, Star, Info } from 'lucide-react';
 import { useData } from '../../../context/DataContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch } from '../../../services/api';
 import CourseSubjectSelector from './CourseSubjectSelector';
 import { formatSubjectIdsAsSpecialty } from '../../../utils/examSubjects';
@@ -20,6 +21,7 @@ export default function AddTeacherModal({
   teacherForm, setTeacherForm, onClose, onSubmit, isSuperAdmin, safeBranches,
 }) {
   const { examSubjectsCatalog } = useData() || {};
+  const { tr, language } = useLanguage();
   const [loadedBranches, setLoadedBranches] = useState(null);
   const [branchesLoading, setBranchesLoading] = useState(false);
   const [branchesError, setBranchesError] = useState('');
@@ -36,7 +38,7 @@ export default function AddTeacherModal({
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result?.success) {
-          throw new Error(result?.message || 'Không tải được danh sách chi nhánh');
+          throw new Error(result?.message || tr('Không tải được danh sách chi nhánh'));
         }
         if (!cancelled) {
           setLoadedBranches(Array.isArray(result.data) ? result.data : []);
@@ -44,14 +46,14 @@ export default function AddTeacherModal({
       })
       .catch((error) => {
         if (!cancelled) {
-          setBranchesError(error.message || 'Không tải được danh sách chi nhánh');
+          setBranchesError(error.message || tr('Không tải được danh sách chi nhánh'));
         }
       })
       .finally(() => {
         if (!cancelled) setBranchesLoading(false);
       });
     return () => { cancelled = true; };
-  }, [isSuperAdmin]);
+  }, [isSuperAdmin, tr]);
 
   const setSalary = (raw) => {
     const n = Math.max(0, Number(String(raw).replace(/\D/g, '')) || 0);
@@ -64,7 +66,7 @@ export default function AddTeacherModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Thêm giảng viên mới"
+        aria-label={tr('Thêm giảng viên mới')}
         className="cms-sheet cms-sheet--compact w-full md:max-w-2xl"
         onClick={(e) => e.stopPropagation()}
       >
@@ -73,11 +75,11 @@ export default function AddTeacherModal({
           <span className="cms-sheet-header__side bg-sky-50 text-sky-600" aria-hidden="true">
             <GraduationCap size={18} />
           </span>
-          <h3 className="cms-sheet-header__title">Thêm giảng viên mới</h3>
+          <h3 className="cms-sheet-header__title">{tr('Thêm giảng viên mới')}</h3>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={tr('Đóng')}
             className="cms-sheet-header__side bg-slate-50 text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
           >
             <X size={18} />
@@ -89,23 +91,23 @@ export default function AddTeacherModal({
           <section>
             <div className="cms-step">
               <span className="cms-step__num">1</span>
-              <span className="cms-step__label">Thông tin cá nhân</span>
+              <span className="cms-step__label">{tr('Thông tin cá nhân')}</span>
             </div>
             <div className="cms-form space-y-3">
               <div className="cms-form-row">
                 <div>
-                  <label className="cms-label">Họ tên <span className="text-red-500">*</span></label>
+                  <label className="cms-label">{tr('Họ tên')} <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     value={teacherForm.name}
                     onChange={(e) => setTeacherForm((p) => ({ ...p, name: e.target.value }))}
                     className="cms-input"
-                    placeholder="Nguyễn Văn A"
+                    placeholder={tr('Nguyễn Văn A')}
                     autoComplete="name"
                   />
                 </div>
                 <div>
-                  <label className="cms-label">SĐT / Zalo (đăng nhập) <span className="text-red-500">*</span></label>
+                  <label className="cms-label">{tr('SĐT / Zalo (đăng nhập)')} <span className="text-red-500">*</span></label>
                   <input
                     type="text"
                     inputMode="tel"
@@ -131,7 +133,7 @@ export default function AddTeacherModal({
                   />
                 </div>
                 <div>
-                  <label className="cms-label">Tuổi</label>
+                  <label className="cms-label">{tr('Tuổi')}</label>
                   <input
                     type="number"
                     min="18"
@@ -139,11 +141,11 @@ export default function AddTeacherModal({
                     value={teacherForm.age ?? ''}
                     onChange={(e) => setTeacherForm((p) => ({ ...p, age: e.target.value }))}
                     className="cms-input"
-                    placeholder="Ví dụ: 30"
+                    placeholder={tr('Ví dụ: 30')}
                   />
                 </div>
                 <div>
-                  <label className="cms-label">Ngày vào làm</label>
+                  <label className="cms-label">{tr('Ngày vào làm')}</label>
                   <input
                     type="date"
                     value={teacherForm.startDate}
@@ -155,25 +157,25 @@ export default function AddTeacherModal({
 
               <div className="cms-form-row">
                 <div>
-                  <label className="cms-label">Địa chỉ</label>
+                  <label className="cms-label">{tr('Địa chỉ')}</label>
                   <input
                     type="text"
                     value={teacherForm.address}
                     onChange={(e) => setTeacherForm((p) => ({ ...p, address: e.target.value }))}
                     className="cms-input"
-                    placeholder="123 Đường ABC, Quận X..."
+                    placeholder={tr('123 Đường ABC, Quận X...')}
                   />
                 </div>
                 <div>
-                  <label className="cms-label">Giọng (vùng miền)</label>
+                  <label className="cms-label">{tr('Giọng (vùng miền)')}</label>
                   <CmsSelect
                     value={teacherForm.voiceRegion || ''}
                     onChange={(e) => setTeacherForm((p) => ({ ...p, voiceRegion: e.target.value }))}
                     className="cms-input cursor-pointer"
                   >
-                    <option value="">- Chưa chọn -</option>
+                    <option value="">- {tr('Chưa chọn')} -</option>
                     {VOICE_REGION_OPTIONS.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
+                      <option key={o.value} value={o.value}>{tr(o.label)}</option>
                     ))}
                   </CmsSelect>
                 </div>
@@ -185,7 +187,7 @@ export default function AddTeacherModal({
           <section>
             <div className="cms-step">
               <span className="cms-step__num cms-step__num--muted">2</span>
-              <span className="cms-step__label">Chuyên môn &amp; chi nhánh</span>
+              <span className="cms-step__label">{tr('Chuyên môn & chi nhánh')}</span>
             </div>
             <div className="cms-form space-y-3">
               <div>
@@ -201,17 +203,17 @@ export default function AddTeacherModal({
                 />
                 {teacherForm.specialty ? (
                   <p className="text-xs text-sky-700 mt-1.5 font-semibold">
-                    Chuyên môn: {teacherForm.specialty}
+                    {tr('Chuyên môn')}: {teacherForm.specialty}
                   </p>
                 ) : (
-                  <p className="text-xs text-slate-500 mt-1.5">Chọn ít nhất một môn.</p>
+                  <p className="text-xs text-slate-500 mt-1.5">{tr('Chọn ít nhất một môn.')}</p>
                 )}
               </div>
 
               {isSuperAdmin ? (
                 <div>
                   <label className="cms-label flex items-center gap-1.5">
-                    <MapPin size={12} /> Chi nhánh <span className="text-red-500">*</span>
+                    <MapPin size={12} /> {tr('Chi nhánh')} <span className="text-red-500">*</span>
                   </label>
                   <CmsSelect
                     value={teacherForm.branchId || ''}
@@ -226,7 +228,7 @@ export default function AddTeacherModal({
                     }}
                     className="cms-input cursor-pointer"
                   >
-                    <option value="">- Chọn chi nhánh -</option>
+                    <option value="">- {tr('Chọn chi nhánh')} -</option>
                     {branches.map((b) => (
                       <option key={b._id || b.id} value={b._id || b.id}>
                         {b.name}{b.code ? ` (${b.code})` : ''}
@@ -234,11 +236,11 @@ export default function AddTeacherModal({
                     ))}
                   </CmsSelect>
                   {branchesLoading && branches.length === 0 && (
-                    <p className="mt-1 text-xs text-slate-500">Đang tải danh sách chi nhánh…</p>
+                    <p className="mt-1 text-xs text-slate-500">{tr('Đang tải danh sách chi nhánh…')}</p>
                   )}
                   {!branchesLoading && branches.length === 0 && (
                     <p className="mt-1 text-xs text-amber-600">
-                      {branchesError || 'Chưa có chi nhánh đang hoạt động.'}
+                      {branchesError || tr('Chưa có chi nhánh đang hoạt động.')}
                     </p>
                   )}
                   {branchesError && branches.length > 0 && (
@@ -247,11 +249,11 @@ export default function AddTeacherModal({
                 </div>
               ) : (
                 <div>
-                  <label className="cms-label">Chi nhánh</label>
+                  <label className="cms-label">{tr('Chi nhánh')}</label>
                   <input
                     type="text"
                     readOnly
-                    value="Chi nhánh hiện tại (tự gán)"
+                    value={tr('Chi nhánh hiện tại (tự gán)')}
                     className="cms-input opacity-70 cursor-not-allowed"
                   />
                 </div>
@@ -263,12 +265,12 @@ export default function AddTeacherModal({
           <section>
             <div className="cms-step">
               <span className="cms-step__num cms-step__num--muted">3</span>
-              <span className="cms-step__label">Lương cứng &amp; thưởng sao</span>
+              <span className="cms-step__label">{tr('Lương cứng & thưởng sao')}</span>
             </div>
             <div className="cms-form space-y-3">
               <div>
                 <label className="cms-label flex items-center gap-1.5">
-                  <DollarSign size={12} /> Lương cứng / buổi (VNĐ)
+                  <DollarSign size={12} /> {tr('Lương cứng / buổi (VNĐ)')}
                 </label>
                 <input
                   type="text"
@@ -294,7 +296,7 @@ export default function AddTeacherModal({
                   ))}
                 </div>
                 <p className="text-xs text-slate-500 mt-1.5">
-                  Mức cố định theo buổi dạy - không đổi theo sao. Có thể chỉnh lại khi thanh toán.
+                  {tr('Mức cố định theo buổi dạy - không đổi theo sao. Có thể chỉnh lại khi thanh toán.')}
                 </p>
               </div>
 
@@ -302,16 +304,16 @@ export default function AddTeacherModal({
                 <div className="flex items-start gap-2">
                   <Star size={15} className="text-amber-600 mt-0.5 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-sm font-semibold text-amber-900">Thưởng sao (tự động khi thanh toán)</p>
+                    <p className="text-sm font-semibold text-amber-900">{tr('Thưởng sao (tự động khi thanh toán)')}</p>
                     <p className="text-xs text-amber-900/85 mt-0.5 leading-relaxed">
                       {formatStarBonusRule({
                         minStudents: STAR_BONUS_MIN_STUDENTS,
                         minStars: STAR_BONUS_MIN_STARS,
                         bonusPerMonth: STAR_BONUS_AMOUNT,
-                      })}
+                      }, language)}
                     </p>
                     <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-                      Đếm số HV distinct đánh giá ≥5★ trong từng tháng. Đủ điều kiện thì cộng thêm khi chi lương; chưa chi thì tích lại. Điểm uy tín TB vẫn tính cộng dồn toàn thời gian.
+                      {tr('Đếm số học viên riêng biệt đánh giá từ 5 sao trở lên trong tháng. Khi đủ điều kiện, khoản thưởng được cộng vào lần trả lương tiếp theo; nếu chưa trả, khoản thưởng sẽ được giữ lại. Điểm uy tín trung bình vẫn được cộng dồn trong toàn bộ thời gian.')}
                     </p>
                   </div>
                 </div>
@@ -322,15 +324,15 @@ export default function AddTeacherModal({
           <div className="flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50 px-3.5 py-3 text-xs text-slate-700 leading-relaxed">
             <Info size={14} className="text-sky-600 mt-0.5 shrink-0" />
             <p>
-              Sau khi tạo, GV ở trạng thái <strong>Chưa cấp quyền</strong>.
-              Admin duyệt cấp quyền thì mới đăng nhập bằng SĐT được.
+              {tr('Sau khi tạo, giảng viên sẽ ở trạng thái')} <strong>{tr('Chưa cấp quyền')}</strong>.
+              {' '}{tr('Admin cần phê duyệt quyền trước khi giảng viên có thể đăng nhập bằng số điện thoại.')}
             </p>
           </div>
         </div>
 
         <div className="cms-sheet-footer">
           <button type="button" onClick={onClose} className="cms-btn cms-btn-outline">
-            Hủy
+            {tr('Hủy')}
           </button>
           <button
             type="button"
@@ -341,7 +343,7 @@ export default function AddTeacherModal({
             }
             className="cms-btn cms-btn-primary"
           >
-            <GraduationCap size={16} /> Tạo giảng viên
+            <GraduationCap size={16} /> {tr('Tạo giảng viên')}
           </button>
         </div>
       </div>

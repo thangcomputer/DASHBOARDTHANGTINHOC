@@ -247,7 +247,7 @@ export function ActivationCodeSection({
           <button
             type="submit"
             disabled={code.length < 13 || redeeming}
-            className="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-xs sm:text-sm font-bold text-white transition hover:bg-slate-800 disabled:bg-slate-300 disabled:text-slate-500 cursor-pointer !shadow-none"
+            className="dew-btn-primary shrink-0 px-4 py-2 text-xs sm:text-sm font-bold disabled:opacity-50 cursor-pointer"
           >
             {redeeming ? <Loader2 size={15} className="animate-spin" aria-hidden="true" /> : 'Kích hoạt'}
           </button>
