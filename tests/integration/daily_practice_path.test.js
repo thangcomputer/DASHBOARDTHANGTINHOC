@@ -104,7 +104,7 @@ test('quyền kiểm tra vượt lấy theo trạng thái gói đang hiệu lự
   assert.ok(!practicePage.includes('isFreePortal={isFreePortalAccount()}'));
 });
 
-test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần tự, kiểm tra vượt chặng', { skip: dbSkip }, async () => {
+test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần tự, kiểm tra vượt chặng đã tắt', { skip: dbSkip }, async () => {
   const service = require('../../services/dailyPracticeService');
   const Student = require('../../models/Student');
   const DailyPracticeTopic = require('../../models/DailyPracticeTopic');
@@ -302,7 +302,7 @@ test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần t
     assert.equal(playlist.lesson.locked, true, 'chưa mua khóa thì không lộ link video bài giảng');
     assert.deepEqual(playlist.lesson.videos, []);
 
-    // HV khác: chặng khóa chưa thể vào/vượt tắt; xong các nút tiền điều kiện của chặng 1 rồi vượt chặng 1 → mở chặng 2.
+    // HV khác: chặng khóa và cơ chế thi nhảy cóc bị chặn; phải hoàn thành đủ lộ trình để mở chặng 2.
     await assert.rejects(
       service.startSession(otherStudentId, { mode: 'path', unitId: unit2.id, step: 'learn' }),
       { status: 403 },
@@ -311,19 +311,20 @@ test('lộ trình trên DB: tự tạo chặng Tổng hợp, mở khóa tuần t
       service.startSession(otherStudentId, { mode: 'path', unitId: unit2.id, step: 'challenge', testOut: true }),
       { status: 403 },
     );
-    for (const nodeKey of ['practice-1', 'challenge', 'practice-2']) {
+    await assert.rejects(
+      service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step: 'challenge', testOut: true }),
+      { status: 403, message: /Chức năng thi nhảy cóc.*đã tắt/ },
+    );
+    for (const nodeKey of ['practice-1', 'challenge', 'practice-2', 'complete']) {
       for (const step of ['learn', 'practice', 'challenge']) {
         const s = await service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step, nodeKey });
         const r = await playAll(otherStudentId, s, s.questions.length);
         assert.equal(r.path.passed, true);
       }
     }
-    session = await service.startSession(otherStudentId, { mode: 'path', unitId: unit1.id, step: 'challenge', testOut: true });
-    result = await playAll(otherStudentId, session, session.questions.length);
-    assert.equal(result.path.passed, true);
     const otherPath = (await pathService.getPath(otherStudentId)).topics.find((t) => t.topic.id === topic.id);
     assert.deepEqual(otherPath.units.map((u) => u.state), ['completed', 'active']);
-    assert.equal(otherPath.units[0].testedOut, true);
+    assert.equal(otherPath.units[0].testedOut, false);
 
     // Xóa chặng: câu về "chưa xếp chặng", tiến độ chặng đó bị xóa.
     const removed = await pathService.deleteUnit(unit2.id);
