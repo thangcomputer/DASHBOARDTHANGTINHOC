@@ -40,7 +40,8 @@ test('mục tiêu học: đặt, tính tiến độ, heartbeat chống bơm phú
     assert.equal(saved.progress.dailyTargetMinutes, 180);
     assert.equal(saved.progress.periodTargetMinutes, 180 * 30);
 
-    const now = new Date(saved.goal.startedAt);
+    const goalDay = learningGoalService.vnDayKey(saved.goal.startedAt);
+    const now = new Date(`${goalDay}T10:00:00+07:00`);
     assert.equal((await learningGoalService.recordStudyMinute(studentId, now)).todayMinutes, 1);
     assert.equal((await learningGoalService.recordStudyMinute(studentId, new Date(now.getTime() + 10 * 1000))).todayMinutes, 1, 'heartbeat quá sát bị bỏ qua');
     assert.equal((await learningGoalService.recordStudyMinute(studentId, new Date(now.getTime() + 60 * 1000))).todayMinutes, 2);

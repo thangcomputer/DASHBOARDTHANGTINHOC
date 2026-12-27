@@ -15,26 +15,15 @@ test('mobile droplet shadows match the web button and bottom navigation', () => 
   const tokens = compact(read('thang-tin-hoc-mobile/src/theme/tokens.ts'));
 
   assert.ok(css.includes("[data-button-droplet]bodybutton:not(:disabled):not([aria-disabled='true'])"));
-  assert.ok(css.includes('box-shadow:01px2pxrgba(15,23,42,0.06);'));
+  assert.ok(css.includes('box-shadow:none;'));
   assert.ok(css.includes('transform:scale(0.985);'));
-  assert.ok(tokens.includes("button:'01px2pxrgba(15,23,42,0.06)'"));
-  assert.ok(tokens.includes("buttonPressed:'01px1pxrgba(15,23,42,0.05)'"));
+  assert.ok(tokens.includes("button:'none'"));
+  assert.ok(tokens.includes("buttonPressed:'none'"));
 
-  assert.ok(
-    sidebar.includes('shadow-[inset_2px_2px_5px_rgba(71,85,105,0.14),inset_-2px_-2px_5px_rgba(255,255,255,0.96)]')
-    || sidebar.includes('cms-mobile-bottom-nav__tile')
-  );
-  assert.ok(tokens.includes("navTile:'01px3pxrgba(15,23,42,0.05)'"));
-  assert.ok(
-    sidebar.includes('shadow-[inset_2px_2px_5px_rgba(127,29,29,0.32),inset_-2px_-2px_5px_rgba(255,255,255,0.18)]')
-    || sidebar.includes('cms-mobile-bottom-nav__tile--active')
-  );
-  assert.ok(tokens.includes('navTileActive') || tokens.includes('navTile'));
-  assert.ok(
-    sidebar.includes('shadow-[0_5px_16px_rgba(185,28,28,0.32),0_0_0_3px_rgba(254,202,202,0.6),inset_0_3px_5px_rgba(255,255,255,0.5),inset_0_-5px_8px_rgba(127,29,29,0.5)]')
-    || sidebar.includes('cms-mobile-bottom-nav__tile--home')
-  );
-  assert.ok(tokens.includes('navHome') || tokens.includes('navTileHome'));
+  assert.ok(sidebar.includes('cms-mobile-bottom-nav__tile'));
+  assert.ok(tokens.includes("navTile:'none'"));
+  assert.ok(tokens.includes("navTileActive:'none'"));
+  assert.ok(tokens.includes("navHome:'none'"));
 });
 
 test('mobile tab bars share one droplet nav item with a round home button', () => {
@@ -48,6 +37,6 @@ test('mobile tab bars share one droplet nav item with a round home button', () =
   assert.ok(navigator.includes('isHome ? styles.navItemHome : styles.navItemCard'));
   assert.ok(navigator.includes('{isHome ? null : ('));
   assert.ok(navigator.includes('boxShadow: droplet.navBar'));
-  assert.ok(ui.includes('boxShadow: droplet.button'));
-  assert.ok(ui.includes('boxShadow: droplet.buttonPressed'));
+  assert.ok(navigator.includes('boxShadow: droplet.button'));
+  assert.ok(ui.includes("boxShadow: 'none'"));
 });

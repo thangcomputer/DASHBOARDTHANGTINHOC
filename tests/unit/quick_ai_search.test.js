@@ -98,10 +98,10 @@ test('Web and Mobile headers merge AI + Search into a single AI button wired to 
   const webButtonCss = read('client/src/components/ui/AiSearchPillButton.css');
   assert.match(webButtonCss, /width:\s*max-content/);
   assert.match(webButtonCss, /#94a3b8/i);
-  assert.match(webButtonCss, /#00ddb3/i);
-  assert.match(webButtonCss, /#42d80a/i);
-  assert.match(webButtonCss, /padding-box/);
-  assert.match(webButtonCss, /border-box/);
+  assert.match(webButtonCss, /border-color:\s*#00bfa6/i);
+  assert.match(webButtonCss, /background:\s*#078f69/i);
+  assert.doesNotMatch(webButtonCss, /#00ddb3|#42d80a/i);
+  assert.match(webButtonCss, /box-shadow:\s*none;/);
   assert.match(webButton, />\s*AI\s*</);
   assert.doesNotMatch(webButton, /dewskill-ai-icon\.webp/);
   assert.match(webHeader, /<(?:DewHeaderSearchAI|AiSearchPillButton)\b/);

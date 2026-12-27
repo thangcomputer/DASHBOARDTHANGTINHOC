@@ -2929,7 +2929,7 @@ const PATH_LEVEL_LABELS: Record<string, string> = { learn: 'Dễ', practice: 'V�
 
 function pathNodeStatusLabel(state: DpNodeState) {
   if (state === 'locked') return { text: 'Đang khóa', bg: '#F1F5F9', color: '#475569' };
-  if (state === 'completed') return { text: 'Đã xong', bg: '#DCFCE7', color: '#047857' };
+  if (state === 'completed') return { text: 'Đã xong', bg: colors.greenSoft, color: colors.green };
   return { text: 'Đang mở', bg: '#FEF3C7', color: '#92400E' };
 }
 
@@ -3007,7 +3007,7 @@ function UnitStageRoadmapModal({
                         active && styles.roadmapNodeActive,
                       ]}
                     >
-                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#DC2626' : '#0F766E'} />}
+                      {locked ? <Lock size={18} color="#94A3B8" /> : done ? <Check size={20} color="#FFFFFF" strokeWidth={3} /> : <Icon size={18} color={active ? '#DC2626' : colors.green} />}
                     </View>
                     <Text style={styles.roadmapNodeIndex}>{index + 1}</Text>
                   </View>
@@ -8431,7 +8431,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
   },
   videoWatchedBadge: {
     position: 'absolute', top: -4, right: -4, width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#10B981', borderWidth: 2, borderColor: '#FFFFFF',
+    backgroundColor: colors.green, borderWidth: 2, borderColor: '#FFFFFF',
   },
   videoLabel: { maxWidth: 150, textAlign: 'center' },
   ring: { position: 'absolute', left: 0, top: 0 },
@@ -9287,7 +9287,7 @@ const styles = createThemedStyles((colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   roadmapNodeLocked: { backgroundColor: '#F1F5F9', borderColor: '#E2E8F0' },
-  roadmapNodeDone: { backgroundColor: '#10B981', borderColor: '#10B981' },
+  roadmapNodeDone: { backgroundColor: colors.green, borderColor: colors.green },
   roadmapNodeActive: { borderColor: '#FCD34D', backgroundColor: '#FFFBEB', boxShadow: '0px 0px 12px rgba(251,191,36,0.55)' },
   roadmapNodeIndex: {
     marginTop: 4,

@@ -105,7 +105,9 @@ test('VideoPlayerFrame native & web harden thresholdReached, YouTube ENDED guard
   assert.ok(webSrc.includes("JSON.stringify({ method: 'play' })"));
   assert.ok(webSrc.includes('watchedEnough = dur > 0 && watched / dur >= 0.7'));
   assert.ok(webSrc.includes('state === 0 && watchedEnough'));
-  assert.ok(webSrc.includes("autoplay=${appearance === 'window' ? 0 : 1}"));
+  assert.ok(webSrc.includes('new youtube.Player(mountNode'));
+  assert.ok(webSrc.includes('autoplay: appearance === \'window\' ? 0 : 1'));
+  assert.ok(webSrc.includes('YouTube tải video quá lâu.'));
   // thresholdReached should not be set before `.then((saved) =>` resolves
   assert.equal(/if \(tick\.eligible[^\n]*\n\s*thresholdReached = true;/.test(webSrc), false);
 });
