@@ -26,7 +26,6 @@ import {
   isPurchaseNotification,
   PurchaseNotificationReceipt,
 } from './notifications/PurchaseNotificationReceipt';
-import { useLanguage } from '../context/LanguageContext';
 
 const TYPES = [
   { value: '', label: 'Tất cả' },
@@ -127,7 +126,6 @@ function resolveNavPath(path, notif) {
  */
 export default function NotificationCenterPage({ role = 'admin', session }) {
   const navigate = useNavigate();
-  const { tr } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
   const { markNotificationRead, dismissNotificationLocal, students } = useData();

@@ -143,7 +143,7 @@ function UnitList({ subject, units, loading, onOpen }) {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-black text-slate-900 group-hover:text-slate-950 sm:text-base">
-                      {/^bài\s+\d+\s*[:.\-]/i.test(String(unit.title || '').trim()) ? unit.title : `Bài ${idx + 1}: ${unit.title}`}
+                      {/^bài\s+\d+\s*[:.-]/i.test(String(unit.title || '').trim()) ? unit.title : `Bài ${idx + 1}: ${unit.title}`}
                     </p>
                     <span className="mt-1 inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
                       {unitMetaLabel(unit)}
@@ -645,6 +645,7 @@ function resolveQuestionVideoKey(item, videos = []) {
 function LessonView({
   subject, unit, unitIndex, units, user, initialSection = '', onBack, onOpenUnit, markSection, onUnitUpdated,
 }) {
+  const { tr } = useLanguage();
   const videos = unit.videos || [];
   const contents = unit.contents || [];
   const [videoId, setVideoId] = useState(() => {
@@ -1724,7 +1725,6 @@ function LessonView({
 export default function LessonPracticeCatalogPage({ embedded = false, onSummaryChange = null } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { studentTrainingData } = useData();
-  const { tr } = useLanguage();
   const requestedSubjectId = searchParams.get('subjectId') || '';
   const lessonUnitId = searchParams.get('lesson') || searchParams.get('unitId') || '';
   const sectionParam = searchParams.get('section') || '';

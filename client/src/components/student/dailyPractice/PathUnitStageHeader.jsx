@@ -156,8 +156,6 @@ export function UnitStageHeader({
   else if (locked && unit.requiresSubscription) [statusLabelVi, statusLabelEn] = ['Cần đăng ký gói', 'Subscription required'];
   else if (locked && unit.adminLocked) [statusLabelVi, statusLabelEn] = ['Đã khóa', 'Locked'];
   else if (locked) [statusLabelVi, statusLabelEn] = ['Chưa mở', 'Not unlocked'];
-  const statusLabel = t(statusLabelVi, statusLabelEn);
-
   const subtitleText = tr(unit.description) || (locked
     ? (unit.requiresSubscription
       ? t('Đăng ký gói để mở khóa toàn bộ bài học & thực hành', 'Subscribe to unlock all lessons and practice')

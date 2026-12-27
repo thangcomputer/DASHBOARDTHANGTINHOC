@@ -1049,7 +1049,7 @@ function PlayScreen({ session, stats, onQuit, onFinished }) {
     return () => window.removeEventListener(DAILY_PRACTICE_STATS_EVENT, onStatsChanged);
   }, []);
   const { currentUser, students } = useData() || {};
-  const { language, t, tr } = useLanguage();
+  const { language } = useLanguage();
   const learnerProfile = useMemo(() => {
     const uid = String(currentUser?.id || currentUser?._id || '').trim();
     const matchedStudent = uid && Array.isArray(students)
