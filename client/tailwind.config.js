@@ -38,7 +38,7 @@ export default {
     },
     extend: {
       fontFamily: {
-        sans: ['"Segoe UI"', 'Helvetica', 'Arial', 'sans-serif'],
+        sans: ['var(--font-family-sans)'],
       },
       borderRadius: {
         cms: '1rem',

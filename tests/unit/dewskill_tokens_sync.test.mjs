@@ -229,8 +229,9 @@ test('P2 polish: concentric radii, 8px spacing, focus-visible, Be Vietnam Pro fo
   const indexHtml = read('client/index.html');
   const indexCss = read('client/src/index.css');
   const tailwindCfg = read('client/tailwind.config.js');
-  assert.ok(indexCss.includes('"Segoe UI"') && tailwindCfg.includes('"Segoe UI"'), 'Web font stack must use system Segoe UI stack');
-  assert.ok(!indexHtml.includes('600;700;800'), 'index.html must not request unrendered weight 800');
+  assert.ok(indexCss.includes('--font-family-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;'), 'Web font token must match the mobile Be Vietnam Pro stack');
+  assert.ok(tailwindCfg.includes("sans: ['var(--font-family-sans)']"), 'Tailwind sans utility must use the shared font token');
+  assert.ok(indexHtml.includes('family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap'), 'index.html must request the same Be Vietnam Pro weights used by mobile web');
   assert.ok(!indexHtml.includes("'Inter'") && !indexCss.includes("'Inter'") && !tailwindCfg.includes('"Inter"'), 'Web font stack must not depend on unhosted Inter');
 
   const mobileTokens = read('thang-tin-hoc-mobile/src/theme/dewskillTokens.ts');

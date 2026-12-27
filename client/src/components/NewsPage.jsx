@@ -39,7 +39,7 @@ function statusClass(s) {
   return 'bg-amber-50 text-amber-700';
 }
 
-const selectClass = 'bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold shadow-none hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-emerald-100 focus-visible:border-emerald-500';
+const selectClass = 'bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold shadow-none hover:border-slate-300 focus-visible:ring-2 focus-visible:ring-red-100 focus-visible:border-red-500';
 const NEWS_VIEW_KEY = 'cms-news-view';
 
 function readNewsView() {
@@ -1008,13 +1008,13 @@ export default function NewsPage({ session, role = 'admin' }) {
                 if (e.key === 'Enter') setQ(qInput.trim());
               }}
               placeholder="Tìm bài viết…"
-              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none bg-white transition-all focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
+              className="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none bg-white transition-all focus:border-red-500 focus:ring-2 focus:ring-red-100"
             />
           </div>
           <button
             type="button"
             onClick={() => setQ(qInput.trim())}
-            className="dew-btn-primary px-5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 transition-colors shadow-sm cursor-pointer"
+            className="dew-btn-primary px-5 py-2.5 rounded-full text-white text-xs font-extrabold shrink-0 transition-colors shadow-sm cursor-pointer"
           >
             Tìm
           </button>
@@ -1027,7 +1027,7 @@ export default function NewsPage({ session, role = 'admin' }) {
                   setNewsView('grid');
                   try { localStorage.setItem(NEWS_VIEW_KEY, 'grid'); } catch { /* ignore */ }
                 }}
-                className={`p-2 rounded-lg ${newsView === 'grid' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
+                className={`p-2 rounded-lg ${newsView === 'grid' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
               >
                 <LayoutGrid size={15} />
               </button>
@@ -1038,7 +1038,7 @@ export default function NewsPage({ session, role = 'admin' }) {
                   setNewsView('list');
                   try { localStorage.setItem(NEWS_VIEW_KEY, 'list'); } catch { /* ignore */ }
                 }}
-                className={`p-2 rounded-lg ${newsView === 'list' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
+                className={`p-2 rounded-lg ${newsView === 'list' ? 'bg-red-600 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-50'}`}
               >
                 <List size={15} />
               </button>

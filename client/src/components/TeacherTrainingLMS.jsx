@@ -1345,17 +1345,17 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
         {/* TOP TABS FOR TEACHER */}
         <div className="grid grid-cols-4 gap-2 border-b border-slate-200 pb-3 mb-6 mt-1 sm:gap-3">
           {[
-            { key: 'courses', icon: Video, label: 'Khóa học', count: courses.length, tone: 'from-slate-50 via-white to-white' },
-            { key: 'guides', icon: FileText, label: 'Quy trình', count: visibleTraining?.guides?.length || 0, tone: 'from-sky-400 via-blue-500 to-white' },
-            { key: 'files', icon: Download, label: 'Tài liệu', count: visibleTraining?.files?.length || 0, tone: 'from-amber-400 via-orange-500 to-white' },
-            { key: 'software', icon: Link2, label: 'Phần mềm', count: visibleTraining?.softwareLinks?.length || 0, tone: 'from-slate-50 via-white to-white' },
+            { key: 'courses', icon: Video, label: 'Khóa học', count: courses.length },
+            { key: 'guides', icon: FileText, label: 'Quy trình', count: visibleTraining?.guides?.length || 0 },
+            { key: 'files', icon: Download, label: 'Tài liệu', count: visibleTraining?.files?.length || 0 },
+            { key: 'software', icon: Link2, label: 'Phần mềm', count: visibleTraining?.softwareLinks?.length || 0 },
           ].map(t => (
             <button key={t.key} onClick={() => setMainTab(t.key)}
               className={`group relative flex min-h-[4.75rem] w-full min-w-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border px-1 py-2 text-center transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-200 sm:min-h-[5.5rem] sm:flex-row sm:justify-start sm:gap-3 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-left ${mainTab === t.key
-                ? 'border-slate-200 bg-slate-100 text-slate-800 shadow-md shadow-emerald-100'
+                ? 'border-red-200 bg-red-50 text-slate-800 shadow-md shadow-red-100'
                 : 'border-slate-200 bg-white text-slate-600 shadow-sm hover:border-slate-200'
                 }`}>
-              <span className={`relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${t.tone} text-white shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2 sm:h-12 sm:w-12 sm:rounded-2xl`}>
+              <span className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-red-500 via-red-600 to-red-700 text-white shadow-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-105 group-hover:rotate-2 sm:h-12 sm:w-12 sm:rounded-2xl">
                 <span className="absolute -right-3 -top-3 h-8 w-8 rounded-full bg-white/45 blur-md" aria-hidden="true" />
                 <t.icon size={16} strokeWidth={2.3} className="relative drop-shadow-md sm:h-6 sm:w-6" />
               </span>
@@ -1365,7 +1365,7 @@ const TeacherTrainingLMS = ({ isAdmin = false }) => {
                   {t.count} mục đang có
                 </span>
               </span>
-              <span className={`absolute right-1 top-1 min-w-[18px] rounded-full px-1 py-0.5 text-center text-[9px] font-black leading-none sm:right-3 sm:top-3 sm:min-w-[24px] sm:px-1.5 sm:py-1 sm:text-[10px] ${mainTab === t.key ? 'bg-red-50 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
+              <span className={`absolute right-1 top-1 min-w-[18px] rounded-full px-1 py-0.5 text-center text-[9px] font-black leading-none sm:right-3 sm:top-3 sm:min-w-[24px] sm:px-1.5 sm:py-1 sm:text-[10px] ${mainTab === t.key ? 'bg-red-100 border border-red-200 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
                 {t.count}
               </span>
             </button>
